@@ -15,6 +15,22 @@ body {
   outline-offset: 2px;
 }
 
+/* A double click on a button or a toggle never highlights its label */
+button,
+[role="button"],
+[role="radio"],
+[role="tab"],
+[role="switch"],
+[role="checkbox"],
+[role="menuitem"],
+[role="option"],
+summary,
+.btn-teal,
+.btn-frame {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 /* Cormorant's default figures are old-style, so its 0 reads as an o ("Project 0") */
 .font-display {
   font-family: var(--font-display);

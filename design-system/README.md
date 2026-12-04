@@ -130,4 +130,5 @@ Hermes frames content the way a fresco frames a scene.
 
 - Every focusable element shows a 2px solid `ring` outline, 2px out.
 - Disabled controls drop to 50% opacity and show a not-allowed cursor.
+- A double click on a button or a toggle never highlights its label (`user-select: none`). Text people may copy, like an address or an APY in a sentence, stays selectable.
 - A live number that fails to load drops out with its route. Never show a stale or made-up value in its place.

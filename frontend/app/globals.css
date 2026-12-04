@@ -169,6 +169,21 @@
   a {
     cursor: pointer;
   }
+  /* A double click on a button or a toggle never highlights its label */
+  button,
+  [role="button"],
+  [role="radio"],
+  [role="tab"],
+  [role="switch"],
+  [role="checkbox"],
+  [role="menuitem"],
+  [role="option"],
+  summary,
+  .btn-teal,
+  .btn-frame {
+    -webkit-user-select: none;
+    user-select: none;
+  }
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
