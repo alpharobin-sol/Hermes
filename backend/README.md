@@ -11,28 +11,47 @@ It does two things:
 
 ```
 src/
-├── index.ts                    # starts the server and the rate refresh
+├── index.ts                    # starts the server, the rate refresh, history and alerts
 ├── api/
-│   ├── index.ts                # express app, CORS, health check
+│   ├── index.ts                # express app, CORS, health check, Herald's webhook
+│   ├── rate-limit.ts           # per-client and global rate limits
 │   ├── yields.ts               # GET /api/yields
-│   └── deposit.ts              # POST /api/deposit/quote, /api/deposit/build
+│   ├── deposit.ts              # quotes, builds and splits
+│   ├── portfolio.ts            # GET /api/portfolio/:address
+│   ├── withdraw.ts             # withdrawal quotes and builds
+│   ├── move.ts                 # Reroute
+│   ├── names.ts                # wallet names
+│   └── alerts.ts               # alert sign-ups: web push, email, Telegram
 ├── registry/routes.ts          # every route: protocol, token, rate source, deposit status
 ├── services/
-│   ├── rates.ts                # live rates from DefiLlama, Kamino and Jupiter Lend
+│   ├── rates.ts                # live rates from the chain and the protocols
 │   ├── yields.ts               # joins the registry with live rates and Safety Scores
-│   ├── safety.ts               # Safety Score: size, track record, outflows, exit
-│   ├── db.ts                   # Postgres pool and tables (DATABASE_URL)
-│   ├── history.ts              # Hermes's own rate history
-│   ├── alerts.ts               # phone alerts (web push) for watched routes
-│   ├── cache.ts                # TTL cache with a stale fallback, shared by rates and scores
-│   ├── jupiter.ts              # Jupiter swap API client
+│   ├── safety.ts               # Safety Score: size, track record, outflows, exit, deductions
+│   ├── exit-cost.ts            # what selling a staking token back to SOL loses against its pool value
+│   ├── route-quotes.ts         # live quotes on every route at once
 │   ├── deposit.ts              # quotes every path for a deposit and builds the best one
 │   ├── stake-pool-deposit.ts   # direct SPL stake pool deposits (Jito)
-│   ├── marinade-deposit.ts     # direct Marinade deposits (mainnet)
-│   ├── kamino-deposit.ts       # Kamino Lend deposits via Kamino's transaction API (mainnet)
-│   ├── jupiter-lend-deposit.ts # Jupiter Lend Earn deposits from Jupiter's deposit instruction (mainnet)
+│   ├── marinade-deposit.ts     # direct Marinade deposits
+│   ├── kamino-deposit.ts       # Kamino Lend deposits, checked against an allow-list
+│   ├── kamino-vault.ts         # Kamino vault deposits and withdrawals (Steakhouse USDC)
+│   ├── jupiter-lend-deposit.ts # Jupiter Lend Earn deposits from Jupiter's deposit instruction
+│   ├── project0.ts             # Project 0 rates, deposits and withdrawals, from the program's interface
+│   ├── jupiter.ts              # Jupiter swap API client, one queue for every call
+│   ├── split.ts                # a deposit spread across top rated routes
+│   ├── sol-reserve.ts          # the SOL each route's first deposit needs beyond the amount
+│   ├── withdraw.ts             # withdrawals from every route
+│   ├── move.ts                 # Reroute: one swap, or a withdrawal then a deposit
+│   ├── portfolio.ts            # what a wallet holds in each route and what it has earned
+│   ├── names.ts                # SNS and AllDomains names
+│   ├── db.ts                   # Postgres pool and tables (DATABASE_URL)
+│   ├── history.ts              # Hermes's own rate history
+│   ├── alerts.ts               # the alert checks and web push
+│   ├── email.ts                # alert and confirmation emails (Resend)
+│   ├── telegram-alerts.ts      # alerts through Herald
+│   ├── cache.ts                # TTL cache with a stale fallback
 │   ├── compute-budget.ts       # priority fee for direct deposits
 │   └── errors.ts               # errors written for users
+├── herald/                     # Herald, the Telegram group's moderator: welcome check, anti-spam, answers
 ├── config/runtime.ts           # SOLANA_NETWORK switch
 └── utils/logger.ts
 ```
@@ -43,11 +62,13 @@ Live rates come from the chain or from the protocol itself, never from an aggreg
 
 | Routes | Source | Refresh |
 | --- | --- | --- |
-| Stake pool LSTs: JitoSOL, BNSOL, jupSOL, dSOL, hSOL, bbSOL, JSOL, bSOL | Each pool's account on chain. APY compounds this epoch's SOL per token against last epoch's, with the epoch length measured from recent slots. TVL is the SOL the pool holds, priced with Jupiter's SOL price. | 1 minute |
-| mSOL | Marinade API: 7-day APY and the SOL staked through mSOL | 5 minutes |
-| INF | Sanctum Infinity's pool account on chain: TVL is the SOL value it records, priced with Jupiter's SOL price. APY compounds INF's SOL value against Hermes's own reading from about a week ago. Until Hermes has a day of history, DefiLlama's APY stands in and the route names DefiLlama as its source. | 1 minute |
+| Stake pool LSTs: JitoSOL, BNSOL, jupSOL, dSOL, hSOL, bbSOL, JSOL, bSOL | Each pool's account on chain. APY compounds the SOL per token now against an earlier epoch: the last epoch for Jito, Binance, JPool and BlazeStake, the last 10 epochs for the Sanctum-run pools, as each protocol's app shows. TVL is the SOL the pool holds, priced with Jupiter's SOL price. | 1 minute |
+| mSOL | Marinade's 14-day APY for its liquid staking program, the figure its app shows, and the SOL staked through mSOL | 5 minutes |
+| INF | Sanctum Infinity's pool account on chain. APY compounds INF's SOL value against Hermes's own reading 10 epochs back. Until Hermes has a day of history, DefiLlama's APY stands in and the route names it as the source. | 1 minute |
 | Kamino Lend (SOL, USDC, USDT) | Kamino API, main market | 1 minute |
-| Jupiter Lend (SOL, USDC, USDT) | Jupiter Lend API | 1 minute |
+| Jupiter Lend (SOL, USDC, USDT) | Jupiter Lend API, its APR compounded as Jupiter's app shows it | 1 minute |
+| Project 0 (USDC, USDT) | Each bank's account on chain: deposits and borrows from its shares, the lending rate it caches, compounded | 1 minute |
+| Steakhouse USDC | Where the vault lends, from Kamino's vault API, each reserve's rate from its market, after the vault's fee | 1 minute |
 
 If a source fails, its last good rates serve for up to 15 minutes (an hour for DefiLlama), then its routes drop out. The API never shows an estimate in place of a live number.
 
@@ -73,29 +94,30 @@ With `DATABASE_URL` set (Supabase Postgres in production, Session pooler string)
 
 ## Alerts
 
-Phone alerts through web push. `GET /api/alerts/key` returns the public key a browser subscribes with. `POST /api/alerts/subscribe { subscription, routes }` stores the device's push endpoint and keys with the route ids it watches (the full list, replacing the last one), and sends a first notification to a new device. `POST /api/alerts/unsubscribe { endpoint }` forgets the device.
+Three ways, the user's pick: web push on the device, email (Resend, confirmed by a link) or Telegram (through Herald). Each is offered only while it is set up (`GET /api/alerts/channels`). A sign-up stores the watched route ids and, for Portfolio's positions bell, the held route ids. Never the wallet.
 
-Every 10 minutes the API checks watched routes against its history and sends at most one alert per device, route and kind a day: `apy-drop` (down 20% or more and at least half a point in a day), `better-route` (a top rated route for the same token paying a point or more above), `exit-tight` (5% or less of a lending reserve withdrawable), `left-top-rated` (Safety Score below 80, from 80 or more a day ago). A device the push service reports gone is forgotten. Tables: `push_subscriptions`, `alert_log`, `app_settings` (the VAPID keys, created once unless `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` are set). Needs `DATABASE_URL`.
+Every 10 minutes the API checks watched and held routes against its history and sends at most one alert per device or address, route and kind a day: `apy-drop` (down 20% or more and at least half a point in a day), `better-route` (a top rated route for the same token paying a point more than a watched route, or half a point more than a held one), `depeg` (a staking token selling on Jupiter 1% or more below its pool value), `outflow` (15% or more of a route's deposits gone in a day), `exit-tight` (5% or less of a lending reserve withdrawable) and `left-top-rated` (Safety Score below 80). Email and Telegram bundle each check's changes into one message. Needs `DATABASE_URL`.
 
 ## Endpoints
 
-`GET /api/yields?token=SOL`
+| Endpoint | What it does |
+| --- | --- |
+| `GET /api/yields?token=SOL` | Routes Hermes can deposit into for one token, with APY, its window, TVL, `safety` (`{ score, parts, deductions }` or `null`), risk, `exitCost`, `solReserve` and `deposit` (`live` or `beta` on the API's network). `all=true` adds view-only routes |
+| `POST /api/deposit/quotes` `{ token, amount, routeIds? }` | Quotes one amount on every direct route at once, and hands back the Jupiter swaps for the browser to quote |
+| `POST /api/deposit/quote` `{ routeId, amount, slippageBps?, userPublicKey? }` | Quotes one route. A direct deposit is compared with a Jupiter swap and wins unless the swap leads by 0.01% or more. Lending quotes with a wallet return `setupCostSol`, the rent of a first deposit |
+| `POST /api/deposit/build` `{ routeId, amount, userPublicKey, slippageBps? }` | The quote plus unsigned base64 transactions to sign and send in order |
+| `POST /api/deposit/split` | Builds every part of a split across top rated routes |
+| `GET /api/portfolio/:address` | What a wallet holds in each route, what it's worth and what it has earned. `?fresh=1` reads again |
+| `POST /api/withdraw/quote`, `/build` | A withdrawal's quote, then its unsigned transactions |
+| `POST /api/move/quote`, `/build`, `/finish` | Reroute: the quote, the first step, and the deposit of what the first step paid |
+| `GET /api/names/:address` | The wallet's SNS or AllDomains name |
+| `GET /api/alerts/channels` | Which alert channels are set up |
+| `GET /api/alerts/key`, `POST /api/alerts/subscribe`, `/unsubscribe` | Web push |
+| `POST /api/alerts/email/*` | Email sign-up, confirm and unsubscribe |
+| `POST /api/alerts/telegram`, `GET /api/alerts/telegram/:token` | Telegram link through Herald |
+| `GET /health` | Status, whether history records and when it last did |
 
-Routes Hermes can deposit into for one token (SOL, USDC or USDT), highest APY first. Each route has `deposit`: `live` or `beta` for the network the API runs on, and `safety`: `{ score, parts }` or `null`.
-
-Add `all=true` to include view-only routes (`deposit: null`). They link out to the protocol's app and are hidden on the site for now. `SHOW_VIEW_ONLY_ROUTES=true` includes them by default.
-
-`POST /api/deposit/quote` with `{ routeId, amount, slippageBps?, userPublicKey? }`
-
-Quotes a deposit. `amount` is in UI units, e.g. `"1.5"` SOL. Routes with a direct deposit (Jito, Marinade, Jupiter Lend) are quoted directly and through Jupiter. The quote is the one that returns more, and `compared` lists the other. A direct deposit wins unless the swap leads by 0.01% or more, since it has no slippage.
-
-Lending quotes (Kamino Lend) set `position` (the deposit is held there, not as a wallet token). With `userPublicKey`, they also build and simulate the deposit and return `setupCostSol`: the one-time account rent of a first deposit.
-
-`POST /api/deposit/build` with `{ routeId, amount, userPublicKey, slippageBps? }`
-
-Returns the quote plus unsigned base64 transactions to sign and send in order.
-
-`GET /health`
+Amounts are in UI units, such as `"1.5"` SOL.
 
 ## Run it
 
@@ -112,4 +134,4 @@ Set `SOLANA_NETWORK=devnet` to build deposits with test SOL. Yield data always c
 
 1. Add it to `src/registry/routes.ts` with its rate source and an empty `deposit`.
 2. Check the API's APY and TVL against the protocol's own app.
-3. Follow `INTEGRATIONS.md` at the repo root before giving it a deposit status.
+3. Follow `docs/INTEGRATIONS.md` before giving it a deposit status.

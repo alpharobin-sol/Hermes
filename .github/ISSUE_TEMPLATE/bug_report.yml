@@ -1,0 +1,56 @@
+name: Bug report
+description: Something on Hermes doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Never share a seed phrase or private key: no one from Hermes will ask for one.
+        A security issue? Don't file it here. See SECURITY.md.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - Landing page
+        - App (routes and deposit)
+        - Portfolio, withdraw or Reroute
+        - Alerts
+        - Route pages
+        - Docs or Settings
+        - Herald on Telegram
+        - Somewhere else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it
+      placeholder: |
+        1. Open /app
+        2. Pick USDC, type 10
+        3. ...
+  - type: input
+    id: device
+    attributes:
+      label: Device, browser and wallet
+      placeholder: Android Chrome, Solflare
+  - type: input
+    id: tx
+    attributes:
+      label: Transaction link
+      description: Optional. A Solscan link if a transaction was sent. It's public, so it's safe to share.
+  - type: checkboxes
+    id: keys
+    attributes:
+      label: Before you send
+      options:
+        - label: This report holds no seed phrase, private key or other secret.
+          required: true
