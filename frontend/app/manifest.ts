@@ -8,8 +8,9 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Compare live Solana yields and deposit from your own wallet.",
     start_url: "/app",
     display: "standalone",
-    background_color: "#f6ead0",
-    theme_color: "#f6ead0",
+    // Night, the default theme
+    background_color: "#160b08",
+    theme_color: "#160b08",
     icons: [
       { src: "/brand/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/brand/apple-icon.png", sizes: "180x180", type: "image/png" },

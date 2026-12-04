@@ -5,8 +5,8 @@ import { useTheme } from "next-themes"
 import { cn } from "@/lib/utils"
 
 const THEMES = [
-  { value: "light", label: "Aurora" },
   { value: "dark", label: "Night" },
+  { value: "light", label: "Aurora" },
 ]
 
 export function ThemeToggle({ className }: { className?: string }) {

@@ -14,7 +14,7 @@ export function SettingsPage() {
           <div className="flex items-center justify-between gap-4 p-[18px] md:px-[22px]">
             <div>
               <div className="label-roman">Theme</div>
-              <div className="mt-1 text-xs text-muted-foreground">Aurora is the default.</div>
+              <div className="mt-1 text-xs text-muted-foreground">Night is the default.</div>
             </div>
             <ThemeToggle />
           </div>

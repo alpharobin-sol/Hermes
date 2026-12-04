@@ -2,7 +2,7 @@
 
 The Hermes brand book: how Hermes speaks, its colours, type, shapes and components. Every value here comes from `frontend/app/globals.css` and the brand files. Change a value there first, then here.
 
-Night is the brand's default theme (owner's call, 4 Dec 2026). The site still opens on Aurora until it moves to Night.
+Night is the default theme, on the site and in the brand (owner's call, 4 Dec 2026).
 
 | Path | What |
 | --- | --- |
@@ -104,7 +104,7 @@ Hermes frames content the way a fresco frames a scene.
 - Phones and tablets (under 1024px) put one deposit card first: amount and token, then the route, then one button.
 - A route row is the medallion, the name, what you hold, "Safety 98" and one number: the APY before an amount, what it leaves over the horizon after one.
 - Rates show before an amount is typed. Explaining Hermes belongs to the landing page, route pages and Docs, never the cards.
-- The landing page stacks arched sections on plaster, with a Night footer.
+- The landing page stacks arched sections on `background`, with a footer in Night colours in either theme.
 
 ## Imagery
 
