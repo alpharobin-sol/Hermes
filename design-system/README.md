@@ -95,7 +95,7 @@ Hermes frames content the way a fresco frames a scene.
 - **Arch** (`.arch`): the plaque's top corners turned into the fresco's curve. Set the curve with `--arch`: `arch-44` on small cards on phones, `arch-80` by default, `arch-120` for the hero at desktop width. The inner rule follows the arch 4px in. Deep arches on cards, gentle ones on wide panels.
 - Corners are nearly square everywhere else: `radius-md` (4px) for buttons, inputs and plaques, `radius-sm` (2px) for the inner rule. Pills (`radius-pill`) only for medallions, section pills and chips.
 - The **diamond** (`.diamond`, a 6px square turned 45°, in `gilt`) is the bullet, the divider and the Top rated mark.
-- The **medallion** (`.medallion`) is a protocol's round mark: two letters in Cinzel on `secondary`, ringed in `gilt`, so routes that share a first letter (Jito, JPool, Jupiter) don't look alike.
+- A route's **logo** (`.route-logo`) is its protocol's own mark on the brand's colour, in a circle with a hairline ring (owner's call, 4 Dec 2026). The files are in `frontend/public/protocols`, with their sources. The **medallion** (`.medallion`), two letters in Cinzel on `secondary` ringed in `gilt`, stands in only while a protocol has no logo file.
 - Shadows are long, low and umber: `shadow-plaque` under the hero, `shadow-card` under cards on plaster, `shadow-dialog` under dialogs. Never a soft grey glow.
 
 ## Layout

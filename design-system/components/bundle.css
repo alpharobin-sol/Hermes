@@ -108,7 +108,40 @@ summary,
   background: var(--gilt);
 }
 
-/* Round mark for a protocol, like the medallions on the banner */
+/* A route's protocol logo in a circle, a hairline ring over its edge */
+.route-logo {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--secondary);
+}
+.route-logo.sm {
+  width: 36px;
+  height: 36px;
+}
+.route-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.route-logo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(43 20 14 / 0.12);
+  pointer-events: none;
+}
+.dark .route-logo::after {
+  box-shadow: inset 0 0 0 1px rgb(247 230 196 / 0.14);
+}
+
+/* Two letters in a round medallion: a route's mark while its protocol has no logo file */
 .medallion {
   display: grid;
   place-items: center;
