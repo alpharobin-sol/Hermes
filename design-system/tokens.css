@@ -132,14 +132,6 @@
   font-weight: 700;
   font-variant-numeric: lining-nums;
 }
-.share-italic {
-  font-family: var(--font-display);
-  font-size: 78px;
-  line-height: 1.05;
-  font-weight: 500;
-  font-style: italic;
-  font-variant-numeric: lining-nums;
-}
 .figure {
   font-family: var(--font-roman);
   font-size: 34px;
@@ -214,13 +206,6 @@
   src: url("../frontend/assets/fonts/HermesCormorant-SemiBold.ttf") format("truetype");
   font-weight: 600;
   font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Hermes Cormorant";
-  src: url("../frontend/assets/fonts/HermesCormorant-MediumItalic.ttf") format("truetype");
-  font-weight: 500;
-  font-style: italic;
   font-display: swap;
 }
 @font-face {

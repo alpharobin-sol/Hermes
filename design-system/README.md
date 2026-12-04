@@ -83,9 +83,9 @@ Three faces, each with one job.
 | `button` 15px semibold | Button labels |
 | `chip` 10px | The smallest text anywhere |
 
-`share-italic` is for share images only: the italic second line of "Your guide to / Solana yield".
+No italic, anywhere. When part of a headline needs to stand apart, it takes the muted colour, like "Hermes is the guide." (from the unslop pass, 4 Dec 2026).
 
-The app loads all three faces from Google Fonts: Cormorant Garamond 500 to 700 with italics, Cinzel 500 to 700, and Inter. The files in `fonts/` are the ones the share images use. Emails set Georgia and Arial, since mail apps don't load web fonts.
+The app loads all three faces from Google Fonts: Cormorant Garamond 500 to 700, Cinzel 500 to 700, and Inter. The files in `fonts/` are the ones the share images use. Emails set Georgia and Arial, since mail apps don't load web fonts.
 
 ## Shapes: the plaque and the arch
 
@@ -95,7 +95,7 @@ Hermes frames content the way a fresco frames a scene.
 - **Arch** (`.arch`): the plaque's top corners turned into the fresco's curve. Set the curve with `--arch`: `arch-44` on small cards on phones, `arch-80` by default, `arch-120` for the hero at desktop width. The inner rule follows the arch 4px in. Deep arches on cards, gentle ones on wide panels.
 - Corners are nearly square everywhere else: `radius-md` (4px) for buttons, inputs and plaques, `radius-sm` (2px) for the inner rule. Pills (`radius-pill`) only for medallions, section pills and chips.
 - The **diamond** (`.diamond`, a 6px square turned 45°, in `gilt`) is the bullet, the divider and the Top rated mark.
-- The **medallion** (`.medallion`) is a protocol's round mark: the first letter in Cinzel on `secondary`, ringed in `gilt`.
+- The **medallion** (`.medallion`) is a protocol's round mark: two letters in Cinzel on `secondary`, ringed in `gilt`, so routes that share a first letter (Jito, JPool, Jupiter) don't look alike.
 - Shadows are long, low and umber: `shadow-plaque` under the hero, `shadow-card` under cards on plaster, `shadow-dialog` under dialogs. Never a soft grey glow.
 
 ## Layout

@@ -257,7 +257,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
             ;(event.currentTarget as HTMLElement | null)?.focus?.()
           }}
           onCloseAutoFocus={(event) => event.preventDefault()}
-          className="max-w-[440px] gap-0 rounded-b-[4px] rounded-t-[112px] border-gilt bg-card p-[5px] shadow-[0_40px_90px_-30px_rgba(22,11,8,0.75)] focus-visible:outline-none sm:max-w-[440px]"
+          className="max-w-[440px] gap-0 rounded-b-[4px] rounded-t-[112px] border-gilt bg-card p-1 shadow-[0_40px_90px_-30px_rgba(22,11,8,0.75)] focus-visible:outline-none sm:max-w-[440px]"
         >
           <div className="plaque-inner max-h-[calc(100dvh-2.5rem)] overflow-y-auto overscroll-contain rounded-b-[2px] rounded-t-[108px]">
             {face === "welcome" && (
@@ -265,11 +265,11 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                 <Fresco />
                 <div className="relative -mt-5 px-5 pb-5 text-center sm:px-7 sm:pb-6">
                   <NetworkPill className="h-7 bg-card px-2.5 text-[11px]" />
-                  <DialogTitle className="mt-3 font-display text-[36px] font-bold leading-[1.02] sm:text-[40px]">
-                    Welcome to Hermes
+                  <DialogTitle className="mt-3 text-balance font-display text-[36px] font-bold leading-[1.02] sm:text-[40px]">
+                    Your first deposit in four steps
                   </DialogTitle>
-                  <DialogDescription className="mx-auto mt-2.5 max-w-[330px] text-[14px] leading-relaxed text-muted-foreground">
-                    Your guide to Solana yield. Four steps from here to your first deposit, {aboutMinutes(total)} in all.
+                  <DialogDescription className="mx-auto mt-2.5 max-w-[330px] text-balance text-[14px] leading-relaxed text-muted-foreground">
+                    Your guide to Solana yield. Ready in {aboutMinutes(total)}.
                   </DialogDescription>
                   <Journey className="mt-6" done={state.done} seconds={seconds} />
                   <div className="mt-7 flex items-center justify-between gap-3">
@@ -541,9 +541,6 @@ function Progress({ done, current, className }: { done: OnboardingStep[]; curren
               done.includes(step) ? "scale-x-100" : "scale-x-0"
             )}
           />
-          {step === current && (
-            <span className="animate-sheen absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-gilt/70 to-transparent motion-reduce:hidden" />
-          )}
         </span>
       ))}
     </div>
@@ -677,7 +674,7 @@ export function OnboardingSettings() {
   const allDone = doneCount === ONBOARDING_STEPS.length
 
   return (
-    <div className="flex items-center justify-between gap-4 p-[18px] md:px-[22px]">
+    <div className="flex items-center justify-between gap-4 p-5 md:px-6">
       <div>
         <div className="label-roman">Getting started</div>
         <div className="mt-1 text-xs text-muted-foreground">

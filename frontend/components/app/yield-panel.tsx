@@ -10,7 +10,7 @@ import { SOL_FEE_RESERVE, useTokenBalances } from "@/hooks/use-token-balances"
 import { useLoading } from "./layout/loading-context"
 import { NetworkPill } from "./layout/network-pill"
 import { useLiveQuotes, type Horizon } from "./live-quotes"
-import { RateBoard } from "./rate-board"
+import { RateBoard, boardBest } from "./rate-board"
 import { DepositPanel, type BalanceIssue } from "./deposit-panel"
 import { DepositDialog } from "./deposit-dialog"
 import { MobileDeposit } from "./mobile-deposit"
@@ -411,6 +411,7 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
         onConnect={() => setWalletModalVisible(true)}
         onReview={handleReview}
         split={split}
+        best={selectedRoute != null && boardBest(visibleRoutes, numericAmount, live, horizon, match).best?.id === selectedRoute.id}
         className="max-lg:hidden"
       />
 

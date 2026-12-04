@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils"
+import { routeMark } from "@/lib/route-copy"
 import type { SafetyDeduction, SafetyPart } from "@/lib/api/yield-api"
 
 export interface ShowcaseRoute {
@@ -31,7 +32,7 @@ export function ScoreShowcase({
         <div className="plaque-inner">
           <div className="flex items-center gap-3 border-b border-hairline px-4 py-3.5">
             <span aria-hidden="true" className="medallion size-10">
-              {route.name.charAt(0)}
+              {routeMark(route.name)}
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate font-display text-[22px] font-bold leading-[1.1]">{route.name}</span>

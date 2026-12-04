@@ -606,7 +606,7 @@ export function RouteAlertToggle({ route, className }: { route: YieldRoute; clas
         <span className="min-w-0 flex-1">
           {on ? (
             <>
-              Alerts on for {route.name}. <span className="text-muted-foreground">Tap to stop.</span>
+              Alerts on for {route.name} <span className="text-muted-foreground">· Tap to stop</span>
             </>
           ) : (
             `Alert me about ${route.name}`
@@ -645,8 +645,8 @@ export function PositionAlertToggle({ routes, className }: { routes: string[]; c
         <span className="min-w-0 flex-1">
           {on ? (
             <>
-              Alerts on for your {count === 1 ? "position" : `${count} positions`}.{" "}
-              <span className="text-muted-foreground">Tap to stop.</span>
+              Alerts on for your {count === 1 ? "position" : `${count} positions`}{" "}
+              <span className="text-muted-foreground">· Tap to stop</span>
             </>
           ) : (
             <>
@@ -725,7 +725,7 @@ export function AlertsSettings() {
           : { text: push ? "Notifications on." : "Off.", help: null }
 
   return (
-    <div className="flex flex-col gap-3 p-[18px]">
+    <div className="flex flex-col gap-3 p-5">
       <div>
         <div className="label-roman">Alerts</div>
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{status}</p>
@@ -862,7 +862,7 @@ function AlertsGuide({ guide, ...actions }: { guide: Guide | null } & GuideActio
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm gap-0 rounded-[4px] border-gilt bg-card p-[5px] sm:max-w-sm [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
+      <DialogContent className="max-w-sm gap-0 rounded-[4px] border-gilt bg-card p-1 sm:max-w-sm [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">{body}</div>
       </DialogContent>
     </Dialog>
@@ -936,12 +936,12 @@ function GuideBody({
 
   return (
     <>
-      <div className="border-b border-hairline px-[18px] pb-3.5 pr-14 pt-[18px]">
+      <div className="border-b border-hairline px-5 pb-3.5 pr-14 pt-5">
         <SheetTitle className="font-display text-[26px] font-bold leading-[1.1]">{TITLES[step]}</SheetTitle>
         <SheetDescription className="mt-1 text-[13px] text-muted-foreground">{subtitle}</SheetDescription>
       </div>
 
-      <div className="flex flex-col gap-4 p-[18px] text-sm leading-relaxed">
+      <div className="flex flex-col gap-4 p-5 text-sm leading-relaxed">
         {step === "ask" && (
           <>
             {(route || positions) && <WhatAlertsCover route={route} />}

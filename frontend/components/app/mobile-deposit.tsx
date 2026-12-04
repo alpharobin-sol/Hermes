@@ -291,6 +291,8 @@ function BestRoute({
   onChangeMatch: () => void
 }) {
   const [explainType, setExplainType] = useState(false)
+  // Teal marks the best route only, the way the list below does
+  const best = route != null && (match ? routes[0]?.id === route.id : bestApyRoute(routes)?.id === route.id)
   return (
     <div className="flex flex-col gap-2 rounded-[4px] border border-gilt bg-accent px-3.5 py-3">
       <span className="label-roman">Into</span>
@@ -301,9 +303,7 @@ function BestRoute({
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="font-display text-[22px] font-bold leading-[1.1]">{route.name}</span>
-                {match
-                  ? routes[0]?.id === route.id && <span className={BEST_TAG}>Best match</span>
-                  : bestApyRoute(routes)?.id === route.id && <span className={BEST_TAG}>Best APY</span>}
+                {best && <span className={BEST_TAG}>{match ? "Best match" : "Best APY"}</span>}
               </span>
               <span className="text-xs text-muted-foreground">
                 <RouteTypeButton route={route} open={explainType} onToggle={() => setExplainType((open) => !open)} />
@@ -311,7 +311,9 @@ function BestRoute({
               </span>
             </span>
             <span className="flex shrink-0 flex-col items-end">
-              <span className="font-roman text-[22px] font-bold leading-tight text-ink">{formatApy(route)}</span>
+              <span className={cn("font-roman text-[22px] font-bold leading-tight", best ? "text-ink" : "text-foreground")}>
+                {formatApy(route)}
+              </span>
               <span className="text-[11px] text-muted-foreground">APY</span>
             </span>
           </span>

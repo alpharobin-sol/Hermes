@@ -238,9 +238,9 @@ export function DepositDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[452px] gap-0 rounded-[4px] border-gilt bg-card p-[5px] shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
+      <DialogContent className="max-w-[452px] gap-0 rounded-[4px] border-gilt bg-card p-1 shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
-          <DialogHeader className="flex-row items-start gap-3 border-b border-hairline p-[18px] pb-3.5 pr-12 text-left">
+          <DialogHeader className="flex-row items-start gap-3 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
             <Medallion route={route} className="size-11 text-[17px]" />
             <div className="flex min-w-0 flex-col gap-0.5">
               <DialogTitle className="font-display text-[26px] font-bold leading-[1.1]">Deposit into {route.name}</DialogTitle>
@@ -251,7 +251,7 @@ export function DepositDialog({
             </div>
           </DialogHeader>
 
-          <div className="flex flex-col gap-4 p-[18px]">
+          <div className="flex flex-col gap-4 p-5">
             {/* You deposit, you receive */}
             <div className="relative flex flex-col gap-1.5">
               <div className="flex flex-col gap-1 rounded-[2px] border border-border bg-background px-4 py-3.5">

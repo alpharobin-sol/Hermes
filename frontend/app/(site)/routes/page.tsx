@@ -57,7 +57,7 @@ export default async function RoutesIndex() {
             Routes
           </span>
           <h1 className="mt-4 font-display text-[42px] font-semibold leading-[1] sm:text-[56px] lg:text-[64px]">
-            Solana yield routes, <em className="font-medium">live</em>
+            Solana yield routes, live
           </h1>
           <p className="mx-auto mt-4 max-w-[560px] text-[15px] leading-relaxed text-muted-foreground md:text-[17px]">
             Every staking and lending route Hermes deposits into, with today&apos;s APY and its Safety Score. Open one to see

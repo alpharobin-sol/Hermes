@@ -16,6 +16,7 @@ import { Notice, Row, base64ToBytes } from "./deposit-dialog"
 import { formatTokenAmount } from "./tokens"
 import type { Position } from "./portfolio"
 import { isDeclined, sendAndWatch, useSlowWallet } from "@/lib/send-transaction"
+import { routeMark } from "@/lib/route-copy"
 
 // Reroute: move a position into another route for the same token. Hermes proposes, the wallet signs. A staking token to a
 // staking token is one Jupiter swap. Anything with lending in it is two steps: the withdrawal, then the deposit of
@@ -333,11 +334,11 @@ export function MoveDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[452px] gap-0 rounded-[4px] border-gilt bg-card p-[5px] shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
+      <DialogContent className="max-w-[452px] gap-0 rounded-[4px] border-gilt bg-card p-1 shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
-          <DialogHeader className="flex-row items-start gap-3 border-b border-hairline p-[18px] pb-3.5 pr-12 text-left">
+          <DialogHeader className="flex-row items-start gap-3 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
             <span aria-hidden="true" className="medallion size-11 text-[17px]">
-              {position.name.charAt(0)}
+              {routeMark(position.name)}
             </span>
             <div className="flex min-w-0 flex-col gap-0.5">
               <DialogTitle className="font-display text-[26px] font-bold leading-[1.1]">Reroute from {position.name}</DialogTitle>
@@ -348,7 +349,7 @@ export function MoveDialog({
             </div>
           </DialogHeader>
 
-          <div className="flex flex-col gap-4 p-[18px]">
+          <div className="flex flex-col gap-4 p-5">
             {targets.length === 0 ? (
               <Notice tone="plain">No other {position.token} route takes deposits in Hermes right now.</Notice>
             ) : (
@@ -371,7 +372,7 @@ export function MoveDialog({
                         )}
                       >
                         <span aria-hidden="true" className="medallion size-8 text-xs">
-                          {route.name.charAt(0)}
+                          {routeMark(route.name)}
                         </span>
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="truncate font-display text-[17px] font-bold leading-tight">{route.name}</span>

@@ -109,3 +109,12 @@ export function routeSlug(route: YieldRoute): string {
 }
 
 export const routePath = (route: YieldRoute) => `/routes/${routeSlug(route)}`
+
+// A route's mark in its medallion. Two letters, so routes that share a first letter (Jito, JPool, Jupiter) don't look
+// alike: the capitals of a name made of parts (JPool JP, Jupiter Lend JL, Project 0 P0), otherwise its first two
+// letters (Jito Ji, Bybit By). A token in capitals, like USDC in Steakhouse USDC, isn't part of the mark.
+export function routeMark(name: string): string {
+  const words = name.split(/\s+/).filter((word) => word && (/\d/.test(word) || word !== word.toUpperCase()))
+  const capitals = words.flatMap((word) => word.match(/[A-Z0-9]/g) ?? [])
+  return capitals.length >= 2 ? capitals.slice(0, 2).join("") : (words[0] ?? name).slice(0, 2)
+}

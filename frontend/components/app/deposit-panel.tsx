@@ -38,6 +38,7 @@ interface DepositPanelProps {
   onReview: () => void
   split?: SplitState // the Top rated split, when the token has two or more top rated routes
   className?: string
+  best?: boolean // the route is the one the board marks best, so its APY shows in teal
 }
 
 export function DepositPanel({
@@ -58,6 +59,7 @@ export function DepositPanel({
   onReview,
   split,
   className,
+  best = false,
 }: DepositPanelProps) {
   const splitting = !!split?.on
   const overCap = splitting ? split!.overCap : isOverCap(route, numericAmount)
@@ -65,7 +67,7 @@ export function DepositPanel({
 
   return (
     <aside aria-label="Deposit" className={cn("plaque min-w-0 flex-[1_1_320px]", className)}>
-      <div className="plaque-inner flex flex-col gap-5 p-4 md:p-[22px]">
+      <div className="plaque-inner flex flex-col gap-5 p-4 md:p-6">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="font-roman text-base font-bold tracking-[0.16em]">Deposit</h2>
           {isConnected && balanceKnown ? (
@@ -156,7 +158,9 @@ export function DepositPanel({
                 </span>
               </span>
               <span className="flex shrink-0 flex-col items-end">
-                <span className="font-roman text-[22px] font-bold leading-tight text-ink">{formatApy(route)}</span>
+                <span className={cn("font-roman text-[22px] font-bold leading-tight", best ? "text-ink" : "text-foreground")}>
+                  {formatApy(route)}
+                </span>
                 <span className="text-[11px] text-muted-foreground">APY</span>
               </span>
             </div>

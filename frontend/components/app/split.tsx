@@ -130,8 +130,8 @@ export function SplitToggle({ split, className }: { split: SplitState; className
       >
         <span
           className={cn(
-            "absolute top-1/2 size-3 -translate-y-1/2 rounded-full transition-all",
-            split.on ? "left-[14px] bg-card" : "left-[2px] bg-frame"
+            "absolute left-0.5 top-1/2 size-3 -translate-y-1/2 rounded-full transition-[translate,background-color]",
+            split.on ? "translate-x-3 bg-card" : "bg-frame"
           )}
         />
       </span>
@@ -173,7 +173,7 @@ export function SplitCard({ split, token, showHorizon = false }: { split: SplitS
       </div>
 
       <p className="m-0 flex items-center justify-between gap-2 border-b border-row-line bg-card px-3 py-2 text-[11px] text-muted-foreground">
-        <span>Top rated routes only. One approval.</span>
+        <span>Top rated routes only · One approval</span>
         <Link href="/docs#split" className="inline-flex shrink-0 items-center gap-1 hover:text-foreground">
           <Info className="size-3" aria-hidden="true" />
           How it works
@@ -500,16 +500,16 @@ export function SplitDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[452px] gap-0 rounded-[4px] border-gilt bg-card p-[5px] shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
+      <DialogContent className="max-w-[452px] gap-0 rounded-[4px] border-gilt bg-card p-1 shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
-          <DialogHeader className="gap-0.5 border-b border-hairline p-[18px] pb-3.5 pr-12 text-left">
+          <DialogHeader className="gap-0.5 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
             <DialogTitle className="font-display text-[26px] font-bold leading-[1.1]">Split across Top rated</DialogTitle>
             <DialogDescription className="text-[13px] text-muted-foreground">
               {routes.length} routes · even parts · one approval
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex flex-col gap-4 p-[18px]">
+          <div className="flex flex-col gap-4 p-5">
             <div className="flex flex-col gap-1 rounded-[2px] border border-border bg-background px-4 py-3.5">
               <span className="label-roman text-[10px]">You deposit</span>
               <span className="text-2xl font-semibold">

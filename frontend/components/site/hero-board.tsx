@@ -6,6 +6,7 @@ import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { routeMark } from "@/lib/route-copy"
 import { LiveDot } from "./live-dot"
 
 export interface BoardRoute {
@@ -62,7 +63,7 @@ export function HeroBoard({ columns, total }: { columns: BoardColumn[]; total: n
           <li key={route.id} className="border-t border-row-line first:border-t-0">
             <Link href={route.href} className="group flex items-center gap-3 py-3">
               <span aria-hidden="true" className="medallion size-9 text-sm">
-                {route.name.charAt(0)}
+                {routeMark(route.name)}
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="truncate font-display text-[20px] font-bold leading-[1.1] underline-offset-4 group-hover:underline">
