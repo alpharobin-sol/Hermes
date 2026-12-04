@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils"
 import type { YieldRoute } from "@/lib/api/yield-api"
 import { isTopRated } from "@/lib/top-rated"
 import { routePath, typeLabel } from "@/lib/route-copy"
+import { RouteLogo } from "@/components/route-logo"
 import { scoreColor } from "./score-showcase"
 
 export const percent = (apy: number) => `${(apy * 100).toFixed(2)}%`
@@ -30,9 +31,7 @@ export function RouteList({ routes, currentId }: { routes: YieldRoute[]; current
                 current && "bg-ink-surface hover:bg-ink-surface"
               )}
             >
-              <span aria-hidden="true" className="medallion size-9 shrink-0 text-sm">
-                {route.name.charAt(0)}
-              </span>
+              <RouteLogo routeId={route.id} name={route.name} className="size-9 text-sm" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="flex min-w-0 items-center gap-2">
                   <span className="truncate font-display text-[19px] font-bold leading-tight">{route.name}</span>

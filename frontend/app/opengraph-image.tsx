@@ -31,7 +31,6 @@ const C = {
 // The same font and image files as the route pages' images. Each path is written out so the build includes just these.
 const files = Promise.all([
   readFile(join(process.cwd(), "assets/fonts/HermesCormorant-SemiBold.ttf")),
-  readFile(join(process.cwd(), "assets/fonts/HermesCormorant-MediumItalic.ttf")),
   readFile(join(process.cwd(), "assets/fonts/Cinzel-Bold.ttf")),
   readFile(join(process.cwd(), "assets/fonts/Inter-Medium.ttf")),
   readFile(join(process.cwd(), "assets/images/hermes-caduceus.jpg")),
@@ -58,7 +57,7 @@ function Diamond({ color = C.gilt, size = 10 }: { color?: string; size?: number 
 }
 
 export default async function Image() {
-  const [[cormorant, cormorantItalic, cinzel, inter, fresco, wordmark], routes] = await Promise.all([files, topRated()])
+  const [[cormorant, cinzel, inter, fresco, wordmark], routes] = await Promise.all([files, topRated()])
   const live = routes.length > 0
   const bestApy = live ? Math.max(...routes.map((route) => route.apy)) : 0
 
@@ -101,7 +100,7 @@ export default async function Image() {
 
               <div style={{ marginTop: 16, display: "flex", flexDirection: "column", color: C.umber }}>
                 <div style={{ fontFamily: "Hermes Cormorant", fontWeight: 600, fontSize: live ? 78 : 96, lineHeight: 1 }}>Your guide to</div>
-                <div style={{ fontFamily: "Hermes Cormorant", fontStyle: "italic", fontWeight: 500, fontSize: live ? 78 : 96, lineHeight: 1.05 }}>
+                <div style={{ fontFamily: "Hermes Cormorant", fontWeight: 600, fontSize: live ? 78 : 96, lineHeight: 1.05 }}>
                   Solana yield
                 </div>
               </div>
@@ -174,7 +173,6 @@ export default async function Image() {
         ...size,
         fonts: [
           { name: "Hermes Cormorant", data: cormorant, weight: 600, style: "normal" },
-          { name: "Hermes Cormorant", data: cormorantItalic, weight: 500, style: "italic" },
           { name: "Cinzel", data: cinzel, weight: 700, style: "normal" },
           { name: "Inter", data: inter, weight: 500, style: "normal" },
         ],

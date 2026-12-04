@@ -6,6 +6,7 @@ import { AlertCircle, RotateCw } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { RiskTier, YieldRoute } from "@/lib/api/yield-api"
 import { HIGH_UTILIZATION, borrowedPercent, exitTight, typeLabel, withdrawablePercent } from "@/lib/route-copy"
+import { RouteLogo } from "@/components/route-logo"
 import { formatTokenAmount } from "./tokens"
 import { HorizonToggle, LiveBadge, bestQuoteRoute, estimatedReturn, formatEarned, horizonSuffix, type Horizon, type LiveQuotes } from "./live-quotes"
 import type { RouteQuote } from "@/lib/api/deposit-api"
@@ -38,13 +39,9 @@ export function formatApy(route: YieldRoute): string {
   return `${(route.apy * 100).toFixed(2)}%`
 }
 
-// The route's first letter in a round medallion, like the marks on the Hermes banner
+// The route's protocol logo in a circle (its two letters while a protocol has no logo file)
 export function Medallion({ route, className }: { route: YieldRoute; className?: string }) {
-  return (
-    <span aria-hidden="true" className={cn("medallion", className)}>
-      {route.name.charAt(0)}
-    </span>
-  )
+  return <RouteLogo routeId={route.id} name={route.name} className={className} />
 }
 
 // Route, its number (the APY, or what it earns in a year once an amount is typed) and the radio
@@ -76,6 +73,13 @@ interface RateBoardProps {
   className?: string
 }
 
+// The route the board marks best: the best quote for the amount once quotes are in. Until then the best APY, or under
+// Match the top match. The deposit panel colours its APY by the same pick, so teal means one thing on the screen.
+export function boardBest(routes: YieldRoute[], amount: number, live: LiveQuotes, horizon: Horizon, match: MatchPrefs | null) {
+  const quoted = amount > 0 ? bestQuoteRoute(routes, amount, live, horizon) : null
+  return { quoted, best: quoted ?? (match ? (routes[0] ?? null) : bestApyRoute(routes)) }
+}
+
 export function RateBoard({
   live,
   tokens,
@@ -102,9 +106,7 @@ export function RateBoard({
   className,
 }: RateBoardProps) {
   const hidden = totalForToken - routes.length
-  // The best quote for the amount once quotes are in. Until then the best APY, or under Match the top match.
-  const quoted = amount > 0 ? bestQuoteRoute(routes, amount, live, horizon) : null
-  const best = quoted ?? (match ? (routes[0] ?? null) : bestApyRoute(routes))
+  const { quoted, best } = boardBest(routes, amount, live, horizon, match)
   const bestLabel = quoted ? "Best quote" : match ? "Best match" : "Best APY"
   const listed = listedRoutes(routes, expanded, selectedId, quoted?.id)
 
@@ -112,7 +114,7 @@ export function RateBoard({
     <div className={cn("plaque min-w-0 flex-[999_1_600px]", className)}>
       <div className="plaque-inner overflow-hidden">
         {/* Token, sort and view */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-3 py-3 md:px-[18px] md:py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-3 py-3 md:px-5 md:py-3.5">
           {/* Phones pick the token in the deposit card, so the board shows a title there */}
           <h2 className="font-roman text-[13px] font-bold tracking-[0.14em] lg:hidden">
             {loading || error ? `${token} routes` : `Compare ${totalForToken} ${token} ${totalForToken === 1 ? "route" : "routes"}`}
@@ -155,13 +157,13 @@ export function RateBoard({
             {match ? <MatchChip prefs={match} onChange={onChangeMatch} /> : <ViewToggle value={view} onChange={onView} />}
           </div>
         </div>
-        {match && !loading && !error && <MatchNote horizon={horizon} className="border-b border-hairline px-3 py-2 md:px-[18px]" />}
+        {match && !loading && !error && <MatchNote horizon={horizon} className="border-b border-hairline px-3 py-2 md:px-5" />}
 
 
         {loading ? (
           <div aria-label={`Checking live ${token} rates`} aria-busy="true">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="flex items-center gap-3 border-t border-row-line px-3 py-3.5 md:px-[18px]">
+              <div key={i} className="flex items-center gap-3 border-t border-row-line px-3 py-3.5 md:px-5">
                 <span className="size-10 shrink-0 animate-pulse rounded-full bg-secondary" />
                 <span className="h-4 w-40 animate-pulse rounded-[2px] bg-secondary" />
                 <span className="ml-auto h-5 w-16 animate-pulse rounded-[2px] bg-secondary" />
@@ -226,7 +228,7 @@ export function RateBoard({
               </button>
             )}
             {hidden > 0 && (
-              <p className="border-t border-row-line px-3 py-3 text-xs text-muted-foreground md:px-[18px]">
+              <p className="border-t border-row-line px-3 py-3 text-xs text-muted-foreground md:px-5">
                 {match ? (
                   <>
                     {hidden} more {hidden === 1 ? "route doesn't" : "routes don't"} fit your answers.{" "}
@@ -283,7 +285,7 @@ function RouteRow({
         role="radio"
         aria-checked={selected}
         onClick={onSelect}
-        className={cn("flex w-full items-center gap-3 px-3 py-3 text-left md:px-[18px]", GRID)}
+        className={cn("flex w-full items-center gap-3 px-3 py-3 text-left md:px-5", GRID)}
       >
         {/* Route and its Safety Score. The rest is in the Why panel and the deposit dialog. */}
         <span className="flex min-w-0 flex-1 items-center gap-3">
@@ -292,7 +294,7 @@ function RouteRow({
             <span className="flex flex-wrap items-center gap-2">
               <span className="font-display text-[21px] font-bold leading-[1.1]">{route.name}</span>
               {best && (
-                <span className="rounded-[2px] border border-ink-line bg-ink-surface px-[7px] py-0.5 font-roman text-[10px] font-bold tracking-[0.1em] text-ink">
+                <span className="rounded-[2px] border border-ink-line bg-ink-surface px-2 py-0.5 font-roman text-[10px] font-bold tracking-[0.1em] text-ink">
                   {bestLabel}
                 </span>
               )}

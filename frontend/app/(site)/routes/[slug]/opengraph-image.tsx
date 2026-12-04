@@ -39,7 +39,6 @@ const C = {
 // Each path is written out so the build includes just these files with the server code.
 const files = Promise.all([
   readFile(join(process.cwd(), "assets/fonts/HermesCormorant-SemiBold.ttf")),
-  readFile(join(process.cwd(), "assets/fonts/HermesCormorant-MediumItalic.ttf")),
   readFile(join(process.cwd(), "assets/fonts/Cinzel-Bold.ttf")),
   readFile(join(process.cwd(), "assets/fonts/Inter-Medium.ttf")),
   readFile(join(process.cwd(), "assets/images/hermes-caduceus.jpg")),
@@ -63,7 +62,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const route = routes.find((candidate) => routeSlug(candidate) === slug)
   if (!route) notFound()
 
-  const [cormorant, cormorantItalic, cinzel, inter, fresco, wordmark] = await files
+  const [cormorant, cinzel, inter, fresco, wordmark] = await files
   const label = routeLabel(route)
   // One line at any length: "JitoSOL" large, "Jupiter Lend USDT" smaller
   const titleSize = Math.min(124, Math.floor(1300 / Math.max(label.length, 1)))
@@ -113,8 +112,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
                 style={{
                   marginTop: 2,
                   fontFamily: "Hermes Cormorant",
-                  fontStyle: "italic",
-                  fontWeight: 500,
+                  fontWeight: 600,
                   fontSize: 64,
                   lineHeight: 1.05,
                   color: C.umber,
@@ -195,7 +193,6 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         ...size,
         fonts: [
           { name: "Hermes Cormorant", data: cormorant, weight: 600, style: "normal" },
-          { name: "Hermes Cormorant", data: cormorantItalic, weight: 500, style: "italic" },
           { name: "Cinzel", data: cinzel, weight: 700, style: "normal" },
           { name: "Inter", data: inter, weight: 500, style: "normal" },
         ],

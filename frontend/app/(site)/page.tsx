@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils"
 import { YieldAPI, type YieldRoute } from "@/lib/api/yield-api"
 import { isTopRated, TOP_RATED_MIN_SCORE } from "@/lib/top-rated"
 import { routePath } from "@/lib/route-copy"
+import { RouteLogo } from "@/components/route-logo"
 import { NetworkPill } from "@/components/app/layout/network-pill"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { HeroBoard, type BoardColumn } from "@/components/site/hero-board"
@@ -309,12 +310,12 @@ function Hero({ routes }: { routes: YieldRoute[] | null }) {
         />
       </figure>
 
-      <div className="plaque arch relative mx-1 -mt-6 border-gilt [--arch:36px] md:[--arch:64px] shadow-[0_30px_70px_-45px_rgba(43,20,14,0.6)] sm:mx-auto sm:max-w-[1040px] md:-mt-[clamp(24px,6.5vw,96px)] md:p-[5px]">
+      <div className="plaque arch relative mx-1 -mt-6 border-gilt [--arch:36px] md:[--arch:64px] shadow-[0_30px_70px_-45px_rgba(43,20,14,0.6)] sm:mx-auto sm:max-w-[1040px] md:-mt-[clamp(24px,6.5vw,96px)]">
         <div className={cn("plaque-inner grid", columns.length > 0 && "lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]")}>
           <div className={cn("px-5 pb-7 pt-5 sm:px-8 sm:pb-8 sm:pt-7 lg:px-10 lg:pb-10 lg:pt-9", columns.length === 0 && "text-center")}>
             <NetworkPill className="h-7 px-2.5 text-[11px]" />
             <h1 className="mt-4 font-display text-[46px] font-semibold leading-[0.98] sm:text-[58px] lg:text-[70px]">
-              Your guide to <em className="font-medium">Solana yield</em>
+              Your guide to Solana yield
             </h1>
             <p
               className={cn(
@@ -405,7 +406,7 @@ function Why() {
         </span>
       </div>
       <h2 className="mx-auto mt-5 max-w-[940px] text-center font-display text-[34px] font-semibold leading-[1.06] sm:text-[46px] md:text-[58px]">
-        Solana yield is spread across dozens of apps. <em className="font-medium text-muted-foreground">Hermes is the guide.</em>
+        Solana yield is spread across dozens of apps. <span className="text-muted-foreground">Hermes is the guide.</span>
       </h2>
       <p className="mx-auto mt-5 max-w-[640px] text-center text-[15px] leading-relaxed text-muted-foreground md:text-[17px]">
         Each protocol has its own app, its own words and its own rate, and the rate it shows is not always what you keep.
@@ -524,7 +525,7 @@ function AmountVisual() {
         <span className="label-roman text-[10px]">You deposit</span>
         <div className="mt-1.5 flex items-center justify-between gap-2">
           <span className="text-[28px] font-semibold leading-none">
-            2.5<span className="ml-0.5 inline-block h-6 w-px translate-y-0.5 animate-pulse bg-foreground align-baseline" />
+            2.5<span className="ml-0.5 inline-block h-6 w-px translate-y-0.5 bg-foreground align-baseline" />
           </span>
           <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-frame bg-secondary px-2.5 text-xs font-semibold">
             <Image src={TOKENS[0].icon} alt="" width={16} height={16} className="size-4" />
@@ -557,7 +558,7 @@ function CompareVisual({ routes }: { routes: YieldRoute[] }) {
     <ul aria-hidden="true" className="m-0 flex h-full list-none flex-col justify-center gap-1.5 p-0">
       {routes.map((route) => (
         <li key={route.id} className="flex items-center gap-2.5 rounded-[4px] border border-hairline bg-card px-2.5 py-2">
-          <span className="medallion size-7 text-xs">{route.name.charAt(0)}</span>
+          <RouteLogo routeId={route.id} name={route.name} className="size-7 text-xs" />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="truncate font-display text-[16px] font-bold leading-tight">{route.name}</span>
             <span className="text-[10px] text-muted-foreground">Safety {route.safety?.score}</span>
@@ -860,10 +861,10 @@ function Questions() {
       <Accordion type="single" collapsible defaultValue="item-0" className="min-w-0 flex-[999_1_560px] border-b border-frame">
         {FAQS.map((faq, index) => (
           <AccordionItem key={faq.question} value={`item-${index}`} className="border-b-0 border-t border-frame">
-            <AccordionTrigger className="py-4 font-display text-[21px] font-bold text-foreground md:py-[18px] md:text-[23px]">
+            <AccordionTrigger className="py-4 font-display text-[21px] font-bold text-foreground md:py-5 md:text-[23px]">
               {faq.question}
             </AccordionTrigger>
-            <AccordionContent className="pb-[22px] pr-10 text-sm leading-[1.65] text-muted-foreground md:text-[15px]">
+            <AccordionContent className="pb-6 pr-10 text-sm leading-[1.65] text-muted-foreground md:text-[15px]">
               {faq.answer}
             </AccordionContent>
           </AccordionItem>

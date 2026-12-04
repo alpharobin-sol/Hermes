@@ -194,16 +194,16 @@ export function MatchDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[452px] gap-0 rounded-[4px] border-gilt bg-card p-[5px] shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
+      <DialogContent className="max-w-[452px] gap-0 rounded-[4px] border-gilt bg-card p-1 shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
-          <DialogHeader className="gap-0.5 border-b border-hairline p-[18px] pb-3.5 pr-12 text-left">
+          <DialogHeader className="gap-0.5 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
             <DialogTitle className="font-display text-[26px] font-bold leading-[1.1]">Match routes to you</DialogTitle>
             <DialogDescription className="text-[13px] text-muted-foreground">
               Three questions. Your answers stay on this device.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex flex-col gap-5 p-[18px]">
+          <div className="flex flex-col gap-5 p-5">
             <Question
               title="How much risk?"
               options={RISKS}

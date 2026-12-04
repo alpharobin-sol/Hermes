@@ -277,7 +277,7 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
               {typeLabel(route)} · {route.token}
             </span>
             <h1 className="mt-4 font-display text-[42px] font-semibold leading-[1] sm:text-[56px] lg:text-[68px]">
-              {label} <em className="font-medium">APY today</em>
+              {label} APY today
             </h1>
             <p className="mx-auto mt-4 max-w-[560px] text-[15px] leading-relaxed text-muted-foreground md:text-[17px]">{intro(route)}</p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -486,10 +486,10 @@ function Questions({ label, faqs }: { label: string; faqs: { question: string; a
       <Accordion type="single" collapsible defaultValue="item-0" className="min-w-0 flex-[999_1_560px] border-b border-frame">
         {faqs.map((faq, index) => (
           <AccordionItem key={faq.question} value={`item-${index}`} className="border-b-0 border-t border-frame">
-            <AccordionTrigger className="py-4 font-display text-[21px] font-bold text-foreground md:py-[18px] md:text-[23px]">
+            <AccordionTrigger className="py-4 font-display text-[21px] font-bold text-foreground md:py-5 md:text-[23px]">
               {faq.question}
             </AccordionTrigger>
-            <AccordionContent className="pb-[22px] pr-10 text-sm leading-[1.65] text-muted-foreground md:text-[15px]">
+            <AccordionContent className="pb-6 pr-10 text-sm leading-[1.65] text-muted-foreground md:text-[15px]">
               {faq.answer}
             </AccordionContent>
           </AccordionItem>

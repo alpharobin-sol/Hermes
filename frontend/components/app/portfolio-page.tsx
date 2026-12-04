@@ -39,7 +39,7 @@ export function PortfolioPage() {
     <div className="mx-auto w-full max-w-[640px] px-4 py-6 md:px-8 md:py-10">
       <h1 className="sr-only">Portfolio</h1>
       <section className="plaque">
-        <div className="plaque-inner flex flex-col gap-6 p-[18px] md:p-[22px]">
+        <div className="plaque-inner flex flex-col gap-6 p-5 md:p-6">
           {address ? (
             <div className="flex items-center gap-3">
               <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-full border border-frame bg-secondary">
