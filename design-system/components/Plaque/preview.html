@@ -1,0 +1,31 @@
+<!-- @dsCard group="Surfaces" height=300 subtitle="Plaque, flat and arched" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../bundle.css">
+<title>Plaque</title>
+<style>
+body{padding:20px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;align-items:end}
+.in{padding:20px}
+.arch .in{padding:52px 20px 20px;text-align:center}
+h3{margin:8px 0 6px;font-size:26px;line-height:1.1;font-weight:600}
+p{margin:0;font-size:14px;color:var(--muted-foreground)}
+</style>
+</head>
+<body>
+<div class="row">
+  <div class="plaque"><div class="plaque-inner in">
+    <span class="label-roman">Deposit</span>
+    <h3 class="font-display">Flat plaque</h3>
+    <p>Rate board, deposit panel, dialogs.</p>
+  </div></div>
+  <div class="plaque arch" style="--arch:var(--arch-80)"><div class="plaque-inner in">
+    <span class="eyebrow">II</span>
+    <h3 class="font-display">Arched plaque</h3>
+    <p>Landing cards and the hero.</p>
+  </div></div>
+</div>
+</body>
+</html>

@@ -1,0 +1,239 @@
+/* Hermes — generated from tokens.json */
+
+:root, [data-theme="dark"] {
+  --background: #160b08;
+  --foreground: #f7e6c4;
+  --card: #21130e;
+  --card-foreground: #f7e6c4;
+  --popover: #21130e;
+  --popover-foreground: #f7e6c4;
+  --primary: #1ab5b7;
+  --primary-foreground: #2b140e;
+  --secondary: #2c1a13;
+  --secondary-foreground: #f7e6c4;
+  --muted: #2c1a13;
+  --muted-foreground: #c7a988;
+  --accent: #2e2310;
+  --accent-foreground: #f7e6c4;
+  --ink: #3fd0d2;
+  --ornament: #f2c585;
+  --success: #a9c08a;
+  --warning: #e9a84e;
+  --destructive: #f08a6b;
+  --warning-surface: #2e2310;
+  --warning-line: #5a4416;
+  --destructive-surface: #2e1712;
+  --destructive-line: #6b2e22;
+  --ink-surface: #14282a;
+  --ink-line: #1d5557;
+  --gilt: #6b4a36;
+  --frame: #6b4a36;
+  --hairline: #45291e;
+  --row-line: #3a2318;
+  --plate: #1c100b;
+  --beta-dot: #e9a84e;
+  --placeholder: #8e755e;
+  --border: #45291e;
+  --input: #6b4a36;
+  --ring: var(--ink);
+  --shadow-plaque: 0 30px 70px -45px rgba(43, 20, 14, 0.6);
+  --shadow-card: 0 14px 30px -24px rgba(43, 20, 14, 0.7);
+  --shadow-menu: 0 12px 40px rgba(0, 0, 0, 0.25);
+  --shadow-dialog: 0 24px 64px rgba(0, 0, 0, 0.45);
+}
+[data-theme="light"] {
+  --background: #f6ead0;
+  --foreground: #2b140e;
+  --card: #fcf5e6;
+  --card-foreground: #2b140e;
+  --popover: #fcf5e6;
+  --popover-foreground: #2b140e;
+  --primary: #1ab5b7;
+  --primary-foreground: #2b140e;
+  --secondary: #efddb8;
+  --secondary-foreground: #2b140e;
+  --muted: #f2e0ba;
+  --muted-foreground: #6b4a36;
+  --accent: #f2e0ba;
+  --accent-foreground: #2b140e;
+  --ink: #086668;
+  --ornament: #8e3b1f;
+  --success: #456028;
+  --warning: #865408;
+  --destructive: #a33a22;
+  --warning-surface: #f7e3b8;
+  --warning-line: #d9b26a;
+  --destructive-surface: #f6dccf;
+  --destructive-line: #e3a898;
+  --ink-surface: #ddefe9;
+  --ink-line: #8ccfc8;
+  --gilt: #b99467;
+  --frame: #cdb185;
+  --hairline: #e3cfa8;
+  --row-line: #eadbbe;
+  --plate: #f8eeda;
+  --beta-dot: #c27a1a;
+  --placeholder: #9c7b61;
+  --border: #dcc59c;
+  --input: #cdb185;
+  --ring: var(--ink);
+}
+:root {
+  --mat: 4px;
+  --chip-x: 8px;
+  --row-y: 14px;
+  --row-x: 16px;
+  --row-x-wide: 20px;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-pill: 9999px;
+  --arch-44: 44px;
+  --arch-72: 72px;
+  --arch-80: 80px;
+  --arch-96: 96px;
+  --arch-120: 120px;
+  --font-display: "Hermes Cormorant", "Cormorant Garamond", Georgia, serif;
+  --font-roman: Cinzel, Georgia, serif;
+  --font-sans: Inter, system-ui, sans-serif;
+}
+.hero {
+  font-family: var(--font-display);
+  font-size: 70px;
+  line-height: 0.98;
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
+}
+.title {
+  font-family: var(--font-display);
+  font-size: 56px;
+  line-height: 1.02;
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
+}
+.heading {
+  font-family: var(--font-display);
+  font-size: 34px;
+  line-height: 1.06;
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
+}
+.card-title {
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 1.1;
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
+}
+.route-name {
+  font-family: var(--font-display);
+  font-size: 19px;
+  line-height: 1.25;
+  font-weight: 700;
+  font-variant-numeric: lining-nums;
+}
+.share-italic {
+  font-family: var(--font-display);
+  font-size: 78px;
+  line-height: 1.05;
+  font-weight: 500;
+  font-style: italic;
+  font-variant-numeric: lining-nums;
+}
+.figure {
+  font-family: var(--font-roman);
+  font-size: 34px;
+  line-height: 1.1;
+  font-weight: 700;
+}
+.score {
+  font-family: var(--font-roman);
+  font-size: 17px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+.rate {
+  font-family: var(--font-roman);
+  font-size: 16px;
+  line-height: 1.25;
+  font-weight: 700;
+}
+.eyebrow {
+  font-family: var(--font-roman);
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+}
+.pill-label {
+  font-family: var(--font-roman);
+  font-size: 11px;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+}
+.label {
+  font-family: var(--font-roman);
+  font-size: 11px;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 400;
+}
+.button {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+.small {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.43;
+  font-weight: 400;
+}
+.meta {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.33;
+  font-weight: 400;
+}
+.chip {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+@font-face {
+  font-family: "Hermes Cormorant";
+  src: url("../frontend/assets/fonts/HermesCormorant-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Hermes Cormorant";
+  src: url("../frontend/assets/fonts/HermesCormorant-MediumItalic.ttf") format("truetype");
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cinzel";
+  src: url("../frontend/assets/fonts/Cinzel-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("../frontend/assets/fonts/Inter-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
