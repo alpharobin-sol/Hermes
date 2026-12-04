@@ -20,7 +20,8 @@ import {
 import { cn } from "@/lib/utils"
 import { YieldAPI, type YieldRoute } from "@/lib/api/yield-api"
 import { isTopRated, TOP_RATED_MIN_SCORE } from "@/lib/top-rated"
-import { routeMark, routePath } from "@/lib/route-copy"
+import { routePath } from "@/lib/route-copy"
+import { RouteLogo } from "@/components/route-logo"
 import { NetworkPill } from "@/components/app/layout/network-pill"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { HeroBoard, type BoardColumn } from "@/components/site/hero-board"
@@ -557,7 +558,7 @@ function CompareVisual({ routes }: { routes: YieldRoute[] }) {
     <ul aria-hidden="true" className="m-0 flex h-full list-none flex-col justify-center gap-1.5 p-0">
       {routes.map((route) => (
         <li key={route.id} className="flex items-center gap-2.5 rounded-[4px] border border-hairline bg-card px-2.5 py-2">
-          <span className="medallion size-7 text-xs">{routeMark(route.name)}</span>
+          <RouteLogo routeId={route.id} name={route.name} className="size-7 text-xs" />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="truncate font-display text-[16px] font-bold leading-tight">{route.name}</span>
             <span className="text-[10px] text-muted-foreground">Safety {route.safety?.score}</span>

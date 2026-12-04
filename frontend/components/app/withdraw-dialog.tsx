@@ -13,7 +13,7 @@ import { explorerTxUrl } from "@/lib/network"
 import { Notice, Row, base64ToBytes } from "./deposit-dialog"
 import type { Position } from "./portfolio"
 import { isDeclined, sendAndWatch, useSlowWallet } from "@/lib/send-transaction"
-import { routeMark } from "@/lib/route-copy"
+import { RouteLogo } from "@/components/route-logo"
 
 // Withdraw from a position in the wallet, the way a deposit works in reverse: Hermes builds the transaction and the
 // wallet signs it. Staking tokens swap back to SOL on Jupiter. Kamino Lend and Jupiter Lend pay the token back.
@@ -178,9 +178,7 @@ export function WithdrawDialog({
       <DialogContent className="max-w-[452px] gap-0 rounded-[4px] border-gilt bg-card p-1 shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
           <DialogHeader className="flex-row items-start gap-3 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
-            <span aria-hidden="true" className="medallion size-11 text-[17px]">
-              {routeMark(position.name)}
-            </span>
+            <RouteLogo routeId={position.routeId} name={position.name} className="size-11 text-[17px]" />
             <div className="flex min-w-0 flex-col gap-0.5">
               <DialogTitle className="font-display text-[26px] font-bold leading-[1.1]">Withdraw from {position.name}</DialogTitle>
               <DialogDescription className="text-[13px] text-muted-foreground">

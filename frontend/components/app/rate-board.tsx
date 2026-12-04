@@ -5,7 +5,8 @@ import { AlertCircle, RotateCw } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import type { RiskTier, YieldRoute } from "@/lib/api/yield-api"
-import { HIGH_UTILIZATION, borrowedPercent, exitTight, routeMark, typeLabel, withdrawablePercent } from "@/lib/route-copy"
+import { HIGH_UTILIZATION, borrowedPercent, exitTight, typeLabel, withdrawablePercent } from "@/lib/route-copy"
+import { RouteLogo } from "@/components/route-logo"
 import { formatTokenAmount } from "./tokens"
 import { HorizonToggle, LiveBadge, bestQuoteRoute, estimatedReturn, formatEarned, horizonSuffix, type Horizon, type LiveQuotes } from "./live-quotes"
 import type { RouteQuote } from "@/lib/api/deposit-api"
@@ -38,13 +39,9 @@ export function formatApy(route: YieldRoute): string {
   return `${(route.apy * 100).toFixed(2)}%`
 }
 
-// The route's two-letter mark in a round medallion, like the marks on the Hermes banner
+// The route's protocol logo in a circle (its two letters while a protocol has no logo file)
 export function Medallion({ route, className }: { route: YieldRoute; className?: string }) {
-  return (
-    <span aria-hidden="true" className={cn("medallion", className)}>
-      {routeMark(route.name)}
-    </span>
-  )
+  return <RouteLogo routeId={route.id} name={route.name} className={className} />
 }
 
 // Route, its number (the APY, or what it earns in a year once an amount is typed) and the radio
