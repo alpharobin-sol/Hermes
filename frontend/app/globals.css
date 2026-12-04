@@ -4,7 +4,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /* ============================================= */
-/* AURORA: the default theme. Plaster and gold from Reni's Aurora fresco, teal from the logo. */
+/* AURORA: the light theme. Plaster and gold from Reni's Aurora fresco, teal from the logo. */
 /* Every text pair below passes 4.5:1. Gilt, frame and hairline are for ornament only, never text. */
 /* ============================================= */
 :root {
@@ -57,7 +57,7 @@
 }
 
 /* ============================================= */
-/* NIGHT: the theme toggle. Umber night, gold and parchment. */
+/* NIGHT: the default theme (.dark, set by next-themes). Umber night, gold and parchment. */
 /* ============================================= */
 .dark {
   --background: #160b08;

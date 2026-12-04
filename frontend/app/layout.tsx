@@ -116,8 +116,8 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className={`${cormorant.variable} ${cinzel.variable} ${inter.variable}`}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }} />
-        {/* Aurora is the default. Night is a choice in Settings, not taken from the system setting. */}
-        <ThemeProvider defaultTheme="light" enableSystem={false} disableTransitionOnChange>
+        {/* Night is the default (owner's call, 4 Dec 2026). Aurora is a choice in Settings, not taken from the system setting. */}
+        <ThemeProvider defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
           {/* The landing page (site) and the app (app) each bring their own header and footer */}
           {children}
         </ThemeProvider>
