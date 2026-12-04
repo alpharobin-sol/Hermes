@@ -1,0 +1,20 @@
+Copyright (c) 2026 Hermes. All rights reserved.
+
+This repository is public so anyone can read the code and see how Hermes works.
+Reading it is welcome. No license is granted to copy, modify, distribute,
+sublicense, sell or run this code, in whole or in part, without written
+permission from Hermes.
+
+Hermes, the Hermes wordmark and the Hermes mark are Hermes's own and may not be
+used without permission.
+
+Third-party parts keep their own terms:
+
+- The fonts in frontend/assets/fonts are under the SIL Open Font License 1.1
+  (the OFL files beside them).
+- npm dependencies are under their own licenses.
+- The artworks in frontend/public/brand and frontend/assets/images are
+  reproductions of public domain or open access works.
+
+To ask for permission, reach Hermes on X (https://x.com/Hermes_agg) or in the
+Telegram group linked from https://www.hermesagg.xyz.

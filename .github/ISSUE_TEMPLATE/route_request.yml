@@ -1,0 +1,34 @@
+name: Route request
+description: A Solana yield route you'd like Hermes to compare and deposit into.
+labels: [route]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Every route goes through the integration gate (docs/INTEGRATIONS.md) before it takes deposits: a live rate from the chain or the protocol, a checked and simulated deposit, and a way out.
+        Hermes doesn't block anyone by country, so routes that exclude US persons stay out.
+  - type: input
+    id: protocol
+    attributes:
+      label: Protocol
+      placeholder: Kamino, Sanctum, ...
+    validations:
+      required: true
+  - type: input
+    id: token
+    attributes:
+      label: Token you deposit, and what you'd hold
+      placeholder: USDC, for a position in the protocol
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Link to the route in the protocol's app
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it belongs on Hermes
+      description: Its size, how long it has run, how you get out.

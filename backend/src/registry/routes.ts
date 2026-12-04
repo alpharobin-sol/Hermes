@@ -3,12 +3,12 @@ import { SolanaNetwork } from '../config/runtime';
 /**
  * HERMES ROUTE REGISTRY
  * Every yield route Hermes shows, where its rate comes from, and whether Hermes can deposit into it.
- * A route gets a deposit status only after it passes the gate in INTEGRATIONS.md.
+ * A route gets a deposit status only after it passes the gate in docs/INTEGRATIONS.md.
  */
 
 export type Category = 'liquid-staking' | 'lending';
 
-// live: passed every step in INTEGRATIONS.md, including a real deposit by the owner
+// live: passed every step in docs/INTEGRATIONS.md, including a real deposit by the owner
 // beta: deposit is built and simulated, waiting on that real deposit
 export type DepositStatus = 'live' | 'beta';
 

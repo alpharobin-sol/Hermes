@@ -1,0 +1,23 @@
+# Dependencies and builds (each app has its own .gitignore too)
+node_modules/
+.next/
+dist/
+*.tsbuildinfo
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Vercel
+.vercel/

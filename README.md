@@ -1,27 +1,205 @@
-# Hermes
+<div align="center">
 
-Compare live Solana yields and deposit from your own wallet.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="frontend/public/brand/hermes-wordmark-dark.png">
+  <img src="frontend/public/brand/hermes-wordmark-light.png" alt="Hermes" width="260">
+</picture>
 
-Hermes pulls current APY and TVL from liquid staking and lending protocols, ranks the routes for your token, and builds the deposit for the one you pick. Your wallet signs it. Hermes never holds funds.
+### Your guide to Solana yield. Live rates side by side, a Safety Score on every route, and a deposit you sign in your own wallet.
 
-Live at [hermesagg.xyz](https://www.hermesagg.xyz) as a mainnet beta: real funds, 10 SOL per deposit while routes are in beta.
+[hermesagg.xyz](https://www.hermesagg.xyz) · [App](https://www.hermesagg.xyz/app) · [Routes](https://www.hermesagg.xyz/routes) · [Docs](https://www.hermesagg.xyz/docs) · [@Hermes_agg](https://x.com/Hermes_agg) · [Telegram](https://t.me/+I2pSaIdIykgwMDQ0)
 
-## Repo
+**Mainnet beta on Solana:** real funds, capped per deposit · SOL, USDC and USDT · non-custodial · no Hermes fee today
 
-- `frontend/`: Next.js app (Vercel)
-- `backend/`: Express API (Render). See `backend/README.md`.
-- `AGENTS.md`: what Hermes is, what is live, and the rules
-- `INTEGRATIONS.md`: the checks every route passes before it takes deposits
+</div>
+
+![Hermes: your guide to Solana yield](.github/assets/readme-home.jpg)
+
+---
+
+Solana yield is spread across dozens of protocols, each with its own app and its own rate. Hermes reads the live rates from the chain and from each protocol, shows them side by side, and rates every route with a Safety Score built from live data. Pick a route and Hermes builds the deposit. Your wallet signs it, and the money goes straight to the protocol. It never passes through Hermes.
+
+A swap aggregator finds the best route for a trade. Hermes does the same for yield, across liquid staking and lending, and tells you how far to trust each route.
+
+## How it works
+
+| Step | What happens |
+| --- | --- |
+| **1. Compare** | Every route for your token, with its live APY, side by side. The app opens on Top rated: routes with a Safety Score of 80 or more. |
+| **2. Rate** | Each route's Safety Score, part by part, with what it measured and where the data came from. |
+| **3. Quote** | Type an amount and every route quotes it live, entry and exit costs taken off, over a month, six months or a year. |
+| **4. Deposit** | Hermes builds the transaction, checks it and simulates it. Your wallet signs. |
+| **5. Watch** | Portfolio tracks what you hold and earn. Alerts tell you when a rate drops or a better route appears, and Reroute moves you in signed steps. |
+
+![The app: every SOL route with its live APY and Safety Score, and one route's score part by part](.github/assets/readme-app.jpg)
+
+## What works today
+
+| Feature | Status | What it does |
+| --- | --- | --- |
+| **Live rates** | Live | APY and deposits for every route, read from the chain or the protocol every minute. A route whose source fails drops out. Nothing is estimated. |
+| **Safety Score** | Live | 0 to 100 from size, track record, 30-day outflows and exit, less deductions for validator concentration and recent hacks. Every part names its source. |
+| **Top rated** | Live | The first screen: routes scoring 80 or more, with no lending reserve nearly all borrowed. A toggle shows every route. |
+| **Live quotes** | Live | Every route quotes your amount at once, after entry and exit costs, over 1 month, 6 months or 1 year. Best quote marks the one that leaves the most. |
+| **Match** | Live | Three questions (risk, time, how fast you need the money back) rank the routes that fit. |
+| **Deposits** | Beta | Staking tokens through the protocol directly or Jupiter, whichever gives more. Lending through Kamino, Jupiter Lend and Project 0. Capped per deposit. |
+| **Split** | Beta | One deposit spread across two or three top rated routes, signed in one approval. |
+| **Portfolio** | Live | What the connected wallet holds in each route, what it's worth and what it has earned. |
+| **Withdraw** | Beta | Out of any position from Portfolio, simulated before you sign. |
+| **Reroute** | Beta | When a top rated route pays more, Hermes proposes the move with its cost and the days to earn it back. You sign each step. |
+| **Alerts** | Live | On your device, by email or on Telegram: a rate drop, a better route, a depeg, deposits leaving, a reserve nearly all borrowed, a score below 80. |
+| **Route pages** | Live | A page per route, such as [JitoSOL APY today](https://www.hermesagg.xyz/routes/jitosol), with its live APY, score and what can go wrong. |
+| **Herald** | Live | [@HermesAggHeraldBot](https://t.me/HermesAggHeraldBot), the Telegram group's moderator and the alerts sender. |
+
+## Routes
+
+Hermes routes to these protocols. A route shows only while its live rate loads, and takes deposits only after it passes the [integration gate](docs/INTEGRATIONS.md).
+
+| Route | You hold | Type | Deposit |
+| --- | --- | --- | --- |
+| Jito | JitoSOL | Liquid staking | Jito's stake pool or Jupiter, whichever gives more |
+| Marinade | mSOL | Liquid staking | Marinade's program or Jupiter, whichever gives more |
+| Sanctum Infinity | INF | Liquid staking | Jupiter |
+| Binance, Jupiter, Drift, Helius, Bybit, JPool, BlazeStake | BNSOL, jupSOL, dSOL, hSOL, bbSOL, JSOL, bSOL | Liquid staking | Jupiter |
+| Kamino Lend | A position in your own Kamino account | Lending: SOL, USDC, USDT | Kamino's transaction API, checked and simulated |
+| Jupiter Lend | jlWSOL, jlUSDC, jlUSDT | Lending: SOL, USDC, USDT | Jupiter Lend's deposit instruction |
+| Project 0 (formerly marginfi) | A position in your own Project 0 account | Lending: USDC, USDT | Built by Hermes from the program's interface |
+| Steakhouse USDC | Vault shares | Lending vault on Kamino | Kamino's transaction API, checked and simulated |
+
+Live APYs, scores and deposits: [hermesagg.xyz/routes](https://www.hermesagg.xyz/routes).
+
+![A route page: JitoSOL APY today, with its Safety Score, deposits and exit cost](.github/assets/readme-route.jpg)
+
+## Safety Score
+
+| Part | Points | Measures |
+| --- | --- | --- |
+| Size | 25 | Deposits in the route now |
+| Track record | 25 | How long the protocol has held deposits |
+| Outflows | 25 | The largest fall in deposits in the last 30 days, counted in tokens so a price drop doesn't read as a run |
+| Exit | 25 | Lending: how much of the reserve is borrowed. Liquid staking: what a 10,000-token sale returns against the token's value in its pool, so a depeg counts |
+| Validator spread | Up to −10 | One validator holding most of a stake pool's stake |
+| Incidents | Up to −25 | A hack on the protocol or its team in the last year, from DefiLlama's hacks list |
+
+Risk follows the score: low from 80, moderate from 60. The score reads live data. It doesn't cover smart contract bugs or a sudden depeg, and the app says so before you sign. Code: [`backend/src/services/safety.ts`](backend/src/services/safety.ts).
+
+## Non-custodial by design
+
+- **Hermes holds nothing.** The API builds unsigned transactions. Your wallet signs and sends them.
+- **No keys.** Hermes never asks for or handles a private key or seed phrase.
+- **Every transaction is checked before you sign.** Only the programs a deposit needs, you as the only signer, no stray transfers or approvals.
+- **Simulated first.** A deposit or withdrawal that would fail stops before your wallet sees it. The app shows the SOL for fees and any account rent before you sign.
+- **Beta caps.** 10 SOL per deposit, and 1,000 USDC or USDT on lending routes.
+
+More in [SECURITY.md](SECURITY.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  W(["Your wallet"]) -->|"signs and sends"| S[("Solana")]
+  A["App: Next.js on Vercel"] -->|"unsigned transaction"| W
+  A <-->|"routes, scores, quotes"| API["API: Express on Render"]
+  API <-->|"accounts, simulation"| S
+  API <-->|"rates, quotes, builds"| P["Protocol APIs: Jupiter, Kamino, Marinade"]
+  API <-->|"rate history"| DB[("Postgres on Supabase")]
+  API -->|"alerts"| N["Web push, email, Telegram"]
+```
+
+```
+hermes/
+├── frontend/           Next.js app → Vercel (root: frontend)
+│   ├── app/(site)/     landing page and route pages
+│   ├── app/(app)/      the app: routes, Portfolio, Settings, Docs
+│   ├── components/     site and app components
+│   └── lib/            API clients, route words, transaction sending
+├── backend/            Express API → Render (root: backend)
+│   ├── src/api/        endpoints and rate limits
+│   ├── src/registry/   every route, its rate source and deposit status
+│   ├── src/services/   rates, Safety Score, quotes, deposits, withdrawals, Reroute, Portfolio, alerts
+│   └── src/herald/     Herald, the Telegram bot
+├── docs/               vision and the integration gate
+├── .github/            CI, issue and pull request templates, README images
+├── render.yaml         Render blueprint for the API
+└── AGENTS.md           what is live, every decision and the rules
+```
+
+## API
+
+Base URL: `https://hermes-api-pyw9.onrender.com`
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /api/yields?token=SOL` | Live routes for a token: APY, TVL, Safety Score, risk, exit cost and deposit status |
+| `POST /api/deposit/quotes` | Quotes one amount on every route at once |
+| `POST /api/deposit/quote`, `/build` | Quotes one route and builds its unsigned transactions |
+| `POST /api/deposit/split` | Builds a split across top rated routes |
+| `GET /api/portfolio/:address` | What a wallet holds in each route and what it has earned |
+| `POST /api/withdraw/quote`, `/build` | Withdrawal quote and unsigned transactions |
+| `POST /api/move/quote`, `/build`, `/finish` | Reroute from one route to another |
+| `GET /api/names/:address` | A wallet's SNS or AllDomains name |
+| `/api/alerts/*` | Alert sign-ups: web push, email, Telegram |
+| `GET /health` | Status, and whether rate history records |
+
+Full reference: [backend/README.md](backend/README.md).
 
 ## Run it locally
 
+Node 22.
+
 ```bash
 # API on :3000
-cd backend && cp .env.example .env && npm install && npm run dev
+cd backend
+cp .env.example .env
+npm install
+npm run dev
 
-# App on :3001
-cd frontend && npm install
-NEXT_PUBLIC_API_BASE_URL=http://localhost:3000 npm run dev
+# App on :3001, in a second terminal
+cd frontend
+cp .env.example .env.local
+npm install
+npm run dev
 ```
 
-Set `SOLANA_NETWORK=devnet` (API) and `NEXT_PUBLIC_SOLANA_NETWORK=devnet` (app) together to test deposits with test SOL.
+Set `SOLANA_NETWORK=devnet` (API) and `NEXT_PUBLIC_SOLANA_NETWORK=devnet` (app) together to test deposits with test SOL. If the two don't match, the app turns deposits off.
+
+## Deploy
+
+| Part | Host | Settings |
+| --- | --- | --- |
+| App | Vercel, root directory `frontend` | API URL, network and RPC: [`frontend/.env.example`](frontend/.env.example) |
+| API | Render, from [`render.yaml`](render.yaml) | Every secret stays on Render: [`backend/.env.example`](backend/.env.example) |
+| Rate history | Supabase Postgres | `DATABASE_URL` on Render |
+
+## Docs
+
+| Doc | For |
+| --- | --- |
+| [hermesagg.xyz/docs](https://www.hermesagg.xyz/docs) | Users: how Hermes works, in plain words |
+| [AGENTS.md](AGENTS.md) | What is live, every decision and the rules |
+| [docs/VISION.md](docs/VISION.md) | What Hermes is for and where it's going |
+| [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) | The checks every route passes before it takes deposits |
+| [backend/README.md](backend/README.md) | The API: rate sources, Safety Score, endpoints |
+| [frontend/README.md](frontend/README.md) | The app: layout, settings, design |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | How changes are made |
+| [SECURITY.md](SECURITY.md) | How deposits are checked, and how to report a vulnerability |
+
+## Roadmap
+
+- [x] **Index:** live rates and a Safety Score on every route
+- [x] **Router:** live quotes after costs, and deposits from your own wallet
+- [x] **Signals and Reroute:** alerts on the routes you watch or hold, and moves you sign
+- [ ] More stablecoin routes
+- [ ] **Autopilot:** an opt-in Hermes vault that allocates, exits and rebalances for you. It needs a Hermes program, an outside security review and caps before real funds go in.
+
+## Contact
+
+X [@Hermes_agg](https://x.com/Hermes_agg) · Telegram [group](https://t.me/+I2pSaIdIykgwMDQ0) · Found a security issue? See [SECURITY.md](SECURITY.md#reporting-a-vulnerability).
+
+## License
+
+Copyright © 2026 Hermes. All rights reserved. The code is public to read, not to reuse: see [LICENSE](LICENSE).
+
+---
+
+Rates change and every route carries risk. Hermes shows the highest APY among the routes it lists and never promises a return. Mainnet beta means real funds: start small.
