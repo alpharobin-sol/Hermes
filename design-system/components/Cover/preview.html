@@ -1,0 +1,51 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../bundle.css">
+<title>Hermes cover</title>
+<style>
+html,body{margin:0;height:100%}
+body{background:var(--background);overflow:hidden}
+.cover{position:relative;width:960px;height:288px}
+svg{position:absolute;inset:0}
+.teal{fill:var(--primary)}
+.umber{fill:var(--foreground)}
+.terra{fill:var(--ornament)}
+.rule{fill:none;stroke:var(--card);stroke-width:1}
+.dia{fill:var(--gilt)}
+.text{position:absolute;left:40px;bottom:36px;max-width:440px}
+.name{margin:0;font-family:var(--font-display);font-variant-numeric:lining-nums;font-weight:600;font-size:120px;line-height:.92;letter-spacing:-.01em;color:var(--foreground)}
+.tag{margin:10px 0 0 4px;font-family:var(--font-sans);font-size:14px;color:var(--muted-foreground)}
+</style>
+</head>
+<body>
+<div class="cover">
+<!--
+  blocks: primary (teal) 160 wide, foreground (umber) 144, ornament (terracotta) 88; each bleeds off the bottom edge
+  arrangement: three arched slabs rising right to left like the bays of a loggia, x 528 to 952, gaps of row-x (16px)
+  pattern: literal motif, the fresco's arch: each slab's top is a full arch, and an inner rule 4px in (mat) echoes the plaque's inner hairline; the brand frames everything in arches
+  scales: arch-80 on the 160 slab, arch-72 on the 144, arch-44 on the 88; mat 4px for the inner rule; diamond 6px in gilt
+-->
+<svg viewBox="0 0 960 288" width="960" height="288" aria-hidden="true">
+  <!-- teal slab, arch-80 -->
+  <path class="teal" d="M528 288 V120 A80 80 0 0 1 688 120 V288 Z"/>
+  <path class="rule" d="M532.5 288 V120 A75.5 75.5 0 0 1 683.5 120 V288"/>
+  <!-- umber slab, arch-72 -->
+  <path class="umber" d="M704 288 V168 A72 72 0 0 1 848 168 V288 Z"/>
+  <path class="rule" d="M708.5 288 V168 A67.5 67.5 0 0 1 843.5 168 V288"/>
+  <!-- terracotta slab, arch-44 -->
+  <path class="terra" d="M864 288 V204 A44 44 0 0 1 952 204 V288 Z"/>
+  <path class="rule" d="M868.5 288 V204 A39.5 39.5 0 0 1 947.5 204 V288"/>
+  <!-- keystone diamonds over the two lower bays -->
+  <rect class="dia" x="773" y="77" width="6" height="6" transform="rotate(45 776 80)"/>
+  <rect class="dia" x="905" y="137" width="6" height="6" transform="rotate(45 908 140)"/>
+</svg>
+<div class="text">
+  <h1 class="name">Hermes</h1>
+  <p class="tag">Your guide to Solana yield.</p>
+</div>
+</div>
+</body>
+</html>

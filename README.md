@@ -119,6 +119,7 @@ hermes/
 │   ├── src/services/   rates, Safety Score, quotes, deposits, withdrawals, Reroute, Portfolio, alerts
 │   └── src/herald/     Herald, the Telegram bot
 ├── docs/               vision and the integration gate
+├── design-system/      the brand book, tokens and component cards
 ├── .github/            CI, issue and pull request templates, README images
 ├── render.yaml         Render blueprint for the API
 └── AGENTS.md           what is live, every decision and the rules
@@ -179,6 +180,7 @@ Set `SOLANA_NETWORK=devnet` (API) and `NEXT_PUBLIC_SOLANA_NETWORK=devnet` (app) 
 | [AGENTS.md](AGENTS.md) | What is live, every decision and the rules |
 | [docs/VISION.md](docs/VISION.md) | What Hermes is for and where it's going |
 | [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) | The checks every route passes before it takes deposits |
+| [design-system/](design-system/README.md) | The brand book: voice, colour, type, the plaque and arch, tokens and components |
 | [backend/README.md](backend/README.md) | The API: rate sources, Safety Score, endpoints |
 | [frontend/README.md](frontend/README.md) | The app: layout, settings, design |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How changes are made |
