@@ -124,6 +124,7 @@ Hermes frames content the way a fresco frames a scene.
 
 - Sections rise into view as they scroll in (`.reveal`, CSS only). The live rate strip on the landing page runs as a slow marquee and pauses on hover.
 - On hover a teal button brightens 5%, a framed button fills with `secondary` and its border turns `gilt`, and a route row fills with `secondary` at 60%.
+- A hover never moves anything around it. Hover changes a colour, a fill, a border's colour or an underline, never the weight, size, padding or border width, so nothing beside it shifts. A selected toggle keeps its weight too: the selection shows in its fill.
 - All motion stops under `prefers-reduced-motion`.
 
 ## States and focus
