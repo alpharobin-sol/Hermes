@@ -11,7 +11,7 @@ export function AppFooter() {
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-4 pb-9 pt-7 md:px-8">
         <div className="flex items-center gap-3">
           <Image src={mark} alt="" className="h-[22px] w-auto" />
-          <span className="font-roman text-xs font-semibold tracking-[0.12em] text-muted-foreground">
+          <span className="text-small text-muted-foreground">
             © {new Date().getFullYear()} Hermes
           </span>
         </div>

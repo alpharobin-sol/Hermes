@@ -1,28 +1,25 @@
 import type React from "react"
 import type { Metadata } from "next"
-import { Cinzel, Cormorant_Garamond, Inter } from "next/font/google"
+import { Cormorant_Garamond, Inter } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 import "./globals.css"
 import "./styles/wallet-adapter.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { SITE_URL } from "@/lib/site"
 
-// Cormorant Garamond for headlines, Cinzel (Roman capitals) for rates and labels, Inter for sentences
+// Two families, one job each. Cormorant Garamond sets headlines and the Roman capitals over sections. Inter sets
+// everything else: labels, route names, sentences and every number, in tabular figures so live rates hold their width.
+// Inter's optical size axis keeps small labels open and large numbers tight.
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
   variable: "--font-cormorant",
-  weight: ["500", "600", "700"],
-})
-
-const cinzel = Cinzel({
-  subsets: ["latin"],
-  variable: "--font-cinzel",
-  weight: ["500", "600", "700"],
+  weight: ["600", "700"],
 })
 
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
+  axes: ["opsz"],
 })
 
 const TITLE = "Hermes: Compare Live Solana Staking and Lending APYs"
@@ -113,7 +110,7 @@ export default function RootLayout({
   return (
     // next-themes sets the theme class on <html> before hydration
     <html lang="en" suppressHydrationWarning>
-      <body className={`${cormorant.variable} ${cinzel.variable} ${inter.variable}`}>
+      <body className={`${cormorant.variable} ${inter.variable}`}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }} />
         {/* Night is the default (owner's call, 4 Dec 2026). Aurora is a choice in Settings, not taken from the system setting. */}
         <ThemeProvider defaultTheme="dark" enableSystem={false} disableTransitionOnChange>

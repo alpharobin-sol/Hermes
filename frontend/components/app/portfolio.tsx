@@ -155,7 +155,7 @@ export function PortfolioSection({
   return (
     <section aria-label="Earning" className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="label-roman">Earning</h2>
+        <h2 className="label-caps">Earning</h2>
         <button
           type="button"
           onClick={onRefresh}
@@ -169,10 +169,10 @@ export function PortfolioSection({
 
       {portfolio ? (
         <div className="flex flex-col gap-0.5">
-          <span className="text-[34px] font-semibold leading-tight text-foreground">
+          <span className="text-display-sm font-semibold text-foreground">
             {portfolio.totalUsd !== null ? formatUsd(portfolio.totalUsd) : "—"}
           </span>
-          <span className="text-[13px] text-muted-foreground">
+          <span className="text-small text-muted-foreground">
             {portfolio.totalUsd === null ? (
               <>
                 Prices didn&apos;t load, so the total is missing.{" "}
@@ -199,7 +199,7 @@ export function PortfolioSection({
       )}
 
       {status === "error" && (
-        <p className="text-[13px] text-warning">
+        <p className="text-small text-warning">
           Your positions didn&apos;t load.{" "}
           <button type="button" onClick={onRefresh} className="font-medium underline underline-offset-2">
             Try again
@@ -207,7 +207,7 @@ export function PortfolioSection({
         </p>
       )}
       {portfolio && portfolio.unavailable.length > 0 && (
-        <p className="text-[13px] text-warning">
+        <p className="text-small text-warning">
           {portfolio.unavailable.join(" and ")} didn&apos;t answer, so some positions may be missing.{" "}
           <button type="button" onClick={onRefresh} className="font-medium underline underline-offset-2">
             Try again
@@ -216,7 +216,7 @@ export function PortfolioSection({
       )}
 
       {portfolio && positions.length === 0 && portfolio.unavailable.length === 0 && (
-        <p className="rounded-[2px] border border-hairline bg-background px-3 py-4 text-center text-[13px] text-muted-foreground">
+        <p className="rounded-[2px] border border-hairline bg-background px-3 py-4 text-center text-small text-muted-foreground">
           No Hermes routes in this wallet yet.{" "}
           <Link href="/app" className="font-medium text-ink underline underline-offset-2">
             Find a route
@@ -232,34 +232,34 @@ export function PortfolioSection({
               <li key={p.routeId} className="border-t border-row-line bg-card first:border-t-0">
                 <div className="flex items-center gap-3 px-3 pt-2.5">
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="font-display text-[19px] font-bold leading-[1.1]">{p.name}</span>
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-lead font-semibold">{p.name}</span>
+                    <span className="text-micro text-muted-foreground">
                       {formatTokenAmount(p.holding.amount, p.token)} {p.holding.symbol}
                       {p.safety !== null && ` · Safety ${p.safety}`}
                     </span>
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-0.5">
-                    <span className="text-[15px] font-semibold">
+                    <span className="text-body font-semibold">
                       {p.valueUsd !== null ? formatUsd(p.valueUsd) : p.value !== null ? `${formatTokenAmount(p.value, p.token)} ${p.token}` : "—"}
                     </span>
                     {p.earned !== null && (
-                      <span className={cn("text-[11px]", p.earned >= 0 ? "text-success" : "text-warning")}>
+                      <span className={cn("text-micro", p.earned >= 0 ? "text-success" : "text-warning")}>
                         {signed(p.earned, p.token)}
                       </span>
                     )}
                   </span>
                 </div>
                 {(p.earnedNote || p.note) && (
-                  <p className="px-3 pt-1 text-[11px] leading-relaxed text-muted-foreground">{p.note ?? p.earnedNote}</p>
+                  <p className="px-3 pt-1 text-micro text-muted-foreground">{p.note ?? p.earnedNote}</p>
                 )}
                 {better && p.apy !== null && (
                   <div className="mx-3 mt-2 flex items-center gap-3 rounded-[2px] border border-frame bg-secondary px-3 py-2">
-                    <span className="min-w-0 flex-1 text-[12px] leading-snug">
+                    <span className="min-w-0 flex-1 text-small">
                       <span className="font-semibold">{better.name}</span> pays{" "}
                       <span className="font-semibold text-ink">{(better.apy * 100).toFixed(2)}%</span>,{" "}
                       {((better.apy - p.apy) * 100).toFixed(2)} points more. Top rated, Safety {better.safety?.score}.
                     </span>
-                    <button type="button" onClick={() => openMove(p, better.id)} className="btn-frame h-8 shrink-0 px-3 text-[12px]">
+                    <button type="button" onClick={() => openMove(p, better.id)} className="btn-frame h-8 shrink-0 px-3 text-small">
                       Reroute
                     </button>
                   </div>
@@ -271,7 +271,7 @@ export function PortfolioSection({
                       setWithdrawing(p)
                       setWithdrawOpen(true)
                     }}
-                    className="btn-frame h-9 px-3.5 text-[13px]"
+                    className="btn-frame h-9 px-3.5 text-small"
                   >
                     Withdraw
                   </button>
@@ -281,7 +281,7 @@ export function PortfolioSection({
                       type="button"
                       onClick={() => openMove(p, null)}
                       disabled={routes.length === 0}
-                      className="btn-frame h-9 px-3.5 text-[13px]"
+                      className="btn-frame h-9 px-3.5 text-small"
                     >
                       Reroute
                     </button>
@@ -296,7 +296,7 @@ export function PortfolioSection({
       {positions.length > 0 && <PositionAlertToggle routes={positions.map((p) => p.routeId)} />}
 
       {positions.length > 0 && (
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
+        <p className="text-micro text-muted-foreground">
           Live from your wallet, Kamino, Jupiter Lend and Project 0. Earned is what a position is worth now minus what
           you paid in, network fees aside.
           {missingEarned && " Earned for staking tokens, Jupiter Lend and Project 0 is coming soon."}

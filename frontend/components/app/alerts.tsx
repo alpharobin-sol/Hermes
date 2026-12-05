@@ -592,7 +592,7 @@ export function RouteAlertToggle({ route, className }: { route: YieldRoute; clas
         disabled={busy}
         aria-pressed={on}
         className={cn(
-          "flex h-11 w-full items-center gap-2.5 rounded-[2px] border px-3.5 text-left text-sm transition-colors disabled:opacity-60",
+          "flex h-11 w-full items-center gap-2.5 rounded-[2px] border px-3.5 text-left text-body transition-colors disabled:opacity-60",
           on ? "border-frame bg-secondary text-foreground" : "border-hairline text-muted-foreground hover:bg-secondary hover:text-foreground"
         )}
       >
@@ -613,7 +613,7 @@ export function RouteAlertToggle({ route, className }: { route: YieldRoute; clas
           )}
         </span>
       </button>
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error && <p className="text-small text-destructive">{error}</p>}
     </div>
   )
 }
@@ -631,7 +631,7 @@ export function PositionAlertToggle({ routes, className }: { routes: string[]; c
         disabled={busy}
         aria-pressed={on}
         className={cn(
-          "flex min-h-11 w-full items-center gap-2.5 rounded-[4px] border px-3.5 py-2.5 text-left text-sm transition-colors disabled:opacity-60",
+          "flex min-h-11 w-full items-center gap-2.5 rounded-[4px] border px-3.5 py-2.5 text-left text-body transition-colors disabled:opacity-60",
           on ? "border-frame bg-secondary text-foreground" : "border-hairline bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
         )}
       >
@@ -651,12 +651,12 @@ export function PositionAlertToggle({ routes, className }: { routes: string[]; c
           ) : (
             <>
               <span className="font-medium text-foreground">Alert me about my positions</span>
-              <span className="mt-0.5 block text-xs">A rate drop, a better route, a depeg or deposits leaving.</span>
+              <span className="mt-0.5 block text-small">A rate drop, a better route, a depeg or deposits leaving.</span>
             </>
           )}
         </span>
       </button>
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error && <p className="text-small text-destructive">{error}</p>}
     </div>
   )
 }
@@ -727,15 +727,15 @@ export function AlertsSettings() {
   return (
     <div className="flex flex-col gap-3 p-5">
       <div>
-        <div className="label-roman">Alerts</div>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{status}</p>
+        <div className="label-caps">Alerts</div>
+        <p className="mt-1 text-small text-muted-foreground">{status}</p>
       </div>
 
       {linkNote && (
         <p
           role="status"
           className={cn(
-            "rounded-[4px] border px-3.5 py-2.5 text-[13px] leading-relaxed",
+            "rounded-[4px] border px-3.5 py-2.5 text-small",
             linkNote.ok ? "border-frame bg-secondary" : "border-destructive-line bg-destructive-surface text-destructive"
           )}
         >
@@ -748,20 +748,20 @@ export function AlertsSettings() {
           <span className="flex min-w-0 items-start gap-2.5">
             <Bell className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span className="min-w-0">
-              <span className="block text-sm font-medium">This device</span>
-              <span className="block text-xs text-muted-foreground">{browser.text}</span>
+              <span className="block text-body font-medium">This device</span>
+              <span className="block text-small text-muted-foreground">{browser.text}</span>
             </span>
           </span>
           {browser.help ? (
-            <button type="button" onClick={() => showGuide(browser.help!)} className="btn-frame h-9 shrink-0 px-3 text-[13px]">
+            <button type="button" onClick={() => showGuide(browser.help!)} className="btn-frame h-9 shrink-0 px-3 text-small">
               Show me how
             </button>
           ) : push ? (
-            <button type="button" onClick={turnOffPush} disabled={busy} className="btn-frame h-9 shrink-0 px-3 text-[13px] disabled:opacity-60">
+            <button type="button" onClick={turnOffPush} disabled={busy} className="btn-frame h-9 shrink-0 px-3 text-small disabled:opacity-60">
               Turn off
             </button>
           ) : (
-            <button type="button" onClick={() => showGuide("ask")} className="btn-frame h-9 shrink-0 px-3 text-[13px]">
+            <button type="button" onClick={() => showGuide("ask")} className="btn-frame h-9 shrink-0 px-3 text-small">
               Turn on
             </button>
           )}
@@ -771,8 +771,8 @@ export function AlertsSettings() {
             <span className="flex min-w-0 items-start gap-2.5">
               <Mail className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span className="min-w-0">
-                <span className="block text-sm font-medium">Email</span>
-                <span className="block break-all text-xs text-muted-foreground">
+                <span className="block text-body font-medium">Email</span>
+                <span className="block break-all text-small text-muted-foreground">
                   {email
                     ? email.confirmed
                       ? email.address
@@ -782,11 +782,11 @@ export function AlertsSettings() {
               </span>
             </span>
             {email ? (
-              <button type="button" onClick={stopEmail} disabled={busy} className="btn-frame h-9 shrink-0 px-3 text-[13px] disabled:opacity-60">
+              <button type="button" onClick={stopEmail} disabled={busy} className="btn-frame h-9 shrink-0 px-3 text-small disabled:opacity-60">
                 {email.confirmed ? "Stop" : "Cancel"}
               </button>
             ) : (
-              <button type="button" onClick={() => showGuide("email")} className="btn-frame h-9 shrink-0 px-3 text-[13px]">
+              <button type="button" onClick={() => showGuide("email")} className="btn-frame h-9 shrink-0 px-3 text-small">
                 Add
               </button>
             )}
@@ -797,18 +797,18 @@ export function AlertsSettings() {
             <span className="flex min-w-0 items-start gap-2.5">
               <Send className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span className="min-w-0">
-                <span className="block text-sm font-medium">Telegram</span>
-                <span className="block text-xs text-muted-foreground">
+                <span className="block text-body font-medium">Telegram</span>
+                <span className="block text-small text-muted-foreground">
                   {telegram ? "Linked. Herald messages you there." : "Herald, the Hermes bot, messages you there."}
                 </span>
               </span>
             </span>
             {telegram ? (
-              <button type="button" onClick={unlinkTelegram} disabled={busy} className="btn-frame h-9 shrink-0 px-3 text-[13px] disabled:opacity-60">
+              <button type="button" onClick={unlinkTelegram} disabled={busy} className="btn-frame h-9 shrink-0 px-3 text-small disabled:opacity-60">
                 Unlink
               </button>
             ) : (
-              <button type="button" onClick={() => showGuide("telegram")} className="btn-frame h-9 shrink-0 px-3 text-[13px]">
+              <button type="button" onClick={() => showGuide("telegram")} className="btn-frame h-9 shrink-0 px-3 text-small">
                 Link
               </button>
             )}
@@ -817,11 +817,11 @@ export function AlertsSettings() {
       </div>
 
       {enabled && (
-        <button type="button" onClick={turnOff} disabled={busy} className="btn-frame h-11 px-4 text-sm disabled:opacity-60">
+        <button type="button" onClick={turnOff} disabled={busy} className="btn-frame h-11 px-4 text-body disabled:opacity-60">
           {busy ? "Turning off..." : "Turn off all alerts"}
         </button>
       )}
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error && <p className="text-small text-destructive">{error}</p>}
     </div>
   )
 }
@@ -937,11 +937,11 @@ function GuideBody({
   return (
     <>
       <div className="border-b border-hairline px-5 pb-3.5 pr-14 pt-5">
-        <SheetTitle className="font-display text-[26px] font-bold leading-[1.1]">{TITLES[step]}</SheetTitle>
-        <SheetDescription className="mt-1 text-[13px] text-muted-foreground">{subtitle}</SheetDescription>
+        <SheetTitle className="font-display text-heading font-bold">{TITLES[step]}</SheetTitle>
+        <SheetDescription className="mt-1 text-small text-muted-foreground">{subtitle}</SheetDescription>
       </div>
 
-      <div className="flex flex-col gap-4 p-5 text-sm leading-relaxed">
+      <div className="flex flex-col gap-4 p-5 text-body">
         {step === "ask" && (
           <>
             {(route || positions) && <WhatAlertsCover route={route} />}
@@ -957,7 +957,7 @@ function GuideBody({
                     <ChannelChoice icon={Send} title="On Telegram" text="Herald, the Hermes bot, messages you." action="Use Telegram" onClick={onTelegram} />
                   )}
                 </div>
-                <button type="button" onClick={onClose} className="h-10 w-full text-sm text-muted-foreground hover:text-foreground">
+                <button type="button" onClick={onClose} className="h-10 w-full text-body text-muted-foreground hover:text-foreground">
                   Not now
                 </button>
               </>
@@ -970,7 +970,7 @@ function GuideBody({
                 <Actions primary="Allow alerts" onPrimary={onAllow} secondary="Not now" onSecondary={onClose} />
               </>
             )}
-            <p className="text-xs text-muted-foreground">
+            <p className="text-small text-muted-foreground">
               Hermes keeps this device&apos;s alert address, your email or your Telegram chat, and the routes you watch
               {positions ? " and hold" : ""}. Never your wallet.
             </p>
@@ -999,7 +999,7 @@ function GuideBody({
             <Actions primary="Ask again" onPrimary={onAllow} />
             <p>Still no prompt? Allow notifications by hand:</p>
             <AllowSteps where={where} host={host} />
-            <p className="text-xs text-muted-foreground">Hermes turns alerts on as soon as you allow them.</p>
+            <p className="text-small text-muted-foreground">Hermes turns alerts on as soon as you allow them.</p>
             {otherWays}
           </>
         )}
@@ -1008,7 +1008,7 @@ function GuideBody({
           <>
             <p>Your browser blocks notifications from Hermes, so it can't ask again. To allow them:</p>
             <AllowSteps where={where} host={host} />
-            <p className="text-xs text-muted-foreground">Hermes turns alerts on as soon as you allow them.</p>
+            <p className="text-small text-muted-foreground">Hermes turns alerts on as soon as you allow them.</p>
             <Actions primary="I've allowed them" onPrimary={onAllow} secondary="Close" onSecondary={onClose} />
             {otherWays}
           </>
@@ -1031,7 +1031,7 @@ function GuideBody({
                 A first notification is on its way, which can take a few seconds.
               </span>
             </p>
-            <p className="text-xs text-muted-foreground">{NOTHING_ARRIVED[where]}</p>
+            <p className="text-small text-muted-foreground">{NOTHING_ARRIVED[where]}</p>
             <Actions primary="Done" onPrimary={onClose} />
           </>
         )}
@@ -1149,7 +1149,7 @@ function WhatAlertsCover({ route }: { route: YieldRoute | null }) {
           </li>
         ))}
       </ul>
-      <p className="text-xs text-muted-foreground">At most one alert of each kind a day.</p>
+      <p className="text-small text-muted-foreground">At most one alert of each kind a day.</p>
     </div>
   )
 }
@@ -1175,9 +1175,9 @@ function ChannelChoice({
       <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       <span className="min-w-0 flex-1">
         <span className="block font-semibold leading-snug">{title}</span>
-        <span className="block text-[12.5px] leading-snug text-muted-foreground">{text}</span>
+        <span className="block text-small text-muted-foreground">{text}</span>
       </span>
-      <button type="button" onClick={onClick} className={cn(main ? "btn-teal" : "btn-frame", "h-10 shrink-0 px-3.5 text-[13px]")}>
+      <button type="button" onClick={onClick} className={cn(main ? "btn-teal" : "btn-frame", "h-10 shrink-0 px-3.5 text-small")}>
         {action}
       </button>
     </div>
@@ -1202,16 +1202,16 @@ function OtherWays({
   if (!email && !telegram) return null
   return (
     <div className="flex flex-col gap-2.5 rounded-[4px] border border-hairline bg-plate px-3.5 py-3">
-      <span className="text-[13px] text-muted-foreground">{lead}</span>
+      <span className="text-small text-muted-foreground">{lead}</span>
       <div className="flex flex-wrap gap-2">
         {email && (
-          <button type="button" onClick={onEmail} className="btn-frame h-9 flex-1 px-3 text-[13px]">
+          <button type="button" onClick={onEmail} className="btn-frame h-9 flex-1 px-3 text-small">
             <Mail className="size-3.5" aria-hidden="true" />
             Email
           </button>
         )}
         {telegram && (
-          <button type="button" onClick={onTelegram} className="btn-frame h-9 flex-1 px-3 text-[13px]">
+          <button type="button" onClick={onTelegram} className="btn-frame h-9 flex-1 px-3 text-small">
             <Send className="size-3.5" aria-hidden="true" />
             Telegram
           </button>
@@ -1236,23 +1236,23 @@ function TelegramStep({ link, message, about, onRetry }: { link: TelegramLink | 
       <p>Herald, the Hermes bot, will message you on Telegram when {about} changes.</p>
       <Steps items={["Tap Open Telegram.", "In the chat with Herald, tap Start.", "Come back here. Hermes carries on by itself."]} />
       {link ? (
-        <a href={link.url} target="_blank" rel="noopener noreferrer" className="btn-teal h-12 w-full text-[15px]">
+        <a href={link.url} target="_blank" rel="noopener noreferrer" className="btn-teal h-12 w-full text-body">
           <Send className="size-4" aria-hidden="true" />
           Open Telegram
         </a>
       ) : (
-        <span className="btn-teal h-12 w-full text-[15px] opacity-60" aria-busy="true">
+        <span className="btn-teal h-12 w-full text-body opacity-60" aria-busy="true">
           <Loader2 className="size-4 animate-spin" aria-hidden="true" />
           Making your link
         </span>
       )}
       {link && (
-        <p className="flex items-center gap-2 text-xs text-muted-foreground">
+        <p className="flex items-center gap-2 text-small text-muted-foreground">
           <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden="true" />
           Waiting for Telegram
         </p>
       )}
-      <p className="text-xs text-muted-foreground">
+      <p className="text-small text-muted-foreground">
         Hermes keeps your Telegram chat and the routes you watch or hold. No wallet. Send /stop to Herald to end it.
       </p>
     </>
@@ -1286,7 +1286,7 @@ function EmailForm({
     <form onSubmit={submit} className="flex flex-col gap-3">
       <p>Hermes will email you when {about} changes. First it sends a link, so only you can turn these on.</p>
       <label className="flex flex-col gap-1.5">
-        <span className="label-roman">Email</span>
+        <span className="label-caps">Email</span>
         <input
           type="email"
           inputMode="email"
@@ -1295,11 +1295,11 @@ function EmailForm({
           value={value}
           onChange={(event) => setValue(event.target.value)}
           placeholder="you@example.com"
-          className="h-12 rounded-[4px] border border-input bg-background px-3.5 text-[15px] text-foreground outline-none focus:border-ink"
+          className="h-12 rounded-[4px] border border-input bg-background px-3.5 text-body text-foreground outline-none focus:border-ink"
         />
       </label>
-      {message && <p className="text-[13px] text-destructive">{message}</p>}
-      <button type="submit" disabled={!valid || sending} className="btn-teal h-12 w-full text-[15px]">
+      {message && <p className="text-small text-destructive">{message}</p>}
+      <button type="submit" disabled={!valid || sending} className="btn-teal h-12 w-full text-body">
         {sending ? (
           <>
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -1309,7 +1309,7 @@ function EmailForm({
           "Email me a link"
         )}
       </button>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-small text-muted-foreground">
         Hermes keeps your address and the routes you watch or hold. Never your wallet. Each alert email has a link to stop
         them.
       </p>
@@ -1339,11 +1339,11 @@ function EmailSent({
           can take a minute, and may land in spam.
         </span>
       </p>
-      <p className="flex items-center gap-2 text-xs text-muted-foreground">
+      <p className="flex items-center gap-2 text-small text-muted-foreground">
         <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden="true" />
         Waiting for the link. You can open it on any device.
       </p>
-      {message && <p className="text-[13px] text-destructive">{message}</p>}
+      {message && <p className="text-small text-destructive">{message}</p>}
       <div className="flex flex-col gap-2">
         <button
           type="button"
@@ -1353,11 +1353,11 @@ function EmailSent({
             setResending(false)
           }}
           disabled={resending}
-          className="btn-frame h-11 w-full text-sm disabled:opacity-60"
+          className="btn-frame h-11 w-full text-body disabled:opacity-60"
         >
           {resending ? "Sending..." : "Send it again"}
         </button>
-        <button type="button" onClick={onChange} className="h-10 w-full text-sm text-muted-foreground hover:text-foreground">
+        <button type="button" onClick={onChange} className="h-10 w-full text-body text-muted-foreground hover:text-foreground">
           Use another address
         </button>
       </div>
@@ -1368,7 +1368,7 @@ function EmailSent({
 // What the browser's prompt looks like, so the user knows what to tap
 function PromptPreview({ host }: { host: string }) {
   return (
-    <div aria-hidden="true" className="rounded-[4px] border border-border bg-background p-3.5 text-[13px] shadow-sm">
+    <div aria-hidden="true" className="rounded-[4px] border border-border bg-background p-3.5 text-small shadow-sm">
       <div className="flex items-start gap-2.5">
         <Bell className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
         <span>
@@ -1420,7 +1420,7 @@ function Steps({ items }: { items: string[] }) {
     <ol className="flex flex-col gap-2">
       {items.map((item, index) => (
         <li key={item} className="flex items-start gap-2.5">
-          <span className="grid size-5 shrink-0 place-items-center rounded-full border border-frame font-sans text-[11px] font-semibold tabular-nums">
+          <span className="grid size-5 shrink-0 place-items-center rounded-full border border-frame font-sans text-micro font-semibold tabular-nums">
             {index + 1}
           </span>
           <span>{item}</span>
@@ -1470,11 +1470,11 @@ function Actions({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <button type="button" onClick={onPrimary} className="btn-teal h-12 w-full text-[15px]">
+      <button type="button" onClick={onPrimary} className="btn-teal h-12 w-full text-body">
         {primary}
       </button>
       {secondary && onSecondary && (
-        <button type="button" onClick={onSecondary} className="h-11 w-full text-sm text-muted-foreground hover:text-foreground">
+        <button type="button" onClick={onSecondary} className="h-11 w-full text-body text-muted-foreground hover:text-foreground">
           {secondary}
         </button>
       )}

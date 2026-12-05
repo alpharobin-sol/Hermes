@@ -25,14 +25,14 @@ export function SiteHeader() {
           <ul className="m-0 flex list-none items-center gap-7 p-0">
             {LINKS.map((link) => (
               <li key={link.href}>
-                <Link href={link.href} className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+                <Link href={link.href} className="text-body font-medium text-muted-foreground transition-colors hover:text-foreground">
                   {link.label}
                 </Link>
               </li>
             ))}
           </ul>
         </nav>
-        <LaunchApp className="h-11 px-5 text-sm" />
+        <LaunchApp className="h-11 px-5 text-body" />
       </div>
     </header>
   )

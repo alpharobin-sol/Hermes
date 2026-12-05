@@ -223,10 +223,10 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
       value: route.safety ? (
         <span>
           <span className={scoreColor(route.safety.score)}>{route.safety.score}</span>
-          <span className="font-sans text-sm font-medium text-muted-foreground"> / 100</span>
+          <span className="font-sans text-body font-medium text-muted-foreground"> / 100</span>
         </span>
       ) : (
-        <span className="font-display text-[24px] font-bold text-muted-foreground md:text-[28px]">Not scored yet</span>
+        <span className="font-display text-heading font-bold text-muted-foreground">Not scored yet</span>
       ),
       note: isTopRated(route) ? (
         <span className="flex items-center gap-1.5">
@@ -245,7 +245,7 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
 
   return (
     <section className="mx-auto max-w-[1200px] px-4 pt-6 md:px-8 md:pt-10">
-      <nav aria-label="Breadcrumb" className="mb-4 text-[13px] text-muted-foreground">
+      <nav aria-label="Breadcrumb" className="mb-4 text-small text-muted-foreground">
         <ol className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0">
           <li>
             <Link href="/routes" className="hover:text-foreground">
@@ -276,17 +276,17 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
               <Image src={TOKEN_ICONS[route.token] ?? TOKEN_ICONS.SOL} alt="" width={14} height={14} className="size-3.5" />
               {typeLabel(route)} · {route.token}
             </span>
-            <h1 className="mt-4 font-display text-[42px] font-semibold leading-[1] sm:text-[56px] lg:text-[68px]">
+            <h1 className="mt-4 font-display text-display font-semibold sm:text-display-lg lg:text-hero">
               {label} APY today
             </h1>
-            <p className="mx-auto mt-4 max-w-[560px] text-[15px] leading-relaxed text-muted-foreground md:text-[17px]">{intro(route)}</p>
+            <p className="mx-auto mt-4 max-w-[560px] text-body text-muted-foreground md:text-lead">{intro(route)}</p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <LaunchApp href={`/app?route=${encodeURIComponent(route.id)}`} className="h-12 flex-1 px-3 text-[15px] sm:flex-none sm:px-7" />
-              <Link href="#compare" className="btn-frame h-12 flex-1 whitespace-nowrap px-3 text-[15px] sm:flex-none sm:px-7">
+              <LaunchApp href={`/app?route=${encodeURIComponent(route.id)}`} className="h-12 flex-1 px-3 text-body sm:flex-none sm:px-7" />
+              <Link href="#compare" className="btn-frame h-12 flex-1 whitespace-nowrap px-3 text-body sm:flex-none sm:px-7">
                 Compare {route.token} routes
               </Link>
             </div>
-            <ul className="m-0 mt-6 flex list-none flex-wrap justify-center gap-x-5 gap-y-2 p-0 text-[13px] font-medium">
+            <ul className="m-0 mt-6 flex list-none flex-wrap justify-center gap-x-5 gap-y-2 p-0 text-small font-medium">
               {[
                 route.depositCap ? `Beta: up to ${route.depositCap.toLocaleString("en-US")} ${route.token} per deposit` : "Beta",
                 "No Hermes fee today",
@@ -311,9 +311,9 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
                   index < stats.length - 1 && "lg:border-r"
                 )}
               >
-                <dt className="label-roman text-[10px]">{stat.label}</dt>
-                <dd className="m-0 font-roman text-[26px] font-bold leading-none md:text-[32px]">{stat.value}</dd>
-                <dd className="m-0 text-xs leading-snug text-muted-foreground">{stat.note}</dd>
+                <dt className="label-caps text-micro">{stat.label}</dt>
+                <dd className="m-0 text-heading font-semibold leading-none md:text-display-sm">{stat.value}</dd>
+                <dd className="m-0 text-small text-muted-foreground">{stat.note}</dd>
               </div>
             ))}
           </dl>
@@ -321,14 +321,14 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
       </div>
 
       {exitTight(route) && (
-        <p className="mt-4 flex items-start gap-2.5 rounded-[4px] border border-warning-line bg-warning-surface px-4 py-3 text-sm leading-relaxed">
+        <p className="mt-4 flex items-start gap-2.5 rounded-[4px] border border-warning-line bg-warning-surface px-4 py-3 text-body">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
           Almost all of this reserve is borrowed right now, so a withdrawal may wait until borrowers repay. The rate is high
           because the reserve is scarce.
         </p>
       )}
 
-      <p className="mt-3 flex items-center justify-center gap-2 text-center text-xs text-muted-foreground">
+      <p className="mt-3 flex items-center justify-center gap-2 text-center text-small text-muted-foreground">
         <LiveDot className="shrink-0" />
         <span>
           Read {readAt(route)} · APY{apyWindowText(route)} and deposits from {sourceName(route)} · refreshed every minute
@@ -350,8 +350,8 @@ function SectionTitle({ eyebrow, title, intro }: { eyebrow: string; title: React
         <span className="diamond" aria-hidden="true" />
         {eyebrow}
       </span>
-      <h2 className="mt-4 font-display text-[32px] font-semibold leading-[1.06] md:text-[44px]">{title}</h2>
-      {intro && <p className="mt-3 max-w-[520px] text-[15px] leading-relaxed text-muted-foreground md:text-[16px]">{intro}</p>}
+      <h2 className="mt-4 font-display text-display-sm font-semibold md:text-display">{title}</h2>
+      {intro && <p className="mt-3 max-w-[520px] text-body text-muted-foreground md:text-lead">{intro}</p>}
     </div>
   )
 }
@@ -372,11 +372,11 @@ function Score({ route }: { route: YieldRoute }) {
           title={route.safety ? `Why ${label} scores ${route.safety.score}` : `${label} isn't scored yet`}
           intro={route.safety ? `${route.safety.score} of 100 from live data. ${ratedSentence(route)}` : UNSCORED}
         />
-        <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-4 text-body text-muted-foreground">
           Four parts from live data, 25 points each, then deductions for validator spread and incidents. It does not cover
           smart contract bugs or a sudden depeg.
         </p>
-        <Link href="/docs#safety-score" className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold hover:text-ink">
+        <Link href="/docs#safety-score" className="mt-5 inline-flex items-center gap-1.5 text-body font-semibold hover:text-ink">
           How the score works
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
@@ -412,12 +412,12 @@ function InAndOut({ route }: { route: YieldRoute }) {
     <section className="mx-auto grid max-w-[1200px] gap-4 px-4 pt-16 md:px-8 md:pt-24 lg:grid-cols-2">
       <div className="plaque arch [--arch:72px]">
         <div className="plaque-inner h-full px-6 pb-7 pt-12 md:px-9 md:pt-14">
-          <h2 className="font-display text-[28px] font-bold leading-tight md:text-[34px]">How it works</h2>
+          <h2 className="font-display text-heading font-bold md:text-display-sm">How it works</h2>
           <dl className="m-0 mt-5 flex flex-col gap-4">
             {rows.map(([term, text]) => (
               <div key={term} className="flex flex-col gap-1 border-t border-hairline pt-3">
-                <dt className="label-roman text-[10px]">{term}</dt>
-                <dd className="m-0 text-[15px] leading-relaxed">{text}</dd>
+                <dt className="label-caps text-micro">{term}</dt>
+                <dd className="m-0 text-body">{text}</dd>
               </div>
             ))}
           </dl>
@@ -425,13 +425,13 @@ function InAndOut({ route }: { route: YieldRoute }) {
       </div>
       <div className="plaque arch [--arch:72px]">
         <div className="plaque-inner h-full px-6 pb-7 pt-12 md:px-9 md:pt-14">
-          <h2 className="font-display text-[28px] font-bold leading-tight md:text-[34px]">What can go wrong</h2>
-          <p className="mt-5 border-t border-hairline pt-3 text-[15px] leading-relaxed">{whatCanGoWrong(route)}</p>
-          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+          <h2 className="font-display text-heading font-bold md:text-display-sm">What can go wrong</h2>
+          <p className="mt-5 border-t border-hairline pt-3 text-body">{whatCanGoWrong(route)}</p>
+          <p className="mt-4 text-body text-muted-foreground">
             The Safety Score weighs what live data can show, and alerts tell you when this route changes. Neither removes the
             risk. Start small.
           </p>
-          <Link href="/docs#risks" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold hover:text-ink">
+          <Link href="/docs#risks" className="mt-4 inline-flex items-center gap-1.5 text-body font-semibold hover:text-ink">
             Risks in Docs
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
@@ -450,7 +450,7 @@ function Compare({ route, sameToken }: { route: YieldRoute; sameToken: YieldRout
             eyebrow={`${sameToken.length} ${route.token} routes`}
             title={`Every ${route.token} route, live`}
           />
-          <p className="mx-auto mt-3 max-w-[520px] text-[15px] leading-relaxed text-muted-foreground">
+          <p className="mx-auto mt-3 max-w-[520px] text-body text-muted-foreground">
             Sorted by Safety Score, then APY, the way Hermes opens. The diamond marks Top rated.
           </p>
         </div>
@@ -460,7 +460,7 @@ function Compare({ route, sameToken }: { route: YieldRoute; sameToken: YieldRout
           </div>
         </div>
         <p className="mt-4 text-center">
-          <Link href="/routes" className="inline-flex items-center gap-1.5 text-sm font-semibold hover:text-ink">
+          <Link href="/routes" className="inline-flex items-center gap-1.5 text-body font-semibold hover:text-ink">
             Routes for every token
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
@@ -475,7 +475,7 @@ function Questions({ label, faqs }: { label: string; faqs: { question: string; a
     <section id="faq" className="mx-auto flex max-w-[1200px] scroll-mt-24 flex-wrap gap-x-16 gap-y-6 px-4 pb-16 pt-16 md:px-8 md:pb-24 md:pt-24">
       <div className="flex-[1_1_260px]">
         <SectionTitle eyebrow="Questions" title={`${label}, plainly`} />
-        <p className="mt-3.5 text-[15px] leading-relaxed text-muted-foreground">
+        <p className="mt-3.5 text-body text-muted-foreground">
           Every number here is live. More in{" "}
           <Link href="/docs" className="font-medium text-ink underline underline-offset-2">
             Docs
@@ -486,10 +486,10 @@ function Questions({ label, faqs }: { label: string; faqs: { question: string; a
       <Accordion type="single" collapsible defaultValue="item-0" className="min-w-0 flex-[999_1_560px] border-b border-frame">
         {faqs.map((faq, index) => (
           <AccordionItem key={faq.question} value={`item-${index}`} className="border-b-0 border-t border-frame">
-            <AccordionTrigger className="py-4 font-display text-[21px] font-bold text-foreground md:py-5 md:text-[23px]">
+            <AccordionTrigger className="py-4 font-display text-title font-bold text-foreground md:py-5 md:text-heading">
               {faq.question}
             </AccordionTrigger>
-            <AccordionContent className="pb-6 pr-10 text-sm leading-[1.65] text-muted-foreground md:text-[15px]">
+            <AccordionContent className="pb-6 pr-10 text-body text-muted-foreground">
               {faq.answer}
             </AccordionContent>
           </AccordionItem>

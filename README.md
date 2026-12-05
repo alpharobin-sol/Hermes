@@ -202,7 +202,7 @@ X [@Hermes_agg](https://x.com/Hermes_agg) · Telegram [group](https://t.me/+I2pS
 
 Copyright © 2026 Hermes. All rights reserved. The code is public to read, not to reuse: see [LICENSE](LICENSE).
 
-Third-party parts keep their own terms. The fonts (Cormorant Garamond, Cinzel, Inter) are free under the [SIL Open Font License](frontend/assets/fonts), the artworks are public domain or open access, and each protocol's logo belongs to that protocol.
+Third-party parts keep their own terms. The fonts (Cormorant Garamond, Inter) are free under the [SIL Open Font License](frontend/assets/fonts), the artworks are public domain or open access, and each protocol's logo belongs to that protocol.
 
 ---
 

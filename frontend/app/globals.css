@@ -106,11 +106,54 @@
   --ring: #3fd0d2;
 }
 
+/* Not inline, so the steps stay CSS variables that plain CSS can read (the wallet modal's title uses one) */
+@theme {
+  /* The type scale: ten steps, each with its line height and letter spacing. Nothing sets a size outside it
+     (scripts/check-type.mjs). Steps up to title set interface text in Inter, with Inter's own spacing per size
+     (rsms.me/inter/dynmetrics). Heading and up carry headlines in Cormorant and big numbers in Inter; .font-display
+     loosens the spacing back for the serif. */
+  --text-*: initial;
+  --text-micro: 0.6875rem; /* 11px: badges, labels in capitals */
+  --text-micro--line-height: 1rem;
+  --text-micro--letter-spacing: 0.005em;
+  --text-small: 0.8125rem; /* 13px: secondary lines, sources, notes */
+  --text-small--line-height: 1.25rem;
+  --text-small--letter-spacing: -0.003em;
+  --text-body: 0.9375rem; /* 15px: sentences, buttons, route names in lists */
+  --text-body--line-height: 1.5rem;
+  --text-body--letter-spacing: -0.009em;
+  --text-lead: 1.0625rem; /* 17px: intros, a route's name on a card, rates in a row */
+  --text-lead--line-height: 1.625rem;
+  --text-lead--letter-spacing: -0.013em;
+  --text-title: 1.25rem; /* 20px: card titles, panel titles */
+  --text-title--line-height: 1.625rem;
+  --text-title--letter-spacing: -0.017em;
+  --text-heading: 1.625rem; /* 26px: dialog titles, sub-heads, amounts */
+  --text-heading--line-height: 2rem;
+  --text-heading--letter-spacing: -0.02em;
+  --text-display-sm: 2.125rem; /* 34px: section heads on phones, live numbers */
+  --text-display-sm--line-height: 2.5rem;
+  --text-display-sm--letter-spacing: -0.022em;
+  --text-display: 2.75rem; /* 44px: section heads, page titles on phones */
+  --text-display--line-height: 3rem;
+  --text-display--letter-spacing: -0.022em;
+  --text-display-lg: 3.5rem; /* 56px: page titles on tablets, closing heads */
+  --text-display-lg--line-height: 3.75rem;
+  --text-display-lg--letter-spacing: -0.022em;
+  --text-hero: 4.5rem; /* 72px: page titles on desktop */
+  --text-hero--line-height: 4.5rem;
+  --text-hero--letter-spacing: -0.022em;
+
+  /* Letter spacing for capitals: short labels and the Roman eyebrows */
+  --tracking-caps: 0.06em;
+  --tracking-roman: 0.14em;
+}
+
 @theme inline {
-  /* Cormorant Garamond for headlines, Cinzel (Roman capitals) for rates and labels, Inter for sentences */
+  /* Two families. Cormorant Garamond for headlines and Roman capitals, Inter for everything else. */
   --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
-  --font-roman: var(--font-cinzel), Cinzel, Georgia, serif;
   --font-sans: var(--font-inter), Inter, system-ui, sans-serif;
+
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -191,9 +234,15 @@
   ::placeholder {
     color: var(--placeholder);
   }
-  /* Cormorant's default figures are old-style, so its 0 reads as an o ("Project 0") */
+  /* Cormorant's default figures are old-style, so its 0 reads as an o ("Project 0"). The scale's letter spacing is
+     Inter's; the serif is drawn for display and keeps its own, a touch tight. */
   .font-display {
     font-variant-numeric: lining-nums;
+    --tw-tracking: -0.005em;
+  }
+  /* Capitals sit centred on the cap height (Inter's case feature lifts dashes, brackets and dots to match) */
+  .uppercase {
+    font-feature-settings: "case";
   }
 }
 
@@ -218,19 +267,20 @@
     overflow: hidden;
   }
 
-  /* Small Roman capitals over a section */
+  /* Roman capitals over a section, in the headline serif. The only capitals in Cormorant: 15px, bold, spaced 0.14em */
   .eyebrow {
-    @apply font-roman text-[13px] font-semibold tracking-[0.22em] text-ornament;
+    @apply font-display text-body font-bold uppercase tracking-roman text-ornament;
   }
 
-  /* Column heads, field labels */
-  .label-roman {
-    @apply font-roman text-[11px] font-semibold tracking-[0.14em] text-muted-foreground;
+  /* Column heads, field labels: short capitals in Inter */
+  .label-caps {
+    @apply text-micro font-semibold uppercase tracking-caps text-muted-foreground;
+    font-feature-settings: "case";
   }
 
   /* Round mark for a protocol, like the medallions on the banner */
   .medallion {
-    @apply grid size-10 shrink-0 place-items-center rounded-full border border-gilt bg-secondary font-roman text-base font-bold text-foreground;
+    @apply grid size-10 shrink-0 place-items-center rounded-full border border-gilt bg-secondary text-lead font-semibold text-foreground;
   }
 
   /* A protocol's own logo in a circle, with a hairline ring drawn over its edge so a dark or light logo still reads
@@ -262,9 +312,9 @@
     @apply inline-block size-1.5 rotate-45 bg-gilt;
   }
 
-  /* A section label in a pill, with a diamond: the landing page's section heads */
+  /* A section label in a pill, with a diamond: the landing page's section heads, in the same Roman capitals */
   .eyebrow-pill {
-    @apply inline-flex h-7 items-center gap-2 rounded-full border border-frame bg-card px-3 font-roman text-[11px] font-semibold tracking-[0.18em] text-ornament;
+    @apply inline-flex h-7.5 items-center gap-2 rounded-full border border-frame bg-card px-3.5 font-display text-body font-bold uppercase tracking-roman text-ornament;
   }
 
   /* The live rates strip on the landing page: the list runs twice, so moving it half its width loops cleanly */

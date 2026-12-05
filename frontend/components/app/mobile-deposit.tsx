@@ -112,7 +112,7 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
     <section ref={ref} aria-label="Deposit" className="plaque min-w-0 basis-full scroll-mt-20 lg:hidden">
       <div className="plaque-inner flex flex-col gap-2.5 p-3">
         {IS_DEVNET && (
-          <p className="rounded-[2px] border border-hairline bg-secondary px-3 py-2 text-xs leading-relaxed">
+          <p className="rounded-[2px] border border-hairline bg-secondary px-3 py-2 text-small">
             Devnet: deposits use test SOL. APYs shown are mainnet rates for reference.
           </p>
         )}
@@ -120,15 +120,15 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
         {/* What you deposit */}
         <div className="rounded-[4px] border border-input bg-background px-3.5 py-3 focus-within:border-ink">
           <div className="flex items-center justify-between gap-3">
-            <label htmlFor="mobile-amount" className="label-roman">
+            <label htmlFor="mobile-amount" className="label-caps">
               You deposit
             </label>
             {isConnected && balanceKnown ? (
-              <button type="button" onClick={() => onQuickAmount("Max")} className="text-xs text-muted-foreground">
+              <button type="button" onClick={() => onQuickAmount("Max")} className="text-small text-muted-foreground">
                 Balance: <span className="font-medium text-foreground">{formatTokenAmount(token.balance, token.symbol)}</span>
               </button>
             ) : (
-              <span className="text-xs text-muted-foreground">{isConnected ? "Balance: loading" : "Balance: —"}</span>
+              <span className="text-small text-muted-foreground">{isConnected ? "Balance: loading" : "Balance: —"}</span>
             )}
           </div>
           <div className="mt-1.5 flex items-center gap-3">
@@ -141,13 +141,13 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
               value={amount}
               onChange={(e) => onAmount(e.target.value)}
               aria-invalid={!!balanceIssue || overCap}
-              className="min-w-0 flex-1 bg-transparent p-0 text-[30px] font-semibold leading-tight text-foreground outline-none"
+              className="min-w-0 flex-1 bg-transparent p-0 text-display-sm font-semibold text-foreground outline-none"
             />
             <button
               type="button"
               onClick={() => tokens.length > 1 && setTokenSheet(true)}
               aria-label={tokens.length > 1 ? `${token.symbol}. Change token` : token.symbol}
-              className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-border bg-card pl-1.5 pr-3 text-[15px] font-semibold"
+              className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-border bg-card pl-1.5 pr-3 text-body font-semibold"
             >
               <Image src={token.icon} alt="" width={28} height={28} className="size-7" />
               {token.symbol}
@@ -164,7 +164,7 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
               disabled={!balanceKnown}
               onClick={() => onQuickAmount(pct)}
               className={cn(
-                "h-9 rounded-[2px] border text-[13px] font-medium disabled:text-placeholder",
+                "h-9 rounded-[2px] border text-small font-medium disabled:text-placeholder",
                 isQuickActive(pct) ? "border-frame bg-secondary text-foreground" : "border-hairline text-muted-foreground"
               )}
             >
@@ -244,7 +244,7 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
             />
             {/* The toolbar's Mainnet beta pill already says real funds. Only the cap needs saying here. */}
             {route?.deposit === "beta" && !IS_DEVNET && route.depositCap != null && (
-              <p className="-mt-0.5 text-center text-xs text-muted-foreground">
+              <p className="-mt-0.5 text-center text-small text-muted-foreground">
                 Max {route.depositCap.toLocaleString()} {route.token} per deposit
               </p>
             )}
@@ -268,7 +268,7 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
 })
 
 const BEST_TAG =
-  "rounded-[2px] border border-ink-line bg-ink-surface px-1.5 py-0.5 font-roman text-[9px] font-bold tracking-[0.1em] text-ink"
+  "rounded-[2px] border border-ink-line bg-ink-surface px-1.5 py-0.5 text-micro font-semibold text-ink"
 
 // Before an amount: the best route, and a prompt to type one to compare them all
 function BestRoute({
@@ -295,37 +295,37 @@ function BestRoute({
   const best = route != null && (match ? routes[0]?.id === route.id : bestApyRoute(routes)?.id === route.id)
   return (
     <div className="flex flex-col gap-2 rounded-[4px] border border-gilt bg-accent px-3.5 py-3">
-      <span className="label-roman">Into</span>
+      <span className="label-caps">Into</span>
       {route ? (
         <>
           <span className="flex items-center gap-3">
             <Medallion route={route} className="bg-card" />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="font-display text-[22px] font-bold leading-[1.1]">{route.name}</span>
+                <span className="text-lead font-semibold">{route.name}</span>
                 {best && <span className={BEST_TAG}>{match ? "Best match" : "Best APY"}</span>}
               </span>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-small text-muted-foreground">
                 <RouteTypeButton route={route} open={explainType} onToggle={() => setExplainType((open) => !open)} />
                 {route.receipt && ` · get ${route.receipt}`}
               </span>
             </span>
             <span className="flex shrink-0 flex-col items-end">
-              <span className={cn("font-roman text-[22px] font-bold leading-tight", best ? "text-ink" : "text-foreground")}>
+              <span className={cn("text-title font-semibold", best ? "text-ink" : "text-foreground")}>
                 {formatApy(route)}
               </span>
-              <span className="text-[11px] text-muted-foreground">APY</span>
+              <span className="text-micro text-muted-foreground">APY</span>
             </span>
           </span>
           {explainType && <RouteTypeExplainer route={route} />}
           {routes.length > 1 && (
-            <span className="border-t border-frame pt-2 text-xs text-muted-foreground">
+            <span className="border-t border-frame pt-2 text-small text-muted-foreground">
               Type an amount to compare all {routes.length} routes.
             </span>
           )}
         </>
       ) : (
-        <span className="text-sm text-muted-foreground">
+        <span className="text-body text-muted-foreground">
           {ratesStatus === "loading" ? (
             "Checking live rates..."
           ) : ratesStatus === "error" ? (
@@ -400,7 +400,7 @@ function RouteChoices({
     <div className="flex flex-col overflow-hidden rounded-[4px] border border-gilt">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-frame bg-accent px-3 py-2.5">
         <span className="flex items-center gap-2.5">
-          <span className="label-roman text-foreground">
+          <span className="label-caps text-foreground">
             {routes.length} {routes.length === 1 ? "route" : "routes"}
           </span>
           <LiveBadge live={live} />
@@ -409,13 +409,13 @@ function RouteChoices({
         {match ? <MatchChip prefs={match} onChange={onChangeMatch} compact /> : <ViewToggle value={view} onChange={onView} compact />}
       </div>
       <div className="flex items-center justify-between gap-2 border-b border-row-line bg-card px-3 py-2">
-        <span className="text-[12px] text-muted-foreground">{match ? "Ranked after costs, over" : "After costs, over"}</span>
+        <span className="text-small text-muted-foreground">{match ? "Ranked after costs, over" : "After costs, over"}</span>
         <HorizonToggle value={horizon} onChange={onHorizon} compact />
       </div>
 
       <div role="radiogroup" aria-label={`${token} routes`} data-tour="routes">
         {routes.length === 0 && (
-          <p className="px-3 py-6 text-center text-sm text-muted-foreground">
+          <p className="px-3 py-6 text-center text-body text-muted-foreground">
             {match ? (
               <>
                 No {token} route fits your answers right now.{" "}
@@ -460,23 +460,23 @@ function RouteChoices({
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                  <span className="font-display text-[19px] font-bold leading-[1.1]">{r.name}</span>
+                  <span className="text-body font-semibold">{r.name}</span>
                   {isBest && <span className={BEST_TAG}>{quoted ? "Best quote" : match ? "Best match" : "Best APY"}</span>}
                 </span>
-                <span className="text-[11px] text-muted-foreground">{safetyText(r)}</span>
+                <span className="text-micro text-muted-foreground">{safetyText(r)}</span>
               </span>
               {noQuote ? (
-                <span className="shrink-0 text-[13px] text-muted-foreground" title={quote.error ?? undefined}>
+                <span className="shrink-0 text-small text-muted-foreground" title={quote.error ?? undefined}>
                   No quote
                 </span>
               ) : earned === null ? (
-                <span className="shrink-0 text-[13px] text-muted-foreground" title="Working out the exit cost">
+                <span className="shrink-0 text-small text-muted-foreground" title="Working out the exit cost">
                   Pending
                 </span>
               ) : (
-                <span className={cn("shrink-0 text-[15px] font-semibold", isBest ? "text-ink" : "text-foreground")}>
+                <span className={cn("shrink-0 text-body font-semibold", isBest ? "text-ink" : "text-foreground")}>
                   {formatEarned(earned, r.token)}{" "}
-                  <span className="text-xs font-medium">
+                  <span className="text-small font-medium">
                     {r.token} {horizonSuffix(horizon)}
                   </span>
                 </span>
@@ -489,13 +489,13 @@ function RouteChoices({
             type="button"
             onClick={() => onExpandedChange(!expanded)}
             aria-expanded={expanded}
-            className="flex w-full items-center justify-center border-t border-row-line bg-card px-3 py-2.5 text-[13px] font-medium text-ink"
+            className="flex w-full items-center justify-center border-t border-row-line bg-card px-3 py-2.5 text-small font-medium text-ink"
           >
             {expanded ? `Show top ${TOP_ROUTES}` : `Show all ${routes.length} routes`}
           </button>
         )}
         {hidden > 0 && routes.length > 0 && (
-          <p className="border-t border-row-line bg-card px-3 py-2 text-[11px] text-muted-foreground">
+          <p className="border-t border-row-line bg-card px-3 py-2 text-micro text-muted-foreground">
             {match ? (
               <>
                 {hidden} more don&apos;t fit your answers.{" "}
@@ -537,8 +537,8 @@ function TokenSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent>
         <div className="px-4 pb-3 pr-14 pt-3">
-          <SheetTitle className="font-display text-[26px] font-bold leading-[1.1]">Choose a token</SheetTitle>
-          <SheetDescription className="mt-1 text-[13px] text-muted-foreground">Tokens with at least one route.</SheetDescription>
+          <SheetTitle className="font-display text-heading font-bold">Choose a token</SheetTitle>
+          <SheetDescription className="mt-1 text-small text-muted-foreground">Tokens with at least one route.</SheetDescription>
         </div>
         <div role="radiogroup" aria-label="Token" className="overflow-y-auto border-t border-hairline">
           {tokens.map((t) => (
@@ -552,12 +552,12 @@ function TokenSheet({
             >
               <Image src={t.icon} alt="" width={36} height={36} className="size-9" />
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-[15px] font-semibold">{t.symbol}</span>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-body font-semibold">{t.symbol}</span>
+                <span className="text-small text-muted-foreground">
                   {t.name} · {t.count} {t.count === 1 ? "route" : "routes"}
                 </span>
               </span>
-              {showBalances && <span className="text-sm font-medium">{formatTokenAmount(t.balance, t.symbol)}</span>}
+              {showBalances && <span className="text-body font-medium">{formatTokenAmount(t.balance, t.symbol)}</span>}
               {t.symbol === selected && <Check className="size-4 text-ink" />}
             </button>
           ))}

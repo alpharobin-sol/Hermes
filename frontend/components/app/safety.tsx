@@ -51,7 +51,7 @@ export function ViewToggle({ value, onChange, compact = false }: { value: View; 
           title={option.value === "top-rated" ? `Only routes with a Safety Score of ${TOP_RATED_MIN_SCORE} or more` : undefined}
           className={cn(
             "inline-flex items-center whitespace-nowrap rounded-[2px] font-medium transition-colors",
-            compact ? "h-8 px-2 text-xs" : "h-9 px-2.5 text-[13px] md:px-3",
+            compact ? "h-8 px-2 text-small" : "h-9 px-2.5 text-small md:px-3",
             option.value === value
               ? compact
                 ? "bg-card text-foreground"
@@ -113,7 +113,7 @@ export function SortToggle({ value, onChange, compact = false }: { value: SortBy
           title={option.value === "match" ? "Routes that fit your risk, time and access to the money" : undefined}
           className={cn(
             "inline-flex items-center rounded-[2px] font-medium transition-colors",
-            compact ? "h-8 px-2 text-xs" : "h-9 px-2.5 text-[13px] md:px-3",
+            compact ? "h-8 px-2 text-small" : "h-9 px-2.5 text-small md:px-3",
             option.value === value
               ? compact
                 ? "bg-card text-foreground"
@@ -136,7 +136,7 @@ export function SafetyBreakdown({ route, className }: { route: YieldRoute; class
 
   if (!route.safety) {
     return (
-      <p data-tour="score" className={cn("text-xs leading-relaxed text-muted-foreground", className)}>
+      <p data-tour="score" className={cn("text-small text-muted-foreground", className)}>
         Not scored right now: some of the data behind the Safety Score is unavailable. The risk level comes from TVL.{source}
       </p>
     )
@@ -151,11 +151,11 @@ export function SafetyBreakdown({ route, className }: { route: YieldRoute; class
     >
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-2.5 [&::-webkit-details-marker]:hidden">
         <span className="flex items-baseline gap-2">
-          <span className="label-roman text-[10px]">Safety Score</span>
-          <span className={cn("font-roman text-[17px] font-bold", level.text)}>{route.safety.score}</span>
-          <span className="whitespace-nowrap text-xs text-muted-foreground">/ 100</span>
+          <span className="label-caps text-micro">Safety Score</span>
+          <span className={cn("text-lead font-semibold", level.text)}>{route.safety.score}</span>
+          <span className="whitespace-nowrap text-small text-muted-foreground">/ 100</span>
         </span>
-        <span className="flex items-center gap-1 text-xs text-muted-foreground">
+        <span className="flex items-center gap-1 text-small text-muted-foreground">
           Why
           <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" />
         </span>
@@ -163,7 +163,7 @@ export function SafetyBreakdown({ route, className }: { route: YieldRoute; class
       <div className="flex flex-col gap-3 border-t border-hairline px-3.5 py-3">
         {route.safety.parts.map((part) => (
           <div key={part.key} className="flex flex-col gap-1">
-            <span className="flex items-baseline justify-between gap-3 text-xs">
+            <span className="flex items-baseline justify-between gap-3 text-small">
               <span className="font-medium text-foreground">{part.label}</span>
               <span className="text-muted-foreground">
                 {part.points}/{part.max}
@@ -172,20 +172,20 @@ export function SafetyBreakdown({ route, className }: { route: YieldRoute; class
             <span className="h-1 rounded-[1px] bg-hairline" aria-hidden="true">
               <span className="block h-1 rounded-[1px] bg-foreground/60" style={{ width: `${(part.points / part.max) * 100}%` }} />
             </span>
-            <span className="text-[11px] leading-relaxed text-muted-foreground">
+            <span className="text-micro text-muted-foreground">
               {part.detail} Source: {part.source}.
             </span>
           </div>
         ))}
         {route.safety.deductions?.map((deduction, index) => (
           <div key={`${deduction.key}-${index}`} className="flex flex-col gap-1">
-            <span className="flex items-baseline justify-between gap-3 text-xs">
+            <span className="flex items-baseline justify-between gap-3 text-small">
               <span className="font-medium text-foreground">{deduction.label}</span>
               <span className={deduction.points < 0 ? "font-medium text-destructive" : "text-muted-foreground"}>
                 {deduction.points < 0 ? `−${-deduction.points}` : "0"}
               </span>
             </span>
-            <span className="text-[11px] leading-relaxed text-muted-foreground">
+            <span className="text-micro text-muted-foreground">
               {deduction.detail} Source:{" "}
               {deduction.link ? (
                 <a href={deduction.link} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
@@ -198,7 +198,7 @@ export function SafetyBreakdown({ route, className }: { route: YieldRoute; class
             </span>
           </div>
         ))}
-        <p className="text-[11px] leading-relaxed text-muted-foreground">Not covered: smart contract bugs or a sudden depeg.{source}</p>
+        <p className="text-micro text-muted-foreground">Not covered: smart contract bugs or a sudden depeg.{source}</p>
       </div>
     </details>
   )

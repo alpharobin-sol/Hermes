@@ -27,7 +27,7 @@ export function ThemeToggle({ className }: { className?: string }) {
             aria-checked={active}
             onClick={() => setTheme(theme.value)}
             className={cn(
-              "h-9 rounded-[2px] px-3.5 text-[13px] font-medium transition-colors",
+              "h-9 rounded-[2px] px-3.5 text-small font-medium transition-colors",
               active ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground"
             )}
           >

@@ -69,33 +69,33 @@ export function DepositPanel({
     <aside aria-label="Deposit" className={cn("plaque min-w-0 flex-[1_1_320px]", className)}>
       <div className="plaque-inner flex flex-col gap-5 p-4 md:p-6">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="font-roman text-base font-bold tracking-[0.16em]">Deposit</h2>
+          <h2 className="font-display text-title font-semibold">Deposit</h2>
           {isConnected && balanceKnown ? (
             <button
               type="button"
               onClick={() => onQuickAmount("Max")}
               title="Use the most you can deposit"
-              className="text-xs text-muted-foreground hover:text-foreground"
+              className="text-small text-muted-foreground hover:text-foreground"
             >
               Balance: <span className="font-medium text-foreground">{formatTokenAmount(token.balance, token.symbol)}</span>{" "}
               {token.symbol}
             </button>
           ) : (
-            <span className="text-xs text-muted-foreground">
+            <span className="text-small text-muted-foreground">
               {isConnected ? "Balance: loading" : "Balance: connect a wallet"}
             </span>
           )}
         </div>
 
         {IS_DEVNET && (
-          <p className="rounded-[2px] border border-hairline bg-secondary px-3 py-2 text-xs leading-relaxed">
+          <p className="rounded-[2px] border border-hairline bg-secondary px-3 py-2 text-small">
             Devnet: deposits use test SOL (get some at faucet.solana.com). APYs shown are mainnet rates for reference.
           </p>
         )}
 
         <div className="flex flex-col gap-2.5">
           <div className="flex min-h-8 items-center justify-between gap-3">
-            <label htmlFor="deposit-amount" className="label-roman">
+            <label htmlFor="deposit-amount" className="label-caps">
               Amount
             </label>
             {split && <SplitToggle split={split} />}
@@ -110,9 +110,9 @@ export function DepositPanel({
               value={amount}
               onChange={(e) => onAmount(e.target.value)}
               aria-invalid={!!balanceIssue || overCap}
-              className="min-w-0 flex-1 bg-transparent p-0 text-[28px] font-semibold text-foreground outline-none md:text-[30px]"
+              className="min-w-0 flex-1 bg-transparent p-0 text-heading font-semibold text-foreground outline-none md:text-display-sm"
             />
-            <span className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-border bg-card pl-1.5 pr-3 text-sm font-semibold">
+            <span className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-border bg-card pl-1.5 pr-3 text-body font-semibold">
               <Image src={token.icon} alt="" width={26} height={26} className="size-[26px]" />
               {token.symbol}
             </span>
@@ -126,7 +126,7 @@ export function DepositPanel({
                 title={balanceKnown ? undefined : "Connect a wallet to use your balance"}
                 onClick={() => onQuickAmount(pct)}
                 className={cn(
-                  "h-8 flex-1 rounded-[2px] border text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:text-placeholder",
+                  "h-8 flex-1 rounded-[2px] border text-small font-medium transition-colors disabled:cursor-not-allowed disabled:text-placeholder",
                   isQuickActive(pct)
                     ? "border-frame bg-secondary text-foreground"
                     : "border-hairline text-muted-foreground enabled:hover:bg-secondary enabled:hover:text-foreground"
@@ -151,17 +151,17 @@ export function DepositPanel({
             <div className="flex items-center gap-3">
               <Medallion route={route} className="bg-card" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="font-display text-[22px] font-bold leading-[1.1]">{route.name}</span>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-lead font-semibold">{route.name}</span>
+                <span className="text-small text-muted-foreground">
                   <RouteTypeButton route={route} open={explainType} onToggle={() => setExplainType((open) => !open)} />
                   {route.receipt && ` · get ${route.receipt}`}
                 </span>
               </span>
               <span className="flex shrink-0 flex-col items-end">
-                <span className={cn("font-roman text-[22px] font-bold leading-tight", best ? "text-ink" : "text-foreground")}>
+                <span className={cn("text-title font-semibold", best ? "text-ink" : "text-foreground")}>
                   {formatApy(route)}
                 </span>
-                <span className="text-[11px] text-muted-foreground">APY</span>
+                <span className="text-micro text-muted-foreground">APY</span>
               </span>
             </div>
             {explainType && <RouteTypeExplainer route={route} />}
@@ -199,7 +199,7 @@ export function DepositPanel({
             />
             {/* The header's Mainnet beta pill already says real funds. Only the cap needs saying here. */}
             {route?.deposit === "beta" && !IS_DEVNET && route.depositCap != null && (
-              <p className="-mt-1.5 text-center text-xs text-muted-foreground">
+              <p className="-mt-1.5 text-center text-small text-muted-foreground">
                 Max {route.depositCap.toLocaleString()} {route.token} per deposit
               </p>
             )}
@@ -234,20 +234,20 @@ export function AmountMessages({
   return (
     <>
       {balanceIssue && (
-        <p className="text-xs text-destructive">
+        <p className="text-small text-destructive">
           {balanceIssue === "insufficient"
             ? `Insufficient ${token.symbol} balance. You have ${formatTokenAmount(token.balance, token.symbol)} ${token.symbol}.`
             : `Keep ${reserve} SOL for fees and the accounts this deposit opens. You can deposit up to ${formatTokenAmount(spendable, "SOL")} SOL.`}
         </p>
       )}
       {solShort !== null && route && (
-        <p className="text-xs text-warning">
+        <p className="text-small text-warning">
           A first deposit here needs about {reserve} SOL for fees and account rent. You have{" "}
           {formatTokenAmount(solShort, "SOL")} SOL.
         </p>
       )}
       {overCap && route?.depositCap != null && (
-        <p className="text-xs text-destructive">
+        <p className="text-small text-destructive">
           While in beta, {route.name} deposits are limited to {route.depositCap.toLocaleString()} {route.token} each.
         </p>
       )}
@@ -257,7 +257,7 @@ export function AmountMessages({
 
 function Note({ children, tone = "warning" }: { children: React.ReactNode; tone?: "warning" | "muted" }) {
   return (
-    <p className={cn("flex items-start gap-2.5 text-[13px] leading-relaxed", tone === "warning" ? "text-warning" : "text-muted-foreground")}>
+    <p className={cn("flex items-start gap-2.5 text-small", tone === "warning" ? "text-warning" : "text-muted-foreground")}>
       {tone === "warning" ? <AlertTriangle className="mt-0.5 size-4 shrink-0" /> : <span className="w-4 shrink-0" />}
       <span>{children}</span>
     </p>
@@ -310,7 +310,7 @@ export function PrimaryAction({
   onConnect: () => void
   onReview: () => void
 }) {
-  const size = "h-[52px] w-full text-[15px]"
+  const size = "h-[52px] w-full text-body"
 
   if (!route) {
     return (

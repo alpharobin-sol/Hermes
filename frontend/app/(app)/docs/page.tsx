@@ -33,8 +33,8 @@ function Section({ id, children }: { id: string; children: ReactNode }) {
   const title = SECTIONS.find((section) => section.id === id)!.title
   return (
     <section id={id} className="scroll-mt-24 border-t border-hairline pt-8 first:border-t-0 first:pt-0">
-      <h2 className="font-display text-[28px] font-bold leading-[1.15]">{title}</h2>
-      <div className="mt-3 flex flex-col gap-3 text-[15px] leading-relaxed text-foreground">{children}</div>
+      <h2 className="font-display text-heading font-bold">{title}</h2>
+      <div className="mt-3 flex flex-col gap-3 text-body text-foreground">{children}</div>
     </section>
   )
 }
@@ -50,13 +50,13 @@ export default function Docs() {
         {/* Contents: a sticky list on desktop, a row of links on phones */}
         <nav aria-label="On this page" className="mb-8 lg:mb-0">
           <div className="lg:sticky lg:top-28">
-            <p className="label-roman mb-3 hidden lg:block">On this page</p>
+            <p className="label-caps mb-3 hidden lg:block">On this page</p>
             <ul className="m-0 flex list-none flex-wrap gap-2 p-0 lg:flex-col lg:gap-1">
               {SECTIONS.map((section) => (
                 <li key={section.id}>
                   <a
                     href={`#${section.id}`}
-                    className="inline-flex h-9 items-center rounded-full border border-frame px-3 text-[13px] text-muted-foreground hover:bg-secondary hover:text-foreground lg:h-8 lg:rounded-[4px] lg:border-0 lg:px-2"
+                    className="inline-flex h-9 items-center rounded-full border border-frame px-3 text-small text-muted-foreground hover:bg-secondary hover:text-foreground lg:h-8 lg:rounded-[4px] lg:border-0 lg:px-2"
                   >
                     {section.title}
                   </a>
@@ -67,8 +67,8 @@ export default function Docs() {
         </nav>
 
         <article className="min-w-0 max-w-[720px]">
-          <h1 className="font-display text-[40px] font-bold leading-[1.1]">Docs</h1>
-          <p className="mt-2 text-[15px] text-muted-foreground">How Hermes works, in plain words.</p>
+          <h1 className="font-display text-display font-bold">Docs</h1>
+          <p className="mt-2 text-body text-muted-foreground">How Hermes works, in plain words.</p>
 
           <div className="mt-10 flex flex-col gap-8">
             <Section id="overview">

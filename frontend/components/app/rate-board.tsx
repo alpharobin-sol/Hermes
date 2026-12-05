@@ -116,7 +116,7 @@ export function RateBoard({
         {/* Token, sort and view */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-3 py-3 md:px-5 md:py-3.5">
           {/* Phones pick the token in the deposit card, so the board shows a title there */}
-          <h2 className="font-roman text-[13px] font-bold tracking-[0.14em] lg:hidden">
+          <h2 className="font-display text-title font-semibold lg:hidden">
             {loading || error ? `${token} routes` : `Compare ${totalForToken} ${token} ${totalForToken === 1 ? "route" : "routes"}`}
           </h2>
           <div role="group" aria-label="Token" className="hidden flex-wrap gap-1.5 lg:flex">
@@ -129,7 +129,7 @@ export function RateBoard({
                   aria-pressed={active}
                   onClick={() => onToken(t.symbol)}
                   className={cn(
-                    "inline-flex h-11 items-center gap-2.5 rounded-full border pl-2 pr-3.5 text-sm font-semibold transition-colors",
+                    "inline-flex h-11 items-center gap-2.5 rounded-full border pl-2 pr-3.5 text-body font-semibold transition-colors",
                     active
                       ? "border-frame bg-secondary text-foreground"
                       : "border-transparent text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
@@ -137,7 +137,7 @@ export function RateBoard({
                 >
                   <Image src={t.icon} alt="" width={26} height={26} className="size-[26px]" />
                   {t.symbol}
-                  <span className="text-[11px] font-medium text-muted-foreground">{t.count}</span>
+                  <span className="text-micro font-medium text-muted-foreground">{t.count}</span>
                 </button>
               )
             })}
@@ -151,7 +151,7 @@ export function RateBoard({
               </span>
             )}
             <span className="flex items-center gap-2">
-              <span className="label-roman whitespace-nowrap text-xs">Sort</span>
+              <span className="label-caps whitespace-nowrap text-small">Sort</span>
               <SortToggle value={sortBy} onChange={onSort} />
             </span>
             {match ? <MatchChip prefs={match} onChange={onChangeMatch} /> : <ViewToggle value={view} onChange={onView} />}
@@ -175,15 +175,15 @@ export function RateBoard({
             <AlertCircle className="mt-0.5 size-5 shrink-0 text-destructive" />
             <div className="min-w-0">
               <p className="font-semibold text-destructive">Could not load live rates</p>
-              <p className="mt-1 text-sm text-muted-foreground">{error}</p>
-              <button type="button" onClick={onRetry} className="btn-frame mt-4 h-11 px-4 text-sm">
+              <p className="mt-1 text-body text-muted-foreground">{error}</p>
+              <button type="button" onClick={onRetry} className="btn-frame mt-4 h-11 px-4 text-body">
                 <RotateCw className="size-4" />
                 Try again
               </button>
             </div>
           </div>
         ) : routes.length === 0 ? (
-          <p className="border-t border-row-line px-5 py-8 text-center text-sm text-muted-foreground">
+          <p className="border-t border-row-line px-5 py-8 text-center text-body text-muted-foreground">
             {totalForToken === 0 ? (
               `No ${token} routes in Hermes right now.`
             ) : match ? (
@@ -222,13 +222,13 @@ export function RateBoard({
                 type="button"
                 onClick={() => onExpandedChange(!expanded)}
                 aria-expanded={expanded}
-                className="flex w-full items-center justify-center border-t border-row-line px-3 py-3 text-sm font-medium text-ink hover:bg-plate"
+                className="flex w-full items-center justify-center border-t border-row-line px-3 py-3 text-body font-medium text-ink hover:bg-plate"
               >
                 {expanded ? `Show top ${TOP_ROUTES}` : `Show all ${routes.length} routes`}
               </button>
             )}
             {hidden > 0 && (
-              <p className="border-t border-row-line px-3 py-3 text-xs text-muted-foreground md:px-5">
+              <p className="border-t border-row-line px-3 py-3 text-small text-muted-foreground md:px-5">
                 {match ? (
                   <>
                     {hidden} more {hidden === 1 ? "route doesn't" : "routes don't"} fit your answers.{" "}
@@ -292,34 +292,34 @@ function RouteRow({
           <Medallion route={route} />
           <span className="flex min-w-0 flex-col gap-0.5">
             <span className="flex flex-wrap items-center gap-2">
-              <span className="font-display text-[21px] font-bold leading-[1.1]">{route.name}</span>
+              <span className="text-body font-semibold">{route.name}</span>
               {best && (
-                <span className="rounded-[2px] border border-ink-line bg-ink-surface px-2 py-0.5 font-roman text-[10px] font-bold tracking-[0.1em] text-ink">
+                <span className="rounded-[2px] border border-ink-line bg-ink-surface px-2 py-0.5 text-micro font-semibold text-ink">
                   {bestLabel}
                 </span>
               )}
             </span>
-            <span className="text-xs text-muted-foreground">{safetyText(route)}</span>
+            <span className="text-small text-muted-foreground">{safetyText(route)}</span>
           </span>
         </span>
 
         {/* The APY before an amount, what the route earns in a year after */}
         {!(amount > 0) ? (
-          <span className={cn("shrink-0 font-roman text-lg font-bold lg:text-[21px]", best ? "text-ink" : "text-foreground")}>
-            {formatApy(route)} <span className="font-sans text-xs font-medium">APY</span>
+          <span className={cn("shrink-0 text-lead font-semibold lg:text-title", best ? "text-ink" : "text-foreground")}>
+            {formatApy(route)} <span className="font-sans text-small font-medium">APY</span>
           </span>
         ) : noQuote ? (
-          <span className="shrink-0 text-[13px] text-muted-foreground" title={quote?.error ?? undefined}>
+          <span className="shrink-0 text-small text-muted-foreground" title={quote?.error ?? undefined}>
             No quote
           </span>
         ) : earned === null ? (
-          <span className="shrink-0 text-[13px] text-muted-foreground" title="Working out the exit cost">
+          <span className="shrink-0 text-small text-muted-foreground" title="Working out the exit cost">
             Pending
           </span>
         ) : (
-          <span className={cn("shrink-0 text-base font-semibold", best ? "text-ink" : "text-foreground")}>
+          <span className={cn("shrink-0 text-lead font-semibold", best ? "text-ink" : "text-foreground")}>
             {formatEarned(earned, route.token)}{" "}
-            <span className="text-xs font-medium">
+            <span className="text-small font-medium">
               {route.token} {horizonSuffix(horizon)}
             </span>
           </span>

@@ -35,9 +35,7 @@ summary,
 .font-display {
   font-family: var(--font-display);
   font-variant-numeric: lining-nums;
-}
-.font-roman {
-  font-family: var(--font-roman);
+  letter-spacing: -0.005em;
 }
 
 /* Plaque: a double-rule frame like an inscription. An outer frame, a 4px mat, an inner hairline. */
@@ -64,38 +62,43 @@ summary,
   overflow: hidden;
 }
 
-/* Small Roman capitals over a section */
+/* Roman capitals over a section, in the headline serif. The only capitals in Cormorant. */
 .eyebrow {
-  font-family: var(--font-roman);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.22em;
+  font-family: var(--font-display);
+  font-size: var(--text-body);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: var(--ornament);
 }
 
-/* Column heads, field labels */
-.label-roman {
-  font-family: var(--font-roman);
-  font-size: 11px;
+/* Column heads, field labels: short capitals in Inter */
+.label-caps {
+  font-family: var(--font-sans);
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-feature-settings: "case";
   color: var(--muted-foreground);
 }
 
-/* A section label in a pill, with a diamond: the landing page's section heads */
+/* A section label in a pill, with a diamond: the landing page's section heads, in the same Roman capitals */
 .eyebrow-pill {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 28px;
-  padding: 0 12px;
+  height: 30px;
+  padding: 0 14px;
   border: 1px solid var(--frame);
   border-radius: var(--radius-pill);
   background: var(--card);
-  font-family: var(--font-roman);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
+  font-family: var(--font-display);
+  font-size: var(--text-body);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: var(--ornament);
 }
 
@@ -151,15 +154,15 @@ summary,
   border: 1px solid var(--gilt);
   border-radius: var(--radius-pill);
   background: var(--secondary);
-  font-family: var(--font-roman);
-  font-size: 16px;
-  font-weight: 700;
+  font-family: var(--font-sans);
+  font-size: var(--text-lead);
+  font-weight: 600;
   color: var(--foreground);
 }
 .medallion.sm {
   width: 36px;
   height: 36px;
-  font-size: 14px;
+  font-size: var(--text-body);
 }
 
 /* Buttons: teal for the one main action, framed for the rest */
@@ -173,7 +176,7 @@ summary,
   padding: 0 24px;
   border-radius: var(--radius-md);
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: var(--text-body);
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
@@ -205,7 +208,7 @@ summary,
 .btn-sm {
   height: 36px;
   padding: 0 12px;
-  font-size: 13px;
+  font-size: var(--text-small);
 }
 
 /* Safety Score: the number coloured by tier, beside the word, never colour alone */
@@ -225,7 +228,7 @@ summary,
   align-items: center;
   border-radius: var(--radius-pill);
   padding: 1px var(--chip-x);
-  font-size: 10px;
+  font-size: var(--text-micro);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -242,7 +245,7 @@ summary,
   padding: 0 12px;
   border: 1px solid var(--frame);
   border-radius: var(--radius-pill);
-  font-size: 12px;
+  font-size: var(--text-small);
   font-weight: 500;
   color: var(--muted-foreground);
   white-space: nowrap;
@@ -288,14 +291,15 @@ summary,
   min-width: 0;
 }
 .route-row .name {
-  font-family: var(--font-display);
-  font-variant-numeric: lining-nums;
-  font-size: 19px;
-  font-weight: 700;
-  line-height: 1.25;
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  letter-spacing: var(--text-body--letter-spacing);
+  font-weight: 600;
 }
 .route-row .meta {
-  font-size: 12px;
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
   color: var(--muted-foreground);
 }
 .route-row .side {
@@ -306,16 +310,18 @@ summary,
   flex-shrink: 0;
 }
 .route-row .rate {
-  font-family: var(--font-roman);
-  font-size: 16px;
-  font-weight: 700;
+  font-family: var(--font-sans);
+  font-size: var(--text-lead);
+  letter-spacing: var(--text-lead--letter-spacing);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .route-row .rate.best {
   color: var(--ink);
 }
 .route-row .unit {
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: var(--text-micro);
   font-weight: 500;
   color: var(--muted-foreground);
 }
@@ -323,7 +329,7 @@ summary,
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--text-small);
   color: var(--muted-foreground);
 }
 .route-row .safety b {

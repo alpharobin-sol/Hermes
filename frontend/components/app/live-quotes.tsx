@@ -258,7 +258,7 @@ export function HorizonToggle({ value, onChange, compact = false }: { value: Hor
           onClick={() => onChange(option.value)}
           className={cn(
             "inline-flex items-center rounded-[2px] font-medium transition-colors",
-            compact ? "h-8 px-2 text-xs" : "h-9 px-2.5 text-[13px] md:px-3",
+            compact ? "h-8 px-2 text-small" : "h-9 px-2.5 text-small md:px-3",
             option.value === value
               ? compact
                 ? "bg-card text-foreground"
@@ -277,19 +277,19 @@ export function HorizonToggle({ value, onChange, compact = false }: { value: Hor
 export function HorizonSummary({ route, amount, quote }: { route: YieldRoute; amount: number; quote?: RouteQuote }) {
   return (
     <div className="flex flex-col gap-2 rounded-[2px] border border-hairline bg-background px-3.5 py-3">
-      <span className="label-roman text-[10px]">After costs, at today&apos;s APY</span>
+      <span className="label-caps text-micro">After costs, at today&apos;s APY</span>
       <dl className="m-0 grid grid-cols-3 gap-2">
         {HORIZONS.map((h) => {
           const value = estimatedReturn(route, amount, quote, h.value)
           return (
             <div key={h.value} className="flex flex-col gap-0.5">
-              <dt className="text-[11px] text-muted-foreground">{h.long}</dt>
-              <dd className={cn("m-0 text-[14px] font-semibold", value !== null && value < 0 && "text-warning")}>
+              <dt className="text-micro text-muted-foreground">{h.long}</dt>
+              <dd className={cn("m-0 text-body font-semibold", value !== null && value < 0 && "text-warning")}>
                 {value === null ? (
                   <span className="text-muted-foreground">Pending</span>
                 ) : (
                   <>
-                    {formatEarned(value, route.token)} <span className="text-[11px] font-medium">{route.token}</span>
+                    {formatEarned(value, route.token)} <span className="text-micro font-medium">{route.token}</span>
                   </>
                 )}
               </dd>
@@ -297,7 +297,7 @@ export function HorizonSummary({ route, amount, quote }: { route: YieldRoute; am
           )
         })}
       </dl>
-      <p className="m-0 text-[11px] leading-relaxed text-muted-foreground">
+      <p className="m-0 text-micro text-muted-foreground">
         {route.category !== "liquid-staking"
           ? "Lending enters and leaves at face value. Rates move."
           : typeof route.exitCost === "number"
@@ -319,7 +319,7 @@ export function LiveBadge({ live, className }: { live: LiveQuotes; className?: s
   const loading = live.status === "loading"
   const seconds = live.nextAt ? Math.max(0, Math.ceil((live.nextAt - now) / 1000)) : null
   return (
-    <span className={cn("inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground", className)} aria-live="polite">
+    <span className={cn("inline-flex items-center gap-1.5 text-micro font-medium text-muted-foreground", className)} aria-live="polite">
       <span className="relative flex size-2" aria-hidden="true">
         {loading && <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-75" />}
         <span className="relative inline-flex size-2 rounded-full bg-success" />

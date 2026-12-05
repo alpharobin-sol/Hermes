@@ -31,7 +31,7 @@ const C = {
 // The same font and image files as the route pages' images. Each path is written out so the build includes just these.
 const files = Promise.all([
   readFile(join(process.cwd(), "assets/fonts/HermesCormorant-SemiBold.ttf")),
-  readFile(join(process.cwd(), "assets/fonts/Cinzel-Bold.ttf")),
+  readFile(join(process.cwd(), "assets/fonts/HermesInter-SemiBold.ttf")),
   readFile(join(process.cwd(), "assets/fonts/Inter-Medium.ttf")),
   readFile(join(process.cwd(), "assets/images/hermes-caduceus.jpg")),
   readFile(join(process.cwd(), "public/brand/hermes-wordmark-light.png")),
@@ -57,7 +57,7 @@ function Diamond({ color = C.gilt, size = 10 }: { color?: string; size?: number 
 }
 
 export default async function Image() {
-  const [[cormorant, cinzel, inter, fresco, wordmark], routes] = await Promise.all([files, topRated()])
+  const [[cormorant, interSemiBold, inter, fresco, wordmark], routes] = await Promise.all([files, topRated()])
   const live = routes.length > 0
   const bestApy = live ? Math.max(...routes.map((route) => route.apy)) : 0
 
@@ -88,9 +88,10 @@ export default async function Image() {
                   border: `1.5px solid ${C.frame}`,
                   borderRadius: 999,
                   padding: "7px 18px",
-                  fontFamily: "Cinzel",
-                  fontSize: 17,
-                  letterSpacing: 3,
+                  fontFamily: "Inter",
+                  fontWeight: 600,
+                  fontSize: 16,
+                  letterSpacing: 1.2,
                   color: C.terracotta,
                 }}
               >
@@ -107,7 +108,7 @@ export default async function Image() {
 
               {live ? (
                 <div style={{ marginTop: "auto", display: "flex", flexDirection: "column" }}>
-                  <div style={{ fontFamily: "Cinzel", fontSize: 16, letterSpacing: 3, color: C.sienna }}>TOP RATED RIGHT NOW</div>
+                  <div style={{ fontFamily: "Inter", fontWeight: 600, fontSize: 15, letterSpacing: 1.2, color: C.sienna }}>TOP RATED RIGHT NOW</div>
                   <div style={{ marginTop: 8, display: "flex", flexDirection: "column", borderTop: `1.5px solid ${C.frame}` }}>
                     {routes.map((route) => (
                       <div
@@ -123,7 +124,7 @@ export default async function Image() {
                           {`Safety ${route.safety?.score}`}
                         </div>
                         <div style={{ width: 190, display: "flex", alignItems: "flex-end", justifyContent: "flex-end" }}>
-                          <div style={{ fontFamily: "Cinzel", fontSize: 28, color: route.apy === bestApy ? C.ink : C.umber }}>
+                          <div style={{ fontFamily: "Inter", fontWeight: 600, fontSize: 28, letterSpacing: -0.6, color: route.apy === bestApy ? C.ink : C.umber }}>
                             {`${(route.apy * 100).toFixed(2)}%`}
                           </div>
                           <div style={{ marginLeft: 7, marginBottom: 7, fontFamily: "Inter", fontSize: 15, color: C.sienna }}>APY</div>
@@ -173,7 +174,7 @@ export default async function Image() {
         ...size,
         fonts: [
           { name: "Hermes Cormorant", data: cormorant, weight: 600, style: "normal" },
-          { name: "Cinzel", data: cinzel, weight: 700, style: "normal" },
+          { name: "Inter", data: interSemiBold, weight: 600, style: "normal" },
           { name: "Inter", data: inter, weight: 500, style: "normal" },
         ],
       }

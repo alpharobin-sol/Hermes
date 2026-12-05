@@ -241,10 +241,10 @@ export function DepositDialog({
       <DialogContent className="max-w-[452px] gap-0 rounded-[4px] border-gilt bg-card p-1 shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
           <DialogHeader className="flex-row items-start gap-3 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
-            <Medallion route={route} className="size-11 text-[17px]" />
+            <Medallion route={route} className="size-11 text-lead" />
             <div className="flex min-w-0 flex-col gap-0.5">
-              <DialogTitle className="font-display text-[26px] font-bold leading-[1.1]">Deposit into {route.name}</DialogTitle>
-              <DialogDescription className="text-[13px] text-muted-foreground">
+              <DialogTitle className="font-display text-heading font-bold">Deposit into {route.name}</DialogTitle>
+              <DialogDescription className="text-small text-muted-foreground">
                 {typeLabel(route)}
                 {route.receipt && ` · get ${route.receipt}`} · {formatApy(route)} APY
               </DialogDescription>
@@ -255,19 +255,19 @@ export function DepositDialog({
             {/* You deposit, you receive */}
             <div className="relative flex flex-col gap-1.5">
               <div className="flex flex-col gap-1 rounded-[2px] border border-border bg-background px-4 py-3.5">
-                <span className="label-roman text-[10px]">You deposit</span>
-                <span className="text-2xl font-semibold">
+                <span className="label-caps text-micro">You deposit</span>
+                <span className="text-heading font-semibold">
                   {formatTokenAmount(amount)} {route.token}
                 </span>
               </div>
               <div className="flex flex-col gap-1 rounded-[2px] border border-gilt bg-accent px-4 py-3.5">
-                <span className="label-roman text-[10px]">You receive</span>
+                <span className="label-caps text-micro">You receive</span>
                 {quote?.position ? (
                   <>
-                    <span className="text-2xl font-semibold text-ink">
+                    <span className="text-heading font-semibold text-ink">
                       {formatTokenAmount(quote.outAmount)} {quote.outputToken.symbol} in {quote.position}
                     </span>
-                    <span className="text-xs leading-relaxed text-muted-foreground">
+                    <span className="text-small text-muted-foreground">
                       {route.curator
                         ? "Vault shares, staked in Kamino for your wallet rather than held in it."
                         : `A position in your own ${quote.position} account, not a token in your wallet.`}{" "}
@@ -276,23 +276,23 @@ export function DepositDialog({
                   </>
                 ) : quote ? (
                   <>
-                    <span className="text-2xl font-semibold text-ink">
+                    <span className="text-heading font-semibold text-ink">
                       ≈ {formatTokenAmount(quote.outAmount)} {quote.outputToken.symbol}
                     </span>
                     {route.category === "liquid-staking" ? (
-                      <span className="text-xs text-muted-foreground">Sits in your own wallet and earns staking yield.</span>
+                      <span className="text-small text-muted-foreground">Sits in your own wallet and earns staking yield.</span>
                     ) : (
-                      <span className="text-xs leading-relaxed text-muted-foreground">
+                      <span className="text-small text-muted-foreground">
                         Sits in your own wallet and grows in value as interest accrues. Withdraw it from your Portfolio.
                       </span>
                     )}
                   </>
                 ) : status === "quoting" ? (
-                  <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <span className="flex items-center gap-2 text-body text-muted-foreground">
                     <Loader2 className="size-3.5 animate-spin" /> Fetching quote...
                   </span>
                 ) : (
-                  <span className="text-sm text-muted-foreground">—</span>
+                  <span className="text-body text-muted-foreground">—</span>
                 )}
               </div>
               <span
@@ -306,24 +306,24 @@ export function DepositDialog({
             {/* Paths Hermes compared */}
             {quote && compared.length > 0 && (
               <div className="flex flex-col gap-2">
-                <p className="label-roman">Hermes checked {compared.length + 1} paths</p>
+                <p className="label-caps">Hermes checked {compared.length + 1} paths</p>
                 <div className="overflow-hidden rounded-[2px] border border-border">
                   <div className="flex items-center gap-2.5 bg-ink-surface px-3.5 py-2.5">
                     <Check className="size-4 shrink-0 text-ink" strokeWidth={2.25} />
-                    <span className="min-w-0 flex-1 text-[13px] font-medium">{pickedLabel}</span>
-                    <span className="text-[13px] font-semibold text-ink">{formatTokenAmount(quote.outAmount)}</span>
+                    <span className="min-w-0 flex-1 text-small font-medium">{pickedLabel}</span>
+                    <span className="text-small font-semibold text-ink">{formatTokenAmount(quote.outAmount)}</span>
                   </div>
                   {compared.map((other) => (
                     <div key={other.method} className="flex items-center gap-2.5 border-t border-border px-3.5 py-2.5">
                       <span className="w-4 shrink-0" aria-hidden="true" />
-                      <span className="min-w-0 flex-1 text-[13px] text-muted-foreground">
+                      <span className="min-w-0 flex-1 text-small text-muted-foreground">
                         {other.label ?? (other.method === "jupiter-swap" ? "Jupiter" : route.name)}
                       </span>
-                      <span className="text-[13px] text-muted-foreground">{formatTokenAmount(other.outAmount)}</span>
+                      <span className="text-small text-muted-foreground">{formatTokenAmount(other.outAmount)}</span>
                     </div>
                   ))}
                 </div>
-                <p className="text-xs leading-relaxed text-muted-foreground">
+                <p className="text-small text-muted-foreground">
                   Hermes builds the path that gives you more {quote.outputToken.symbol}.
                 </p>
               </div>
@@ -331,7 +331,7 @@ export function DepositDialog({
 
             {/* Quote details */}
             {quote && (
-              <dl className="m-0 flex flex-col gap-2 text-[13px]">
+              <dl className="m-0 flex flex-col gap-2 text-small">
                 {quote.method === "jupiter-swap" ? (
                   <>
                     <Row label="Minimum received">
@@ -430,7 +430,7 @@ export function DepositDialog({
                 href={explorerTxUrl(signature)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center gap-1 text-xs text-muted-foreground hover:text-ink"
+                className="flex items-center justify-center gap-1 text-small text-muted-foreground hover:text-ink"
               >
                 View on Solscan <ExternalLink className="size-3" />
               </a>
@@ -438,7 +438,7 @@ export function DepositDialog({
 
             {/* Action */}
             {status === "success" || status === "unconfirmed" ? (
-              <button type="button" onClick={() => onOpenChange(false)} className="btn-frame h-[52px] w-full text-[15px]">
+              <button type="button" onClick={() => onOpenChange(false)} className="btn-frame h-[52px] w-full text-body">
                 Done
               </button>
             ) : (
@@ -446,7 +446,7 @@ export function DepositDialog({
                 type="button"
                 onClick={handleConfirm}
                 disabled={!quote || isBusy || !publicKey}
-                className="btn-teal h-[52px] w-full text-[15px]"
+                className="btn-teal h-[52px] w-full text-body"
               >
                 {(status === "signing" || status === "confirming") && <Loader2 className="size-4 animate-spin" />}
                 {status === "signing"
@@ -460,7 +460,7 @@ export function DepositDialog({
                       : "Confirm deposit"}
               </button>
             )}
-            <p className="-mt-1 text-center text-xs leading-relaxed text-muted-foreground">
+            <p className="-mt-1 text-center text-small text-muted-foreground">
               Hermes builds the transaction. You sign it in your wallet. Funds never touch Hermes.
             </p>
           </div>
@@ -489,7 +489,7 @@ const NOTICE_TONES = {
 export function Notice({ tone, children }: { tone: keyof typeof NOTICE_TONES; children: React.ReactNode }) {
   const Icon = tone === "success" ? CheckCircle2 : tone === "error" ? AlertCircle : AlertTriangle
   return (
-    <div className={cn("flex items-start gap-2.5 rounded-[2px] border px-3.5 py-3 text-[13px] leading-relaxed", NOTICE_TONES[tone])}>
+    <div className={cn("flex items-start gap-2.5 rounded-[2px] border px-3.5 py-3 text-small", NOTICE_TONES[tone])}>
       <Icon className="mt-0.5 size-4 shrink-0" />
       <span>{children}</span>
     </div>

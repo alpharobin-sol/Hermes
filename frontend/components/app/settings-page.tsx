@@ -10,11 +10,11 @@ export function SettingsPage() {
     <div className="mx-auto w-full max-w-[640px] px-4 py-6 md:px-8 md:py-10">
       <section className="plaque">
         <div className="plaque-inner">
-          <h1 className="border-b border-hairline p-5 font-display text-[28px] font-bold leading-[1.1] md:px-6">Settings</h1>
+          <h1 className="border-b border-hairline p-5 font-display text-heading font-bold md:px-6">Settings</h1>
           <div className="flex items-center justify-between gap-4 p-5 md:px-6">
             <div>
-              <div className="label-roman">Theme</div>
-              <div className="mt-1 text-xs text-muted-foreground">Night is the default.</div>
+              <div className="label-caps">Theme</div>
+              <div className="mt-1 text-small text-muted-foreground">Night is the default.</div>
             </div>
             <ThemeToggle />
           </div>

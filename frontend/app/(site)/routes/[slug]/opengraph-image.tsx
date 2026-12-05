@@ -39,7 +39,7 @@ const C = {
 // Each path is written out so the build includes just these files with the server code.
 const files = Promise.all([
   readFile(join(process.cwd(), "assets/fonts/HermesCormorant-SemiBold.ttf")),
-  readFile(join(process.cwd(), "assets/fonts/Cinzel-Bold.ttf")),
+  readFile(join(process.cwd(), "assets/fonts/HermesInter-SemiBold.ttf")),
   readFile(join(process.cwd(), "assets/fonts/Inter-Medium.ttf")),
   readFile(join(process.cwd(), "assets/images/hermes-caduceus.jpg")),
   readFile(join(process.cwd(), "public/brand/hermes-wordmark-light.png")),
@@ -52,7 +52,7 @@ function Diamond({ color = C.gilt, size = 10 }: { color?: string; size?: number 
 }
 
 function Label({ children }: { children: string }) {
-  return <div style={{ fontFamily: "Cinzel", fontSize: 17, letterSpacing: 3, color: C.sienna }}>{children}</div>
+  return <div style={{ fontFamily: "Inter", fontWeight: 600, fontSize: 16, letterSpacing: 1.2, color: C.sienna }}>{children}</div>
 }
 
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
@@ -62,7 +62,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const route = routes.find((candidate) => routeSlug(candidate) === slug)
   if (!route) notFound()
 
-  const [cormorant, cinzel, inter, fresco, wordmark] = await files
+  const [cormorant, interSemiBold, inter, fresco, wordmark] = await files
   const label = routeLabel(route)
   // One line at any length: "JitoSOL" large, "Jupiter Lend USDT" smaller
   const titleSize = Math.min(124, Math.floor(1300 / Math.max(label.length, 1)))
@@ -95,9 +95,10 @@ export default async function Image({ params }: { params: Promise<{ slug: string
                   border: `1.5px solid ${C.frame}`,
                   borderRadius: 999,
                   padding: "7px 18px",
-                  fontFamily: "Cinzel",
-                  fontSize: 17,
-                  letterSpacing: 3,
+                  fontFamily: "Inter",
+                  fontWeight: 600,
+                  fontSize: 16,
+                  letterSpacing: 1.2,
                   color: C.terracotta,
                 }}
               >
@@ -124,7 +125,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
               <div style={{ marginTop: "auto", display: "flex", alignItems: "flex-start" }}>
                 <div style={{ display: "flex", flexDirection: "column" }}>
                   <Label>APY TODAY</Label>
-                  <div style={{ marginTop: 10, fontFamily: "Cinzel", fontSize: 70, lineHeight: 1, color: C.umber }}>
+                  <div style={{ marginTop: 10, fontFamily: "Inter", fontWeight: 600, fontSize: 66, letterSpacing: -1.4, lineHeight: 1, color: C.umber }}>
                     {`${(route.apy * 100).toFixed(2)}%`}
                   </div>
                 </div>
@@ -133,7 +134,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
                   <Label>SAFETY SCORE</Label>
                   {score !== undefined ? (
                     <div style={{ marginTop: 10, display: "flex", alignItems: "flex-end" }}>
-                      <div style={{ fontFamily: "Cinzel", fontSize: 70, lineHeight: 1, color: scoreColor(score) }}>{String(score)}</div>
+                      <div style={{ fontFamily: "Inter", fontWeight: 600, fontSize: 66, letterSpacing: -1.4, lineHeight: 1, color: scoreColor(score) }}>{String(score)}</div>
                       <div style={{ marginLeft: 8, marginBottom: 6, fontFamily: "Inter", fontSize: 24, color: C.sienna }}>/ 100</div>
                       {isTopRated(route) && (
                         <div style={{ marginLeft: 22, marginBottom: 8, display: "flex", alignItems: "center", fontFamily: "Inter", fontSize: 20, color: C.umber }}>
@@ -193,7 +194,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         ...size,
         fonts: [
           { name: "Hermes Cormorant", data: cormorant, weight: 600, style: "normal" },
-          { name: "Cinzel", data: cinzel, weight: 700, style: "normal" },
+          { name: "Inter", data: interSemiBold, weight: 600, style: "normal" },
           { name: "Inter", data: inter, weight: 500, style: "normal" },
         ],
       }

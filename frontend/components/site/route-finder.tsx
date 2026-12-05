@@ -139,14 +139,14 @@ function QuestionStep({
   return (
     <div>
       <div className="flex min-h-8 items-center justify-between gap-3">
-        <span className="label-roman">
+        <span className="label-caps">
           Question {NUMERALS[index]} of {NUMERALS[QUESTIONS.length - 1]}
         </span>
         {index > 0 && (
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex h-8 items-center gap-1.5 rounded-[2px] px-2 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex h-8 items-center gap-1.5 rounded-[2px] px-2 text-small font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
             Back
@@ -173,7 +173,7 @@ function QuestionStep({
         ))}
       </div>
 
-      <h3 ref={heading} tabIndex={-1} id={`finder-q${index}`} className="mt-6 font-display text-[30px] font-semibold leading-[1.08] outline-none md:text-[38px]">
+      <h3 ref={heading} tabIndex={-1} id={`finder-q${index}`} className="mt-6 font-display text-display-sm font-semibold outline-none">
         {question.title}
       </h3>
 
@@ -196,14 +196,14 @@ function QuestionStep({
                 selected ? "border-foreground bg-secondary" : "border-border bg-background hover:bg-secondary/60"
               )}
             >
-              <span className="text-[16px] font-semibold">{option.label}</span>
-              <span className="text-[13px] leading-snug text-muted-foreground">{option.hint}</span>
+              <span className="text-lead font-semibold">{option.label}</span>
+              <span className="text-small text-muted-foreground">{option.hint}</span>
             </button>
           )
         })}
       </div>
 
-      <p className="m-0 mt-5 text-xs text-muted-foreground">Your answers stay on this device. No wallet needed.</p>
+      <p className="m-0 mt-5 text-small text-muted-foreground">Your answers stay on this device. No wallet needed.</p>
     </div>
   )
 }
@@ -235,21 +235,21 @@ function Results({
   return (
     <div>
       <div className="flex min-h-8 items-center justify-between gap-3">
-        <span className="label-roman flex items-center gap-2">
+        <span className="label-caps flex items-center gap-2">
           <LiveDot />
           Your matches
         </span>
         <button
           type="button"
           onClick={onRestart}
-          className="inline-flex h-8 items-center gap-1.5 rounded-[2px] px-2 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex h-8 items-center gap-1.5 rounded-[2px] px-2 text-small font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           <RotateCcw className="size-3.5" aria-hidden="true" />
           Change answers
         </button>
       </div>
 
-      <h3 ref={heading} tabIndex={-1} className="mt-3 font-display text-[30px] font-semibold leading-[1.08] outline-none md:text-[38px]">
+      <h3 ref={heading} tabIndex={-1} className="mt-3 font-display text-display-sm font-semibold outline-none">
         {matchSummary(prefs)}
       </h3>
 
@@ -264,13 +264,13 @@ function Results({
               aria-selected={t.symbol === token}
               onClick={() => onToken(t.symbol)}
               className={cn(
-                "inline-flex h-9 items-center gap-1.5 rounded-[2px] px-3 text-[13px] font-semibold transition-colors",
+                "inline-flex h-9 items-center gap-1.5 rounded-[2px] px-3 text-small font-semibold transition-colors",
                 t.symbol === token ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground"
               )}
             >
               <Image src={t.icon} alt="" width={16} height={16} className="size-4" />
               {t.symbol}
-              <span className="text-[11px] font-medium text-muted-foreground">{count}</span>
+              <span className="text-micro font-medium text-muted-foreground">{count}</span>
             </button>
           )
         })}
@@ -278,7 +278,7 @@ function Results({
 
       <div role="tabpanel" aria-label={`${token} matches`}>
         {shown.length === 0 ? (
-          <p className="m-0 mt-5 rounded-[4px] border border-hairline px-4 py-5 text-center text-sm text-muted-foreground">
+          <p className="m-0 mt-5 rounded-[4px] border border-hairline px-4 py-5 text-center text-body text-muted-foreground">
             No {token} route fits these answers right now. Change an answer, or try another token.
           </p>
         ) : (
@@ -289,31 +289,31 @@ function Results({
               return (
                 <li key={route.id} className="border-t border-row-line first:border-t-0">
                   <Link href={routePath(route)} className="group flex items-center gap-3 py-3.5">
-                    <RouteLogo routeId={route.id} name={route.name} className="size-10 text-sm" />
+                    <RouteLogo routeId={route.id} name={route.name} className="size-10 text-body" />
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="font-display text-[21px] font-bold leading-[1.1] underline-offset-4 group-hover:underline">
+                        <span className="text-body font-semibold underline-offset-4 group-hover:underline">
                           {route.name}
                         </span>
                         {top && (
-                          <span className="rounded-[2px] border border-ink-line bg-ink-surface px-2 py-0.5 font-roman text-[10px] font-bold tracking-[0.1em] text-ink">
+                          <span className="rounded-[2px] border border-ink-line bg-ink-surface px-2 py-0.5 text-micro font-semibold text-ink">
                             Best match
                           </span>
                         )}
                       </span>
-                      <span className="text-[12px] text-muted-foreground">
+                      <span className="text-small text-muted-foreground">
                         {route.safety ? `Safety ${route.safety.score}` : "Not scored yet"} · {typeLabel(route)}
                       </span>
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-0.5">
                       {left === null ? (
-                        <span className="font-roman text-[18px] font-bold">{(route.apy * 100).toFixed(2)}%</span>
+                        <span className="text-lead font-semibold">{(route.apy * 100).toFixed(2)}%</span>
                       ) : (
-                        <span className={cn("whitespace-nowrap font-roman text-[18px] font-bold", top && "text-ink")}>
-                          {formatEarned(left, token)} <span className="font-sans text-[11px] font-medium">{token}</span>
+                        <span className={cn("whitespace-nowrap text-lead font-semibold", top && "text-ink")}>
+                          {formatEarned(left, token)} <span className="font-sans text-micro font-medium">{token}</span>
                         </span>
                       )}
-                      <span className="whitespace-nowrap text-[11px] text-muted-foreground">
+                      <span className="whitespace-nowrap text-micro text-muted-foreground">
                         {left === null ? "APY · exit cost loading" : `${(route.apy * 100).toFixed(2)}% APY`}
                       </span>
                     </span>
@@ -324,7 +324,7 @@ function Results({
           </ul>
         )}
         {shown.length > 0 && (
-          <p className="m-0 mt-1 border-t border-row-line pt-3 text-xs leading-relaxed text-muted-foreground">
+          <p className="m-0 mt-1 border-t border-row-line pt-3 text-small text-muted-foreground">
             What {example} {token} leaves after {horizonLong(prefs.horizon)} at today&apos;s APY, the cost of getting out
             taken off. Rates move, so this is today&apos;s picture, not a promise.
             {matches.length > SHOWN && ` ${matches.length - SHOWN} more ${matches.length - SHOWN === 1 ? "match" : "matches"} in the app.`}
@@ -333,7 +333,7 @@ function Results({
       </div>
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-start">
-        <LaunchApp href={`/app?sort=match&token=${token}`} className="h-12 px-6 text-[15px] sm:flex-none" />
+        <LaunchApp href={`/app?sort=match&token=${token}`} className="h-12 px-6 text-body sm:flex-none" />
         {best && (
           // Mounted only here, so the landing page reads no alert settings until someone finishes the quiz
           <AlertsProvider>
@@ -342,7 +342,7 @@ function Results({
         )}
       </div>
       {best && (
-        <p className="m-0 mt-3 text-xs leading-relaxed text-muted-foreground">
+        <p className="m-0 mt-3 text-small text-muted-foreground">
           Alerts tell you when {best.name}&apos;s rate drops, a better top rated route opens or its score falls: on this
           device, by email or on Telegram.
         </p>

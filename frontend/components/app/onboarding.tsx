@@ -264,11 +264,11 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
               <div key="welcome" className="animate-in fade-in-0 duration-300 motion-reduce:animate-none">
                 <Fresco />
                 <div className="relative -mt-5 px-5 pb-5 text-center sm:px-7 sm:pb-6">
-                  <NetworkPill className="h-7 bg-card px-2.5 text-[11px]" />
-                  <DialogTitle className="mt-3 text-balance font-display text-[36px] font-bold leading-[1.02] sm:text-[40px]">
+                  <NetworkPill className="h-7 bg-card px-2.5 text-micro" />
+                  <DialogTitle className="mt-3 text-balance font-display text-display-sm font-bold sm:text-display">
                     Your first deposit in four steps
                   </DialogTitle>
-                  <DialogDescription className="mx-auto mt-2.5 max-w-[330px] text-balance text-[14px] leading-relaxed text-muted-foreground">
+                  <DialogDescription className="mx-auto mt-2.5 max-w-[330px] text-balance text-body text-muted-foreground">
                     Your guide to Solana yield. Ready in {aboutMinutes(total)}.
                   </DialogDescription>
                   <Journey className="mt-6" done={state.done} seconds={seconds} />
@@ -279,11 +279,11 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                         markWelcomed()
                         close()
                       }}
-                      className="px-1 text-[13px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                      className="px-1 text-small text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                     >
                       Skip for now
                     </button>
-                    <button type="button" onClick={start} className="btn-teal h-12 px-7 text-[15px]">
+                    <button type="button" onClick={start} className="btn-teal h-12 px-7 text-body">
                       Start
                       <ArrowRight className="size-4" aria-hidden="true" />
                     </button>
@@ -302,8 +302,8 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                   <span className="grid size-[60px] place-items-center rounded-full border border-gilt bg-card shadow-[0_12px_26px_-14px_rgba(43,20,14,0.75)]">
                     <Image src={mark} alt="" className="h-8 w-auto" />
                   </span>
-                  <DialogTitle className="mt-3 font-display text-[32px] font-bold leading-none">Getting started</DialogTitle>
-                  <DialogDescription className="mt-2 text-[13px] text-muted-foreground">
+                  <DialogTitle className="mt-3 font-display text-display-sm font-bold leading-none">Getting started</DialogTitle>
+                  <DialogDescription className="mt-2 text-small text-muted-foreground">
                     {doneCount} of {ONBOARDING_STEPS.length} done · {formatTimeLeft(left)}
                   </DialogDescription>
                   <Progress done={state.done} current={current} className="mt-4 w-full" />
@@ -327,7 +327,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                         <span
                           aria-hidden="true"
                           className={cn(
-                            "relative grid size-10 place-items-center rounded-full font-roman text-[14px] font-bold transition-colors duration-300",
+                            "relative grid size-10 place-items-center rounded-full font-display text-title font-semibold transition-colors duration-300",
                             done
                               ? "bg-success text-card"
                               : active
@@ -343,13 +343,13 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                         </span>
                         <div className="min-w-0 pt-2.5">
                           <div className="flex items-baseline justify-between gap-3">
-                            <p className={cn("text-[15px] font-semibold leading-snug", done && "text-muted-foreground")}>
+                            <p className={cn("text-body font-semibold", done && "text-muted-foreground")}>
                               {copy[step].title}
                               {done && <span className="sr-only">, done</span>}
                             </p>
                             <span
                               className={cn(
-                                "inline-flex shrink-0 items-center gap-1 text-xs tabular-nums",
+                                "inline-flex shrink-0 items-center gap-1 text-small tabular-nums",
                                 done ? "font-medium text-success" : "text-muted-foreground"
                               )}
                             >
@@ -366,13 +366,13 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                           </div>
                           {active && (
                             <div className="animate-in fade-in-0 slide-in-from-top-1 duration-300 motion-reduce:animate-none">
-                              <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{copy[step].text}</p>
+                              <p className="mt-1 text-small text-muted-foreground">{copy[step].text}</p>
                               <StepPreview step={step} route={route} wallets={wallets} mobile={mobile} />
                               {step === "safety" && !route ? (
                                 <Link
                                   href={DOCS_LINK.href}
                                   onClick={() => markStep("safety")}
-                                  className="btn-teal mt-3 h-11 w-full px-5 text-sm"
+                                  className="btn-teal mt-3 h-11 w-full px-5 text-body"
                                 >
                                   Read it in Docs
                                   <ArrowRight className="size-4" aria-hidden="true" />
@@ -382,7 +382,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                                   type="button"
                                   onClick={() => act(step)}
                                   disabled={step === "alerts" && !route}
-                                  className="btn-teal mt-3 h-11 w-full px-5 text-sm"
+                                  className="btn-teal mt-3 h-11 w-full px-5 text-body"
                                 >
                                   {copy[step].action}
                                   <ArrowRight className="size-4" aria-hidden="true" />
@@ -403,11 +403,11 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                       hideOnboarding()
                       setOpen(false)
                     }}
-                    className="px-1 text-[13px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                    className="px-1 text-small text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                   >
                     Don&apos;t show again
                   </button>
-                  <button type="button" onClick={close} className="btn-frame h-10 px-5 text-sm">
+                  <button type="button" onClick={close} className="btn-frame h-10 px-5 text-body">
                     Close
                   </button>
                 </div>
@@ -421,17 +421,17 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                   <span className="grid size-16 place-items-center rounded-full bg-success text-card ring-[5px] ring-card animate-in zoom-in-50 duration-500 motion-reduce:animate-none">
                     <Check className="size-7" strokeWidth={2.75} aria-hidden="true" />
                   </span>
-                  <DialogTitle className="mt-4 font-display text-[36px] font-bold leading-none sm:text-[40px]">You&apos;re set</DialogTitle>
-                  <DialogDescription className="mx-auto mt-3 max-w-[330px] text-[14px] leading-relaxed text-muted-foreground">
+                  <DialogTitle className="mt-4 font-display text-display-sm font-bold leading-none sm:text-display">You&apos;re set</DialogTitle>
+                  <DialogDescription className="mx-auto mt-3 max-w-[330px] text-body text-muted-foreground">
                     Your deposit is in Portfolio, where you can withdraw it or move it. Alerts reach this device when
                     something changes.
                   </DialogDescription>
                   <Journey className="mt-6 w-full" done={ONBOARDING_STEPS} seconds={seconds} />
                   <div className="mt-7 flex w-full items-center justify-between gap-3">
-                    <button type="button" onClick={close} className="btn-frame h-12 px-6 text-[15px]">
+                    <button type="button" onClick={close} className="btn-frame h-12 px-6 text-body">
                       Close
                     </button>
-                    <Link href="/portfolio" onClick={() => setOpen(false)} className="btn-teal h-12 px-6 text-[15px]">
+                    <Link href="/portfolio" onClick={() => setOpen(false)} className="btn-teal h-12 px-6 text-body">
                       Open Portfolio
                       <ArrowRight className="size-4" aria-hidden="true" />
                     </Link>
@@ -506,14 +506,14 @@ function Journey({ done, seconds, className }: { done: OnboardingStep[]; seconds
             <span
               aria-hidden="true"
               className={cn(
-                "grid size-[38px] place-items-center rounded-full border font-roman text-[13px] font-bold",
+                "grid size-[38px] place-items-center rounded-full border font-display text-lead font-semibold",
                 isDone ? "border-success bg-success text-card" : "border-gilt bg-card text-ornament"
               )}
             >
               {isDone ? <Check className="size-4" strokeWidth={3} /> : NUMERALS[index]}
             </span>
-            <span className="mt-1 text-[12.5px] font-semibold leading-tight">{SHORT[step]}</span>
-            <span className="text-[11px] tabular-nums text-muted-foreground">{isDone ? "Done" : formatDuration(seconds[step])}</span>
+            <span className="mt-1 text-small font-semibold">{SHORT[step]}</span>
+            <span className="text-micro tabular-nums text-muted-foreground">{isDone ? "Done" : formatDuration(seconds[step])}</span>
           </li>
         )
       })}
@@ -560,13 +560,13 @@ function StepPreview({ step, route, wallets, mobile }: { step: OnboardingStep; r
           <li key={wallet.adapter.name} className="flex items-center gap-2.5 px-3 py-2">
             {/* eslint-disable-next-line @next/next/no-img-element -- wallet icons are data URLs */}
             <img src={wallet.adapter.icon} alt="" className="size-5 rounded-[4px]" />
-            <span className="min-w-0 flex-1 truncate text-[13px] font-medium">
+            <span className="min-w-0 flex-1 truncate text-small font-medium">
               {/* Android's way to any wallet app on the phone */}
               {wallet.adapter.name === "Mobile Wallet Adapter" ? "Your wallet app" : wallet.adapter.name}
             </span>
             <span
               className={cn(
-                "shrink-0 text-[11px]",
+                "shrink-0 text-micro",
                 wallet.readyState === WalletReadyState.Installed ? "font-medium text-success" : "text-muted-foreground"
               )}
             >
@@ -592,16 +592,16 @@ function StepPreview({ step, route, wallets, mobile }: { step: OnboardingStep; r
     return (
       <div aria-hidden="true" className="mt-3 rounded-[4px] border border-hairline bg-plate px-3 py-2.5">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="truncate font-display text-[17px] font-bold">{route.name}</span>
+          <span className="truncate text-body font-semibold">{route.name}</span>
           <span className="shrink-0">
-            <span className={cn("font-roman text-[20px] font-bold", level?.text)}>{route.safety.score}</span>
-            <span className="text-[11px] text-muted-foreground"> / 100</span>
+            <span className={cn("text-title font-semibold", level?.text)}>{route.safety.score}</span>
+            <span className="text-micro text-muted-foreground"> / 100</span>
           </span>
         </div>
         <div className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-2">
           {route.safety.parts.map((part) => (
             <div key={part.key} className="flex min-w-0 flex-col gap-1">
-              <span className="flex items-baseline justify-between gap-2 text-[11px]">
+              <span className="flex items-baseline justify-between gap-2 text-micro">
                 <span className="truncate font-medium">{part.label}</span>
                 <span className="shrink-0 tabular-nums text-muted-foreground">
                   {part.points}/{part.max}
@@ -621,21 +621,21 @@ function StepPreview({ step, route, wallets, mobile }: { step: OnboardingStep; r
     return (
       <div aria-hidden="true" className="mt-3 rounded-[4px] border border-hairline bg-plate px-3 py-2.5">
         <div className="flex items-center gap-3">
-          <Medallion route={route} className="size-9 bg-card text-sm" />
+          <Medallion route={route} className="size-9 bg-card text-body" />
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate font-display text-[18px] font-bold leading-tight">{route.name}</span>
-            <span className="text-[11px] text-muted-foreground">
+            <span className="truncate text-body font-semibold">{route.name}</span>
+            <span className="text-micro text-muted-foreground">
               {typeLabel(route)}
               {route.safety && ` · Safety ${route.safety.score}`}
             </span>
           </span>
           <span className="flex shrink-0 flex-col items-end">
-            <span className="font-roman text-[17px] font-bold leading-tight text-ink">{formatApy(route)}</span>
-            <span className="text-[10px] text-muted-foreground">APY</span>
+            <span className="text-lead font-semibold text-ink">{formatApy(route)}</span>
+            <span className="text-micro text-muted-foreground">APY</span>
           </span>
         </div>
         {route.deposit === "beta" && !IS_DEVNET && route.depositCap != null && (
-          <p className="mt-2 border-t border-hairline pt-2 text-[11px] text-muted-foreground">
+          <p className="mt-2 border-t border-hairline pt-2 text-micro text-muted-foreground">
             Up to {route.depositCap.toLocaleString()} {route.token} per deposit while Hermes is in beta.
           </p>
         )}
@@ -653,9 +653,9 @@ function StepPreview({ step, route, wallets, mobile }: { step: OnboardingStep; r
         <Image src={mark} alt="" className="h-[18px] w-auto" />
       </span>
       <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="label-roman text-[10px]">Hermes</span>
-        <span className="text-[13.5px] font-semibold leading-snug">Alerts for {route.name}</span>
-        <span className="text-[12px] leading-snug text-muted-foreground">{kinds}</span>
+        <span className="label-caps text-micro">Hermes</span>
+        <span className="text-small font-semibold">Alerts for {route.name}</span>
+        <span className="text-small text-muted-foreground">{kinds}</span>
       </span>
     </div>
   )
@@ -676,13 +676,13 @@ export function OnboardingSettings() {
   return (
     <div className="flex items-center justify-between gap-4 p-5 md:px-6">
       <div>
-        <div className="label-roman">Getting started</div>
-        <div className="mt-1 text-xs text-muted-foreground">
+        <div className="label-caps">Getting started</div>
+        <div className="mt-1 text-small text-muted-foreground">
           {allDone ? "All four steps done." : `${doneCount} of ${ONBOARDING_STEPS.length} steps done.`}
         </div>
       </div>
       {!allDone && (
-        <Link href="/app" onClick={showOnboardingAgain} className="btn-frame h-9 shrink-0 px-3.5 text-[13px]">
+        <Link href="/app" onClick={showOnboardingAgain} className="btn-frame h-9 shrink-0 px-3.5 text-small">
           Show checklist
         </Link>
       )}

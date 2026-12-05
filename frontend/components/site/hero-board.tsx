@@ -34,7 +34,7 @@ export function HeroBoard({ columns, total }: { columns: BoardColumn[]; total: n
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between gap-3">
-        <span className="label-roman flex items-center gap-2 whitespace-nowrap">
+        <span className="label-caps flex items-center gap-2 whitespace-nowrap">
           <LiveDot />
           Top rated now
         </span>
@@ -47,7 +47,7 @@ export function HeroBoard({ columns, total }: { columns: BoardColumn[]; total: n
               aria-selected={c.symbol === column.symbol}
               onClick={() => setActive(c.symbol)}
               className={cn(
-                "inline-flex h-8 items-center gap-1.5 rounded-[2px] px-2.5 text-xs font-semibold transition-colors",
+                "inline-flex h-8 items-center gap-1.5 rounded-[2px] px-2.5 text-small font-semibold transition-colors",
                 c.symbol === column.symbol ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -62,30 +62,30 @@ export function HeroBoard({ columns, total }: { columns: BoardColumn[]; total: n
         {column.routes.map((route) => (
           <li key={route.id} className="border-t border-row-line first:border-t-0">
             <Link href={route.href} className="group flex items-center gap-3 py-3">
-              <RouteLogo routeId={route.id} name={route.name} className="size-9 text-sm" />
+              <RouteLogo routeId={route.id} name={route.name} className="size-9 text-body" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="truncate font-display text-[20px] font-bold leading-[1.1] underline-offset-4 group-hover:underline">
+                <span className="truncate text-body font-semibold underline-offset-4 group-hover:underline">
                   {route.name}
                 </span>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-micro text-muted-foreground">
                   Safety {route.score} · {route.type}
                 </span>
               </span>
-              <span className={cn("whitespace-nowrap font-roman text-[19px] font-bold", route.apy === best && "text-ink")}>
-                {(route.apy * 100).toFixed(2)}% <span className="font-sans text-[11px] font-medium">APY</span>
+              <span className={cn("whitespace-nowrap text-title font-semibold", route.apy === best && "text-ink")}>
+                {(route.apy * 100).toFixed(2)}% <span className="font-sans text-micro font-medium">APY</span>
               </span>
             </Link>
           </li>
         ))}
       </ul>
 
-      <p className="mt-auto border-t border-row-line pt-3 text-xs leading-relaxed text-muted-foreground">
+      <p className="mt-auto border-t border-row-line pt-3 text-small text-muted-foreground">
         Top rated: a Safety Score of 80 or more, and no lending reserve nearly all borrowed. Rates from the chain and the
         protocols, refreshed every minute.
       </p>
       <Link
         href="/app"
-        className="mt-3 inline-flex items-center gap-1.5 self-start text-sm font-medium text-ink underline-offset-4 hover:underline"
+        className="mt-3 inline-flex items-center gap-1.5 self-start text-body font-medium text-ink underline-offset-4 hover:underline"
       >
         Compare all {total} routes
         <ArrowRight className="size-4" aria-hidden="true" />
