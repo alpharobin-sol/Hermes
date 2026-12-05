@@ -8,12 +8,15 @@ import { onConsentOpen, openConsentChoices, setConsent, useConsent } from "@/lib
 import { cn } from "@/lib/utils"
 
 const TEXT_LINK = "font-medium text-ink underline underline-offset-2"
+// The owner's reference banner: Accept All filled, Deny All beside it in a light fill, both full width. Neither is
+// teal, so the page's own main button stays the only one.
+const ACCEPT = "inline-flex h-11 w-full items-center justify-center rounded-[4px] bg-foreground text-body font-semibold text-background transition-colors hover:bg-foreground/90"
+const SECOND = "inline-flex h-11 w-full items-center justify-center rounded-[4px] bg-secondary text-body font-semibold text-foreground transition-colors hover:bg-secondary/70"
 
-// Asked once per device, on every page until answered, and again after 12 months or when what Hermes collects changes.
-// Hermes sets no cookies, so the banner says what is true: your choices stay on this device, and visits are counted
-// only if you accept. Accept and Deny weigh the same, and neither is teal, so the page's own main button stays the only
-// one. Manage choices lists each kind of storage, the optional one off until you turn it on. Cookie settings in each
-// footer opens the choices again, answered or not.
+// Asked on every page until answered, and again after 12 months or when what Hermes collects changes. The words and
+// the two buttons are the owner's reference. Deny All is one tap, like Accept All, and only analytics waits on the
+// answer. Cookie settings in each footer opens the choices: each kind of cookie, the optional one off until you turn
+// it on.
 export function ConsentBanner() {
   const consent = useConsent()
   const [view, setView] = useState<"summary" | "manage">("summary")
@@ -43,7 +46,6 @@ export function ConsentBanner() {
     if (reopened) panel.current?.focus()
   }, [reopened])
 
-  const answered = consent !== null && consent !== undefined
   const open = consent === null || reopened
   if (consent === undefined || !open) return null
 
@@ -62,9 +64,9 @@ export function ConsentBanner() {
     <section
       ref={panel}
       tabIndex={-1}
-      aria-label={view === "manage" ? "Cookie choices" : "Cookies"}
+      aria-label={view === "manage" ? "Cookie settings" : "Cookies"}
       onKeyDown={(event) => {
-        if (event.key === "Escape" && answered) close()
+        if (event.key === "Escape" && reopened) close()
       }}
       className={cn(
         "plaque fixed inset-x-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-40 shadow-[0_16px_48px_rgb(0_0_0/0.35)] outline-none",
@@ -76,33 +78,25 @@ export function ConsentBanner() {
         {view === "summary" ? (
           <>
             <p className="text-body text-foreground">
-              Hermes sets no cookies. Your choices stay on this device. Accept to let Vercel Analytics count your visits,
-              without cookies.{" "}
+              We use cookies to enhance your user experience, provide personalised content and analyse traffic.{" "}
               <Link href="/docs/cookies" className={TEXT_LINK}>
-                Cookie policy
+                Cookie Policy
               </Link>
             </p>
-            <div className="mt-4 grid grid-cols-2 gap-3">
-              <button type="button" onClick={() => answer(true)} className="btn-frame h-11 text-body">
-                Accept all
+            <div className="mt-5 grid gap-3">
+              <button type="button" onClick={() => answer(true)} className={ACCEPT}>
+                Accept All
               </button>
-              <button type="button" onClick={() => answer(false)} className="btn-frame h-11 text-body">
-                Deny all
+              <button type="button" onClick={() => answer(false)} className={SECOND}>
+                Deny All
               </button>
             </div>
-            <button
-              type="button"
-              onClick={() => setView("manage")}
-              className={cn("mx-auto mt-3 flex h-9 items-center text-small", TEXT_LINK)}
-            >
-              Manage choices
-            </button>
           </>
         ) : (
           <>
             <div className="flex items-start justify-between gap-4">
-              <h2 className="font-display text-title font-bold">Your choices</h2>
-              {answered && (
+              <h2 className="font-display text-title font-bold">Cookie settings</h2>
+              {reopened && (
                 <button
                   type="button"
                   onClick={close}
@@ -114,45 +108,45 @@ export function ConsentBanner() {
               )}
             </div>
             <p className="mt-1 text-small text-muted-foreground">
-              Hermes sets no cookies. Pick what may run on this device, and change it any time.{" "}
+              Pick which cookies Hermes may use on this device. You can change this any time.{" "}
               <Link href="/docs/cookies" className={TEXT_LINK}>
-                Cookie policy
+                Cookie Policy
               </Link>
             </p>
             <ul className="m-0 mt-4 list-none divide-y divide-hairline border-y border-hairline p-0">
               <li className="flex items-start justify-between gap-4 py-3">
                 <div>
-                  <p className="text-body font-semibold text-foreground">Strictly necessary</p>
+                  <p className="text-body font-semibold text-foreground">Necessary</p>
                   <p className="mt-0.5 text-small text-muted-foreground">
-                    Your theme, your wallet&apos;s name, Match answers, Getting started and alerts, kept on this device so
-                    Hermes works.
+                    Your cookie choice, theme, wallet, Match answers, Getting started and alerts, so Hermes works the way
+                    you set it.
                   </p>
                 </div>
                 <span className="shrink-0 pt-0.5 text-small text-muted-foreground">Always on</span>
               </li>
               <li className="flex items-start justify-between gap-4 py-3">
                 <div>
-                  <p id="consent-visits" className="text-body font-semibold text-foreground">
-                    Visit counts
+                  <p id="consent-analytics" className="text-body font-semibold text-foreground">
+                    Analytics
                   </p>
                   <p className="mt-0.5 text-small text-muted-foreground">
-                    Vercel Analytics counts your visits, without cookies.
+                    Vercel Analytics counts visits so Hermes can see what helps. It sets no cookies of its own.
                   </p>
                 </div>
-                <ConsentSwitch checked={draft} onChange={setDraft} labelledBy="consent-visits" />
+                <ConsentSwitch checked={draft} onChange={setDraft} labelledBy="consent-analytics" />
               </li>
             </ul>
             {consent?.source === "gpc" && (
               <p className="mt-3 text-small text-muted-foreground">
-                Your browser sends Global Privacy Control, so visit counts stay off unless you turn them on here.
+                Your browser sends Global Privacy Control, so analytics stay off unless you turn them on here.
               </p>
             )}
-            <div className="mt-4 grid grid-cols-2 gap-3">
-              <button type="button" onClick={() => answer(draft)} className="btn-frame h-11 text-body">
-                Save choices
+            <div className="mt-5 grid gap-3">
+              <button type="button" onClick={() => answer(true)} className={ACCEPT}>
+                Accept All
               </button>
-              <button type="button" onClick={() => answer(true)} className="btn-frame h-11 text-body">
-                Accept all
+              <button type="button" onClick={() => answer(draft)} className={SECOND}>
+                Save choices
               </button>
             </div>
           </>
@@ -219,16 +213,16 @@ export function ConsentSetting() {
   return (
     <div className="flex items-center justify-between gap-4 p-5 md:px-6">
       <div>
-        <div className="label-caps">Visit counts</div>
+        <div className="label-caps">Analytics</div>
         <div className="mt-1 text-small text-muted-foreground">
-          Hermes sets no cookies. With this on, Vercel Analytics counts your visits, without cookies.
+          With this on, Vercel Analytics counts your visits. It sets no cookies of its own.
           {consent?.source === "gpc" && " Your browser sends Global Privacy Control, so it starts off."}{" "}
           <Link href="/docs/cookies" className={TEXT_LINK}>
             Cookie policy
           </Link>
         </div>
       </div>
-      <div role="radiogroup" aria-label="Visit counts" className="flex shrink-0 gap-0.5 rounded-[4px] border border-border p-[3px]">
+      <div role="radiogroup" aria-label="Analytics" className="flex shrink-0 gap-0.5 rounded-[4px] border border-border p-[3px]">
         {options.map((option) => {
           const active = consent !== undefined && consent !== null && on === option.value
           return (

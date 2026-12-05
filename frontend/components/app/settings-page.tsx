@@ -5,7 +5,7 @@ import { AlertsSettings } from "./alerts"
 import { OnboardingSettings } from "./onboarding"
 import { ConsentSetting } from "@/components/consent/consent-banner"
 
-// Settings: how Hermes looks, whether this device gets alerts, the Getting started checklist, and visit counts
+// Settings: how Hermes looks, whether this device gets alerts, the Getting started checklist, and analytics
 export function SettingsPage() {
   return (
     <div className="mx-auto w-full max-w-[640px] px-4 py-6 md:px-8 md:py-10">
