@@ -27,13 +27,13 @@ export interface MatchPrefs {
 // The risk tier's own line: moderate from a Safety Score of 60
 const MODERATE_MIN_SCORE = 60
 
-const RISKS: { value: MatchRisk; label: string; short: string; hint: string }[] = [
+export const RISKS: { value: MatchRisk; label: string; short: string; hint: string }[] = [
   { value: "low", label: "Low", short: "Low risk", hint: "Top rated only: Safety 80 or more" },
   { value: "moderate", label: "Moderate", short: "Up to moderate", hint: `Safety ${MODERATE_MIN_SCORE} or more` },
   { value: "any", label: "Any", short: "Any risk", hint: "Every route, scored or not" },
 ]
 
-const ACCESS: { value: MatchAccess; label: string; hint: string }[] = [
+export const ACCESS: { value: MatchAccess; label: string; hint: string }[] = [
   { value: "any-day", label: "Any day", hint: "Leaves out reserves 95% or more borrowed" },
   { value: "can-wait", label: "It can wait", hint: "Every route, however tight its exit" },
 ]

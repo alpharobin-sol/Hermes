@@ -219,7 +219,10 @@ export default function Docs() {
               <p>
                 Pick <strong>Match</strong> beside Safety and APY in the sort, and answer three questions. Hermes shows only
                 the routes that fit, best first. Your answers stay on this device, and the list keeps them until you change
-                them.
+                them. The same three questions are on the <Link href="/#match" className={LINK}>
+                  home page
+                </Link>, one at a time, and Launch
+                app there opens the app on your matches.
               </p>
               <List>
                 <li>

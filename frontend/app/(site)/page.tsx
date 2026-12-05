@@ -28,6 +28,7 @@ import { HeroBoard, type BoardColumn } from "@/components/site/hero-board"
 import { ScoreShowcase, type ShowcaseRoute } from "@/components/site/score-showcase"
 import { LiveDot } from "@/components/site/live-dot"
 import { LaunchApp } from "@/components/site/launch-app"
+import { RouteFinder } from "@/components/site/route-finder"
 import banner from "@/public/brand/aurora-banner.jpg"
 import mark from "@/public/brand/hermes-mark.png"
 
@@ -249,6 +250,7 @@ export default async function Landing() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_DATA) }} />
       <Hero routes={routes} />
       {routes && <RateTape routes={routes} />}
+      {routes && <FindYourRoute routes={routes} />}
       <Why />
       {routes && <LiveNumbers routes={routes} />}
       <HowItWorks routes={routes} />
@@ -270,8 +272,8 @@ function SectionHead({ eyebrow, title, intro, className }: { eyebrow: string; ti
         <span className="diamond" aria-hidden="true" />
         {eyebrow}
       </span>
-      <h2 className="mt-4 font-display text-[34px] font-semibold leading-[1.06] md:text-[50px]">{title}</h2>
-      {intro && <p className="mx-auto mt-3.5 max-w-[600px] text-[15px] leading-relaxed text-muted-foreground md:text-[17px]">{intro}</p>}
+      <h2 className="mt-4 text-balance font-display text-[34px] font-semibold leading-[1.06] md:text-[50px]">{title}</h2>
+      {intro && <p className="mx-auto mt-3.5 max-w-[600px] text-balance text-[15px] leading-relaxed text-muted-foreground md:text-[17px]">{intro}</p>}
     </div>
   )
 }
@@ -328,8 +330,12 @@ function Hero({ routes }: { routes: YieldRoute[] | null }) {
             </p>
             <div className={cn("mt-6 flex flex-wrap items-center gap-3 md:mt-7", columns.length === 0 && "justify-center")}>
               <LaunchApp className="h-12 flex-1 whitespace-nowrap px-3 text-[15px] sm:flex-none sm:px-6" />
-              <Link href="#how" className="btn-frame h-12 flex-1 whitespace-nowrap px-3 text-[15px] sm:flex-none sm:px-6">
-                How it works
+              {/* With live rates, the second way in is the three questions. Without them, how it works. */}
+              <Link
+                href={columns.length > 0 ? "#match" : "#how"}
+                className="btn-frame h-12 flex-1 whitespace-nowrap px-3 text-[15px] sm:flex-none sm:px-6"
+              >
+                {columns.length > 0 ? "Find your route" : "How it works"}
               </Link>
             </div>
             <ul
@@ -392,6 +398,24 @@ function RateTape({ routes }: { routes: YieldRoute[] }) {
           </ul>
         </div>
       </div>
+    </section>
+  )
+}
+
+// Three questions, one at a time, and the live routes that fit: the app's Match on the landing page
+function FindYourRoute({ routes }: { routes: YieldRoute[] }) {
+  return (
+    <section id="match" className="reveal mx-auto max-w-[1200px] scroll-mt-24 px-4 pt-20 md:px-8 md:pt-32">
+      <SectionHead
+        eyebrow="Find your route"
+        title={
+          <>
+            Three questions. <span className="text-muted-foreground">Routes that fit you.</span>
+          </>
+        }
+        intro="How much risk, how long, and when you might need it back. Hermes ranks the live routes that fit by what each leaves over that time, exit costs taken off."
+      />
+      <RouteFinder routes={routes} />
     </section>
   )
 }

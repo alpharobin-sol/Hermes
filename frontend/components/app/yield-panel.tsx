@@ -164,6 +164,19 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
     setSelectedId(route.id)
   }, [routes])
 
+  // The landing page's three questions open /app?sort=match&token=USDC, their answers already saved on this device
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get("sort") !== "match") return
+    const saved = readMatch()
+    if (!saved) return
+    const token = params.get("token")
+    if (token && BASE_TOKENS.some((candidate) => candidate.symbol === token)) setSelectedSymbol(token)
+    setMatchPrefs(saved)
+    setHorizon(saved.horizon)
+    setSortBy("match")
+  }, [])
+
   const numericAmount = useMemo(() => {
     const parsed = Number.parseFloat(amount.replace(/,/g, ""))
     return isNaN(parsed) || parsed < 0 ? 0 : parsed
