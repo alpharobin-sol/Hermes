@@ -8,7 +8,6 @@ import { WalletReadyState } from "@solana/wallet-adapter-base"
 import { ArrowRight, Check, Clock } from "lucide-react"
 
 import banner from "@/public/brand/aurora-banner.jpg"
-import mark from "@/public/brand/hermes-mark.png"
 import { cn } from "@/lib/utils"
 import { IS_DEVNET } from "@/lib/network"
 import { notificationPermission } from "@/lib/alerts"
@@ -37,6 +36,7 @@ import {
   type WalletReadiness,
 } from "@/lib/onboarding"
 import { useAlerts } from "./alerts"
+import { Mark } from "./layout/mark"
 import { NetworkPill } from "./layout/network-pill"
 import { Medallion, RISK_LEVELS, formatApy, typeLabel } from "./rate-board"
 import { Tour, type TourStop } from "./onboarding-tour"
@@ -303,7 +303,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                 </div>
                 <div className="relative -mt-9 flex flex-col items-center px-5 text-center sm:px-6">
                   <span className="grid size-[60px] place-items-center rounded-full border border-gilt bg-card shadow-raised">
-                    <Image src={mark} alt="" className="h-8 w-auto" />
+                    <Mark className="h-8" />
                   </span>
                   <DialogTitle className="mt-3 font-display text-display-sm font-bold leading-none">Getting started</DialogTitle>
                   <DialogDescription className="mt-2 text-small text-muted-foreground">
@@ -653,7 +653,7 @@ function StepPreview({ step, route, wallets, mobile }: { step: OnboardingStep; r
   return (
     <div aria-hidden="true" className="mt-3 flex gap-3 rounded-row border border-hairline bg-card p-3 shadow-raised">
       <span className="grid size-9 shrink-0 place-items-center rounded-tile border border-hairline bg-background">
-        <Image src={mark} alt="" className="h-[18px] w-auto" />
+        <Mark className="h-[18px]" />
       </span>
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="label-caps text-micro">Hermes</span>

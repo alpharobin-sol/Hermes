@@ -34,7 +34,7 @@ const files = Promise.all([
   readFile(join(process.cwd(), "assets/fonts/HermesInter-SemiBold.ttf")),
   readFile(join(process.cwd(), "assets/fonts/Inter-Medium.ttf")),
   readFile(join(process.cwd(), "assets/images/hermes-caduceus.jpg")),
-  readFile(join(process.cwd(), "public/brand/hermes-wordmark-light.png")),
+  readFile(join(process.cwd(), "public/brand/hermes-wordmark-light.svg")),
 ])
 
 // What you hold: the staking token, or the token a lending route lends
@@ -77,7 +77,7 @@ export default async function Image() {
           >
             <div style={{ display: "flex", flexDirection: "column", width: 660 }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`data:image/png;base64,${wordmark.toString("base64")}`} width={209} height={36} alt="" />
+              <img src={`data:image/svg+xml;base64,${wordmark.toString("base64")}`} width={209} height={36} alt="" />
 
               <div
                 style={{

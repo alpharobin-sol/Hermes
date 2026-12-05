@@ -42,7 +42,7 @@ const files = Promise.all([
   readFile(join(process.cwd(), "assets/fonts/HermesInter-SemiBold.ttf")),
   readFile(join(process.cwd(), "assets/fonts/Inter-Medium.ttf")),
   readFile(join(process.cwd(), "assets/images/hermes-caduceus.jpg")),
-  readFile(join(process.cwd(), "public/brand/hermes-wordmark-light.png")),
+  readFile(join(process.cwd(), "public/brand/hermes-wordmark-light.svg")),
 ])
 
 const scoreColor = (score: number) => (score >= 80 ? C.olive : score >= 60 ? C.ochre : C.vermilion)
@@ -84,7 +84,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
           >
             <div style={{ display: "flex", flexDirection: "column", width: 660 }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`data:image/png;base64,${wordmark.toString("base64")}`} width={209} height={36} alt="" />
+              <img src={`data:image/svg+xml;base64,${wordmark.toString("base64")}`} width={209} height={36} alt="" />
 
               <div
                 style={{

@@ -1,9 +1,11 @@
 // Makes the brand kit's zip (public/brand/kit/hermes-brand-kit.zip) from lib/brand-kit.json, the same list the
 // brand page (/brand) offers file by file. Runs before every build (npm's prebuild), so the zip always holds the
-// files the page links to. A file that sits outside public is copied in first, so it can be downloaded on its own.
+// files the page links to. A file that sits outside public is copied in first, so it can be downloaded on its own, and
+// a large PNG is drawn from its SVG master (`render`), so the two never drift.
 import { copyFileSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
+import sharp from "sharp"
 
 const FRONTEND = join(dirname(fileURLToPath(import.meta.url)), "..")
 const PUBLIC = join(FRONTEND, "public")
@@ -16,6 +18,7 @@ Hermes is a guide to Solana yield. This kit holds the logo, the profile photo an
 tokens. The brand page shows how to use each one.
 
 The logo
+- Each logo comes as an SVG, sharp at any size, and a large PNG for places that don't take SVG.
 - Use the files as they are. Never redraw, recolour, stretch, rotate or add an effect to the wing or the wordmark.
 - The wordmark on Night (white word) goes on dark grounds, the wordmark on Aurora (black word) on light ones.
 - Below 20px tall, use the wing alone.
@@ -107,6 +110,17 @@ for (const group of kit.groups) {
       if (file.from) {
         mkdirSync(dirname(target), { recursive: true })
         copyFileSync(join(FRONTEND, file.from), target)
+      }
+      if (file.render) {
+        // Drawn at the size asked, from the vector, not scaled up from a smaller picture
+        const svg = readFileSync(join(FRONTEND, file.render.from))
+        const [, , w, h] = svg.toString().match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number)
+        const density = 72 * (file.render.width ? file.render.width / w : file.render.height / h)
+        mkdirSync(dirname(target), { recursive: true })
+        await sharp(svg, { density })
+          .resize(file.render.width ? { width: file.render.width } : { height: file.render.height })
+          .png({ compressionLevel: 9 })
+          .toFile(target)
       }
       statSync(target) // a missing file stops the build here, not on the page
       entries.push({ name: `hermes-brand-kit/${file.zip}`, data: readFileSync(target) })

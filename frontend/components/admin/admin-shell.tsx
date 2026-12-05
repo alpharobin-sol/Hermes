@@ -1,7 +1,6 @@
 "use client"
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
-import Image from "next/image"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
@@ -32,6 +31,7 @@ import { cn } from "@/lib/utils"
 import { adminFetch, ROLE_LABEL } from "@/lib/admin/api"
 import { ago, shortAddress } from "@/lib/admin/format"
 import { attentionItems, type Overview } from "@/lib/admin/summary"
+import { Mark } from "@/components/app/layout/mark"
 import WalletAdapterProvider from "@/components/app/providers/WalletAdapterProvider"
 import { AdminSessionProvider, useAdminSession } from "./session"
 import { SignIn } from "./sign-in"
@@ -166,7 +166,7 @@ function Brand() {
   return (
     <Link href={href("/")} className="flex items-center gap-3 rounded-field border border-hairline bg-card p-2 shadow-card transition-colors duration-150 hover:border-frame">
       <span className="grid size-8 shrink-0 place-items-center rounded-tile bg-secondary">
-        <Image src="/brand/hermes-mark.png" alt="" width={64} height={64} className="size-5 object-contain" />
+        <Mark className="h-5" />
       </span>
       <span className="min-w-0">
         <span className="block text-body font-semibold leading-tight">Hermes admin</span>
