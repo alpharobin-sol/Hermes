@@ -1,0 +1,290 @@
+"use client"
+
+import { getFullUrl } from "@/lib/api/yield-api"
+
+// The admin's session, kept in this tab only (sessionStorage): closing the tab signs out. The API stores only a hash
+// of the token, and checks the wallet's role on every request.
+
+export type Role = "owner" | "operator" | "viewer"
+export const RANK: Record<Role, number> = { viewer: 0, operator: 1, owner: 2 }
+export const ROLE_LABEL: Record<Role, string> = { owner: "Owner", operator: "Operator", viewer: "Read-only" }
+
+export interface AdminSession {
+  id: string
+  wallet: string
+  role: Role
+  expiresAt: string
+  token: string
+}
+
+const KEY = "hermes.admin.session"
+const EVENT = "hermes-admin-session"
+
+export function readSession(): AdminSession | null {
+  try {
+    const raw = sessionStorage.getItem(KEY)
+    if (!raw) return null
+    const session = JSON.parse(raw) as AdminSession
+    if (!session.token || Date.parse(session.expiresAt) < Date.now()) return null
+    return session
+  } catch {
+    return null
+  }
+}
+
+export function writeSession(session: AdminSession | null) {
+  try {
+    if (session) sessionStorage.setItem(KEY, JSON.stringify(session))
+    else sessionStorage.removeItem(KEY)
+  } catch {
+    // A private window without storage: the session lives until the page reloads
+  }
+  window.dispatchEvent(new CustomEvent(EVENT, { detail: session }))
+}
+
+export function onSessionChange(handler: (session: AdminSession | null) => void): () => void {
+  const listener = (event: Event) => handler((event as CustomEvent<AdminSession | null>).detail)
+  window.addEventListener(EVENT, listener)
+  return () => window.removeEventListener(EVENT, listener)
+}
+
+export class AdminApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message)
+  }
+}
+
+export async function adminFetch<T>(path: string, init: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
+  const session = readSession()
+  let res: Response
+  try {
+    res = await fetch(getFullUrl(`/api/admin${path}`), {
+      method: init.method ?? "GET",
+      headers: {
+        ...(init.body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...(session ? { Authorization: `Bearer ${session.token}` } : {}),
+      },
+      body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+      signal: init.signal,
+      cache: "no-store",
+    })
+  } catch (error) {
+    if ((error as Error)?.name === "AbortError") throw error
+    throw new AdminApiError("The API didn't answer. It may be asleep or down.", 0)
+  }
+  let json: { success?: boolean; data?: T; error?: string } | null = null
+  try {
+    json = await res.json()
+  } catch {
+    // An empty or HTML answer
+  }
+  if (res.status === 401 && session) writeSession(null)
+  if (!res.ok || !json?.success) {
+    const message = res.status === 404 && !json?.error ? "The admin API is off: set ADMIN_WALLETS and ADMIN_SECRET on the API." : json?.error || `Request failed (${res.status})`
+    throw new AdminApiError(message, res.status)
+  }
+  return json.data as T
+}
+
+// ---------- Shapes the admin API returns ----------
+
+export type RouteStatus = "live" | "paused" | "delisted"
+
+export interface ManualIncident {
+  note: string
+  link: string | null
+  at: string
+}
+
+export interface RouteControl {
+  status: RouteStatus
+  reason: string | null
+  excludeTopRated: boolean
+  cap: number | null
+  incident: ManualIncident | null
+  trustRate: boolean
+}
+
+export interface Stamped<T> {
+  value: T
+  updatedAt: string | null
+  updatedBy: string | null
+}
+
+export interface Banner {
+  level: "info" | "warning" | "critical"
+  message: string
+  link: string | null
+  linkLabel: string | null
+}
+
+export interface Scoring {
+  topRatedMin: number
+  moderateMin: number
+  reserveRule: number
+  weights: { size: number; trackRecord: number; outflows: number; exit: number }
+  incident: { recentUnreturned: number; recentReturned: number; olderUnreturned: number }
+  spreadMax: number
+  manualIncident: number
+}
+
+export interface Outliers {
+  enabled: boolean
+  factor: number
+  minJump: number
+  ceiling: number
+}
+
+export type Caps = { SOL: number; USDC: number; USDT: number }
+
+export interface GlobalControls {
+  depositsPaused: boolean
+  pauseReason: string | null
+  maintenance: boolean
+  maintenanceMessage: string | null
+  banner: Banner | null
+  betaCaps: Caps | null
+  scoring: Scoring
+  outliers: Outliers
+}
+
+export interface SafetyPart {
+  key: string
+  label: string
+  points: number
+  max: number
+  detail: string
+  source: string
+}
+
+export interface SafetyDeduction {
+  key: string
+  label: string
+  points: number
+  detail: string
+  source: string
+  link?: string
+}
+
+export interface PublicRoute {
+  id: string
+  name: string
+  token: string
+  apy: number
+  tvl: number
+  risk: "low" | "moderate" | "high"
+  safety: { score: number; parts: SafetyPart[]; deductions?: SafetyDeduction[] } | null
+  source: string
+  apyWindow?: string | null
+  updatedAt: string
+  utilization?: number | null
+  withdrawable?: number | null
+  deposit: "live" | "beta" | null
+  depositCap: number | null
+  topRated: boolean
+}
+
+export interface Suspect {
+  apy: number
+  median: number | null
+  why: string
+  since: string
+}
+
+export interface AdminRoute {
+  id: string
+  protocol: string
+  name: string
+  category: string
+  token: string
+  receipt: string | null
+  stage: "live" | "beta" | null
+  control: Stamped<RouteControl>
+  route: PublicRoute | null
+  suspect: Suspect | null
+  median: number | null
+  rateAgeMs: number | null
+  website: string | null
+  source: string | null
+  trackedSince: string | null
+  incidentNames: string[]
+  direct: string | null
+}
+
+export interface UsageDay {
+  day: string
+  kind: "deposit" | "split" | "withdraw" | "move" | "move-out"
+  routeId: string
+  fromRouteId: string
+  token: string
+  built: number
+  signed: number
+  confirmed: number
+  failed: number
+  volume: number
+  volumeUsd: number
+  priced: number
+  nearCap: number
+  largest: number
+}
+
+export interface UsageFailure {
+  day: string
+  kind: string
+  routeId: string
+  stage: "quote" | "build" | "simulation" | "refused"
+  reason: string
+  count: number
+}
+
+export interface UsageTotals {
+  volumeUsd: number
+  confirmed: number
+  since: string | null
+}
+
+export interface SourceHealth {
+  name: string
+  ttlMs: number
+  maxStaleMs: number
+  lastSuccessAt: number | null
+  lastFailureAt: number | null
+  lastError: string | null
+  successes: number
+  failures: number
+}
+
+export interface RpcProbe {
+  name: string
+  host: string | null
+  ok: boolean
+  latencyMs: number | null
+  slot: number | null
+  error: string | null
+}
+
+export interface JupiterStats {
+  ok: number
+  limited: number
+  failed: number
+  lastOkAt: number | null
+  lastErrorAt: number | null
+  lastError: string | null
+  queue: { active: number; waiting: number }
+}
+
+export interface AuditRow {
+  id: number
+  at: string
+  actor: string
+  role: string | null
+  action: string
+  target: string | null
+  before: unknown
+  after: unknown
+  ip: string | null
+  hash: string
+}
+
+// The route inflows count as value routed: a deposit, a split's part, a Reroute's deposit
+export const INFLOW_KINDS = new Set(["deposit", "split", "move"])

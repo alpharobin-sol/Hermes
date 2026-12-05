@@ -4,6 +4,7 @@ import { depositStatus, InputToken, ROUTES, RouteConfig, TOKENS } from '../regis
 import { logger } from '../utils/logger';
 import depositService, { DepositError, DepositQuote } from './deposit';
 import { getRate } from './rates';
+import { noteQuote, recordFailure } from './usage';
 
 /**
  * LIVE ROUTE QUOTES
@@ -91,9 +92,16 @@ async function quoteRoute(route: RouteConfig, amount: string): Promise<RouteQuot
       else if (tokenValue) value = new Decimal(quote.outAmount).mul(tokenValue);
     }
     const entryCost = value && quote ? new Decimal(1).minus(value.div(quote.inAmount)).toNumber() : null;
+    noteQuote(route.id, null);
     return { ...empty, quote, swap, tokenValue, value: value?.toFixed() ?? null, entryCost, error: null };
   } catch (error) {
     if (!(error instanceof DepositError)) logger.info(`Live quote failed for ${route.id}: ${error instanceof Error ? error.message : error}`);
+    // Hermes's side failing (a timeout, a source down), not an amount over the cap or a paused route
+    if (!(error instanceof DepositError) || error.status >= 500) {
+      const message = error instanceof Error ? error.message : String(error);
+      noteQuote(route.id, message);
+      void recordFailure('quote', route.id, 'quote', message);
+    }
     return { ...empty, error: error instanceof DepositError ? error.message : 'No quote right now. It will retry.' };
   }
 }

@@ -1,0 +1,229 @@
+"use client"
+
+import { Fragment, useEffect, useState } from "react"
+import type { AdminRoute, Caps, GlobalControls, RouteControl, RouteStatus, Stamped } from "@/lib/admin/api"
+import { num, pct } from "@/lib/admin/format"
+import { cn } from "@/lib/utils"
+import { controlsChanged } from "../admin-shell"
+import { Badge, ErrorNote, Field, inputClass, Notice, PageHeader, Panel, RoleNote, Segmented, Switch, Table, Td, Updated, useAdminAction, useAdminData, useCan } from "../ui"
+
+const STATUS_TONE = { live: "good", paused: "warning", delisted: "critical" } as const
+const STATUS_LABEL = { live: "Live", paused: "Paused", delisted: "Delisted" } as const
+
+export function statusBadge(status: RouteStatus) {
+  return <Badge tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Badge>
+}
+
+export function RoutesPage() {
+  const routes = useAdminData<{ routes: AdminRoute[]; betaCapDefaults: Caps }>("/routes", 60_000)
+  const controls = useAdminData<Stamped<GlobalControls> & { betaCapDefaults: Caps }>("/controls")
+  const [open, setOpen] = useState<string | null>(null)
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader eyebrow="Route registry" title="Routes" />
+      <Notice tone="info">
+        A new route or program address goes through code and the integration gate (docs/INTEGRATIONS.md), then the registry. Here you pause, delist, cap
+        and keep a route out of Top rated, at once and without a deploy. Every change is in the audit log.
+      </Notice>
+
+      {controls.data && <BetaCaps data={controls.data} onSaved={() => { void controls.reload(); void routes.reload() }} />}
+
+      <Panel title="Every route" note="Paused: no new deposits, withdrawals stay open. Delisted: off the site too. Holders still see it in Portfolio and can withdraw.">
+        <ErrorNote error={routes.error} />
+        {routes.data && (
+          <Table head={["Route", "Stage", "Status", "Top rated", "Safety", "APY", "Cap", ""]}>
+            {routes.data.routes.map((r) => (
+              <Fragment key={r.id}>
+                <tr className={cn(open === r.id && "bg-secondary/40")}>
+                  <Td>
+                    <div className="font-semibold">
+                      {r.name} <span className="font-normal text-muted-foreground">{r.token}</span>
+                    </div>
+                    <div className="text-micro text-muted-foreground">{r.receipt ? `${r.receipt} · ` : ""}{r.category === "lending" ? "Lending" : "Liquid staking"}</div>
+                  </Td>
+                  <Td>{r.stage === "live" ? "Live" : r.stage === "beta" ? "Beta" : <span className="text-muted-foreground">View only</span>}</Td>
+                  <Td>
+                    <div className="flex flex-col items-start gap-1">
+                      {statusBadge(r.control.value.status)}
+                      {r.suspect && <Badge tone="critical">Rate hidden</Badge>}
+                      {!r.route && !r.suspect && r.control.value.status !== "delisted" && <Badge tone="warning">No rate</Badge>}
+                    </div>
+                  </Td>
+                  <Td>
+                    {r.control.value.excludeTopRated ? <Badge tone="warning">Kept out</Badge> : r.route?.topRated ? <Badge tone="good">Yes</Badge> : <span className="text-muted-foreground">No</span>}
+                  </Td>
+                  <Td className="tabular-nums">
+                    {r.route?.safety ? r.route.safety.score : "–"}
+                    {r.control.value.incident && <span className="ml-1.5 text-micro font-semibold text-destructive">Incident</span>}
+                  </Td>
+                  <Td className="tabular-nums">{r.route ? pct(r.route.apy) : "–"}</Td>
+                  <Td className="tabular-nums">
+                    {r.route?.depositCap != null ? `${num(r.route.depositCap, 2)} ${r.token}` : "–"}
+                    {r.control.value.cap != null && <div className="text-micro text-muted-foreground">Own cap</div>}
+                  </Td>
+                  <Td className="text-right">
+                    <button type="button" onClick={() => setOpen(open === r.id ? null : r.id)} className="btn-frame h-8 px-3 text-small" aria-expanded={open === r.id}>
+                      {open === r.id ? "Close" : "Edit"}
+                    </button>
+                  </Td>
+                </tr>
+                {open === r.id && (
+                  <tr>
+                    <Td colSpan={8} className="whitespace-normal bg-secondary/40">
+                      <RouteEditor route={r} onSaved={() => void routes.reload()} onClose={() => setOpen(null)} />
+                    </Td>
+                  </tr>
+                )}
+              </Fragment>
+            ))}
+          </Table>
+        )}
+      </Panel>
+    </div>
+  )
+}
+
+function RouteEditor({ route, onSaved, onClose }: { route: AdminRoute; onSaved: () => void; onClose: () => void }) {
+  const control = route.control.value
+  const [draft, setDraft] = useState<RouteControl>(control)
+  const [cap, setCap] = useState(control.cap == null ? "" : String(control.cap))
+  const { busy, error, run } = useAdminAction()
+  const operator = useCan("operator")
+  const owner = useCan("owner")
+  useEffect(() => setDraft(route.control.value), [route.control.value])
+
+  const ownerOnly = draft.status === "delisted" || control.status === "delisted" || (cap.trim() === "" ? null : Number(cap)) !== control.cap
+  const needsReason = draft.status !== "live"
+  const capValue = cap.trim() === "" ? null : Number(cap)
+  const invalid = (needsReason && (draft.reason ?? "").trim().length < 3) || (capValue !== null && !(capValue > 0))
+
+  async function save() {
+    const saved = await run(`/routes/${route.id}`, "PUT", {
+      status: draft.status,
+      reason: draft.status === "live" ? null : (draft.reason ?? "").trim(),
+      excludeTopRated: draft.excludeTopRated,
+      trustRate: draft.trustRate,
+      cap: capValue,
+    })
+    if (saved) {
+      onSaved()
+      controlsChanged()
+      onClose()
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4 py-2">
+      <div className="flex flex-wrap items-center gap-4">
+        <Segmented<RouteStatus>
+          label="Status"
+          value={draft.status}
+          onChange={(status) => setDraft({ ...draft, status })}
+          disabled={!operator}
+          options={[
+            { value: "live", label: "Live" },
+            { value: "paused", label: "Paused" },
+            { value: "delisted", label: "Delisted" },
+          ]}
+        />
+        <Updated at={route.control.updatedAt} by={route.control.updatedBy} />
+      </div>
+      {needsReason && (
+        <Field label="Reason users see" hint={draft.status === "paused" ? "Shown on the route in place of the deposit button." : "Shown in Portfolio to people who still hold it."}>
+          <input
+            className={inputClass}
+            maxLength={240}
+            value={draft.reason ?? ""}
+            placeholder={draft.status === "paused" ? "Paused while we check a report about the protocol" : "Delisted after the April 2026 exploit"}
+            onChange={(event) => setDraft({ ...draft, reason: event.target.value })}
+          />
+        </Field>
+      )}
+      <div className="grid gap-4 md:grid-cols-3">
+        <div className="flex items-start justify-between gap-3 rounded-[4px] border border-hairline bg-card p-3.5">
+          <div>
+            <div className="text-body font-semibold">Keep out of Top rated</div>
+            <div className="text-small text-muted-foreground">Whatever it scores. For a report the data hasn't caught yet.</div>
+          </div>
+          <Switch checked={draft.excludeTopRated} onChange={(v) => setDraft({ ...draft, excludeTopRated: v })} label="Keep out of Top rated" disabled={!operator} />
+        </div>
+        <Field label={`Cap per deposit (${route.token})`} hint="Blank: the beta cap. Only lowers it.">
+          <input className={inputClass} inputMode="decimal" value={cap} placeholder="Beta cap" onChange={(event) => setCap(event.target.value.replace(/[^\d.]/g, ""))} disabled={!owner} />
+        </Field>
+        {(route.suspect || control.trustRate) && (
+          <div className="flex items-start justify-between gap-3 rounded-[4px] border border-hairline bg-card p-3.5">
+            <div>
+              <div className="text-body font-semibold">Trust this rate</div>
+              <div className="text-small text-muted-foreground">
+                {route.suspect ? `Hidden: ${route.suspect.why}. Show it anyway if you checked it in the protocol's app.` : "Shown even when it looks like an outlier."}
+              </div>
+            </div>
+            <Switch checked={draft.trustRate} onChange={(v) => setDraft({ ...draft, trustRate: v })} label="Trust this rate" disabled={!operator} />
+          </div>
+        )}
+      </div>
+      {ownerOnly && !owner && <Notice tone="warning">Delisting, relisting and caps need the owner role.</Notice>}
+      {error && <Notice tone="critical">{error}</Notice>}
+      <div className="flex items-center gap-3">
+        <button type="button" disabled={busy || invalid || !operator || (ownerOnly && !owner)} onClick={() => void save()} className="btn-teal h-10 px-5 text-body">
+          {busy ? "Saving" : "Save"}
+        </button>
+        <button type="button" onClick={onClose} className="text-small text-muted-foreground hover:text-foreground">
+          Cancel
+        </button>
+      </div>
+      <RoleNote min="operator" />
+    </div>
+  )
+}
+
+function BetaCaps({ data, onSaved }: { data: Stamped<GlobalControls> & { betaCapDefaults: Caps }; onSaved: () => void }) {
+  const current = data.value.betaCaps
+  const defaults = data.betaCapDefaults
+  const [caps, setCaps] = useState({ SOL: String((current ?? defaults).SOL), USDC: String((current ?? defaults).USDC), USDT: String((current ?? defaults).USDT) })
+  const { busy, error, run } = useAdminAction()
+  const owner = useCan("owner")
+  const parsed = { SOL: Number(caps.SOL), USDC: Number(caps.USDC), USDT: Number(caps.USDT) }
+  const valid = Object.values(parsed).every((v) => v > 0)
+
+  async function save(next: Caps | null) {
+    if (await run("/controls/caps", "PUT", { caps: next })) {
+      if (!next) setCaps({ SOL: String(defaults.SOL), USDC: String(defaults.USDC), USDT: String(defaults.USDT) })
+      onSaved()
+    }
+  }
+
+  return (
+    <Panel
+      title="Beta cap per deposit"
+      note={current ? "Set here, in place of the defaults in code" : `The defaults in code: ${defaults.SOL} SOL, ${num(defaults.USDC)} USDC, ${num(defaults.USDT)} USDT`}
+      action={<Updated at={data.updatedAt} by={data.updatedBy} />}
+    >
+      <div className="flex flex-wrap items-end gap-4">
+        {(["SOL", "USDC", "USDT"] as const).map((token) => (
+          <Field key={token} label={token} className="w-36">
+            <input
+              className={inputClass}
+              inputMode="decimal"
+              value={caps[token]}
+              disabled={!owner}
+              onChange={(event) => setCaps({ ...caps, [token]: event.target.value.replace(/[^\d.]/g, "") })}
+            />
+          </Field>
+        ))}
+        <button type="button" disabled={!owner || busy || !valid} onClick={() => void save(parsed)} className="btn-frame h-10 px-4 text-body">
+          Save caps
+        </button>
+        {current && (
+          <button type="button" disabled={!owner || busy} onClick={() => void save(null)} className="h-10 text-small text-muted-foreground hover:text-foreground">
+            Back to the defaults
+          </button>
+        )}
+      </div>
+      <p className="mt-3 text-small text-muted-foreground">Applies to every mainnet beta route. A route's own cap can only go lower. A split stays within one deposit's cap.</p>
+      {error && <Notice tone="critical" className="mt-3">{error}</Notice>}
+      <RoleNote min="owner" />
+    </Panel>
+  )
+}

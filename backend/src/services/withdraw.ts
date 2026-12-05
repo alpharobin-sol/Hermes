@@ -20,7 +20,7 @@ import { solanaNetwork } from '../config/runtime';
 import { depositStatus, getRoute, KAMINO_MAIN_MARKET, RouteConfig, TokenInfo, TOKENS } from '../registry/routes';
 import { connection, getRate } from './rates';
 import { createJupiterClient } from './jupiter';
-import { DepositError } from './errors';
+import { DepositError, SimulationError } from './errors';
 import { assertUserOnlySigner } from './deposit';
 import { assertKaminoOnly, loadLookupTables } from './kamino-deposit';
 import { JUPITER_LEND_PROGRAM, tokenAmount } from './jupiter-lend-deposit';
@@ -165,7 +165,7 @@ async function buildStaked(route: RouteConfig, request: WithdrawRequest, user: P
   });
   if (data.simulationError) {
     logger.warn(`Withdrawal swap failed simulation (${route.id}): ${JSON.stringify(data.simulationError)}`);
-    throw new DepositError(`Selling ${quote.inputToken.symbol} failed in simulation. Try a smaller amount or try again shortly.`, 422);
+    throw new SimulationError(`Selling ${quote.inputToken.symbol} failed in simulation. Try a smaller amount or try again shortly.`, 422);
   }
   // Many programs take part in a swap, so its instructions can't be allow-listed. The user is the only signer,
   // and Jupiter's swap instruction holds the SOL received to the quote's minimum on chain.
@@ -243,7 +243,7 @@ async function simulateWithdrawal(
   if (simulation.value.err) {
     const logs = simulation.value.logs ?? [];
     logger.warn(`${token.symbol} withdrawal failed simulation: ${JSON.stringify(simulation.value.err)} ${logs.slice(-4).join(' | ')}`);
-    throw new DepositError(describe(logs), 422);
+    throw new SimulationError(describe(logs), 422);
   }
   const lamportsAfter = simulation.value.accounts?.[0]?.lamports;
   if (lamportsAfter == null || fee.value == null) throw new DepositError('The withdrawal could not be checked. Try again shortly.', 503);

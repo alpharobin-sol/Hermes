@@ -13,6 +13,8 @@ import moveRouter from './move';
 import { apiLimiter, expensiveGlobalLimiter, expensivePerClientLimiter, EXPENSIVE_PATHS } from './rate-limit';
 import { historyEnabled, lastSnapshot } from '../services/history';
 import { heraldWebhook } from '../herald';
+import statusRouter from './status';
+import adminRouter from '../admin/router';
 
 export function createApp(): Express {
   const app = express();
@@ -23,13 +25,14 @@ export function createApp(): Express {
   // Security middleware
   app.use(helmet());
   
-  // CORS
-  app.use(cors({
+  // CORS. The admin API has its own, for the dashboard's origin only (admin/router.ts).
+  const publicCors = cors({
     // Comma-separated list, e.g. "https://www.hermesagg.xyz,https://hermes-three-beta.vercel.app"
     origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim()) : '*',
     // Credentials can't go with a wildcard origin. Only allow them once CORS_ORIGIN names the sites.
     credentials: !!process.env.CORS_ORIGIN,
-  }));
+  });
+  app.use((req: Request, res: Response, next: NextFunction) => (req.path.startsWith('/api/admin') ? next() : publicCors(req, res, next)));
   
   // Compression
   app.use(compression());
@@ -76,6 +79,9 @@ export function createApp(): Express {
   app.use('/api/portfolio', portfolioRouter);
   app.use('/api/withdraw', withdrawRouter);
   app.use('/api/move', moveRouter);
+  app.use('/api', statusRouter);
+  // The admin dashboard (admin.hermesagg.xyz): off unless ADMIN_WALLETS, ADMIN_SECRET and DATABASE_URL are set
+  app.use('/api/admin', adminRouter);
   
   // 404 handler
   app.use((_req: Request, res: Response) => {

@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import { buildWithdrawal, quoteWithdrawal } from '../services/withdraw';
 import { amountSchema, handleError, publicKeySchema } from './deposit';
+import { recordRouteBuild } from '../services/usage';
 
 const router = Router();
 
@@ -33,10 +34,13 @@ router.post('/quote', async (req: Request, res: Response) => {
  */
 router.post('/build', async (req: Request, res: Response) => {
   try {
-    const result = await buildWithdrawal(withdrawSchema.parse(req.body));
-    return res.json({ success: true, data: result });
+    const request = withdrawSchema.parse(req.body);
+    const result = await buildWithdrawal(request);
+    // Counted in the route's token: what lands (SOL for a staking token, the token for lending)
+    const usageId = await recordRouteBuild('withdraw', request.routeId, Number(result.quote.outAmount), result.transaction);
+    return res.json({ success: true, data: { ...result, usageId } });
   } catch (error) {
-    return handleError(res, error, 'build withdrawal');
+    return handleError(res, error, 'build withdrawal', { kind: 'withdraw', routeId: req.body?.routeId });
   }
 });
 

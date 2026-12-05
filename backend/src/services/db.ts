@@ -1,4 +1,7 @@
-import { Pool } from 'pg';
+import { Pool, types } from 'pg';
+
+// Dates (usage and delivery days) as 'YYYY-MM-DD' strings, never shifted by the server's time zone
+types.setTypeParser(1082, (value: string) => value);
 import { logger } from '../utils/logger';
 
 /**
@@ -92,6 +95,120 @@ const SCHEMA = `
     sent_at timestamptz not null default now()
   );
   create index if not exists alert_log_recent on alert_log (endpoint, route_id, kind, sent_at desc);
+
+  -- The admin dashboard (admin.hermesagg.xyz). What it can change without a redeploy, as JSON: 'global' and
+  -- 'route:<id>' (services/controls.ts)
+  create table if not exists admin_controls (
+    key text primary key,
+    value text not null,
+    updated_at timestamptz not null default now(),
+    updated_by text
+  );
+
+  -- Every admin action and sign-in, append-only. Each row carries the hash of the one before, so a changed or
+  -- removed row breaks the chain, and the trigger below refuses updates and deletes.
+  create table if not exists admin_audit (
+    id bigserial primary key,
+    at timestamptz not null,
+    actor text not null,
+    role text,
+    action text not null,
+    target text,
+    before_json text,
+    after_json text,
+    ip text,
+    prev_hash text not null,
+    hash text not null
+  );
+  create or replace function admin_audit_append_only() returns trigger language plpgsql as $fn$
+  begin
+    raise exception 'admin_audit is append-only';
+  end
+  $fn$;
+  drop trigger if exists admin_audit_no_change on admin_audit;
+  create trigger admin_audit_no_change before update or delete on admin_audit
+    for each row execute function admin_audit_append_only();
+  drop trigger if exists admin_audit_no_truncate on admin_audit;
+  create trigger admin_audit_no_truncate before truncate on admin_audit
+    for each statement execute function admin_audit_append_only();
+
+  -- Admin sessions: only a hash of each token, so a database read can't sign anyone in
+  create table if not exists admin_sessions (
+    id text primary key,
+    token_hash text not null unique,
+    wallet text not null,
+    created_at timestamptz not null default now(),
+    last_seen timestamptz not null default now(),
+    expires_at timestamptz not null,
+    ip text,
+    user_agent text
+  );
+
+  -- Each admin wallet's authenticator secret, encrypted with ADMIN_SECRET, and the last code step used
+  create table if not exists admin_totp (
+    wallet text primary key,
+    secret text not null,
+    last_step bigint not null default 0,
+    created_at timestamptz not null default now()
+  );
+
+  -- Deposits, withdrawals and Reroutes Hermes built, counted per day and route. Never the wallet. A build waits in
+  -- usage_pending until its transaction is seen on chain (matched by its instructions) or two hours pass.
+  create table if not exists usage_pending (
+    id text primary key,
+    kind text not null,
+    route_id text not null,
+    from_route_id text not null default '',
+    token text not null,
+    amount double precision not null,
+    usd double precision,
+    cap double precision,
+    built_at timestamptz not null default now(),
+    signed boolean not null default false,
+    fingerprint text[] not null
+  );
+  create table if not exists usage_daily (
+    day date not null,
+    kind text not null,
+    route_id text not null,
+    from_route_id text not null default '',
+    token text not null,
+    built integer not null default 0,
+    signed integer not null default 0,
+    confirmed integer not null default 0,
+    failed integer not null default 0,
+    volume double precision not null default 0,
+    volume_usd double precision not null default 0,
+    priced integer not null default 0,
+    near_cap integer not null default 0,
+    largest double precision not null default 0,
+    primary key (day, kind, route_id, from_route_id, token)
+  );
+  create table if not exists usage_failures (
+    day date not null,
+    kind text not null,
+    route_id text not null,
+    stage text not null,
+    reason text not null,
+    count integer not null default 0,
+    primary key (day, kind, route_id, stage, reason)
+  );
+  -- A hash of each counted signature, so one transaction counts once. Kept a week.
+  create table if not exists usage_seen (
+    sig_hash text primary key,
+    seen_at timestamptz not null default now()
+  );
+
+  -- Alert sends per day and channel, for the admin
+  create table if not exists alert_deliveries (
+    day date not null,
+    channel text not null,
+    kind text not null,
+    sent integer not null default 0,
+    failed integer not null default 0,
+    gone integer not null default 0,
+    primary key (day, channel, kind)
+  );
 
   create table if not exists stake_pool_epochs (
     pool text not null,

@@ -18,6 +18,7 @@ import { HorizonSummary } from "./live-quotes"
 import { isDeclined, sendAndWatch, useSlowWallet } from "@/lib/send-transaction"
 import { markPortfolioChanged } from "@/lib/portfolio-changed"
 import { markStep } from "@/lib/onboarding"
+import { reportUsage } from "@/lib/api/usage"
 
 type DepositStatus = "quoting" | "ready" | "signing" | "confirming" | "success" | "unconfirmed" | "error"
 
@@ -156,6 +157,7 @@ export function DepositDialog({
             onSigned: (sig) => {
               setSignature(sig)
               setStatus("confirming")
+              if (isDeposit) reportUsage(built.usageId, sig)
             },
           })
           if (outcome.kind === "stopped") return
@@ -171,6 +173,7 @@ export function DepositDialog({
             )
           }
           setSignature(outcome.signature)
+          if (isDeposit) reportUsage(built.usageId, outcome.signature)
           if (outcome.failed) {
             throw new Error(
               isDeposit
@@ -184,6 +187,7 @@ export function DepositDialog({
         // Sent through the app's connection, then followed on the chain like a wallet's send
         const sig = await connection.sendRawTransaction(signed[i].serialize())
         setSignature(sig)
+        if (isDeposit) reportUsage(built.usageId, sig)
         setStatus("confirming")
         const outcome = await sendAndWatch({
           connection,

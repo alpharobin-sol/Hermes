@@ -4,7 +4,7 @@ import { depositCap, getRoute, InputToken, RouteConfig, TOKENS } from '../regist
 import depositService, { DepositTransaction } from './deposit';
 import { DepositError } from './errors';
 import { splitSolReserve } from './sol-reserve';
-import { getYieldRoutes, isTopRated, TOP_RATED_MIN_SCORE } from './yields';
+import { getYieldRoutes, isTopRated, topRatedMin } from './yields';
 
 /**
  * TOP RATED SPLIT
@@ -57,7 +57,7 @@ export async function buildSplit(token: InputToken, parts: SplitPartRequest[], u
     if (!row) throw new DepositError(`${route.name} has no live rate right now, so it can't be part of a split.`, 503);
     if (!row.deposit || !isTopRated(row)) {
       throw new DepositError(
-        `${route.name} isn't top rated right now (a Safety Score of ${TOP_RATED_MIN_SCORE} or more), so it can't be part of a split.`,
+        `${route.name} isn't top rated right now (a Safety Score of ${topRatedMin()} or more), so it can't be part of a split.`,
         422
       );
     }

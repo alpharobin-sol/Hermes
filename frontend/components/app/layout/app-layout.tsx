@@ -6,6 +6,7 @@ import { AppHeader } from "./app-header"
 import { AppFooter } from "./app-footer"
 import { LoadingProvider } from "./loading-context"
 import WalletAdapterProvider from "@/components/app/providers/WalletAdapterProvider"
+import { StatusBanner } from "@/components/status-banner"
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -13,6 +14,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <LoadingProvider>
         <div className="flex min-h-screen flex-col bg-background">
           <AppHeader />
+          {/* An incident or news from the admin, and a pause on deposits */}
+          <StatusBanner />
           <main className="flex-1">{children}</main>
           <AppFooter />
         </div>

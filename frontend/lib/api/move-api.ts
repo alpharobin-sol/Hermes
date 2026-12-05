@@ -36,6 +36,7 @@ export interface MoveTransaction {
   steps: 1 | 2
   transaction: string // base64, unsigned
   lastValidBlockHeight: number
+  usageId?: string | null
 }
 
 export interface MoveFinish extends DepositTransaction {

@@ -48,6 +48,25 @@ function release() {
 
 type QueuedConfig = InternalAxiosRequestConfig & { _queued?: boolean };
 
+// Every call to Jupiter since the API started, for the admin's data health page
+export const jupiterStats = {
+  ok: 0,
+  limited: 0, // 429: Jupiter's rate limit
+  failed: 0,
+  lastOkAt: null as number | null,
+  lastErrorAt: null as number | null,
+  lastError: null as string | null,
+  queue: () => ({ active, waiting: waiting.length }),
+};
+
+function noteJupiterError(error: any) {
+  const status = error?.response?.status;
+  if (status === 429) jupiterStats.limited += 1;
+  else jupiterStats.failed += 1;
+  jupiterStats.lastErrorAt = Date.now();
+  jupiterStats.lastError = status ? `HTTP ${status}` : String(error?.message ?? error).slice(0, 120);
+}
+
 /**
  * A Jupiter client for one API (`swap/v1`, `lend/v1`), with the key, the queue and retries on 429
  */
@@ -68,10 +87,13 @@ export function createJupiterClient(path: 'swap/v1' | 'lend/v1' = 'swap/v1', ove
   client.interceptors.response.use(
     (response) => {
       if ((response.config as QueuedConfig)._queued) release();
+      jupiterStats.ok += 1;
+      jupiterStats.lastOkAt = Date.now();
       return response;
     },
     (error) => {
       if ((error?.config as QueuedConfig | undefined)?._queued) release();
+      noteJupiterError(error);
       throw error;
     }
   );

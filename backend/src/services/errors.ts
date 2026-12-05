@@ -6,3 +6,12 @@ export class DepositError extends Error {
     super(message);
   }
 }
+
+/**
+ * A transaction Hermes built failed its simulation. Shown like any DepositError, and counted per route in the admin.
+ */
+export class SimulationError extends DepositError {
+  constructor(message: string, status: number = 422) {
+    super(message, status);
+  }
+}

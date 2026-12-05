@@ -77,6 +77,9 @@ export interface YieldRoute {
   deposit: DepositStatus | null; // null: view only, deposit in the protocol's app
   depositCap: number | null; // largest single deposit while in beta on mainnet, in `token`
   exitCost?: number | null; // share of value lost leaving today: 0 for lending, a swap back to SOL for liquid staking
+  topRated?: boolean; // the API's call: the Top rated line, risk low, and not kept out in the admin
+  status?: "live" | "paused" | "delisted"; // set in the admin: paused takes no new deposits, delisted is off the site
+  statusReason?: string | null; // why, while paused or delisted
 }
 
 export class YieldAPI {

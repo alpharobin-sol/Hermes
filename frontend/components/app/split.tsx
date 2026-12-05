@@ -14,6 +14,8 @@ import { whatCanGoWrong } from "@/lib/route-copy"
 import { isDeclined, sendAndWatch, useSlowWallet } from "@/lib/send-transaction"
 import { markPortfolioChanged } from "@/lib/portfolio-changed"
 import { markStep } from "@/lib/onboarding"
+import { depositsClosed, useHermesStatus } from "@/components/status-banner"
+import { reportUsage } from "@/lib/api/usage"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Medallion, formatApy } from "./rate-board"
 import { compareRoutes, isTopRated } from "./safety"
@@ -296,6 +298,14 @@ export function SplitAction({
   onReview: () => void
 }) {
   const size = "h-[52px] w-full text-body"
+  const status = useHermesStatus()
+  if (depositsClosed(status)) {
+    return (
+      <button type="button" disabled className={cn("btn-teal", size)}>
+        {status.maintenance.on ? "Under maintenance" : "Deposits paused"}
+      </button>
+    )
+  }
   if (!isConnected) {
     return (
       <button type="button" onClick={onConnect} className={cn("btn-teal", size)}>
@@ -416,6 +426,7 @@ export function SplitDialog({
       if (controller.signal.aborted) return
       const plan = built.parts.map((part, k) => ({
         index: pending[k],
+        usageId: part.usageId ?? null,
         lastValidBlockHeight: part.lastValidBlockHeight,
         transactions: (part.transactions?.length ? part.transactions : [part.transaction]).map((tx) =>
           VersionedTransaction.deserialize(base64ToBytes(tx))
@@ -436,11 +447,14 @@ export function SplitDialog({
         let note: string | null = null
         for (let t = 0; t < part.transactions.length; t++) {
           const transaction = signed ? signed[cursor + t] : part.transactions[t]
+          // The deposit is the part's last transaction: that one is counted
+          const counted = t === part.transactions.length - 1 ? part.usageId : null
           try {
             let sig: string | null = null
             if (signed) {
               sig = await connection.sendRawTransaction(transaction.serialize())
               update(part.index, { signature: sig })
+              reportUsage(counted, sig)
             }
             const outcome = await sendAndWatch({
               connection,
@@ -449,7 +463,10 @@ export function SplitDialog({
               user: publicKey,
               lastValidBlockHeight: part.lastValidBlockHeight,
               signal: controller.signal,
-              onSigned: (signature) => update(part.index, { signature }),
+              onSigned: (signature) => {
+                update(part.index, { signature })
+                reportUsage(counted, signature)
+              },
             })
             if (outcome.kind === "stopped") return
             if (outcome.kind === "declined") {
@@ -460,6 +477,7 @@ export function SplitDialog({
               note = "It didn't land in time."
             } else {
               update(part.index, { signature: outcome.signature })
+              reportUsage(counted, outcome.signature)
               if (outcome.failed) {
                 landed = false
                 note = "It failed on-chain."

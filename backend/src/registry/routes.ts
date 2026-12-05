@@ -1,4 +1,5 @@
 import { SolanaNetwork } from '../config/runtime';
+import { globalControls, routeControl } from '../services/controls';
 
 /**
  * HERMES ROUTE REGISTRY
@@ -340,13 +341,21 @@ export function depositStatus(route: RouteConfig, network: SolanaNetwork): Depos
   return route.deposit[network] ?? null;
 }
 
-// Largest single deposit into a mainnet route while it is in beta, in the deposit token
-const BETA_DEPOSIT_CAPS: Record<InputToken, number> = {
+// Largest single deposit into a mainnet route while it is in beta, in the deposit token. The admin can change these
+// without a redeploy (Controls), and set a lower cap on one route.
+export const BETA_DEPOSIT_CAPS: Record<InputToken, number> = {
   SOL: Number(process.env.BETA_DEPOSIT_CAP_SOL || 10),
   USDC: 1_000,
   USDT: 1_000,
 };
 
+export function betaCap(token: InputToken): number {
+  return globalControls().betaCaps?.[token] ?? BETA_DEPOSIT_CAPS[token];
+}
+
 export function depositCap(route: RouteConfig, network: SolanaNetwork): number | null {
-  return network === 'mainnet-beta' && route.deposit[network] === 'beta' ? BETA_DEPOSIT_CAPS[route.token] : null;
+  const beta = network === 'mainnet-beta' && route.deposit[network] === 'beta' ? betaCap(route.token) : null;
+  const own = routeControl(route.id).cap;
+  if (beta === null) return own;
+  return own === null ? beta : Math.min(beta, own);
 }

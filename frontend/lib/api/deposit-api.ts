@@ -35,6 +35,7 @@ export interface DepositTransaction {
   transactions?: string[]; // every transaction to sign and send, in order (stale devnet pools need updates first)
   lastValidBlockHeight: number;
   prioritizationFeeLamports: number;
+  usageId?: string | null; // reported back with the signature, for the admin's counts (lib/api/usage.ts)
 }
 
 // A Top rated split: one deposit per part, each built and simulated, for one approval in the wallet

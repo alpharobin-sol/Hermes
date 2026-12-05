@@ -6,6 +6,7 @@ import { cached, Cached } from './cache';
 import { createJupiterClient } from './jupiter';
 import { connection, getRate, http, Rate, SOURCE_LABELS } from './rates';
 import { depositHistory } from './history';
+import { routeControl, scoring } from './controls';
 
 /**
  * SAFETY SCORE
@@ -58,17 +59,21 @@ export interface SafetyScore {
   deductions: SafetyDeduction[];
 }
 
-const PART_MAX = 25;
+// Each part's weight: 25 by default, set in the admin's Controls (they add up to 100)
+const weight = (key: SafetyPartKey): number => {
+  const w = scoring().weights;
+  return key === 'size' ? w.size : key === 'track-record' ? w.trackRecord : key === 'outflows' ? w.outflows : w.exit;
+};
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 const OUTFLOW_WINDOW_MS = 30 * DAY_MS;
 // Liquid staking exit: how much of the token the price impact check sells
 const EXIT_SAMPLE = 10_000;
 
-// Points from 0 at `zero` to PART_MAX at `full`, linear between. `full` can be below `zero`.
-function points(value: number, zero: number, full: number): number {
+// Points from 0 at `zero` to the part's weight at `full`, linear between. `full` can be below `zero`.
+function points(value: number, zero: number, full: number, max: number): number {
   const share = (value - zero) / (full - zero);
-  return Math.round(Math.min(1, Math.max(0, share)) * PART_MAX);
+  return Math.round(Math.min(1, Math.max(0, share)) * max);
 }
 
 function formatUsd(value: number): string {
@@ -276,14 +281,15 @@ function swapExit(route: RouteConfig): Cached<ExitQuote> | undefined {
 }
 
 function exitPart(route: RouteConfig, rate: Rate): SafetyPart | undefined {
-  const base = { key: 'exit' as const, label: 'Exit', max: PART_MAX };
+  const max = weight('exit');
+  const base = { key: 'exit' as const, label: 'Exit', max };
 
   if (route.category === 'lending') {
     if (rate.utilization !== undefined) {
       const borrowed = Math.min(1, rate.utilization);
       return {
         ...base,
-        points: points(borrowed, 1, 0.9),
+        points: points(borrowed, 1, 0.9, max),
         detail: `${formatPercent(borrowed)} of the reserve is borrowed. ${formatUsd(rate.tvl * (1 - borrowed))} can be withdrawn now.`,
         source: SOURCE_LABELS[route.source.kind],
       };
@@ -296,7 +302,7 @@ function exitPart(route: RouteConfig, rate: Rate): SafetyPart | undefined {
         : `The rest is lent out or held back by ${route.name}'s withdrawal limit.`;
     return {
       ...base,
-      points: points(1 - rate.withdrawable, 1, 0.9),
+      points: points(1 - rate.withdrawable, 1, 0.9, max),
       detail: `${formatPercent(rate.withdrawable)} of deposits (${formatUsd(rate.tvl * rate.withdrawable)}) can be withdrawn now. ${rest}`,
       source: route.source.kind === 'kamino-vault' ? 'Kamino, on chain' : SOURCE_LABELS[route.source.kind],
     };
@@ -309,7 +315,7 @@ function exitPart(route: RouteConfig, rate: Rate): SafetyPart | undefined {
 
   // Without the token's pool value, price impact alone
   if (!rate.tokenValue) {
-    return { ...base, points: points(quote.impact, 0.05, 0.01), detail: `${sale} moves the price ${small(quote.impact)}.`, source: 'Jupiter' };
+    return { ...base, points: points(quote.impact, 0.05, 0.01, max), detail: `${sale} moves the price ${small(quote.impact)}.`, source: 'Jupiter' };
   }
 
   // Against the pool value, so a depeg counts as well as price impact. (Jupiter's price impact is measured from its
@@ -318,7 +324,7 @@ function exitPart(route: RouteConfig, rate: Rate): SafetyPart | undefined {
   const pool = route.source.kind === 'marinade' ? "Marinade's pool" : route.source.kind === 'infinity' ? 'the Infinity pool' : 'its stake pool';
   return {
     ...base,
-    points: points(Math.max(0, loss), 0.05, 0.01),
+    points: points(Math.max(0, loss), 0.05, 0.01, max),
     detail: `${sale} returns ${loss <= 0 ? 'at least its value' : `${small(loss)} less than its value`} in ${pool}.`,
     source: route.source.kind === 'marinade' ? "Jupiter, Marinade's API" : 'Jupiter, on chain',
   };
@@ -375,7 +381,6 @@ function validatorSpread(route: RouteConfig): Cached<Spread> | undefined {
   return entry;
 }
 
-const SPREAD_MAX_DEDUCTION = 10;
 
 function spreadDeduction(route: RouteConfig): SafetyDeduction | undefined {
   const spread = validatorSpread(route)?.peek();
@@ -385,7 +390,7 @@ function spreadDeduction(route: RouteConfig): SafetyDeduction | undefined {
   return {
     key: 'validator-spread',
     label: 'Validator spread',
-    points: -Math.round(share * SPREAD_MAX_DEDUCTION),
+    points: -Math.round(share * scoring().spreadMax),
     detail:
       spread.validators === 1
         ? 'All the stake sits with one validator. If it goes down, rewards pause until it is back.'
@@ -427,7 +432,8 @@ function incidentDeductions(route: RouteConfig): SafetyDeduction[] {
     .map((hack) => {
       const age = Date.now() - hack.date * 1000;
       const returned = !!hack.amount && (hack.returnedFunds ?? 0) >= hack.amount * 0.9;
-      const points = age < YEAR_MS ? (returned ? -5 : -25) : returned ? 0 : -5;
+      const rules = scoring().incident;
+      const points = age < YEAR_MS ? -(returned ? rules.recentReturned : rules.recentUnreturned) : returned ? 0 : -rules.olderUnreturned;
       const team = hack.name.toLowerCase() === route.name.toLowerCase() ? '' : ` (${route.name}'s team)`;
       const taken = hack.amount ? `${formatUsd(hack.amount)} taken` : 'Funds taken';
       const how = hack.technique ? ` through ${hack.technique.toLowerCase()}` : '';
@@ -440,6 +446,21 @@ function incidentDeductions(route: RouteConfig): SafetyDeduction[] {
         link: hack.source || 'https://defillama.com/hacks',
       };
     });
+}
+
+// An incident the admin flagged (Safety, Flag an incident): the score can't see a hack on its own until DefiLlama lists
+// it, so this takes the points off at once
+function manualIncident(route: RouteConfig): SafetyDeduction | undefined {
+  const flag = routeControl(route.id).incident;
+  if (!flag) return undefined;
+  return {
+    key: 'incident',
+    label: 'Incident',
+    points: -scoring().manualIncident,
+    detail: `${flag.note} Flagged ${new Date(flag.at).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}.`,
+    source: 'Hermes',
+    ...(flag.link ? { link: flag.link } : {}),
+  };
 }
 
 /**
@@ -473,24 +494,24 @@ export function safetyScore(route: RouteConfig, rate: Rate): SafetyScore | null 
     {
       key: 'size',
       label: 'Size',
-      points: points(Math.log10(Math.max(rate.tvl, 1)), 7, 9),
-      max: PART_MAX,
+      points: points(Math.log10(Math.max(rate.tvl, 1)), 7, 9, weight('size')),
+      max: weight('size'),
       detail: `${formatUsd(rate.tvl)} deposited.`,
       source: SOURCE_LABELS[route.source.kind],
     },
     {
       key: 'track-record',
       label: 'Track record',
-      points: points(years, 0, 4),
-      max: PART_MAX,
+      points: points(years, 0, 4, weight('track-record')),
+      max: weight('track-record'),
       detail: `Deposits tracked since ${monthYear(trackedSince)}.`,
       source: route.trackedFrom ?? "DefiLlama's first record",
     },
     {
       key: 'outflows',
       label: 'Outflows',
-      points: points(outflow.fall, 0.4, 0.1),
-      max: PART_MAX,
+      points: points(outflow.fall, 0.4, 0.1, weight('outflows')),
+      max: weight('outflows'),
       detail: `${
         outflow.fall < 0.01 ? 'Deposits fell less than 1%' : `Deposits fell at most ${formatPercent(outflow.fall)}`
       } in the last 30 days${outflow.days < 28 ? ` (${outflow.days} days of data)` : ''}, counted in ${unit}.`,
@@ -499,7 +520,7 @@ export function safetyScore(route: RouteConfig, rate: Rate): SafetyScore | null 
     exit,
   ];
 
-  const deductions = [spreadDeduction(route), ...incidentDeductions(route)].filter(
+  const deductions = [manualIncident(route), spreadDeduction(route), ...incidentDeductions(route)].filter(
     (deduction): deduction is SafetyDeduction => !!deduction
   );
   const total = [...parts, ...deductions].reduce((sum, item) => sum + item.points, 0);
