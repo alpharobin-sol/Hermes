@@ -1,8 +1,8 @@
-// The hero's fresco as a four-tone ordered dither in WebGL2, with depth. The static image paints first and the canvas
-// fades in over it once ready. Then only the pointer moves it: the painting turns a little toward it (each pixel
-// shifted by its depth, from a depth map made once with Depth Anything V2 Small), under it the painting's own colour
-// comes back, and where it moves the dither breaks into grain that settles again. Nothing renders while nothing
-// moves, or offscreen, and a slow device drops to fewer pixels.
+// The hero's fresco in WebGL2, with depth. At rest the canvas draws the painting as the static image shows it, so
+// nothing changes on load. Only the pointer moves it: the painting turns a little toward it (each pixel shifted by
+// its depth, from a depth map made once with Depth Anything V2 Small), under it the painting turns into a four-tone
+// ordered dither with a grainy rim, and its wake leaves dither and grain that fade back to colour. Nothing renders
+// while nothing moves, or offscreen, and a slow device drops to fewer pixels.
 
 import { coverPoint } from "./fresco-geometry"
 
@@ -28,6 +28,7 @@ uniform vec3 uSpark;
 uniform vec4 uTrail[24];
 uniform int uTrailN;
 uniform vec3 uLight;
+uniform float uRadius;
 uniform vec3 uMark;
 out vec4 o;
 
@@ -75,9 +76,7 @@ void main() {
   l = smoothstep(0., .8, l + (l - lb) * .6);
 
   vec2 dl = c - uLight.xy;
-  float r = 190. * uDpr;
-  float pool = uLight.z * exp(-dot(dl, dl) / (r * r));
-  l += pool * .18;
+  float pool = uLight.z * exp(-dot(dl, dl) / (uRadius * uRadius));
 
   float thr = mix(bayer8(cell) + .5 / 64., n, w);
   float t = clamp(l, 0., .999) * 3.;
@@ -87,10 +86,12 @@ void main() {
   float spark = step(1. - .16 * w, hash(cell * 1.91 + tick * 2.3)) * step(.05, w);
   dither = mix(dither, uSpark, spark);
 
-  // Under the light, the painting's own colour
+  // The dither shows only under the pointer and in its wake. Its rim is grain: each cell turns over by chance,
+  // more often nearer the pointer.
   vec2 q = tilt(ip);
   vec3 paint = texture(uImg, q / uImgSize).rgb;
-  vec3 col = mix(dither, paint, clamp(pool * 1.25 - w * .5, 0., 1.));
+  float under = clamp(pool * 1.6 + w, 0., 1.);
+  vec3 col = mix(paint, dither, step(hash(cell * 2.7 + tick * .9) + .001, under));
 
   // The Hermes mark over Apollo stays as it is
   float mark = 1. - smoothstep(uMark.z - 1.5, uMark.z, distance(q, uMark.xy));
@@ -172,7 +173,7 @@ export function mountFresco(
   texture(0, image, true)
   texture(1, null, false)
 
-  const names = ["uImg", "uDepth", "uDepthOn", "uRes", "uImgSize", "uPos", "uZoom", "uTilt", "uDpr", "uCell", "uTime", "uTone", "uSpark", "uTrail", "uTrailN", "uLight", "uMark"] as const
+  const names = ["uImg", "uDepth", "uDepthOn", "uRes", "uImgSize", "uPos", "uZoom", "uTilt", "uDpr", "uCell", "uTime", "uTone", "uSpark", "uTrail", "uTrailN", "uLight", "uRadius", "uMark"] as const
   const u = Object.fromEntries(names.map((name) => [name, gl.getUniformLocation(program, name)])) as Record<(typeof names)[number], WebGLUniformLocation | null>
 
   const img = { w: image.naturalWidth, h: image.naturalHeight }
@@ -219,6 +220,7 @@ export function mountFresco(
     gl!.uniform4fv(u.uTrail, trailData)
     gl!.uniform1i(u.uTrailN, trail.length)
     gl!.uniform3f(u.uLight, light.x * dpr, light.y * dpr, light.s)
+    gl!.uniform1f(u.uRadius, Math.min(200, Math.max(90, (W / dpr) * 0.2)) * dpr)
     gl!.uniform3f(u.uMark, options.mark[0] * img.w, options.mark[1] * img.h, options.mark[2] * img.w)
     gl!.drawArrays(gl!.TRIANGLES, 0, 3)
     for (const fn of frameListeners) fn()

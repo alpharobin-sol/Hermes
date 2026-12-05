@@ -34,8 +34,8 @@ const INKS: Record<"night" | "aurora", { tones: Tones; spark: string }> = {
 }
 
 // The hero's Aurora: the static image paints first and stays when motion is reduced, data is saved or WebGL2 is
-// missing. Otherwise a canvas fades in over it with the fresco as a dither, and only the pointer moves it
-// (fresco-engine.ts, loaded after the page). The top rated routes ride figures on the painting, live, each opening its
+// missing. Otherwise a canvas takes over, drawing the same painting at rest, and only the pointer moves it: the dither
+// shows under it (fresco-engine.ts, loaded after the page). The top rated routes ride figures on the painting, live, each opening its
 // page.
 export function HeroFresco({
   src,
