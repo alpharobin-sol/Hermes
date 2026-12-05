@@ -15,6 +15,8 @@ Third-party parts keep their own terms:
 - npm dependencies are under their own licenses.
 - The artworks in frontend/public/brand and frontend/assets/images are
   reproductions of public domain or open access works.
+- The protocol logos in frontend/public/protocols belong to their owners. They
+  appear only to name each protocol's routes (sources in the README there).
 
 To ask for permission, reach Hermes on X (https://x.com/Hermes_agg) or in the
 Telegram group linked from https://www.hermesagg.xyz.
