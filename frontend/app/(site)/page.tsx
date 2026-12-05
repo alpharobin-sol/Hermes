@@ -22,6 +22,7 @@ import { YieldAPI, type YieldRoute } from "@/lib/api/yield-api"
 import { isTopRated, TOP_RATED_MIN_SCORE } from "@/lib/top-rated"
 import { routePath } from "@/lib/route-copy"
 import { RouteLogo } from "@/components/route-logo"
+import { Mark } from "@/components/app/layout/mark"
 import { NetworkPill } from "@/components/app/layout/network-pill"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { HeroBoard, type BoardColumn } from "@/components/site/hero-board"
@@ -32,7 +33,6 @@ import { LaunchApp } from "@/components/site/launch-app"
 import { RouteFinder } from "@/components/site/route-finder"
 import banner from "@/public/brand/aurora-banner.jpg"
 import bannerDepth from "@/public/brand/aurora-banner-depth.jpg"
-import mark from "@/public/brand/hermes-mark.png"
 
 // The landing page: what Hermes is, with the live board, rates, numbers and a real Safety Score breakdown in it.
 // The app itself is at /app. Live data renders on the server, refreshed at most once a minute, so search engines
@@ -764,7 +764,7 @@ function Alerts() {
               )}
             >
               <span className="grid size-10 shrink-0 place-items-center rounded-tile border border-hairline bg-background">
-                <Image src={mark} alt="" className="h-5 w-auto" />
+                <Mark className="h-5" />
               </span>
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="label-caps text-micro">Hermes</span>

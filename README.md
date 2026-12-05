@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="frontend/public/brand/hermes-wordmark-dark.png">
-  <img src="frontend/public/brand/hermes-wordmark-light.png" alt="Hermes" width="260">
+  <source media="(prefers-color-scheme: dark)" srcset="frontend/public/brand/hermes-wordmark-dark.svg">
+  <img src="frontend/public/brand/hermes-wordmark-light.svg" alt="Hermes" width="260">
 </picture>
 
 ### Your guide to Solana yield. Live rates side by side, a Safety Score on every route, and a deposit you sign in your own wallet.

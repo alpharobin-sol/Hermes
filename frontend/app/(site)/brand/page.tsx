@@ -10,10 +10,8 @@ import kit from "@/lib/brand-kit.json"
 import tokens from "@/public/brand/kit/hermes-tokens.json"
 import { BrandColors, CopyLine } from "@/components/site/brand-copy"
 import { SocialLinks } from "@/components/app/layout/social-links"
+import { Mark } from "@/components/app/layout/mark"
 import { Wordmark } from "@/components/app/layout/wordmark"
-import wordmarkDark from "@/public/brand/hermes-wordmark-dark.png"
-import wordmarkLight from "@/public/brand/hermes-wordmark-light.png"
-import mark from "@/public/brand/hermes-mark.png"
 import aurora from "@/public/brand/aurora-banner.jpg"
 import marble from "@/public/brand/email-hermes.jpg"
 import temple from "@/public/brand/footer-temple.webp"
@@ -119,7 +117,7 @@ export default function BrandPage() {
   const fileCount = kit.groups.reduce((sum, group) => sum + group.items.reduce((n, item) => n + item.files.length, 0), 0) + 1
   const swatches = SWATCHES.map((swatch) => ({ ...swatch, night: hex(swatch.name, "dark"), aurora: hex(swatch.name, "light") }))
   const logoFiles = kit.groups.find((group) => group.id === "logo")?.items ?? []
-  const fileOf = (label: string) => logoFiles.find((item) => item.label === label)?.files[0] as KitFile | undefined
+  const filesOf = (label: string) => (logoFiles.find((item) => item.label === label)?.files ?? []) as KitFile[]
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-6 md:px-8 md:pb-24 md:pt-10">
@@ -189,18 +187,18 @@ export default function BrandPage() {
 
       <Section id="logo" numeral="II" eyebrow="Logo" title="The wing and the word">
         <p className="m-0 max-w-[640px] text-body text-muted-foreground">
-          A teal wing in four strokes, every end a curve, beside the word. Use the files as they are: the white word on Night and
-          dark grounds, the black word on Aurora and light ones.
+          A teal wing in three strokes, every end a curve, beside the word. Use the files as they are: the white word on Night
+          and dark grounds, the black word on Aurora and light ones. Each comes as an SVG, sharp at any size, and a large PNG.
         </p>
         <div className="mt-6 grid gap-4 md:grid-cols-3">
-          <LogoCard label="Wordmark on Night" note="The default" ground={NIGHT} file={fileOf("Wordmark on Night")}>
-            <Image src={wordmarkDark} alt="Hermes wordmark, white word" className="h-9 w-auto" />
+          <LogoCard label="Wordmark on Night" note="The default" ground={NIGHT} files={filesOf("Wordmark on Night")}>
+            <Wordmark tone="night" className="h-9" />
           </LogoCard>
-          <LogoCard label="Wordmark on Aurora" note="Light grounds" ground={AURORA} file={fileOf("Wordmark on Aurora")}>
-            <Image src={wordmarkLight} alt="Hermes wordmark, black word" className="h-9 w-auto" />
+          <LogoCard label="Wordmark on Aurora" note="Light grounds" ground={AURORA} files={filesOf("Wordmark on Aurora")}>
+            <Wordmark tone="aurora" className="h-9" />
           </LogoCard>
-          <LogoCard label="The wing" note="Tight spaces, under 20px tall" file={fileOf("The wing")}>
-            <Image src={mark} alt="Hermes wing" className="h-16 w-auto" />
+          <LogoCard label="The wing" note="Tight spaces, under 20px tall" files={filesOf("The wing")}>
+            <Mark label="Hermes wing" className="h-16" />
           </LogoCard>
         </div>
 
@@ -232,7 +230,7 @@ export default function BrandPage() {
               <li className="flex flex-col gap-2">
                 <MisuseTile>
                   <span className="flex items-center gap-1.5">
-                    <Image src={mark} alt="" className="h-6 w-auto" />
+                    <Mark className="h-6" />
                     <span className="font-display text-title font-bold">Hermes</span>
                   </span>
                 </MisuseTile>
@@ -371,7 +369,9 @@ export default function BrandPage() {
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-3" aria-hidden="true">
               <span className="btn-frame pill-44 text-body">
-                <Image src={mark} alt="" className="pill-icon bg-secondary object-contain p-1" />
+                <span className="pill-icon grid place-items-center bg-secondary">
+                  <Mark className="h-5" />
+                </span>
                 <span>Hermes</span>
               </span>
               <span className="segmented pill-32 border-frame">
@@ -610,7 +610,7 @@ function FileLink({ file }: { file: KitFile }) {
   )
 }
 
-function LogoCard({ label, note, ground, file, children }: { label: string; note: string; ground?: string; file?: KitFile; children: ReactNode }) {
+function LogoCard({ label, note, ground, files, children }: { label: string; note: string; ground?: string; files: KitFile[]; children: ReactNode }) {
   return (
     <div className="flex flex-col overflow-hidden rounded-card border border-border bg-card shadow-card">
       <div
@@ -624,7 +624,11 @@ function LogoCard({ label, note, ground, file, children }: { label: string; note
           <span className="block text-body font-semibold">{label}</span>
           <span className="block text-small text-muted-foreground">{note}</span>
         </span>
-        {file && <FileLink file={file} />}
+        <span className="flex flex-wrap gap-2">
+          {files.map((file) => (
+            <FileLink key={file.src} file={file} />
+          ))}
+        </span>
       </div>
     </div>
   )

@@ -2,7 +2,8 @@
 //   node scripts/tokens.mjs          checks that tokens.css is what tokens.json makes, that app/globals.css carries
 //                                    the same colours, shadows, corners and type, and that every transition runs
 //                                    on a motion token (150, 200 or 250ms, all under 300)
-//   node scripts/tokens.mjs --write  rewrites the generated part of design-system/tokens.css from tokens.json
+//   node scripts/tokens.mjs --write  rewrites the generated part of design-system/tokens.css from tokens.json, and
+//                                    copies the tokens to the brand kit and the logo SVGs to frontend/public/brand
 // Change a value in globals.css first, then in tokens.json, then run --write (AGENTS.md, Brand).
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
@@ -60,6 +61,11 @@ const copies = [
   [join(DS, "tokens.json"), join(KIT, "hermes-tokens.json")],
   [cssPath, join(KIT, "hermes-tokens.css")],
 ]
+// The logo's SVG masters live in design-system/assets/Logos; the site serves copies from public/brand
+const LOGOS = join(DS, "assets", "Logos")
+for (const name of readdirSync(LOGOS).filter((n) => n.endsWith(".svg"))) {
+  copies.push([join(LOGOS, name), join(FRONTEND, "public", "brand", name)])
+}
 
 if (process.argv.includes("--write")) {
   const head = "/* Hermes design tokens, for the brand book and the component cards. The site's own values live in frontend/app/globals.css. */\n\n"
@@ -67,7 +73,7 @@ if (process.argv.includes("--write")) {
   writeFileSync(cssPath, `${at >= 0 ? current.slice(0, at) : head}${generate()}${tail}`)
   mkdirSync(KIT, { recursive: true })
   for (const [from, to] of copies) copyFileSync(from, to)
-  console.log("Wrote design-system/tokens.css from tokens.json, and the brand kit's copies.")
+  console.log("Wrote design-system/tokens.css from tokens.json, the brand kit's copies and the logo SVGs.")
   process.exit(0)
 }
 
@@ -186,4 +192,4 @@ if (problems.length) {
   console.error(`\n${problems.length} token problem(s).`)
   process.exit(1)
 }
-console.log("Tokens: tokens.css, tokens.json and globals.css agree, every shadow is a token and every transition runs on one.")
+console.log("Tokens: tokens.css, tokens.json and globals.css agree, the logo SVGs match the design system, every shadow is a token and every transition runs on one.")

@@ -58,6 +58,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Hermes", statusBarStyle: "default" },
   icons: {
     icon: [
+      { url: "/brand/favicon.svg", type: "image/svg+xml" },
       { url: "/brand/favicon-32.png", type: "image/png", sizes: "32x32" },
       { url: "/brand/icon-192.png", type: "image/png", sizes: "192x192" },
     ],
