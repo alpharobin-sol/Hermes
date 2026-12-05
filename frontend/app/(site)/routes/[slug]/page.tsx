@@ -376,7 +376,7 @@ function Score({ route }: { route: YieldRoute }) {
           Four parts from live data, 25 points each, then deductions for validator spread and incidents. It does not cover
           smart contract bugs or a sudden depeg.
         </p>
-        <Link href="/docs#safety-score" className="mt-5 inline-flex items-center gap-1.5 text-body font-semibold hover:text-ink">
+        <Link href="/docs/safety-score" className="mt-5 inline-flex items-center gap-1.5 text-body font-semibold hover:text-ink">
           How the score works
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
@@ -431,7 +431,7 @@ function InAndOut({ route }: { route: YieldRoute }) {
             The Safety Score weighs what live data can show, and alerts tell you when this route changes. Neither removes the
             risk. Start small.
           </p>
-          <Link href="/docs#risks" className="mt-4 inline-flex items-center gap-1.5 text-body font-semibold hover:text-ink">
+          <Link href="/docs/risks" className="mt-4 inline-flex items-center gap-1.5 text-body font-semibold hover:text-ink">
             Risks in Docs
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>

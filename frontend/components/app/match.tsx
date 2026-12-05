@@ -123,7 +123,7 @@ export function MatchNote({ horizon, className }: { horizon: Horizon; className?
   return (
     <p className={cn("flex flex-wrap items-center gap-x-2 gap-y-0.5 text-small text-muted-foreground", className)}>
       <span>Ranked by what&apos;s left after {horizonLong(horizon)}, exit costs taken off.</span>
-      <Link href="/docs#match" className="inline-flex items-center gap-1 font-medium text-ink underline-offset-2 hover:underline">
+      <Link href="/docs/match" className="inline-flex items-center gap-1 font-medium text-ink underline-offset-2 hover:underline">
         <Info className="size-3" aria-hidden="true" />
         How it works
       </Link>

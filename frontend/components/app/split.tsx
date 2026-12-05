@@ -174,7 +174,7 @@ export function SplitCard({ split, token, showHorizon = false }: { split: SplitS
 
       <p className="m-0 flex items-center justify-between gap-2 border-b border-row-line bg-card px-3 py-2 text-micro text-muted-foreground">
         <span>Top rated routes only · One approval</span>
-        <Link href="/docs#split" className="inline-flex shrink-0 items-center gap-1 hover:text-foreground">
+        <Link href="/docs/split" className="inline-flex shrink-0 items-center gap-1 hover:text-foreground">
           <Info className="size-3" aria-hidden="true" />
           How it works
         </Link>

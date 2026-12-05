@@ -729,7 +729,7 @@ function SafetyScore({ routes }: { routes: YieldRoute[] | null }) {
             </ul>
             <p className="mt-5 text-body text-muted-foreground">
               It does not cover smart contract bugs or a sudden depeg.{" "}
-              <Link href="/docs#safety-score" className="font-medium text-ink underline underline-offset-2">
+              <Link href="/docs/safety-score" className="font-medium text-ink underline underline-offset-2">
                 Read more in Docs
               </Link>
             </p>

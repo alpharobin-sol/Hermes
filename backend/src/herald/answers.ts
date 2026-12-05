@@ -66,14 +66,25 @@ function faqOf(html: string): string {
   return pairs.join('\n\n');
 }
 
+// One Docs page's own text: its article, without the menu, the contents or the footer
+function docsTextOf(html: string): string {
+  const body =
+    /<article[^>]*data-docs-article[\s\S]*?<\/article>/i.exec(html)?.[0] ?? /<main[\s\S]*?<\/main>/i.exec(html)?.[0] ?? html;
+  return textOf(body);
+}
+
 const knowledge = cached(
   'Herald knowledge',
   async () => {
-    const [docs, landing] = await Promise.all([http.get<string>(`${SITE}/docs`), http.get<string>(`${SITE}/`)]);
-    const main = /<main[\s\S]*?<\/main>/i.exec(docs.data)?.[0] ?? docs.data;
-    const docsText = textOf(main);
+    const [overview, landing] = await Promise.all([http.get<string>(`${SITE}/docs`), http.get<string>(`${SITE}/`)]);
+    // The Docs are a page per topic. The overview's menu links every one of them.
+    const slugs = [...new Set([...overview.data.matchAll(/href="\/docs\/([a-z0-9-]+)"/g)].map((match) => match[1]))].slice(0, 40);
+    const pages = await Promise.allSettled(slugs.map((slug) => http.get<string>(`${SITE}/docs/${slug}`)));
+    const docsText = [overview.data, ...pages.flatMap((page) => (page.status === 'fulfilled' ? [page.value.data] : []))]
+      .map(docsTextOf)
+      .join('\n\n');
     const faq = faqOf(landing.data);
-    if (docsText.length < 1000) throw new Error('the Docs page came back nearly empty');
+    if (docsText.length < 1000) throw new Error('the Docs pages came back nearly empty');
     return { docs: docsText, faq };
   },
   { ttlMs: 60 * 60 * 1000, maxStaleMs: 7 * 24 * 60 * 60 * 1000 }
