@@ -90,7 +90,7 @@ export function DepositPanel({
         </div>
 
         {IS_DEVNET && (
-          <p className="rounded-[2px] border border-hairline bg-secondary px-3 py-2 text-small">
+          <p className="rounded-row border border-hairline bg-secondary px-3 py-2 text-small">
             Devnet: deposits use test SOL (get some at faucet.solana.com). APYs shown are mainnet rates for reference.
           </p>
         )}
@@ -102,7 +102,7 @@ export function DepositPanel({
             </label>
             {split && <SplitToggle split={split} />}
           </div>
-          <div className="flex items-center gap-3 rounded-[4px] border border-input bg-background py-2.5 pl-4 pr-2.5 focus-within:border-ink">
+          <div className="pill-field pill-40 flex items-center gap-3 border border-input bg-background focus-within:border-ink">
             <input
               id="deposit-amount"
               type="text"
@@ -114,9 +114,9 @@ export function DepositPanel({
               aria-invalid={!!balanceIssue || overCap}
               className="min-w-0 flex-1 bg-transparent p-0 text-heading font-semibold text-foreground outline-none md:text-display-sm"
             />
-            <span className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-border bg-card pl-1.5 pr-3 text-body font-semibold">
-              <Image src={token.icon} alt="" width={26} height={26} className="size-[26px]" />
-              {token.symbol}
+            <span className="pill pill-40 shrink-0 border border-border bg-card text-body font-semibold">
+              <Image src={token.icon} alt="" width={24} height={24} className="pill-icon" />
+              <span>{token.symbol}</span>
             </span>
           </div>
           <div className="flex gap-1.5">
@@ -128,7 +128,8 @@ export function DepositPanel({
                 title={balanceKnown ? undefined : "Connect a wallet to use your balance"}
                 onClick={() => onQuickAmount(pct)}
                 className={cn(
-                  "h-8 flex-1 rounded-[2px] border text-small font-medium transition-colors disabled:cursor-not-allowed disabled:text-placeholder",
+                  // Four share the panel's width: a lighter base padding, the optical end still added
+                  "pill pill-32 flex-1 border text-small font-medium transition-colors [--pill-px:8px] disabled:cursor-not-allowed disabled:text-placeholder",
                   isQuickActive(pct)
                     ? "border-frame bg-secondary text-foreground"
                     : "border-hairline text-muted-foreground enabled:hover:bg-secondary enabled:hover:text-foreground"
@@ -149,7 +150,7 @@ export function DepositPanel({
 
         {/* The route, like the phone card: what it is and its APY. The rest is in the Why panel and the dialog. */}
         {route && !splitting && (
-          <div className="flex flex-col gap-3 rounded-[2px] border border-frame bg-accent p-4">
+          <div className="flex flex-col gap-3 rounded-field border border-frame bg-accent p-4">
             <div className="flex items-center gap-3">
               <Medallion route={route} className="bg-card" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -318,7 +319,7 @@ export function PrimaryAction({
   onConnect: () => void
   onReview: () => void
 }) {
-  const size = "h-[52px] w-full text-body"
+  const size = "pill-52 w-full text-body"
   const status = useHermesStatus()
 
   if (!route) {

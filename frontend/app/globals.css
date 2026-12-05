@@ -53,7 +53,6 @@
   --input: #cdb185;
   --ring: #086668;
 
-  --radius: 0.25rem;
   /* A card's lift on the plate: a soft shadow by day */
   --card-shadow: 0 1px 2px rgb(43 20 14 / 0.05);
 }
@@ -151,6 +150,17 @@
   /* Letter spacing for capitals: short labels and the Roman eyebrows */
   --tracking-caps: 0.06em;
   --tracking-roman: 0.14em;
+
+  /* Corners, from the wing mark, where every end is round. Six steps on 4px, plus rounded-full for circles and
+     pills (a pill's own radius is half its height: .pill below). Nothing sets a corner outside them
+     (scripts/check-shape.mjs). Arches keep their own curve (.arch). */
+  --radius-*: initial;
+  --radius-tile: 0.5rem; /* 8px: keys, tooltips, a tile inside a row */
+  --radius-row: 0.75rem; /* 12px: rows, menu items, notices, single-line inputs */
+  --radius-field: 1rem; /* 16px: boxes inside a card: an amount, what lands, a list */
+  --radius-inset: 1.25rem; /* 20px: a card's inner frame, 4px inside a card */
+  --radius-card: 1.5rem; /* 24px: cards, dialogs, plaques */
+  --radius-panel: 2rem; /* 32px: wide panels and plates that hold cards */
 }
 
 @theme inline {
@@ -195,10 +205,6 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-
-  --radius-sm: calc(var(--radius) - 2px);
-  --radius-md: var(--radius);
-  --radius-lg: calc(var(--radius) + 2px);
 }
 
 @layer base {
@@ -227,6 +233,7 @@
   [role="menuitem"],
   [role="option"],
   summary,
+  .pill:is(button, a),
   .btn-teal,
   .btn-frame {
     -webkit-user-select: none;
@@ -252,12 +259,13 @@
 }
 
 @layer components {
-  /* Double-rule frame, like an inscription plaque: an outer frame, a 4px mat, an inner hairline */
+  /* Double-rule frame, like an inscription plaque: an outer frame, a 4px mat, an inner hairline. The inner corner is
+     the outer one less the mat, so both curves share a centre. */
   .plaque {
-    @apply rounded-[4px] border border-frame bg-card p-1;
+    @apply rounded-card border border-frame bg-card p-1;
   }
   .plaque-inner {
-    @apply rounded-[2px] border border-hairline;
+    @apply rounded-inset border border-hairline;
   }
 
   /* An arched top, like the fresco's frame. --arch sets the curve; a plaque's inner frame follows it 4px in and
@@ -305,11 +313,137 @@
     box-shadow: inset 0 0 0 1px rgb(247 230 196 / 0.14);
   }
 
+  /* Pills. Every button is one, after Diego Haz's pill rules, the way Aave, Titan and Gloam round theirs:
+     I.   Concentric icon: an icon in a circle (.pill-icon) sits in the round end, the same gap on top, bottom and
+          side. A negative margin pulls it in: the gap less the padding.
+     II.  Optical end: the curve eats the corners, so text beside it looks tighter. That side gets the radius times
+          (1 - pi/4) more padding, from the real radius, half the height, never 999px.
+     III. Either side, or none: the edges sit on :first-child and :last-child, so the rules hold when the icon moves
+          to the end or leaves. Wrap the label in a span when an icon circle sits beside it: :first-child skips text.
+     A size class (.pill-20 to .pill-52) sets the height, the padding before the optical add and the icon circle;
+     never h-* or px-* on a pill (scripts/check-shape.mjs). A size class on a container passes it to the pills in it
+     (.segmented). */
+  .pill-20 {
+    --pill-h: 20px;
+    --pill-px: 8px;
+    --pill-icon: 12px;
+  }
+  .pill-28 {
+    --pill-h: 28px;
+    --pill-px: 8px;
+    --pill-icon: 20px;
+  }
+  .pill-32 {
+    --pill-h: 32px;
+    --pill-px: 12px;
+    --pill-icon: 20px;
+  }
+  .pill-36 {
+    --pill-h: 36px;
+    --pill-px: 12px;
+    --pill-icon: 24px;
+  }
+  .pill-40 {
+    --pill-h: 40px;
+    --pill-px: 16px;
+    --pill-icon: 24px;
+  }
+  .pill-44 {
+    --pill-h: 44px;
+    --pill-px: 16px;
+    --pill-icon: 28px;
+  }
+  .pill-48 {
+    --pill-h: 48px;
+    --pill-px: 20px;
+    --pill-icon: 32px;
+  }
+  .pill-52 {
+    --pill-h: 52px;
+    --pill-px: 20px;
+    --pill-icon: 36px;
+  }
+  :is(.pill, .btn-teal, .btn-frame, .eyebrow-pill) {
+    --pill-r: calc(var(--pill-h, 40px) / 2);
+    --pill-optical: calc(var(--pill-r) * (1 - pi / 4));
+    /* The icon circle's gap to the edge, on top, bottom and side */
+    --pill-g: calc((var(--pill-h, 40px) - var(--pill-icon, 24px)) / 2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: var(--pill-h, 40px);
+    border-radius: var(--pill-r);
+    padding-block: 0;
+    padding-inline: calc(var(--pill-px, 16px) + var(--pill-optical));
+  }
+  :is(.pill, .btn-teal, .btn-frame, .eyebrow-pill) > * {
+    --pill-edge: 0px;
+  }
+  :is(.pill, .btn-teal, .btn-frame, .eyebrow-pill) > :first-child {
+    margin-inline-start: var(--pill-edge);
+  }
+  :is(.pill, .btn-teal, .btn-frame, .eyebrow-pill) > :last-child {
+    margin-inline-end: var(--pill-edge);
+  }
+  :is(.pill, .btn-teal, .btn-frame, .eyebrow-pill) > .pill-icon {
+    --pill-edge: calc(var(--pill-g) - var(--pill-px, 16px) - var(--pill-optical) - var(--pill-bw, 0px));
+    width: var(--pill-icon, 24px);
+    height: var(--pill-icon, 24px);
+    flex-shrink: 0;
+    border-radius: 50%;
+  }
+  /* Anything else with round ends sits in the pill's end the same way, like a switch's track: its height is
+     --pill-icon, its width its own */
+  :is(.pill, .btn-teal, .btn-frame, .eyebrow-pill) > .pill-end {
+    --pill-edge: calc(var(--pill-g) - var(--pill-px, 16px) - var(--pill-optical) - var(--pill-bw, 0px));
+    height: var(--pill-icon, 24px);
+    flex-shrink: 0;
+    border-radius: calc(var(--pill-icon, 24px) / 2);
+  }
+  /* A frame takes room at the side as well, so the icon's pull counts it: the gap stays even all round */
+  :is(.pill, .btn-teal, .btn-frame, .eyebrow-pill):is(.border, .btn-frame, .eyebrow-pill) {
+    --pill-bw: 1px;
+  }
+  /* Beside an icon circle the label keeps the padding's distance from it, less the space over the capitals, and
+     never less than the circle's own gap */
+  :is(.pill, .btn-teal, .btn-frame, .eyebrow-pill):has(> .pill-icon) {
+    gap: max(var(--pill-g), var(--pill-px, 16px) - (1lh - 1cap) / 2);
+  }
+
   .btn-teal {
-    @apply inline-flex items-center justify-center gap-2 rounded-[4px] bg-primary font-sans font-semibold text-primary-foreground transition-[filter] hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply bg-primary font-sans font-semibold text-primary-foreground transition-[filter] hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-frame {
-    @apply inline-flex items-center justify-center gap-2 rounded-[4px] border border-frame bg-transparent font-sans font-semibold text-foreground transition-colors hover:border-gilt hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50;
+    @apply border border-frame bg-transparent font-sans font-semibold text-foreground transition-colors hover:border-gilt hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  /* Pills in a pill: a framed track with a 2px mat, its curve the pills' plus the mat and the frame, so every
+     curve shares a centre. Put the size class on the track. */
+  .segmented {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: calc(var(--pill-h, 40px) / 2 + 3px);
+  }
+
+  /* A field around a pill, like the amount box around the token pill: the same gap on top, bottom and the pill's
+     side, and a corner that is the pill's radius plus that gap and the 1px frame, so both curves share a centre.
+     The other side holds text, so it takes the optical end like a pill. Put the pill's size class on the field too
+     (pill-field pill-40) and the frame as border utilities; --field-gap sets the gap. */
+  .pill-field {
+    --field-gap: 10px;
+    --field-r: calc(var(--pill-h, 40px) / 2 + var(--field-gap) + 1px);
+    --field-optical: calc(var(--field-r) * (1 - pi / 4));
+    border-radius: var(--field-r);
+    padding: var(--field-gap);
+    padding-inline-start: calc(var(--field-px, 16px) + var(--field-optical));
+  }
+
+  /* A button holding only an icon is a circle, so the icon is concentric by construction. Size it with size-*. */
+  .btn-round {
+    @apply grid shrink-0 place-items-center rounded-full;
   }
 
   /* Rotated square used as a bullet and divider ornament */
@@ -319,7 +453,9 @@
 
   /* A section label in a pill, with a diamond: the landing page's section heads, in the same Roman capitals */
   .eyebrow-pill {
-    @apply inline-flex h-7.5 items-center gap-2 rounded-full border border-frame bg-card px-3.5 font-display text-body font-bold uppercase tracking-roman text-ornament;
+    --pill-h: 32px;
+    --pill-px: 12px;
+    @apply border border-frame bg-card font-display text-body font-bold uppercase tracking-roman text-ornament;
   }
 
   /* The live rates strip on the landing page: the list runs twice, so moving it half its width loops cleanly */

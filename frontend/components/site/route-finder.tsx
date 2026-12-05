@@ -146,7 +146,7 @@ function QuestionStep({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex h-8 items-center gap-1.5 rounded-[2px] px-2 text-small font-medium text-muted-foreground transition-colors hover:text-foreground"
+            className="pill pill-32 gap-1.5 text-small font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
             Back
@@ -192,7 +192,7 @@ function QuestionStep({
               aria-checked={selected}
               onClick={() => onAnswer(question.key, option.value)}
               className={cn(
-                "flex min-h-[72px] flex-col items-start justify-start gap-1 rounded-[4px] border px-4 py-3 text-left transition-colors",
+                "flex min-h-[72px] flex-col items-start justify-start gap-1 rounded-row border px-4 py-3 text-left transition-colors",
                 selected ? "border-foreground bg-secondary" : "border-border bg-background hover:bg-secondary/60"
               )}
             >
@@ -242,7 +242,7 @@ function Results({
         <button
           type="button"
           onClick={onRestart}
-          className="inline-flex h-8 items-center gap-1.5 rounded-[2px] px-2 text-small font-medium text-muted-foreground transition-colors hover:text-foreground"
+          className="pill pill-32 gap-1.5 text-small font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           <RotateCcw className="size-3.5" aria-hidden="true" />
           Change answers
@@ -253,7 +253,7 @@ function Results({
         {matchSummary(prefs)}
       </h3>
 
-      <div role="tablist" aria-label="Token" className="mt-5 inline-flex gap-0.5 rounded-[4px] border border-frame p-0.5">
+      <div role="tablist" aria-label="Token" className="segmented pill-36 mt-5 border-frame">
         {tokens.map((t) => {
           const count = fitting(t.symbol).length
           return (
@@ -264,12 +264,12 @@ function Results({
               aria-selected={t.symbol === token}
               onClick={() => onToken(t.symbol)}
               className={cn(
-                "inline-flex h-9 items-center gap-1.5 rounded-[2px] px-3 text-small font-semibold transition-colors",
+                "pill text-small font-semibold transition-colors",
                 t.symbol === token ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <Image src={t.icon} alt="" width={16} height={16} className="size-4" />
-              {t.symbol}
+              <Image src={t.icon} alt="" width={24} height={24} className="pill-icon" />
+              <span>{t.symbol}</span>
               <span className="text-micro font-medium text-muted-foreground">{count}</span>
             </button>
           )
@@ -278,7 +278,7 @@ function Results({
 
       <div role="tabpanel" aria-label={`${token} matches`}>
         {shown.length === 0 ? (
-          <p className="m-0 mt-5 rounded-[4px] border border-hairline px-4 py-5 text-center text-body text-muted-foreground">
+          <p className="m-0 mt-5 rounded-field border border-hairline px-4 py-5 text-center text-body text-muted-foreground">
             No {token} route fits these answers right now. Change an answer, or try another token.
           </p>
         ) : (
@@ -296,7 +296,7 @@ function Results({
                           {route.name}
                         </span>
                         {top && (
-                          <span className="rounded-[2px] border border-ink-line bg-ink-surface px-2 py-0.5 text-micro font-semibold text-ink">
+                          <span className="pill pill-20 border border-ink-line bg-ink-surface text-micro font-semibold text-ink">
                             Best match
                           </span>
                         )}
@@ -333,11 +333,11 @@ function Results({
       </div>
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-start">
-        <LaunchApp href={`/app?sort=match&token=${token}`} className="h-12 px-6 text-body sm:flex-none" />
+        <LaunchApp href={`/app?sort=match&token=${token}`} className="pill-48 text-body sm:flex-none" />
         {best && (
           // Mounted only here, so the landing page reads no alert settings until someone finishes the quiz
           <AlertsProvider>
-            <RouteAlertToggle route={best} className="min-w-0 flex-1 [&>button]:h-12" />
+            <RouteAlertToggle route={best} size={48} className="min-w-0 flex-1" />
           </AlertsProvider>
         )}
       </div>

@@ -324,7 +324,7 @@ function Hero({ routes }: { routes: YieldRoute[] | null }) {
   const columns = routes ? boardColumns(routes) : []
   return (
     <section className="mx-auto max-w-[1200px] px-4 pt-4 md:px-8 md:pt-8">
-      <figure className="m-0 rounded-t-[100px] border border-gilt bg-card p-1 md:rounded-t-[246px] md:p-1.5">
+      <figure className="m-0 rounded-t-[100px] rounded-b-card border border-gilt bg-card p-1 md:rounded-t-[246px] md:p-1.5">
         <HeroFresco
           src={banner}
           depth={bannerDepth}
@@ -336,7 +336,7 @@ function Hero({ routes }: { routes: YieldRoute[] | null }) {
       <div className="plaque arch relative mx-1 -mt-6 border-gilt [--arch:36px] md:[--arch:64px] shadow-[0_30px_70px_-45px_rgba(43,20,14,0.6)] sm:mx-auto sm:max-w-[1040px] md:-mt-[clamp(24px,6.5vw,96px)]">
         <div className={cn("plaque-inner grid", columns.length > 0 && "lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]")}>
           <div className={cn("px-5 pb-7 pt-5 sm:px-8 sm:pb-8 sm:pt-7 lg:px-10 lg:pb-10 lg:pt-9", columns.length === 0 && "text-center")}>
-            <NetworkPill className="h-7 px-2.5 text-micro" />
+            <NetworkPill size={28} />
             <h1 className="mt-4 font-display text-display font-semibold sm:text-display-lg lg:text-hero">
               Your guide to Solana yield
             </h1>
@@ -350,11 +350,11 @@ function Hero({ routes }: { routes: YieldRoute[] | null }) {
               for the one you pick.
             </p>
             <div className={cn("mt-6 flex flex-wrap items-center gap-3 md:mt-7", columns.length === 0 && "justify-center")}>
-              <LaunchApp className="h-12 flex-1 whitespace-nowrap px-3 text-body sm:flex-none sm:px-6" />
+              <LaunchApp className="pill-48 flex-1 whitespace-nowrap text-body max-sm:[--pill-px:4px] sm:flex-none" />
               {/* With live rates, the second way in is the three questions. Without them, how it works. */}
               <Link
                 href={columns.length > 0 ? "#match" : "#how"}
-                className="btn-frame h-12 flex-1 whitespace-nowrap px-3 text-body sm:flex-none sm:px-6"
+                className="btn-frame pill-48 flex-1 whitespace-nowrap text-body max-sm:[--pill-px:4px] sm:flex-none"
               >
                 {columns.length > 0 ? "Find your route" : "How it works"}
               </Link>
@@ -487,7 +487,7 @@ function LiveNumbers({ routes }: { routes: YieldRoute[] }) {
 
   return (
     <section aria-label="Hermes in numbers" className="reveal mx-auto max-w-[1200px] px-4 pt-16 md:px-8 md:pt-24">
-      <div className="dark arch rounded-b-[4px] border border-gilt bg-card p-1 text-foreground [--arch:32px] md:p-1.5 md:[--arch:56px]">
+      <div className="dark arch rounded-b-card border border-gilt bg-card p-1 text-foreground [--arch:32px] md:p-1.5 md:[--arch:56px]">
         <div className="plaque-inner grid grid-cols-2 lg:grid-cols-4">
           {stats.map((stat, index) => (
             <div key={stat.label} className={cn("flex flex-col gap-3 border-hairline p-5 md:flex-row md:items-center md:gap-4 md:p-7", borders[index])}>
@@ -566,7 +566,7 @@ function HowItWorks({ routes }: { routes: YieldRoute[] | null }) {
 function AmountVisual() {
   return (
     <div aria-hidden="true" className="flex h-full flex-col justify-center gap-3">
-      <div className="rounded-[4px] border border-frame bg-card px-3 py-2.5">
+      <div className="rounded-field border border-frame bg-card px-3 py-2.5">
         <span className="label-caps text-micro">You deposit</span>
         <div className="mt-1.5 flex items-center justify-between gap-2">
           <span className="text-heading font-semibold leading-none">
@@ -602,7 +602,7 @@ function CompareVisual({ routes }: { routes: YieldRoute[] }) {
   return (
     <ul aria-hidden="true" className="m-0 flex h-full list-none flex-col justify-center gap-1.5 p-0">
       {routes.map((route) => (
-        <li key={route.id} className="flex items-center gap-2.5 rounded-[4px] border border-hairline bg-card px-2.5 py-2">
+        <li key={route.id} className="flex items-center gap-2.5 rounded-row border border-hairline bg-card px-2.5 py-2">
           <RouteLogo routeId={route.id} name={route.name} className="size-7 text-small" />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="truncate text-body font-semibold">{route.name}</span>
@@ -635,8 +635,8 @@ function ScoreVisual({ route }: { route: YieldRoute }) {
               {part.points}/{part.max}
             </span>
           </span>
-          <span className="h-1 rounded-[1px] bg-hairline">
-            <span className="block h-1 rounded-[1px] bg-foreground/60" style={{ width: `${(part.points / part.max) * 100}%` }} />
+          <span className="h-1 rounded-full bg-hairline">
+            <span className="block h-1 rounded-full bg-foreground/60" style={{ width: `${(part.points / part.max) * 100}%` }} />
           </span>
         </div>
       ))}
@@ -648,7 +648,7 @@ function ScoreVisual({ route }: { route: YieldRoute }) {
 function SignVisual() {
   return (
     <div aria-hidden="true" className="flex h-full items-center justify-center">
-      <div className="w-full max-w-[212px] rounded-[6px] border border-frame bg-card p-3 shadow-[0_16px_30px_-20px_rgba(43,20,14,0.5)]">
+      <div className="w-full max-w-[212px] rounded-field border border-frame bg-card p-3 shadow-[0_16px_30px_-20px_rgba(43,20,14,0.5)]">
         <div className="flex items-center gap-2 text-small font-semibold">
           <span className="grid size-6 place-items-center rounded-full bg-secondary">
             <Wallet className="size-3.5" />
@@ -668,8 +668,8 @@ function SignVisual() {
           </dd>
         </dl>
         <div className="mt-3 grid grid-cols-2 gap-1.5 text-micro font-semibold">
-          <span className="grid h-7 place-items-center rounded-[4px] border border-frame">Reject</span>
-          <span className="grid h-7 place-items-center rounded-[4px] bg-foreground text-background">Approve</span>
+          <span className="pill pill-28 border border-frame">Reject</span>
+          <span className="pill pill-28 bg-foreground text-background">Approve</span>
         </div>
       </div>
     </div>
@@ -736,7 +736,7 @@ function SafetyScore({ routes }: { routes: YieldRoute[] | null }) {
           </div>
         </div>
         {top && (
-          <div className="arch relative flex items-center justify-center overflow-hidden rounded-b-[4px] border border-frame bg-plate px-4 pb-10 pt-16 [--arch:80px] md:px-10 md:pb-14 md:pt-20 md:[--arch:120px]">
+          <div className="arch relative flex items-center justify-center overflow-hidden rounded-b-card border border-frame bg-plate px-4 pb-10 pt-16 [--arch:80px] md:px-10 md:pb-14 md:pt-20 md:[--arch:120px]">
             <Image src={banner} alt="" fill sizes="(min-width: 1024px) 560px, 100vw" className="object-cover object-[78%_50%] opacity-25 blur-[3px]" />
             <div aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-plate via-plate/70 to-plate/30" />
             <div className="relative flex w-full justify-center">
@@ -752,18 +752,18 @@ function SafetyScore({ routes }: { routes: YieldRoute[] | null }) {
 function Alerts() {
   return (
     <section id="alerts" className="reveal mx-auto grid max-w-[1200px] scroll-mt-24 items-center gap-10 px-4 pt-20 md:px-8 md:pt-32 lg:grid-cols-2 lg:gap-16">
-      <div className="arch order-2 rounded-b-[4px] border border-frame bg-secondary/60 px-4 pb-4 pt-14 [--arch:80px] sm:px-6 sm:pb-6 md:px-8 md:pb-8 md:pt-20 md:[--arch:120px] lg:order-1">
+      <div className="arch order-2 rounded-b-card border border-frame bg-secondary/60 px-4 pb-4 pt-14 [--arch:80px] sm:px-6 sm:pb-6 md:px-8 md:pb-8 md:pt-20 md:[--arch:120px] lg:order-1">
         <ul aria-label="What alerts cover" className="m-0 flex list-none flex-col gap-3 p-0">
           {ALERT_KINDS.map((kind, index) => (
             <li
               key={kind.title}
               className={cn(
-                "flex gap-3 rounded-[12px] border border-hairline bg-card p-3.5 shadow-[0_14px_30px_-24px_rgba(43,20,14,0.7)]",
+                "flex gap-3 rounded-field border border-hairline bg-card p-3.5 shadow-[0_14px_30px_-24px_rgba(43,20,14,0.7)]",
                 index % 2 === 1 && "sm:ml-8",
                 index % 2 === 0 && "sm:mr-8"
               )}
             >
-              <span className="grid size-10 shrink-0 place-items-center rounded-[10px] border border-hairline bg-background">
+              <span className="grid size-10 shrink-0 place-items-center rounded-tile border border-hairline bg-background">
                 <Image src={mark} alt="" className="h-5 w-auto" />
               </span>
               <span className="flex min-w-0 flex-col gap-0.5">
@@ -798,7 +798,7 @@ function Alerts() {
             </li>
           ))}
         </ul>
-        <Link href="/app" className="btn-frame mt-7 h-12 px-6 text-body">
+        <Link href="/app" className="btn-frame pill-48 mt-7 text-body">
           <Bell className="size-4" aria-hidden="true" />
           Turn on alerts
         </Link>
@@ -923,7 +923,7 @@ function Questions() {
 function ClosingCall() {
   return (
     <section className="reveal mx-auto max-w-[1200px] px-4 pb-16 pt-20 md:px-8 md:pb-24 md:pt-32">
-      <div className="dark relative overflow-hidden rounded-b-[4px] rounded-t-[110px] border border-gilt bg-card text-foreground sm:rounded-t-[200px] md:rounded-t-[300px]">
+      <div className="dark relative overflow-hidden rounded-b-card rounded-t-[110px] border border-gilt bg-card text-foreground sm:rounded-t-[200px] md:rounded-t-[300px]">
         <Image src={banner} alt="" fill sizes="(min-width: 1200px) 1136px, 100vw" className="object-cover object-[37%_50%] opacity-40" />
         <div aria-hidden="true" className="absolute inset-0 bg-linear-to-b from-card/10 via-card/75 to-card" />
         <div className="relative flex flex-col items-center gap-4 px-6 pb-12 pt-40 text-center md:pb-16 md:pt-44">
@@ -932,8 +932,8 @@ function ClosingCall() {
             Live rates, a score on every route, and a deposit you sign yourself. Start small.
           </p>
           <div className="mt-2 flex w-full max-w-[420px] justify-center gap-3">
-            <LaunchApp className="h-12 flex-1 whitespace-nowrap px-3 text-body sm:flex-none sm:px-7" />
-            <Link href="/docs" className="btn-frame h-12 flex-1 whitespace-nowrap px-3 text-body sm:flex-none sm:px-7">
+            <LaunchApp className="pill-48 flex-1 whitespace-nowrap text-body max-sm:[--pill-px:4px] sm:flex-none" />
+            <Link href="/docs" className="btn-frame pill-48 flex-1 whitespace-nowrap text-body max-sm:[--pill-px:4px] sm:flex-none">
               Read the Docs
             </Link>
           </div>

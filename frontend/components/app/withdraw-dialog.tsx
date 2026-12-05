@@ -178,7 +178,7 @@ export function WithdrawDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[452px] gap-0 rounded-[4px] border-gilt bg-card p-1 shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
+      <DialogContent className="max-w-[452px] gap-0 rounded-card border-gilt bg-card p-1 shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
           <DialogHeader className="flex-row items-start gap-3 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
             <RouteLogo routeId={position.routeId} name={position.name} className="size-11 text-lead" />
@@ -194,7 +194,7 @@ export function WithdrawDialog({
 
           <div className="flex flex-col gap-4 p-5">
             <div className="relative flex flex-col gap-1.5">
-              <div className="flex flex-col gap-1.5 rounded-[2px] border border-border bg-background px-4 py-3.5 focus-within:border-ink">
+              <div className="flex flex-col gap-1.5 rounded-field border border-border bg-background px-4 py-3.5 focus-within:border-ink">
                 <div className="flex items-center justify-between gap-3">
                   <label htmlFor="withdraw-amount" className="label-caps text-micro">
                     You withdraw
@@ -223,7 +223,7 @@ export function WithdrawDialog({
                   <span className="shrink-0 text-body font-semibold">{unit}</span>
                 </div>
               </div>
-              <div className="flex flex-col gap-1 rounded-[2px] border border-gilt bg-accent px-4 py-3.5">
+              <div className="flex flex-col gap-1 rounded-field border border-gilt bg-accent px-4 py-3.5">
                 <span className="label-caps text-micro">You get</span>
                 {quote ? (
                   <span className="text-heading font-semibold text-ink">
@@ -314,7 +314,7 @@ export function WithdrawDialog({
             )}
 
             {status === "success" || status === "unconfirmed" ? (
-              <button type="button" onClick={() => onOpenChange(false)} className="btn-frame h-[52px] w-full text-body">
+              <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-52 w-full text-body">
                 Done
               </button>
             ) : (
@@ -323,7 +323,7 @@ export function WithdrawDialog({
                 onClick={handleWithdraw}
                 // A failed build keeps its quote, so it can be tried again. A failed quote leaves none.
                 disabled={!quote || busy || status === "quoting" || !publicKey}
-                className="btn-teal h-[52px] w-full text-body"
+                className="btn-teal pill-52 w-full text-body"
               >
                 {busy && <Loader2 className="size-4 animate-spin" />}
                 {status === "signing"

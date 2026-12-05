@@ -213,7 +213,7 @@ function RouteSafety({ route, onChanged }: { route: AdminRoute; onChanged: () =>
                   </a>
                 )}
               </Notice>
-              <button type="button" disabled={busy || !operator} onClick={() => void clear()} className="btn-frame mt-4 h-10 px-4 text-body">
+              <button type="button" disabled={busy || !operator} onClick={() => void clear()} className="btn-frame mt-4 text-body">
                 Clear the flag
               </button>
             </>
@@ -232,7 +232,7 @@ function RouteSafety({ route, onChanged }: { route: AdminRoute; onChanged: () =>
                 <input className={inputClass} maxLength={400} value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://x.com/…" disabled={!operator} />
               </Field>
               <div>
-                <button type="submit" disabled={busy || note.trim().length < 5 || !operator} className="btn-frame h-10 border-destructive-line px-4 text-body">
+                <button type="submit" disabled={busy || note.trim().length < 5 || !operator} className="btn-frame border-destructive-line text-body">
                   Flag an incident
                 </button>
               </div>
@@ -385,7 +385,7 @@ function ScoringSettings() {
       {!valid && <Notice tone="warning" className="mt-4">{weights !== 100 ? "The four weights must add up to 100." : "Moderate must start below Top rated."}</Notice>}
       {error && <Notice tone="critical" className="mt-3">{error}</Notice>}
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <button type="button" disabled={busy || !valid || !owner} onClick={() => void save()} className="btn-teal h-10 px-5 text-body">
+        <button type="button" disabled={busy || !valid || !owner} onClick={() => void save()} className="btn-teal text-body">
           Save settings
         </button>
         <span className="text-small text-muted-foreground">Docs and the landing page describe 25 points a part and Top rated from 80. Update them if you change these</span>

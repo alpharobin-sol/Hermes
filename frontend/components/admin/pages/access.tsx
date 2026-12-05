@@ -48,7 +48,7 @@ export function AccessPage() {
                   <Td>{a.enrolled ? <Badge tone="good">Set up</Badge> : <Badge tone="info">On first sign-in</Badge>}</Td>
                   <Td className="text-right">
                     {owner && a.enrolled && a.wallet !== session?.wallet && (
-                      <button type="button" disabled={busy} onClick={() => void reset(a.wallet)} className="btn-frame h-8 px-3 text-small">
+                      <button type="button" disabled={busy} onClick={() => void reset(a.wallet)} className="btn-frame pill-32 text-small">
                         Reset authenticator
                       </button>
                     )}
@@ -56,7 +56,7 @@ export function AccessPage() {
                 </tr>
               ))}
             </Table>
-            <dl className="mt-5 grid gap-x-6 gap-y-4 rounded-[6px] bg-plate p-4 text-small md:grid-cols-3">
+            <dl className="mt-5 grid gap-x-6 gap-y-4 rounded-field bg-plate p-4 text-small md:grid-cols-3">
               <div>
                 <dt className="font-semibold">Owner</dt>
                 <dd className="mt-1 text-muted-foreground">Everything, plus delisting, caps, the score's settings, broadcasts, sessions and burns</dd>
@@ -86,7 +86,7 @@ export function AccessPage() {
                       <span className="text-small text-muted-foreground">This session</span>
                     ) : (
                       owner && (
-                        <button type="button" disabled={busy} onClick={() => void endSession(s.id)} className="btn-frame h-8 px-3 text-small">
+                        <button type="button" disabled={busy} onClick={() => void endSession(s.id)} className="btn-frame pill-32 text-small">
                           End
                         </button>
                       )

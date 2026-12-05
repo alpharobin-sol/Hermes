@@ -40,7 +40,7 @@ export function ViewToggle({ value, onChange, compact = false }: { value: View; 
       role="group"
       aria-label="Routes to show"
       data-tour="view"
-      className={cn("flex gap-0.5 rounded-[4px] border p-0.5", compact ? "border-frame" : "border-border p-[3px]")}
+      className={cn("segmented", compact ? "pill-32 border-frame" : "pill-36")}
     >
       {VIEW_OPTIONS.map((option) => (
         <button
@@ -50,8 +50,7 @@ export function ViewToggle({ value, onChange, compact = false }: { value: View; 
           onClick={() => onChange(option.value)}
           title={option.value === "top-rated" ? `Only routes with a Safety Score of ${TOP_RATED_MIN_SCORE} or more` : undefined}
           className={cn(
-            "inline-flex items-center whitespace-nowrap rounded-[2px] font-medium transition-colors",
-            compact ? "h-8 px-2 text-small" : "h-9 px-2.5 text-small md:px-3",
+            "pill whitespace-nowrap text-small font-medium transition-colors",
             option.value === value
               ? compact
                 ? "bg-card text-foreground"
@@ -103,7 +102,7 @@ export function safetyText(route: YieldRoute): string {
 // Sort toggle for route lists
 export function SortToggle({ value, onChange, compact = false }: { value: SortBy; onChange: (sort: SortBy) => void; compact?: boolean }) {
   return (
-    <div role="group" aria-label="Sort by" className={cn("flex gap-0.5 rounded-[4px] border p-0.5", compact ? "border-frame" : "border-border p-[3px]")}>
+    <div role="group" aria-label="Sort by" className={cn("segmented", compact ? "pill-32 border-frame" : "pill-36")}>
       {SORT_OPTIONS.map((option) => (
         <button
           key={option.value}
@@ -112,8 +111,7 @@ export function SortToggle({ value, onChange, compact = false }: { value: SortBy
           onClick={() => onChange(option.value)}
           title={option.value === "match" ? "Routes that fit your risk, time and access to the money" : undefined}
           className={cn(
-            "inline-flex items-center rounded-[2px] font-medium transition-colors",
-            compact ? "h-8 px-2 text-small" : "h-9 px-2.5 text-small md:px-3",
+            "pill text-small font-medium transition-colors",
             option.value === value
               ? compact
                 ? "bg-card text-foreground"
@@ -147,7 +145,7 @@ export function SafetyBreakdown({ route, className }: { route: YieldRoute; class
       data-tour="score"
       // Opening Why is the Getting started checklist's Safety Score step
       onToggle={(event) => event.currentTarget.open && markStep("safety")}
-      className={cn("group rounded-[2px] border border-hairline bg-card", className)}
+      className={cn("group rounded-field border border-hairline bg-card", className)}
     >
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-2.5 [&::-webkit-details-marker]:hidden">
         <span className="flex items-baseline gap-2">
@@ -169,8 +167,8 @@ export function SafetyBreakdown({ route, className }: { route: YieldRoute; class
                 {part.points}/{part.max}
               </span>
             </span>
-            <span className="h-1 rounded-[1px] bg-hairline" aria-hidden="true">
-              <span className="block h-1 rounded-[1px] bg-foreground/60" style={{ width: `${(part.points / part.max) * 100}%` }} />
+            <span className="h-1 rounded-full bg-hairline" aria-hidden="true">
+              <span className="block h-1 rounded-full bg-foreground/60" style={{ width: `${(part.points / part.max) * 100}%` }} />
             </span>
             <span className="text-micro text-muted-foreground">
               {part.detail} Source: {part.source}.

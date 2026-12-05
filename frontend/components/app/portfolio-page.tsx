@@ -44,7 +44,7 @@ export function PortfolioPage() {
             <div className="flex items-center gap-3">
               <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-full border border-frame bg-secondary">
                 {wallet?.adapter.icon ? (
-                  <img src={wallet.adapter.icon} alt="" className="size-8 rounded-[4px]" />
+                  <img src={wallet.adapter.icon} alt="" className="size-8 rounded-full" />
                 ) : (
                   <Wallet className="size-5 text-muted-foreground" />
                 )}
@@ -70,7 +70,7 @@ export function PortfolioPage() {
               <p className="text-small text-muted-foreground">
                 Connect a wallet to see what it holds in each route and what it has earned. Hermes never sees your keys.
               </p>
-              <button type="button" onClick={() => setConnectOpen(true)} className="btn-teal h-12 w-full text-body">
+              <button type="button" onClick={() => setConnectOpen(true)} className="btn-teal pill-48 w-full text-body">
                 <Wallet className="size-4" strokeWidth={2} />
                 Connect wallet
               </button>
@@ -92,7 +92,7 @@ export function PortfolioPage() {
             <button
               type="button"
               onClick={() => disconnect()}
-              className="btn-frame h-12 w-full border-destructive-line text-body text-destructive hover:bg-destructive-surface"
+              className="btn-frame pill-48 w-full border-destructive-line text-body text-destructive hover:bg-destructive-surface"
             >
               Disconnect
             </button>
@@ -122,11 +122,11 @@ function WalletBalances({ prices }: { prices: Portfolio["prices"] | null }) {
         {totalUsd !== null && known.length > 0 && <span className="text-small font-medium">{formatUsd(totalUsd)}</span>}
       </div>
       {known.length === 0 ? (
-        <span aria-hidden="true" className="h-[52px] animate-pulse rounded-[4px] bg-hairline" />
+        <span aria-hidden="true" className="h-[52px] animate-pulse rounded-row bg-hairline" />
       ) : (
         <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0">
           {known.map((token) => (
-            <li key={token.symbol} className="flex flex-col gap-1 rounded-[4px] border border-frame bg-background px-3 py-2.5">
+            <li key={token.symbol} className="flex flex-col gap-1 rounded-row border border-frame bg-background px-3 py-2.5">
               <span className="flex items-center gap-1.5 text-micro font-medium text-muted-foreground">
                 <Image src={token.icon} alt="" width={14} height={14} className="size-3.5" />
                 {token.symbol}

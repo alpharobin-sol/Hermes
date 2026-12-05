@@ -25,6 +25,7 @@ button,
 [role="menuitem"],
 [role="option"],
 summary,
+.pill,
 .btn-teal,
 .btn-frame {
   -webkit-user-select: none;
@@ -38,17 +39,18 @@ summary,
   letter-spacing: -0.005em;
 }
 
-/* Plaque: a double-rule frame like an inscription. An outer frame, a 4px mat, an inner hairline. */
+/* Plaque: a double-rule frame like an inscription. An outer frame, a 4px mat, an inner hairline. The inner corner is
+   the outer one less the mat, so both curves share a centre. */
 .plaque {
   border: 1px solid var(--frame);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   background: var(--card);
   color: var(--card-foreground);
   padding: var(--mat);
 }
 .plaque-inner {
   border: 1px solid var(--hairline);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-inset);
 }
 
 /* Arch: the fresco's arched top. --arch sets the curve; the inner rule follows it 4px in and clips what it holds. */
@@ -89,10 +91,10 @@ summary,
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 30px;
-  padding: 0 14px;
+  height: 32px;
+  padding: 0 calc(12px + 16px * (1 - pi / 4));
   border: 1px solid var(--frame);
-  border-radius: var(--radius-pill);
+  border-radius: 16px;
   background: var(--card);
   font-family: var(--font-display);
   font-size: var(--text-body);
@@ -119,7 +121,7 @@ summary,
   width: 40px;
   height: 40px;
   overflow: hidden;
-  border-radius: var(--radius-pill);
+  border-radius: 50%;
   background: var(--secondary);
 }
 .route-logo.sm {
@@ -152,7 +154,7 @@ summary,
   width: 40px;
   height: 40px;
   border: 1px solid var(--gilt);
-  border-radius: var(--radius-pill);
+  border-radius: 50%;
   background: var(--secondary);
   font-family: var(--font-sans);
   font-size: var(--text-lead);
@@ -165,21 +167,47 @@ summary,
   font-size: var(--text-body);
 }
 
-/* Buttons: teal for the one main action, framed for the rest */
-.btn-teal,
-.btn-frame {
+/* Buttons: every button is a pill, after Diego Haz's pill rules.
+   I.   Concentric icon: an icon in a circle (.pill-icon) sits in the round end, the same gap on top, bottom and side.
+   II.  Optical end: a text side gets the radius times (1 - pi/4) more padding, from the real radius, half the height.
+   III. Either side, or none: the edges sit on :first-child and :last-child, so the rules hold when the icon moves.
+   Size classes set the height, the padding before the optical add and the icon circle. Teal for the one main action. */
+.pill-32 { --pill-h: 32px; --pill-px: 12px; --pill-icon: 20px; }
+.pill-36 { --pill-h: 36px; --pill-px: 12px; --pill-icon: 24px; }
+.pill-40 { --pill-h: 40px; --pill-px: 16px; --pill-icon: 24px; }
+.pill-48 { --pill-h: 48px; --pill-px: 20px; --pill-icon: 32px; }
+.pill-52 { --pill-h: 52px; --pill-px: 20px; --pill-icon: 36px; }
+:is(.pill, .btn-teal, .btn-frame) {
+  --pill-r: calc(var(--pill-h, 40px) / 2);
+  --pill-optical: calc(var(--pill-r) * (1 - pi / 4));
+  --pill-g: calc((var(--pill-h, 40px) - var(--pill-icon, 24px)) / 2);
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 48px;
-  padding: 0 24px;
-  border-radius: var(--radius-md);
+  height: var(--pill-h, 40px);
+  padding: 0 calc(var(--pill-px, 16px) + var(--pill-optical));
+  border-radius: var(--pill-r);
   font-family: var(--font-sans);
   font-size: var(--text-body);
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
+}
+:is(.pill, .btn-teal, .btn-frame) > * { --pill-edge: 0px; }
+:is(.pill, .btn-teal, .btn-frame) > :first-child { margin-inline-start: var(--pill-edge); }
+:is(.pill, .btn-teal, .btn-frame) > :last-child { margin-inline-end: var(--pill-edge); }
+:is(.pill, .btn-teal, .btn-frame):is(.btn-frame, .bordered) { --pill-bw: 1px; }
+:is(.pill, .btn-teal, .btn-frame) > .pill-icon {
+  --pill-edge: calc(var(--pill-g) - var(--pill-px, 16px) - var(--pill-optical) - var(--pill-bw, 0px));
+  width: var(--pill-icon, 24px);
+  height: var(--pill-icon, 24px);
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+:is(.pill, .btn-teal, .btn-frame):has(> .pill-icon) {
+  gap: max(var(--pill-g), var(--pill-px, 16px) - (1lh - 1cap) / 2);
 }
 .btn-teal {
   border: 0;
@@ -205,10 +233,26 @@ summary,
   cursor: not-allowed;
   opacity: 0.5;
 }
-.btn-sm {
-  height: 36px;
-  padding: 0 12px;
+.pill-32,
+.pill-36 {
   font-size: var(--text-small);
+}
+/* Pills in a pill: a framed track with a 2px mat, its curve the pills' plus the mat and the frame */
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--pill-h, 40px) / 2 + 3px);
+}
+/* A field around a pill: the pill's radius plus the gap and the 1px frame, so both curves share a centre */
+.pill-field {
+  --field-gap: 10px;
+  --field-r: calc(var(--pill-h, 40px) / 2 + var(--field-gap) + 1px);
+  --field-optical: calc(var(--field-r) * (1 - pi / 4));
+  border-radius: var(--field-r);
+  padding: var(--field-gap);
+  padding-inline-start: calc(var(--field-px, 16px) + var(--field-optical));
 }
 
 /* Safety Score: the number coloured by tier, beside the word, never colour alone */
@@ -222,12 +266,14 @@ summary,
   color: var(--destructive);
 }
 
-/* Chips */
+/* Chips: 20px pills, the text side padded by the optical end */
 .chip {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  border-radius: var(--radius-pill);
-  padding: 1px var(--chip-x);
+  height: 20px;
+  border-radius: 10px;
+  padding: 0 calc(var(--chip-x) + 10px * (1 - pi / 4));
   font-size: var(--text-micro);
   font-weight: 600;
   white-space: nowrap;
@@ -242,9 +288,9 @@ summary,
   align-items: center;
   gap: 8px;
   height: 32px;
-  padding: 0 12px;
+  padding: 0 calc(12px + 16px * (1 - pi / 4));
   border: 1px solid var(--frame);
-  border-radius: var(--radius-pill);
+  border-radius: 16px;
   font-size: var(--text-small);
   font-weight: 500;
   color: var(--muted-foreground);
@@ -254,7 +300,7 @@ summary,
   content: "";
   width: 8px;
   height: 8px;
-  border-radius: var(--radius-pill);
+  border-radius: 50%;
   background: var(--beta-dot);
 }
 

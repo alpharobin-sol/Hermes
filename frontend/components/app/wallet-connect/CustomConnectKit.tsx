@@ -24,7 +24,7 @@ export function ConnectWalletDialog({ open, onOpenChange }: { open: boolean; onO
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm gap-0 rounded-[4px] border-gilt bg-card p-1 sm:max-w-sm [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
+      <DialogContent className="max-w-sm gap-0 rounded-card border-gilt bg-card p-1 sm:max-w-sm [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner">
           <DialogHeader className="border-b border-hairline p-5 pb-3.5 pr-12 text-left">
             <DialogTitle className="font-display text-heading font-bold">Connect your wallet</DialogTitle>
@@ -39,10 +39,10 @@ export function ConnectWalletDialog({ open, onOpenChange }: { open: boolean; onO
                 key={w.adapter.name}
                 type="button"
                 onClick={() => handleSelectWallet(w.adapter.name)}
-                className="btn-frame h-12 w-full justify-start px-3.5 text-body"
+                className="btn-frame pill-48 w-full justify-start text-body"
               >
-                {w.adapter.icon && <img src={w.adapter.icon} alt="" className="size-6 rounded-[4px]" />}
-                {w.adapter.name}
+                {w.adapter.icon && <img src={w.adapter.icon} alt="" className="pill-icon" />}
+                <span>{w.adapter.name}</span>
                 {w.readyState === "Installed" && (
                   <span className="ml-auto inline-flex items-center gap-1 text-small font-medium text-muted-foreground">
                     <Check className="size-3" />
@@ -74,7 +74,7 @@ export function CustomConnectButton({ className, onOpenPortfolio }: { className?
         type="button"
         onClick={() => (connected ? onOpenPortfolio() : setOpen(true))}
         title={connected ? publicKey?.toBase58() : undefined}
-        className={cn("btn-frame h-11 whitespace-nowrap px-3.5 text-body md:px-4", className)}
+        className={cn("btn-frame pill-44 whitespace-nowrap text-body", className)}
       >
         <Wallet className="size-4 shrink-0" strokeWidth={2} />
         {connected ? (

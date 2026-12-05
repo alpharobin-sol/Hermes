@@ -164,8 +164,8 @@ function useNavMarks(): Partial<Record<Key, { count?: number; tone?: Tone; label
 function Brand() {
   const href = useAdminHref()
   return (
-    <Link href={href("/")} className="flex items-center gap-3 rounded-[8px] border border-hairline bg-card p-2 shadow-card transition-colors duration-150 hover:border-frame">
-      <span className="grid size-8 shrink-0 place-items-center rounded-[6px] bg-secondary">
+    <Link href={href("/")} className="flex items-center gap-3 rounded-field border border-hairline bg-card p-2 shadow-card transition-colors duration-150 hover:border-frame">
+      <span className="grid size-8 shrink-0 place-items-center rounded-tile bg-secondary">
         <Image src="/brand/hermes-mark.png" alt="" width={64} height={64} className="size-5 object-contain" />
       </span>
       <span className="min-w-0">
@@ -188,11 +188,11 @@ function SearchButton({ onOpen }: { onOpen: () => void }) {
       type="button"
       onClick={onOpen}
       aria-keyshortcuts={mac ? "Meta+K" : "Control+K"}
-      className="flex h-9 w-full items-center gap-2 rounded-[6px] border border-hairline bg-card/50 px-2.5 text-small text-muted-foreground transition-colors duration-150 hover:text-foreground"
+      className="pill pill-36 w-full justify-start gap-2 border border-hairline bg-card/50 text-small text-muted-foreground transition-colors duration-150 hover:text-foreground"
     >
       <Search className="size-4" aria-hidden="true" />
       Search
-      <kbd className="ml-auto rounded-[4px] border border-hairline px-1.5 font-sans text-micro">{mac ? "⌘K" : "Ctrl K"}</kbd>
+      <kbd className="ml-auto rounded-tile border border-hairline px-1.5 font-sans text-micro">{mac ? "⌘K" : "Ctrl K"}</kbd>
     </button>
   )
 }
@@ -218,7 +218,7 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
                     aria-current={current ? "page" : undefined}
                     title={mark?.label}
                     className={cn(
-                      "flex h-8 items-center gap-2.5 rounded-[6px] px-2.5 text-body transition-colors duration-150",
+                      "flex h-8 items-center gap-2.5 rounded-row px-2.5 text-body transition-colors duration-150",
                       current ? "bg-card font-medium text-foreground shadow-[0_0_0_1px_var(--hairline)]" : "text-muted-foreground hover:bg-card/50 hover:text-foreground"
                     )}
                   >
@@ -246,7 +246,7 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
 function StatusCard({ onNavigate }: { onNavigate?: () => void }) {
   const { data } = useAdminSummary()
   const href = useAdminHref()
-  if (!data) return <div className="h-[150px] rounded-[8px] border border-hairline bg-card shadow-card [@media(max-height:839px)]:hidden" aria-hidden="true" />
+  if (!data) return <div className="h-[150px] rounded-card border border-hairline bg-card shadow-card [@media(max-height:839px)]:hidden" aria-hidden="true" />
   const c = data.controls.value
   const listed = data.routes.filter((r) => r.stage && r.status !== "delisted")
   const paused = listed.filter((r) => r.status === "paused").length
@@ -260,7 +260,7 @@ function StatusCard({ onNavigate }: { onNavigate?: () => void }) {
       href={href("/controls")}
       onClick={onNavigate}
       aria-label={`What users see: ${state.title}. Open controls`}
-      className="group block rounded-[8px] border border-hairline bg-card p-4 shadow-card transition-colors duration-150 hover:border-frame [@media(max-height:839px)]:hidden"
+      className="group block rounded-card border border-hairline bg-card p-4 shadow-card transition-colors duration-150 hover:border-frame [@media(max-height:839px)]:hidden"
     >
       <div className="flex items-center justify-between text-small text-muted-foreground">
         What users see
@@ -304,7 +304,7 @@ function UserCard() {
         onClick={() => void signOut()}
         aria-label="Sign out"
         title="Sign out"
-        className="grid size-9 shrink-0 place-items-center rounded-[6px] text-muted-foreground transition-colors duration-150 hover:bg-card hover:text-foreground"
+        className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors duration-150 hover:bg-card hover:text-foreground"
       >
         <LogOut className="size-4" aria-hidden="true" />
       </button>
@@ -362,7 +362,7 @@ function ThemeButton() {
       onClick={() => setTheme(night ? "light" : "dark")}
       aria-label={night ? "Switch to Aurora" : "Switch to Night"}
       title={night ? "Aurora" : "Night"}
-      className="grid size-9 place-items-center rounded-[6px] border border-hairline bg-card text-muted-foreground transition-colors duration-150 hover:text-foreground"
+      className="grid size-9 place-items-center rounded-full border border-hairline bg-card text-muted-foreground transition-colors duration-150 hover:text-foreground"
     >
       {night ? <Sun className="size-4" aria-hidden="true" /> : <Moon className="size-4" aria-hidden="true" />}
     </button>
@@ -372,13 +372,13 @@ function ThemeButton() {
 function TopBar({ onMenu }: { onMenu: () => void }) {
   const active = useActiveItem()
   return (
-    <div className="sticky top-0 z-30 border-b border-hairline bg-background/90 backdrop-blur lg:top-3 lg:rounded-t-[12px] lg:bg-plate/90">
+    <div className="sticky top-0 z-30 border-b border-hairline bg-background/90 backdrop-blur lg:top-3 lg:rounded-t-panel lg:bg-plate/90">
       <div className="mx-auto flex h-14 max-w-[1520px] items-center gap-3 px-4 md:px-6">
         <button
           type="button"
           onClick={onMenu}
           aria-label="Open the menu"
-          className="-ml-1.5 grid size-9 place-items-center rounded-[6px] text-muted-foreground transition-colors duration-150 hover:text-foreground lg:hidden"
+          className="-ml-1.5 grid size-9 place-items-center rounded-full text-muted-foreground transition-colors duration-150 hover:text-foreground lg:hidden"
         >
           <Menu className="size-5" aria-hidden="true" />
         </button>
@@ -476,7 +476,7 @@ function Palette({ open, onClose }: { open: boolean; onClose: () => void }) {
         aria-modal="true"
         aria-label="Search the admin"
         onMouseDown={(event) => event.stopPropagation()}
-        className="w-full max-w-[560px] overflow-hidden rounded-[10px] border border-hairline bg-card shadow-2xl animate-in fade-in-0 zoom-in-[0.98] duration-150 motion-reduce:animate-none"
+        className="w-full max-w-[560px] overflow-hidden rounded-card border border-hairline bg-card shadow-2xl animate-in fade-in-0 zoom-in-[0.98] duration-150 motion-reduce:animate-none"
       >
         <div className="flex items-center gap-2.5 border-b border-hairline px-4">
           <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -493,7 +493,7 @@ function Palette({ open, onClose }: { open: boolean; onClose: () => void }) {
             placeholder="Search pages and routes"
             className="h-12 min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-placeholder"
           />
-          <kbd className="rounded-[4px] border border-hairline px-1.5 font-sans text-micro text-muted-foreground">Esc</kbd>
+          <kbd className="rounded-tile border border-hairline px-1.5 font-sans text-micro text-muted-foreground">Esc</kbd>
         </div>
         <ul id="admin-search-results" role="listbox" aria-label="Results" className="max-h-[360px] overflow-y-auto p-2">
           {hits.length === 0 && <li className="px-3 py-6 text-center text-small text-muted-foreground">Nothing matches “{query}”</li>}
@@ -506,7 +506,7 @@ function Palette({ open, onClose }: { open: boolean; onClose: () => void }) {
                 aria-selected={i === index}
                 onMouseMove={() => setIndex(i)}
                 onClick={() => go(hit)}
-                className={cn("flex h-10 cursor-pointer items-center gap-3 rounded-[6px] px-3 text-body", i === index ? "bg-secondary text-foreground" : "text-foreground")}
+                className={cn("flex h-10 cursor-pointer items-center gap-3 rounded-row px-3 text-body", i === index ? "bg-secondary text-foreground" : "text-foreground")}
               >
                 {hit.icon ? <hit.icon className="size-4 text-muted-foreground" aria-hidden="true" /> : <Route className="size-4 text-muted-foreground" aria-hidden="true" />}
                 <span className="min-w-0 flex-1 truncate">{hit.label}</span>
@@ -548,7 +548,7 @@ function Drawer({ open, onClose, onSearch }: { open: boolean; onClose: () => voi
           type="button"
           onClick={onClose}
           aria-label="Close the menu"
-          className="absolute right-3 top-3 z-10 grid size-9 place-items-center rounded-[6px] text-muted-foreground transition-colors duration-150 hover:text-foreground"
+          className="absolute right-3 top-3 z-10 grid size-9 place-items-center rounded-full text-muted-foreground transition-colors duration-150 hover:text-foreground"
         >
           <X className="size-5" aria-hidden="true" />
         </button>
@@ -589,7 +589,7 @@ function Shell({ children }: { children: ReactNode }) {
         <aside className="hidden lg:sticky lg:top-3 lg:flex lg:h-[calc(100vh-24px)] lg:w-[248px] lg:shrink-0 lg:flex-col">
           <SidebarContent onSearch={() => setSearch(true)} />
         </aside>
-        <div className="min-w-0 flex-1 lg:rounded-[12px] lg:border lg:border-hairline lg:bg-plate">
+        <div className="min-w-0 flex-1 lg:rounded-panel lg:border lg:border-hairline lg:bg-plate">
           <TopBar onMenu={() => setMenu(true)} />
           <main className="mx-auto max-w-[1520px] px-4 pb-10 pt-6 md:px-6">{children}</main>
         </div>

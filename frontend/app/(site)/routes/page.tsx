@@ -80,7 +80,7 @@ export default async function RoutesIndex() {
             </ul>
           )}
           <div className="mt-6 flex justify-center">
-            <LaunchApp className="h-12 px-7 text-body" />
+            <LaunchApp className="pill-48 text-body" />
           </div>
         </div>
       </div>

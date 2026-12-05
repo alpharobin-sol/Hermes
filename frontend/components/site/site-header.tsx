@@ -32,7 +32,7 @@ export function SiteHeader() {
             ))}
           </ul>
         </nav>
-        <LaunchApp className="h-11 px-5 text-body" />
+        <LaunchApp className="pill-44 text-body" />
       </div>
     </header>
   )

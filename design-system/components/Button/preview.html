@@ -1,4 +1,4 @@
-<!-- @dsCard group="Actions" height=150 subtitle="Teal and framed, two sizes" -->
+<!-- @dsCard group="Actions" height=210 subtitle="Pills: teal and framed, an icon circle, a segmented track" -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8">
@@ -8,17 +8,27 @@
 <style>
 body{padding:20px}
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:14px}
+.logo{background:var(--secondary);display:block}
+.seg-on{background:var(--secondary);color:var(--foreground)}
+.seg-off{background:transparent;border:0;color:var(--muted-foreground)}
 </style>
 </head>
 <body>
 <div class="row">
-  <a class="btn-teal" href="#">Launch app ↗</a>
-  <a class="btn-frame" href="#">How it works</a>
+  <a class="btn-teal pill-48" href="#">Launch app ↗</a>
+  <a class="btn-frame pill-48" href="#">How it works</a>
 </div>
 <div class="row">
-  <button class="btn-teal btn-sm">Review split</button>
-  <button class="btn-frame btn-sm">Withdraw</button>
-  <button class="btn-teal btn-sm" disabled>Enter an amount</button>
+  <button class="btn-frame pill-48"><img class="pill-icon logo" src="../../../frontend/public/protocols/jito.svg" alt=""><span>Jito</span></button>
+  <button class="btn-teal pill-36">Review split</button>
+  <button class="btn-frame pill-36">Withdraw</button>
+  <button class="btn-teal pill-36" disabled>Enter an amount</button>
+</div>
+<div class="row">
+  <div class="segmented pill-32" role="group" aria-label="Routes to show">
+    <button class="pill seg-on" aria-pressed="true">Top rated</button>
+    <button class="pill seg-off" aria-pressed="false">All routes</button>
+  </div>
 </div>
 </body>
 </html>

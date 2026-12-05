@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils"
 
 const SOCIAL_LINK =
-  "grid size-11 place-items-center rounded-[4px] border border-frame text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+  "grid size-11 place-items-center rounded-full border border-frame text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
 
 // Hermes on Telegram and X. The app's footer and the landing page's footer both show them.
 export function SocialLinks({ className }: { className?: string }) {

@@ -104,13 +104,31 @@ No bold Inter: 600 is the heaviest. No italic, anywhere. When part of a headline
 
 The app loads both families from Google Fonts through `next/font`, which serves them from the site. The files in `fonts/` are the ones the share images use: `Hermes Cormorant` (lining figures built in) and `Hermes Inter` SemiBold (tabular figures built in), since the image renderer can't turn OpenType features on. Emails set Georgia and Arial, since mail apps don't load web fonts.
 
-## Shapes: the plaque and the arch
+## Shapes: the wing, the pill, the plaque and the arch
 
-Hermes frames content the way a fresco frames a scene.
+Hermes frames content the way a fresco frames a scene, and rounds it the way the wing mark does: every feather ends in a curve, the narrow ones in half circles (owner's ask, 5 Dec 2026, after Aave, Gloam and Titan).
 
-- **Plaque** (`.plaque` + `.plaque-inner`): an outer `frame` line, a 4px `mat`, an inner `hairline`. Use it for every panel that holds live content: the rate board, the deposit panel, the hero, the route page header.
+- **Corners** come from six steps on 4px, plus circles. Nothing sets a corner outside them (`npm run check:shape`). Arches keep their own curve.
+
+| Step | Size | Use |
+| --- | --- | --- |
+| `rounded-tile` | 8px | Keys, tooltips, a small tile inside a row |
+| `rounded-row` | 12px | Rows, menu items, notices, single-line inputs |
+| `rounded-field` | 16px | Boxes inside a card: what lands, a quote list, the Why panel |
+| `rounded-inset` | 20px | A card's inner frame, 4px in |
+| `rounded-card` | 24px | Cards, dialogs, plaques |
+| `rounded-panel` | 32px | Wide panels and plates that hold cards |
+| `rounded-full` | half | Circles: logos, medallions, icon buttons, meters |
+
+- **Nesting**: an inner curve is the outer one less the gap when the gap is small, so both share a centre (a plaque's 24 outside, 20 inside its 4px mat). A box with little padding takes a smaller step, never the card's.
+- **Pills**: every button, toggle, chip and tag, its radius half its height. Three rules, after Diego Haz (5 Dec 2026):
+  - I. Concentric icon: an icon in a circle sits in the round end with the same gap on top, bottom and side, pulled in with a negative margin (the gap less the padding).
+  - II. Optical end: the curve eats the corners, so a text side gets the radius times (1 − π/4) more padding. The real radius, half the height, never 999px.
+  - III. Either side, or none: the edges sit on `:first-child` and `:last-child`, so the rules hold when the icon moves or leaves.
+  Size classes (`pill-20` to `pill-52`) set the height, the padding and the icon circle. Toggles are pills in a `.segmented` pill. A box around a pill (`.pill-field`, the amount box around the token pill) takes the pill's radius plus its gap and frame, so both curves share a centre, and its text side takes the optical end. See the Button card.
+
+- **Plaque** (`.plaque` + `.plaque-inner`): an outer `frame` line (24px corners), a 4px `mat`, an inner `hairline` (20px). Use it for every panel that holds live content: the rate board, the deposit panel, the hero, the route page header.
 - **Arch** (`.arch`): the plaque's top corners turned into the fresco's curve. Set the curve with `--arch`: `arch-44` on small cards on phones, `arch-80` by default, `arch-120` for the hero at desktop width. The inner rule follows the arch 4px in. Deep arches on cards, gentle ones on wide panels.
-- Corners are nearly square everywhere else: `radius-md` (4px) for buttons, inputs and plaques, `radius-sm` (2px) for the inner rule. Pills (`radius-pill`) only for medallions, section pills and chips.
 - The **diamond** (`.diamond`, a 6px square turned 45°, in `gilt`) is the bullet, the divider and the Top rated mark.
 - A route's **logo** (`.route-logo`) is its protocol's own mark on the brand's colour, in a circle with a hairline ring (owner's call, 4 Dec 2026). The files are in `frontend/public/protocols`, with their sources. The **medallion** (`.medallion`), two letters in Inter on `secondary` ringed in `gilt`, stands in only while a protocol has no logo file.
 - Shadows are long, low and umber: `shadow-plaque` under the hero, `shadow-card` under cards on plaster, `shadow-dialog` under dialogs. Never a soft grey glow.

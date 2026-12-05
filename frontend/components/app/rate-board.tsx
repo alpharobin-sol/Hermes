@@ -129,14 +129,14 @@ export function RateBoard({
                   aria-pressed={active}
                   onClick={() => onToken(t.symbol)}
                   className={cn(
-                    "inline-flex h-11 items-center gap-2.5 rounded-full border pl-2 pr-3.5 text-body font-semibold transition-colors",
+                    "pill pill-44 border text-body font-semibold transition-colors",
                     active
                       ? "border-frame bg-secondary text-foreground"
                       : "border-transparent text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
                   )}
                 >
-                  <Image src={t.icon} alt="" width={26} height={26} className="size-[26px]" />
-                  {t.symbol}
+                  <Image src={t.icon} alt="" width={28} height={28} className="pill-icon" />
+                  <span>{t.symbol}</span>
                   <span className="text-micro font-medium text-muted-foreground">{t.count}</span>
                 </button>
               )
@@ -165,8 +165,8 @@ export function RateBoard({
             {[0, 1, 2, 3].map((i) => (
               <div key={i} className="flex items-center gap-3 border-t border-row-line px-3 py-3.5 md:px-5">
                 <span className="size-10 shrink-0 animate-pulse rounded-full bg-secondary" />
-                <span className="h-4 w-40 animate-pulse rounded-[2px] bg-secondary" />
-                <span className="ml-auto h-5 w-16 animate-pulse rounded-[2px] bg-secondary" />
+                <span className="h-4 w-40 animate-pulse rounded-full bg-secondary" />
+                <span className="ml-auto h-5 w-16 animate-pulse rounded-full bg-secondary" />
               </div>
             ))}
           </div>
@@ -176,7 +176,7 @@ export function RateBoard({
             <div className="min-w-0">
               <p className="font-semibold text-destructive">Could not load live rates</p>
               <p className="mt-1 text-body text-muted-foreground">{error}</p>
-              <button type="button" onClick={onRetry} className="btn-frame mt-4 h-11 px-4 text-body">
+              <button type="button" onClick={onRetry} className="btn-frame pill-44 mt-4 text-body">
                 <RotateCw className="size-4" />
                 Try again
               </button>
@@ -294,7 +294,7 @@ function RouteRow({
             <span className="flex flex-wrap items-center gap-2">
               <span className="text-body font-semibold">{route.name}</span>
               {best && (
-                <span className="rounded-[2px] border border-ink-line bg-ink-surface px-2 py-0.5 text-micro font-semibold text-ink">
+                <span className="pill pill-20 border border-ink-line bg-ink-surface text-micro font-semibold text-ink">
                   {bestLabel}
                 </span>
               )}

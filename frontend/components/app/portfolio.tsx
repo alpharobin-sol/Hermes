@@ -161,7 +161,7 @@ export function PortfolioSection({
           onClick={onRefresh}
           disabled={loading}
           aria-label="Refresh positions"
-          className="grid size-9 place-items-center rounded-[4px] text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-60"
+          className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-60"
         >
           <RotateCw className={cn("size-4", loading && "animate-spin")} />
         </button>
@@ -195,7 +195,7 @@ export function PortfolioSection({
           </span>
         </div>
       ) : status === "error" ? null : (
-        <span aria-hidden="true" className="h-10 w-40 animate-pulse rounded-[2px] bg-hairline" />
+        <span aria-hidden="true" className="h-10 w-40 animate-pulse rounded-tile bg-hairline" />
       )}
 
       {status === "error" && (
@@ -216,7 +216,7 @@ export function PortfolioSection({
       )}
 
       {portfolio && positions.length === 0 && portfolio.unavailable.length === 0 && (
-        <p className="rounded-[2px] border border-hairline bg-background px-3 py-4 text-center text-small text-muted-foreground">
+        <p className="rounded-field border border-hairline bg-background px-3 py-4 text-center text-small text-muted-foreground">
           No Hermes routes in this wallet yet.{" "}
           <Link href="/app" className="font-medium text-ink underline underline-offset-2">
             Find a route
@@ -225,7 +225,7 @@ export function PortfolioSection({
       )}
 
       {positions.length > 0 && (
-        <ul className="m-0 flex list-none flex-col overflow-hidden rounded-[4px] border border-frame p-0">
+        <ul className="m-0 flex list-none flex-col overflow-hidden rounded-field border border-frame p-0">
           {positions.map((p) => {
             const better = suggestion(routes, p)
             return (
@@ -253,13 +253,13 @@ export function PortfolioSection({
                   <p className="px-3 pt-1 text-micro text-muted-foreground">{p.note ?? p.earnedNote}</p>
                 )}
                 {better && p.apy !== null && (
-                  <div className="mx-3 mt-2 flex items-center gap-3 rounded-[2px] border border-frame bg-secondary px-3 py-2">
+                  <div className="mx-3 mt-2 flex items-center gap-3 rounded-row border border-frame bg-secondary px-3 py-2">
                     <span className="min-w-0 flex-1 text-small">
                       <span className="font-semibold">{better.name}</span> pays{" "}
                       <span className="font-semibold text-ink">{(better.apy * 100).toFixed(2)}%</span>,{" "}
                       {((better.apy - p.apy) * 100).toFixed(2)} points more. Top rated, Safety {better.safety?.score}.
                     </span>
-                    <button type="button" onClick={() => openMove(p, better.id)} className="btn-frame h-8 shrink-0 px-3 text-small">
+                    <button type="button" onClick={() => openMove(p, better.id)} className="btn-frame pill-32 shrink-0 text-small">
                       Reroute
                     </button>
                   </div>
@@ -271,7 +271,7 @@ export function PortfolioSection({
                       setWithdrawing(p)
                       setWithdrawOpen(true)
                     }}
-                    className="btn-frame h-9 px-3.5 text-small"
+                    className="btn-frame pill-36 text-small"
                   >
                     Withdraw
                   </button>
@@ -281,7 +281,7 @@ export function PortfolioSection({
                       type="button"
                       onClick={() => openMove(p, null)}
                       disabled={routes.length === 0}
-                      className="btn-frame h-9 px-3.5 text-small"
+                      className="btn-frame pill-36 text-small"
                     >
                       Reroute
                     </button>

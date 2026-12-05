@@ -112,14 +112,15 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
     <section ref={ref} aria-label="Deposit" className="plaque min-w-0 basis-full scroll-mt-20 lg:hidden">
       <div className="plaque-inner flex flex-col gap-2.5 p-3">
         {IS_DEVNET && (
-          <p className="rounded-[2px] border border-hairline bg-secondary px-3 py-2 text-small">
+          <p className="rounded-row border border-hairline bg-secondary px-3 py-2 text-small">
             Devnet: deposits use test SOL. APYs shown are mainnet rates for reference.
           </p>
         )}
 
         {/* What you deposit */}
-        <div className="rounded-[4px] border border-input bg-background px-3.5 py-3 focus-within:border-ink">
-          <div className="flex items-center justify-between gap-3">
+        <div className="pill-field pill-44 border border-input bg-background [--field-gap:12px] focus-within:border-ink">
+          {/* The token pill holds the corner below, so this line keeps the optical end on both sides */}
+          <div className="flex items-center justify-between gap-3 pe-[var(--field-optical)]">
             <label htmlFor="mobile-amount" className="label-caps">
               You deposit
             </label>
@@ -147,10 +148,10 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
               type="button"
               onClick={() => tokens.length > 1 && setTokenSheet(true)}
               aria-label={tokens.length > 1 ? `${token.symbol}. Change token` : token.symbol}
-              className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-border bg-card pl-1.5 pr-3 text-body font-semibold"
+              className="pill pill-44 shrink-0 border border-border bg-card text-body font-semibold"
             >
-              <Image src={token.icon} alt="" width={28} height={28} className="size-7" />
-              {token.symbol}
+              <Image src={token.icon} alt="" width={28} height={28} className="pill-icon" />
+              <span>{token.symbol}</span>
               {tokens.length > 1 && <ChevronDown className="size-4 text-muted-foreground" />}
             </button>
           </div>
@@ -164,7 +165,7 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
               disabled={!balanceKnown}
               onClick={() => onQuickAmount(pct)}
               className={cn(
-                "h-9 rounded-[2px] border text-small font-medium disabled:text-placeholder",
+                "pill pill-36 border text-small font-medium disabled:text-placeholder",
                 isQuickActive(pct) ? "border-frame bg-secondary text-foreground" : "border-hairline text-muted-foreground"
               )}
             >
@@ -268,7 +269,7 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
 })
 
 const BEST_TAG =
-  "rounded-[2px] border border-ink-line bg-ink-surface px-1.5 py-0.5 text-micro font-semibold text-ink"
+  "pill pill-20 border border-ink-line bg-ink-surface text-micro font-semibold text-ink"
 
 // Before an amount: the best route, and a prompt to type one to compare them all
 function BestRoute({
@@ -294,7 +295,7 @@ function BestRoute({
   // Teal marks the best route only, the way the list below does
   const best = route != null && (match ? routes[0]?.id === route.id : bestApyRoute(routes)?.id === route.id)
   return (
-    <div className="flex flex-col gap-2 rounded-[4px] border border-gilt bg-accent px-3.5 py-3">
+    <div className="flex flex-col gap-2 rounded-field border border-gilt bg-accent px-3.5 py-3">
       <span className="label-caps">Into</span>
       {route ? (
         <>
@@ -397,7 +398,7 @@ function RouteChoices({
   const hidden = totalForToken - routes.length
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-[4px] border border-gilt">
+    <div className="flex flex-col overflow-hidden rounded-field border border-gilt">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-frame bg-accent px-3 py-2.5">
         <span className="flex items-center gap-2.5">
           <span className="label-caps text-foreground">

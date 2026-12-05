@@ -23,7 +23,7 @@ export function VaultPage() {
       <div className={`flex flex-col ${GUTTER}`}>
         <Panel>
           <div className="flex items-start gap-4">
-            <span className="grid size-10 shrink-0 place-items-center rounded-[6px] bg-secondary text-muted-foreground">
+            <span className="grid size-10 shrink-0 place-items-center rounded-tile bg-secondary text-muted-foreground">
               <Landmark className="size-5" aria-hidden="true" />
             </span>
             <div>
@@ -37,7 +37,7 @@ export function VaultPage() {
         </Panel>
         <ul className={`grid grid-cols-[minmax(0,1fr)] ${GUTTER} md:grid-cols-2 xl:grid-cols-4`}>
           {LATER.map((item) => (
-            <li key={item.title} className="flex flex-col rounded-[8px] border border-dashed border-hairline p-5">
+            <li key={item.title} className="flex flex-col rounded-card border border-dashed border-hairline p-5">
               <span className="text-small text-muted-foreground">With the vault</span>
               <span className="mt-2 text-lead font-semibold">{item.title}</span>
               <p className="mt-1 text-small text-muted-foreground">{item.text}</p>

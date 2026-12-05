@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils"
 const TEXT_LINK = "font-medium text-ink underline underline-offset-2"
 // The owner's reference banner: Accept All filled, Deny All beside it in a light fill, both full width. Neither is
 // teal, so the page's own main button stays the only one.
-const ACCEPT = "inline-flex h-11 w-full items-center justify-center rounded-[4px] bg-foreground text-body font-semibold text-background transition-colors hover:bg-foreground/90"
-const SECOND = "inline-flex h-11 w-full items-center justify-center rounded-[4px] bg-secondary text-body font-semibold text-foreground transition-colors hover:bg-secondary/70"
+const ACCEPT = "pill pill-44 w-full bg-foreground text-body font-semibold text-background transition-colors hover:bg-foreground/90"
+const SECOND = "pill pill-44 w-full bg-secondary text-body font-semibold text-foreground transition-colors hover:bg-secondary/70"
 
 // Asked on every page until answered, and again after 12 months or when what Hermes collects changes. The words and
 // the two buttons are the owner's reference. Deny All is one tap, like Accept All, and only analytics waits on the
@@ -101,7 +101,7 @@ export function ConsentBanner() {
                   type="button"
                   onClick={close}
                   aria-label="Close"
-                  className="-mr-2 -mt-2 grid size-9 shrink-0 place-items-center rounded-[4px] text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                  className="-mr-2 -mt-2 grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                 >
                   <X className="size-4" aria-hidden="true" />
                 </button>
@@ -222,7 +222,7 @@ export function ConsentSetting() {
           </Link>
         </div>
       </div>
-      <div role="radiogroup" aria-label="Analytics" className="flex shrink-0 gap-0.5 rounded-[4px] border border-border p-[3px]">
+      <div role="radiogroup" aria-label="Analytics" className="segmented pill-36 shrink-0">
         {options.map((option) => {
           const active = consent !== undefined && consent !== null && on === option.value
           return (
@@ -233,7 +233,7 @@ export function ConsentSetting() {
               aria-checked={active}
               onClick={() => setConsent(option.value, "settings")}
               className={cn(
-                "h-9 rounded-[2px] px-3.5 text-small font-medium transition-colors",
+                "pill text-small font-medium transition-colors",
                 active ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground"
               )}
             >

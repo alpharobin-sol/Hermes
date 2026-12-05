@@ -65,7 +65,7 @@ export function AuditPage() {
           aria-label="Show"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          className="h-9 rounded-[6px] border border-hairline bg-card px-3 text-small transition-colors duration-150 hover:border-frame"
+          className="h-9 rounded-row border border-hairline bg-card px-3 text-small transition-colors duration-150 hover:border-frame"
         >
           {FILTERS.map((f) => (
             <option key={f.value} value={f.value}>
@@ -144,7 +144,7 @@ export function AuditPage() {
           </Table>
         )}
         {more && (
-          <button type="button" onClick={() => void load(rows[rows.length - 1]?.id)} className="btn-frame mt-4 h-9 px-4 text-small">
+          <button type="button" onClick={() => void load(rows[rows.length - 1]?.id)} className="btn-frame mt-4 pill-36 text-small">
             Show older
           </button>
         )}

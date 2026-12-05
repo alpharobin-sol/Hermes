@@ -160,10 +160,10 @@ export function SignIn() {
                           type="button"
                           onClick={() => pick(w.adapter.name)}
                           disabled={connecting}
-                          className="btn-frame h-11 w-full justify-start px-3.5 text-body"
+                          className="btn-frame pill-44 w-full justify-start text-body"
                         >
-                          {w.adapter.icon && <img src={w.adapter.icon} alt="" className="size-5 rounded-[4px]" />}
-                          {w.adapter.name}
+                          {w.adapter.icon && <img src={w.adapter.icon} alt="" className="pill-icon" />}
+                          <span>{w.adapter.name}</span>
                           {w.readyState === "Installed" && <span className="ml-auto text-small font-medium text-muted-foreground">Installed</span>}
                         </button>
                       ))}
@@ -172,7 +172,7 @@ export function SignIn() {
 
                   {n === 2 && active && (
                     <div className="mt-3">
-                      <button type="button" disabled={busy} onClick={() => signWith("message")} className="btn-teal h-11 w-full text-body">
+                      <button type="button" disabled={busy} onClick={() => signWith("message")} className="btn-teal pill-44 w-full text-body">
                         {busy ? "Waiting for your wallet" : "Sign the message"}
                       </button>
                       <button
@@ -199,8 +199,8 @@ export function SignIn() {
                           <p className="text-small text-muted-foreground">
                             First sign-in for this wallet. Scan this in an authenticator app (1Password, Google Authenticator, Authy), then enter the code it shows.
                           </p>
-                          <div className="mt-3 flex flex-col items-center gap-3 rounded-[4px] border border-hairline bg-plate p-4">
-                            {qr ? <img src={qr} alt="QR code for your authenticator app" width={220} height={220} className="rounded-[2px]" /> : <div className="size-[220px]" />}
+                          <div className="mt-3 flex flex-col items-center gap-3 rounded-field border border-hairline bg-plate p-4">
+                            {qr ? <img src={qr} alt="QR code for your authenticator app" width={220} height={220} className="rounded-tile" /> : <div className="size-[220px]" />}
                             <div className="text-center">
                               <div className="label-caps">Or type this key</div>
                               <div className="mt-1 break-all text-small font-semibold tracking-caps">{step.enroll.secret.replace(/(.{4})/g, "$1 ").trim()}</div>
@@ -221,7 +221,7 @@ export function SignIn() {
                         value={code}
                         onChange={(event) => setCode(event.target.value.replace(/[^\d\s]/g, ""))}
                       />
-                      <button type="submit" disabled={busy || code.replace(/\s/g, "").length < 6} className="btn-teal mt-3 h-11 w-full text-body">
+                      <button type="submit" disabled={busy || code.replace(/\s/g, "").length < 6} className="btn-teal mt-3 pill-44 w-full text-body">
                         {busy ? "Checking" : "Sign in"}
                       </button>
                     </form>
