@@ -49,7 +49,7 @@ export function AlertsPage() {
           onClick={async () => {
             if ((await check.run("/alerts/check-now", "POST")) !== null) void reload()
           }}
-          className="btn-frame h-9 px-3.5 text-small"
+          className="btn-frame pill-36 text-small"
         >
           {check.busy ? "Checking" : "Run the check now"}
         </button>
@@ -158,7 +158,7 @@ function Deliveries({ deliveries, sent }: { deliveries: AlertStats["deliveries"]
         {[...byKind.entries()]
           .sort((a, b) => b[1] - a[1])
           .map(([kind, count]) => (
-            <span key={kind} className="inline-flex h-7 items-center gap-1.5 rounded-[6px] bg-plate px-2.5 text-small">
+            <span key={kind} className="pill pill-28 gap-1.5 bg-plate text-small">
               {KIND_LABEL[kind] ?? kind} <span className="font-semibold tabular-nums">{num(count)}</span>
             </span>
           ))}
@@ -213,7 +213,7 @@ function TestSend({ on }: { on: AlertStats["on"] }) {
         <input className={inputClass} value={to} onChange={(e) => setTo(e.target.value)} placeholder={channel === "email" ? "you@example.com" : "123456789"} disabled={!operator || !ready} />
       </Field>
       {!ready && <Notice tone="warning" className="mt-3">{channel === "email" ? "Email is off: set RESEND_API_KEY on the API." : "Telegram is off: set TELEGRAM_BOT_TOKEN on the API."}</Notice>}
-      <button type="button" disabled={busy || !operator || !ready || to.trim().length < 3} onClick={() => void send()} className="btn-frame mt-4 h-10 px-4 text-body">
+      <button type="button" disabled={busy || !operator || !ready || to.trim().length < 3} onClick={() => void send()} className="btn-frame mt-4 text-body">
         {busy ? "Sending" : "Send a test"}
       </button>
       {result && <p className="mt-3 text-small">{result}</p>}
@@ -297,7 +297,7 @@ function Broadcast({ routes, on }: { routes: AdminRoute[]; on: AlertStats["on"] 
       <div className="mt-5 flex flex-wrap items-center gap-3">
         {confirm ? (
           <>
-            <button type="button" disabled={busy || !valid || !owner} onClick={() => void send()} className="btn-teal h-10 px-5 text-body">
+            <button type="button" disabled={busy || !valid || !owner} onClick={() => void send()} className="btn-teal text-body">
               {busy ? "Sending" : `Send to ${num(total)}`}
             </button>
             <button type="button" onClick={() => setConfirm(false)} className="text-small text-muted-foreground transition-colors duration-150 hover:text-foreground">
@@ -305,7 +305,7 @@ function Broadcast({ routes, on }: { routes: AdminRoute[]; on: AlertStats["on"] 
             </button>
           </>
         ) : (
-          <button type="button" disabled={!valid || !owner || total === 0} onClick={() => setConfirm(true)} className="btn-frame h-10 px-4 text-body">
+          <button type="button" disabled={!valid || !owner || total === 0} onClick={() => setConfirm(true)} className="btn-frame text-body">
             Review and send
           </button>
         )}

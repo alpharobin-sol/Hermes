@@ -62,5 +62,8 @@ jobs:
       - name: Type scale
         run: npm run check:type
 
+      - name: Shapes
+        run: npm run check:shape
+
       - name: Build
         run: npm run build

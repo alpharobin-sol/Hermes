@@ -35,13 +35,13 @@ function SearchButton({ className }: { className?: string }) {
       type="button"
       onClick={openSearch}
       className={cn(
-        "flex h-10 w-full items-center gap-2 rounded-[4px] border border-frame bg-card px-3 text-small text-muted-foreground hover:border-gilt hover:text-foreground",
+        "pill pill-40 w-full justify-start gap-2 border border-frame bg-card text-small text-muted-foreground hover:border-gilt hover:text-foreground",
         className
       )}
     >
       <Search className="size-4 shrink-0" aria-hidden="true" />
       <span className="flex-1 text-left">Search Docs</span>
-      <kbd className="rounded-[2px] border border-hairline px-1.5 font-sans text-micro">{keys}</kbd>
+      <kbd className="rounded-tile border border-hairline px-1.5 font-sans text-micro">{keys}</kbd>
     </button>
   )
 }
@@ -63,7 +63,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex min-h-8 items-center rounded-[4px] px-2 py-1 text-small",
+                      "flex min-h-8 items-center rounded-row px-2 py-1 text-small",
                       active ? "bg-ink-surface text-ink" : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                     )}
                   >
@@ -83,7 +83,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
                 href={link.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex min-h-8 items-center justify-between rounded-[4px] px-2 py-1 text-small text-muted-foreground hover:bg-secondary hover:text-foreground"
+                className="flex min-h-8 items-center justify-between rounded-row px-2 py-1 text-small text-muted-foreground hover:bg-secondary hover:text-foreground"
               >
                 {link.label}
                 <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -92,7 +92,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
               <Link
                 href={link.href}
                 onClick={onNavigate}
-                className="flex min-h-8 items-center justify-between rounded-[4px] px-2 py-1 text-small text-muted-foreground hover:bg-secondary hover:text-foreground"
+                className="flex min-h-8 items-center justify-between rounded-row px-2 py-1 text-small text-muted-foreground hover:bg-secondary hover:text-foreground"
               >
                 {link.label}
                 <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -145,7 +145,7 @@ export function DocsMobileNav() {
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-controls="docs-mobile-menu"
-          className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-[4px] px-2 text-left text-small hover:bg-secondary"
+          className="pill pill-40 min-w-0 flex-1 justify-start gap-2 text-left text-small hover:bg-secondary"
         >
           <span className="shrink-0 text-muted-foreground">{current?.group ?? "Docs"}</span>
           <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -156,7 +156,7 @@ export function DocsMobileNav() {
           type="button"
           onClick={openSearch}
           aria-label="Search Docs"
-          className="flex size-10 shrink-0 items-center justify-center rounded-[4px] border border-frame text-muted-foreground hover:border-gilt hover:text-foreground"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full border border-frame text-muted-foreground hover:border-gilt hover:text-foreground"
         >
           <Search className="size-4" aria-hidden="true" />
         </button>
@@ -239,7 +239,7 @@ export function DocsPager() {
   const i = DOC_PAGES.findIndex((p) => p.slug === current.slug)
   const prev = DOC_PAGES[i - 1]
   const next = DOC_PAGES[i + 1]
-  const card = "flex flex-col gap-1 rounded-[4px] border border-hairline bg-card px-4 py-3 hover:border-frame hover:bg-secondary/60"
+  const card = "flex flex-col gap-1 rounded-field border border-hairline bg-card px-4 py-3 hover:border-frame hover:bg-secondary/60"
   return (
     <nav aria-label="Previous and next" className="mt-16 grid gap-3 border-t border-hairline pt-8 sm:grid-cols-2">
       {prev ? (
@@ -331,7 +331,7 @@ export function DocsSearch() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
         showCloseButton={false}
-        className="top-[12vh] max-w-[560px] translate-y-0 gap-0 rounded-[4px] border-gilt bg-card p-1 shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:max-w-[560px]"
+        className="top-[12vh] max-w-[560px] translate-y-0 gap-0 rounded-card border-gilt bg-card p-1 shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:max-w-[560px]"
       >
         <div className="plaque-inner overflow-hidden">
           <DialogTitle className="sr-only">Search Docs</DialogTitle>
@@ -359,7 +359,7 @@ export function DocsSearch() {
               aria-controls="docs-search-results"
               className="h-14 min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-placeholder"
             />
-            <kbd className="rounded-[2px] border border-hairline px-1.5 font-sans text-micro text-muted-foreground">Esc</kbd>
+            <kbd className="rounded-tile border border-hairline px-1.5 font-sans text-micro text-muted-foreground">Esc</kbd>
           </div>
           <ul id="docs-search-results" role="listbox" aria-label="Results" className="m-0 max-h-[50vh] list-none overflow-y-auto p-2">
             {hits.length === 0 && <li className="px-3 py-6 text-center text-small text-muted-foreground">Nothing in the Docs matches that</li>}
@@ -373,7 +373,7 @@ export function DocsSearch() {
                   }}
                   onMouseMove={() => setSelected(i)}
                   className={cn(
-                    "flex items-center justify-between gap-3 rounded-[4px] px-3 py-2",
+                    "flex items-center justify-between gap-3 rounded-row px-3 py-2",
                     i === selected ? "bg-secondary" : ""
                   )}
                 >

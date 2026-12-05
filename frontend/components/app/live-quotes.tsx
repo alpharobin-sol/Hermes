@@ -247,7 +247,7 @@ export function bestQuoteRoute(routes: YieldRoute[], amount: number, live: LiveQ
 // How long the money stays in. Entry and exit costs weigh more the shorter it is.
 export function HorizonToggle({ value, onChange, compact = false }: { value: Horizon; onChange: (horizon: Horizon) => void; compact?: boolean }) {
   return (
-    <div role="group" aria-label="How long" className={cn("flex gap-0.5 rounded-[4px] border p-0.5", compact ? "border-frame" : "border-border p-[3px]")}>
+    <div role="group" aria-label="How long" className={cn("segmented", compact ? "pill-32 border-frame" : "pill-36")}>
       {HORIZONS.map((option) => (
         <button
           key={option.value}
@@ -257,8 +257,7 @@ export function HorizonToggle({ value, onChange, compact = false }: { value: Hor
           title={`What each route leaves after ${option.long}, entry and exit costs taken off`}
           onClick={() => onChange(option.value)}
           className={cn(
-            "inline-flex items-center rounded-[2px] font-medium transition-colors",
-            compact ? "h-8 px-2 text-small" : "h-9 px-2.5 text-small md:px-3",
+            "pill text-small font-medium transition-colors",
             option.value === value
               ? compact
                 ? "bg-card text-foreground"
@@ -276,7 +275,7 @@ export function HorizonToggle({ value, onChange, compact = false }: { value: Hor
 // A deposit's three horizons side by side, for the deposit dialog
 export function HorizonSummary({ route, amount, quote }: { route: YieldRoute; amount: number; quote?: RouteQuote }) {
   return (
-    <div className="flex flex-col gap-2 rounded-[2px] border border-hairline bg-background px-3.5 py-3">
+    <div className="flex flex-col gap-2 rounded-field border border-hairline bg-background px-3.5 py-3">
       <span className="label-caps text-micro">After costs, at today&apos;s APY</span>
       <dl className="m-0 grid grid-cols-3 gap-2">
         {HORIZONS.map((h) => {

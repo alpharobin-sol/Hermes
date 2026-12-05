@@ -67,7 +67,7 @@ function Tooltip({ x, y, width, children }: { x: number; y: number; width: numbe
   return (
     <div
       role="status"
-      className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-[6px] bg-foreground px-2.5 py-1.5 text-background shadow-lg"
+      className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-tile bg-foreground px-2.5 py-1.5 text-background shadow-lg"
       style={{ left, top: y - 10 }}
     >
       {children}
@@ -187,7 +187,7 @@ export function ColumnChart({
       )}
       {peak === 0 && empty && (
         <div className="pointer-events-none absolute inset-x-0 top-0 grid place-items-center pl-[52px] text-small text-muted-foreground" style={{ height: plotH }}>
-          <span className="rounded-[6px] bg-card px-3 py-1.5">{empty}</span>
+          <span className="rounded-row bg-card px-3 py-1.5">{empty}</span>
         </div>
       )}
       {active !== null && data[active] && (
@@ -368,7 +368,7 @@ export function DataTable({ head, rows }: { head: [string, string]; rows: string
         <thead className="sticky top-0">
           <tr>
             {head.map((h) => (
-              <th key={h} scope="col" className="label-caps bg-plate px-3 py-2 text-left first:rounded-l-[4px] last:rounded-r-[4px] last:text-right">
+              <th key={h} scope="col" className="label-caps bg-plate px-3 py-2 text-left first:rounded-l-row last:rounded-r-row last:text-right">
                 {h}
               </th>
             ))}

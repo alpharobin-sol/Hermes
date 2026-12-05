@@ -116,7 +116,8 @@ export function SplitToggle({ split, className }: { split: SplitState; className
       title="Spread the deposit evenly across the top rated routes, in one approval"
       onClick={() => split.onChange(!split.on)}
       className={cn(
-        "inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border pl-2.5 pr-1.5 text-small font-medium transition-colors",
+        // The switch's track sits in the round end like an icon circle: the same gap on top, bottom and side
+        "pill pill-32 shrink-0 gap-1.5 whitespace-nowrap border text-small font-medium transition-colors [--pill-icon:18px]",
         split.on ? "border-foreground bg-secondary text-foreground" : "border-frame text-muted-foreground hover:bg-secondary hover:text-foreground",
         className
       )}
@@ -126,7 +127,7 @@ export function SplitToggle({ split, className }: { split: SplitState; className
       <span
         aria-hidden="true"
         className={cn(
-          "relative ml-0.5 h-[18px] w-[30px] rounded-full border transition-colors",
+          "pill-end relative ml-0.5 w-[30px] border transition-colors",
           split.on ? "border-foreground bg-foreground" : "border-frame bg-background"
         )}
       >
@@ -148,14 +149,14 @@ export function SplitCard({ split, token, showHorizon = false }: { split: SplitS
   const combined = hasAmount ? splitReturn(split.routes, split.amounts, split.live, split.horizon) : null
   const averageApy = split.routes.reduce((sum, route) => sum + route.apy, 0) / Math.max(1, split.routes.length)
   return (
-    <div className="flex flex-col overflow-hidden rounded-[4px] border border-gilt">
+    <div className="flex flex-col overflow-hidden rounded-field border border-gilt">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-frame bg-accent px-3 py-2.5">
         <span className="flex items-center gap-2.5">
           <span className="label-caps text-foreground">Even split</span>
           {hasAmount && <LiveBadge live={split.live} />}
         </span>
         {split.maxSize > 2 && (
-          <div role="group" aria-label="How many routes" className="flex gap-0.5 rounded-[4px] border border-frame p-0.5">
+          <div role="group" aria-label="How many routes" className="segmented pill-28 border-frame">
             {SIZES.map((size) => (
               <button
                 key={size}
@@ -163,7 +164,7 @@ export function SplitCard({ split, token, showHorizon = false }: { split: SplitS
                 aria-pressed={split.size === size}
                 onClick={() => split.onSize(size)}
                 className={cn(
-                  "inline-flex h-7 items-center rounded-[2px] px-2.5 text-small font-medium transition-colors",
+                  "pill text-small font-medium transition-colors",
                   split.size === size ? "bg-card text-foreground" : "text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -297,7 +298,7 @@ export function SplitAction({
   onConnect: () => void
   onReview: () => void
 }) {
-  const size = "h-[52px] w-full text-body"
+  const size = "pill-52 w-full text-body"
   const status = useHermesStatus()
   if (depositsClosed(status)) {
     return (
@@ -518,7 +519,7 @@ export function SplitDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[452px] gap-0 rounded-[4px] border-gilt bg-card p-1 shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
+      <DialogContent className="max-w-[452px] gap-0 rounded-card border-gilt bg-card p-1 shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
           <DialogHeader className="gap-0.5 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
             <DialogTitle className="font-display text-heading font-bold">Split across Top rated</DialogTitle>
@@ -528,7 +529,7 @@ export function SplitDialog({
           </DialogHeader>
 
           <div className="flex flex-col gap-4 p-5">
-            <div className="flex flex-col gap-1 rounded-[2px] border border-border bg-background px-4 py-3.5">
+            <div className="flex flex-col gap-1 rounded-field border border-border bg-background px-4 py-3.5">
               <span className="label-caps text-micro">You deposit</span>
               <span className="text-heading font-semibold">
                 {formatTokenAmount(total, token)} {token}
@@ -536,7 +537,7 @@ export function SplitDialog({
             </div>
 
             {/* Each part: the route, its share and what lands */}
-            <ol className="m-0 list-none overflow-hidden rounded-[2px] border border-gilt p-0">
+            <ol className="m-0 list-none overflow-hidden rounded-field border border-gilt p-0">
               {routes.map((route, i) => {
                 const part = parts[i]
                 const quote = part.quote ?? quotes[i]?.quote ?? null
@@ -624,11 +625,11 @@ export function SplitDialog({
             )}
 
             {finished ? (
-              <button type="button" onClick={() => onOpenChange(false)} className="btn-frame h-[52px] w-full text-body">
+              <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-52 w-full text-body">
                 Done
               </button>
             ) : (
-              <button type="button" onClick={handleConfirm} disabled={busy || !publicKey} className="btn-teal h-[52px] w-full text-body">
+              <button type="button" onClick={handleConfirm} disabled={busy || !publicKey} className="btn-teal pill-52 w-full text-body">
                 {busy && <Loader2 className="size-4 animate-spin" />}
                 {status === "building"
                   ? "Building each part..."
@@ -673,7 +674,7 @@ function SplitHorizons({
   token: string
 }) {
   return (
-    <div className="flex flex-col gap-2 rounded-[2px] border border-hairline bg-background px-3.5 py-3">
+    <div className="flex flex-col gap-2 rounded-field border border-hairline bg-background px-3.5 py-3">
       <span className="label-caps text-micro">In all, after costs, at today&apos;s APY</span>
       <dl className="m-0 grid grid-cols-3 gap-2">
         {HORIZONS.map((h) => {

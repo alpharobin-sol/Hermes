@@ -51,8 +51,8 @@ export function ScoreShowcase({
                     {part.points}/{part.max}
                   </span>
                 </span>
-                <span className="h-1 rounded-[1px] bg-hairline" aria-hidden="true">
-                  <span className="block h-1 rounded-[1px] bg-foreground/60" style={{ width: `${(part.points / part.max) * 100}%` }} />
+                <span className="h-1 rounded-full bg-hairline" aria-hidden="true">
+                  <span className="block h-1 rounded-full bg-foreground/60" style={{ width: `${(part.points / part.max) * 100}%` }} />
                 </span>
                 <span className="text-micro text-muted-foreground">
                   {part.detail} Source: {part.source}.

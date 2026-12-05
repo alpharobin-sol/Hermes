@@ -70,7 +70,7 @@ export function RoutesPage() {
                     {r.control.value.cap != null && <div className="text-micro text-muted-foreground">Own cap</div>}
                   </Td>
                   <Td className="text-right">
-                    <button type="button" onClick={() => setOpen(open === r.id ? null : r.id)} className="btn-frame h-8 px-3 text-small" aria-expanded={open === r.id}>
+                    <button type="button" onClick={() => setOpen(open === r.id ? null : r.id)} className="btn-frame pill-32 text-small" aria-expanded={open === r.id}>
                       {open === r.id ? "Close" : "Edit"}
                     </button>
                   </Td>
@@ -180,7 +180,7 @@ function RouteEditor({ route, onSaved, onClose }: { route: AdminRoute; onSaved: 
       {ownerOnly && !owner && <Notice tone="warning">Delisting, relisting and caps need the owner role.</Notice>}
       {error && <Notice tone="critical">{error}</Notice>}
       <div className="flex items-center gap-3">
-        <button type="button" disabled={busy || invalid || !operator || (ownerOnly && !owner)} onClick={() => void save()} className="btn-teal h-10 px-5 text-body">
+        <button type="button" disabled={busy || invalid || !operator || (ownerOnly && !owner)} onClick={() => void save()} className="btn-teal text-body">
           {busy ? "Saving" : "Save"}
         </button>
         <button type="button" onClick={onClose} className="text-small text-muted-foreground transition-colors duration-150 hover:text-foreground">
@@ -226,7 +226,7 @@ function BetaCaps({ data, onSaved }: { data: Stamped<GlobalControls> & { betaCap
             />
           </Field>
         ))}
-        <button type="button" disabled={!owner || busy || !valid} onClick={() => void save(parsed)} className="btn-frame h-10 px-4 text-body">
+        <button type="button" disabled={!owner || busy || !valid} onClick={() => void save(parsed)} className="btn-frame text-body">
           Save caps
         </button>
         {current && (

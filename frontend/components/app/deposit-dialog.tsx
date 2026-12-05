@@ -242,7 +242,7 @@ export function DepositDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[452px] gap-0 rounded-[4px] border-gilt bg-card p-1 shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
+      <DialogContent className="max-w-[452px] gap-0 rounded-card border-gilt bg-card p-1 shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
           <DialogHeader className="flex-row items-start gap-3 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
             <Medallion route={route} className="size-11 text-lead" />
@@ -258,13 +258,13 @@ export function DepositDialog({
           <div className="flex flex-col gap-4 p-5">
             {/* You deposit, you receive */}
             <div className="relative flex flex-col gap-1.5">
-              <div className="flex flex-col gap-1 rounded-[2px] border border-border bg-background px-4 py-3.5">
+              <div className="flex flex-col gap-1 rounded-field border border-border bg-background px-4 py-3.5">
                 <span className="label-caps text-micro">You deposit</span>
                 <span className="text-heading font-semibold">
                   {formatTokenAmount(amount)} {route.token}
                 </span>
               </div>
-              <div className="flex flex-col gap-1 rounded-[2px] border border-gilt bg-accent px-4 py-3.5">
+              <div className="flex flex-col gap-1 rounded-field border border-gilt bg-accent px-4 py-3.5">
                 <span className="label-caps text-micro">You receive</span>
                 {quote?.position ? (
                   <>
@@ -311,7 +311,7 @@ export function DepositDialog({
             {quote && compared.length > 0 && (
               <div className="flex flex-col gap-2">
                 <p className="label-caps">Hermes checked {compared.length + 1} paths</p>
-                <div className="overflow-hidden rounded-[2px] border border-border">
+                <div className="overflow-hidden rounded-field border border-border">
                   <div className="flex items-center gap-2.5 bg-ink-surface px-3.5 py-2.5">
                     <Check className="size-4 shrink-0 text-ink" strokeWidth={2.25} />
                     <span className="min-w-0 flex-1 text-small font-medium">{pickedLabel}</span>
@@ -442,7 +442,7 @@ export function DepositDialog({
 
             {/* Action */}
             {status === "success" || status === "unconfirmed" ? (
-              <button type="button" onClick={() => onOpenChange(false)} className="btn-frame h-[52px] w-full text-body">
+              <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-52 w-full text-body">
                 Done
               </button>
             ) : (
@@ -450,7 +450,7 @@ export function DepositDialog({
                 type="button"
                 onClick={handleConfirm}
                 disabled={!quote || isBusy || !publicKey}
-                className="btn-teal h-[52px] w-full text-body"
+                className="btn-teal pill-52 w-full text-body"
               >
                 {(status === "signing" || status === "confirming") && <Loader2 className="size-4 animate-spin" />}
                 {status === "signing"
@@ -493,7 +493,7 @@ const NOTICE_TONES = {
 export function Notice({ tone, children }: { tone: keyof typeof NOTICE_TONES; children: React.ReactNode }) {
   const Icon = tone === "success" ? CheckCircle2 : tone === "error" ? AlertCircle : AlertTriangle
   return (
-    <div className={cn("flex items-start gap-2.5 rounded-[2px] border px-3.5 py-3 text-small", NOTICE_TONES[tone])}>
+    <div className={cn("flex items-start gap-2.5 rounded-row border px-3.5 py-3 text-small", NOTICE_TONES[tone])}>
       <Icon className="mt-0.5 size-4 shrink-0" />
       <span>{children}</span>
     </div>

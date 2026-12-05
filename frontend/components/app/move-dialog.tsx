@@ -339,7 +339,7 @@ export function MoveDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[452px] gap-0 rounded-[4px] border-gilt bg-card p-1 shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
+      <DialogContent className="max-w-[452px] gap-0 rounded-card border-gilt bg-card p-1 shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
           <DialogHeader className="flex-row items-start gap-3 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
             <RouteLogo routeId={position.routeId} name={position.name} className="size-11 text-lead" />
@@ -370,7 +370,7 @@ export function MoveDialog({
                         disabled={locked}
                         onClick={() => setTo(route.id)}
                         className={cn(
-                          "flex items-center gap-2.5 rounded-[2px] border px-3 py-2 text-left transition-colors disabled:opacity-60",
+                          "flex items-center gap-2.5 rounded-row border px-3 py-2 text-left transition-colors disabled:opacity-60",
                           selected ? "border-ink-line bg-accent" : "border-hairline hover:bg-secondary"
                         )}
                       >
@@ -400,7 +400,7 @@ export function MoveDialog({
               </div>
             )}
 
-            <div className="flex flex-col gap-1.5 rounded-[2px] border border-border bg-background px-4 py-3.5 focus-within:border-ink">
+            <div className="flex flex-col gap-1.5 rounded-field border border-border bg-background px-4 py-3.5 focus-within:border-ink">
               <div className="flex items-center justify-between gap-3">
                 <label htmlFor="move-amount" className="label-caps text-micro">
                   Amount
@@ -520,11 +520,11 @@ export function MoveDialog({
             )}
 
             {status === "success" || status === "unconfirmed" ? (
-              <button type="button" onClick={() => onOpenChange(false)} className="btn-frame h-[52px] w-full text-body">
+              <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-52 w-full text-body">
                 Done
               </button>
             ) : status === "step2-ready" || status === "step2-error" ? (
-              <button type="button" onClick={() => step1 && runStep2(step1, true)} className="btn-teal h-[52px] w-full text-body">
+              <button type="button" onClick={() => step1 && runStep2(step1, true)} className="btn-teal pill-52 w-full text-body">
                 {status === "step2-ready" ? "Sign step 2" : "Try step 2 again"}
               </button>
             ) : (
@@ -533,7 +533,7 @@ export function MoveDialog({
                 onClick={handleMove}
                 // A failed build keeps its quote, so it can be tried again. A failed quote leaves none.
                 disabled={!quote || busy || status === "quoting" || !publicKey || !to}
-                className="btn-teal h-[52px] w-full text-body"
+                className="btn-teal pill-52 w-full text-body"
               >
                 {busy && <Loader2 className="size-4 animate-spin" />}
                 {status === "signing"

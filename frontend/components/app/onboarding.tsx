@@ -260,14 +260,14 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
             ;(event.currentTarget as HTMLElement | null)?.focus?.()
           }}
           onCloseAutoFocus={(event) => event.preventDefault()}
-          className="max-w-[440px] gap-0 rounded-b-[4px] rounded-t-[112px] border-gilt bg-card p-1 shadow-[0_40px_90px_-30px_rgba(22,11,8,0.75)] focus-visible:outline-none sm:max-w-[440px]"
+          className="max-w-[440px] gap-0 rounded-b-card rounded-t-[112px] border-gilt bg-card p-1 shadow-[0_40px_90px_-30px_rgba(22,11,8,0.75)] focus-visible:outline-none sm:max-w-[440px]"
         >
-          <div className="plaque-inner max-h-[calc(100dvh-2.5rem)] overflow-y-auto overscroll-contain rounded-b-[2px] rounded-t-[108px]">
+          <div className="plaque-inner max-h-[calc(100dvh-2.5rem)] overflow-y-auto overscroll-contain rounded-t-[108px]">
             {face === "welcome" && (
               <div key="welcome" className="animate-in fade-in-0 duration-200 motion-reduce:animate-none">
                 <Fresco />
                 <div className="relative -mt-5 px-5 pb-5 text-center sm:px-7 sm:pb-6">
-                  <NetworkPill className="h-7 bg-card px-2.5 text-micro" />
+                  <NetworkPill size={28} className="bg-card" />
                   <DialogTitle className="mt-3 text-balance font-display text-display-sm font-bold sm:text-display">
                     Your first deposit in four steps
                   </DialogTitle>
@@ -286,7 +286,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                     >
                       Skip for now
                     </button>
-                    <button type="button" onClick={start} className="btn-teal h-12 px-7 text-body">
+                    <button type="button" onClick={start} className="btn-teal pill-48 text-body">
                       Start
                       <ArrowRight className="size-4" aria-hidden="true" />
                     </button>
@@ -375,7 +375,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                                 <Link
                                   href={DOCS_LINK.href}
                                   onClick={() => markStep("safety")}
-                                  className="btn-teal mt-3 h-11 w-full px-5 text-body"
+                                  className="btn-teal pill-44 mt-3 w-full text-body"
                                 >
                                   Read it in Docs
                                   <ArrowRight className="size-4" aria-hidden="true" />
@@ -385,7 +385,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                                   type="button"
                                   onClick={() => act(step)}
                                   disabled={step === "alerts" && !route}
-                                  className="btn-teal mt-3 h-11 w-full px-5 text-body"
+                                  className="btn-teal pill-44 mt-3 w-full text-body"
                                 >
                                   {copy[step].action}
                                   <ArrowRight className="size-4" aria-hidden="true" />
@@ -410,7 +410,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                   >
                     Don&apos;t show again
                   </button>
-                  <button type="button" onClick={close} className="btn-frame h-10 px-5 text-body">
+                  <button type="button" onClick={close} className="btn-frame pill-40 text-body">
                     Close
                   </button>
                 </div>
@@ -431,10 +431,10 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                   </DialogDescription>
                   <Journey className="mt-6 w-full" done={ONBOARDING_STEPS} seconds={seconds} />
                   <div className="mt-7 flex w-full items-center justify-between gap-3">
-                    <button type="button" onClick={close} className="btn-frame h-12 px-6 text-body">
+                    <button type="button" onClick={close} className="btn-frame pill-48 text-body">
                       Close
                     </button>
-                    <Link href="/portfolio" onClick={() => setOpen(false)} className="btn-teal h-12 px-6 text-body">
+                    <Link href="/portfolio" onClick={() => setOpen(false)} className="btn-teal pill-48 text-body">
                       Open Portfolio
                       <ArrowRight className="size-4" aria-hidden="true" />
                     </Link>
@@ -558,11 +558,11 @@ function StepPreview({ step, route, wallets, mobile }: { step: OnboardingStep; r
     const list = [...wallets].sort((a, b) => order.indexOf(a.readyState) - order.indexOf(b.readyState)).slice(0, 3)
     if (list.length === 0) return null
     return (
-      <ul className="m-0 mt-3 list-none divide-y divide-row-line rounded-[4px] border border-hairline bg-plate p-0">
+      <ul className="m-0 mt-3 list-none divide-y divide-row-line rounded-field border border-hairline bg-plate p-0">
         {list.map((wallet) => (
           <li key={wallet.adapter.name} className="flex items-center gap-2.5 px-3 py-2">
             {/* eslint-disable-next-line @next/next/no-img-element -- wallet icons are data URLs */}
-            <img src={wallet.adapter.icon} alt="" className="size-5 rounded-[4px]" />
+            <img src={wallet.adapter.icon} alt="" className="size-5 rounded-full" />
             <span className="min-w-0 flex-1 truncate text-small font-medium">
               {/* Android's way to any wallet app on the phone */}
               {wallet.adapter.name === "Mobile Wallet Adapter" ? "Your wallet app" : wallet.adapter.name}
@@ -593,7 +593,7 @@ function StepPreview({ step, route, wallets, mobile }: { step: OnboardingStep; r
     if (!route.safety) return null
     const level = RISK_LEVELS.find((risk) => risk.value === route.risk)
     return (
-      <div aria-hidden="true" className="mt-3 rounded-[4px] border border-hairline bg-plate px-3 py-2.5">
+      <div aria-hidden="true" className="mt-3 rounded-field border border-hairline bg-plate px-3 py-2.5">
         <div className="flex items-baseline justify-between gap-2">
           <span className="truncate text-body font-semibold">{route.name}</span>
           <span className="shrink-0">
@@ -610,8 +610,8 @@ function StepPreview({ step, route, wallets, mobile }: { step: OnboardingStep; r
                   {part.points}/{part.max}
                 </span>
               </span>
-              <span className="h-1 rounded-[1px] bg-hairline">
-                <span className="block h-1 rounded-[1px] bg-foreground/60" style={{ width: `${(part.points / part.max) * 100}%` }} />
+              <span className="h-1 rounded-full bg-hairline">
+                <span className="block h-1 rounded-full bg-foreground/60" style={{ width: `${(part.points / part.max) * 100}%` }} />
               </span>
             </div>
           ))}
@@ -622,7 +622,7 @@ function StepPreview({ step, route, wallets, mobile }: { step: OnboardingStep; r
 
   if (step === "deposit") {
     return (
-      <div aria-hidden="true" className="mt-3 rounded-[4px] border border-hairline bg-plate px-3 py-2.5">
+      <div aria-hidden="true" className="mt-3 rounded-field border border-hairline bg-plate px-3 py-2.5">
         <div className="flex items-center gap-3">
           <Medallion route={route} className="size-9 bg-card text-body" />
           <span className="flex min-w-0 flex-1 flex-col">
@@ -651,8 +651,8 @@ function StepPreview({ step, route, wallets, mobile }: { step: OnboardingStep; r
       ? "A rate drop, a better route, a reserve nearly all borrowed or a score under 80."
       : "A rate drop, a better route or a score under 80."
   return (
-    <div aria-hidden="true" className="mt-3 flex gap-3 rounded-[12px] border border-hairline bg-card p-3 shadow-[0_14px_30px_-24px_rgba(43,20,14,0.7)]">
-      <span className="grid size-9 shrink-0 place-items-center rounded-[9px] border border-hairline bg-background">
+    <div aria-hidden="true" className="mt-3 flex gap-3 rounded-row border border-hairline bg-card p-3 shadow-[0_14px_30px_-24px_rgba(43,20,14,0.7)]">
+      <span className="grid size-9 shrink-0 place-items-center rounded-tile border border-hairline bg-background">
         <Image src={mark} alt="" className="h-[18px] w-auto" />
       </span>
       <span className="flex min-w-0 flex-col gap-0.5">
@@ -685,7 +685,7 @@ export function OnboardingSettings() {
         </div>
       </div>
       {!allDone && (
-        <Link href="/app" onClick={showOnboardingAgain} className="btn-frame h-9 shrink-0 px-3.5 text-small">
+        <Link href="/app" onClick={showOnboardingAgain} className="btn-frame pill-36 shrink-0 text-small">
           Show checklist
         </Link>
       )}

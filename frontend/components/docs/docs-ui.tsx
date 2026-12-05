@@ -58,7 +58,7 @@ export function Callout({ tone = "note", children }: { tone?: "note" | "warning"
   return (
     <div
       className={cn(
-        "flex gap-3 rounded-[4px] border px-4 py-3 text-body",
+        "flex gap-3 rounded-row border px-4 py-3 text-body",
         tone === "warning" ? "border-warning-line bg-warning-surface" : "border-ink-line bg-ink-surface"
       )}
     >
@@ -71,7 +71,7 @@ export function Callout({ tone = "note", children }: { tone?: "note" | "warning"
 // A table in a frame: the head in small capitals, rows split by hairlines. Wide tables scroll inside their frame.
 export function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
   return (
-    <div className="overflow-x-auto rounded-[4px] border border-hairline">
+    <div className="overflow-x-auto rounded-field border border-hairline">
       <table className="w-full border-collapse text-left text-small">
         <thead className="bg-secondary/50">
           <tr>
@@ -121,9 +121,9 @@ export function DocCard({ slug }: { slug: string }) {
   return (
     <Link
       href={docHref(slug)}
-      className="flex items-center gap-4 rounded-[4px] border border-hairline bg-card p-4 hover:border-frame hover:bg-secondary/60"
+      className="flex items-center gap-4 rounded-card border border-hairline bg-card p-4 hover:border-frame hover:bg-secondary/60"
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-[4px] border border-hairline bg-secondary text-ornament">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-tile border border-hairline bg-secondary text-ornament">
         <Icon className="size-5" aria-hidden="true" />
       </span>
       <span className="min-w-0">
@@ -164,7 +164,7 @@ export function QuickLink({ href, title, line, external }: { href: string; title
     </>
   )
   const className =
-    "flex items-center justify-between gap-4 rounded-[4px] border border-hairline bg-card px-4 py-3 hover:border-frame hover:bg-secondary/60"
+    "flex items-center justify-between gap-4 rounded-field border border-hairline bg-card px-4 py-3 hover:border-frame hover:bg-secondary/60"
   return external ? (
     <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
       {body}

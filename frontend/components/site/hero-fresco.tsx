@@ -187,7 +187,7 @@ export function HeroFresco({
   return (
     <div
       ref={stageRef}
-      className="relative aspect-[2/1] touch-pan-y touch-pinch-zoom overflow-hidden rounded-t-[96px] rounded-b-[2px] sm:aspect-[3/1] md:rounded-t-[240px]"
+      className="relative aspect-[2/1] touch-pan-y touch-pinch-zoom overflow-hidden rounded-t-[96px] rounded-b-inset sm:aspect-[3/1] md:rounded-t-[240px]"
     >
       <Image
         ref={imageRef}
@@ -224,7 +224,7 @@ export function HeroFresco({
             data-tag
             href={pin.href}
             tabIndex={-1}
-            className="absolute left-0 top-0 whitespace-nowrap rounded-[4px] border border-ornament/35 bg-background/80 px-2 py-1 sm:py-1.5 text-foreground transition-colors group-data-[fits=true]:pointer-events-auto hover:border-ornament/70"
+            className="absolute left-0 top-0 whitespace-nowrap rounded-tile border border-ornament/35 bg-background/80 px-2 py-1 sm:py-1.5 text-foreground transition-colors group-data-[fits=true]:pointer-events-auto hover:border-ornament/70"
           >
             {/* One line on phones, where the arch is small: the APY and what you hold */}
             <span className="block text-small font-semibold sm:text-body">

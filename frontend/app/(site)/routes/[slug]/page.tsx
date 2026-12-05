@@ -281,8 +281,8 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
             </h1>
             <p className="mx-auto mt-4 max-w-[560px] text-body text-muted-foreground md:text-lead">{intro(route)}</p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <LaunchApp href={`/app?route=${encodeURIComponent(route.id)}`} className="h-12 flex-1 px-3 text-body sm:flex-none sm:px-7" />
-              <Link href="#compare" className="btn-frame h-12 flex-1 whitespace-nowrap px-3 text-body sm:flex-none sm:px-7">
+              <LaunchApp href={`/app?route=${encodeURIComponent(route.id)}`} className="pill-48 flex-1 text-body max-sm:[--pill-px:4px] sm:flex-none" />
+              <Link href="#compare" className="btn-frame pill-48 flex-1 whitespace-nowrap text-body max-sm:[--pill-px:4px] sm:flex-none">
                 Compare {route.token} routes
               </Link>
             </div>
@@ -321,7 +321,7 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
       </div>
 
       {exitTight(route) && (
-        <p className="mt-4 flex items-start gap-2.5 rounded-[4px] border border-warning-line bg-warning-surface px-4 py-3 text-body">
+        <p className="mt-4 flex items-start gap-2.5 rounded-row border border-warning-line bg-warning-surface px-4 py-3 text-body">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
           Almost all of this reserve is borrowed right now, so a withdrawal may wait until borrowers repay. The rate is high
           because the reserve is scarce.
@@ -382,7 +382,7 @@ function Score({ route }: { route: YieldRoute }) {
         </Link>
       </div>
       {route.safety ? (
-        <div className="arch flex justify-center rounded-b-[4px] border border-frame bg-plate px-4 pb-8 pt-14 [--arch:80px] md:px-10 md:pb-10 md:pt-16 md:[--arch:120px]">
+        <div className="arch flex justify-center rounded-b-card border border-frame bg-plate px-4 pb-8 pt-14 [--arch:80px] md:px-10 md:pb-10 md:pt-16 md:[--arch:120px]">
           <ScoreShowcase
             route={{
               id: route.id,

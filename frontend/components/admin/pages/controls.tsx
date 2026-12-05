@@ -87,7 +87,7 @@ function Emergency({ data, onSaved }: { data: Stamped<GlobalControls>; onSaved: 
       </div>
       {changed && (
         <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-row-line pt-5">
-          <button type="button" disabled={busy || invalid || !operator} onClick={() => void save()} className="btn-frame h-10 border-destructive-line px-5 text-body">
+          <button type="button" disabled={busy || invalid || !operator} onClick={() => void save()} className="btn-frame border-destructive-line text-body">
             {busy ? "Saving" : paused || maintenance ? "Apply now" : "Open deposits again"}
           </button>
           <span className="text-small text-muted-foreground">Takes effect on the next request. The app reads it within a minute.</span>
@@ -164,7 +164,7 @@ function BannerEditor({ data, onSaved }: { data: Stamped<GlobalControls>; onSave
       {draft.message.trim() && (
         <div className="mt-5">
           <div className="label-caps mb-2">Preview</div>
-          <div className="overflow-hidden rounded-[6px] border border-hairline">
+          <div className="overflow-hidden rounded-field border border-hairline">
             <BannerView level={draft.level} link={linkOk ? draft.link : null} linkLabel={draft.linkLabel}>
               {draft.message}
             </BannerView>
@@ -173,11 +173,11 @@ function BannerEditor({ data, onSaved }: { data: Stamped<GlobalControls>; onSave
       )}
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <button type="button" disabled={busy || !valid || !operator} onClick={() => void publish()} className="btn-teal h-10 px-5 text-body">
+        <button type="button" disabled={busy || !valid || !operator} onClick={() => void publish()} className="btn-teal text-body">
           {current ? "Update banner" : "Publish banner"}
         </button>
         {current && (
-          <button type="button" disabled={busy || !operator} onClick={() => void remove()} className="btn-frame h-10 px-4 text-body">
+          <button type="button" disabled={busy || !operator} onClick={() => void remove()} className="btn-frame text-body">
             Take it down
           </button>
         )}

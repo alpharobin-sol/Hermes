@@ -54,7 +54,7 @@ export function SiteFooter() {
             <p className="max-w-[340px] font-display text-heading font-semibold">Your guide to Solana yield.</p>
             <div className="flex flex-wrap items-center gap-3">
               <SocialLinks />
-              <Link href="/app" className="btn-frame h-11 whitespace-nowrap px-5 text-body">
+              <Link href="/app" className="btn-frame pill-44 whitespace-nowrap text-body">
                 Launch app
                 <ArrowUpRight className="size-4" aria-hidden="true" />
               </Link>

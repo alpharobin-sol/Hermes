@@ -16,7 +16,7 @@ export function ThemeToggle({ className }: { className?: string }) {
   useEffect(() => setMounted(true), [])
 
   return (
-    <div role="radiogroup" aria-label="Theme" className={cn("flex gap-0.5 rounded-[4px] border border-border p-[3px]", className)}>
+    <div role="radiogroup" aria-label="Theme" className={cn("segmented pill-36 flex", className)}>
       {THEMES.map((theme) => {
         const active = mounted && resolvedTheme === theme.value
         return (
@@ -27,7 +27,7 @@ export function ThemeToggle({ className }: { className?: string }) {
             aria-checked={active}
             onClick={() => setTheme(theme.value)}
             className={cn(
-              "h-9 rounded-[2px] px-3.5 text-small font-medium transition-colors",
+              "pill text-small font-medium transition-colors",
               active ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground"
             )}
           >

@@ -202,9 +202,9 @@ function Controller({ status, connected, onBurned }: { status: BurnStatus; conne
       ) : !connected ? (
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           {wallets.map((w) => (
-            <button key={w.adapter.name} type="button" onClick={() => select(w.adapter.name)} className="btn-frame h-10 justify-start px-3.5 text-body">
-              {w.adapter.icon && <img src={w.adapter.icon} alt="" className="size-5 rounded-[4px]" />}
-              Connect {w.adapter.name}
+            <button key={w.adapter.name} type="button" onClick={() => select(w.adapter.name)} className="btn-frame justify-start text-body">
+              {w.adapter.icon && <img src={w.adapter.icon} alt="" className="pill-icon" />}
+              <span>Connect {w.adapter.name}</span>
             </button>
           ))}
         </div>
@@ -281,7 +281,7 @@ function Controller({ status, connected, onBurned }: { status: BurnStatus; conne
             </label>
           )}
           <div className="flex flex-wrap items-center gap-3">
-            <button type="button" disabled={!owner || !valid || busy} onClick={() => void burn()} className="btn-teal h-10 px-5 text-body">
+            <button type="button" disabled={!owner || !valid || busy} onClick={() => void burn()} className="btn-teal text-body">
               {state.kind === "building" ? "Building and simulating" : state.kind === "signing" ? "Approve in your wallet" : state.kind === "confirming" ? "Confirming" : "Burn"}
             </button>
             <span className="text-small text-muted-foreground">Simulated before you sign: exactly this amount leaves, nothing else</span>
@@ -310,7 +310,7 @@ function BurnHistory({ data, error, reload }: { data: { wallet: string | null; r
       title="Burn log"
       note="Read from the chain: the burn wallet's last 100 transactions"
       action={
-        <button type="button" onClick={() => void reload()} className="btn-frame h-8 px-3 text-small">
+        <button type="button" onClick={() => void reload()} className="btn-frame pill-32 text-small">
           Refresh
         </button>
       }
@@ -350,7 +350,7 @@ function CreatorFees({ data, error, reload }: { data: FeeLog | null; error: unkn
       title="Creator fee claims"
       note={data ? `SOL received above ${data.dustSol} SOL, in the creator wallet's last 100 transactions` : undefined}
       action={
-        <button type="button" onClick={() => void reload()} className="btn-frame h-8 px-3 text-small">
+        <button type="button" onClick={() => void reload()} className="btn-frame pill-32 text-small">
           Refresh
         </button>
       }

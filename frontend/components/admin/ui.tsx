@@ -47,7 +47,7 @@ export function Panel({
   id?: string
 }) {
   return (
-    <section id={id} className={cn("flex min-w-0 flex-col rounded-[8px] border border-hairline bg-card shadow-card", className)}>
+    <section id={id} className={cn("flex min-w-0 flex-col rounded-card border border-hairline bg-card shadow-card", className)}>
       {(title || action) && (
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 pt-5">
           <div className="min-w-0 flex-[1_1_16rem]">
@@ -66,7 +66,7 @@ export function Panel({
 // the figures fill exactly (span a figure to close a row), since an empty cell would show the hairline colour.
 export function StatStrip({ children, className, label }: { children: ReactNode; className?: string; label?: string }) {
   return (
-    <section aria-label={label} className={cn("grid min-w-0 grid-cols-2 gap-px overflow-hidden rounded-[8px] border border-hairline bg-hairline shadow-card", className)}>
+    <section aria-label={label} className={cn("grid min-w-0 grid-cols-2 gap-px overflow-hidden rounded-card border border-hairline bg-hairline shadow-card", className)}>
       {children}
     </section>
   )
@@ -103,7 +103,7 @@ export function Stat({
 // Facts on an inset plate inside a card: a token's mint, balance and decimals, a wallet and what it received
 export function Facts({ items, className }: { items: { label: ReactNode; value: ReactNode; sub?: ReactNode }[]; className?: string }) {
   return (
-    <dl className={cn("grid grid-cols-2 gap-x-6 gap-y-4 rounded-[6px] bg-plate p-4", className)}>
+    <dl className={cn("grid grid-cols-2 gap-x-6 gap-y-4 rounded-field bg-plate p-4", className)}>
       {items.map((item, i) => (
         <div key={i} className="min-w-0">
           <dt className="text-small text-muted-foreground">{item.label}</dt>
@@ -161,7 +161,7 @@ export function Badge({ tone, children, className, pill }: { tone: Tone; childre
 export function Notice({ tone, children, className }: { tone: Tone; children: ReactNode; className?: string }) {
   const { icon: Icon, text, surface } = TONES[tone]
   return (
-    <div className={cn("flex items-start gap-2.5 rounded-[6px] border px-3.5 py-3 text-small", surface, className)}>
+    <div className={cn("flex items-start gap-2.5 rounded-row border px-3.5 py-3 text-small", surface, className)}>
       <Icon className={cn("mt-0.5 size-4 shrink-0", text)} aria-hidden="true" />
       <div className="min-w-0 text-foreground">{children}</div>
     </div>
@@ -198,7 +198,7 @@ export function Field({ label, hint, children, className }: { label: string; hin
 }
 
 export const inputClass =
-  "h-10 w-full rounded-[6px] border border-input bg-background/40 px-3 text-body text-foreground outline-none transition-colors duration-150 focus:border-ink disabled:opacity-60"
+  "h-10 w-full rounded-row border border-input bg-background/40 px-3 text-body text-foreground outline-none transition-colors duration-150 focus:border-ink disabled:opacity-60"
 
 // A tray of options, the chosen one raised on a card
 export function Segmented<T extends string>({
@@ -217,7 +217,7 @@ export function Segmented<T extends string>({
   size?: "sm" | "md"
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex gap-0.5 rounded-[6px] border border-hairline bg-plate p-[3px]">
+    <div role="radiogroup" aria-label={label} className={cn("segmented border-hairline bg-plate", size === "sm" ? "pill-28" : "pill-32")}>
       {options.map((option) => (
         <button
           key={option.value}
@@ -228,8 +228,7 @@ export function Segmented<T extends string>({
           disabled={disabled}
           onClick={() => onChange(option.value)}
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-[4px] font-medium transition-colors duration-150 disabled:cursor-not-allowed",
-            size === "sm" ? "h-7 px-2.5 text-small" : "h-8 px-3 text-small",
+            "pill gap-1.5 text-small font-medium transition-colors duration-150 disabled:cursor-not-allowed",
             value === option.value ? "bg-card text-foreground shadow-[0_0_0_1px_var(--hairline)]" : "text-muted-foreground hover:text-foreground"
           )}
         >
@@ -262,7 +261,7 @@ export function Table({ head, children, className, align }: { head: ReactNode[];
                 key={i}
                 scope="col"
                 className={cn(
-                  "label-caps whitespace-nowrap bg-plate px-3 py-2 font-semibold first:rounded-l-[4px] last:rounded-r-[4px]",
+                  "label-caps whitespace-nowrap bg-plate px-3 py-2 font-semibold first:rounded-l-row last:rounded-r-row",
                   align?.[i] === "right" ? "text-right" : "text-left"
                 )}
               >

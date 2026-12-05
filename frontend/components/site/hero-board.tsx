@@ -38,7 +38,7 @@ export function HeroBoard({ columns, total }: { columns: BoardColumn[]; total: n
           <LiveDot />
           Top rated now
         </span>
-        <div role="tablist" aria-label="Token" className="flex gap-0.5 rounded-[4px] border border-frame p-0.5">
+        <div role="tablist" aria-label="Token" className="segmented pill-32 border-frame">
           {columns.map((c) => (
             <button
               key={c.symbol}
@@ -47,12 +47,12 @@ export function HeroBoard({ columns, total }: { columns: BoardColumn[]; total: n
               aria-selected={c.symbol === column.symbol}
               onClick={() => setActive(c.symbol)}
               className={cn(
-                "inline-flex h-8 items-center gap-1.5 rounded-[2px] px-2.5 text-small font-semibold transition-colors",
+                "pill text-small font-semibold transition-colors",
                 c.symbol === column.symbol ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <Image src={c.icon} alt="" width={16} height={16} className="size-4" />
-              {c.symbol}
+              <Image src={c.icon} alt="" width={20} height={20} className="pill-icon" />
+              <span>{c.symbol}</span>
             </button>
           ))}
         </div>

@@ -102,19 +102,19 @@ export function horizonLong(horizon: Horizon): string {
 // The answers in place of the Top rated toggle while Match sorts the list. Tapping it opens the questions again.
 export function MatchChip({ prefs, onChange, compact = false }: { prefs: MatchPrefs; onChange: () => void; compact?: boolean }) {
   return (
-    <button
-      type="button"
-      onClick={onChange}
-      aria-label={`Your answers: ${matchSummary(prefs)}. Change`}
-      title="Change your answers"
-      className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-[4px] border font-medium text-foreground transition-colors hover:bg-secondary",
-        compact ? "h-[38px] border-frame px-2 text-small" : "h-11 border-border px-3 text-small"
-      )}
-    >
-      <SlidersHorizontal className="size-3.5 text-muted-foreground" aria-hidden="true" />
-      {matchSummary(prefs)}
-    </button>
+    // In a track like the toggles it stands in for, so it keeps their height and their curve
+    <span className={cn("segmented", compact ? "pill-32 border-frame" : "pill-36")}>
+      <button
+        type="button"
+        onClick={onChange}
+        aria-label={`Your answers: ${matchSummary(prefs)}. Change`}
+        title="Change your answers"
+        className="pill gap-1.5 whitespace-nowrap text-small font-medium text-foreground transition-colors hover:bg-secondary"
+      >
+        <SlidersHorizontal className="size-3.5 text-muted-foreground" aria-hidden="true" />
+        {matchSummary(prefs)}
+      </button>
+    </span>
   )
 }
 
@@ -158,7 +158,7 @@ function Question<T extends string>({
               aria-checked={selected}
               onClick={() => onChange(option.value)}
               className={cn(
-                "flex min-h-11 flex-col items-start gap-0.5 rounded-[4px] border px-3 py-2 text-left transition-colors",
+                "flex min-h-11 flex-col items-start gap-0.5 rounded-row border px-3 py-2 text-left transition-colors",
                 selected ? "border-foreground bg-secondary" : "border-border bg-background hover:bg-secondary/60"
               )}
             >
@@ -194,7 +194,7 @@ export function MatchDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[452px] gap-0 rounded-[4px] border-gilt bg-card p-1 shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
+      <DialogContent className="max-w-[452px] gap-0 rounded-card border-gilt bg-card p-1 shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
           <DialogHeader className="gap-0.5 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
             <DialogTitle className="font-display text-heading font-bold">Match routes to you</DialogTitle>
@@ -234,7 +234,7 @@ export function MatchDialog({
             {count === 0 && (
               <p className="m-0 -mb-2 text-center text-small text-warning">No {token} route fits these answers right now.</p>
             )}
-            <button type="button" disabled={count === 0} onClick={() => onSave(prefs)} className="btn-teal h-[52px] w-full text-body">
+            <button type="button" disabled={count === 0} onClick={() => onSave(prefs)} className="btn-teal pill-52 w-full text-body">
               {count === 0 ? "No match" : `Show ${count} ${token} ${count === 1 ? "match" : "matches"}`}
             </button>
           </div>
