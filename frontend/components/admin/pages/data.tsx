@@ -1,9 +1,9 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import type { GlobalControls, JupiterStats, Outliers, RpcProbe, SourceHealth, Stamped, Suspect, UsageDay, UsageFailure } from "@/lib/admin/api"
 import { ago, duration, num, pct } from "@/lib/admin/format"
-import { Badge, EmptyNote, ErrorNote, Field, inputClass, Notice, PageHeader, Panel, RoleNote, Stat, Switch, Table, Td, Updated, useAdminAction, useAdminData, useCan } from "../ui"
+import { Badge, EmptyNote, ErrorNote, Field, GUTTER, inputClass, Notice, PageHeader, Panel, RoleNote, RouteName, Segmented, Stat, StatStrip, Switch, Table, Td, Updated, useAdminAction, useAdminData, useCan } from "../ui"
 
 interface DataHealth {
   sources: SourceHealth[]
@@ -27,63 +27,84 @@ function sourceState(s: SourceHealth): { tone: "good" | "warning" | "critical"; 
 
 export function DataPage() {
   const { data, error } = useAdminData<DataHealth>("/data", 20_000)
-  const nameOf = new Map((data?.routes ?? []).map((r) => [r.id, `${r.name} ${r.token}`]))
+  const routeOf = new Map((data?.routes ?? []).map((r) => [r.id, r]))
+  const routeCell = (id: string) => {
+    const r = routeOf.get(id)
+    return r ? <RouteName id={r.id} name={r.name} token={r.token} /> : <span className="font-medium">{id}</span>
+  }
+  const problems = (data?.sources ?? []).filter((s) => sourceState(s).tone !== "good").length
+  const hidden = (data?.routes ?? []).filter((r) => r.suspect).length
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="Data pipeline" title="Data health" />
+      <PageHeader title="Data health" note="Every source, RPC and rate check behind the numbers" />
       <ErrorNote error={error} />
       {data && (
         <>
-          <Panel>
-            <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
-              <Stat label="API up for" value={duration(data.uptimeS * 1000)} sub="Since the last restart" />
-              <Stat label="Rate history" value={data.history.enabled ? "Recording" : "Off"} sub={data.history.lastSnapshot ? `Last ${ago(data.history.lastSnapshot)}` : "No snapshot yet"} />
-              <Stat label="Jupiter calls" value={num(data.jupiter.ok)} sub={`${num(data.jupiter.limited)} rate-limited, ${num(data.jupiter.failed)} failed`} />
-              <Stat label="Jupiter queue" value={`${data.jupiter.queue.active} running`} sub={`${data.jupiter.queue.waiting} waiting`} />
-            </div>
-            {data.jupiter.lastError && (
-              <p className="mt-4 text-small text-muted-foreground">
-                Jupiter's last error {ago(data.jupiter.lastErrorAt)}: {data.jupiter.lastError}
-              </p>
-            )}
-          </Panel>
+          <StatStrip label="Pipeline at a glance" className="md:grid-cols-4">
+            <Stat label="API up for" value={duration(data.uptimeS * 1000)} sub="Since the last restart" />
+            <Stat
+              label="Rate history"
+              tone={data.history.enabled ? "good" : "critical"}
+              value={data.history.enabled ? "Recording" : "Off"}
+              sub={data.history.lastSnapshot ? `Last ${ago(data.history.lastSnapshot)}` : "No snapshot yet"}
+            />
+            <Stat label="Sources to look at" tone={problems ? "warning" : "good"} value={`${problems} of ${data.sources.length}`} sub={problems ? "Failing or not read yet" : "Every source answers"} />
+            <Stat label="Rates hidden" tone={hidden ? "critical" : undefined} value={hidden} sub="Outliers kept off the site" />
+          </StatStrip>
 
-          <Panel title="RPC providers" note="Only the host shows: the URLs carry API keys">
-            <div className="grid gap-4 md:grid-cols-2">
-              {data.rpc.map((probe) => (
-                <div key={probe.name} className="rounded-[4px] border border-hairline p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="text-body font-semibold">{probe.name}</div>
-                      <div className="truncate text-small text-muted-foreground">{probe.host ?? "Not set"}</div>
+          <div className={`grid grid-cols-[minmax(0,1fr)] ${GUTTER} xl:grid-cols-2`}>
+            <Panel title="Providers" note="Only the host shows: the URLs carry API keys">
+              <ul className="-my-3 divide-y divide-row-line text-small">
+                {data.rpc.map((probe) => (
+                  <li key={probe.name} className="flex items-center gap-4 py-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-medium">{probe.name}</div>
+                      <div className="truncate text-muted-foreground">{probe.host ?? "Not set"}</div>
+                      {probe.error && probe.error !== "Not set" && <div className="mt-0.5 text-destructive">{probe.error}</div>}
                     </div>
-                    {probe.ok ? <Badge tone="good">Answering</Badge> : probe.error === "Not set" ? <Badge tone="warning">Not set</Badge> : <Badge tone="critical">Down</Badge>}
+                    <div className="hidden text-right tabular-nums sm:block">
+                      <div>{probe.latencyMs != null ? `${num(probe.latencyMs)} ms` : "–"}</div>
+                      <div className="text-muted-foreground">{probe.slot != null ? `Slot ${num(probe.slot)}` : "No slot"}</div>
+                    </div>
+                    <div className="w-24 shrink-0 text-right">
+                      {probe.ok ? <Badge tone="good">Answering</Badge> : probe.error === "Not set" ? <Badge tone="info">Not set</Badge> : <Badge tone="critical">Down</Badge>}
+                    </div>
+                  </li>
+                ))}
+                <li className="flex items-center gap-4 py-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="font-medium">Jupiter</div>
+                    <div className="text-muted-foreground">
+                      {num(data.jupiter.ok)} ok, {num(data.jupiter.limited)} rate-limited, {num(data.jupiter.failed)} failed
+                    </div>
+                    {data.jupiter.lastError && (
+                      <div className="mt-0.5 text-muted-foreground">
+                        Last error {ago(data.jupiter.lastErrorAt)}: {data.jupiter.lastError}
+                      </div>
+                    )}
                   </div>
-                  <div className="mt-3 flex gap-6 text-small">
-                    <span>
-                      <span className="text-muted-foreground">Latency </span>
-                      <span className="font-semibold tabular-nums">{probe.latencyMs != null ? `${probe.latencyMs} ms` : "–"}</span>
-                    </span>
-                    <span>
-                      <span className="text-muted-foreground">Slot </span>
-                      <span className="font-semibold tabular-nums">{probe.slot != null ? num(probe.slot) : "–"}</span>
-                    </span>
+                  <div className="hidden text-right tabular-nums sm:block">
+                    <div>{data.jupiter.queue.active} running</div>
+                    <div className="text-muted-foreground">{data.jupiter.queue.waiting} waiting</div>
                   </div>
-                  {probe.error && probe.error !== "Not set" && <p className="mt-2 text-small text-destructive">{probe.error}</p>}
-                </div>
-              ))}
-            </div>
-          </Panel>
+                  <div className="w-24 shrink-0 text-right">
+                    <Badge tone={data.jupiter.lastOkAt ? "good" : "warning"}>{data.jupiter.lastOkAt ? "Answering" : "No call yet"}</Badge>
+                  </div>
+                </li>
+              </ul>
+            </Panel>
+            <OutlierSettings />
+          </div>
 
           <SourcesPanel sources={data.sources} />
 
-          <Panel title="Rates" note="Each route's APY against its 24-hour median in Hermes's history. A suspect rate is hidden from the site until it settles or you trust it on the Routes page.">
+          <Panel title="Rates" note="Each route's APY against its 24-hour median. A suspect rate is hidden until it settles or you trust it on Routes">
             <Table head={["Route", "APY", "24 h median", "Read", "Window", "Source", "Check"]}>
               {data.routes.map((r) => (
                 <tr key={r.id}>
-                  <Td className="font-medium">
-                    {r.name} <span className="text-muted-foreground">{r.token}</span>
+                  <Td>
+                    <RouteName id={r.id} name={r.name} token={r.token} />
                   </Td>
                   <Td className="tabular-nums">{r.suspect ? pct(r.suspect.apy) : pct(r.apy)}</Td>
                   <Td className="tabular-nums">{pct(r.median)}</Td>
@@ -106,9 +127,7 @@ export function DataPage() {
             </Table>
           </Panel>
 
-          <OutlierSettings />
-
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-2">
+          <div className={`flex flex-col ${GUTTER}`}>
             <Panel title="Live quotes" note="Since the last restart, per route">
               {data.quotes.length ? (
                 <Table head={["Route", "Quoted", "Failed", "Failure rate", "Last error"]}>
@@ -116,7 +135,7 @@ export function DataPage() {
                     .sort((a, b) => b.failed / Math.max(1, b.ok + b.failed) - a.failed / Math.max(1, a.ok + a.failed))
                     .map((q) => (
                       <tr key={q.routeId}>
-                        <Td className="font-medium">{nameOf.get(q.routeId) ?? q.routeId}</Td>
+                        <Td>{routeCell(q.routeId)}</Td>
                         <Td className="tabular-nums">{num(q.ok)}</Td>
                         <Td className="tabular-nums">{num(q.failed)}</Td>
                         <Td className="tabular-nums">{pct(q.failed / Math.max(1, q.ok + q.failed), 1)}</Td>
@@ -129,10 +148,10 @@ export function DataPage() {
                     ))}
                 </Table>
               ) : (
-                <EmptyNote>No quotes since the last restart.</EmptyNote>
+                <EmptyNote>No quotes since the last restart</EmptyNote>
               )}
             </Panel>
-            <BuildFailures failures={data.failures} builds={data.builds} nameOf={nameOf} />
+            <BuildFailures failures={data.failures} builds={data.builds} routeCell={routeCell} nameOf={new Map([...routeOf].map(([id, r]) => [id, `${r.name} ${r.token}`]))} />
           </div>
         </>
       )}
@@ -140,7 +159,7 @@ export function DataPage() {
   )
 }
 
-function BuildFailures({ failures, builds, nameOf }: { failures: UsageFailure[]; builds: UsageDay[]; nameOf: Map<string, string> }) {
+function BuildFailures({ failures, builds, nameOf, routeCell }: { failures: UsageFailure[]; builds: UsageDay[]; nameOf: Map<string, string>; routeCell: (id: string) => ReactNode }) {
   const byRoute = new Map<string, { built: number; simulation: number; build: number; refused: number }>()
   const entry = (id: string) => byRoute.get(id) ?? { built: 0, simulation: 0, build: 0, refused: 0 }
   for (const row of builds) {
@@ -158,7 +177,7 @@ function BuildFailures({ failures, builds, nameOf }: { failures: UsageFailure[];
   const reasons = failures.filter((f) => f.stage === "simulation" || f.stage === "build").slice(0, 12)
 
   return (
-    <Panel title="Builds" note="Last 7 days. Refused: Hermes said no on purpose (amount, balance, a cap, a pause).">
+    <Panel title="Builds" note="Last 7 days. Refused: Hermes said no on purpose (amount, balance, a cap, a pause)">
       {rows.length ? (
         <>
           <Table head={["Route", "Built", "Simulation failed", "Build failed", "Refused", "Failure rate"]}>
@@ -166,7 +185,7 @@ function BuildFailures({ failures, builds, nameOf }: { failures: UsageFailure[];
               const tries = e.built + e.simulation + e.build
               return (
                 <tr key={id}>
-                  <Td className="font-medium">{nameOf.get(id) ?? id}</Td>
+                  <Td>{routeCell(id)}</Td>
                   <Td className="tabular-nums">{num(e.built)}</Td>
                   <Td className="tabular-nums">{num(e.simulation)}</Td>
                   <Td className="tabular-nums">{num(e.build)}</Td>
@@ -177,9 +196,9 @@ function BuildFailures({ failures, builds, nameOf }: { failures: UsageFailure[];
             })}
           </Table>
           {reasons.length > 0 && (
-            <div className="mt-5">
-              <div className="label-caps mb-2">Top reasons</div>
-              <ul className="flex flex-col gap-1.5 text-small">
+            <div className="mt-5 border-t border-row-line pt-5">
+              <div className="mb-2 text-small font-medium">Top reasons</div>
+              <ul className="flex flex-col gap-2 text-small">
                 {reasons.map((f, i) => (
                   <li key={i} className="flex justify-between gap-3">
                     <span className="min-w-0">
@@ -193,7 +212,7 @@ function BuildFailures({ failures, builds, nameOf }: { failures: UsageFailure[];
           )}
         </>
       ) : (
-        <EmptyNote>No builds in the last 7 days.</EmptyNote>
+        <EmptyNote>No builds in the last 7 days</EmptyNote>
       )}
     </Panel>
   )
@@ -216,14 +235,14 @@ function OutlierSettings() {
   return (
     <Panel title="Outlier check" note="Hides a rate that jumps far from its own history, like 5% to 500%" action={<Updated at={data.updatedAt} by={data.updatedBy} />}>
       <div className="flex items-center justify-between gap-4">
-        <span className="text-body font-semibold">Hide suspect rates</span>
+        <span className="text-small font-semibold">Hide suspect rates</span>
         <Switch checked={draft.enabled} onChange={(enabled) => setDraft({ ...draft, enabled })} label="Hide suspect rates" disabled={!owner} />
       </div>
-      <div className="mt-4 grid gap-4 md:grid-cols-3">
+      <div className="mt-5 grid gap-4 md:grid-cols-3">
         <Field label="Times the median" hint="And at least the jump below">
           <input className={inputClass} type="number" step={0.5} min={1.5} value={draft.factor} disabled={!owner} onChange={(e) => setDraft({ ...draft, factor: Number(e.target.value) })} />
         </Field>
-        <Field label="Jump of at least (points)" hint="15 means 5% to 20%">
+        <Field label="Jump of at least" hint="In points: 15 means 5% to 20%">
           <input className={inputClass} type="number" step={1} min={0} value={Math.round(draft.minJump * 1000) / 10} disabled={!owner} onChange={(e) => setDraft({ ...draft, minJump: Number(e.target.value) / 100 })} />
         </Field>
         <Field label="Never above (%)" hint="Any APY over this is hidden">
@@ -241,19 +260,28 @@ function OutlierSettings() {
 
 // Ninety-odd reads: the ones in trouble first, the healthy ones folded
 function SourcesPanel({ sources }: { sources: SourceHealth[] }) {
-  const [all, setAll] = useState(false)
+  const [show, setShow] = useState<"look" | "all">("look")
   const rows = sources.map((s) => ({ s, state: sourceState(s) }))
   const problems = rows.filter((r) => r.state.tone !== "good")
-  const shown = all ? [...problems, ...rows.filter((r) => r.state.tone === "good")] : problems
+  const shown = show === "all" ? [...problems, ...rows.filter((r) => r.state.tone === "good")] : problems
   return (
     <Panel
       title="Sources"
-      note="Every cached read: protocol APIs, chain reads, Jupiter prices, DefiLlama. A failing source keeps its last value until it goes stale, then its routes drop off."
+      note="Every cached read. A failing source keeps its last value until it goes stale, then its routes drop off"
+      action={
+        <Segmented
+          size="sm"
+          label="Sources shown"
+          value={show}
+          onChange={setShow}
+          options={[
+            { value: "look", label: `To look at ${problems.length}` },
+            { value: "all", label: `All ${rows.length}` },
+          ]}
+        />
+      }
     >
-      <p className="mb-4 text-small text-muted-foreground">
-        {problems.length === 0 ? `All ${rows.length} sources answer.` : `${problems.length} of ${rows.length} need a look. The rest answer.`}
-      </p>
-      {shown.length > 0 && (
+      {shown.length > 0 ? (
         <Table head={["Source", "State", "Last good", "Last failure", "Reads", "Last error"]}>
           {shown.map(({ s, state }) => (
             <tr key={s.name}>
@@ -274,10 +302,12 @@ function SourcesPanel({ sources }: { sources: SourceHealth[] }) {
             </tr>
           ))}
         </Table>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <Badge tone="good">All {rows.length} sources answer</Badge>
+          <EmptyNote>Protocol APIs, chain reads, Jupiter prices and DefiLlama all answered on their last try</EmptyNote>
+        </div>
       )}
-      <button type="button" onClick={() => setAll(!all)} className="btn-frame mt-4 h-9 px-4 text-small">
-        {all ? "Show only the ones to look at" : `Show all ${rows.length} sources`}
-      </button>
     </Panel>
   )
 }

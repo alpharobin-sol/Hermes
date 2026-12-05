@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import type { Banner, GlobalControls, Stamped } from "@/lib/admin/api"
 import { BannerView } from "@/components/status-banner"
 import { controlsChanged } from "../admin-shell"
-import { Badge, ErrorNote, Field, inputClass, Notice, PageHeader, Panel, RoleNote, Segmented, Switch, Updated, useAdminAction, useAdminData, useCan } from "../ui"
+import { Badge, ErrorNote, Field, GUTTER, inputClass, Notice, PageHeader, Panel, RoleNote, Segmented, Switch, Updated, useAdminAction, useAdminData, useCan } from "../ui"
 
 export function ControlsPage() {
   const { data, error, reload } = useAdminData<Stamped<GlobalControls>>("/controls", 30_000)
@@ -14,13 +14,13 @@ export function ControlsPage() {
   }
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="Emergency controls" title="Controls" />
+      <PageHeader title="Controls" note="Stop deposits, maintenance and the banner. Withdrawals never stop" />
       <ErrorNote error={error} />
       {data && (
-        <>
+        <div className={`grid grid-cols-[minmax(0,1fr)] ${GUTTER} xl:grid-cols-2`}>
           <Emergency data={data} onSaved={saved} />
           <BannerEditor data={data} onSaved={saved} />
-        </>
+        </div>
       )}
     </div>
   )
@@ -52,19 +52,14 @@ function Emergency({ data, onSaved }: { data: Stamped<GlobalControls>; onSaved: 
   return (
     <Panel
       title="Stop deposits"
-      note="Withdrawals stay open in every case, so no one is locked in."
-      action={
-        <div className="flex flex-col items-end gap-1">
-          {value.maintenance ? <Badge tone="critical">Maintenance on</Badge> : value.depositsPaused ? <Badge tone="critical">All deposits paused</Badge> : <Badge tone="good">Deposits open</Badge>}
-          <Updated at={data.updatedAt} by={data.updatedBy} />
-        </div>
-      }
+      note="Withdrawals stay open in every case, so no one is locked in"
+      action={value.maintenance ? <Badge tone="critical" pill>Maintenance on</Badge> : value.depositsPaused ? <Badge tone="critical" pill>All deposits paused</Badge> : <Badge tone="good" pill>Deposits open</Badge>}
     >
-      <div className="flex flex-col divide-y divide-hairline">
+      <div className="flex flex-col divide-y divide-row-line">
         <div className="pb-5">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <div className="text-body font-semibold">Pause every deposit</div>
+              <div className="text-small font-semibold">Pause every deposit</div>
               <div className="text-small text-muted-foreground">Hermes builds no deposit, split or Reroute into a route. Rates and quotes still show.</div>
             </div>
             <Switch checked={paused} onChange={setPaused} label="Pause every deposit" disabled={!operator} />
@@ -78,7 +73,7 @@ function Emergency({ data, onSaved }: { data: Stamped<GlobalControls>; onSaved: 
         <div className="pt-5">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <div className="text-body font-semibold">Maintenance mode</div>
+              <div className="text-small font-semibold">Maintenance mode</div>
               <div className="text-small text-muted-foreground">Deposits and live quotes stop, and the app says so. For an upgrade or a broken source.</div>
             </div>
             <Switch checked={maintenance} onChange={setMaintenance} label="Maintenance mode" disabled={!operator} />
@@ -91,7 +86,7 @@ function Emergency({ data, onSaved }: { data: Stamped<GlobalControls>; onSaved: 
         </div>
       </div>
       {changed && (
-        <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-hairline pt-5">
+        <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-row-line pt-5">
           <button type="button" disabled={busy || invalid || !operator} onClick={() => void save()} className="btn-frame h-10 border-destructive-line px-5 text-body">
             {busy ? "Saving" : paused || maintenance ? "Apply now" : "Open deposits again"}
           </button>
@@ -100,7 +95,10 @@ function Emergency({ data, onSaved }: { data: Stamped<GlobalControls>; onSaved: 
       )}
       {error && <Notice tone="critical" className="mt-3">{error}</Notice>}
       <RoleNote min="operator" />
-      <p className="mt-4 text-small text-muted-foreground">To pause one route, open it on the Routes page.</p>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-small text-muted-foreground">
+        <span>To pause one route, open it on the Routes page</span>
+        <Updated at={data.updatedAt} by={data.updatedBy} />
+      </div>
     </Panel>
   )
 }
@@ -128,9 +126,10 @@ function BannerEditor({ data, onSaved }: { data: Stamped<GlobalControls>; onSave
   }
 
   return (
-    <Panel title="Banner" note="One line under the header on the landing page and in the app, for an incident or news" action={current ? <Badge tone="warning">Live now</Badge> : <Badge tone="info">Off</Badge>}>
+    <Panel title="Banner" note="One line under the header on the landing page and in the app" action={current ? <Badge tone="warning" pill>Live now</Badge> : <Badge tone="info" pill>Off</Badge>}>
       <div className="grid gap-4">
-        <Segmented<Banner["level"]>
+        <div>
+          <Segmented<Banner["level"]>
           label="Level"
           value={draft.level}
           onChange={(level) => setDraft({ ...draft, level })}
@@ -140,7 +139,8 @@ function BannerEditor({ data, onSaved }: { data: Stamped<GlobalControls>; onSave
             { value: "warning", label: "Warning" },
             { value: "critical", label: "Critical" },
           ]}
-        />
+          />
+        </div>
         <Field label="Message" hint={`${draft.message.length} of 280`}>
           <textarea
             className={`${inputClass} h-20 py-2`}
@@ -164,7 +164,7 @@ function BannerEditor({ data, onSaved }: { data: Stamped<GlobalControls>; onSave
       {draft.message.trim() && (
         <div className="mt-5">
           <div className="label-caps mb-2">Preview</div>
-          <div className="overflow-hidden rounded-[4px] border border-hairline">
+          <div className="overflow-hidden rounded-[6px] border border-hairline">
             <BannerView level={draft.level} link={linkOk ? draft.link : null} linkLabel={draft.linkLabel}>
               {draft.message}
             </BannerView>
@@ -185,7 +185,7 @@ function BannerEditor({ data, onSaved }: { data: Stamped<GlobalControls>; onSave
       </div>
       {error && <Notice tone="critical" className="mt-3">{error}</Notice>}
       <RoleNote min="operator" />
-      <p className="mt-4 text-small text-muted-foreground">To reach the people following a route by push, email or Telegram, send a broadcast from Alerts.</p>
+      <p className="mt-5 text-small text-muted-foreground">To reach the people following a route by push, email or Telegram, send a broadcast from Alerts</p>
     </Panel>
   )
 }

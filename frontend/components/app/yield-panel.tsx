@@ -296,14 +296,14 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
     setSelectedId(id)
     setSplitOn(false)
     if (window.matchMedia("(max-width: 1023px)").matches) {
-      mobileCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+      mobileCardRef.current?.scrollIntoView({ behavior: "instant", block: "start" })
     }
   }
 
   // Getting started's deposit step: the amount box, the card's on phones and tablets, the panel's on desktop
   const focusAmount = () => {
     const input = document.getElementById(window.matchMedia("(max-width: 1023px)").matches ? "mobile-amount" : "deposit-amount")
-    input?.scrollIntoView({ behavior: "smooth", block: "center" })
+    input?.scrollIntoView({ behavior: "instant", block: "center" })
     setTimeout(() => input?.focus({ preventScroll: true }), 300)
   }
 

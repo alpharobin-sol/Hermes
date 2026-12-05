@@ -1,12 +1,12 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import type { UsageDay, UsageFailure, UsageTotals } from "@/lib/admin/api"
 import { compact, num, pct, shortDay, usd } from "@/lib/admin/format"
 import { byRoute, funnel, protocolLabel, valueByProtocol, valuePerDay } from "@/lib/admin/usage"
 import { cn } from "@/lib/utils"
-import { ColumnChart, RankedBars } from "../charts"
-import { EmptyNote, ErrorNote, Notice, PageHeader, Panel, Segmented, Stat, Table, Td, useAdminData } from "../ui"
+import { ColumnChart, RankedBars, ViewToggle, type ChartView } from "../charts"
+import { EmptyNote, ErrorNote, GUTTER, PageHeader, Panel, RouteName, Segmented, Stat, StatStrip, Table, Td, useAdminData } from "../ui"
 
 export interface UsageData {
   days: UsageDay[]
@@ -20,61 +20,86 @@ export function UsagePage() {
   const { data, error, loading } = useAdminData<UsageData>(`/usage?days=${range}`, 60_000)
   const days = Number(range)
   const routeById = new Map((data?.routes ?? []).map((r) => [r.id, r]))
-  const name = (id: string) => (routeById.get(id) ? `${routeById.get(id)!.name} ${routeById.get(id)!.token}` : id)
+  const name = routeNamer(data?.routes ?? [])
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="Transactions and usage" title="Usage">
-        <Segmented label="Range" value={range} onChange={setRange} options={[{ value: "7", label: "7 days" }, { value: "30", label: "30 days" }, { value: "90", label: "90 days" }]} />
+      <PageHeader title="Usage" note="Built to confirmed, per day and route. Never per wallet">
+        <Segmented
+          label="Range"
+          value={range}
+          onChange={setRange}
+          options={[
+            { value: "7", label: "7D", title: "7 days" },
+            { value: "30", label: "30D", title: "30 days" },
+            { value: "90", label: "90D", title: "90 days" },
+          ]}
+        />
       </PageHeader>
-      <Notice tone="info">
-        Counts and totals per day and route, nothing per wallet. A build waits unmatched for at most two hours, then only its count stays. Counting began the day
-        the admin went live{data?.totals.since ? ` (first count ${shortDay(data.totals.since)})` : ""}.
-      </Notice>
       <ErrorNote error={error} />
       {data && <UsageBody data={data} days={days} name={name} protocolOf={(id) => routeById.get(id)?.protocol} loading={loading} />}
+      <p className="text-small text-muted-foreground">
+        Counts and totals per day and route, nothing per wallet. A build waits unmatched for two hours at most, then only its count stays. Counting began the day the
+        admin went live{data?.totals.since ? `, first count ${shortDay(data.totals.since)}` : ""}
+      </p>
     </div>
   )
 }
 
-function UsageBody({ data, days, name, protocolOf, loading }: { data: UsageData; days: number; name: (id: string) => string; protocolOf: (id: string) => string | undefined; loading: boolean }) {
+// A route in a table cell, by id: its logo, name and token
+export function routeNamer(routes: UsageData["routes"]) {
+  const byId = new Map(routes.map((r) => [r.id, r]))
+  return (id: string): ReactNode => {
+    const r = byId.get(id)
+    return r ? <RouteName id={r.id} name={r.name} token={r.token} /> : <span className="font-medium">{id || "–"}</span>
+  }
+}
+
+function UsageBody({ data, days, name, protocolOf, loading }: { data: UsageData; days: number; name: (id: string) => ReactNode; protocolOf: (id: string) => string | undefined; loading: boolean }) {
   const steps = funnel(data.days)
   const perDay = valuePerDay(data.days, days)
   const value = perDay.reduce((s, d) => s + d.value, 0)
   const protocols = valueByProtocol(data.days, protocolOf)
   const routes = byRoute(data.days)
+  const [view, setView] = useState<ChartView>("chart")
 
   return (
-    <div className={cn("flex flex-col gap-6 transition-opacity", loading && "opacity-60")}>
-      <Panel>
-        <div className="grid grid-cols-2 gap-6 md:grid-cols-5">
-          <Stat label="Value routed" value={usd(value, true)} sub={`Last ${days} days`} />
-          <Stat label="Built" value={num(steps.built)} />
-          <Stat label="Signed" value={num(steps.signed)} sub={steps.built ? `${pct(steps.signed / steps.built, 0)} of built` : undefined} />
-          <Stat label="Confirmed" value={num(steps.confirmed)} sub={steps.built ? `${pct(steps.confirmed / steps.built, 0)} of built` : undefined} />
-          <Stat label="Failed on chain" value={num(steps.failed)} />
-        </div>
-      </Panel>
+    <div className={cn(`flex flex-col ${GUTTER} transition-opacity duration-150`, loading && "opacity-60")}>
+      <StatStrip label="Usage in this range" className="xl:grid-cols-5">
+        <Stat className="col-span-2 xl:col-span-1" label="Value routed" value={usd(value)} sub={`Last ${days} days, confirmed`} />
+        <Stat label="Built" value={num(steps.built)} sub="Ready to sign" />
+        <Stat label="Signed" value={num(steps.signed)} meter={{ value: steps.signed, of: steps.built }} sub={steps.built ? `${pct(steps.signed / steps.built, 0)} of built` : "None built"} />
+        <Stat label="Confirmed" value={num(steps.confirmed)} meter={{ value: steps.confirmed, of: steps.built }} sub={steps.built ? `${pct(steps.confirmed / steps.built, 0)} of built` : "None built"} />
+        <Stat label="Failed on chain" tone={steps.failed ? "warning" : undefined} value={num(steps.failed)} sub="Landed, then failed" />
+      </StatStrip>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Panel title="Value routed per day" note="USD at the price when built">
-          <ColumnChart data={perDay} format={(v) => usd(v)} axisFormat={(v) => `$${compact(v)}`} label={`Value routed per day, last ${days} days`} tableHead={["Day", "Value routed"]} />
+      <div className={`grid grid-cols-[minmax(0,1fr)] ${GUTTER} xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]`}>
+        <Panel title="Value routed per day" note="USD at the price when built" action={<ViewToggle value={view} onChange={setView} label="Value routed per day" />}>
+          <ColumnChart
+            data={perDay}
+            view={view}
+            format={(v) => usd(v)}
+            axisFormat={(v) => `$${compact(v)}`}
+            label={`Value routed per day, last ${days} days`}
+            tableHead={["Day", "Value routed"]}
+            empty="Nothing confirmed in this range"
+          />
         </Panel>
-        <Panel title="By protocol">
+        <Panel title="By protocol" note={`Last ${days} days`}>
           {protocols.length ? (
             <RankedBars data={protocols.map((p) => ({ key: p.protocol, label: protocolLabel(p.protocol), sub: `${num(p.confirmed)} confirmed`, value: p.usd }))} format={(v) => usd(v, true)} />
           ) : (
-            <EmptyNote>Nothing confirmed in this range.</EmptyNote>
+            <EmptyNote>Nothing confirmed in this range</EmptyNote>
           )}
         </Panel>
       </div>
 
-      <Panel title="By route" note="Near the cap: confirmed deposits at 90% of the route's cap or more. Withdrawn counts withdrawals Hermes built.">
+      <Panel title="By route" note="Near the cap: confirmed deposits at 90% of the route's cap or more. Withdrawn: withdrawals Hermes built">
         {routes.length ? (
           <Table head={["Route", "Built", "Signed", "Confirmed", "Failed", "Deposited", "USD", "Largest", "Near the cap", "Withdrawn"]}>
             {routes.map((r) => (
               <tr key={r.routeId}>
-                <Td className="font-medium">{name(r.routeId)}</Td>
+                <Td>{name(r.routeId)}</Td>
                 <Td className="tabular-nums">{num(r.built)}</Td>
                 <Td className="tabular-nums">{num(r.signed)}</Td>
                 <Td className="tabular-nums">{num(r.confirmed)}</Td>
@@ -90,7 +115,7 @@ function UsageBody({ data, days, name, protocolOf, loading }: { data: UsageData;
             ))}
           </Table>
         ) : (
-          <EmptyNote>No builds in this range.</EmptyNote>
+          <EmptyNote>No builds in this range</EmptyNote>
         )}
       </Panel>
 
@@ -99,7 +124,7 @@ function UsageBody({ data, days, name, protocolOf, loading }: { data: UsageData;
   )
 }
 
-export function RerouteHistory({ days, name }: { days: UsageDay[]; name: (id: string) => string }) {
+export function RerouteHistory({ days, name }: { days: UsageDay[]; name: (id: string) => ReactNode }) {
   const moves = new Map<string, { from: string; to: string; token: string; confirmed: number; built: number; volume: number; usd: number }>()
   for (const row of days) {
     if (row.kind !== "move") continue
@@ -119,7 +144,7 @@ export function RerouteHistory({ days, name }: { days: UsageDay[]; name: (id: st
           {rows.map((r) => (
             <tr key={`${r.from}-${r.to}`}>
               <Td>{r.from ? name(r.from) : "–"}</Td>
-              <Td className="font-medium">{name(r.to)}</Td>
+              <Td>{name(r.to)}</Td>
               <Td className="tabular-nums">{num(r.built)}</Td>
               <Td className="tabular-nums">{num(r.confirmed)}</Td>
               <Td className="tabular-nums">
@@ -130,7 +155,7 @@ export function RerouteHistory({ days, name }: { days: UsageDay[]; name: (id: st
           ))}
         </Table>
       ) : (
-        <EmptyNote>No Reroute in this range.</EmptyNote>
+        <EmptyNote>No Reroute in this range</EmptyNote>
       )}
     </Panel>
   )

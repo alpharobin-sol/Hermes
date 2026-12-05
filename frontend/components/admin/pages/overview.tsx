@@ -1,137 +1,190 @@
 "use client"
 
+import { useState } from "react"
 import Link from "next/link"
-import type { GlobalControls, JupiterStats, RpcProbe, Stamped, Suspect, UsageDay, UsageTotals, ManualIncident } from "@/lib/admin/api"
-import { compact, num, pct, shortDay, usd } from "@/lib/admin/format"
+import { ChevronRight } from "lucide-react"
+import { ago, compact, num, pct, shortDay, usd } from "@/lib/admin/format"
+import { attentionItems } from "@/lib/admin/summary"
 import { funnel, protocolLabel, valueByProtocol, valuePerDay } from "@/lib/admin/usage"
-import { ColumnChart, RankedBars } from "../charts"
-import { useAdminHref } from "../admin-shell"
-import { Badge, EmptyNote, ErrorNote, Notice, PageHeader, Panel, Stat, useAdminData } from "../ui"
+import { ColumnChart, RankedBars, ViewToggle, type ChartView } from "../charts"
+import { useAdminHref, useAdminSummary } from "../admin-shell"
+import { Badge, Dot, EmptyNote, ErrorNote, GUTTER, PageHeader, Panel, Stat, StatStrip } from "../ui"
 
-interface OverviewRoute {
-  id: string
-  protocol: string
-  name: string
-  token: string
-  stage: "live" | "beta" | null
-  status: "live" | "paused" | "delisted"
-  reason: string | null
-  excludeTopRated: boolean
-  incident: ManualIncident | null
-  hasRate: boolean
-  suspect: Suspect | null
-  topRated: boolean
-  score: number | null
-  apy: number | null
-}
+const NOTE = "What Hermes routed, and what needs you now"
 
-interface Overview {
-  controls: Stamped<GlobalControls>
-  routes: OverviewRoute[]
-  usage: { totals: UsageTotals; days: UsageDay[] }
-  health: { failing: string[]; rpc: RpcProbe[]; jupiter: JupiterStats; history: { enabled: boolean; lastSnapshot: string | null } }
+function CardLink({ to, children }: { to: string; children: string }) {
+  const href = useAdminHref()
+  return (
+    <Link href={href(to)} className="inline-flex items-center gap-0.5 text-small text-muted-foreground transition-colors duration-150 hover:text-foreground">
+      {children}
+      <ChevronRight className="size-3.5" aria-hidden="true" />
+    </Link>
+  )
 }
 
 export function OverviewPage() {
-  const { data, error } = useAdminData<Overview>("/overview", 30_000)
+  const { data, error } = useAdminSummary()
   const href = useAdminHref()
+  const [view, setView] = useState<ChartView>("chart")
 
-  if (!data) return error ? <ErrorNote error={error} /> : <PageHeader eyebrow="Overview" title="Hermes at a glance" />
+  if (!data)
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader title="Overview" note={NOTE} />
+        <ErrorNote error={error} />
+      </div>
+    )
 
   const { routes, usage, controls, health } = data
   const listed = routes.filter((r) => r.stage && r.status !== "delisted")
   const live = listed.filter((r) => r.status === "live" && r.hasRate && !r.suspect)
+  const topRated = routes.filter((r) => r.topRated).length
+  const stopped = routes.filter((r) => r.stage && r.status !== "live").length
   const protocolOf = new Map(routes.map((r) => [r.id, r.protocol]))
   const perDay = valuePerDay(usage.days, 30)
   const protocols = valueByProtocol(usage.days, (id) => protocolOf.get(id))
   const steps = funnel(usage.days)
-
-  const attention: { key: string; tone: "warning" | "critical"; text: string; to: string }[] = []
-  if (controls.value.maintenance) attention.push({ key: "maint", tone: "critical", text: "Maintenance mode is on: quotes and deposits are off.", to: "/controls" })
-  else if (controls.value.depositsPaused) attention.push({ key: "pause", tone: "critical", text: `All deposits are paused: ${controls.value.pauseReason ?? "no reason given"}.`, to: "/controls" })
-  for (const r of routes) {
-    if (!r.stage) continue
-    if (r.suspect) attention.push({ key: `s-${r.id}`, tone: "critical", text: `${r.name} ${r.token}: rate hidden as suspect (${r.suspect.why}).`, to: "/data" })
-    if (r.incident) attention.push({ key: `i-${r.id}`, tone: "warning", text: `${r.name} ${r.token}: incident flagged, ${r.incident.note}`, to: "/safety" })
-    if (r.status === "paused") attention.push({ key: `p-${r.id}`, tone: "warning", text: `${r.name} ${r.token} deposits paused: ${r.reason}`, to: "/routes" })
-    if (r.status !== "delisted" && !r.hasRate) attention.push({ key: `r-${r.id}`, tone: "warning", text: `${r.name} ${r.token}: no live rate, so it is off the site.`, to: "/data" })
-  }
-  for (const name of health.failing) attention.push({ key: `f-${name}`, tone: "warning", text: `Source failing: ${name}.`, to: "/data" })
-  for (const probe of health.rpc) if (!probe.ok && probe.error !== "Not set") attention.push({ key: `rpc-${probe.name}`, tone: "critical", text: `${probe.name} not answering: ${probe.error}`, to: "/data" })
-  if (!health.history.enabled) attention.push({ key: "db", tone: "critical", text: "Rate history isn't recording: check DATABASE_URL.", to: "/data" })
+  const attention = attentionItems(data)
+  const rpcDown = health.rpc.filter((p) => !p.ok && p.error !== "Not set").length
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="Overview" title="Hermes at a glance" />
+      <PageHeader title="Overview" note={NOTE} />
 
-      <Panel>
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <div className="label-caps">Value routed into protocols</div>
-            <div className="mt-2 text-display-lg font-semibold proportional-nums">{usd(usage.totals.volumeUsd)}</div>
-            <div className="mt-1 text-small text-muted-foreground">
-              {usage.totals.since
-                ? `${num(usage.totals.confirmed)} confirmed deposits, splits and Reroutes since ${shortDay(usage.totals.since)}, at the price when built`
-                : "Counting starts with the first deposit built after the admin went live. Nothing before it is counted."}
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
-            <Stat label="Routes live" value={`${live.length} of ${listed.length}`} sub="Rate in, deposits open" />
-            <Stat label="Top rated" value={routes.filter((r) => r.topRated).length} sub={`Score ${controls.value.scoring.topRatedMin} or more`} />
-            <Stat label="Paused or delisted" value={routes.filter((r) => r.stage && r.status !== "live").length} />
-            <Stat label="Sources failing" value={health.failing.length} sub={health.jupiter.limited ? `Jupiter 429s: ${num(health.jupiter.limited)}` : undefined} />
-          </div>
-        </div>
-      </Panel>
+      <StatStrip label="Hermes at a glance" className="xl:grid-cols-5">
+        <Stat
+          className="col-span-2 xl:col-span-1"
+          label="Value routed"
+          value={usd(usage.totals.volumeUsd)}
+          sub={usage.totals.since ? `${num(usage.totals.confirmed)} confirmed since ${shortDay(usage.totals.since)}` : "Counting starts with the first build"}
+        />
+        <Stat label="Routes live" value={`${live.length} of ${listed.length}`} meter={{ value: live.length, of: listed.length }} sub="Rate in, deposits open" />
+        <Stat label="Top rated" value={`${topRated} of ${listed.length}`} meter={{ value: topRated, of: listed.length }} sub={`Safety ${controls.value.scoring.topRatedMin} or more`} />
+        <Stat label="Paused or delisted" tone={stopped ? "warning" : undefined} value={stopped} sub={stopped ? "Withdrawals stay open" : "None"} />
+        <Stat
+          label="Sources failing"
+          tone={health.failing.length + rpcDown ? "critical" : "good"}
+          value={health.failing.length + rpcDown}
+          sub={
+            health.failing.length + rpcDown
+              ? "Which ones: Data health"
+              : health.jupiter.limited
+                ? `All answer. Jupiter 429s: ${num(health.jupiter.limited)}`
+                : "Every source answered"
+          }
+        />
+      </StatStrip>
 
-      <Panel title="Needs attention" note={attention.length ? undefined : "Nothing right now"}>
-        {attention.length ? (
-          <ul className="flex flex-col gap-2">
-            {attention.map((item) => (
-              <li key={item.key}>
-                <Link href={href(item.to)} className="block rounded-[4px] transition-colors hover:bg-secondary/50">
-                  <Notice tone={item.tone}>{item.text}</Notice>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <EmptyNote>Every listed route has a live rate, nothing is paused and every source answered on its last try.</EmptyNote>
-        )}
-      </Panel>
-
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Panel title="Value routed per day" note="Last 30 days, confirmed on chain, in USD at the price when built">
-          <ColumnChart data={perDay} format={(v) => usd(v)} axisFormat={(v) => `$${compact(v)}`} label="Value routed per day, last 30 days" tableHead={["Day", "Value routed"]} />
+      <div className={`grid grid-cols-[minmax(0,1fr)] ${GUTTER} xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]`}>
+        <Panel title="Value routed per day" note="Last 30 days, confirmed on chain, in USD at the price when built" action={<ViewToggle value={view} onChange={setView} label="Value routed per day" />}>
+          <ColumnChart
+            data={perDay}
+            view={view}
+            format={(v) => usd(v)}
+            axisFormat={(v) => `$${compact(v)}`}
+            label="Value routed per day, last 30 days"
+            tableHead={["Day", "Value routed"]}
+            empty="Nothing confirmed in the last 30 days"
+          />
         </Panel>
-        <Panel title="By protocol" note="Last 30 days">
+        <Panel title="By protocol" note="Last 30 days" action={<CardLink to="/usage">Usage</CardLink>}>
           {protocols.length ? (
             <RankedBars
               data={protocols.map((p) => ({ key: p.protocol, label: protocolLabel(p.protocol), sub: `${num(p.confirmed)} confirmed`, value: p.usd }))}
               format={(v) => usd(v, true)}
             />
           ) : (
-            <EmptyNote>No confirmed deposits in the last 30 days yet.</EmptyNote>
+            <EmptyNote>No confirmed deposits in the last 30 days. Each protocol shows here with its share once one lands.</EmptyNote>
           )}
         </Panel>
       </div>
 
-      <Panel title="From build to chain" note="Last 30 days: deposits, splits, withdrawals and Reroutes. Counts only, never a wallet.">
-        <RankedBars
-          ranked={false}
-          data={[
-            { key: "built", label: "Built", value: steps.built, sub: "Ready to sign" },
-            { key: "signed", label: "Signed", value: steps.signed, sub: steps.built ? `${pct(steps.signed / steps.built, 0)} of built` : undefined },
-            { key: "confirmed", label: "Confirmed", value: steps.confirmed, sub: steps.built ? `${pct(steps.confirmed / steps.built, 0)} of built` : undefined },
-          ]}
-          format={(v) => num(v)}
-        />
-        {steps.failed > 0 && (
-          <div className="mt-4">
-            <Badge tone="warning">{num(steps.failed)} landed but failed on chain</Badge>
-          </div>
-        )}
-      </Panel>
+      <div className={`grid grid-cols-[minmax(0,1fr)] ${GUTTER} lg:grid-cols-2 xl:grid-cols-3`}>
+        <Panel
+          title="Needs attention"
+          note={attention.length ? `${attention.length} ${attention.length === 1 ? "thing" : "things"}, worst first` : "Nothing right now"}
+          className="lg:col-span-2 xl:col-span-1"
+        >
+          {attention.length ? (
+            <ul className="-my-3 divide-y divide-row-line">
+              {attention.map((item) => (
+                <li key={item.key}>
+                  <Link href={href(item.to)} className="group flex items-start gap-3 py-3 text-small">
+                    <Dot tone={item.tone} className="mt-[7px]" />
+                    <span className={`min-w-0 flex-1 ${item.tone === "critical" ? "font-medium" : ""}`}>{item.text}</span>
+                    <ChevronRight className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-colors duration-150 group-hover:text-foreground" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <Badge tone="good">All clear</Badge>
+              <EmptyNote>Every listed route has a live rate, nothing is paused and every source answered on its last try.</EmptyNote>
+            </div>
+          )}
+        </Panel>
+
+        <Panel title="From build to chain" note="Last 30 days. Counts only, never a wallet">
+          <RankedBars
+            ranked={false}
+            data={[
+              { key: "built", label: "Built", value: steps.built, sub: "Ready to sign" },
+              { key: "signed", label: "Signed", value: steps.signed, sub: steps.built ? `${pct(steps.signed / steps.built, 0)} of built` : undefined },
+              { key: "confirmed", label: "Confirmed", value: steps.confirmed, sub: steps.built ? `${pct(steps.confirmed / steps.built, 0)} of built` : undefined },
+            ]}
+            format={(v) => num(v)}
+          />
+          {steps.failed > 0 && (
+            <div className="mt-4">
+              <Badge tone="warning">{num(steps.failed)} landed but failed on chain</Badge>
+            </div>
+          )}
+        </Panel>
+
+        <Panel title="Pipeline" note="What the numbers come from" action={<CardLink to="/data">Data health</CardLink>}>
+          <dl className="-my-2.5 divide-y divide-row-line text-small">
+            {health.rpc.map((probe) => (
+              <div key={probe.name} className="flex items-center justify-between gap-3 py-2.5">
+                <dt className="min-w-0 truncate font-medium">{probe.name}</dt>
+                <dd>
+                  {probe.ok ? (
+                    <Badge tone="good">{probe.latencyMs != null ? `${num(probe.latencyMs)} ms` : "Answering"}</Badge>
+                  ) : probe.error === "Not set" ? (
+                    <Badge tone="info">Not set</Badge>
+                  ) : (
+                    <Badge tone="critical">Down</Badge>
+                  )}
+                </dd>
+              </div>
+            ))}
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <dt className="font-medium">Rate history</dt>
+              <dd>
+                {health.history.enabled ? (
+                  <Badge tone="good">{health.history.lastSnapshot ? `Last ${ago(health.history.lastSnapshot)}` : "Recording"}</Badge>
+                ) : (
+                  <Badge tone="critical">Off</Badge>
+                )}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <dt className="font-medium">Jupiter</dt>
+              <dd>
+                <Badge tone={health.jupiter.failed ? "warning" : "good"}>
+                  {num(health.jupiter.ok)} ok, {num(health.jupiter.limited)} limited
+                </Badge>
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <dt className="font-medium">Jupiter queue</dt>
+              <dd className="text-muted-foreground tabular-nums">
+                {health.jupiter.queue.active} running, {health.jupiter.queue.waiting} waiting
+              </dd>
+            </div>
+          </dl>
+        </Panel>
+      </div>
     </div>
   )
 }

@@ -60,12 +60,12 @@ export function AuditPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="Security" title="Audit log">
+      <PageHeader title="Audit log" note="Every change, who made it, before and after">
         <select
           aria-label="Show"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          className="h-9 rounded-[4px] border border-input bg-card px-3 text-small"
+          className="h-9 rounded-[6px] border border-hairline bg-card px-3 text-small transition-colors duration-150 hover:border-frame"
         >
           {FILTERS.map((f) => (
             <option key={f.value} value={f.value}>
@@ -77,14 +77,14 @@ export function AuditPage() {
       {chain && (
         <Notice tone={chain.ok ? "good" : "critical"}>
           {chain.ok
-            ? `The chain checks out: all ${chain.rows} entries carry the hash of the one before. The database refuses edits and deletes.`
-            : `The chain breaks at entry ${chain.brokenAt}: a row was changed or removed outside Hermes. Check the database's own logs.`}
+            ? `The chain checks out: all ${chain.rows} entries carry the hash of the one before. The database refuses edits and deletes`
+            : `The chain breaks at entry ${chain.brokenAt}: a row was changed or removed outside Hermes. Check the database's own logs`}
         </Notice>
       )}
       <ErrorNote error={error} />
-      <Panel bodyClassName="pt-2">
+      <Panel title="Changes" note={FILTERS.find((f) => f.value === filter)?.label ?? "Everything"}>
         {rows.length === 0 ? (
-          <EmptyNote>Nothing logged{filter ? " of this kind" : ""} yet.</EmptyNote>
+          <EmptyNote>Nothing logged{filter ? " of this kind" : ""} yet</EmptyNote>
         ) : (
           <Table head={["When", "Who", "Action", "On", "Change", "From"]}>
             {rows.map((row) => {
@@ -111,7 +111,7 @@ export function AuditPage() {
                       {changes.length === 0 ? (
                         <span className="text-muted-foreground">–</span>
                       ) : (
-                        <button type="button" onClick={() => setOpen(open === row.id ? null : row.id)} className="text-left text-ink underline-offset-2 hover:underline">
+                        <button type="button" aria-expanded={open === row.id} onClick={() => setOpen(open === row.id ? null : row.id)} className="text-left text-ink underline-offset-2 hover:underline">
                           {changes.length === 1 && changes[0].key ? `${changes[0].key}: ${changes[0].from} → ${changes[0].to}`.slice(0, 80) : `${changes.length} changes`}
                         </button>
                       )}
@@ -120,7 +120,7 @@ export function AuditPage() {
                   </tr>
                   {open === row.id && (
                     <tr>
-                      <Td colSpan={6} className="whitespace-normal bg-plate">
+                      <Td colSpan={6} className="whitespace-normal bg-plate px-4">
                         <dl className="grid gap-2 text-small">
                           {changes.map((c) => (
                             <div key={c.key} className="grid gap-1 md:grid-cols-[160px_1fr]">

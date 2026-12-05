@@ -80,7 +80,7 @@ export function FooterArt() {
       <canvas
         ref={canvasRef}
         data-on="false"
-        className="absolute inset-0 block size-full opacity-0 transition-opacity duration-500 data-[on=true]:opacity-100"
+        className="absolute inset-0 block size-full opacity-0 transition-opacity duration-200 data-[on=true]:opacity-100"
       />
     </div>
   )

@@ -54,6 +54,8 @@
   --ring: #086668;
 
   --radius: 0.25rem;
+  /* A card's lift on the plate: a soft shadow by day */
+  --card-shadow: 0 1px 2px rgb(43 20 14 / 0.05);
 }
 
 /* ============================================= */
@@ -104,6 +106,8 @@
   --border: #45291e;
   --input: #6b4a36;
   --ring: #3fd0d2;
+  /* By night, light on the card's top edge instead of a shadow */
+  --card-shadow: inset 0 1px 0 rgb(247 230 196 / 0.04);
 }
 
 /* Not inline, so the steps stay CSS variables that plain CSS can read (the wallet modal's title uses one) */
@@ -150,6 +154,7 @@
 }
 
 @theme inline {
+  --shadow-card: var(--card-shadow);
   /* Two families. Cormorant Garamond for headlines and Roman capitals, Inter for everything else. */
   --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
   --font-sans: var(--font-inter), Inter, system-ui, sans-serif;

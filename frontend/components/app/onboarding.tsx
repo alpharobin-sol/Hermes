@@ -264,7 +264,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
         >
           <div className="plaque-inner max-h-[calc(100dvh-2.5rem)] overflow-y-auto overscroll-contain rounded-b-[2px] rounded-t-[108px]">
             {face === "welcome" && (
-              <div key="welcome" className="animate-in fade-in-0 duration-300 motion-reduce:animate-none">
+              <div key="welcome" className="animate-in fade-in-0 duration-200 motion-reduce:animate-none">
                 <Fresco />
                 <div className="relative -mt-5 px-5 pb-5 text-center sm:px-7 sm:pb-6">
                   <NetworkPill className="h-7 bg-card px-2.5 text-micro" />
@@ -296,7 +296,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
             )}
 
             {face === "checklist" && (
-              <div key="checklist" className="animate-in fade-in-0 duration-300 motion-reduce:animate-none">
+              <div key="checklist" className="animate-in fade-in-0 duration-200 motion-reduce:animate-none">
                 <div className="relative h-[88px] overflow-hidden" aria-hidden="true">
                   <Image src={banner} alt="" sizes="440px" className="absolute inset-0 size-full object-cover object-[37%_78%]" />
                   <div className="absolute inset-0 bg-gradient-to-b from-transparent from-40% to-card" />
@@ -330,7 +330,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                         <span
                           aria-hidden="true"
                           className={cn(
-                            "relative grid size-10 place-items-center rounded-full font-display text-title font-semibold transition-colors duration-300",
+                            "relative grid size-10 place-items-center rounded-full font-display text-title font-semibold transition-colors duration-200",
                             done
                               ? "bg-success text-card"
                               : active
@@ -339,7 +339,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                           )}
                         >
                           {done ? (
-                            <Check className="size-[18px] animate-in zoom-in-50 duration-300 motion-reduce:animate-none" strokeWidth={2.75} />
+                            <Check className="size-[18px] animate-in zoom-in-50 duration-200 motion-reduce:animate-none" strokeWidth={2.75} />
                           ) : (
                             NUMERALS[index]
                           )}
@@ -368,7 +368,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                             </span>
                           </div>
                           {active && (
-                            <div className="animate-in fade-in-0 slide-in-from-top-1 duration-300 motion-reduce:animate-none">
+                            <div className="animate-in fade-in-0 slide-in-from-top-1 duration-200 motion-reduce:animate-none">
                               <p className="mt-1 text-small text-muted-foreground">{copy[step].text}</p>
                               <StepPreview step={step} route={route} wallets={wallets} mobile={mobile} />
                               {step === "safety" && !route ? (
@@ -418,10 +418,10 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
             )}
 
             {face === "finish" && (
-              <div key="finish" className="animate-in fade-in-0 duration-300 motion-reduce:animate-none">
+              <div key="finish" className="animate-in fade-in-0 duration-200 motion-reduce:animate-none">
                 <Fresco />
                 <div className="relative -mt-9 flex flex-col items-center px-5 pb-5 text-center sm:px-7 sm:pb-6">
-                  <span className="grid size-16 place-items-center rounded-full bg-success text-card ring-[5px] ring-card animate-in zoom-in-50 duration-500 motion-reduce:animate-none">
+                  <span className="grid size-16 place-items-center rounded-full bg-success text-card ring-[5px] ring-card animate-in zoom-in-50 duration-250 motion-reduce:animate-none">
                     <Check className="size-7" strokeWidth={2.75} aria-hidden="true" />
                   </span>
                   <DialogTitle className="mt-4 font-display text-display-sm font-bold leading-none sm:text-display">You&apos;re set</DialogTitle>
@@ -540,7 +540,7 @@ function Progress({ done, current, className }: { done: OnboardingStep[]; curren
         <span key={step} className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-hairline">
           <span
             className={cn(
-              "absolute inset-0 origin-left rounded-full bg-gilt transition-transform duration-700 ease-out",
+              "absolute inset-0 origin-left rounded-full bg-gilt transition-transform duration-250 ease-out",
               done.includes(step) ? "scale-x-100" : "scale-x-0"
             )}
           />

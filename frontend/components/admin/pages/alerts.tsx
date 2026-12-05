@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import type { AdminRoute } from "@/lib/admin/api"
 import { ago, duration, num, shortDay } from "@/lib/admin/format"
-import { Badge, EmptyNote, ErrorNote, Field, inputClass, Notice, PageHeader, Panel, RoleNote, Segmented, Stat, Switch, Table, Td, useAdminAction, useAdminData, useCan } from "../ui"
+import { Badge, EmptyNote, ErrorNote, Field, GUTTER, inputClass, Notice, PageHeader, Panel, RoleNote, RouteName, Segmented, Stat, StatStrip, Switch, Table, Td, useAdminAction, useAdminData, useCan } from "../ui"
 
 type Channel = "push" | "email" | "telegram"
 const CHANNEL_LABEL: Record<Channel, string> = { push: "Push", email: "Email", telegram: "Telegram" }
@@ -31,53 +31,57 @@ interface AlertStats {
 export function AlertsPage() {
   const { data, error, reload } = useAdminData<AlertStats>("/alerts", 30_000)
   const routes = useAdminData<{ routes: AdminRoute[] }>("/routes")
-  const nameOf = new Map((routes.data?.routes ?? []).map((r) => [r.id, `${r.name} ${r.token}`]))
+  const byId = new Map((routes.data?.routes ?? []).map((r) => [r.id, r]))
+  const routeCell = (id: string) => {
+    const r = byId.get(id)
+    return r ? <RouteName id={r.id} name={r.name} token={r.token} /> : <span className="font-medium">{id}</span>
+  }
   const check = useAdminAction()
   const operator = useCan("operator")
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="Signal engine" title="Alerts" />
-      <Notice tone="info">
-        Hermes stores push endpoints, email addresses, Telegram chats and the route ids each one follows. Never a wallet. This page shows counts only.
-      </Notice>
+      <PageHeader title="Alerts" note="Who follows what, what fired and what was delivered. Counts only">
+        <button
+          type="button"
+          disabled={check.busy || !operator || !data}
+          title="A failed send isn't marked sent, so the next check tries again while the signal still fires"
+          onClick={async () => {
+            if ((await check.run("/alerts/check-now", "POST")) !== null) void reload()
+          }}
+          className="btn-frame h-9 px-3.5 text-small"
+        >
+          {check.busy ? "Checking" : "Run the check now"}
+        </button>
+      </PageHeader>
       <ErrorNote error={error} />
+      {check.error && <Notice tone="critical">{check.error}</Notice>}
       {data && (
-        <>
-          <Panel>
-            <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
-              <Stat label="Push devices" value={num(data.subscribers.push)} sub={data.on.push ? "On" : "Off: no VAPID keys"} />
-              <Stat label="Email addresses" value={num(data.subscribers.emailConfirmed)} sub={data.on.email ? `${num(data.subscribers.emailWaiting)} waiting to confirm` : "Off: no Resend key"} />
-              <Stat label="Telegram chats" value={num(data.subscribers.telegramLinked)} sub={data.on.telegram ? `${num(data.subscribers.telegramWaiting)} links not opened` : "Off: no bot token"} />
-              <Stat
-                label="Last check"
-                value={data.check.checking ? "Running" : ago(data.check.lastCheckAt)}
-                sub={`Every ${duration(data.check.everyMs)}`}
-              />
-            </div>
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                disabled={check.busy || !operator}
-                onClick={async () => {
-                  if ((await check.run("/alerts/check-now", "POST")) !== null) void reload()
-                }}
-                className="btn-frame h-9 px-3.5 text-small"
-              >
-                {check.busy ? "Checking" : "Run the check now"}
-              </button>
-              <span className="text-small text-muted-foreground">A failed send isn't marked sent, so the next check tries again while the signal still fires.</span>
-            </div>
-            {check.error && <Notice tone="critical" className="mt-3">{check.error}</Notice>}
-          </Panel>
+        <div className={`flex flex-col ${GUTTER}`}>
+          <StatStrip label="Subscribers" className="md:grid-cols-4">
+            <Stat label="Push devices" tone={data.on.push ? undefined : "warning"} value={num(data.subscribers.push)} sub={data.on.push ? "On" : "Off: no VAPID keys"} />
+            <Stat
+              label="Email addresses"
+              tone={data.on.email ? undefined : "warning"}
+              value={num(data.subscribers.emailConfirmed)}
+              sub={data.on.email ? `${num(data.subscribers.emailWaiting)} waiting to confirm` : "Off: no Resend key"}
+            />
+            <Stat
+              label="Telegram chats"
+              tone={data.on.telegram ? undefined : "warning"}
+              value={num(data.subscribers.telegramLinked)}
+              sub={data.on.telegram ? `${num(data.subscribers.telegramWaiting)} links not opened` : "Off: no bot token"}
+            />
+            <Stat label="Last check" value={data.check.checking ? "Running" : ago(data.check.lastCheckAt)} sub={`Every ${duration(data.check.everyMs)}`} />
+          </StatStrip>
 
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-2">
+          <div className={`grid grid-cols-[minmax(0,1fr)] ${GUTTER} xl:grid-cols-2`}>
             <Panel title="Firing now" note="What the next check sends to anyone who hasn't heard it today">
               {data.firing.length ? (
-                <ul className="flex flex-col gap-2">
+                <ul className="-my-3 divide-y divide-row-line">
                   {data.firing.map((f) => (
-                    <li key={f.routeId} className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-body font-medium">{f.name}</span>
+                    <li key={f.routeId} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                      {routeCell(f.routeId)}
                       <span className="flex flex-wrap gap-1.5">
                         {f.kinds.map((k) => (
                           <Badge key={k} tone="warning">
@@ -89,7 +93,10 @@ export function AlertsPage() {
                   ))}
                 </ul>
               ) : (
-                <EmptyNote>No signal fires on the routes people follow.</EmptyNote>
+                <div className="flex flex-col gap-2">
+                  <Badge tone="good">Quiet</Badge>
+                  <EmptyNote>No signal fires on the routes people follow</EmptyNote>
+                </div>
               )}
             </Panel>
 
@@ -98,25 +105,28 @@ export function AlertsPage() {
                 <Table head={["Route", "Watching", "Holding"]}>
                   {data.routes.map((r) => (
                     <tr key={r.routeId}>
-                      <Td className="font-medium">{nameOf.get(r.routeId) ?? r.routeId}</Td>
+                      <Td>{routeCell(r.routeId)}</Td>
                       <Td className="tabular-nums">{num(r.watching)}</Td>
                       <Td className="tabular-nums">{num(r.holding)}</Td>
                     </tr>
                   ))}
                 </Table>
               ) : (
-                <EmptyNote>No one follows a route yet.</EmptyNote>
+                <EmptyNote>No one follows a route yet</EmptyNote>
               )}
             </Panel>
           </div>
 
           <Deliveries deliveries={data.deliveries} sent={data.sent} />
 
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-2">
+          <div className={`grid grid-cols-[minmax(0,1fr)] ${GUTTER} xl:grid-cols-2`}>
             <TestSend on={data.on} />
             <Broadcast routes={routes.data?.routes ?? []} on={data.on} />
           </div>
-        </>
+          <p className="text-small text-muted-foreground">
+            Hermes stores push endpoints, email addresses, Telegram chats and the route ids each one follows. Never a wallet
+          </p>
+        </div>
       )}
     </div>
   )
@@ -143,16 +153,16 @@ function Deliveries({ deliveries, sent }: { deliveries: AlertStats["deliveries"]
   )
 
   return (
-    <Panel title="Deliveries" note="Last 30 days. Gone: the browser dropped its subscription or the chat blocked Herald, so Hermes forgot it.">
+    <Panel title="Deliveries" note="Last 30 days. Gone: the browser dropped its subscription or the chat blocked Herald, so Hermes forgot it">
       <div className="mb-5 flex flex-wrap gap-2">
         {[...byKind.entries()]
           .sort((a, b) => b[1] - a[1])
           .map(([kind, count]) => (
-            <span key={kind} className="inline-flex h-7 items-center gap-1.5 rounded-full border border-hairline px-3 text-small">
+            <span key={kind} className="inline-flex h-7 items-center gap-1.5 rounded-[6px] bg-plate px-2.5 text-small">
               {KIND_LABEL[kind] ?? kind} <span className="font-semibold tabular-nums">{num(count)}</span>
             </span>
           ))}
-        {byKind.size === 0 && <EmptyNote>No alert sent in the last 30 days.</EmptyNote>}
+        {byKind.size === 0 && <EmptyNote>No alert sent in the last 30 days</EmptyNote>}
       </div>
       {rows.length > 0 && (
         <Table head={["Day", "Channel", "Sent", "Failed", "Gone"]}>
@@ -186,7 +196,7 @@ function TestSend({ on }: { on: AlertStats["on"] }) {
   }
 
   return (
-    <Panel title="Test send" note="One test alert to an address or a Telegram chat. Only that a test went out is logged, not where.">
+    <Panel title="Test send" note="One test alert to an address or a Telegram chat. Only that a test went out is logged, not where">
       <Segmented
         label="Channel"
         value={channel}
@@ -245,7 +255,7 @@ function Broadcast({ routes, on }: { routes: AdminRoute[]; on: AlertStats["on"] 
   }
 
   return (
-    <Panel title="Broadcast" note="One message to everyone following a route, or everyone with alerts on. Owner only.">
+    <Panel title="Broadcast" note="One message to everyone following a route, or everyone with alerts on. Owner only">
       <div className="flex flex-col gap-4">
         <Field label="Who">
           <select className={inputClass} value={routeId} onChange={(e) => setRouteId(e.target.value)} disabled={!owner}>
@@ -290,7 +300,7 @@ function Broadcast({ routes, on }: { routes: AdminRoute[]; on: AlertStats["on"] 
             <button type="button" disabled={busy || !valid || !owner} onClick={() => void send()} className="btn-teal h-10 px-5 text-body">
               {busy ? "Sending" : `Send to ${num(total)}`}
             </button>
-            <button type="button" onClick={() => setConfirm(false)} className="text-small text-muted-foreground hover:text-foreground">
+            <button type="button" onClick={() => setConfirm(false)} className="text-small text-muted-foreground transition-colors duration-150 hover:text-foreground">
               Cancel
             </button>
           </>

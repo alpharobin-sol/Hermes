@@ -5,7 +5,7 @@ import type { AdminRoute, Caps, GlobalControls, RouteControl, RouteStatus, Stamp
 import { num, pct } from "@/lib/admin/format"
 import { cn } from "@/lib/utils"
 import { controlsChanged } from "../admin-shell"
-import { Badge, ErrorNote, Field, inputClass, Notice, PageHeader, Panel, RoleNote, Segmented, Switch, Table, Td, Updated, useAdminAction, useAdminData, useCan } from "../ui"
+import { Badge, ErrorNote, Field, GUTTER, inputClass, Notice, PageHeader, Panel, RoleNote, RouteName, Segmented, Stat, StatStrip, Switch, Table, Td, Updated, useAdminAction, useAdminData, useCan } from "../ui"
 
 const STATUS_TONE = { live: "good", paused: "warning", delisted: "critical" } as const
 const STATUS_LABEL = { live: "Live", paused: "Paused", delisted: "Delisted" } as const
@@ -19,28 +19,35 @@ export function RoutesPage() {
   const controls = useAdminData<Stamped<GlobalControls> & { betaCapDefaults: Caps }>("/controls")
   const [open, setOpen] = useState<string | null>(null)
 
+  const list = routes.data?.routes ?? []
+  const listed = list.filter((r) => r.stage && r.control.value.status !== "delisted")
+  const count = (status: RouteStatus) => list.filter((r) => r.stage && r.control.value.status === status).length
+  const hidden = list.filter((r) => r.stage && (r.suspect || r.control.value.excludeTopRated)).length
+
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="Route registry" title="Routes" />
-      <Notice tone="info">
-        A new route or program address goes through code and the integration gate (docs/INTEGRATIONS.md), then the registry. Here you pause, delist, cap
-        and keep a route out of Top rated, at once and without a deploy. Every change is in the audit log.
-      </Notice>
+      <PageHeader title="Routes" note="Status, caps and Top rated for each route. Live without a deploy" />
 
-      {controls.data && <BetaCaps data={controls.data} onSaved={() => { void controls.reload(); void routes.reload() }} />}
+      {routes.data && (
+        <StatStrip label="Routes by status" className="md:grid-cols-4">
+          <Stat label="Live" value={`${count("live")} of ${listed.length}`} meter={{ value: count("live"), of: listed.length }} />
+          <Stat label="Paused" tone={count("paused") ? "warning" : undefined} value={count("paused")} sub="No new deposits" />
+          <Stat label="Delisted" value={count("delisted")} sub="Off the site, withdrawals open" />
+          <Stat label="Held out" tone={hidden ? "warning" : undefined} value={hidden} sub="Kept out of Top rated or rate hidden" />
+        </StatStrip>
+      )}
 
-      <Panel title="Every route" note="Paused: no new deposits, withdrawals stay open. Delisted: off the site too. Holders still see it in Portfolio and can withdraw.">
-        <ErrorNote error={routes.error} />
-        {routes.data && (
+      <div className={`flex flex-col ${GUTTER}`}>
+        <Panel title="Every route" note="Paused: no new deposits. Delisted: off the site too. Withdrawals never stop">
+          <ErrorNote error={routes.error} />
+          {routes.data && (
+            <>
           <Table head={["Route", "Stage", "Status", "Top rated", "Safety", "APY", "Cap", ""]}>
             {routes.data.routes.map((r) => (
               <Fragment key={r.id}>
-                <tr className={cn(open === r.id && "bg-secondary/40")}>
+                <tr className={cn(open === r.id && "bg-plate")}>
                   <Td>
-                    <div className="font-semibold">
-                      {r.name} <span className="font-normal text-muted-foreground">{r.token}</span>
-                    </div>
-                    <div className="text-micro text-muted-foreground">{r.receipt ? `${r.receipt} · ` : ""}{r.category === "lending" ? "Lending" : "Liquid staking"}</div>
+                    <RouteName id={r.id} name={r.name} token={r.token} sub={`${r.receipt ? `${r.receipt} · ` : ""}${r.category === "lending" ? "Lending" : "Liquid staking"}`} />
                   </Td>
                   <Td>{r.stage === "live" ? "Live" : r.stage === "beta" ? "Beta" : <span className="text-muted-foreground">View only</span>}</Td>
                   <Td>
@@ -70,7 +77,7 @@ export function RoutesPage() {
                 </tr>
                 {open === r.id && (
                   <tr>
-                    <Td colSpan={8} className="whitespace-normal bg-secondary/40">
+                    <Td colSpan={8} className="whitespace-normal bg-plate px-4">
                       <RouteEditor route={r} onSaved={() => void routes.reload()} onClose={() => setOpen(null)} />
                     </Td>
                   </tr>
@@ -78,8 +85,15 @@ export function RoutesPage() {
               </Fragment>
             ))}
           </Table>
-        )}
-      </Panel>
+              <p className="mt-4 text-small text-muted-foreground">
+                Adding a route or a program address goes through code and the integration gate (docs/INTEGRATIONS.md). Every change here is in the audit log.
+              </p>
+            </>
+          )}
+        </Panel>
+
+        {controls.data && <BetaCaps data={controls.data} onSaved={() => { void controls.reload(); void routes.reload() }} />}
+      </div>
     </div>
   )
 }
@@ -140,10 +154,10 @@ function RouteEditor({ route, onSaved, onClose }: { route: AdminRoute; onSaved: 
           />
         </Field>
       )}
-      <div className="grid gap-4 md:grid-cols-3">
-        <div className="flex items-start justify-between gap-3 rounded-[4px] border border-hairline bg-card p-3.5">
+      <div className="grid gap-x-8 gap-y-5 md:grid-cols-3">
+        <div className="flex items-start justify-between gap-4">
           <div>
-            <div className="text-body font-semibold">Keep out of Top rated</div>
+            <div className="text-small font-semibold">Keep out of Top rated</div>
             <div className="text-small text-muted-foreground">Whatever it scores. For a report the data hasn't caught yet.</div>
           </div>
           <Switch checked={draft.excludeTopRated} onChange={(v) => setDraft({ ...draft, excludeTopRated: v })} label="Keep out of Top rated" disabled={!operator} />
@@ -152,9 +166,9 @@ function RouteEditor({ route, onSaved, onClose }: { route: AdminRoute; onSaved: 
           <input className={inputClass} inputMode="decimal" value={cap} placeholder="Beta cap" onChange={(event) => setCap(event.target.value.replace(/[^\d.]/g, ""))} disabled={!owner} />
         </Field>
         {(route.suspect || control.trustRate) && (
-          <div className="flex items-start justify-between gap-3 rounded-[4px] border border-hairline bg-card p-3.5">
+          <div className="flex items-start justify-between gap-4">
             <div>
-              <div className="text-body font-semibold">Trust this rate</div>
+              <div className="text-small font-semibold">Trust this rate</div>
               <div className="text-small text-muted-foreground">
                 {route.suspect ? `Hidden: ${route.suspect.why}. Show it anyway if you checked it in the protocol's app.` : "Shown even when it looks like an outlier."}
               </div>
@@ -169,7 +183,7 @@ function RouteEditor({ route, onSaved, onClose }: { route: AdminRoute; onSaved: 
         <button type="button" disabled={busy || invalid || !operator || (ownerOnly && !owner)} onClick={() => void save()} className="btn-teal h-10 px-5 text-body">
           {busy ? "Saving" : "Save"}
         </button>
-        <button type="button" onClick={onClose} className="text-small text-muted-foreground hover:text-foreground">
+        <button type="button" onClick={onClose} className="text-small text-muted-foreground transition-colors duration-150 hover:text-foreground">
           Cancel
         </button>
       </div>

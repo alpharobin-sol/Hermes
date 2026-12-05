@@ -9,8 +9,8 @@ const nextConfig = {
     return {
       beforeFiles: [
         { source: '/', has: ADMIN_HOST, destination: '/admin' },
-        // Everything but Next's own files, the brand images and pages already under /admin
-        { source: '/:path((?!_next/|brand/|admin(?:/|$)|favicon|robots\\.txt).*)', has: ADMIN_HOST, destination: '/admin/:path' },
+        // Everything but Next's own files, the brand images, the protocol logos and pages already under /admin
+        { source: '/:path((?!_next/|brand/|protocols/|admin(?:/|$)|favicon|robots\\.txt).*)', has: ADMIN_HOST, destination: '/admin/:path' },
       ],
     }
   },

@@ -3,7 +3,7 @@
 import { ROLE_LABEL, type Role } from "@/lib/admin/api"
 import { ago, dateTime, shortAddress } from "@/lib/admin/format"
 import { useAdminSession } from "../session"
-import { Badge, ErrorNote, Notice, PageHeader, Panel, RoleNote, Table, Td, useAdminAction, useAdminData, useCan } from "../ui"
+import { Badge, ErrorNote, Facts, GUTTER, Notice, PageHeader, Panel, RoleNote, Table, Td, useAdminAction, useAdminData, useCan } from "../ui"
 
 interface Access {
   me: { id: string; wallet: string; role: Role; expiresAt: string }
@@ -29,12 +29,12 @@ export function AccessPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="Security" title="Access" />
+      <PageHeader title="Access" note="Admins, roles, sessions and where sign-in works" />
       <ErrorNote error={error} />
       {actionError && <Notice tone="critical">{actionError}</Notice>}
       {data && (
-        <>
-          <Panel title="Admins" note="Set in ADMIN_WALLETS on the API (address:owner, address:operator, address:viewer). Taking a wallet out ends its sessions at once.">
+        <div className={`flex flex-col ${GUTTER}`}>
+          <Panel title="Admins" note="Set in ADMIN_WALLETS on the API (address:owner, address:operator, address:viewer). Taking a wallet out ends its sessions at once">
             <Table head={["Wallet", "Role", "Authenticator", ""]}>
               {data.admins.map((a) => (
                 <tr key={a.wallet}>
@@ -56,23 +56,23 @@ export function AccessPage() {
                 </tr>
               ))}
             </Table>
-            <dl className="mt-5 grid gap-3 text-small md:grid-cols-3">
+            <dl className="mt-5 grid gap-x-6 gap-y-4 rounded-[6px] bg-plate p-4 text-small md:grid-cols-3">
               <div>
-                <dt className="label-caps">Owner</dt>
+                <dt className="font-semibold">Owner</dt>
                 <dd className="mt-1 text-muted-foreground">Everything, plus delisting, caps, the score's settings, broadcasts, sessions and burns</dd>
               </div>
               <div>
-                <dt className="label-caps">Operator</dt>
+                <dt className="font-semibold">Operator</dt>
                 <dd className="mt-1 text-muted-foreground">Pauses, maintenance, the banner, Top rated, incident flags, test sends</dd>
               </div>
               <div>
-                <dt className="label-caps">Read-only</dt>
+                <dt className="font-semibold">Read-only</dt>
                 <dd className="mt-1 text-muted-foreground">Every page, no changes</dd>
               </div>
             </dl>
           </Panel>
 
-          <Panel title="Sessions" note="8 hours at most, or an hour without use. Only a hash of each token is stored.">
+          <Panel title="Sessions" note="8 hours at most, or an hour without use. Only a hash of each token is stored">
             <Table head={["Wallet", "Signed in", "Last seen", "Ends", "IP", ""]}>
               {data.sessions.map((s) => (
                 <tr key={s.id}>
@@ -98,32 +98,25 @@ export function AccessPage() {
             <RoleNote min="owner" />
           </Panel>
 
-          <Panel title="Where sign-in works">
-            <div className="grid gap-5 md:grid-cols-2">
-              <div>
-                <div className="label-caps">IP allowlist</div>
-                <div className="mt-1.5 flex items-center gap-2">
-                  {data.allowlist.on ? <Badge tone="good">On, {data.allowlist.entries} entries</Badge> : <Badge tone="warning">Off</Badge>}
-                </div>
-                <p className="mt-1.5 text-small text-muted-foreground">
-                  ADMIN_IP_ALLOWLIST on the API: addresses or ranges, comma separated. Your address now: <span className="font-medium text-foreground">{data.allowlist.yourIp || "–"}</span>
-                </p>
-              </div>
-              <div>
-                <div className="label-caps">Dashboard addresses</div>
-                <ul className="mt-1.5 text-small">
-                  {data.origins.map((o) => (
-                    <li key={o}>{o}</li>
-                  ))}
-                </ul>
-                <p className="mt-1.5 text-small text-muted-foreground">ADMIN_ORIGINS on the API. A browser on any other site is refused.</p>
-              </div>
-            </div>
-            <p className="mt-5 text-small text-muted-foreground">
-              Two people approving one change waits until Hermes has a team. Until then the audit log records who changed what, before and after.
-            </p>
+          <Panel title="Where sign-in works" note="Two people approving one change waits until Hermes has a team. Until then the audit log records every change">
+            <Facts
+              className="md:grid-cols-3"
+              items={[
+                {
+                  label: "IP allowlist",
+                  value: data.allowlist.on ? <Badge tone="good">On, {data.allowlist.entries} entries</Badge> : <Badge tone="warning">Off</Badge>,
+                  sub: "ADMIN_IP_ALLOWLIST: addresses or ranges",
+                },
+                { label: "Your address now", value: data.allowlist.yourIp || "–", sub: "As the API sees it" },
+                {
+                  label: "Dashboard addresses",
+                  value: data.origins.join(", ") || "–",
+                  sub: "ADMIN_ORIGINS. A browser on any other site is refused",
+                },
+              ]}
+            />
           </Panel>
-        </>
+        </div>
       )}
     </div>
   )

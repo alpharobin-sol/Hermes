@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 import { adminFetch } from "@/lib/admin/api"
 import { dateTime, num, shortAddress, solscanAccount, solscanTx } from "@/lib/admin/format"
 import { isDeclined, sendAndWatch } from "@/lib/send-transaction"
-import { Badge, EmptyNote, ErrorNote, Field, inputClass, Notice, PageHeader, Panel, RoleNote, Segmented, Stat, Table, Td, useAdminData, useCan } from "../ui"
+import { Badge, EmptyNote, ErrorNote, Facts, Field, GUTTER, inputClass, Notice, PageHeader, Panel, RoleNote, Segmented, SegmentMeter, Table, Td, useAdminData, useCan } from "../ui"
 
 // From the owner's burn guide: a wallet kept only for burns signs them here, the creator wallet is only ever read.
 // Hermes builds and simulates each burn, the burn wallet signs it in the browser, nothing else holds a key.
@@ -87,15 +87,15 @@ export function BurnPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="Token burns" title="Burns and creator fees" />
+      <PageHeader title="Burns" note="Token burns from the burn wallet, and creator fee claims" />
       <ErrorNote error={status.error} />
       {status.data && (
-        <>
+        <div className={`grid grid-cols-[minmax(0,1fr)] ${GUTTER} xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]`}>
           <Checklist status={status.data} burns={history.data?.records ?? null} />
           <Controller status={status.data} connected={connected} onBurned={refresh} />
-        </>
+        </div>
       )}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-2">
+      <div className={`grid grid-cols-[minmax(0,1fr)] ${GUTTER} xl:grid-cols-2`}>
         <BurnHistory data={history.data} error={history.error} reload={() => adminFetch("/burn/history?fresh=1").then(() => history.reload())} />
         <CreatorFees data={fees.data} error={fees.error} reload={() => adminFetch("/burn/creator-fees?fresh=1").then(() => fees.reload())} />
       </div>
@@ -111,20 +111,28 @@ function Checklist({ status, burns }: { status: BurnStatus; burns: BurnRecord[] 
     { done: (status.burnWalletSol ?? 0) >= GAS_SOL, label: `About ${GAS_SOL} SOL in the burn wallet for fees`, hint: status.burnWalletSol != null ? `It holds ${num(status.burnWalletSol, 4)} SOL` : "Set BURN_WALLET first" },
     { done: !!burns && burns.length > 0, label: "A small test burn on mainnet first", hint: "Burn a little and check it on Solscan before a large one" },
   ]
+  const done = items.filter((item) => item.done).length
   return (
-    <Panel title="Before the first burn" note={status.burnMint ? `Only ${shortAddress(status.burnMint)} can be burned (BURN_MINT)` : "Set BURN_MINT on the API to allow one token only"}>
-      <ol className="flex flex-col gap-3">
+    <Panel
+      title="Before the first burn"
+      note={status.burnMint ? `Only ${shortAddress(status.burnMint)} can be burned (BURN_MINT)` : "Set BURN_MINT on the API to allow one token only"}
+      action={<span className="text-small font-medium tabular-nums">{done} of {items.length}</span>}
+    >
+      <SegmentMeter value={done} of={items.length} className="mb-5" />
+      <ol className="flex flex-col gap-4">
         {items.map((item) => (
           <li key={item.label} className="flex items-start gap-3">
             {item.done ? <Check className="mt-0.5 size-4 shrink-0 text-success" aria-label="Done" /> : <Circle className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-label="Not yet" />}
             <div>
-              <div className={cn("text-body font-medium", !item.done && "text-muted-foreground")}>{item.label}</div>
+              <div className={cn("text-small font-medium", !item.done && "text-muted-foreground")}>{item.label}</div>
               <div className="text-small text-muted-foreground">{item.hint}</div>
             </div>
           </li>
         ))}
       </ol>
-      <p className="mt-4 text-small text-muted-foreground">Hermes never asks for a private key. Never export the creator wallet's key to do a burn: send the tokens to the burn wallet instead.</p>
+      <p className="mt-5 border-t border-row-line pt-4 text-small text-muted-foreground">
+        Hermes never asks for a private key. Never export the creator wallet's key to do a burn: send the tokens to the burn wallet instead
+      </p>
     </Panel>
   )
 }
@@ -222,12 +230,22 @@ function Controller({ status, connected, onBurned }: { status: BurnStatus; conne
             </select>
           </Field>
           {account && (
-            <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
-              <Stat label="Mint" value={<a href={solscanAccount(account.mint)} target="_blank" rel="noopener noreferrer" className="text-ink underline-offset-2 hover:underline">{shortAddress(account.mint)}</a>} />
-              <Stat label="Balance" value={fromRaw(balance, account.decimals)} />
-              <Stat label="Decimals" value={account.decimals} />
-              <Stat label="Rent if closed" value={`${num(account.rentSol, 5)} SOL`} />
-            </div>
+            <Facts
+              className="md:grid-cols-4"
+              items={[
+                {
+                  label: "Mint",
+                  value: (
+                    <a href={solscanAccount(account.mint)} target="_blank" rel="noopener noreferrer" className="text-ink underline-offset-2 hover:underline">
+                      {shortAddress(account.mint)}
+                    </a>
+                  ),
+                },
+                { label: "Balance", value: fromRaw(balance, account.decimals) },
+                { label: "Decimals", value: account.decimals },
+                { label: "Rent if closed", value: `${num(account.rentSol, 5)} SOL` },
+              ]}
+            />
           )}
           <div className="flex flex-wrap items-end gap-4">
             <div>
@@ -266,7 +284,7 @@ function Controller({ status, connected, onBurned }: { status: BurnStatus; conne
             <button type="button" disabled={!owner || !valid || busy} onClick={() => void burn()} className="btn-teal h-10 px-5 text-body">
               {state.kind === "building" ? "Building and simulating" : state.kind === "signing" ? "Approve in your wallet" : state.kind === "confirming" ? "Confirming" : "Burn"}
             </button>
-            <span className="text-small text-muted-foreground">Simulated before you sign: exactly this amount leaves, nothing else.</span>
+            <span className="text-small text-muted-foreground">Simulated before you sign: exactly this amount leaves, nothing else</span>
           </div>
           {state.kind === "done" && (
             <Notice tone="good">
@@ -299,11 +317,11 @@ function BurnHistory({ data, error, reload }: { data: { wallet: string | null; r
     >
       <ErrorNote error={error} />
       {!data?.wallet ? (
-        <EmptyNote>Set BURN_WALLET on the API.</EmptyNote>
+        <EmptyNote>Set BURN_WALLET on the API</EmptyNote>
       ) : data.records === null ? (
         <EmptyNote>The chain didn't answer. Try Refresh.</EmptyNote>
       ) : data.records.length === 0 ? (
-        <EmptyNote>No burn yet.</EmptyNote>
+        <EmptyNote>No burn yet</EmptyNote>
       ) : (
         <Table head={["When", "Mint", "Amount", "Closed", ""]}>
           {data.records.map((r) => (
@@ -339,25 +357,28 @@ function CreatorFees({ data, error, reload }: { data: FeeLog | null; error: unkn
     >
       <ErrorNote error={error} />
       {!data?.wallet ? (
-        <EmptyNote>Set CREATOR_WALLET on the API: its public address only.</EmptyNote>
+        <EmptyNote>Set CREATOR_WALLET on the API: its public address only</EmptyNote>
       ) : (
         <>
-          <div className="mb-4 grid grid-cols-2 gap-6">
-            <Stat
-              label="Creator wallet"
-              value={
-                <a href={solscanAccount(data.wallet)} target="_blank" rel="noopener noreferrer" className="text-ink underline-offset-2 hover:underline">
-                  {shortAddress(data.wallet)}
-                </a>
-              }
-              sub={data.balance != null ? `${num(data.balance, 4)} SOL now` : undefined}
-            />
-            <Stat label="Received" value={`${num(total, 4)} SOL`} sub={`${data.records?.length ?? 0} transfers in`} />
-          </div>
+          <Facts
+            className="mb-4"
+            items={[
+              {
+                label: "Creator wallet",
+                value: (
+                  <a href={solscanAccount(data.wallet)} target="_blank" rel="noopener noreferrer" className="text-ink underline-offset-2 hover:underline">
+                    {shortAddress(data.wallet)}
+                  </a>
+                ),
+                sub: data.balance != null ? `${num(data.balance, 4)} SOL now` : undefined,
+              },
+              { label: "Received", value: `${num(total, 4)} SOL`, sub: `${data.records?.length ?? 0} transfers in` },
+            ]}
+          />
           {data.records === null ? (
             <EmptyNote>The chain didn't answer. Try Refresh.</EmptyNote>
           ) : data.records.length === 0 ? (
-            <EmptyNote>Nothing above the dust line yet.</EmptyNote>
+            <EmptyNote>Nothing above the dust line yet</EmptyNote>
           ) : (
             <Table head={["When", "SOL in", ""]}>
               {data.records.map((r) => (
@@ -373,8 +394,8 @@ function CreatorFees({ data, error, reload }: { data: FeeLog | null; error: unkn
               ))}
             </Table>
           )}
-          <p className="mt-3 text-small text-muted-foreground">
-            <Badge tone="info">Read only</Badge> Every SOL increase counts, claims and plain transfers alike. Hermes only reads this address.
+          <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted-foreground">
+            <Badge tone="info">Read only</Badge> Every SOL increase counts, claims and plain transfers alike. Hermes only reads this address
           </p>
         </>
       )}

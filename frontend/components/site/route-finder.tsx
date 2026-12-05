@@ -165,7 +165,7 @@ function QuestionStep({
           <span key={q.key} className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-hairline">
             <span
               className={cn(
-                "absolute inset-0 origin-left rounded-full bg-gilt transition-transform duration-500 ease-out motion-reduce:transition-none",
+                "absolute inset-0 origin-left rounded-full bg-gilt transition-transform duration-250 ease-out motion-reduce:transition-none",
                 i < index ? "scale-x-100" : "scale-x-0"
               )}
             />
