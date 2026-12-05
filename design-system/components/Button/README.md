@@ -12,6 +12,7 @@ Every button is a pill, its radius half its height. Teal for the one main action
   - III. Either side, or none: the edges sit on `:first-child` and `:last-child`, so the rules hold when the icon moves to the end or leaves. Wrap the label in a span beside an icon circle.
 - A button holding only an icon is a circle (`rounded-full` with `size-*`), so the icon is concentric by construction.
 - Toggles are pills in a pill: a `.segmented` track with a 2px mat, its curve the pills' plus the mat and the frame.
+- A field around a pill (`.pill-field` with the pill's size class, like the amount box around the token pill) keeps the same gap on top, bottom and the pill's side, and its corner is the pill's radius plus that gap and the 1px frame: 31px around a 40px pill with a 10px gap. The text side takes the optical end.
 - Labels are 15px Inter semibold in sentence case and say what happens: "Reroute", "Alert me about Jito". Every way into the app reads "Launch app ↗".
 - Disabled: 50% opacity and a label that says what is missing ("Enter an amount").
 - The `frame` border is 1.9:1 on `card`, under 3:1 for a control border, so a framed button always has a clear text label.

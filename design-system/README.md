@@ -114,7 +114,7 @@ Hermes frames content the way a fresco frames a scene, and rounds it the way the
 | --- | --- | --- |
 | `rounded-tile` | 8px | Keys, tooltips, a small tile inside a row |
 | `rounded-row` | 12px | Rows, menu items, notices, single-line inputs |
-| `rounded-field` | 16px | Boxes inside a card: the amount, what lands, a quote list, the Why panel |
+| `rounded-field` | 16px | Boxes inside a card: what lands, a quote list, the Why panel |
 | `rounded-inset` | 20px | A card's inner frame, 4px in |
 | `rounded-card` | 24px | Cards, dialogs, plaques |
 | `rounded-panel` | 32px | Wide panels and plates that hold cards |
@@ -125,7 +125,7 @@ Hermes frames content the way a fresco frames a scene, and rounds it the way the
   - I. Concentric icon: an icon in a circle sits in the round end with the same gap on top, bottom and side, pulled in with a negative margin (the gap less the padding).
   - II. Optical end: the curve eats the corners, so a text side gets the radius times (1 − π/4) more padding. The real radius, half the height, never 999px.
   - III. Either side, or none: the edges sit on `:first-child` and `:last-child`, so the rules hold when the icon moves or leaves.
-  Size classes (`pill-20` to `pill-52`) set the height, the padding and the icon circle. Toggles are pills in a `.segmented` pill. See the Button card.
+  Size classes (`pill-20` to `pill-52`) set the height, the padding and the icon circle. Toggles are pills in a `.segmented` pill. A box around a pill (`.pill-field`, the amount box around the token pill) takes the pill's radius plus its gap and frame, so both curves share a centre, and its text side takes the optical end. See the Button card.
 
 - **Plaque** (`.plaque` + `.plaque-inner`): an outer `frame` line (24px corners), a 4px `mat`, an inner `hairline` (20px). Use it for every panel that holds live content: the rate board, the deposit panel, the hero, the route page header.
 - **Arch** (`.arch`): the plaque's top corners turned into the fresco's curve. Set the curve with `--arch`: `arch-44` on small cards on phones, `arch-80` by default, `arch-120` for the hero at desktop width. The inner rule follows the arch 4px in. Deep arches on cards, gentle ones on wide panels.

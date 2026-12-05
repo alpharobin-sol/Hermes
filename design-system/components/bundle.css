@@ -245,6 +245,15 @@ summary,
   border: 1px solid var(--border);
   border-radius: calc(var(--pill-h, 40px) / 2 + 3px);
 }
+/* A field around a pill: the pill's radius plus the gap and the 1px frame, so both curves share a centre */
+.pill-field {
+  --field-gap: 10px;
+  --field-r: calc(var(--pill-h, 40px) / 2 + var(--field-gap) + 1px);
+  --field-optical: calc(var(--field-r) * (1 - pi / 4));
+  border-radius: var(--field-r);
+  padding: var(--field-gap);
+  padding-inline-start: calc(var(--field-px, 16px) + var(--field-optical));
+}
 
 /* Safety Score: the number coloured by tier, beside the word, never colour alone */
 .tier-low {

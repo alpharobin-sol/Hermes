@@ -102,7 +102,7 @@ export function DepositPanel({
             </label>
             {split && <SplitToggle split={split} />}
           </div>
-          <div className="flex items-center gap-3 rounded-field border border-input bg-background py-2.5 pl-4 pr-2.5 focus-within:border-ink">
+          <div className="pill-field pill-40 flex items-center gap-3 border border-input bg-background focus-within:border-ink">
             <input
               id="deposit-amount"
               type="text"

@@ -118,8 +118,9 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
         )}
 
         {/* What you deposit */}
-        <div className="rounded-field border border-input bg-background px-3.5 py-3 focus-within:border-ink">
-          <div className="flex items-center justify-between gap-3">
+        <div className="pill-field pill-44 border border-input bg-background [--field-gap:12px] focus-within:border-ink">
+          {/* The token pill holds the corner below, so this line keeps the optical end on both sides */}
+          <div className="flex items-center justify-between gap-3 pe-[var(--field-optical)]">
             <label htmlFor="mobile-amount" className="label-caps">
               You deposit
             </label>
