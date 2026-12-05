@@ -10,7 +10,7 @@ Night is the default theme, on the site and in the brand (owner's call, 4 Dec 20
 | `tokens.css` | The same tokens as CSS custom properties. The part between `tokens:start` and `tokens:end` is generated from `tokens.json` (`npm run tokens` in `frontend`); the role classes and fonts after it are written by hand |
 | `components/bundle.css` | The component classes, built on the tokens |
 | `components/<Name>/` | One card per component: `preview.html` (open it in a browser) and `README.md` (when and how to use it) |
-| `assets/` | Notes on the logos and art. The files live in `frontend/public/brand` and `frontend/assets/images` |
+| `assets/` | The logo's SVG masters (`assets/Logos`, copied to `frontend/public/brand` by `npm run tokens`) and notes on the art, whose files live in `frontend/public/brand` and `frontend/assets/images` |
 | `frontend/assets/fonts` | The font files (SIL Open Font License) |
 | `hermesagg.xyz/brand` | The public brand page: the name, logo, colours, type, shapes, art, voice and every file, with a zip of them all. Its files are listed once in `frontend/lib/brand-kit.json`; `frontend/scripts/brand-kit.mjs` zips them before every build. It reads the tokens from the copies `npm run tokens` keeps in `frontend/public/brand/kit` |
 
