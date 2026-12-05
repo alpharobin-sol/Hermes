@@ -1,7 +1,10 @@
-// The hero's fresco, printed live as an ordered dither in WebGL2. The static image paints first. Once the canvas is
-// ready, one print pass runs from Phosphorus' torch to Apollo and turns the painting into a four-tone dither. After
-// that the pointer is a light: under it the painting's own colour comes back, and where it moves the dither breaks into
-// grain that settles again. Nothing runs while nothing moves: no idle loop, no frames offscreen.
+// The hero's fresco as a four-tone ordered dither in WebGL2, with depth. The static image paints first and the canvas
+// fades in over it once ready. Then only the pointer moves it: the painting turns a little toward it (each pixel
+// shifted by its depth, from a depth map made once with Depth Anything V2 Small), under it the painting's own colour
+// comes back, and where it moves the dither breaks into grain that settles again. Nothing renders while nothing
+// moves, or offscreen, and a slow device drops to fewer pixels.
+
+import { coverPoint } from "./fresco-geometry"
 
 const VERT = `#version 300 es
 in vec2 a;
@@ -10,46 +13,48 @@ void main() { gl_Position = vec4(a, 0., 1.); }`
 const FRAG = `#version 300 es
 precision highp float;
 uniform sampler2D uImg;
+uniform sampler2D uDepth;
+uniform float uDepthOn;
 uniform vec2 uRes;
 uniform vec2 uImgSize;
 uniform vec2 uPos;
 uniform float uZoom;
-uniform vec2 uShift;
+uniform vec2 uTilt;
 uniform float uDpr;
 uniform float uCell;
 uniform float uTime;
-uniform float uPrint;
 uniform vec3 uTone[4];
 uniform vec3 uSpark;
 uniform vec4 uTrail[24];
 uniform int uTrailN;
 uniform vec3 uLight;
 uniform vec3 uMark;
-uniform vec2 uLevels;
-uniform float uDetail;
 out vec4 o;
+
+const float FOCUS = .35;
 
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float bayer2(vec2 a) { a = floor(a); return fract(a.x * .5 + a.y * a.y * .75); }
 float bayer4(vec2 a) { return bayer2(.5 * a) * .25 + bayer2(a); }
 float bayer8(vec2 a) { return bayer4(.5 * a) * .25 + bayer2(a); }
 
-// Canvas px to image px, the way object-fit: cover and object-position place the static image
-vec2 toImage(vec2 q) {
-  float s = max(uRes.x / uImgSize.x, uRes.y / uImgSize.y) * uZoom;
-  vec2 off = (uRes - uImgSize * s) * uPos + uShift;
-  return (q - off) / s;
+// An image point moved by its depth: near figures toward the pointer, the sky a little away
+vec2 tilt(vec2 ip) {
+  float d = texture(uDepth, ip / uImgSize).r * uDepthOn;
+  return ip - uTilt * (d - FOCUS) * uImgSize;
 }
 
 void main() {
   vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
-  // Cells sit on the painting, not the screen, so the pattern rides the parallax instead of crawling over it
   float s = max(uRes.x / uImgSize.x, uRes.y / uImgSize.y) * uZoom;
-  vec2 ip = toImage(p);
+  vec2 off = (uRes - uImgSize * s) * uPos;
+  vec2 ip = (p - off) / s;
+
+  // Cells sit on the painting, not the screen
   float ci = uCell * uDpr / s;
   vec2 cell = floor(ip / ci);
   vec2 cImage = (cell + .5) * ci;
-  vec2 c = p + (cImage - ip) * s;
+  vec2 c = cImage * s + off;
 
   float w = 0.;
   for (int i = 0; i < 24; i++) {
@@ -64,37 +69,31 @@ void main() {
   float n = hash(cell + tick * 1.37);
   vec2 jit = vec2(hash(cell + tick), hash(cell.yx - tick * 1.7)) - .5;
 
-  // The print pass, right to left; its front fizzes
-  float x = c.x / uRes.x;
-  float front = 1.15 - uPrint * 1.45;
-  float printed = smoothstep(front, front + .12, x);
-  float edge = 1. - abs(printed * 2. - 1.);
-  float fizz = max(w, edge);
-
-  vec2 uv = (cImage + jit * fizz * 26. * uDpr / s) / uImgSize;
+  vec2 uv = tilt(cImage + jit * w * 26. * uDpr / s) / uImgSize;
   float l = dot(texture(uImg, uv).rgb, vec3(.299, .587, .114));
   float lb = dot(textureLod(uImg, uv, 4.).rgb, vec3(.299, .587, .114));
-  l = smoothstep(uLevels.x, uLevels.y, l + (l - lb) * uDetail);
+  l = smoothstep(0., .8, l + (l - lb) * .6);
 
   vec2 dl = c - uLight.xy;
   float r = 190. * uDpr;
   float pool = uLight.z * exp(-dot(dl, dl) / (r * r));
   l += pool * .18;
 
-  float thr = mix(bayer8(cell) + .5 / 64., n, fizz);
+  float thr = mix(bayer8(cell) + .5 / 64., n, w);
   float t = clamp(l, 0., .999) * 3.;
   float i = floor(t);
   float k = i + step(thr, t - i);
   vec3 dither = k < .5 ? uTone[0] : k < 1.5 ? uTone[1] : k < 2.5 ? uTone[2] : uTone[3];
-  float spark = step(1. - .16 * fizz, hash(cell * 1.91 + tick * 2.3)) * step(.05, fizz);
+  float spark = step(1. - .16 * w, hash(cell * 1.91 + tick * 2.3)) * step(.05, w);
   dither = mix(dither, uSpark, spark);
 
-  vec3 paint = texture(uImg, ip / uImgSize).rgb;
+  // Under the light, the painting's own colour
+  vec2 q = tilt(ip);
+  vec3 paint = texture(uImg, q / uImgSize).rgb;
   vec3 col = mix(dither, paint, clamp(pool * 1.25 - w * .5, 0., 1.));
-  col = mix(paint, col, printed);
 
   // The Hermes mark over Apollo stays as it is
-  float mark = 1. - smoothstep(uMark.z - 1.5, uMark.z, distance(ip, uMark.xy));
+  float mark = 1. - smoothstep(uMark.z - 1.5, uMark.z, distance(q, uMark.xy));
   o = vec4(mix(col, paint, mark), 1.);
 }`
 
@@ -102,48 +101,32 @@ export type Tones = [string, string, string, string]
 
 export interface FrescoOptions {
   position: [number, number] // object-position, as fractions
-  mark: [number, number, number] // the mark's centre and radius, as fractions of the image's width and height
+  mark: [number, number, number] // the mark's centre and radius, as fractions of the image's width
   tones: Tones
   spark: string
-  cell?: number // dither cell, CSS px
-  print?: boolean // run the print pass (off when the hero is out of view at mount)
+  depth?: string // the depth map's URL: white near, black far
   onLost?: () => void
 }
 
 export interface Fresco {
-  // Image fractions to CSS px inside the canvas, including the parallax, for pins that ride the fresco
+  // Image fractions to CSS px inside the canvas, moved by their depth like the painting, for pins that ride it
   project(fx: number, fy: number): { x: number; y: number }
   onFrame(fn: () => void): void
-  onPrinted(fn: () => void): void
   setTones(tones: Tones, spark: string): void
   destroy(): void
 }
 
 const TRAIL = 24
 const TRAIL_MS = 900
-const PRINT_MS = 1700
-const PARALLAX = 0.012
+const CELL = 2 // CSS px
+const TILT = [0.036, 0.022] // how far the painting turns, as fractions of its size per unit of depth
+const ZOOM = 0.03 // the room the turn needs at the edges
+const FOCUS = 0.35
+const SLOW_MS = 28 // frames slower than this, on average, drop the canvas to fewer pixels
 
 function rgb(hex: string): [number, number, number] {
   const v = parseInt(hex.slice(1), 16)
   return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255]
-}
-
-// Where an image fraction lands in a box, as object-fit: cover places it, zoomed and shifted for the parallax
-export function coverPoint(
-  box: { w: number; h: number },
-  image: { w: number; h: number },
-  position: [number, number],
-  fx: number,
-  fy: number,
-  zoom = 1,
-  shift = { x: 0, y: 0 }
-) {
-  const s = Math.max(box.w / image.w, box.h / image.h) * zoom
-  return {
-    x: (box.w - image.w * s) * position[0] + shift.x + fx * image.w * s,
-    y: (box.h - image.h * s) * position[1] + shift.y + fy * image.h * s,
-  }
 }
 
 // Returns null when WebGL2 isn't there; the static image stays.
@@ -175,50 +158,57 @@ export function mountFresco(
   gl.enableVertexAttribArray(attribute)
   gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0)
 
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
-  gl.generateMipmap(gl.TEXTURE_2D)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+  const texture = (unit: number, source: TexImageSource | null, mipmaps: boolean) => {
+    gl.activeTexture(gl.TEXTURE0 + unit)
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
+    if (source) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source)
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]))
+    if (mipmaps) gl.generateMipmap(gl.TEXTURE_2D)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mipmaps ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+  }
+  texture(0, image, true)
+  texture(1, null, false)
 
-  const names = ["uImg", "uRes", "uImgSize", "uPos", "uZoom", "uShift", "uDpr", "uCell", "uTime", "uPrint", "uTone", "uSpark", "uTrail", "uTrailN", "uLight", "uMark", "uLevels", "uDetail"] as const
+  const names = ["uImg", "uDepth", "uDepthOn", "uRes", "uImgSize", "uPos", "uZoom", "uTilt", "uDpr", "uCell", "uTime", "uTone", "uSpark", "uTrail", "uTrailN", "uLight", "uMark"] as const
   const u = Object.fromEntries(names.map((name) => [name, gl.getUniformLocation(program, name)])) as Record<(typeof names)[number], WebGLUniformLocation | null>
 
   const img = { w: image.naturalWidth, h: image.naturalHeight }
-  const cell = options.cell ?? 2
   let tones = options.tones.flatMap(rgb)
   let spark = rgb(options.spark)
   let dpr = 1
+  let maxDpr = Math.min(window.devicePixelRatio || 1, 2)
   let W = 1
   let H = 1
   const trail: { x: number; y: number; t: number }[] = []
   const trailData = new Float32Array(TRAIL * 4)
   const light = { x: 0, y: 0, s: 0, target: 0 }
-  const shift = { x: 0, y: 0, tx: 0, ty: 0 }
+  const lean = { x: 0, y: 0, tx: 0, ty: 0 } // the pointer, from -0.5 to 0.5 across the canvas, eased
+  let depth: { data: Uint8ClampedArray; w: number; h: number } | null = null
   const t0 = performance.now()
-  let printStart: number | null = null
-  let printed = options.print === false ? 1 : 0
   let raf = 0
+  let last = 0
+  const slow: number[] = []
   let visible = true
   let destroyed = false
   const frameListeners = new Set<() => void>()
-  const printedListeners = new Set<() => void>()
 
-  const zoom = () => 1 + PARALLAX * 2 * light.s
+  const zoom = () => 1 + ZOOM * light.s
 
   function draw(now: number) {
     gl!.uniform1i(u.uImg, 0)
+    gl!.uniform1i(u.uDepth, 1)
+    gl!.uniform1f(u.uDepthOn, depth ? 1 : 0)
     gl!.uniform2f(u.uRes, W, H)
     gl!.uniform2f(u.uImgSize, img.w, img.h)
     gl!.uniform2f(u.uPos, options.position[0], options.position[1])
     gl!.uniform1f(u.uZoom, zoom())
-    gl!.uniform2f(u.uShift, shift.x * light.s, shift.y * light.s)
+    gl!.uniform2f(u.uTilt, lean.x * TILT[0] * light.s, lean.y * TILT[1] * light.s)
     gl!.uniform1f(u.uDpr, dpr)
-    gl!.uniform1f(u.uCell, cell)
+    gl!.uniform1f(u.uCell, CELL)
     gl!.uniform1f(u.uTime, (now - t0) / 1000)
-    gl!.uniform1f(u.uPrint, printed)
     gl!.uniform3fv(u.uTone, tones)
     gl!.uniform3fv(u.uSpark, spark)
     trailData.fill(0)
@@ -230,8 +220,6 @@ export function mountFresco(
     gl!.uniform1i(u.uTrailN, trail.length)
     gl!.uniform3f(u.uLight, light.x * dpr, light.y * dpr, light.s)
     gl!.uniform3f(u.uMark, options.mark[0] * img.w, options.mark[1] * img.h, options.mark[2] * img.w)
-    gl!.uniform2f(u.uLevels, 0, 0.8)
-    gl!.uniform1f(u.uDetail, 0.6)
     gl!.drawArrays(gl!.TRIANGLES, 0, 3)
     for (const fn of frameListeners) fn()
   }
@@ -239,28 +227,35 @@ export function mountFresco(
   function frame(now: number) {
     raf = 0
     if (destroyed) return
-    if (printed < 1) {
-      printStart ??= now
-      printed = Math.min(1, (now - printStart) / PRINT_MS)
-      if (printed === 1) for (const fn of printedListeners) fn()
+    // A device that can't keep up gets fewer pixels, once, rather than a stutter
+    if (last && now - last < 100) {
+      slow.push(now - last)
+      if (slow.length > 20) slow.shift()
+      if (slow.length === 20 && maxDpr > 1 && slow.reduce((a, b) => a + b) / 20 > SLOW_MS) {
+        maxDpr = 1
+        slow.length = 0
+        resize()
+      }
     }
+    last = now
     while (trail.length && now - trail[0].t > TRAIL_MS) trail.shift()
     light.s += (light.target - light.s) * 0.12
     if (Math.abs(light.target - light.s) < 0.003) light.s = light.target
-    shift.x += (shift.tx - shift.x) * 0.08
-    shift.y += (shift.ty - shift.y) * 0.08
-    if (Math.abs(shift.tx - shift.x) < 0.05) shift.x = shift.tx
-    if (Math.abs(shift.ty - shift.y) < 0.05) shift.y = shift.ty
+    lean.x += (lean.tx - lean.x) * 0.08
+    lean.y += (lean.ty - lean.y) * 0.08
+    if (Math.abs(lean.tx - lean.x) < 0.001) lean.x = lean.tx
+    if (Math.abs(lean.ty - lean.y) < 0.001) lean.y = lean.ty
     draw(now)
-    const moving = printed < 1 || trail.length > 0 || light.s !== light.target || shift.x !== shift.tx || shift.y !== shift.ty
+    const moving = trail.length > 0 || light.s !== light.target || lean.x !== lean.tx || lean.y !== lean.ty
     if (moving && visible) raf = requestAnimationFrame(frame)
+    else last = 0
   }
   const kick = () => {
     if (!raf && visible && !destroyed) raf = requestAnimationFrame(frame)
   }
 
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2)
+    dpr = maxDpr
     const rect = canvas.getBoundingClientRect()
     W = Math.max(1, Math.round(rect.width * dpr))
     H = Math.max(1, Math.round(rect.height * dpr))
@@ -274,24 +269,23 @@ export function mountFresco(
     const rect = canvas.getBoundingClientRect()
     const x = event.clientX - rect.left
     const y = event.clientY - rect.top
-    const last = trail[trail.length - 1]
-    if (!last || Math.hypot(last.x - x, last.y - y) > 5) {
+    const prev = trail[trail.length - 1]
+    if (!prev || Math.hypot(prev.x - x, prev.y - y) > 5) {
       trail.push({ x, y, t: performance.now() })
       if (trail.length > TRAIL) trail.shift()
     }
     light.x = x
     light.y = y
     light.target = 1
-    const reach = PARALLAX * Math.max(rect.width, rect.height) * dpr
-    shift.tx = (0.5 - x / rect.width) * reach
-    shift.ty = (0.5 - y / rect.height) * reach * 0.6
+    lean.tx = x / rect.width - 0.5
+    lean.ty = y / rect.height - 0.5
     kick()
   }
   function leave(event: PointerEvent) {
     if (event.type === "pointerup" && event.pointerType === "mouse") return
     light.target = 0
-    shift.tx = 0
-    shift.ty = 0
+    lean.tx = 0
+    lean.ty = 0
     kick()
   }
   pointerTarget.addEventListener("pointermove", move)
@@ -307,6 +301,29 @@ export function mountFresco(
   }
   canvas.addEventListener("webglcontextlost", lost)
 
+  // The depth map comes after the canvas, about 10 KB. Until it does, the painting stays flat.
+  if (options.depth) {
+    const map = new Image()
+    map.decoding = "async"
+    map.onload = () => {
+      if (destroyed) return
+      gl.activeTexture(gl.TEXTURE1)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, map)
+      gl.activeTexture(gl.TEXTURE0)
+      // A small copy for the pins, so they move with the figure they sit on
+      const small = document.createElement("canvas")
+      small.width = 150
+      small.height = 50
+      const context = small.getContext("2d", { willReadFrequently: true })
+      if (context) {
+        context.drawImage(map, 0, 0, small.width, small.height)
+        depth = { data: context.getImageData(0, 0, small.width, small.height).data, w: small.width, h: small.height }
+      }
+      draw(performance.now())
+    }
+    map.src = options.depth
+  }
+
   const resizeObserver = new ResizeObserver(resize)
   resizeObserver.observe(canvas)
   const intersection = new IntersectionObserver(([entry]) => {
@@ -315,22 +332,22 @@ export function mountFresco(
   })
   intersection.observe(canvas)
   resize()
-  kick()
 
-  const fresco: Fresco = {
+  return {
     project(fx, fy) {
-      const rect = { w: W / dpr, h: H / dpr }
-      return coverPoint(rect, img, options.position, fx, fy, zoom(), {
-        x: (shift.x * light.s) / dpr,
-        y: (shift.y * light.s) / dpr,
-      })
+      let x = fx
+      let y = fy
+      if (depth && light.s > 0) {
+        const px = Math.min(depth.w - 1, Math.max(0, Math.round(fx * depth.w)))
+        const py = Math.min(depth.h - 1, Math.max(0, Math.round(fy * depth.h)))
+        const d = depth.data[(py * depth.w + px) * 4] / 255 - FOCUS
+        x += lean.x * TILT[0] * light.s * d
+        y += lean.y * TILT[1] * light.s * d
+      }
+      return coverPoint({ w: W / dpr, h: H / dpr }, img, options.position, x, y, zoom())
     },
     onFrame(fn) {
       frameListeners.add(fn)
-    },
-    onPrinted(fn) {
-      if (printed === 1) fn()
-      else printedListeners.add(fn)
     },
     setTones(next, nextSpark) {
       tones = next.flatMap(rgb)
@@ -349,9 +366,7 @@ export function mountFresco(
       pointerTarget.removeEventListener("pointercancel", leave)
       canvas.removeEventListener("webglcontextlost", lost)
       frameListeners.clear()
-      printedListeners.clear()
       gl!.getExtension("WEBGL_lose_context")?.loseContext()
     },
   }
-  return fresco
 }

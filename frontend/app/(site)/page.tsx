@@ -31,6 +31,7 @@ import { LiveDot } from "@/components/site/live-dot"
 import { LaunchApp } from "@/components/site/launch-app"
 import { RouteFinder } from "@/components/site/route-finder"
 import banner from "@/public/brand/aurora-banner.jpg"
+import bannerDepth from "@/public/brand/aurora-banner-depth.jpg"
 import mark from "@/public/brand/hermes-mark.png"
 
 // The landing page: what Hermes is, with the live board, rates, numbers and a real Safety Score breakdown in it.
@@ -326,6 +327,7 @@ function Hero({ routes }: { routes: YieldRoute[] | null }) {
       <figure className="m-0 rounded-t-[100px] border border-gilt bg-card p-1 md:rounded-t-[246px] md:p-1.5">
         <HeroFresco
           src={banner}
+          depth={bannerDepth}
           alt="Guido Reni's Aurora fresco with the Hermes mark as Apollo leading the Hours"
           pins={frescoPins(routes ?? [])}
         />

@@ -126,7 +126,7 @@ Hermes frames content the way a fresco frames a scene.
 ## Imagery
 
 - The hero is `aurora-banner.jpg`: Reni's Aurora with the Hermes mark as Apollo. No protocol marks on it.
-- On the landing page the hero is printed live as a four-tone dither, from Night's background to its gold (umber to vellum in Aurora). The Hermes mark keeps its own colours, and the top rated routes ride figures on it as small tags.
+- On the landing page the hero is drawn live as a four-tone dither, from Night's background to its gold (umber to vellum in Aurora), with a depth map (`aurora-banner-depth.jpg`, Depth Anything V2 Small) so it turns in depth. The Hermes mark keeps its own colours, and the top rated routes ride figures on it as small tags.
 - Share images set Hermes in flight with his caduceus (`hermes-caduceus.jpg`) in an arch, on vellum in a gilt frame.
 - Emails use a Roman marble of Hermes (`email-hermes.jpg`, The Metropolitan Museum of Art, open access) in a gilt double arch, in Night colours.
 - Use classical art only: frescoes and marbles, public domain or open access. No stock photos, 3D renders or illustrated mascots.
@@ -143,7 +143,7 @@ Hermes frames content the way a fresco frames a scene.
 - Sections rise into view as they scroll in (`.reveal`, CSS only). The live rate strip on the landing page runs as a slow marquee and pauses on hover.
 - On hover a teal button brightens 5%, a framed button fills with `secondary` and its border turns `gilt`, and a route row fills with `secondary` at 60%.
 - A hover never moves anything around it. Hover changes a colour, a fill, a border's colour or an underline, never the weight, size, padding or border width, so nothing beside it shifts. A selected toggle keeps its weight too: the selection shows in its fill.
-- The hero fresco prints itself once, right to left, after the image paints. Then it moves only with the pointer: the colour comes back under it, and its wake breaks into grain that settles within a second. No idle loop, nothing offscreen.
+- The hero fresco moves only with the pointer, never on load: it turns a little toward the pointer in depth, the colour comes back under it, and its wake breaks into grain that settles within a second. No idle loop, nothing offscreen.
 - All motion stops under `prefers-reduced-motion`.
 
 ## States and focus

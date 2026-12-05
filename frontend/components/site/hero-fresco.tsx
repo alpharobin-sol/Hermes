@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react"
 import Image, { type StaticImageData } from "next/image"
 import { useTheme } from "next-themes"
 
-import { coverPoint, mountFresco, type Fresco, type Tones } from "./fresco-engine"
+import type { Fresco, Tones } from "./fresco-engine"
+import { coverPoint } from "./fresco-geometry"
 
 export interface FrescoPin {
   id: string
@@ -15,7 +16,7 @@ export interface FrescoPin {
 }
 
 // Where each pin rides the banner, as fractions of its width and height: the point on a figure, and the corner of its
-// tag in the sky above. Both move with the painting.
+// tag in the sky above. Both move with the painting, each by its own depth.
 const SPOTS = [
   { at: [785 / 1500, 212 / 500], tag: [650 / 1500, 34 / 500], side: "left" }, // Apollo's hand on the reins
   { at: [902 / 1500, 262 / 500], tag: [930 / 1500, 96 / 500], side: "left" }, // the Hour at the reins
@@ -33,9 +34,20 @@ const INKS: Record<"night" | "aurora", { tones: Tones; spark: string }> = {
 }
 
 // The hero's Aurora: the static image paints first and stays when motion is reduced, data is saved or WebGL2 is
-// missing. Otherwise a canvas over it prints the fresco as a dither and answers the pointer (fresco-engine.ts).
-// The top rated routes ride figures on the painting, live, each opening its page.
-export function HeroFresco({ src, alt, pins }: { src: StaticImageData; alt: string; pins: FrescoPin[] }) {
+// missing. Otherwise a canvas fades in over it with the fresco as a dither, and only the pointer moves it
+// (fresco-engine.ts, loaded after the page). The top rated routes ride figures on the painting, live, each opening its
+// page.
+export function HeroFresco({
+  src,
+  depth,
+  alt,
+  pins,
+}: {
+  src: StaticImageData
+  depth: StaticImageData // white near, black far, made once with Depth Anything V2 Small
+  alt: string
+  pins: FrescoPin[]
+}) {
   const stageRef = useRef<HTMLDivElement>(null)
   const imageRef = useRef<HTMLImageElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -54,11 +66,26 @@ export function HeroFresco({ src, alt, pins }: { src: StaticImageData; alt: stri
     let fresco: Fresco | null = null
     let cancelled = false
 
-    // Pins go where their figure is, shown only when the tag fits inside the arch, clear of the plaque over the
-    // painting's lower edge and of the pins already shown
-    const place = () => {
-      const box = { w: stage.clientWidth, h: stage.clientHeight }
-      const img = { w: image.naturalWidth || 1500, h: image.naturalHeight || 500 }
+    // Which tags show is settled at rest, whenever a size changes: a tag shows only where it fits inside the arch,
+    // clear of the plaque over the painting's lower edge and of the tags already shown. While the painting moves,
+    // the pins only follow it, with no layout read per frame.
+    const parts = pinRefs.current
+      .filter((el): el is HTMLDivElement => el !== null)
+      .map((el) => ({
+        el,
+        tag: el.querySelector<HTMLElement>("[data-tag]")!,
+        dot: el.querySelector<HTMLElement>("[data-dot]")!,
+        line: el.querySelector("line")!,
+      }))
+    let sizes = parts.map(() => ({ w: 0, h: 0 }))
+    let box = { w: 1, h: 1 }
+    const atRest = (f: readonly [number, number]) =>
+      coverPoint(box, { w: image.naturalWidth || 1500, h: image.naturalHeight || 500 }, POSITION, f[0], f[1])
+    const now = (f: readonly [number, number]) => (fresco ? fresco.project(f[0], f[1]) : atRest(f))
+
+    const measure = () => {
+      box = { w: stage.clientWidth, h: stage.clientHeight }
+      sizes = parts.map(({ tag }) => ({ w: tag.offsetWidth, h: tag.offsetHeight }))
       const radius = parseFloat(getComputedStyle(stage).borderTopLeftRadius) || 0
       const floor = box.h * 0.76
       const inArch = (x: number, y: number) => {
@@ -68,17 +95,11 @@ export function HeroFresco({ src, alt, pins }: { src: StaticImageData; alt: stri
         return Math.hypot(x - cx, y - radius) <= radius - 6
       }
       const taken: { x: number; y: number; w: number; h: number }[] = []
-      pinRefs.current.forEach((el, i) => {
-        if (!el) return
-        const spot = SPOTS[i]
-        const project = (f: readonly [number, number]) =>
-          fresco ? fresco.project(f[0], f[1]) : coverPoint(box, img, POSITION, f[0], f[1])
-        const at = project(spot.at)
-        const corner = project(spot.tag)
-        const tag = el.querySelector<HTMLElement>("[data-tag]")!
-        const w = tag.offsetWidth
-        const h = tag.offsetHeight
-        const x = spot.side === "right" ? corner.x - w : corner.x
+      parts.forEach(({ el }, i) => {
+        const at = atRest(SPOTS[i].at)
+        const corner = atRest(SPOTS[i].tag)
+        const { w, h } = sizes[i]
+        const x = SPOTS[i].side === "right" ? corner.x - w : corner.x
         const y = corner.y
         const fits =
           at.y < floor &&
@@ -88,43 +109,52 @@ export function HeroFresco({ src, alt, pins }: { src: StaticImageData; alt: stri
           taken.every((t) => x > t.x + t.w + 8 || x + w + 8 < t.x || y > t.y + t.h + 8 || y + h + 8 < t.y)
         if (fits) taken.push({ x, y, w, h })
         el.dataset.fits = String(fits)
+      })
+    }
+
+    const place = () => {
+      parts.forEach(({ tag, dot, line }, i) => {
+        const at = now(SPOTS[i].at)
+        const corner = now(SPOTS[i].tag)
+        const { w, h } = sizes[i]
+        const x = SPOTS[i].side === "right" ? corner.x - w : corner.x
+        const y = corner.y
         tag.style.transform = `translate(${x}px, ${y}px)`
-        el.querySelector<HTMLElement>("[data-dot]")!.style.transform = `translate(${at.x}px, ${at.y}px) rotate(45deg)`
-        const line = el.querySelector("line")!
+        dot.style.transform = `translate(${at.x}px, ${at.y}px) rotate(45deg)`
         line.setAttribute("x1", String(Math.min(Math.max(at.x, x + 12), x + w - 12)))
         line.setAttribute("y1", String(y + h))
         line.setAttribute("x2", String(at.x))
         line.setAttribute("y2", String(at.y))
       })
     }
-    const show = () => {
-      for (const el of pinRefs.current) if (el) el.dataset.shown = "true"
-    }
 
-    const resize = new ResizeObserver(() => place())
+    // The stage and every tag: a tag's size changes when the fonts arrive
+    const resize = new ResizeObserver(() => {
+      measure()
+      place()
+    })
     resize.observe(stage)
+    for (const { tag } of parts) resize.observe(tag)
+    measure()
+    place()
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true
-    if (reduced || saveData) {
-      place()
-      show()
-      return () => resize.disconnect()
-    }
+    if (reduced || saveData) return () => resize.disconnect()
 
-    // After the static image has painted and the page is idle
+    // Once the static image has loaded. The engine's code loads alongside it, so it stays out of the page's own bundle.
     const start = async () => {
+      const engine = import("./fresco-engine")
       if (!image.complete) await new Promise((resolve) => image.addEventListener("load", resolve, { once: true }))
       await image.decode().catch(() => undefined)
+      const { mountFresco } = await engine
       if (cancelled) return
-      const rect = stage.getBoundingClientRect()
-      const inView = rect.bottom > 0 && rect.top < window.innerHeight
       fresco = mountFresco(canvas, image, stage, {
         position: POSITION,
         mark: MARK,
         tones: inksRef.current.tones,
         spark: inksRef.current.spark,
-        print: inView,
+        depth: depth.src,
         onLost: () => {
           canvas.dataset.on = "false"
           fresco?.destroy()
@@ -133,24 +163,16 @@ export function HeroFresco({ src, alt, pins }: { src: StaticImageData; alt: stri
           place()
         },
       })
-      if (!fresco) {
-        place()
-        show()
-        return
-      }
+      if (!fresco) return
       frescoRef.current = fresco
       canvas.dataset.on = "true"
       fresco.onFrame(place)
-      fresco.onPrinted(show)
       place()
     }
-    const idle = "requestIdleCallback" in window
-    const handle = idle ? window.requestIdleCallback(() => void start(), { timeout: 1200 }) : window.setTimeout(() => void start(), 200)
+    void start().catch(() => undefined)
 
     return () => {
       cancelled = true
-      if (idle) window.cancelIdleCallback(handle)
-      else window.clearTimeout(handle)
       resize.disconnect()
       fresco?.destroy()
       frescoRef.current = null
@@ -179,7 +201,7 @@ export function HeroFresco({ src, alt, pins }: { src: StaticImageData; alt: stri
         ref={canvasRef}
         aria-hidden="true"
         data-on="false"
-        className="absolute inset-0 block size-full opacity-0 data-[on=true]:opacity-100"
+        className="absolute inset-0 block size-full opacity-0 transition-opacity duration-300 data-[on=true]:opacity-100"
       />
       {pins.slice(0, SPOTS.length).map((pin, i) => (
         <div
@@ -189,8 +211,7 @@ export function HeroFresco({ src, alt, pins }: { src: StaticImageData; alt: stri
           }}
           aria-hidden="true"
           data-fits="false"
-          data-shown="false"
-          className="dark group pointer-events-none absolute inset-0 opacity-0 data-[fits=true]:data-[shown=true]:opacity-100 motion-safe:transition-opacity motion-safe:duration-500"
+          className="dark group pointer-events-none absolute inset-0 opacity-0 data-[fits=true]:opacity-100"
         >
           <svg className="absolute inset-0 size-full overflow-visible">
             <line className="stroke-background" strokeOpacity="0.85" strokeWidth="1" />
@@ -203,7 +224,7 @@ export function HeroFresco({ src, alt, pins }: { src: StaticImageData; alt: stri
             data-tag
             href={pin.href}
             tabIndex={-1}
-            className="absolute left-0 top-0 whitespace-nowrap rounded-[4px] border border-ornament/35 bg-background/80 px-2 py-1 sm:py-1.5 text-foreground transition-colors group-data-[fits=true]:group-data-[shown=true]:pointer-events-auto hover:border-ornament/70"
+            className="absolute left-0 top-0 whitespace-nowrap rounded-[4px] border border-ornament/35 bg-background/80 px-2 py-1 sm:py-1.5 text-foreground transition-colors group-data-[fits=true]:pointer-events-auto hover:border-ornament/70"
           >
             {/* One line on phones, where the arch is small: the APY and what you hold */}
             <span className="block text-small font-semibold sm:text-body">
