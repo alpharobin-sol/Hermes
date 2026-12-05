@@ -6,9 +6,40 @@ import Image from "next/image"
 import type { FooterArt as Art } from "./footer-engine"
 import temple from "@/public/brand/footer-temple.webp"
 
+// HERMES in the headline face's Roman capitals, white on clear, for the engine to set in Night ink. Spaced like an
+// inscription. Returns the canvas and its width over height.
+async function inscribe(family: string) {
+  const size = 320
+  const font = `600 ${size}px ${family}`
+  // The page already uses the face, so this is normally instant. A load that fails (a fallback face with no file can
+  // reject the whole call) still leaves the face the page loaded.
+  await Promise.race([document.fonts.load(font, "HERMES").catch(() => undefined), new Promise((resolve) => setTimeout(resolve, 3000))])
+  const canvas = document.createElement("canvas")
+  const ctx = canvas.getContext("2d")
+  if (!ctx) return null
+  ctx.font = font
+  const letters = [..."HERMES"]
+  const track = size * 0.08
+  const widths = letters.map((letter) => ctx.measureText(letter).width)
+  const box = ctx.measureText("HERMES")
+  const pad = 4
+  canvas.width = Math.ceil(widths.reduce((a, b) => a + b, 0) + track * (letters.length - 1)) + pad * 2
+  canvas.height = Math.ceil(box.actualBoundingBoxAscent + box.actualBoundingBoxDescent) + pad * 2
+  ctx.font = font
+  ctx.fillStyle = "#fff"
+  let x = pad
+  letters.forEach((letter, i) => {
+    ctx.fillText(letter, x, pad + box.actualBoundingBoxAscent)
+    x += widths[i] + track
+  })
+  return { image: canvas, aspect: canvas.width / canvas.height }
+}
+
 // The footer's art: a halftone dawn behind the footer, Night at the top where the links sit, gold dots growing toward
-// the bottom edge, and the temple on the horizon. The duotone temple image is laid out by CSS and shows on its own
-// over a plain glow until WebGL draws the halftone over it (footer-engine.ts, loaded once the image arrives).
+// the bottom edge, and the temple on the horizon. On wide screens HERMES stands behind the temple, from the links'
+// left edge to just under the temple's corner, the way a subject stands in front of the name on a poster. The
+// duotone temple image is laid out by CSS and shows on its own over a plain glow until WebGL draws the halftone over
+// it (footer-engine.ts, loaded once the image arrives).
 export function FooterArt() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const imageRef = useRef<HTMLImageElement>(null)
@@ -30,7 +61,10 @@ export function FooterArt() {
       const engine = import("./footer-engine")
       if (!image.complete) await new Promise((resolve) => image.addEventListener("load", resolve, { once: true }))
       await image.decode().catch(() => undefined)
-      const { mountFooterArt } = await engine
+      const footer = canvas.closest("footer")
+      const content = footer?.querySelector<HTMLElement>("[data-footer-content]")
+      const family = getComputedStyle(footer?.querySelector(".font-display") ?? document.body).fontFamily
+      const [{ mountFooterArt }, word] = await Promise.all([engine, inscribe(family).catch(() => null)])
       if (cancelled || !image.naturalWidth) return
       art = mountFooterArt(canvas, image, {
         pitch: 6,
@@ -38,9 +72,21 @@ export function FooterArt() {
         // The dots start to grow under the links and the beta note ([data-footer-content]), so the text sits on Night
         glow: (height) => {
           const box = canvas.getBoundingClientRect()
-          const above = canvas.closest("footer")?.querySelector("[data-footer-content]")?.getBoundingClientRect()
+          const above = content?.getBoundingClientRect()
           return above ? Math.max(160, box.bottom - above.bottom) : height * 0.6
         },
+        word: word
+          ? {
+              image: word.image,
+              rect: (box, temple) => {
+                if (!content || box.width < 1024) return null
+                const left = content.getBoundingClientRect().left + parseFloat(getComputedStyle(content).paddingLeft) - box.left
+                const w = temple.left - box.left + temple.width * 0.05 - left
+                const h = w / word.aspect
+                return w < 360 ? null : { x: left, y: box.height - h * 1.16, w, h }
+              },
+            }
+          : undefined,
         ink: "#160b08",
         gold: "#f2c585",
         vellum: "#f7e6c4",

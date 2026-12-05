@@ -121,15 +121,16 @@ Hermes frames content the way a fresco frames a scene.
 - Phones and tablets (under 1024px) put one deposit card first: amount and token, then the route, then one button.
 - A route row is the medallion, the name, what you hold, "Safety 98" and one number: the APY before an amount, what it leaves over the horizon after one.
 - Rates show before an amount is typed. Explaining Hermes belongs to the landing page, route pages and Docs, never the cards.
-- The landing page stacks arched sections on `background`, with a footer in Night colours in either theme.
+- The landing page stacks arched sections on `background`, with a footer in Night colours in either theme: the links on Night, then a halftone dawn with the temple on the horizon.
 
 ## Imagery
 
 - The hero is `aurora-banner.jpg`: Reni's Aurora with the Hermes mark as Apollo. No protocol marks on it.
 - On the landing page the hero is drawn live. At rest it is the colour painting. Under the pointer it turns into a four-tone dither, from Night's background to its gold (umber to vellum in Aurora), and a depth map (`aurora-banner-depth.jpg`, Depth Anything V2 Small) turns it toward the pointer. The Hermes mark keeps its own colours, and the top rated routes ride figures on it as small tags.
+- The footer is a halftone dawn: gold dots on Night, 6px apart, that grow toward the bottom edge into vellum, and a temple with stairs and statues (`footer-temple.webp`, the owner's pick, toned Night to gold) screened finer in front of HERMES set in Night ink. No dots behind the footer's text.
 - Share images set Hermes in flight with his caduceus (`hermes-caduceus.jpg`) in an arch, on vellum in a gilt frame.
 - Emails use a Roman marble of Hermes (`email-hermes.jpg`, The Metropolitan Museum of Art, open access) in a gilt double arch, in Night colours.
-- Use classical art only: frescoes and marbles, public domain or open access. No stock photos, 3D renders or illustrated mascots.
+- Use classical art only: frescoes and marbles, public domain or open access. No stock photos, 3D renders or illustrated mascots. The footer's temple photo is the owner's own pick (5 Dec 2026), shown only as a halftone.
 
 ## Iconography
 
@@ -144,6 +145,7 @@ Hermes frames content the way a fresco frames a scene.
 - On hover a teal button brightens 5%, a framed button fills with `secondary` and its border turns `gilt`, and a route row fills with `secondary` at 60%.
 - A hover never moves anything around it. Hover changes a colour, a fill, a border's colour or an underline, never the weight, size, padding or border width, so nothing beside it shifts. A selected toggle keeps its weight too: the selection shows in its fill.
 - The hero fresco moves only with the pointer, never on load: it turns a little toward the pointer in depth, turns to dither in a soft circle under it, and its wake leaves grain that fades back to colour within a second. No idle loop, nothing offscreen.
+- The footer's halftone never moves: it is drawn once per size.
 - All motion stops under `prefers-reduced-motion`.
 
 ## States and focus
