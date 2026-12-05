@@ -130,7 +130,7 @@ export function ConsentBanner() {
                     Analytics
                   </p>
                   <p className="mt-0.5 text-small text-muted-foreground">
-                    Vercel Analytics counts visits so Hermes can see what helps. It sets no cookies of its own.
+                    Counts visits so Hermes can see what helps.
                   </p>
                 </div>
                 <ConsentSwitch checked={draft} onChange={setDraft} labelledBy="consent-analytics" />
@@ -215,7 +215,7 @@ export function ConsentSetting() {
       <div>
         <div className="label-caps">Analytics</div>
         <div className="mt-1 text-small text-muted-foreground">
-          With this on, Vercel Analytics counts your visits. It sets no cookies of its own.
+          Counts visits so Hermes can see what helps.
           {consent?.source === "gpc" && " Your browser sends Global Privacy Control, so it starts off."}{" "}
           <Link href="/docs/cookies" className={TEXT_LINK}>
             Cookie policy
