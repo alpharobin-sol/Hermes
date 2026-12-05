@@ -25,6 +25,7 @@ import { RouteLogo } from "@/components/route-logo"
 import { NetworkPill } from "@/components/app/layout/network-pill"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { HeroBoard, type BoardColumn } from "@/components/site/hero-board"
+import { HeroFresco, type FrescoPin } from "@/components/site/hero-fresco"
 import { ScoreShowcase, type ShowcaseRoute } from "@/components/site/score-showcase"
 import { LiveDot } from "@/components/site/live-dot"
 import { LaunchApp } from "@/components/site/launch-app"
@@ -278,6 +279,26 @@ function SectionHead({ eyebrow, title, intro, className }: { eyebrow: string; ti
   )
 }
 
+// The three top rated routes in the app's order, riding figures on the hero's fresco
+function frescoPins(routes: YieldRoute[]): FrescoPin[] {
+  return routes
+    .filter(isTopRated)
+    .sort(bySafety)
+    .slice(0, 3)
+    .map((route) => ({
+      id: route.id,
+      href: routePath(route),
+      apy: route.apy,
+      label:
+        route.category === "liquid-staking" && route.receipt
+          ? route.receipt
+          : route.name.includes(route.token)
+            ? route.name
+            : `${route.name} ${route.token}`,
+      score: route.safety?.score ?? 0,
+    }))
+}
+
 // The top rated routes per token, for the hero's board
 function boardColumns(routes: YieldRoute[]): BoardColumn[] {
   return TOKENS.map((token) => ({
@@ -303,12 +324,10 @@ function Hero({ routes }: { routes: YieldRoute[] | null }) {
   return (
     <section className="mx-auto max-w-[1200px] px-4 pt-4 md:px-8 md:pt-8">
       <figure className="m-0 rounded-t-[100px] border border-gilt bg-card p-1 md:rounded-t-[246px] md:p-1.5">
-        <Image
+        <HeroFresco
           src={banner}
           alt="Guido Reni's Aurora fresco with the Hermes mark as Apollo leading the Hours"
-          sizes="(min-width: 1200px) 1136px, 100vw"
-          className="block aspect-[2/1] h-auto w-full rounded-t-[96px] rounded-b-[2px] object-cover object-[37%_50%] sm:aspect-[3/1] md:rounded-t-[240px]"
-          preload
+          pins={frescoPins(routes ?? [])}
         />
       </figure>
 
