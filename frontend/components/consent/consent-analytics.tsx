@@ -1,0 +1,28 @@
+"use client"
+
+import { Analytics, type BeforeSendEvent } from "@vercel/analytics/next"
+
+import { readConsent, useConsent } from "@/lib/consent"
+
+// Query keys worth counting. Everything else is dropped before a page view leaves the browser, so links that carry
+// a token (Settings' email confirm and unsubscribe links) never reach Vercel.
+const KEPT = new Set(["route", "sort", "token", "ref", "utm_source", "utm_medium", "utm_campaign"])
+
+function clean(event: BeforeSendEvent): BeforeSendEvent | null {
+  // A visitor who turns counting off in Settings stops it at once, even with the script already loaded
+  if (!readConsent()?.analytics) return null
+  try {
+    const url = new URL(event.url)
+    for (const key of [...url.searchParams.keys()]) if (!KEPT.has(key)) url.searchParams.delete(key)
+    return { ...event, url: url.toString() }
+  } catch {
+    return null
+  }
+}
+
+// Vercel Web Analytics loads only once the visitor accepts
+export function ConsentAnalytics() {
+  const consent = useConsent()
+  if (!consent?.analytics) return null
+  return <Analytics beforeSend={clean} />
+}

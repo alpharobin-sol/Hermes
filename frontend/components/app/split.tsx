@@ -114,7 +114,7 @@ export function SplitToggle({ split, className }: { split: SplitState; className
       title="Spread the deposit evenly across the top rated routes, in one approval"
       onClick={() => split.onChange(!split.on)}
       className={cn(
-        "inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border pl-2.5 pr-1.5 text-xs font-medium transition-colors",
+        "inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border pl-2.5 pr-1.5 text-small font-medium transition-colors",
         split.on ? "border-foreground bg-secondary text-foreground" : "border-frame text-muted-foreground hover:bg-secondary hover:text-foreground",
         className
       )}
@@ -149,7 +149,7 @@ export function SplitCard({ split, token, showHorizon = false }: { split: SplitS
     <div className="flex flex-col overflow-hidden rounded-[4px] border border-gilt">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-frame bg-accent px-3 py-2.5">
         <span className="flex items-center gap-2.5">
-          <span className="label-roman text-foreground">Even split</span>
+          <span className="label-caps text-foreground">Even split</span>
           {hasAmount && <LiveBadge live={split.live} />}
         </span>
         {split.maxSize > 2 && (
@@ -161,7 +161,7 @@ export function SplitCard({ split, token, showHorizon = false }: { split: SplitS
                 aria-pressed={split.size === size}
                 onClick={() => split.onSize(size)}
                 className={cn(
-                  "inline-flex h-7 items-center rounded-[2px] px-2.5 text-xs font-medium transition-colors",
+                  "inline-flex h-7 items-center rounded-[2px] px-2.5 text-small font-medium transition-colors",
                   split.size === size ? "bg-card text-foreground" : "text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -172,9 +172,9 @@ export function SplitCard({ split, token, showHorizon = false }: { split: SplitS
         )}
       </div>
 
-      <p className="m-0 flex items-center justify-between gap-2 border-b border-row-line bg-card px-3 py-2 text-[11px] text-muted-foreground">
+      <p className="m-0 flex items-center justify-between gap-2 border-b border-row-line bg-card px-3 py-2 text-micro text-muted-foreground">
         <span>Top rated routes only · One approval</span>
-        <Link href="/docs#split" className="inline-flex shrink-0 items-center gap-1 hover:text-foreground">
+        <Link href="/docs/split" className="inline-flex shrink-0 items-center gap-1 hover:text-foreground">
           <Info className="size-3" aria-hidden="true" />
           How it works
         </Link>
@@ -182,7 +182,7 @@ export function SplitCard({ split, token, showHorizon = false }: { split: SplitS
 
       {showHorizon && hasAmount && (
         <div className="flex items-center justify-between gap-2 border-b border-row-line bg-card px-3 py-2">
-          <span className="text-[12px] text-muted-foreground">After costs, over</span>
+          <span className="text-small text-muted-foreground">After costs, over</span>
           <HorizonToggle value={split.horizon} onChange={split.onHorizon} compact />
         </div>
       )}
@@ -195,17 +195,17 @@ export function SplitCard({ split, token, showHorizon = false }: { split: SplitS
           return (
             <li key={route.id} className="flex items-center gap-3 border-t border-row-line bg-card px-3 py-2.5 first:border-t-0">
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="truncate font-display text-[18px] font-bold leading-[1.1]">{route.name}</span>
-                <span className="truncate text-[11px] text-muted-foreground">
+                <span className="truncate text-body font-semibold">{route.name}</span>
+                <span className="truncate text-micro text-muted-foreground">
                   Safety {route.safety?.score} · {formatApy(route)} APY
                 </span>
               </span>
               <span className="flex shrink-0 flex-col items-end gap-0.5">
-                <span className="text-[13px] font-semibold">
+                <span className="text-small font-semibold">
                   {hasAmount ? `${formatTokenAmount(Number(split.amounts[i]), token)} ${token}` : `1/${split.routes.length}`}
                 </span>
                 {hasAmount && (
-                  <span className="text-[11px] text-muted-foreground" title={noQuote ? (quote?.error ?? undefined) : undefined}>
+                  <span className="text-micro text-muted-foreground" title={noQuote ? (quote?.error ?? undefined) : undefined}>
                     {noQuote
                       ? "No quote"
                       : earned === null
@@ -220,16 +220,16 @@ export function SplitCard({ split, token, showHorizon = false }: { split: SplitS
       </ul>
 
       <div className="flex items-center justify-between gap-3 border-t border-frame bg-accent px-3 py-2.5">
-        <span className="text-[12px] text-muted-foreground">
+        <span className="text-small text-muted-foreground">
           {hasAmount ? `In all, after costs` : `${(averageApy * 100).toFixed(2)}% APY on average`}
         </span>
         {hasAmount && (
-          <span className="text-[15px] font-semibold text-ink">
+          <span className="text-body font-semibold text-ink">
             {combined === null ? (
-              <span className="text-[13px] font-medium text-muted-foreground">Pending</span>
+              <span className="text-small font-medium text-muted-foreground">Pending</span>
             ) : (
               <>
-                {formatEarned(combined, token)} <span className="text-xs font-medium">{token} {horizonSuffix(split.horizon)}</span>
+                {formatEarned(combined, token)} <span className="text-small font-medium">{token} {horizonSuffix(split.horizon)}</span>
               </>
             )}
           </span>
@@ -257,19 +257,19 @@ export function SplitMessages({
   return (
     <>
       {balanceIssue && (
-        <p className="text-xs text-destructive">
+        <p className="text-small text-destructive">
           {balanceIssue === "insufficient"
             ? `Insufficient ${token.symbol} balance. You have ${formatTokenAmount(token.balance, token.symbol)} ${token.symbol}.`
             : `Keep ${split.reserve} SOL for the fees and accounts of ${parts} deposits. You can split up to ${formatTokenAmount(spendable, "SOL")} SOL.`}
         </p>
       )}
       {solShort !== null && (
-        <p className="text-xs text-warning">
+        <p className="text-small text-warning">
           {parts} first deposits need about {split.reserve} SOL for fees and account rent. You have {formatTokenAmount(solShort, "SOL")} SOL.
         </p>
       )}
       {split.overCap && split.cap != null && (
-        <p className="text-xs text-destructive">
+        <p className="text-small text-destructive">
           While in beta, a split is limited to {split.cap.toLocaleString()} {token.symbol} in all, like a single deposit.
         </p>
       )}
@@ -295,7 +295,7 @@ export function SplitAction({
   onConnect: () => void
   onReview: () => void
 }) {
-  const size = "h-[52px] w-full text-[15px]"
+  const size = "h-[52px] w-full text-body"
   if (!isConnected) {
     return (
       <button type="button" onClick={onConnect} className={cn("btn-teal", size)}>
@@ -326,7 +326,7 @@ export function SplitAction({
         {blocked ?? `Review split${beta ? " · beta" : ""}`}
       </button>
       {beta && split.cap != null && (
-        <p className="-mt-1.5 text-center text-xs text-muted-foreground">
+        <p className="-mt-1.5 text-center text-small text-muted-foreground">
           Max {split.cap.toLocaleString()} {token} in all while in beta
         </p>
       )}
@@ -503,16 +503,16 @@ export function SplitDialog({
       <DialogContent className="max-w-[452px] gap-0 rounded-[4px] border-gilt bg-card p-1 shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
           <DialogHeader className="gap-0.5 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
-            <DialogTitle className="font-display text-[26px] font-bold leading-[1.1]">Split across Top rated</DialogTitle>
-            <DialogDescription className="text-[13px] text-muted-foreground">
+            <DialogTitle className="font-display text-heading font-bold">Split across Top rated</DialogTitle>
+            <DialogDescription className="text-small text-muted-foreground">
               {routes.length} routes · even parts · one approval
             </DialogDescription>
           </DialogHeader>
 
           <div className="flex flex-col gap-4 p-5">
             <div className="flex flex-col gap-1 rounded-[2px] border border-border bg-background px-4 py-3.5">
-              <span className="label-roman text-[10px]">You deposit</span>
-              <span className="text-2xl font-semibold">
+              <span className="label-caps text-micro">You deposit</span>
+              <span className="text-heading font-semibold">
                 {formatTokenAmount(total, token)} {token}
               </span>
             </div>
@@ -526,31 +526,31 @@ export function SplitDialog({
                   <li key={route.id} className={cn("flex flex-col gap-1 border-t border-row-line px-3.5 py-3 first:border-t-0", part.status === "landed" ? "bg-ink-surface" : "bg-accent")}>
                     <div className="flex items-center gap-3">
                       <PartIcon status={part.status} />
-                      <Medallion route={route} className="size-8 bg-card text-xs" />
+                      <Medallion route={route} className="size-8 bg-card text-small" />
                       <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate font-display text-[18px] font-bold leading-[1.1]">{route.name}</span>
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="truncate text-body font-semibold">{route.name}</span>
+                        <span className="text-micro text-muted-foreground">
                           Safety {route.safety?.score} · {formatApy(route)} APY
                         </span>
                       </span>
                       <span className="flex shrink-0 flex-col items-end">
-                        <span className="text-[13px] font-semibold">
+                        <span className="text-small font-semibold">
                           {formatTokenAmount(Number(amounts[i]), token)} {token}
                         </span>
                         {quote && (
-                          <span className="text-[11px] text-muted-foreground">
+                          <span className="text-micro text-muted-foreground">
                             {quote.position ? `in ${quote.position}` : `≈ ${Number(quote.outAmount).toLocaleString(undefined, { maximumFractionDigits: 4 })} ${quote.outputToken.symbol}`}
                           </span>
                         )}
                       </span>
                     </div>
-                    {part.note && <p className="m-0 pl-[52px] text-[12px] text-destructive">{part.note} Its {formatTokenAmount(Number(amounts[i]), token)} {token} stays in your wallet.</p>}
+                    {part.note && <p className="m-0 pl-[52px] text-small text-destructive">{part.note} Its {formatTokenAmount(Number(amounts[i]), token)} {token} stays in your wallet.</p>}
                     {part.signature && (
                       <a
                         href={explorerTxUrl(part.signature)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 self-start pl-[52px] text-[11px] text-muted-foreground hover:text-ink"
+                        className="inline-flex items-center gap-1 self-start pl-[52px] text-micro text-muted-foreground hover:text-ink"
                       >
                         View on Solscan <ExternalLink className="size-3" />
                       </a>
@@ -562,7 +562,7 @@ export function SplitDialog({
 
             {!finished && <SplitHorizons routes={routes} amounts={amounts} quotes={quotes} token={token} />}
 
-            <dl className="m-0 flex flex-col gap-2 text-[13px]">
+            <dl className="m-0 flex flex-col gap-2 text-small">
               <Row label="Approvals">{signAllTransactions ? "One, for every part" : `One per part (${routes.length})`}</Row>
               <Row label="Sent">One after another</Row>
               <Row label="Hermes fee">None</Row>
@@ -606,11 +606,11 @@ export function SplitDialog({
             )}
 
             {finished ? (
-              <button type="button" onClick={() => onOpenChange(false)} className="btn-frame h-[52px] w-full text-[15px]">
+              <button type="button" onClick={() => onOpenChange(false)} className="btn-frame h-[52px] w-full text-body">
                 Done
               </button>
             ) : (
-              <button type="button" onClick={handleConfirm} disabled={busy || !publicKey} className="btn-teal h-[52px] w-full text-[15px]">
+              <button type="button" onClick={handleConfirm} disabled={busy || !publicKey} className="btn-teal h-[52px] w-full text-body">
                 {busy && <Loader2 className="size-4 animate-spin" />}
                 {status === "building"
                   ? "Building each part..."
@@ -625,7 +625,7 @@ export function SplitDialog({
                           : `Confirm split · ${routes.length} deposits`}
               </button>
             )}
-            <p className="-mt-1 text-center text-xs leading-relaxed text-muted-foreground">
+            <p className="-mt-1 text-center text-small text-muted-foreground">
               Hermes builds each deposit. You sign them in your wallet. Funds never touch Hermes.
             </p>
           </div>
@@ -656,7 +656,7 @@ function SplitHorizons({
 }) {
   return (
     <div className="flex flex-col gap-2 rounded-[2px] border border-hairline bg-background px-3.5 py-3">
-      <span className="label-roman text-[10px]">In all, after costs, at today&apos;s APY</span>
+      <span className="label-caps text-micro">In all, after costs, at today&apos;s APY</span>
       <dl className="m-0 grid grid-cols-3 gap-2">
         {HORIZONS.map((h) => {
           let value: number | null = 0
@@ -666,13 +666,13 @@ function SplitHorizons({
           }
           return (
             <div key={h.value} className="flex flex-col gap-0.5">
-              <dt className="text-[11px] text-muted-foreground">{h.long}</dt>
-              <dd className={cn("m-0 text-[14px] font-semibold", value !== null && value < 0 && "text-warning")}>
+              <dt className="text-micro text-muted-foreground">{h.long}</dt>
+              <dd className={cn("m-0 text-body font-semibold", value !== null && value < 0 && "text-warning")}>
                 {value === null ? (
                   <span className="text-muted-foreground">Pending</span>
                 ) : (
                   <>
-                    {formatEarned(value, token)} <span className="text-[11px] font-medium">{token}</span>
+                    {formatEarned(value, token)} <span className="text-micro font-medium">{token}</span>
                   </>
                 )}
               </dd>
@@ -680,7 +680,7 @@ function SplitHorizons({
           )
         })}
       </dl>
-      <p className="m-0 text-[11px] leading-relaxed text-muted-foreground">
+      <p className="m-0 text-micro text-muted-foreground">
         Each part&apos;s entry cost and, for staking tokens, the cost of selling back to SOL at today&apos;s price taken off.
         Rates move.
       </p>

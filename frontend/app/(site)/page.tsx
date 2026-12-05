@@ -25,10 +25,13 @@ import { RouteLogo } from "@/components/route-logo"
 import { NetworkPill } from "@/components/app/layout/network-pill"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { HeroBoard, type BoardColumn } from "@/components/site/hero-board"
+import { HeroFresco, type FrescoPin } from "@/components/site/hero-fresco"
 import { ScoreShowcase, type ShowcaseRoute } from "@/components/site/score-showcase"
 import { LiveDot } from "@/components/site/live-dot"
 import { LaunchApp } from "@/components/site/launch-app"
+import { RouteFinder } from "@/components/site/route-finder"
 import banner from "@/public/brand/aurora-banner.jpg"
+import bannerDepth from "@/public/brand/aurora-banner-depth.jpg"
 import mark from "@/public/brand/hermes-mark.png"
 
 // The landing page: what Hermes is, with the live board, rates, numbers and a real Safety Score breakdown in it.
@@ -249,6 +252,7 @@ export default async function Landing() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_DATA) }} />
       <Hero routes={routes} />
       {routes && <RateTape routes={routes} />}
+      {routes && <FindYourRoute routes={routes} />}
       <Why />
       {routes && <LiveNumbers routes={routes} />}
       <HowItWorks routes={routes} />
@@ -270,10 +274,30 @@ function SectionHead({ eyebrow, title, intro, className }: { eyebrow: string; ti
         <span className="diamond" aria-hidden="true" />
         {eyebrow}
       </span>
-      <h2 className="mt-4 font-display text-[34px] font-semibold leading-[1.06] md:text-[50px]">{title}</h2>
-      {intro && <p className="mx-auto mt-3.5 max-w-[600px] text-[15px] leading-relaxed text-muted-foreground md:text-[17px]">{intro}</p>}
+      <h2 className="mt-4 text-balance font-display text-display-sm font-semibold md:text-display">{title}</h2>
+      {intro && <p className="mx-auto mt-3.5 max-w-[600px] text-balance text-body text-muted-foreground md:text-lead">{intro}</p>}
     </div>
   )
+}
+
+// The three top rated routes in the app's order, riding figures on the hero's fresco
+function frescoPins(routes: YieldRoute[]): FrescoPin[] {
+  return routes
+    .filter(isTopRated)
+    .sort(bySafety)
+    .slice(0, 3)
+    .map((route) => ({
+      id: route.id,
+      href: routePath(route),
+      apy: route.apy,
+      label:
+        route.category === "liquid-staking" && route.receipt
+          ? route.receipt
+          : route.name.includes(route.token)
+            ? route.name
+            : `${route.name} ${route.token}`,
+      score: route.safety?.score ?? 0,
+    }))
 }
 
 // The top rated routes per token, for the hero's board
@@ -301,25 +325,24 @@ function Hero({ routes }: { routes: YieldRoute[] | null }) {
   return (
     <section className="mx-auto max-w-[1200px] px-4 pt-4 md:px-8 md:pt-8">
       <figure className="m-0 rounded-t-[100px] border border-gilt bg-card p-1 md:rounded-t-[246px] md:p-1.5">
-        <Image
+        <HeroFresco
           src={banner}
+          depth={bannerDepth}
           alt="Guido Reni's Aurora fresco with the Hermes mark as Apollo leading the Hours"
-          sizes="(min-width: 1200px) 1136px, 100vw"
-          className="block aspect-[2/1] h-auto w-full rounded-t-[96px] rounded-b-[2px] object-cover object-[37%_50%] sm:aspect-[3/1] md:rounded-t-[240px]"
-          preload
+          pins={frescoPins(routes ?? [])}
         />
       </figure>
 
       <div className="plaque arch relative mx-1 -mt-6 border-gilt [--arch:36px] md:[--arch:64px] shadow-[0_30px_70px_-45px_rgba(43,20,14,0.6)] sm:mx-auto sm:max-w-[1040px] md:-mt-[clamp(24px,6.5vw,96px)]">
         <div className={cn("plaque-inner grid", columns.length > 0 && "lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]")}>
           <div className={cn("px-5 pb-7 pt-5 sm:px-8 sm:pb-8 sm:pt-7 lg:px-10 lg:pb-10 lg:pt-9", columns.length === 0 && "text-center")}>
-            <NetworkPill className="h-7 px-2.5 text-[11px]" />
-            <h1 className="mt-4 font-display text-[46px] font-semibold leading-[0.98] sm:text-[58px] lg:text-[70px]">
+            <NetworkPill className="h-7 px-2.5 text-micro" />
+            <h1 className="mt-4 font-display text-display font-semibold sm:text-display-lg lg:text-hero">
               Your guide to Solana yield
             </h1>
             <p
               className={cn(
-                "mt-4 max-w-[470px] text-[15px] leading-relaxed text-muted-foreground md:mt-5 md:text-[17px]",
+                "mt-4 max-w-[470px] text-body text-muted-foreground md:mt-5 md:text-lead",
                 columns.length === 0 && "mx-auto"
               )}
             >
@@ -327,14 +350,18 @@ function Hero({ routes }: { routes: YieldRoute[] | null }) {
               for the one you pick.
             </p>
             <div className={cn("mt-6 flex flex-wrap items-center gap-3 md:mt-7", columns.length === 0 && "justify-center")}>
-              <LaunchApp className="h-12 flex-1 whitespace-nowrap px-3 text-[15px] sm:flex-none sm:px-6" />
-              <Link href="#how" className="btn-frame h-12 flex-1 whitespace-nowrap px-3 text-[15px] sm:flex-none sm:px-6">
-                How it works
+              <LaunchApp className="h-12 flex-1 whitespace-nowrap px-3 text-body sm:flex-none sm:px-6" />
+              {/* With live rates, the second way in is the three questions. Without them, how it works. */}
+              <Link
+                href={columns.length > 0 ? "#match" : "#how"}
+                className="btn-frame h-12 flex-1 whitespace-nowrap px-3 text-body sm:flex-none sm:px-6"
+              >
+                {columns.length > 0 ? "Find your route" : "How it works"}
               </Link>
             </div>
             <ul
               className={cn(
-                "m-0 mt-6 flex list-none flex-wrap gap-x-5 gap-y-2 p-0 text-[13px] font-medium md:mt-7",
+                "m-0 mt-6 flex list-none flex-wrap gap-x-5 gap-y-2 p-0 text-small font-medium md:mt-7",
                 columns.length === 0 && "justify-center"
               )}
             >
@@ -365,7 +392,7 @@ function RateTape({ routes }: { routes: YieldRoute[] }) {
   return (
     <section aria-label="Live rates" className="mt-12 border-y border-hairline bg-card md:mt-16">
       <div className="flex items-center">
-        <span className="label-roman flex shrink-0 items-center gap-2 border-r border-hairline px-4 py-3.5 md:px-6">
+        <span className="label-caps flex shrink-0 items-center gap-2 border-r border-hairline px-4 py-3.5 md:px-6">
           <LiveDot />
           Live
         </span>
@@ -381,10 +408,10 @@ function RateTape({ routes }: { routes: YieldRoute[] }) {
                   tabIndex={index >= sorted.length ? -1 : undefined}
                   className="group flex items-center gap-2.5 py-3.5 pl-6"
                 >
-                  <span className="font-display text-[17px] font-bold underline-offset-4 group-hover:underline">{route.name}</span>
-                  <span className="text-[11px] font-medium text-muted-foreground">{route.token}</span>
-                  <span className={cn("font-roman text-[15px] font-bold", route.apy === best && "text-ink")}>{percent(route.apy)}</span>
-                  <span className="text-[11px] text-muted-foreground">{route.safety ? `Safety ${route.safety.score}` : "Not scored"}</span>
+                  <span className="text-body font-semibold underline-offset-4 group-hover:underline">{route.name}</span>
+                  <span className="text-micro font-medium text-muted-foreground">{route.token}</span>
+                  <span className={cn("text-body font-semibold", route.apy === best && "text-ink")}>{percent(route.apy)}</span>
+                  <span className="text-micro text-muted-foreground">{route.safety ? `Safety ${route.safety.score}` : "Not scored"}</span>
                 </Link>
                 <span className="diamond ml-3.5" aria-hidden="true" />
               </li>
@@ -392,6 +419,24 @@ function RateTape({ routes }: { routes: YieldRoute[] }) {
           </ul>
         </div>
       </div>
+    </section>
+  )
+}
+
+// Three questions, one at a time, and the live routes that fit: the app's Match on the landing page
+function FindYourRoute({ routes }: { routes: YieldRoute[] }) {
+  return (
+    <section id="match" className="reveal mx-auto max-w-[1200px] scroll-mt-24 px-4 pt-20 md:px-8 md:pt-32">
+      <SectionHead
+        eyebrow="Find your route"
+        title={
+          <>
+            Three questions. <span className="text-muted-foreground">Routes that fit you.</span>
+          </>
+        }
+        intro="How much risk, how long, and when you might need it back. Hermes ranks the live routes that fit by what each leaves over that time, exit costs taken off."
+      />
+      <RouteFinder routes={routes} />
     </section>
   )
 }
@@ -405,20 +450,20 @@ function Why() {
           Why Hermes
         </span>
       </div>
-      <h2 className="mx-auto mt-5 max-w-[940px] text-center font-display text-[34px] font-semibold leading-[1.06] sm:text-[46px] md:text-[58px]">
+      <h2 className="mx-auto mt-5 max-w-[940px] text-center font-display text-display-sm font-semibold sm:text-display md:text-display-lg">
         Solana yield is spread across dozens of apps. <span className="text-muted-foreground">Hermes is the guide.</span>
       </h2>
-      <p className="mx-auto mt-5 max-w-[640px] text-center text-[15px] leading-relaxed text-muted-foreground md:text-[17px]">
+      <p className="mx-auto mt-5 max-w-[640px] text-center text-body text-muted-foreground md:text-lead">
         Each protocol has its own app, its own words and its own rate, and the rate it shows is not always what you keep.
         Hermes compares the routes, scores each one and builds the deposit. Your funds go straight to the protocol.
       </p>
       <ul className="m-0 mt-12 grid list-none gap-9 p-0 md:mt-16 md:grid-cols-3 md:gap-10">
         {PILLARS.map((pillar) => (
           <li key={pillar.title} className="flex flex-col border-t border-gilt pt-5">
-            <span className="label-roman text-ornament">{pillar.eyebrow}</span>
-            <h3 className="mt-2 font-display text-[26px] font-bold leading-tight">{pillar.title}</h3>
-            <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{pillar.body}</p>
-            <Link href={pillar.href} className="mt-4 inline-flex items-center gap-1.5 self-start text-sm font-semibold hover:text-ink">
+            <span className="label-caps text-ornament">{pillar.eyebrow}</span>
+            <h3 className="mt-2 font-display text-heading font-bold">{pillar.title}</h3>
+            <p className="mt-2 text-body text-muted-foreground">{pillar.body}</p>
+            <Link href={pillar.href} className="mt-4 inline-flex items-center gap-1.5 self-start text-body font-semibold hover:text-ink">
               {pillar.cta}
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
@@ -450,14 +495,14 @@ function LiveNumbers({ routes }: { routes: YieldRoute[] }) {
                 <stat.icon className="size-5" />
               </span>
               <span className="flex flex-col">
-                <span className={cn("font-roman text-[28px] font-bold leading-none md:text-[34px]", stat.best && "text-ink")}>{stat.value}</span>
-                <span className="mt-1.5 text-xs leading-snug text-muted-foreground md:text-[13px]">{stat.label}</span>
+                <span className={cn("text-heading font-semibold leading-none md:text-display-sm", stat.best && "text-ink")}>{stat.value}</span>
+                <span className="mt-1.5 text-small text-muted-foreground">{stat.label}</span>
               </span>
             </div>
           ))}
         </div>
       </div>
-      <p className="mt-3 flex items-center justify-center gap-2 text-center text-xs text-muted-foreground">
+      <p className="mt-3 flex items-center justify-center gap-2 text-center text-small text-muted-foreground">
         <LiveDot />
         From the chain and the protocols, refreshed every minute
       </p>
@@ -503,11 +548,11 @@ function HowItWorks({ routes }: { routes: YieldRoute[] | null }) {
             <div className="plaque-inner flex w-full flex-col">
               <div className="h-[232px] overflow-hidden border-b border-hairline bg-plate px-5 pb-4 pt-14">{step.visual}</div>
               <div className="flex flex-1 flex-col gap-1.5 p-4 md:p-5">
-                <span aria-hidden="true" className="font-roman text-[22px] font-semibold leading-none text-ornament">
+                <span aria-hidden="true" className="font-display text-heading font-semibold leading-none text-ornament">
                   {step.numeral}
                 </span>
-                <h3 className="mt-1 font-display text-[23px] font-bold leading-tight">{step.title}</h3>
-                <p className="text-sm leading-relaxed text-muted-foreground">{step.body}</p>
+                <h3 className="mt-1 font-display text-heading font-bold">{step.title}</h3>
+                <p className="text-body text-muted-foreground">{step.body}</p>
               </div>
             </div>
           </li>
@@ -522,12 +567,12 @@ function AmountVisual() {
   return (
     <div aria-hidden="true" className="flex h-full flex-col justify-center gap-3">
       <div className="rounded-[4px] border border-frame bg-card px-3 py-2.5">
-        <span className="label-roman text-[10px]">You deposit</span>
+        <span className="label-caps text-micro">You deposit</span>
         <div className="mt-1.5 flex items-center justify-between gap-2">
-          <span className="text-[28px] font-semibold leading-none">
+          <span className="text-heading font-semibold leading-none">
             2.5<span className="ml-0.5 inline-block h-6 w-px translate-y-0.5 bg-foreground align-baseline" />
           </span>
-          <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-frame bg-secondary px-2.5 text-xs font-semibold">
+          <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-frame bg-secondary px-2.5 text-small font-semibold">
             <Image src={TOKENS[0].icon} alt="" width={16} height={16} className="size-4" />
             SOL
           </span>
@@ -538,7 +583,7 @@ function AmountVisual() {
           <span
             key={token.symbol}
             className={cn(
-              "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-semibold",
+              "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-micro font-semibold",
               index === 0 ? "border-gilt bg-card" : "border-hairline text-muted-foreground"
             )}
           >
@@ -558,12 +603,12 @@ function CompareVisual({ routes }: { routes: YieldRoute[] }) {
     <ul aria-hidden="true" className="m-0 flex h-full list-none flex-col justify-center gap-1.5 p-0">
       {routes.map((route) => (
         <li key={route.id} className="flex items-center gap-2.5 rounded-[4px] border border-hairline bg-card px-2.5 py-2">
-          <RouteLogo routeId={route.id} name={route.name} className="size-7 text-xs" />
+          <RouteLogo routeId={route.id} name={route.name} className="size-7 text-small" />
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate font-display text-[16px] font-bold leading-tight">{route.name}</span>
-            <span className="text-[10px] text-muted-foreground">Safety {route.safety?.score}</span>
+            <span className="truncate text-body font-semibold">{route.name}</span>
+            <span className="text-micro text-muted-foreground">Safety {route.safety?.score}</span>
           </span>
-          <span className={cn("font-roman text-[14px] font-bold", route.apy === best && "text-ink")}>{percent(route.apy)}</span>
+          <span className={cn("text-body font-semibold", route.apy === best && "text-ink")}>{percent(route.apy)}</span>
         </li>
       ))}
     </ul>
@@ -576,15 +621,15 @@ function ScoreVisual({ route }: { route: YieldRoute }) {
   return (
     <div aria-hidden="true" className="flex h-full flex-col justify-center gap-2">
       <div className="flex items-baseline justify-between gap-2">
-        <span className="truncate font-display text-[18px] font-bold">{route.name}</span>
+        <span className="truncate text-body font-semibold">{route.name}</span>
         <span>
-          <span className="font-roman text-[24px] font-bold text-success">{safety.score}</span>
-          <span className="text-[11px] text-muted-foreground"> / 100</span>
+          <span className="text-heading font-semibold text-success">{safety.score}</span>
+          <span className="text-micro text-muted-foreground"> / 100</span>
         </span>
       </div>
       {safety.parts.map((part) => (
         <div key={part.key} className="flex flex-col gap-1">
-          <span className="flex items-baseline justify-between text-[11px]">
+          <span className="flex items-baseline justify-between text-micro">
             <span className="font-semibold">{part.label}</span>
             <span className="text-muted-foreground">
               {part.points}/{part.max}
@@ -604,14 +649,14 @@ function SignVisual() {
   return (
     <div aria-hidden="true" className="flex h-full items-center justify-center">
       <div className="w-full max-w-[212px] rounded-[6px] border border-frame bg-card p-3 shadow-[0_16px_30px_-20px_rgba(43,20,14,0.5)]">
-        <div className="flex items-center gap-2 text-xs font-semibold">
+        <div className="flex items-center gap-2 text-small font-semibold">
           <span className="grid size-6 place-items-center rounded-full bg-secondary">
             <Wallet className="size-3.5" />
           </span>
           Your wallet
         </div>
-        <p className="mt-2 text-[11px] text-muted-foreground">Approve transaction</p>
-        <dl className="m-0 mt-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[11px]">
+        <p className="mt-2 text-micro text-muted-foreground">Approve transaction</p>
+        <dl className="m-0 mt-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-micro">
           <dt className="text-muted-foreground">Built by</dt>
           <dd className="m-0 text-right font-medium">Hermes</dd>
           <dt className="text-muted-foreground">Signed by</dt>
@@ -622,7 +667,7 @@ function SignVisual() {
             Yes
           </dd>
         </dl>
-        <div className="mt-3 grid grid-cols-2 gap-1.5 text-[11px] font-semibold">
+        <div className="mt-3 grid grid-cols-2 gap-1.5 text-micro font-semibold">
           <span className="grid h-7 place-items-center rounded-[4px] border border-frame">Reject</span>
           <span className="grid h-7 place-items-center rounded-[4px] bg-foreground text-background">Approve</span>
         </div>
@@ -666,8 +711,8 @@ function SafetyScore({ routes }: { routes: YieldRoute[] | null }) {
               <span className="diamond" aria-hidden="true" />
               Safety Score
             </span>
-            <h2 className="mt-4 font-display text-[34px] font-semibold leading-[1.06] md:text-[50px]">A score on every route</h2>
-            <p className="mt-3.5 max-w-[520px] text-[15px] leading-relaxed text-muted-foreground md:text-[17px]">
+            <h2 className="mt-4 font-display text-display-sm font-semibold md:text-display">A score on every route</h2>
+            <p className="mt-3.5 max-w-[520px] text-body text-muted-foreground md:text-lead">
               0 to 100, built from live data. Four parts worth 25 points each, then deductions. Top rated means{" "}
               {TOP_RATED_MIN_SCORE} or more, and no lending reserve that is nearly all borrowed.
             </p>
@@ -675,16 +720,16 @@ function SafetyScore({ routes }: { routes: YieldRoute[] | null }) {
               {SCORE_ROWS.map((row) => (
                 <li key={row.label} className="flex items-center justify-between gap-4 border-b border-hairline py-3">
                   <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="text-[15px] font-semibold">{row.label}</span>
-                    <span className="text-[13px] leading-snug text-muted-foreground">{row.detail}</span>
+                    <span className="text-body font-semibold">{row.label}</span>
+                    <span className="text-small text-muted-foreground">{row.detail}</span>
                   </span>
-                  <span className={cn("whitespace-nowrap font-roman text-[15px] font-bold", row.deduction && "text-destructive")}>{row.points}</span>
+                  <span className={cn("whitespace-nowrap text-body font-semibold", row.deduction && "text-destructive")}>{row.points}</span>
                 </li>
               ))}
             </ul>
-            <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
+            <p className="mt-5 text-body text-muted-foreground">
               It does not cover smart contract bugs or a sudden depeg.{" "}
-              <Link href="/docs#safety-score" className="font-medium text-ink underline underline-offset-2">
+              <Link href="/docs/safety-score" className="font-medium text-ink underline underline-offset-2">
                 Read more in Docs
               </Link>
             </p>
@@ -722,9 +767,9 @@ function Alerts() {
                 <Image src={mark} alt="" className="h-5 w-auto" />
               </span>
               <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="label-roman text-[10px]">Hermes</span>
-                <span className="text-[15px] font-semibold leading-snug">{kind.title}</span>
-                <span className="text-[13px] leading-snug text-muted-foreground">{kind.body}</span>
+                <span className="label-caps text-micro">Hermes</span>
+                <span className="text-body font-semibold">{kind.title}</span>
+                <span className="text-small text-muted-foreground">{kind.body}</span>
               </span>
             </li>
           ))}
@@ -735,12 +780,12 @@ function Alerts() {
           <span className="diamond" aria-hidden="true" />
           Alerts
         </span>
-        <h2 className="mt-4 font-display text-[34px] font-semibold leading-[1.06] md:text-[50px]">Alerts, not another dashboard</h2>
-        <p className="mt-3.5 max-w-[520px] text-[15px] leading-relaxed text-muted-foreground md:text-[17px]">
+        <h2 className="mt-4 font-display text-display-sm font-semibold md:text-display">Alerts, not another dashboard</h2>
+        <p className="mt-3.5 max-w-[520px] text-body text-muted-foreground md:text-lead">
           You should not have to watch rates all day. Tap the bell under a route, or turn on alerts for your positions, and
           Hermes checks every 10 minutes. Your phone, your inbox or your Telegram hears about it when something changes.
         </p>
-        <ul className="m-0 mt-6 flex list-none flex-col gap-2.5 p-0 text-[15px]">
+        <ul className="m-0 mt-6 flex list-none flex-col gap-2.5 p-0 text-body">
           {[
             "Notifications on your phone or computer, email, or Telegram through Herald. You pick when you tap the bell.",
             "Android in Chrome. iPhone from the Home Screen, iOS 16.4 or later, or email or Telegram.",
@@ -753,7 +798,7 @@ function Alerts() {
             </li>
           ))}
         </ul>
-        <Link href="/app" className="btn-frame mt-7 h-12 px-6 text-[15px]">
+        <Link href="/app" className="btn-frame mt-7 h-12 px-6 text-body">
           <Bell className="size-4" aria-hidden="true" />
           Turn on alerts
         </Link>
@@ -777,8 +822,8 @@ function Audiences() {
               <span className="medallion mb-2 size-12" aria-hidden="true">
                 <audience.icon className="size-5" />
               </span>
-              <h3 className="font-display text-[23px] font-bold leading-tight">{audience.title}</h3>
-              <p className="text-sm leading-relaxed text-muted-foreground">{audience.body}</p>
+              <h3 className="font-display text-heading font-bold">{audience.title}</h3>
+              <p className="text-body text-muted-foreground">{audience.body}</p>
             </div>
           </li>
         ))}
@@ -794,8 +839,8 @@ function Custody() {
       className="reveal mx-auto grid max-w-[1200px] scroll-mt-24 gap-10 px-4 pt-20 md:px-8 md:pt-32 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,2fr)] lg:gap-16"
     >
       <div>
-        <h2 className="font-display text-[40px] font-semibold leading-[1.02] md:text-[56px]">Funds never touch Hermes</h2>
-        <Link href="/docs" className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold hover:text-ink">
+        <h2 className="font-display text-display font-semibold md:text-display-lg">Funds never touch Hermes</h2>
+        <Link href="/docs" className="mt-5 inline-flex items-center gap-1.5 text-body font-semibold hover:text-ink">
           Read the Docs
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
@@ -803,8 +848,8 @@ function Custody() {
       <ul className="m-0 grid list-none gap-9 p-0 md:grid-cols-3 md:gap-8">
         {CUSTODY.map((item) => (
           <li key={item.title} className="border-t border-gilt pt-5">
-            <h3 className="font-display text-[23px] font-bold leading-tight">{item.title}</h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-[15px]">{item.body}</p>
+            <h3 className="text-balance font-display text-heading font-bold">{item.title}</h3>
+            <p className="mt-2 text-body text-muted-foreground">{item.body}</p>
           </li>
         ))}
       </ul>
@@ -824,15 +869,15 @@ function Roadmap() {
         {ROADMAP.map((stage, index) => (
           <li key={stage.title} className="plaque arch [--arch:96px]">
             <div className="plaque-inner flex h-full flex-col items-center gap-2 px-5 pb-6 pt-8 text-center">
-              <span aria-hidden="true" className="font-roman text-[24px] font-semibold leading-none text-ornament">
+              <span aria-hidden="true" className="font-display text-heading font-semibold leading-none text-ornament">
                 {["I", "II", "III", "IV"][index]}
               </span>
-              <h3 className="mt-1 font-display text-[23px] font-bold leading-tight">{stage.title}</h3>
-              <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-frame px-2.5 text-[11px] font-semibold">
+              <h3 className="mt-1 font-display text-heading font-bold">{stage.title}</h3>
+              <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-frame px-2.5 text-micro font-semibold">
                 <span className={cn("size-1.5 rounded-full", STATUS_DOT[stage.status])} aria-hidden="true" />
                 {stage.status}
               </span>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{stage.body}</p>
+              <p className="mt-1 text-body text-muted-foreground">{stage.body}</p>
             </div>
           </li>
         ))}
@@ -849,8 +894,8 @@ function Questions() {
           <span className="diamond" aria-hidden="true" />
           Questions
         </span>
-        <h2 className="mt-4 font-display text-[34px] font-semibold leading-[1.06] md:text-[50px]">Plain answers</h2>
-        <p className="mt-3.5 text-[15px] leading-relaxed text-muted-foreground">
+        <h2 className="mt-4 font-display text-display-sm font-semibold md:text-display">Plain answers</h2>
+        <p className="mt-3.5 text-body text-muted-foreground">
           About funds, risk and fees. More in{" "}
           <Link href="/docs" className="font-medium text-ink underline underline-offset-2">
             Docs
@@ -861,10 +906,10 @@ function Questions() {
       <Accordion type="single" collapsible defaultValue="item-0" className="min-w-0 flex-[999_1_560px] border-b border-frame">
         {FAQS.map((faq, index) => (
           <AccordionItem key={faq.question} value={`item-${index}`} className="border-b-0 border-t border-frame">
-            <AccordionTrigger className="py-4 font-display text-[21px] font-bold text-foreground md:py-5 md:text-[23px]">
+            <AccordionTrigger className="py-4 font-display text-title font-bold text-foreground md:py-5 md:text-heading">
               {faq.question}
             </AccordionTrigger>
-            <AccordionContent className="pb-6 pr-10 text-sm leading-[1.65] text-muted-foreground md:text-[15px]">
+            <AccordionContent className="pb-6 pr-10 text-body text-muted-foreground">
               {faq.answer}
             </AccordionContent>
           </AccordionItem>
@@ -882,13 +927,13 @@ function ClosingCall() {
         <Image src={banner} alt="" fill sizes="(min-width: 1200px) 1136px, 100vw" className="object-cover object-[37%_50%] opacity-40" />
         <div aria-hidden="true" className="absolute inset-0 bg-linear-to-b from-card/10 via-card/75 to-card" />
         <div className="relative flex flex-col items-center gap-4 px-6 pb-12 pt-40 text-center md:pb-16 md:pt-44">
-          <h2 className="font-display text-[40px] font-semibold leading-[1.04] md:text-[60px]">Find your route</h2>
-          <p className="max-w-[460px] text-[15px] leading-relaxed text-muted-foreground md:text-[17px]">
+          <h2 className="font-display text-display font-semibold md:text-display-lg">Find your route</h2>
+          <p className="max-w-[460px] text-body text-muted-foreground md:text-lead">
             Live rates, a score on every route, and a deposit you sign yourself. Start small.
           </p>
           <div className="mt-2 flex w-full max-w-[420px] justify-center gap-3">
-            <LaunchApp className="h-12 flex-1 whitespace-nowrap px-3 text-[15px] sm:flex-none sm:px-7" />
-            <Link href="/docs" className="btn-frame h-12 flex-1 whitespace-nowrap px-3 text-[15px] sm:flex-none sm:px-7">
+            <LaunchApp className="h-12 flex-1 whitespace-nowrap px-3 text-body sm:flex-none sm:px-7" />
+            <Link href="/docs" className="btn-frame h-12 flex-1 whitespace-nowrap px-3 text-body sm:flex-none sm:px-7">
               Read the Docs
             </Link>
           </div>

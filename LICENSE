@@ -14,7 +14,11 @@ Third-party parts keep their own terms:
   (the OFL files beside them).
 - npm dependencies are under their own licenses.
 - The artworks in frontend/public/brand and frontend/assets/images are
-  reproductions of public domain or open access works.
+  reproductions of public domain or open access works, except
+  frontend/public/brand/footer-temple.webp, a cut-out of a temple photo the
+  owner supplied.
+- The protocol logos in frontend/public/protocols belong to their owners. They
+  appear only to name each protocol's routes (sources in the README there).
 
 To ask for permission, reach Hermes on X (https://x.com/Hermes_agg) or in the
 Telegram group linked from https://www.hermesagg.xyz.

@@ -94,112 +94,122 @@
   --arch-96: 96px;
   --arch-120: 120px;
   --font-display: "Hermes Cormorant", "Cormorant Garamond", Georgia, serif;
-  --font-roman: Cinzel, Georgia, serif;
-  --font-sans: Inter, system-ui, sans-serif;
+  --font-sans: Inter, "Hermes Inter", system-ui, sans-serif;
 }
-.hero {
+:root {
+  --text-micro: 11px;
+  --text-micro--line-height: 16px;
+  --text-micro--letter-spacing: 0.005em;
+  --text-small: 13px;
+  --text-small--line-height: 20px;
+  --text-small--letter-spacing: -0.003em;
+  --text-body: 15px;
+  --text-body--line-height: 24px;
+  --text-body--letter-spacing: -0.009em;
+  --text-lead: 17px;
+  --text-lead--line-height: 26px;
+  --text-lead--letter-spacing: -0.013em;
+  --text-title: 20px;
+  --text-title--line-height: 26px;
+  --text-title--letter-spacing: -0.017em;
+  --text-heading: 26px;
+  --text-heading--line-height: 32px;
+  --text-heading--letter-spacing: -0.02em;
+  --text-display-sm: 34px;
+  --text-display-sm--line-height: 40px;
+  --text-display-sm--letter-spacing: -0.022em;
+  --text-display: 44px;
+  --text-display--line-height: 48px;
+  --text-display--letter-spacing: -0.022em;
+  --text-display-lg: 56px;
+  --text-display-lg--line-height: 60px;
+  --text-display-lg--letter-spacing: -0.022em;
+  --text-hero: 72px;
+  --text-hero--line-height: 72px;
+  --text-hero--letter-spacing: -0.022em;
+}
+.text-micro {
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+}
+.text-small {
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
+  letter-spacing: var(--text-small--letter-spacing);
+}
+.text-body {
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  letter-spacing: var(--text-body--letter-spacing);
+}
+.text-lead {
+  font-size: var(--text-lead);
+  line-height: var(--text-lead--line-height);
+  letter-spacing: var(--text-lead--letter-spacing);
+}
+.text-title {
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  letter-spacing: var(--text-title--letter-spacing);
+}
+.text-heading {
+  font-size: var(--text-heading);
+  line-height: var(--text-heading--line-height);
+  letter-spacing: var(--text-heading--letter-spacing);
+}
+.text-display-sm {
+  font-size: var(--text-display-sm);
+  line-height: var(--text-display-sm--line-height);
+  letter-spacing: var(--text-display-sm--letter-spacing);
+}
+.text-display {
+  font-size: var(--text-display);
+  line-height: var(--text-display--line-height);
+  letter-spacing: var(--text-display--letter-spacing);
+}
+.text-display-lg {
+  font-size: var(--text-display-lg);
+  line-height: var(--text-display-lg--line-height);
+  letter-spacing: var(--text-display-lg--letter-spacing);
+}
+.text-hero {
+  font-size: var(--text-hero);
+  line-height: var(--text-hero--line-height);
+  letter-spacing: var(--text-hero--letter-spacing);
+}
+.headline {
   font-family: var(--font-display);
-  font-size: 70px;
-  line-height: 0.98;
   font-weight: 600;
   font-variant-numeric: lining-nums;
-}
-.title {
-  font-family: var(--font-display);
-  font-size: 56px;
-  line-height: 1.02;
-  font-weight: 600;
-  font-variant-numeric: lining-nums;
-}
-.heading {
-  font-family: var(--font-display);
-  font-size: 34px;
-  line-height: 1.06;
-  font-weight: 600;
-  font-variant-numeric: lining-nums;
-}
-.card-title {
-  font-family: var(--font-display);
-  font-size: 26px;
-  line-height: 1.1;
-  font-weight: 600;
-  font-variant-numeric: lining-nums;
-}
-.route-name {
-  font-family: var(--font-display);
-  font-size: 19px;
-  line-height: 1.25;
-  font-weight: 700;
-  font-variant-numeric: lining-nums;
-}
-.figure {
-  font-family: var(--font-roman);
-  font-size: 34px;
-  line-height: 1.1;
-  font-weight: 700;
-}
-.score {
-  font-family: var(--font-roman);
-  font-size: 17px;
-  line-height: 1.2;
-  font-weight: 700;
-}
-.rate {
-  font-family: var(--font-roman);
-  font-size: 16px;
-  line-height: 1.25;
-  font-weight: 700;
+  letter-spacing: -0.005em;
 }
 .eyebrow {
-  font-family: var(--font-roman);
-  font-size: 13px;
-  line-height: 1.4;
-  font-weight: 600;
-  letter-spacing: 0.22em;
-}
-.pill-label {
-  font-family: var(--font-roman);
-  font-size: 11px;
-  line-height: 1.4;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-}
-.label {
-  font-family: var(--font-roman);
-  font-size: 11px;
-  line-height: 1.4;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  font-weight: 700;
   letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ornament);
 }
-.body {
+.label-caps {
   font-family: var(--font-sans);
-  font-size: 16px;
-  line-height: 1.5;
-  font-weight: 400;
-}
-.button {
-  font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.2;
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
   font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-feature-settings: "case";
+  color: var(--muted-foreground);
 }
-.small {
+.figure {
   font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.43;
-  font-weight: 400;
-}
-.meta {
-  font-family: var(--font-sans);
-  font-size: 12px;
-  line-height: 1.33;
-  font-weight: 400;
-}
-.chip {
-  font-family: var(--font-sans);
-  font-size: 10px;
-  line-height: 1.4;
+  font-size: var(--text-display-sm);
+  line-height: var(--text-display-sm--line-height);
+  letter-spacing: var(--text-display-sm--letter-spacing);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 @font-face {
   font-family: "Hermes Cormorant";
@@ -209,9 +219,9 @@
   font-display: swap;
 }
 @font-face {
-  font-family: "Cinzel";
-  src: url("../frontend/assets/fonts/Cinzel-Bold.ttf") format("truetype");
-  font-weight: 700;
+  font-family: "Hermes Inter";
+  src: url("../frontend/assets/fonts/HermesInter-SemiBold.ttf") format("truetype");
+  font-weight: 600;
   font-style: normal;
   font-display: swap;
 }

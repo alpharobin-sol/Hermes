@@ -19,7 +19,7 @@
 .wallet-adapter-modal-title.wallet-adapter-modal-title {
   color: var(--foreground);
   font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
-  font-size: 26px;
+  font-size: var(--text-heading);
   font-weight: 700;
   line-height: 1.15;
 }

@@ -1,9 +1,10 @@
 import Link from "next/link"
+import { ArrowUpRight } from "lucide-react"
 
-import { Meander } from "@/components/app/layout/meander"
 import { SocialLinks } from "@/components/app/layout/social-links"
 import { Wordmark } from "@/components/app/layout/wordmark"
-import { LaunchApp } from "./launch-app"
+import { CookieSettingsButton } from "@/components/consent/consent-banner"
+import { FooterArt } from "./footer-art"
 
 const COLUMNS = [
   {
@@ -22,6 +23,8 @@ const COLUMNS = [
       { href: "/#safety", label: "Safety Score" },
       { href: "/#alerts", label: "Alerts" },
       { href: "/#faq", label: "Questions" },
+      { href: "/docs/cookies", label: "Cookie policy" },
+      { label: "Cookie settings", consent: true },
     ],
   },
   {
@@ -33,46 +36,58 @@ const COLUMNS = [
   },
 ]
 
-// The landing page's footer, in the Night colors whatever the theme, like Gloam's: the line, the links and the
-// beta note. The app keeps its own short footer.
+// The landing page's footer, in the Night colors whatever the theme, set inside its art (footer-art.tsx): the line and
+// the links in the print's dark sky, the temple rising beside them on the right, and the beta note in Night ink on the
+// light at the bottom. The app keeps its own short footer.
 export function SiteFooter() {
   return (
-    <footer className="dark mt-auto bg-background text-foreground">
-      <Meander />
-      <div className="mx-auto grid max-w-[1200px] gap-10 px-4 pb-10 pt-12 md:px-8 md:pt-16 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.6fr)]">
-        <div className="flex flex-col items-start gap-5">
-          <Wordmark className="h-[24px]" />
-          <p className="max-w-[340px] font-display text-[28px] font-semibold leading-[1.1]">Your guide to Solana yield.</p>
-          <div className="flex flex-wrap items-center gap-3">
-            <SocialLinks />
-            <LaunchApp className="h-11 px-5 text-sm" />
-          </div>
-        </div>
-        <nav aria-label="Footer" className="grid grid-cols-3 gap-6 sm:gap-8">
-          {COLUMNS.map((column) => (
-            <div key={column.title}>
-              <p className="label-roman mb-4">{column.title}</p>
-              <ul className="m-0 flex list-none flex-col gap-3 p-0">
-                {column.links.map((link) => (
-                  <li key={link.href}>
-                    {"external" in link ? (
-                      <a href={link.href} target="_blank" rel="noopener noreferrer" className="text-[15px] text-foreground/90 hover:text-foreground">
-                        {link.label}
-                      </a>
-                    ) : (
-                      <Link href={link.href} className="text-[15px] text-foreground/90 hover:text-foreground">
-                        {link.label}
-                      </Link>
-                    )}
-                  </li>
-                ))}
-              </ul>
+    <footer className="dark relative mt-auto overflow-hidden bg-background text-foreground">
+      <FooterArt />
+      <div className="relative mx-auto flex max-w-[1200px] flex-col px-4 md:px-8 lg:min-h-[620px]">
+        {/* The dots start under this block, so the line and the links stay on Night */}
+        <div
+          data-footer-sky
+          className="grid gap-10 pt-12 md:pt-16 lg:max-w-[min(560px,calc(100%-480px))]"
+        >
+          <div className="flex flex-col items-start gap-5">
+            <Wordmark className="h-[24px]" />
+            <p className="max-w-[340px] font-display text-heading font-semibold">Your guide to Solana yield.</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <SocialLinks />
+              <Link href="/app" className="btn-frame h-11 whitespace-nowrap px-5 text-body">
+                Launch app
+                <ArrowUpRight className="size-4" aria-hidden="true" />
+              </Link>
             </div>
-          ))}
-        </nav>
-      </div>
-      <div className="mx-auto max-w-[1200px] px-4 md:px-8">
-        <p className="m-0 border-t border-hairline py-6 text-xs leading-relaxed text-muted-foreground">
+          </div>
+          <nav aria-label="Footer" className="grid grid-cols-3 gap-6 sm:gap-8">
+            {COLUMNS.map((column) => (
+              <div key={column.title}>
+                <p className="label-caps mb-4">{column.title}</p>
+                <ul className="m-0 flex list-none flex-col gap-3 p-0">
+                  {column.links.map((link) => (
+                    <li key={link.label}>
+                      {"consent" in link ? (
+                        <CookieSettingsButton className="text-left text-body text-foreground/90 hover:text-foreground" />
+                      ) : "external" in link ? (
+                        <a href={link.href} target="_blank" rel="noopener noreferrer" className="text-body text-foreground/90 hover:text-foreground">
+                          {link.label}
+                        </a>
+                      ) : (
+                        <Link href={link.href} className="text-body text-foreground/90 hover:text-foreground">
+                          {link.label}
+                        </Link>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
+        </div>
+        {/* The temple's room: under the links on phones, beside them on desktop */}
+        <div aria-hidden="true" className="h-[calc(min(86vw,360px)*0.912+16px)] lg:h-auto lg:min-h-[200px] lg:flex-1" />
+        <p className="m-0 pb-6 pt-2 text-small font-medium text-background lg:max-w-[calc(100%-480px)]">
           © {new Date().getFullYear()} Hermes. Beta: real funds on Solana mainnet, capped per deposit. Rates move, and
           nothing here is investment advice.
         </p>

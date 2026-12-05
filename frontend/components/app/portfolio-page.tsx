@@ -50,12 +50,12 @@ export function PortfolioPage() {
                 )}
               </span>
               <span className="flex min-w-0 flex-col">
-                <span className="truncate font-display text-[28px] font-bold leading-[1.1]">{name ?? short}</span>
+                <span className="truncate font-display text-heading font-bold">{name ?? short}</span>
                 <button
                   type="button"
                   onClick={copy}
                   title={address}
-                  className="inline-flex w-fit items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground"
+                  className="inline-flex w-fit items-center gap-1.5 text-small text-muted-foreground hover:text-foreground"
                 >
                   {/* With no name, the address is the title already */}
                   {name ? short : copied ? "Copied" : "Copy address"}
@@ -66,11 +66,11 @@ export function PortfolioPage() {
             </div>
           ) : (
             <div className="flex flex-col gap-3">
-              <h2 className="font-display text-[28px] font-bold leading-[1.1]">Your portfolio</h2>
-              <p className="text-[13px] leading-relaxed text-muted-foreground">
+              <h2 className="font-display text-heading font-bold">Your portfolio</h2>
+              <p className="text-small text-muted-foreground">
                 Connect a wallet to see what it holds in each route and what it has earned. Hermes never sees your keys.
               </p>
-              <button type="button" onClick={() => setConnectOpen(true)} className="btn-teal h-12 w-full text-sm">
+              <button type="button" onClick={() => setConnectOpen(true)} className="btn-teal h-12 w-full text-body">
                 <Wallet className="size-4" strokeWidth={2} />
                 Connect wallet
               </button>
@@ -92,7 +92,7 @@ export function PortfolioPage() {
             <button
               type="button"
               onClick={() => disconnect()}
-              className="btn-frame h-12 w-full border-destructive-line text-sm text-destructive hover:bg-destructive-surface"
+              className="btn-frame h-12 w-full border-destructive-line text-body text-destructive hover:bg-destructive-surface"
             >
               Disconnect
             </button>
@@ -118,8 +118,8 @@ function WalletBalances({ prices }: { prices: Portfolio["prices"] | null }) {
   return (
     <section aria-label="In your wallet" className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="label-roman">In your wallet</h2>
-        {totalUsd !== null && known.length > 0 && <span className="text-[13px] font-medium">{formatUsd(totalUsd)}</span>}
+        <h2 className="label-caps">In your wallet</h2>
+        {totalUsd !== null && known.length > 0 && <span className="text-small font-medium">{formatUsd(totalUsd)}</span>}
       </div>
       {known.length === 0 ? (
         <span aria-hidden="true" className="h-[52px] animate-pulse rounded-[4px] bg-hairline" />
@@ -127,11 +127,11 @@ function WalletBalances({ prices }: { prices: Portfolio["prices"] | null }) {
         <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0">
           {known.map((token) => (
             <li key={token.symbol} className="flex flex-col gap-1 rounded-[4px] border border-frame bg-background px-3 py-2.5">
-              <span className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+              <span className="flex items-center gap-1.5 text-micro font-medium text-muted-foreground">
                 <Image src={token.icon} alt="" width={14} height={14} className="size-3.5" />
                 {token.symbol}
               </span>
-              <span className="truncate text-[15px] font-semibold">{formatTokenAmount(balances[token.symbol], token.symbol)}</span>
+              <span className="truncate text-body font-semibold">{formatTokenAmount(balances[token.symbol], token.symbol)}</span>
             </li>
           ))}
         </ul>

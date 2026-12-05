@@ -55,4 +55,4 @@ Every `NEXT_PUBLIC_` value ships to the browser. Never put a secret in one.
 
 ## Design
 
-Aurora (light, the default) and Night (dark), from the Hermes X banner. Color tokens live in [`app/globals.css`](app/globals.css): teal marks only the main button, the best rate and the selected route, and gilt is for frames and ornament. Cormorant Garamond for headlines, Cinzel for rates and labels, Inter for sentences and amounts.
+Night (dark, the default) and Aurora (light), from the Hermes X banner. Color tokens live in [`app/globals.css`](app/globals.css): teal marks only the main button, the best rate and the selected route, and gilt is for frames and ornament. Cormorant Garamond for headlines and the Roman capitals over sections, Inter for everything else, every number in tabular figures. Ten size steps (`text-micro` to `text-hero`) in `app/globals.css`; `npm run check:type` keeps every size on them. The brand book is in [`design-system/`](../design-system/README.md).

@@ -23,7 +23,7 @@ Hermes talks like a careful guide, never like a promoter. Plain words, short sen
 
 - Write sentences of under 25 words. One idea each.
 - Address the reader as "you": "Your wallet signs it."
-- Use sentence case for everything a person reads: buttons, headings, labels. Roman capitals come from the Cinzel face, never from typing in caps.
+- Use sentence case for everything a person reads: buttons, headings, labels. Capitals come from a class (`.eyebrow`, `.label-caps`), never from typing in caps.
 - Every number is live and names its source. Never write an APY or a TVL that the data didn't give you.
 - Say what a thing does: "Launch app", "Review split", "Alert me about Jito", "Reroute".
 - Every way into the app reads "Launch app ↗", with the arrow.
@@ -65,27 +65,44 @@ Two themes. Night (dark) is the default: umber night with parchment and gold. Au
 
 ## Type
 
-Three faces, each with one job.
+Two families, one job each (5 Dec 2026). Cinzel is gone: it has no tabular figures, so live rates in it changed width on every refresh and never lined up.
 
-- **Display** (`display`: Cormorant Garamond) for headlines and route names. Always with lining figures, so "Project 0" never reads as "Project o". `Hermes Cormorant` is Cormorant Garamond with lining figures built in, for renderers that can't turn on `lnum`.
-- **Roman** (`roman`: Cinzel) for rates, scores, eyebrows and labels. Cinzel is all capitals by design.
-- **Sans** (`sans`: Inter) for sentences, amounts and inputs. Figures are tabular everywhere, so columns of numbers line up.
+- **Display** (`display`: Cormorant Garamond, 600 and 700) for headlines from 20px up, Roman numerals and the eyebrows. Always lining figures, so "Project 0" never reads as "Project o". Never under 20px: its x-height is about 70% of Inter's, so small serif text reads too small beside the sans.
+- **Sans** (`sans`: Inter, 400 to 600, with its optical size axis) for everything else: labels, route names, sentences, buttons and every number. Figures are tabular everywhere, so rates line up and hold their width as they refresh.
 
-| Style | Use |
-| --- | --- |
-| `hero` 70px | The landing headline. 58px on tablets, 46px on phones |
-| `title` 56px | Route pages and section titles. 40px on phones |
-| `heading` 34px, `card-title` 26px | Plaques, dialogs, cards |
-| `route-name` 19px bold | A route in a list |
-| `figure` 34px, `score` 17px, `rate` 16px | Live numbers in Cinzel |
-| `eyebrow` 13px, `pill-label` 11px, `label` 11px | Tracked Roman capitals over sections and columns |
-| `body` 16px, `small` 14px, `meta` 12px | Sentences, notes, sources |
-| `button` 15px semibold | Button labels |
-| `chip` 10px | The smallest text anywhere |
+### The scale
 
-No italic, anywhere. When part of a headline needs to stand apart, it takes the muted colour, like "Hermes is the guide." (from the unslop pass, 4 Dec 2026).
+Ten steps. Each carries its line height and Inter's letter spacing for that size (from rsms.me/inter/dynmetrics). The serif keeps its own spacing (-0.005em). Nothing sets a size, a line height or a letter spacing off the scale: `frontend/scripts/check-type.mjs` fails the build check when one does.
 
-The app loads all three faces from Google Fonts: Cormorant Garamond 500 to 700, Cinzel 500 to 700, and Inter. The files in `fonts/` are the ones the share images use. Emails set Georgia and Arial, since mail apps don't load web fonts.
+| Step | Size / line | Use |
+| --- | --- | --- |
+| `micro` | 11 / 16 | Badges, labels in capitals |
+| `small` | 13 / 20 | Second lines, sources, notes, "Safety 93" |
+| `body` | 15 / 24 | Sentences, buttons, a route's name in a list, eyebrows |
+| `lead` | 17 / 26 | Intros, a route's name on a card, the rate in a row |
+| `title` | 20 / 26 | Panel titles, the APY on the deposit card |
+| `heading` | 26 / 32 | Dialog and card titles, typed amounts, Roman numerals |
+| `display-sm` | 34 / 40 | Section titles on phones, live numbers |
+| `display` | 44 / 48 | Section titles, page titles on phones |
+| `display-lg` | 56 / 60 | Page titles on tablets, closing titles |
+| `hero` | 72 / 72 | Page titles at desktop width |
+
+In the app they are Tailwind classes: `text-micro` to `text-hero`.
+
+### Roles
+
+| Role | How | Use |
+| --- | --- | --- |
+| Headline | Cormorant 600, or 700 on cards and dialogs | Every headline |
+| `.eyebrow`, `.eyebrow-pill` | Cormorant 15px bold capitals, spaced 0.14em, `ornament` | The Roman capitals over a section |
+| `.label-caps` | Inter 11px semibold capitals, spaced 0.06em, case forms on | Field labels, column heads |
+| Route name | Inter semibold, `body` in lists, `lead` on cards | A route |
+| Rate, score, figure | Inter semibold, tabular figures | Every live number |
+| Text | Inter 400, 500 for emphasis | Sentences, notes, sources |
+
+No bold Inter: 600 is the heaviest. No italic, anywhere. When part of a headline needs to stand apart, it takes the muted colour, like "Hermes is the guide." (from the unslop pass, 4 Dec 2026).
+
+The app loads both families from Google Fonts through `next/font`, which serves them from the site. The files in `fonts/` are the ones the share images use: `Hermes Cormorant` (lining figures built in) and `Hermes Inter` SemiBold (tabular figures built in), since the image renderer can't turn OpenType features on. Emails set Georgia and Arial, since mail apps don't load web fonts.
 
 ## Shapes: the plaque and the arch
 
@@ -95,7 +112,7 @@ Hermes frames content the way a fresco frames a scene.
 - **Arch** (`.arch`): the plaque's top corners turned into the fresco's curve. Set the curve with `--arch`: `arch-44` on small cards on phones, `arch-80` by default, `arch-120` for the hero at desktop width. The inner rule follows the arch 4px in. Deep arches on cards, gentle ones on wide panels.
 - Corners are nearly square everywhere else: `radius-md` (4px) for buttons, inputs and plaques, `radius-sm` (2px) for the inner rule. Pills (`radius-pill`) only for medallions, section pills and chips.
 - The **diamond** (`.diamond`, a 6px square turned 45°, in `gilt`) is the bullet, the divider and the Top rated mark.
-- A route's **logo** (`.route-logo`) is its protocol's own mark on the brand's colour, in a circle with a hairline ring (owner's call, 4 Dec 2026). The files are in `frontend/public/protocols`, with their sources. The **medallion** (`.medallion`), two letters in Cinzel on `secondary` ringed in `gilt`, stands in only while a protocol has no logo file.
+- A route's **logo** (`.route-logo`) is its protocol's own mark on the brand's colour, in a circle with a hairline ring (owner's call, 4 Dec 2026). The files are in `frontend/public/protocols`, with their sources. The **medallion** (`.medallion`), two letters in Inter on `secondary` ringed in `gilt`, stands in only while a protocol has no logo file.
 - Shadows are long, low and umber: `shadow-plaque` under the hero, `shadow-card` under cards on plaster, `shadow-dialog` under dialogs. Never a soft grey glow.
 
 ## Layout
@@ -104,14 +121,16 @@ Hermes frames content the way a fresco frames a scene.
 - Phones and tablets (under 1024px) put one deposit card first: amount and token, then the route, then one button.
 - A route row is the medallion, the name, what you hold, "Safety 98" and one number: the APY before an amount, what it leaves over the horizon after one.
 - Rates show before an amount is typed. Explaining Hermes belongs to the landing page, route pages and Docs, never the cards.
-- The landing page stacks arched sections on `background`, with a footer in Night colours in either theme.
+- The landing page stacks arched sections on `background`, with a footer in Night colours in either theme: one halftone print, the links in its dark sky, the temple beside them and the beta note on the light at the bottom.
 
 ## Imagery
 
 - The hero is `aurora-banner.jpg`: Reni's Aurora with the Hermes mark as Apollo. No protocol marks on it.
+- On the landing page the hero is drawn live. At rest it is the colour painting. Under the pointer it turns into a four-tone dither, from Night's background to its gold (umber to vellum in Aurora), and a depth map (`aurora-banner-depth.jpg`, Depth Anything V2 Small) turns it toward the pointer. The Hermes mark keeps its own colours, and the top rated routes ride figures on it as small tags.
+- The footer is a halftone dawn: gold dots on Night, 6px apart, that grow toward the bottom edge into vellum, and a temple with stairs and statues (`footer-temple.webp`, the owner's pick, toned Night to gold) printed in the same dots, its stairs dissolving into the light. No text on the art and no dots behind the links. The beta note sits on the light in Night ink.
 - Share images set Hermes in flight with his caduceus (`hermes-caduceus.jpg`) in an arch, on vellum in a gilt frame.
 - Emails use a Roman marble of Hermes (`email-hermes.jpg`, The Metropolitan Museum of Art, open access) in a gilt double arch, in Night colours.
-- Use classical art only: frescoes and marbles, public domain or open access. No stock photos, 3D renders or illustrated mascots.
+- Use classical art only: frescoes and marbles, public domain or open access. No stock photos, 3D renders or illustrated mascots. The footer's temple photo is the owner's own pick (5 Dec 2026), shown only as a halftone.
 
 ## Iconography
 
@@ -125,6 +144,8 @@ Hermes frames content the way a fresco frames a scene.
 - Sections rise into view as they scroll in (`.reveal`, CSS only). The live rate strip on the landing page runs as a slow marquee and pauses on hover.
 - On hover a teal button brightens 5%, a framed button fills with `secondary` and its border turns `gilt`, and a route row fills with `secondary` at 60%.
 - A hover never moves anything around it. Hover changes a colour, a fill, a border's colour or an underline, never the weight, size, padding or border width, so nothing beside it shifts. A selected toggle keeps its weight too: the selection shows in its fill.
+- The hero fresco moves only with the pointer, never on load: it turns a little toward the pointer in depth, turns to dither in a soft circle under it, and its wake leaves grain that fades back to colour within a second. No idle loop, nothing offscreen.
+- The footer's halftone never moves: it is drawn once per size.
 - All motion stops under `prefers-reduced-motion`.
 
 ## States and focus

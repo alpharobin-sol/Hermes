@@ -56,15 +56,15 @@ export default async function RoutesIndex() {
             <span className="diamond" aria-hidden="true" />
             Routes
           </span>
-          <h1 className="mt-4 font-display text-[42px] font-semibold leading-[1] sm:text-[56px] lg:text-[64px]">
+          <h1 className="mt-4 font-display text-display font-semibold sm:text-display-lg lg:text-hero">
             Solana yield routes, live
           </h1>
-          <p className="mx-auto mt-4 max-w-[560px] text-[15px] leading-relaxed text-muted-foreground md:text-[17px]">
+          <p className="mx-auto mt-4 max-w-[560px] text-body text-muted-foreground md:text-lead">
             Every staking and lending route Hermes deposits into, with today&apos;s APY and its Safety Score. Open one to see
             each part of its score, what can go wrong and how to get out.
           </p>
           {routes && (
-            <ul className="m-0 mt-6 flex list-none flex-wrap justify-center gap-x-5 gap-y-2 p-0 text-[13px] font-medium">
+            <ul className="m-0 mt-6 flex list-none flex-wrap justify-center gap-x-5 gap-y-2 p-0 text-small font-medium">
               <li className="flex items-center gap-2">
                 <span className="diamond" aria-hidden="true" />
                 {routes.length} routes
@@ -80,13 +80,13 @@ export default async function RoutesIndex() {
             </ul>
           )}
           <div className="mt-6 flex justify-center">
-            <LaunchApp className="h-12 px-7 text-[15px]" />
+            <LaunchApp className="h-12 px-7 text-body" />
           </div>
         </div>
       </div>
 
       {groups.length === 0 ? (
-        <p className="mt-10 text-center text-sm text-muted-foreground">Live rates are unavailable right now. Try again in a minute.</p>
+        <p className="mt-10 text-center text-body text-muted-foreground">Live rates are unavailable right now. Try again in a minute.</p>
       ) : (
         <div className="mt-12 grid items-start gap-10 md:mt-16 lg:grid-cols-2 lg:gap-x-6">
           <TokenGroup group={groups[0]} />
@@ -101,7 +101,7 @@ export default async function RoutesIndex() {
       )}
 
       {routes && !isNaN(updated) && (
-        <p className="mt-8 flex items-center justify-center gap-2 text-center text-xs text-muted-foreground">
+        <p className="mt-8 flex items-center justify-center gap-2 text-center text-small text-muted-foreground">
           <LiveDot />
           Read {new Date(updated).toISOString().slice(11, 16)} UTC from the chain and the protocols, refreshed every minute. Sorted
           by Safety Score, then APY. The diamond marks Top rated.
@@ -117,10 +117,10 @@ function TokenGroup({ group }: { group: { symbol: string; icon: string; routes: 
       <div className="mb-4 flex items-center gap-3 px-1">
         <Image src={group.icon} alt="" width={32} height={32} className="size-8" />
         <div>
-          <h2 id={`${group.symbol}-title`} className="font-display text-[30px] font-bold leading-none">
+          <h2 id={`${group.symbol}-title`} className="font-display text-display-sm font-bold leading-none">
             {group.symbol}
           </h2>
-          <p className="mt-1 text-[13px] text-muted-foreground">{kinds(group.routes)}</p>
+          <p className="mt-1 text-small text-muted-foreground">{kinds(group.routes)}</p>
         </div>
       </div>
       <div className="plaque">

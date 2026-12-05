@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next"
 import { SITE_URL } from "@/lib/site"
 import { YieldAPI } from "@/lib/api/yield-api"
 import { routePath } from "@/lib/route-copy"
+import { DOC_PAGES, docHref } from "@/lib/docs"
 
 // The landing page, the routes and the docs. Portfolio and Settings are about one wallet or device, so they stay out.
 // Each live route has its own page. If the API is down, the sitemap lists the fixed pages alone.
@@ -18,6 +19,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "hourly" as const,
       priority: 0.7,
     })),
-    { url: `${SITE_URL}/docs`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.6 },
+    // Docs are a page per topic, the overview first
+    ...DOC_PAGES.map((page) => ({
+      url: `${SITE_URL}${docHref(page.slug)}`,
+      lastModified: new Date(),
+      changeFrequency: "weekly" as const,
+      priority: page.slug ? 0.5 : 0.6,
+    })),
   ]
 }

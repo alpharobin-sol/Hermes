@@ -27,8 +27,8 @@ export function ConnectWalletDialog({ open, onOpenChange }: { open: boolean; onO
       <DialogContent className="max-w-sm gap-0 rounded-[4px] border-gilt bg-card p-1 sm:max-w-sm [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner">
           <DialogHeader className="border-b border-hairline p-5 pb-3.5 pr-12 text-left">
-            <DialogTitle className="font-display text-[26px] font-bold leading-[1.1]">Connect your wallet</DialogTitle>
-            <DialogDescription className="text-[13px] text-muted-foreground">
+            <DialogTitle className="font-display text-heading font-bold">Connect your wallet</DialogTitle>
+            <DialogDescription className="text-small text-muted-foreground">
               Hermes never sees your keys. You sign every deposit in your wallet.
             </DialogDescription>
           </DialogHeader>
@@ -39,12 +39,12 @@ export function ConnectWalletDialog({ open, onOpenChange }: { open: boolean; onO
                 key={w.adapter.name}
                 type="button"
                 onClick={() => handleSelectWallet(w.adapter.name)}
-                className="btn-frame h-12 w-full justify-start px-3.5 text-sm"
+                className="btn-frame h-12 w-full justify-start px-3.5 text-body"
               >
                 {w.adapter.icon && <img src={w.adapter.icon} alt="" className="size-6 rounded-[4px]" />}
                 {w.adapter.name}
                 {w.readyState === "Installed" && (
-                  <span className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                  <span className="ml-auto inline-flex items-center gap-1 text-small font-medium text-muted-foreground">
                     <Check className="size-3" />
                     Installed
                   </span>
@@ -74,7 +74,7 @@ export function CustomConnectButton({ className, onOpenPortfolio }: { className?
         type="button"
         onClick={() => (connected ? onOpenPortfolio() : setOpen(true))}
         title={connected ? publicKey?.toBase58() : undefined}
-        className={cn("btn-frame h-11 whitespace-nowrap px-3.5 text-sm md:px-4", className)}
+        className={cn("btn-frame h-11 whitespace-nowrap px-3.5 text-body md:px-4", className)}
       >
         <Wallet className="size-4 shrink-0" strokeWidth={2} />
         {connected ? (

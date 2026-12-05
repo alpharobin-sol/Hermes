@@ -31,24 +31,24 @@ export function RouteList({ routes, currentId }: { routes: YieldRoute[]; current
                 current && "bg-ink-surface hover:bg-ink-surface"
               )}
             >
-              <RouteLogo routeId={route.id} name={route.name} className="size-9 text-sm" />
+              <RouteLogo routeId={route.id} name={route.name} className="size-9 text-body" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="flex min-w-0 items-center gap-2">
-                  <span className="truncate font-display text-[19px] font-bold leading-tight">{route.name}</span>
+                  <span className="truncate text-body font-semibold">{route.name}</span>
                   {current && (
-                    <span className="shrink-0 rounded-full border border-ink-line px-2 py-px text-[10px] font-semibold text-ink">This route</span>
+                    <span className="shrink-0 rounded-full border border-ink-line px-2 py-px text-micro font-semibold text-ink">This route</span>
                   )}
                 </span>
-                <span className="truncate text-xs text-muted-foreground">
+                <span className="truncate text-small text-muted-foreground">
                   {route.receipt ? `${route.receipt} · ` : ""}
                   {typeLabel(route)}
                 </span>
               </span>
               <span className="flex shrink-0 flex-col items-end gap-0.5">
-                <span className={cn("font-roman text-[16px] font-bold", route.apy === best && "text-ink")}>
-                  {percent(route.apy)} <span className="font-sans text-[11px] font-medium text-muted-foreground">APY</span>
+                <span className={cn("text-lead font-semibold", route.apy === best && "text-ink")}>
+                  {percent(route.apy)} <span className="font-sans text-micro font-medium text-muted-foreground">APY</span>
                 </span>
-                <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="flex items-center gap-1.5 text-small text-muted-foreground">
                   {isTopRated(route) && <span className="diamond" title="Top rated" />}
                   {route.safety ? (
                     <span>

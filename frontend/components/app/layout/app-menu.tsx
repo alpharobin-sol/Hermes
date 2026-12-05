@@ -54,7 +54,7 @@ export function AppMenu({
                         onClick={() => onOpenChange(false)}
                         aria-current={current ? "page" : undefined}
                         className={cn(
-                          "flex h-12 items-center gap-3 rounded-[4px] px-3.5 text-[15px] font-medium transition-colors",
+                          "flex h-12 items-center gap-3 rounded-[4px] px-3.5 text-body font-medium transition-colors",
                           current ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-plate hover:text-foreground"
                         )}
                       >

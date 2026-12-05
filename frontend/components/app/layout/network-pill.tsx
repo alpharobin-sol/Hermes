@@ -7,7 +7,7 @@ export function NetworkPill({ className }: { className?: string }) {
     <span
       title={IS_DEVNET ? "Devnet uses test SOL." : "Real funds. Start small."}
       className={cn(
-        "inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-full border border-frame px-3 text-xs font-medium text-muted-foreground",
+        "inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-full border border-frame px-3 text-small font-medium text-muted-foreground",
         className
       )}
     >

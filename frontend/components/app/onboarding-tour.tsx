@@ -187,21 +187,21 @@ export function Tour({ label, stops: initialStops, onFinish, onSkip }: TourProps
       >
         <div key={index} className="plaque-inner animate-in fade-in-0 p-4 duration-300 motion-reduce:animate-none">
           <div className="flex items-start justify-between gap-3">
-            <h2 className="font-display text-[22px] font-bold leading-tight">{stop.title}</h2>
+            <h2 className="font-display text-title font-bold">{stop.title}</h2>
             <button
               type="button"
               onClick={() => skip.current()}
-              className="-mr-1 -mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-[2px] px-1 py-0.5 text-xs text-muted-foreground hover:text-foreground"
+              className="-mr-1 -mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-[2px] px-1 py-0.5 text-small text-muted-foreground hover:text-foreground"
             >
               Skip
               <X className="size-3.5" aria-hidden="true" />
             </button>
           </div>
-          <p id="tour-text" className="mt-1.5 text-[13.5px] leading-relaxed text-muted-foreground">
+          <p id="tour-text" className="mt-1.5 text-small text-muted-foreground">
             {stop.text}
           </p>
           {stop.link && (
-            <Link href={stop.link.href} className="mt-2 inline-block text-[13px] font-medium text-ink underline underline-offset-2">
+            <Link href={stop.link.href} className="mt-2 inline-block text-small font-medium text-ink underline underline-offset-2">
               {stop.link.label}
             </Link>
           )}
@@ -217,19 +217,19 @@ export function Tour({ label, stops: initialStops, onFinish, onSkip }: TourProps
               type="button"
               onClick={() => setIndex((i) => i - 1)}
               disabled={index === 0}
-              className="btn-frame h-9 px-3 text-[13px] disabled:invisible"
+              className="btn-frame h-9 px-3 text-small disabled:invisible"
             >
               <ArrowLeft className="size-3.5" aria-hidden="true" />
               Back
             </button>
-            <span className="text-xs font-medium tabular-nums text-muted-foreground">
+            <span className="text-small font-medium tabular-nums text-muted-foreground">
               {index + 1} / {stops.length}
             </span>
             <button
               ref={nextRef}
               type="button"
               onClick={() => (last ? finish.current() : setIndex((i) => i + 1))}
-              className="btn-teal h-9 px-4 text-[13px]"
+              className="btn-teal h-9 px-4 text-small"
             >
               {last ? "Done" : "Next"}
               {!last && <ArrowRight className="size-3.5" aria-hidden="true" />}

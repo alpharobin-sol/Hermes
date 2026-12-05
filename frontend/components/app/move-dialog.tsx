@@ -337,10 +337,10 @@ export function MoveDialog({
       <DialogContent className="max-w-[452px] gap-0 rounded-[4px] border-gilt bg-card p-1 shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
           <DialogHeader className="flex-row items-start gap-3 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
-            <RouteLogo routeId={position.routeId} name={position.name} className="size-11 text-[17px]" />
+            <RouteLogo routeId={position.routeId} name={position.name} className="size-11 text-lead" />
             <div className="flex min-w-0 flex-col gap-0.5">
-              <DialogTitle className="font-display text-[26px] font-bold leading-[1.1]">Reroute from {position.name}</DialogTitle>
-              <DialogDescription className="text-[13px] text-muted-foreground">
+              <DialogTitle className="font-display text-heading font-bold">Reroute from {position.name}</DialogTitle>
+              <DialogDescription className="text-small text-muted-foreground">
                 {amountText(held, 6)} {unit} {lending ? `in ${position.name}` : "in your wallet"}
                 {position.apy !== null && ` · ${apyText(position.apy)} APY`}
               </DialogDescription>
@@ -352,7 +352,7 @@ export function MoveDialog({
               <Notice tone="plain">No other {position.token} route takes deposits in Hermes right now.</Notice>
             ) : (
               <div className="flex flex-col gap-1.5">
-                <span className="label-roman text-[10px]">Reroute to</span>
+                <span className="label-caps text-micro">Reroute to</span>
                 <div role="radiogroup" aria-label="Route to reroute to" className="flex flex-col gap-1">
                   {shown.map((route) => {
                     const selected = route.id === to
@@ -369,15 +369,15 @@ export function MoveDialog({
                           selected ? "border-ink-line bg-accent" : "border-hairline hover:bg-secondary"
                         )}
                       >
-                        <RouteLogo routeId={route.id} name={route.name} className="size-8 text-xs" />
+                        <RouteLogo routeId={route.id} name={route.name} className="size-8 text-small" />
                         <span className="flex min-w-0 flex-1 flex-col">
-                          <span className="truncate font-display text-[17px] font-bold leading-tight">{route.name}</span>
-                          <span className="text-[11px] text-muted-foreground">
+                          <span className="truncate text-body font-semibold">{route.name}</span>
+                          <span className="text-micro text-muted-foreground">
                             {route.safety ? `Safety ${route.safety.score}` : "Not scored"}
                             {isTopRated(route) && " · Top rated"}
                           </span>
                         </span>
-                        <span className={cn("font-roman text-[15px] font-bold", selected && "text-ink")}>{apyText(route.apy)}</span>
+                        <span className={cn("text-body font-semibold", selected && "text-ink")}>{apyText(route.apy)}</span>
                       </button>
                     )
                   })}
@@ -387,7 +387,7 @@ export function MoveDialog({
                     type="button"
                     onClick={() => setShowAll((value) => !value)}
                     disabled={locked}
-                    className="self-start text-xs font-medium text-ink underline underline-offset-2 disabled:opacity-50"
+                    className="self-start text-small font-medium text-ink underline underline-offset-2 disabled:opacity-50"
                   >
                     {showAll ? "Top rated only" : `Show all ${targets.length} routes`}
                   </button>
@@ -397,14 +397,14 @@ export function MoveDialog({
 
             <div className="flex flex-col gap-1.5 rounded-[2px] border border-border bg-background px-4 py-3.5 focus-within:border-ink">
               <div className="flex items-center justify-between gap-3">
-                <label htmlFor="move-amount" className="label-roman text-[10px]">
+                <label htmlFor="move-amount" className="label-caps text-micro">
                   Amount
                 </label>
                 <button
                   type="button"
                   onClick={useMax}
                   disabled={locked}
-                  className="text-xs font-medium text-ink underline underline-offset-2 disabled:opacity-50"
+                  className="text-small font-medium text-ink underline underline-offset-2 disabled:opacity-50"
                 >
                   Max
                 </button>
@@ -419,14 +419,14 @@ export function MoveDialog({
                   value={amount}
                   onChange={(e) => onAmount(e.target.value)}
                   disabled={locked}
-                  className="min-w-0 flex-1 bg-transparent p-0 text-2xl font-semibold text-foreground outline-none"
+                  className="min-w-0 flex-1 bg-transparent p-0 text-heading font-semibold text-foreground outline-none"
                 />
-                <span className="shrink-0 text-[15px] font-semibold">{unit}</span>
+                <span className="shrink-0 text-body font-semibold">{unit}</span>
               </div>
             </div>
 
             {quote ? (
-              <dl className="m-0 flex flex-col gap-2 text-[13px]">
+              <dl className="m-0 flex flex-col gap-2 text-small">
                 <Row label="You get">
                   {quote.kind === "swap" || quote.outputToken.symbol !== quote.token ? "≈ " : ""}
                   {amountText(quote.outAmount)} {quote.outputToken.symbol}
@@ -454,7 +454,7 @@ export function MoveDialog({
                 {quote.rentBackSol && <Row label="Account rent back">{amountText(quote.rentBackSol)} SOL</Row>}
               </dl>
             ) : status === "quoting" ? (
-              <span className="flex items-center gap-2 text-sm text-muted-foreground">
+              <span className="flex items-center gap-2 text-body text-muted-foreground">
                 <Loader2 className="size-3.5 animate-spin" /> Fetching quote...
               </span>
             ) : null}
@@ -508,18 +508,18 @@ export function MoveDialog({
                 href={explorerTxUrl(signature)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center gap-1 text-xs text-muted-foreground hover:text-ink"
+                className="flex items-center justify-center gap-1 text-small text-muted-foreground hover:text-ink"
               >
                 View on Solscan <ExternalLink className="size-3" />
               </a>
             )}
 
             {status === "success" || status === "unconfirmed" ? (
-              <button type="button" onClick={() => onOpenChange(false)} className="btn-frame h-[52px] w-full text-[15px]">
+              <button type="button" onClick={() => onOpenChange(false)} className="btn-frame h-[52px] w-full text-body">
                 Done
               </button>
             ) : status === "step2-ready" || status === "step2-error" ? (
-              <button type="button" onClick={() => step1 && runStep2(step1, true)} className="btn-teal h-[52px] w-full text-[15px]">
+              <button type="button" onClick={() => step1 && runStep2(step1, true)} className="btn-teal h-[52px] w-full text-body">
                 {status === "step2-ready" ? "Sign step 2" : "Try step 2 again"}
               </button>
             ) : (
@@ -528,7 +528,7 @@ export function MoveDialog({
                 onClick={handleMove}
                 // A failed build keeps its quote, so it can be tried again. A failed quote leaves none.
                 disabled={!quote || busy || status === "quoting" || !publicKey || !to}
-                className="btn-teal h-[52px] w-full text-[15px]"
+                className="btn-teal h-[52px] w-full text-body"
               >
                 {busy && <Loader2 className="size-4 animate-spin" />}
                 {status === "signing"
@@ -550,7 +550,7 @@ export function MoveDialog({
                               : "Reroute"}
               </button>
             )}
-            <p className="-mt-1 text-center text-xs leading-relaxed text-muted-foreground">
+            <p className="-mt-1 text-center text-small text-muted-foreground">
               Hermes builds each transaction. You sign it in your wallet. Funds never touch Hermes.
             </p>
           </div>
