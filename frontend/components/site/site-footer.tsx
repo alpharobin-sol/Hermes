@@ -3,6 +3,7 @@ import { ArrowUpRight } from "lucide-react"
 
 import { SocialLinks } from "@/components/app/layout/social-links"
 import { Wordmark } from "@/components/app/layout/wordmark"
+import { CookieSettingsButton } from "@/components/consent/consent-banner"
 import { FooterArt } from "./footer-art"
 
 const COLUMNS = [
@@ -23,6 +24,7 @@ const COLUMNS = [
       { href: "/#alerts", label: "Alerts" },
       { href: "/#faq", label: "Questions" },
       { href: "/docs/cookies", label: "Cookie policy" },
+      { label: "Cookie settings", consent: true },
     ],
   },
   {
@@ -64,8 +66,10 @@ export function SiteFooter() {
                 <p className="label-caps mb-4">{column.title}</p>
                 <ul className="m-0 flex list-none flex-col gap-3 p-0">
                   {column.links.map((link) => (
-                    <li key={link.href}>
-                      {"external" in link ? (
+                    <li key={link.label}>
+                      {"consent" in link ? (
+                        <CookieSettingsButton className="text-left text-body text-foreground/90 hover:text-foreground" />
+                      ) : "external" in link ? (
                         <a href={link.href} target="_blank" rel="noopener noreferrer" className="text-body text-foreground/90 hover:text-foreground">
                           {link.label}
                         </a>

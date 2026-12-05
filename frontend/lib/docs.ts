@@ -245,7 +245,7 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "visits", title: "Visit counts" },
           { id: "choice", title: "Your choice" },
         ],
-        keywords: "privacy cookies analytics storage tracking consent gdpr",
+        keywords: "privacy cookies cookie settings analytics storage tracking consent gdpr global privacy control gpc",
       },
       {
         slug: "contact",

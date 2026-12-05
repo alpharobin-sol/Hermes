@@ -66,12 +66,27 @@ export default function Cookies() {
 
       <Section slug="cookies" id="choice">
         <p>
-          Change your answer any time in{" "}
-          <Link href="/settings" className={LINK}>
-            Settings
-          </Link>
-          , under Visit counts. Clearing this site&apos;s data in your browser removes everything on this page from your
-          device.
+          Hermes asks before anything optional runs. Accept and Deny weigh the same, and Manage choices lists each kind of
+          storage with visit counts off until you turn them on.
+        </p>
+        <Table
+          head={["When", "What happens"]}
+          rows={[
+            ["Change your mind", "Cookie settings at the foot of every page opens your choices again. Settings has the same switch, under Visit counts."],
+            ["After 12 months", "Hermes asks again."],
+            ["When this policy changes", "If Hermes starts collecting anything new, it asks again before it does."],
+            [
+              "Global Privacy Control",
+              "If your browser sends it, Hermes takes it as a no and doesn't ask. You can still turn visit counts on yourself.",
+            ],
+          ]}
+        />
+        <p>
+          Clearing this site&apos;s data in your browser removes everything on this page from your device. For questions,{" "}
+          <Link href="/docs/contact" className={LINK}>
+            Contact
+          </Link>{" "}
+          lists where to ask.
         </p>
       </Section>
     </>
