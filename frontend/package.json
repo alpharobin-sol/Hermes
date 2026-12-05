@@ -4,12 +4,16 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
+    "prebuild": "node scripts/brand-kit.mjs",
     "build": "next build",
+    "predev": "node scripts/brand-kit.mjs",
     "dev": "next dev -p 3001",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "check:type": "node scripts/check-type.mjs",
-    "check:shape": "node scripts/check-shape.mjs"
+    "check:shape": "node scripts/check-shape.mjs",
+    "check:tokens": "node scripts/tokens.mjs",
+    "tokens": "node scripts/tokens.mjs --write"
   },
   "dependencies": {
     "@radix-ui/react-accordion": "1.2.2",

@@ -38,7 +38,7 @@ export function AppMenu({
           onInteractOutside={(event) => {
             if (toggle.current?.contains(event.target as Node)) event.preventDefault()
           }}
-          className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-2 fixed right-4 top-[72px] z-50 w-[calc(100vw-2rem)] max-w-sm rounded-card border border-gilt bg-card p-1 shadow-[0_12px_40px_rgba(0,0,0,0.25)] outline-none md:right-[max(2rem,calc((100vw-1200px)/2+2rem))] md:top-[84px] md:w-64"
+          className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-2 fixed right-4 top-[72px] z-50 w-[calc(100vw-2rem)] max-w-sm rounded-card border border-gilt bg-card p-1 shadow-menu outline-none md:right-[max(2rem,calc((100vw-1200px)/2+2rem))] md:top-[84px] md:w-64"
         >
           <div className="plaque-inner p-2">
             <DialogPrimitive.Title className="sr-only">Menu</DialogPrimitive.Title>

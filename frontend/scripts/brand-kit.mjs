@@ -1,0 +1,119 @@
+// Makes the brand kit's zip (public/brand/kit/hermes-brand-kit.zip) from lib/brand-kit.json, the same list the
+// brand page (/brand) offers file by file. Runs before every build (npm's prebuild), so the zip always holds the
+// files the page links to. A file that sits outside public is copied in first, so it can be downloaded on its own.
+import { copyFileSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
+import { dirname, join } from "node:path"
+import { fileURLToPath } from "node:url"
+
+const FRONTEND = join(dirname(fileURLToPath(import.meta.url)), "..")
+const PUBLIC = join(FRONTEND, "public")
+const kit = JSON.parse(readFileSync(join(FRONTEND, "lib", "brand-kit.json"), "utf8"))
+
+const README = `Hermes brand kit
+https://www.hermesagg.xyz/brand
+
+Hermes is a guide to Solana yield. This kit holds the logo, the profile photo and X header, the art and the design
+tokens. The brand page shows how to use each one.
+
+The logo
+- Use the files as they are. Never redraw, recolour, stretch, rotate or add an effect to the wing or the wordmark.
+- The wordmark on Night (white word) goes on dark grounds, the wordmark on Aurora (black word) on light ones.
+- Below 20px tall, use the wing alone.
+
+Colour and type
+- tokens/hermes-tokens.json holds every colour in both themes (Night, the default, and Aurora), the type scale, the
+  corners, the shadows and the motion. tokens/hermes-tokens.css holds the same as CSS custom properties.
+- Headlines: Cormorant Garamond, with lining figures. Everything else: Inter, with tabular figures for numbers.
+  Both are free under the SIL Open Font License on Google Fonts.
+
+Words
+- Write "Hermes routes to Kamino" or "integrates with". Never "partnered with".
+- Never write "audited", "risk-free", "guaranteed" or "safest", and never promise a return.
+
+The art is public domain or open access: Guido Reni's Aurora (1614), a fresco of Hermes in flight, and a Roman
+marble of Hermes from The Metropolitan Museum of Art (open access, object 254925).
+
+The Hermes name and logo may be used to write about Hermes or link to it, not to suggest that Hermes runs, endorses
+or partners with anything else. Questions: x.com/Hermes_agg or the Telegram group linked on the site.
+`
+
+// CRC-32, as zip needs it
+const TABLE = new Uint32Array(256).map((_, n) => {
+  let c = n
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
+  return c >>> 0
+})
+const crc32 = (buf) => {
+  let c = 0xffffffff
+  for (const byte of buf) c = TABLE[(c ^ byte) & 0xff] ^ (c >>> 8)
+  return (c ^ 0xffffffff) >>> 0
+}
+
+// A plain zip: every file stored as it is (images are compressed already), with a fixed date so the same files
+// make the same zip
+function zip(entries) {
+  const parts = []
+  const central = []
+  let offset = 0
+  const DOS_TIME = 0
+  const DOS_DATE = ((2026 - 1980) << 9) | (12 << 5) | 5
+  for (const { name, data } of entries) {
+    const nameBuf = Buffer.from(name, "utf8")
+    const crc = crc32(data)
+    const local = Buffer.alloc(30)
+    local.writeUInt32LE(0x04034b50, 0)
+    local.writeUInt16LE(20, 4)
+    local.writeUInt16LE(0x0800, 6) // names in UTF-8
+    local.writeUInt16LE(0, 8) // stored
+    local.writeUInt16LE(DOS_TIME, 10)
+    local.writeUInt16LE(DOS_DATE, 12)
+    local.writeUInt32LE(crc, 14)
+    local.writeUInt32LE(data.length, 18)
+    local.writeUInt32LE(data.length, 22)
+    local.writeUInt16LE(nameBuf.length, 26)
+    local.writeUInt16LE(0, 28)
+    parts.push(local, nameBuf, data)
+    const head = Buffer.alloc(46)
+    head.writeUInt32LE(0x02014b50, 0)
+    head.writeUInt16LE(20, 4)
+    head.writeUInt16LE(20, 6)
+    head.writeUInt16LE(0x0800, 8)
+    head.writeUInt16LE(0, 10)
+    head.writeUInt16LE(DOS_TIME, 12)
+    head.writeUInt16LE(DOS_DATE, 14)
+    head.writeUInt32LE(crc, 16)
+    head.writeUInt32LE(data.length, 20)
+    head.writeUInt32LE(data.length, 24)
+    head.writeUInt16LE(nameBuf.length, 28)
+    head.writeUInt32LE(offset, 42)
+    central.push(head, nameBuf)
+    offset += local.length + nameBuf.length + data.length
+  }
+  const centralSize = central.reduce((sum, b) => sum + b.length, 0)
+  const end = Buffer.alloc(22)
+  end.writeUInt32LE(0x06054b50, 0)
+  end.writeUInt16LE(entries.length, 8)
+  end.writeUInt16LE(entries.length, 10)
+  end.writeUInt32LE(centralSize, 12)
+  end.writeUInt32LE(offset, 16)
+  return Buffer.concat([...parts, ...central, end])
+}
+
+const entries = [{ name: "hermes-brand-kit/README.txt", data: Buffer.from(README, "utf8") }]
+for (const group of kit.groups) {
+  for (const item of group.items) {
+    for (const file of item.files) {
+      const target = join(PUBLIC, file.src)
+      if (file.from) {
+        mkdirSync(dirname(target), { recursive: true })
+        copyFileSync(join(FRONTEND, file.from), target)
+      }
+      statSync(target) // a missing file stops the build here, not on the page
+      entries.push({ name: `hermes-brand-kit/${file.zip}`, data: readFileSync(target) })
+    }
+  }
+}
+const out = join(PUBLIC, "brand", "kit", kit.name)
+mkdirSync(dirname(out), { recursive: true })
+writeFileSync(out, zip(entries))
+console.log(`Brand kit: ${entries.length} files, ${(statSync(out).size / 1e6).toFixed(1)} MB`)

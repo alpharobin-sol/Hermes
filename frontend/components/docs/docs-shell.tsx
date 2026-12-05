@@ -331,7 +331,7 @@ export function DocsSearch() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
         showCloseButton={false}
-        className="top-[12vh] max-w-[560px] translate-y-0 gap-0 rounded-card border-gilt bg-card p-1 shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:max-w-[560px]"
+        className="top-[12vh] max-w-[560px] translate-y-0 gap-0 rounded-card border-gilt bg-card p-1 shadow-dialog sm:max-w-[560px]"
       >
         <div className="plaque-inner overflow-hidden">
           <DialogTitle className="sr-only">Search Docs</DialogTitle>

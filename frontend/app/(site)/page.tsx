@@ -333,7 +333,7 @@ function Hero({ routes }: { routes: YieldRoute[] | null }) {
         />
       </figure>
 
-      <div className="plaque arch relative mx-1 -mt-6 border-gilt [--arch:36px] md:[--arch:64px] shadow-[0_30px_70px_-45px_rgba(43,20,14,0.6)] sm:mx-auto sm:max-w-[1040px] md:-mt-[clamp(24px,6.5vw,96px)]">
+      <div className="plaque arch relative mx-1 -mt-6 border-gilt [--arch:36px] md:[--arch:64px] shadow-plaque sm:mx-auto sm:max-w-[1040px] md:-mt-[clamp(24px,6.5vw,96px)]">
         <div className={cn("plaque-inner grid", columns.length > 0 && "lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]")}>
           <div className={cn("px-5 pb-7 pt-5 sm:px-8 sm:pb-8 sm:pt-7 lg:px-10 lg:pb-10 lg:pt-9", columns.length === 0 && "text-center")}>
             <NetworkPill size={28} />
@@ -648,7 +648,7 @@ function ScoreVisual({ route }: { route: YieldRoute }) {
 function SignVisual() {
   return (
     <div aria-hidden="true" className="flex h-full items-center justify-center">
-      <div className="w-full max-w-[212px] rounded-field border border-frame bg-card p-3 shadow-[0_16px_30px_-20px_rgba(43,20,14,0.5)]">
+      <div className="w-full max-w-[212px] rounded-field border border-frame bg-card p-3 shadow-raised">
         <div className="flex items-center gap-2 text-small font-semibold">
           <span className="grid size-6 place-items-center rounded-full bg-secondary">
             <Wallet className="size-3.5" />
@@ -758,7 +758,7 @@ function Alerts() {
             <li
               key={kind.title}
               className={cn(
-                "flex gap-3 rounded-field border border-hairline bg-card p-3.5 shadow-[0_14px_30px_-24px_rgba(43,20,14,0.7)]",
+                "flex gap-3 rounded-field border border-hairline bg-card p-3.5 shadow-raised",
                 index % 2 === 1 && "sm:ml-8",
                 index % 2 === 0 && "sm:mr-8"
               )}

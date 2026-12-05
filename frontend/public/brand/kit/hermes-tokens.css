@@ -1,0 +1,245 @@
+/* Hermes design tokens, for the brand book and the component cards. The site's own values live in frontend/app/globals.css. */
+
+/* tokens:start: generated from tokens.json by frontend/scripts/tokens.mjs --write. Edit tokens.json, not this. */
+:root, [data-theme="dark"] {
+  --background: #160b08;
+  --foreground: #f7e6c4;
+  --card: #21130e;
+  --card-foreground: #f7e6c4;
+  --popover: #21130e;
+  --popover-foreground: #f7e6c4;
+  --primary: #1ab5b7;
+  --primary-foreground: #2b140e;
+  --secondary: #2c1a13;
+  --secondary-foreground: #f7e6c4;
+  --muted: #2c1a13;
+  --muted-foreground: #c7a988;
+  --accent: #2e2310;
+  --accent-foreground: #f7e6c4;
+  --ink: #3fd0d2;
+  --ornament: #f2c585;
+  --success: #a9c08a;
+  --warning: #e9a84e;
+  --destructive: #f08a6b;
+  --warning-surface: #2e2310;
+  --warning-line: #5a4416;
+  --destructive-surface: #2e1712;
+  --destructive-line: #6b2e22;
+  --ink-surface: #14282a;
+  --ink-line: #1d5557;
+  --gilt: #6b4a36;
+  --frame: #6b4a36;
+  --hairline: #45291e;
+  --row-line: #3a2318;
+  --plate: #1c100b;
+  --beta-dot: #e9a84e;
+  --placeholder: #8e755e;
+  --border: #45291e;
+  --input: #6b4a36;
+  --ring: var(--ink);
+  --shadow-card: inset 0 1px 0 rgb(247 230 196 / 0.04);
+}
+[data-theme="light"] {
+  --background: #f6ead0;
+  --foreground: #2b140e;
+  --card: #fcf5e6;
+  --card-foreground: #2b140e;
+  --popover: #fcf5e6;
+  --popover-foreground: #2b140e;
+  --primary: #1ab5b7;
+  --primary-foreground: #2b140e;
+  --secondary: #efddb8;
+  --secondary-foreground: #2b140e;
+  --muted: #f2e0ba;
+  --muted-foreground: #6b4a36;
+  --accent: #f2e0ba;
+  --accent-foreground: #2b140e;
+  --ink: #086668;
+  --ornament: #8e3b1f;
+  --success: #456028;
+  --warning: #865408;
+  --destructive: #a33a22;
+  --warning-surface: #f7e3b8;
+  --warning-line: #d9b26a;
+  --destructive-surface: #f6dccf;
+  --destructive-line: #e3a898;
+  --ink-surface: #ddefe9;
+  --ink-line: #8ccfc8;
+  --gilt: #b99467;
+  --frame: #cdb185;
+  --hairline: #e3cfa8;
+  --row-line: #eadbbe;
+  --plate: #f8eeda;
+  --beta-dot: #c27a1a;
+  --placeholder: #9c7b61;
+  --border: #dcc59c;
+  --input: #cdb185;
+  --ring: var(--ink);
+  --shadow-card: 0 1px 2px rgb(43 20 14 / 0.05);
+}
+:root {
+  --mat: 4px;
+  --chip-x: 8px;
+  --row-y: 14px;
+  --row-x: 16px;
+  --row-x-wide: 20px;
+  --radius-tile: 8px;
+  --radius-row: 12px;
+  --radius-field: 16px;
+  --radius-inset: 20px;
+  --radius-card: 24px;
+  --radius-panel: 32px;
+  --arch-44: 44px;
+  --arch-72: 72px;
+  --arch-80: 80px;
+  --arch-96: 96px;
+  --arch-120: 120px;
+  --shadow-plaque: 0 30px 70px -45px rgb(43 20 14 / 0.6);
+  --shadow-raised: 0 14px 30px -24px rgb(43 20 14 / 0.7);
+  --shadow-menu: 0 12px 40px rgb(0 0 0 / 0.25);
+  --shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.45);
+  --shadow-sheet: 0 -12px 40px rgb(0 0 0 / 0.3);
+  --motion-hover: 150ms;
+  --motion-fade: 200ms;
+  --motion-travel: 250ms;
+  --ease: cubic-bezier(0, 0, 0.2, 1);
+  --font-display: "Hermes Cormorant", "Cormorant Garamond", Georgia, serif;
+  --font-sans: Inter, "Hermes Inter", system-ui, sans-serif;
+}
+:root {
+  --text-micro: 11px;
+  --text-micro--line-height: 16px;
+  --text-micro--letter-spacing: 0.005em;
+  --text-small: 13px;
+  --text-small--line-height: 20px;
+  --text-small--letter-spacing: -0.003em;
+  --text-body: 15px;
+  --text-body--line-height: 24px;
+  --text-body--letter-spacing: -0.009em;
+  --text-lead: 17px;
+  --text-lead--line-height: 26px;
+  --text-lead--letter-spacing: -0.013em;
+  --text-title: 20px;
+  --text-title--line-height: 26px;
+  --text-title--letter-spacing: -0.017em;
+  --text-heading: 26px;
+  --text-heading--line-height: 32px;
+  --text-heading--letter-spacing: -0.02em;
+  --text-display-sm: 34px;
+  --text-display-sm--line-height: 40px;
+  --text-display-sm--letter-spacing: -0.022em;
+  --text-display: 44px;
+  --text-display--line-height: 48px;
+  --text-display--letter-spacing: -0.022em;
+  --text-display-lg: 56px;
+  --text-display-lg--line-height: 60px;
+  --text-display-lg--letter-spacing: -0.022em;
+  --text-hero: 72px;
+  --text-hero--line-height: 72px;
+  --text-hero--letter-spacing: -0.022em;
+}
+.text-micro {
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+}
+.text-small {
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
+  letter-spacing: var(--text-small--letter-spacing);
+}
+.text-body {
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  letter-spacing: var(--text-body--letter-spacing);
+}
+.text-lead {
+  font-size: var(--text-lead);
+  line-height: var(--text-lead--line-height);
+  letter-spacing: var(--text-lead--letter-spacing);
+}
+.text-title {
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  letter-spacing: var(--text-title--letter-spacing);
+}
+.text-heading {
+  font-size: var(--text-heading);
+  line-height: var(--text-heading--line-height);
+  letter-spacing: var(--text-heading--letter-spacing);
+}
+.text-display-sm {
+  font-size: var(--text-display-sm);
+  line-height: var(--text-display-sm--line-height);
+  letter-spacing: var(--text-display-sm--letter-spacing);
+}
+.text-display {
+  font-size: var(--text-display);
+  line-height: var(--text-display--line-height);
+  letter-spacing: var(--text-display--letter-spacing);
+}
+.text-display-lg {
+  font-size: var(--text-display-lg);
+  line-height: var(--text-display-lg--line-height);
+  letter-spacing: var(--text-display-lg--letter-spacing);
+}
+.text-hero {
+  font-size: var(--text-hero);
+  line-height: var(--text-hero--line-height);
+  letter-spacing: var(--text-hero--letter-spacing);
+}
+/* tokens:end */
+.headline {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
+  letter-spacing: -0.005em;
+}
+.eyebrow {
+  font-family: var(--font-display);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ornament);
+}
+.label-caps {
+  font-family: var(--font-sans);
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-feature-settings: "case";
+  color: var(--muted-foreground);
+}
+.figure {
+  font-family: var(--font-sans);
+  font-size: var(--text-display-sm);
+  line-height: var(--text-display-sm--line-height);
+  letter-spacing: var(--text-display-sm--letter-spacing);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+@font-face {
+  font-family: "Hermes Cormorant";
+  src: url("../frontend/assets/fonts/HermesCormorant-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Hermes Inter";
+  src: url("../frontend/assets/fonts/HermesInter-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("../frontend/assets/fonts/Inter-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}

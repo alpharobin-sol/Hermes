@@ -1,17 +1,18 @@
 # Hermes design system
 
-The Hermes brand book: how Hermes speaks, its colours, type, shapes and components. Every value here comes from `frontend/app/globals.css` and the brand files. Change a value there first, then here.
+The Hermes brand book: how Hermes speaks, its colours, type, shapes and components. Every value here comes from `frontend/app/globals.css` and the brand files. Change a value there first, then in `tokens.json`, then run `npm run tokens` in `frontend`. `npm run check:tokens` (also in CI) fails when `tokens.json`, `tokens.css` and `globals.css` disagree, on a shadow that isn't a token and on a transition off the motion tokens.
 
 Night is the default theme, on the site and in the brand (owner's call, 4 Dec 2026).
 
 | Path | What |
 | --- | --- |
-| `tokens.json` | Every token: colours in both themes, type, spacing, radii, arches, shadows. Each has a usage note |
-| `tokens.css` | The same tokens as CSS custom properties, generated from `tokens.json` |
+| `tokens.json` | Every token: colours in both themes, type, spacing, radii, arches, shadows, motion. Each has a usage note |
+| `tokens.css` | The same tokens as CSS custom properties. The part between `tokens:start` and `tokens:end` is generated from `tokens.json` (`npm run tokens` in `frontend`); the role classes and fonts after it are written by hand |
 | `components/bundle.css` | The component classes, built on the tokens |
 | `components/<Name>/` | One card per component: `preview.html` (open it in a browser) and `README.md` (when and how to use it) |
 | `assets/` | Notes on the logos and art. The files live in `frontend/public/brand` and `frontend/assets/images` |
 | `frontend/assets/fonts` | The font files (SIL Open Font License) |
+| `hermesagg.xyz/brand` | The public brand page: the name, logo, colours, type, shapes, art, voice and every file, with a zip of them all. Its files are listed once in `frontend/lib/brand-kit.json`; `frontend/scripts/brand-kit.mjs` zips them before every build. It reads the tokens from the copies `npm run tokens` keeps in `frontend/public/brand/kit` |
 
 ---
 
@@ -131,7 +132,7 @@ Hermes frames content the way a fresco frames a scene, and rounds it the way the
 - **Arch** (`.arch`): the plaque's top corners turned into the fresco's curve. Set the curve with `--arch`: `arch-44` on small cards on phones, `arch-80` by default, `arch-120` for the hero at desktop width. The inner rule follows the arch 4px in. Deep arches on cards, gentle ones on wide panels.
 - The **diamond** (`.diamond`, a 6px square turned 45°, in `gilt`) is the bullet, the divider and the Top rated mark.
 - A route's **logo** (`.route-logo`) is its protocol's own mark on the brand's colour, in a circle with a hairline ring (owner's call, 4 Dec 2026). The files are in `frontend/public/protocols`, with their sources. The **medallion** (`.medallion`), two letters in Inter on `secondary` ringed in `gilt`, stands in only while a protocol has no logo file.
-- Shadows are long, low and umber: `shadow-plaque` under the hero, `shadow-card` under cards on plaster, `shadow-dialog` under dialogs. Never a soft grey glow.
+- Shadows are six tokens, long, low and umber, never a soft grey glow: `shadow-card` (a card's own edge: a hairline lift in Aurora, a faint top light in Night), `shadow-raised` (a small card lifted off a plaque), `shadow-plaque` (under the hero and route page plaques), `shadow-menu` (the app menu, the cookie banner), `shadow-dialog` (every dialog) and `shadow-sheet` (a bottom sheet, cast upward). A ring (`0 0 0 Npx`) draws a line, not a shadow, and may stay.
 
 ## Layout
 
@@ -159,7 +160,7 @@ Hermes frames content the way a fresco frames a scene, and rounds it the way the
 
 ## Motion
 
-- Every UI animation runs under 300ms (owner's rule, 5 Dec 2026): hovers and colour changes 150ms, a fade or a panel coming in 200ms, something that travels (a progress bar filling, the tour's spotlight moving) 250ms. Never 300ms or more. A scroll Hermes starts jumps instead of gliding, since a browser's smooth scroll takes longer. Three motions run on their own clock, since they have no end to wait for: the rate strip's loop, the loading sweep under the app's header while rates load, and the rise, which follows the scroll.
+- Every UI animation runs under 300ms (owner's rule, 5 Dec 2026), on three tokens: `motion-hover` 150ms for hovers and colour changes, `motion-fade` 200ms for a fade or a panel coming in, `motion-travel` 250ms for something that travels (a progress bar filling, the tour's spotlight moving), all easing out. Never 300ms or more: `npm run check:tokens` fails on any other `duration-*`. A scroll Hermes starts jumps instead of gliding, since a browser's smooth scroll takes longer. Three motions run on their own clock, since they have no end to wait for: the rate strip's loop, the loading sweep under the app's header while rates load, and the rise, which follows the scroll.
 - Sections rise into view as they scroll in (`.reveal`, CSS only). The live rate strip on the landing page runs as a slow marquee and pauses on hover.
 - On hover a teal button brightens 5%, a framed button fills with `secondary` and its border turns `gilt`, and a route row fills with `secondary` at 60%.
 - A hover never moves anything around it. Hover changes a colour, a fill, a border's colour or an underline, never the weight, size, padding or border width, so nothing beside it shifts. A selected toggle keeps its weight too: the selection shows in its fill.

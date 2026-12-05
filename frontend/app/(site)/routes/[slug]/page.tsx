@@ -269,7 +269,7 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
         </ol>
       </nav>
 
-      <div className="plaque arch [--arch:44px] md:[--arch:80px] shadow-[0_30px_70px_-45px_rgba(43,20,14,0.6)]">
+      <div className="plaque arch [--arch:44px] md:[--arch:80px] shadow-plaque">
         <div className="plaque-inner">
           <div className="px-5 pb-7 pt-10 text-center sm:px-8 md:px-12 md:pb-9 md:pt-14">
             <span className="eyebrow-pill">

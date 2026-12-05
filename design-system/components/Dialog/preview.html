@@ -1,0 +1,157 @@
+<!-- @dsCard group="Surfaces" height=1290 subtitle="The deposit dialog, and the bottom sheet on phones" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../bundle.css">
+<title>Dialog</title>
+<style>
+body{padding:20px}
+.themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
+.theme{display:flex;flex-direction:column;gap:16px;padding:20px;border:1px solid var(--hairline);border-radius:var(--radius-card);background:var(--background);color:var(--foreground)}
+/* A stand-in for the page under the overlay */
+.stage{position:relative;overflow:hidden;border-radius:var(--radius-field);background:var(--background)}
+.stage .dialog-overlay,.stage .sheet-overlay{position:absolute;inset:0}
+.stage.for-dialog{display:grid;place-items:center;padding:24px 16px}
+.stage.for-sheet{display:flex;flex-direction:column;justify-content:flex-end;width:360px;max-width:100%;height:400px;margin:0 auto;border:1px solid var(--hairline)}
+.page-ghost{position:absolute;inset:16px;display:flex;flex-direction:column;gap:12px}
+.page-ghost span{height:52px;border-radius:var(--radius-row);background:var(--card)}
+.head-text{display:flex;min-width:0;flex-direction:column;gap:2px}
+.box{display:flex;flex-direction:column;gap:4px;border:1px solid var(--border);border-radius:var(--radius-field);background:var(--background);padding:14px 16px}
+.box.receive{border-color:var(--gilt);background:var(--accent)}
+.box .label-caps{font-size:var(--text-micro)}
+.big{font-size:var(--text-heading);line-height:var(--text-heading--line-height);letter-spacing:var(--text-heading--letter-spacing);font-weight:600;font-variant-numeric:tabular-nums}
+.big.ink{color:var(--ink)}
+.box .note{font-size:var(--text-small);line-height:var(--text-small--line-height);color:var(--muted-foreground)}
+.pair{position:relative;display:flex;flex-direction:column;gap:6px}
+.swap-mark{position:absolute;left:50%;top:50%;display:grid;place-items:center;width:30px;height:30px;margin:-15px 0 0 -15px;border:1px solid var(--gilt);background:var(--card);transform:rotate(45deg)}
+.swap-mark svg{width:13px;height:13px;color:var(--muted-foreground);transform:rotate(-45deg)}
+.rows{display:flex;flex-direction:column;gap:8px;margin:0;font-size:var(--text-small);line-height:var(--text-small--line-height)}
+.rows div{display:flex;justify-content:space-between;gap:16px}
+.rows dt{color:var(--muted-foreground)}
+.rows dd{margin:0;text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
+.strong{font-weight:500;color:var(--foreground)}
+.full{width:100%}
+.foot{margin:-4px 0 0;text-align:center;font-size:var(--text-small);line-height:var(--text-small--line-height);color:var(--muted-foreground)}
+.sheet-list{border-top:1px solid var(--hairline)}
+.sheet-option img{width:36px;height:36px;flex-shrink:0}
+.sheet-option .main{display:flex;min-width:0;flex:1;flex-direction:column}
+.sheet-option .sym{font-size:var(--text-body);line-height:var(--text-body--line-height);font-weight:600}
+.sheet-option .sub{font-size:var(--text-small);line-height:var(--text-small--line-height);color:var(--muted-foreground)}
+.sheet-option .check{width:16px;height:16px;color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="themes">
+<section class="theme" data-theme="dark" aria-label="Night">
+  <span class="label-caps">Night · dialog</span>
+  <div class="stage for-dialog">
+    <div class="page-ghost" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="dialog-overlay" aria-hidden="true"></div>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="n-title" aria-describedby="n-desc">
+      <div class="plaque-inner">
+        <div class="dialog-header">
+          <span class="route-logo lg" aria-hidden="true"><img src="../../../frontend/public/protocols/jito.svg" alt=""></span>
+          <div class="head-text">
+            <h2 class="dialog-title" id="n-title">Deposit into Jito</h2>
+            <p class="dialog-desc" id="n-desc">Liquid staking · get JitoSOL · 4.83% APY</p>
+          </div>
+        </div>
+        <div class="dialog-body">
+          <div class="pair">
+            <div class="box"><span class="label-caps">You deposit</span><span class="big">2.5 SOL</span></div>
+            <span class="swap-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></span>
+            <div class="box receive"><span class="label-caps">You receive</span><span class="big ink">≈ 2.0412 JitoSOL</span><span class="note">Sits in your own wallet and earns staking yield.</span></div>
+          </div>
+          <dl class="rows">
+            <div><dt>Rate</dt><dd>Jito rate, no slippage</dd></div>
+            <div><dt>Safety Score</dt><dd>99/100</dd></div>
+            <div><dt>Hermes fee</dt><dd>None</dd></div>
+          </dl>
+          <div class="notice notice-plain">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+            <span><span class="strong">What can go wrong:</span> JitoSOL can trade below its SOL value for a while, and a bug in Jito's program could lose funds. You can swap back to SOL at the market price at any time.</span>
+          </div>
+          <button class="btn-teal pill-52 full">Confirm deposit</button>
+          <p class="foot">Hermes builds the transaction. You sign it in your wallet. Funds never touch Hermes.</p>
+        </div>
+      </div>
+      <button class="dialog-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+  </div>
+  <span class="label-caps">Night · bottom sheet on phones</span>
+  <div class="stage for-sheet">
+    <div class="page-ghost" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="sheet-overlay" aria-hidden="true"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ns-title" aria-describedby="ns-desc">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <button class="sheet-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="ns-title">Choose a token</h2>
+        <p class="sheet-desc" id="ns-desc">Tokens with at least one route.</p>
+      </div>
+      <div class="sheet-list" role="radiogroup" aria-label="Token">
+        <button class="sheet-option" role="radio" aria-checked="true"><img src="../../../frontend/public/brand-logos/solanaLogoMark.svg" alt=""><span class="main"><span class="sym">SOL</span><span class="sub">Solana · 12 routes</span></span><svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+        <button class="sheet-option" role="radio" aria-checked="false"><img src="../../../frontend/public/brand-logos/usdcLogoMark.svg" alt=""><span class="main"><span class="sym">USDC</span><span class="sub">USD Coin · 4 routes</span></span></button>
+        <button class="sheet-option" role="radio" aria-checked="false"><img src="../../../frontend/public/brand-logos/tetherLogoMark.svg" alt=""><span class="main"><span class="sym">USDT</span><span class="sub">Tether · 3 routes</span></span></button>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="theme" data-theme="light" aria-label="Aurora">
+  <span class="label-caps">Aurora · dialog</span>
+  <div class="stage for-dialog">
+    <div class="page-ghost" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="dialog-overlay" aria-hidden="true"></div>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="a-title" aria-describedby="a-desc">
+      <div class="plaque-inner">
+        <div class="dialog-header">
+          <span class="route-logo lg" aria-hidden="true"><img src="../../../frontend/public/protocols/kamino.svg" alt=""></span>
+          <div class="head-text">
+            <h2 class="dialog-title" id="a-title">Deposit into Kamino Lend</h2>
+            <p class="dialog-desc" id="a-desc">Lending · 4.12% APY</p>
+          </div>
+        </div>
+        <div class="dialog-body">
+          <div class="pair">
+            <div class="box"><span class="label-caps">You deposit</span><span class="big">250 USDC</span></div>
+            <span class="swap-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></span>
+            <div class="box receive"><span class="label-caps">You receive</span><span class="big ink">250 USDC in Kamino</span><span class="note">A position in your own Kamino account, not a token in your wallet. Withdraw it from your Portfolio, or at kamino.com.</span></div>
+          </div>
+          <dl class="rows">
+            <div><dt>Rate</dt><dd>Variable, set by borrowing demand</dd></div>
+            <div><dt>Hermes fee</dt><dd>None</dd></div>
+          </dl>
+          <div class="notice notice-warning tone-text">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+            <span>Beta: this deposit route is new in Hermes and uses real funds.</span>
+          </div>
+          <button class="btn-teal pill-52 full">Confirm deposit</button>
+          <p class="foot">Hermes builds the transaction. You sign it in your wallet. Funds never touch Hermes.</p>
+        </div>
+      </div>
+      <button class="dialog-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+  </div>
+  <span class="label-caps">Aurora · bottom sheet on phones</span>
+  <div class="stage for-sheet">
+    <div class="page-ghost" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="sheet-overlay" aria-hidden="true"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="as-title" aria-describedby="as-desc">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <button class="sheet-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="as-title">Choose a token</h2>
+        <p class="sheet-desc" id="as-desc">Tokens with at least one route.</p>
+      </div>
+      <div class="sheet-list" role="radiogroup" aria-label="Token">
+        <button class="sheet-option" role="radio" aria-checked="false"><img src="../../../frontend/public/brand-logos/solanaLogoMark.svg" alt=""><span class="main"><span class="sym">SOL</span><span class="sub">Solana · 12 routes</span></span></button>
+        <button class="sheet-option" role="radio" aria-checked="true"><img src="../../../frontend/public/brand-logos/usdcLogoMark.svg" alt=""><span class="main"><span class="sym">USDC</span><span class="sub">USD Coin · 4 routes</span></span><svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+        <button class="sheet-option" role="radio" aria-checked="false"><img src="../../../frontend/public/brand-logos/tetherLogoMark.svg" alt=""><span class="main"><span class="sym">USDT</span><span class="sub">Tether · 3 routes</span></span></button>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+</body>
+</html>

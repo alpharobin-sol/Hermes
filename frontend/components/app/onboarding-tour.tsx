@@ -180,7 +180,7 @@ export function Tour({ label, stops: initialStops, onFinish, onSkip }: TourProps
         aria-label={label}
         aria-describedby="tour-text"
         className={cn(
-          "absolute w-[min(360px,calc(100vw-32px))] rounded-card border border-gilt bg-card p-1 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.55)] transition-[top,left] duration-250 ease-out motion-reduce:transition-none",
+          "absolute w-[min(360px,calc(100vw-32px))] rounded-card border border-gilt bg-card p-1 shadow-dialog transition-[top,left] duration-250 ease-out motion-reduce:transition-none",
           !place && "invisible"
         )}
         style={place ?? { top: 0, left: 0 }}
