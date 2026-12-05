@@ -34,14 +34,13 @@ const COLUMNS = [
   },
 ]
 
-// The landing page's footer, in the Night colors whatever the theme: the line, the links and the beta note over a
-// halftone dawn, with the temple on the horizon (footer-art.tsx). The app keeps its own short footer.
+// The landing page's footer, in the Night colors whatever the theme: the line, the links and the beta note on Night,
+// then a halftone dawn with the temple rising out of it (footer-art.tsx). The app keeps its own short footer.
 export function SiteFooter() {
   return (
     <footer className="dark relative mt-auto overflow-hidden bg-background text-foreground">
-      <FooterArt />
       <Meander className="relative" />
-      <div data-footer-content className="relative mx-auto max-w-[1200px] px-4 md:px-8">
+      <div className="relative mx-auto max-w-[1200px] px-4 md:px-8">
         <div className="grid gap-10 pb-10 pt-12 md:pt-16 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.6fr)]">
           <div className="flex flex-col items-start gap-5">
             <Wordmark className="h-[24px]" />
@@ -82,8 +81,7 @@ export function SiteFooter() {
           nothing here is investment advice.
         </p>
       </div>
-      {/* Room for the temple on the horizon */}
-      <div aria-hidden="true" className="h-[min(88vw,400px)] lg:h-[440px]" />
+      <FooterArt />
     </footer>
   )
 }

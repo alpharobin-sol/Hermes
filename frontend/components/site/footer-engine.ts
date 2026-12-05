@@ -1,8 +1,9 @@
-// The footer's halftone, drawn once per size in WebGL so the dots stay sharp at any width and pixel density. The sky
-// is a dot screen whose gold dots grow toward the bottom edge, from Night to a dawn glow. HERMES stands on the
-// horizon in Night ink, cut from the dots, and the temple stands in front of it: the same screen, finer, its tone read
-// from a duotone image (Night to gold) that the page also shows when WebGL is missing. Nothing animates: it draws when
-// the image arrives and again when the footer changes size.
+// The footer's halftone, drawn once per size in WebGL so the dots stay sharp at any width and pixel density. One dot
+// screen runs through the whole print: Night under the links, then gold dots that grow toward the bottom edge into a
+// vellum glow. The temple is printed in the same screen, its tone read from a duotone image (Night to gold) that the
+// page also shows when WebGL is missing, and lifted toward the light as it nears the ground, so its stairs dissolve
+// into the glow instead of ending on an edge. Nothing animates: it draws when the image arrives and again when the
+// footer changes size.
 
 const VS = `attribute vec2 p;
 void main() { gl_Position = vec4(p, 0., 1.); }`
@@ -10,21 +11,18 @@ void main() { gl_Position = vec4(p, 0., 1.); }`
 const FS = `precision highp float;
 uniform vec2 uRes;      // device px
 uniform float uDpr;
-uniform float uPitch;   // the sky's dot pitch, css px
-uniform float uTPitch;  // the temple's, css px
+uniform float uPitch;   // the dot pitch, css px
 uniform vec4 uRect;     // the temple in device px: x, y from the top, w, h
 uniform float uGlow;    // css px from the bottom edge where the dots start to grow
 uniform sampler2D uTex;
-uniform sampler2D uWord;
-uniform vec4 uWordRect; // the word in device px, off the canvas for none
 uniform vec3 uInk, uGold, uVellum;
 float sm(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0., 1.); return t * t * (3. - 2. * t); }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-// A round dot screen: small gold dots at low cover, a checkerboard at half, small dark dots near full
-float screen(vec2 c, float pitch, float cover) {
-  vec2 q = c / pitch;
+// A round dot screen: small light dots at low cover, a checkerboard at half, small dark dots near full
+float screen(vec2 c, float cover) {
+  vec2 q = c / uPitch;
   float f = .5 + .25 * (cos(6.2831853 * q.x) + cos(6.2831853 * q.y));
-  float aa = 1.2 / (pitch * uDpr);
+  float aa = 1.2 / (uPitch * uDpr);
   // Shifted by the edge's width so no cover draws no dots at all, and full cover leaves no specks
   return sm(-aa, aa, f - 1. + cover + aa * (2. * cover - 1.));
 }
@@ -32,29 +30,27 @@ void main() {
   vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
   vec2 c = px / uDpr;
   float t = 1. - clamp((uRes.y - px.y) / uDpr / uGlow, 0., 1.);
-  float cover = pow(sm(0., 1.04, t), 1.9);  // none behind the links, nearly full at the bottom edge
-  vec3 col = mix(uInk, mix(uGold, uVellum, sm(.6, 1., t)), screen(c, uPitch, cover));
-  vec2 wv = (px - uWordRect.xy) / uWordRect.zw;
-  if (wv.x >= 0. && wv.x <= 1. && wv.y >= 0. && wv.y <= 1.) col = mix(col, uInk, texture2D(uWord, wv).a);
+  float cover = pow(sm(-.06, .72, t), 1.15);  // the finest dots at the band's top, full near the bottom edge
+  vec3 paper = mix(uGold, uVellum, sm(.55, 1., t));
+  vec3 col = mix(uInk, paper, screen(c, cover));
   vec2 uv = (px - uRect.xy) / uRect.zw;
   if (uv.x >= 0. && uv.x <= 1. && uv.y >= 0. && uv.y <= 1.) {
     vec4 s = texture2D(uTex, uv);
     vec3 w = vec3(.299, .587, .114);
     float tone = clamp((dot(s.rgb, w) - dot(uInk, w)) / dot(uGold - uInk, w), 0., 1.);
-    col = mix(col, mix(uInk, uGold, screen(c, uTPitch, tone)), s.a);
+    // Lifted toward the light it stands in: a little everywhere, wholly at the foot of the stairs
+    tone = mix(tone, 1., .15 + .85 * sm(.45, .9, uv.y));
+    // Printed in the same screen as the sky, with some of the photo's own tone kept under the dots
+    vec3 temple = mix(mix(uInk, paper, screen(c, tone)), mix(uInk, paper, tone), .45);
+    col = mix(col, temple, sm(.25, .85, s.a));
   }
-  col *= 1. + .07 * (hash(px) - .5);
+  col *= 1. + .06 * (hash(px) - .5);
   gl_FragColor = vec4(col, 1.);
 }`
 
-type Rect = { x: number; y: number; w: number; h: number }
-
 export interface FooterArtOptions {
   pitch: number
-  templePitch: number
   glow: (height: number) => number
-  // The word, drawn white on clear, and where it goes in css px from the canvas's corner (null to leave it out)
-  word?: { image: HTMLCanvasElement; rect: (canvas: DOMRect, temple: DOMRect) => Rect | null }
   ink: string
   gold: string
   vellum: string
@@ -92,23 +88,17 @@ export function mountFooterArt(canvas: HTMLCanvasElement, image: HTMLImageElemen
   gl.enableVertexAttribArray(at)
   gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0)
 
-  const texture = (unit: number, source: TexImageSource) => {
-    gl.activeTexture(gl.TEXTURE0 + unit)
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source)
-  }
-  texture(0, image)
-  if (options.word) texture(1, options.word.image)
+  gl.activeTexture(gl.TEXTURE0)
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
 
   const u = (name: string) => gl.getUniformLocation(program, name)
   gl.uniform1i(u("uTex"), 0)
-  gl.uniform1i(u("uWord"), 1)
   gl.uniform1f(u("uPitch"), options.pitch)
-  gl.uniform1f(u("uTPitch"), options.templePitch)
   gl.uniform3fv(u("uInk"), rgb(options.ink))
   gl.uniform3fv(u("uGold"), rgb(options.gold))
   gl.uniform3fv(u("uVellum"), rgb(options.vellum))
@@ -137,9 +127,6 @@ export function mountFooterArt(canvas: HTMLCanvasElement, image: HTMLImageElemen
       temple.width * scale,
       temple.height * scale
     )
-    const word = options.word?.rect(box, temple)
-    if (word) gl.uniform4f(u("uWordRect"), word.x * scale, word.y * scale, word.w * scale, word.h * scale)
-    else gl.uniform4f(u("uWordRect"), -10, -10, 1, 1)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
 
