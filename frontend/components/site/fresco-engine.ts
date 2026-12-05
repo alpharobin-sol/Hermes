@@ -118,7 +118,8 @@ export interface Fresco {
 }
 
 const TRAIL = 24
-const TRAIL_MS = 900
+const TRAIL_MS = 280 // the wake fades back to colour in under 300ms, like every motion on the site
+const EASE_MS = 45 // the light and the turn follow the pointer on this time constant: settled within 300ms
 const CELL = 2 // CSS px
 const TILT = [0.036, 0.022] // how far the painting turns, as fractions of its size per unit of depth
 const ZOOM = 0.03 // the room the turn needs at the edges
@@ -229,6 +230,7 @@ export function mountFresco(
   function frame(now: number) {
     raf = 0
     if (destroyed) return
+    const dt = last ? Math.min(50, now - last) : 16.7
     // A device that can't keep up gets fewer pixels, once, rather than a stutter
     if (last && now - last < 100) {
       slow.push(now - last)
@@ -241,10 +243,11 @@ export function mountFresco(
     }
     last = now
     while (trail.length && now - trail[0].t > TRAIL_MS) trail.shift()
-    light.s += (light.target - light.s) * 0.12
+    const ease = 1 - Math.exp(-dt / EASE_MS) // by time, not by frame, so a 120Hz screen moves no faster
+    light.s += (light.target - light.s) * ease
     if (Math.abs(light.target - light.s) < 0.003) light.s = light.target
-    lean.x += (lean.tx - lean.x) * 0.08
-    lean.y += (lean.ty - lean.y) * 0.08
+    lean.x += (lean.tx - lean.x) * ease
+    lean.y += (lean.ty - lean.y) * ease
     if (Math.abs(lean.tx - lean.x) < 0.001) lean.x = lean.tx
     if (Math.abs(lean.ty - lean.y) < 0.001) lean.y = lean.ty
     draw(now)

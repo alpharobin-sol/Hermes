@@ -4,8 +4,6 @@ import { Cormorant_Garamond, Inter } from "next/font/google"
 import "./globals.css"
 import "./styles/wallet-adapter.css"
 import { ThemeProvider } from "@/components/theme-provider"
-import { ConsentAnalytics } from "@/components/consent/consent-analytics"
-import { ConsentBanner } from "@/components/consent/consent-banner"
 import { SITE_URL } from "@/lib/site"
 
 // Two families, one job each. Cormorant Garamond sets headlines and the Roman capitals over sections. Inter sets
@@ -115,13 +113,10 @@ export default function RootLayout({
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }} />
         {/* Night is the default (owner's call, 4 Dec 2026). Aurora is a choice in Settings, not taken from the system setting. */}
         <ThemeProvider defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
-          {/* Asked once per device. First in the page, so the keyboard reaches it before the page itself. */}
-          <ConsentBanner />
-          {/* The landing page (site) and the app (app) each bring their own header and footer */}
+          {/* The landing page (site) and the app (app) each bring their own header, footer and the cookie banner. The
+              admin (admin.hermesagg.xyz) sets no cookie and loads no analytics, so it has no banner. */}
           {children}
         </ThemeProvider>
-        {/* Vercel Web Analytics, only once the visitor accepts on the banner or in Settings */}
-        <ConsentAnalytics />
       </body>
     </html>
   )

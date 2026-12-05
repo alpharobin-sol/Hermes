@@ -3,7 +3,8 @@ import { logger } from '../utils/logger';
 import { ROUTES } from '../registry/routes';
 import { dbReady, pool } from './db';
 import { readingNear } from './history';
-import { getYieldRoutes, isTopRated, TOP_RATED_MIN_SCORE, YieldRoute } from './yields';
+import { getYieldRoutes, isTopRated, topRatedMin, YieldRoute } from './yields';
+import { scoring } from './controls';
 import { emailAlertsOn, emailTargets, sendAlertEmail } from './email';
 import { sendTelegramAlert, telegramAlertsOn, telegramTargets, unlinkTelegramChat } from './telegram-alerts';
 
@@ -34,7 +35,6 @@ const APY_DROP_SHARE = 0.2;
 const APY_DROP_MIN = 0.005; // half a percentage point
 const BETTER_ROUTE_GAP = 0.01; // one percentage point
 const HELD_BETTER_GAP = 0.005; // half a point: Portfolio's Reroute proposal
-const EXIT_TIGHT_WITHDRAWABLE = 0.05;
 const DEPEG_GAP = 0.01; // a 10-token sale against the pool value. Normal is 0.1% to 0.4%.
 const OUTFLOW_SHARE = 0.15;
 const CHECK_EVERY_MS = 10 * 60 * 1000;
@@ -88,9 +88,9 @@ export interface Notice {
   url: string;
 }
 
-type Outcome = 'sent' | 'gone' | 'failed';
+export type Outcome = 'sent' | 'gone' | 'failed';
 
-async function sendPush(subscription: PushSubscriptionInput, notice: Notice): Promise<Outcome> {
+export async function sendPush(subscription: PushSubscriptionInput, notice: Notice): Promise<Outcome> {
   const keys = await vapidKeys();
   if (!keys) return 'failed';
   try {
@@ -180,11 +180,11 @@ export async function signalsFor(route: YieldRoute, all: YieldRoute[]): Promise<
     .sort((a, b) => b.apy - a.apy)[0];
   if (better && better.apy > route.apy) signals.better = better;
 
-  if (route.category === 'lending' && typeof route.withdrawable === 'number' && route.withdrawable <= EXIT_TIGHT_WITHDRAWABLE) {
+  if (route.category === 'lending' && typeof route.withdrawable === 'number' && route.withdrawable <= scoring().reserveRule) {
     signals.exitTight = true;
   }
 
-  if (dayAgo?.safetyScore != null && dayAgo.safetyScore >= TOP_RATED_MIN_SCORE && route.safety && route.safety.score < TOP_RATED_MIN_SCORE) {
+  if (dayAgo?.safetyScore != null && dayAgo.safetyScore >= topRatedMin() && route.safety && route.safety.score < topRatedMin()) {
     signals.leftTopRated = { before: dayAgo.safetyScore };
   }
 
@@ -287,6 +287,34 @@ interface Target {
 let lastCheckAt = 0;
 let checking = false;
 
+export function alertCheckState(): { lastCheckAt: number | null; everyMs: number; checking: boolean } {
+  return { lastCheckAt: lastCheckAt || null, everyMs: CHECK_EVERY_MS, checking };
+}
+
+// From the admin: check now instead of waiting for the next 10 minutes
+export async function checkAlertsNow(): Promise<void> {
+  lastCheckAt = 0;
+  await checkAlerts();
+}
+
+export type Channel = 'push' | 'email' | 'telegram';
+
+/**
+ * Count a send for the admin's Alerts page, per day, channel and kind. A failed send isn't logged as sent, so the next
+ * check tries it again.
+ */
+export async function recordDelivery(channel: Channel, kind: string, outcome: Outcome, count = 1): Promise<void> {
+  if (!pool) return;
+  const column = outcome === 'sent' ? 'sent' : outcome === 'gone' ? 'gone' : 'failed';
+  await pool
+    .query(
+      `insert into alert_deliveries (day, channel, kind, ${column}) values (current_date, $1, $2, $3)
+       on conflict (day, channel, kind) do update set ${column} = alert_deliveries.${column} + excluded.${column}`,
+      [channel, kind, count]
+    )
+    .catch((error) => logger.warn(`Alert delivery not counted: ${error instanceof Error ? error.message : error}`));
+}
+
 /**
  * Check every watched and held route and send what changed, at most once per device, route and kind a day.
  * Runs from the rate refresh, every 10 minutes.
@@ -322,7 +350,7 @@ export async function checkAlerts(): Promise<void> {
 }
 
 async function deliver(targets: Target[]): Promise<void> {
-  const routes = await getYieldRoutes(undefined, true);
+  const routes = await getYieldRoutes(undefined, true, { includeDelisted: true });
   const byId = new Map(routes.map((route) => [route.id, route]));
   const signals = new Map<string, Signals>();
   for (const id of new Set(targets.flatMap((target) => [...target.routes, ...target.held]))) {
@@ -359,6 +387,7 @@ async function deliver(targets: Target[]): Promise<void> {
           ? 'sent'
           : 'failed'
         : await sendTelegramAlert(target.chatId!, notices);
+      for (const item of fresh) await recordDelivery(target.email ? 'email' : 'telegram', item.kind, outcome);
       // The user blocked Herald or deleted the chat
       if (outcome === 'gone') await unlinkTelegramChat(target.chatId!);
       if (outcome === 'sent') {
@@ -371,6 +400,7 @@ async function deliver(targets: Target[]): Promise<void> {
     // Push: one notification each
     for (const item of fresh) {
       const outcome = await sendPush(target.push!, item.notice);
+      await recordDelivery('push', item.kind, outcome);
       if (outcome === 'gone') {
         await unsubscribe(target.push!.endpoint);
         continue targets;

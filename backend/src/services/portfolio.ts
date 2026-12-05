@@ -634,7 +634,8 @@ async function readPortfolio(address: string): Promise<Portfolio> {
   ];
   const [settled, routes, fetched] = await Promise.all([
     Promise.allSettled(sources.map(([, promise]) => promise)),
-    getYieldRoutes(undefined, true),
+    // Delisted routes too: a position there still needs its rate, and Withdraw
+    getYieldRoutes(undefined, true, { includeDelisted: true }),
     tokenPrices.get(),
   ]);
   // Jupiter refuses some price calls from a shared IP. SOL falls back to the price the rates already use.
@@ -661,8 +662,16 @@ async function readPortfolio(address: string): Promise<Portfolio> {
     // short of what went in. Within a unit of zero is that rounding, not a loss.
     const unit = 10 ** -TOKENS[route.token].decimals;
     if (rest.earned !== null && Math.abs(rest.earned) < unit * 1.5) rest.earned = 0;
+    // Paused or delisted in the admin: say so on the position, and that Withdraw still works
+    const listing =
+      live?.status === 'delisted'
+        ? `No longer listed on Hermes${live.statusReason ? `: ${live.statusReason.replace(/\.$/, '')}` : ''}. You can still withdraw.`
+        : live?.status === 'paused'
+          ? `New deposits are paused${live.statusReason ? `: ${live.statusReason.replace(/\.$/, '')}` : ''}. You can still withdraw.`
+          : null;
     return {
       ...rest,
+      note: listing ?? rest.note,
       name: route.name,
       category: route.category,
       token: route.token,

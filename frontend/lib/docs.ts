@@ -154,8 +154,9 @@ export const DOC_GROUPS: DocGroup[] = [
         sections: [
           { id: "risks", title: "The risks" },
           { id: "stay-informed", title: "Stay informed" },
+          { id: "pauses", title: "When Hermes pauses deposits" },
         ],
-        keywords: "depeg bug hack borrowed",
+        keywords: "depeg bug hack borrowed pause paused maintenance delisted",
       },
     ],
   },

@@ -201,7 +201,7 @@ export function HeroFresco({
         ref={canvasRef}
         aria-hidden="true"
         data-on="false"
-        className="absolute inset-0 block size-full opacity-0 transition-opacity duration-300 data-[on=true]:opacity-100"
+        className="absolute inset-0 block size-full opacity-0 transition-opacity duration-200 data-[on=true]:opacity-100"
       />
       {pins.slice(0, SPOTS.length).map((pin, i) => (
         <div

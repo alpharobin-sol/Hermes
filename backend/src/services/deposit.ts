@@ -10,7 +10,8 @@ import { buildKaminoDeposit, KaminoDepositPlan } from './kamino-deposit';
 import { buildJupiterLendDeposit, quoteJupiterLendDeposit } from './jupiter-lend-deposit';
 import { buildKaminoVaultDeposit, KaminoVault, KaminoVaultDepositPlan } from './kamino-vault';
 import { buildProject0Deposit, Project0Deposit, Project0DepositPlan } from './project0';
-import { DepositError } from './errors';
+import { DepositError, SimulationError } from './errors';
+import { depositBlock } from './controls';
 import { createJupiterClient } from './jupiter';
 import { solReserve } from './sol-reserve';
 
@@ -164,6 +165,9 @@ export class DepositService {
     if (!status) {
       throw new DepositError(`${route.name} deposits are not available in Hermes on ${network} yet`, 422);
     }
+    // Paused or delisted from the admin, or every deposit paused: withdrawals stay open
+    const blocked = depositBlock(route.id, route.name);
+    if (blocked) throw new DepositError(blocked, 423);
 
     const amount = new Decimal(request.amount);
     if (amount.mul(new Decimal(10).pow(TOKENS[route.token].decimals)).floor().lte(0)) {
@@ -432,7 +436,7 @@ export class DepositService {
 
     if (simulationError) {
       logger.warn(`Deposit transaction failed simulation (${quote.routeId}): ${JSON.stringify(simulationError)}`);
-      throw new DepositError(describeSimulationError(simulationError), 422);
+      throw new SimulationError(describeSimulationError(simulationError), 422);
     }
 
     // The swap routes through many programs, so its instructions can't be allow-listed the way a single-protocol
@@ -538,7 +542,7 @@ export class DepositService {
     if (simulation.value.err) {
       const details = JSON.stringify({ err: simulation.value.err, logs: simulation.value.logs?.slice(-4) });
       logger.warn(`Direct deposit failed simulation (${route.id}, ${network}): ${details}`);
-      throw new DepositError(describeSimulationError(details), 422);
+      throw new SimulationError(describeSimulationError(details), 422);
     }
 
     const transactions = plan.transactions.map((tx) => Buffer.from(tx.serialize()).toString('base64'));

@@ -2,6 +2,10 @@ import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import { buildMove, finishMove, quoteMove } from '../services/move';
 import { amountSchema, handleError, publicKeySchema } from './deposit';
+import { recordRouteBuild } from '../services/usage';
+import { depositBlock } from '../services/controls';
+import { DepositError } from '../services/errors';
+import { getRoute } from '../registry/routes';
 
 const router = Router();
 
@@ -37,10 +41,20 @@ router.post('/quote', async (req: Request, res: Response) => {
  */
 router.post('/build', async (req: Request, res: Response) => {
   try {
-    const result = await buildMove(moveSchema.parse(req.body));
-    return res.json({ success: true, data: result });
+    const request = moveSchema.parse(req.body);
+    // A Reroute ends in a deposit: when deposits into the new route are off, don't start it
+    const to = getRoute(request.to);
+    const blocked = to ? depositBlock(to.id, to.name) : null;
+    if (blocked) throw new DepositError(blocked, 423);
+    const result = await buildMove(request);
+    // One swap moves it all at once. Two steps: this is the withdrawal, and finish counts the deposit.
+    const usageId =
+      result.steps === 1
+        ? await recordRouteBuild('move', request.to, Number(result.quote.valueOut), result.transaction, request.from)
+        : await recordRouteBuild('move-out', request.from, Number(result.quote.valueIn), result.transaction);
+    return res.json({ success: true, data: { ...result, usageId } });
   } catch (error) {
-    return handleError(res, error, 'build reroute');
+    return handleError(res, error, 'build reroute', { kind: 'move', routeId: req.body?.to });
   }
 });
 
@@ -50,10 +64,12 @@ router.post('/build', async (req: Request, res: Response) => {
  */
 router.post('/finish', async (req: Request, res: Response) => {
   try {
-    const result = await finishMove(finishSchema.parse(req.body));
-    return res.json({ success: true, data: result });
+    const request = finishSchema.parse(req.body);
+    const result = await finishMove(request);
+    const usageId = await recordRouteBuild('move', request.to, Number(result.quote.inAmount), result.transaction, request.from);
+    return res.json({ success: true, data: { ...result, usageId } });
   } catch (error) {
-    return handleError(res, error, 'finish reroute');
+    return handleError(res, error, 'finish reroute', { kind: 'move', routeId: req.body?.to });
   }
 });
 

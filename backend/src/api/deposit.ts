@@ -4,6 +4,9 @@ import axios from 'axios';
 import { z } from 'zod';
 import { logger } from '../utils/logger';
 import depositService, { DepositError } from '../services/deposit';
+import { SimulationError } from '../services/errors';
+import { recordFailure, recordRouteBuild, UsageKind } from '../services/usage';
+import { globalControls } from '../services/controls';
 import { quoteRoutes } from '../services/route-quotes';
 import { buildSplit, SPLIT_MAX_PARTS } from '../services/split';
 import { InputToken, TOKENS } from '../registry/routes';
@@ -46,9 +49,17 @@ const splitSchema = z.object({
   parts: z.array(z.object({ routeId: z.string().min(1), amount: amountSchema })).min(1).max(SPLIT_MAX_PARTS),
 });
 
-export function handleError(res: Response, error: unknown, action: string) {
+export function handleError(res: Response, error: unknown, action: string, usage?: { kind: UsageKind; routeId?: string }) {
   if (error instanceof z.ZodError) {
     return res.status(400).json({ success: false, error: error.errors[0]?.message || 'Invalid request' });
+  }
+  // Counted per route for the admin, without the wallet: which builds fail in simulation, which fail on Hermes's or a
+  // provider's side, and which Hermes refused on purpose (the amount, the balance, a cap, a pause)
+  if (usage?.routeId) {
+    const message = error instanceof Error ? error.message : String(error);
+    const stage =
+      error instanceof SimulationError ? 'simulation' : error instanceof DepositError && error.status < 500 ? 'refused' : 'build';
+    void recordFailure(usage.kind, usage.routeId, stage, message);
   }
   if (error instanceof DepositError) {
     return res.status(error.status).json({ success: false, error: error.message });
@@ -94,6 +105,10 @@ router.post('/quote', async (req: Request, res: Response) => {
 router.post('/quotes', async (req: Request, res: Response) => {
   try {
     const request = quotesSchema.parse(req.body);
+    const controls = globalControls();
+    if (controls.maintenance) {
+      throw new DepositError(controls.maintenanceMessage || 'Hermes is under maintenance. Quotes are off for now.', 503);
+    }
     const data = await quoteRoutes(request.token as InputToken, String(request.amount), request.routeIds);
     return res.json({ success: true, quotedAt: new Date().toISOString(), data });
   } catch (error) {
@@ -109,13 +124,14 @@ router.post('/build', async (req: Request, res: Response) => {
   try {
     const { userPublicKey, ...request } = buildSchema.parse(req.body);
     const result = await depositService.buildTransaction(request, userPublicKey);
+    const usageId = await recordRouteBuild('deposit', request.routeId, Number(request.amount), result.transaction);
 
     return res.json({
       success: true,
-      data: result,
+      data: { ...result, usageId },
     });
   } catch (error) {
-    return handleError(res, error, 'build deposit transaction');
+    return handleError(res, error, 'build deposit transaction', { kind: 'deposit', routeId: req.body?.routeId });
   }
 });
 
@@ -132,9 +148,12 @@ router.post('/split', async (req: Request, res: Response) => {
       request.parts.map((part) => ({ routeId: part.routeId, amount: String(part.amount) })),
       request.userPublicKey
     );
-    return res.json({ success: true, data });
+    const parts = await Promise.all(
+      data.parts.map(async (part) => ({ ...part, usageId: await recordRouteBuild('split', part.routeId, Number(part.amount), part.transaction) }))
+    );
+    return res.json({ success: true, data: { ...data, parts } });
   } catch (error) {
-    return handleError(res, error, 'build split deposit');
+    return handleError(res, error, 'build split deposit', { kind: 'split', routeId: req.body?.parts?.[0]?.routeId });
   }
 });
 

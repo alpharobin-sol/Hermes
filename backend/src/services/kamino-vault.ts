@@ -12,7 +12,7 @@ import { ASSOCIATED_TOKEN_PROGRAM_ID, TOKEN_PROGRAM_ID, getAssociatedTokenAddres
 import { logger } from '../utils/logger';
 import { DirectDeposit, TokenInfo, TOKENS } from '../registry/routes';
 import { depositBudgetInstructions } from './compute-budget';
-import { DepositError } from './errors';
+import { DepositError, SimulationError } from './errors';
 import { loadLookupTables } from './kamino-deposit';
 import { tokenAmount } from './jupiter-lend-deposit';
 
@@ -186,7 +186,7 @@ export async function buildKaminoVaultDeposit(connection: Connection, vault: Kam
   if (simulation.value.err) {
     const logs = simulation.value.logs ?? [];
     logger.warn(`Kamino vault ${token.symbol} deposit failed simulation: ${JSON.stringify(simulation.value.err)} ${logs.slice(-4).join(' | ')}`);
-    throw new DepositError(describeDepositError(logs, token), 422);
+    throw new SimulationError(describeDepositError(logs, token), 422);
   }
 
   const lamportsAfter = simulation.value.accounts?.[0]?.lamports;

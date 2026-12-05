@@ -1,0 +1,115 @@
+"use client"
+
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
+import Link from "next/link"
+import { AlertTriangle, Info, OctagonAlert } from "lucide-react"
+
+import { cn } from "@/lib/utils"
+import { getFullUrl } from "@/lib/api/yield-api"
+
+// What the admin set for everyone: a banner (an incident, news), a pause on deposits, maintenance. Read from
+// GET /api/status every minute. Withdrawals never stop, so every message says so.
+
+export interface BannerData {
+  level: "info" | "warning" | "critical"
+  message: string
+  link: string | null
+  linkLabel: string | null
+}
+
+export interface HermesStatus {
+  deposits: { open: boolean; reason: string | null }
+  maintenance: { on: boolean; message: string | null }
+  banner: BannerData | null
+  topRatedMin: number
+}
+
+const OPEN: HermesStatus = { deposits: { open: true, reason: null }, maintenance: { on: false, message: null }, banner: null, topRatedMin: 80 }
+const StatusContext = createContext<HermesStatus>(OPEN)
+
+export function StatusProvider({ children }: { children: ReactNode }) {
+  const [status, setStatus] = useState<HermesStatus>(OPEN)
+  useEffect(() => {
+    let alive = true
+    const load = () =>
+      fetch(getFullUrl("/api/status"), { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((json) => {
+          if (alive && json?.success) setStatus(json.data)
+        })
+        .catch(() => undefined) // The API down: the app already says so where rates fail
+    void load()
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") void load()
+    }, 60_000)
+    return () => {
+      alive = false
+      clearInterval(timer)
+    }
+  }, [])
+  return <StatusContext.Provider value={status}>{children}</StatusContext.Provider>
+}
+
+export const useHermesStatus = () => useContext(StatusContext)
+
+// Why a deposit can't start right now, for every route at once, or null
+export function depositsClosed(status: HermesStatus): string | null {
+  if (status.maintenance.on) return status.maintenance.message || "Hermes is down for maintenance"
+  if (!status.deposits.open) return status.deposits.reason || "Deposits are paused"
+  return null
+}
+
+const LEVELS = {
+  info: { icon: Info, className: "border-ink-line bg-ink-surface" },
+  warning: { icon: AlertTriangle, className: "border-warning-line bg-warning-surface" },
+  critical: { icon: OctagonAlert, className: "border-destructive-line bg-destructive-surface" },
+} as const
+
+export function BannerView({ level, children, link, linkLabel, className }: { level: BannerData["level"]; children: ReactNode; link?: string | null; linkLabel?: string | null; className?: string }) {
+  const { icon: Icon, className: tone } = LEVELS[level]
+  const external = !!link && /^https:\/\//.test(link)
+  return (
+    <div role={level === "critical" ? "alert" : "status"} className={cn("border-b", tone, className)}>
+      <div className="mx-auto flex max-w-[1200px] items-start gap-2.5 px-4 py-2.5 text-small md:px-8">
+        <Icon className={cn("mt-0.5 size-4 shrink-0", level === "critical" ? "text-destructive" : level === "warning" ? "text-warning" : "text-ink")} aria-hidden="true" />
+        <p className="min-w-0 text-foreground">
+          {children}
+          {link && (
+            <>
+              {" "}
+              {external ? (
+                <a href={link} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-2">
+                  {linkLabel || "Read more"}
+                </a>
+              ) : (
+                <Link href={link} className="font-semibold text-ink underline underline-offset-2">
+                  {linkLabel || "Read more"}
+                </Link>
+              )}
+            </>
+          )}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+// Under the header on the landing page and in the app
+export function StatusBanner() {
+  const status = useHermesStatus()
+  const closed = depositsClosed(status)
+  return (
+    <>
+      {closed && (
+        <BannerView level="critical">
+          {status.maintenance.on ? "Maintenance" : "Deposits paused"}: {closed.replace(/\.$/, "")}. You can still withdraw from Portfolio.
+        </BannerView>
+      )}
+      {status.banner && (
+        <BannerView level={status.banner.level} link={status.banner.link} linkLabel={status.banner.linkLabel}>
+          {status.banner.message}
+        </BannerView>
+      )}
+    </>
+  )
+}

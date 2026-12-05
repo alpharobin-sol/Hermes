@@ -9,6 +9,8 @@ import { solanaNetwork } from './config/runtime';
 import { startRateRefresh } from './services/yields';
 import { checkAlerts } from './services/alerts';
 import { startHerald } from './herald';
+import { loadControls } from './services/controls';
+import { sweepUsage } from './services/usage';
 
 const PORT = process.env.PORT || 3000;
 
@@ -22,9 +24,15 @@ function main() {
     void startHerald();
   });
 
+  // The admin's controls (pauses, caps, the banner) load before the first request needs them
+  void loadControls();
   const refreshTimer = startRateRefresh();
-  // Phone alerts for watched routes. The check runs every 10 minutes and needs DATABASE_URL.
-  const alertsTimer = setInterval(() => checkAlerts(), 60 * 1000);
+  // Phone alerts for watched routes. The check runs every 10 minutes and needs DATABASE_URL. Usage builds no one
+  // reported go after two hours.
+  const alertsTimer = setInterval(() => {
+    void checkAlerts();
+    void sweepUsage();
+  }, 60 * 1000);
 
   const shutdown = (signal: string) => {
     logger.info(`${signal} received: closing HTTP server`);

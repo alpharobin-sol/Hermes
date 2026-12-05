@@ -168,7 +168,7 @@ export function Tour({ label, stops: initialStops, onFinish, onSkip }: TourProps
       {spot && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute rounded-[8px] ring-2 ring-[var(--frame)] transition-[top,left,width,height] duration-300 ease-out motion-reduce:transition-none"
+          className="pointer-events-none absolute rounded-[8px] ring-2 ring-[var(--frame)] transition-[top,left,width,height] duration-250 ease-out motion-reduce:transition-none"
           style={{ ...spot, boxShadow: "0 0 0 9999px rgba(22, 11, 8, 0.62), 0 0 0 6px rgba(242, 197, 133, 0.18)" }}
         />
       )}
@@ -180,12 +180,12 @@ export function Tour({ label, stops: initialStops, onFinish, onSkip }: TourProps
         aria-label={label}
         aria-describedby="tour-text"
         className={cn(
-          "absolute w-[min(360px,calc(100vw-32px))] rounded-[4px] border border-gilt bg-card p-1 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.55)] transition-[top,left] duration-300 ease-out motion-reduce:transition-none",
+          "absolute w-[min(360px,calc(100vw-32px))] rounded-[4px] border border-gilt bg-card p-1 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.55)] transition-[top,left] duration-250 ease-out motion-reduce:transition-none",
           !place && "invisible"
         )}
         style={place ?? { top: 0, left: 0 }}
       >
-        <div key={index} className="plaque-inner animate-in fade-in-0 p-4 duration-300 motion-reduce:animate-none">
+        <div key={index} className="plaque-inner animate-in fade-in-0 p-4 duration-200 motion-reduce:animate-none">
           <div className="flex items-start justify-between gap-3">
             <h2 className="font-display text-title font-bold">{stop.title}</h2>
             <button

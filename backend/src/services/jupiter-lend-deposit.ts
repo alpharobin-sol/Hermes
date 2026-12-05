@@ -19,7 +19,7 @@ import { logger } from '../utils/logger';
 import { TokenInfo } from '../registry/routes';
 import { cached } from './cache';
 import { depositBudgetInstructions } from './compute-budget';
-import { DepositError } from './errors';
+import { DepositError, SimulationError } from './errors';
 import { createJupiterClient } from './jupiter';
 
 /**
@@ -180,14 +180,14 @@ export async function buildJupiterLendDeposit(connection: Connection, params: Ju
   if (simulation.value.err) {
     const logs = simulation.value.logs ?? [];
     logger.warn(`Jupiter Lend ${asset.symbol} deposit failed simulation: ${JSON.stringify(simulation.value.err)} ${logs.slice(-4).join(' | ')}`);
-    throw new DepositError(describeJupiterLendError(simulation.value.err, logs, asset), 422);
+    throw new SimulationError(describeJupiterLendError(simulation.value.err, logs, asset), 422);
   }
 
   const after = simulation.value.accounts?.[0];
   const minted = after ? tokenAmount(Buffer.from(after.data[0], 'base64')) - tokenAmount(receiptInfo?.data) : 0n;
   if (minted <= 0n) {
     logger.warn(`Jupiter Lend ${asset.symbol} deposit minted no ${receipt.symbol} in simulation`);
-    throw new DepositError('Jupiter Lend rejected this deposit in simulation. Try a smaller amount or try again shortly.', 422);
+    throw new SimulationError('Jupiter Lend rejected this deposit in simulation. Try a smaller amount or try again shortly.', 422);
   }
 
   return {

@@ -32,6 +32,21 @@ export default function Risks() {
         </p>
         <p>The deposit dialog repeats what can go wrong for each route before you sign.</p>
       </Section>
+      <Section slug="risks" id="pauses">
+        <p>
+          When a protocol reports a problem, Hermes can stop new deposits into its routes at once, or into every route.
+          A line under the header says why, and the route shows it in place of the deposit button. A paused route
+          leaves Top rated until it opens again.
+        </p>
+        <p>
+          Withdrawals never stop. Your funds stay in the protocol, in your own wallet&apos;s name, and Withdraw in{" "}
+          <Link href="/docs/portfolio" className={LINK}>
+            Portfolio
+          </Link>{" "}
+          keeps working. A route Hermes no longer lists still shows in your Portfolio, with the reason, so you can take
+          your funds out.
+        </p>
+      </Section>
     </>
   )
 }

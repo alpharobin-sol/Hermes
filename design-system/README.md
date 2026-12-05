@@ -141,10 +141,11 @@ Hermes frames content the way a fresco frames a scene.
 
 ## Motion
 
+- Every UI animation runs under 300ms (owner's rule, 5 Dec 2026): hovers and colour changes 150ms, a fade or a panel coming in 200ms, something that travels (a progress bar filling, the tour's spotlight moving) 250ms. Never 300ms or more. A scroll Hermes starts jumps instead of gliding, since a browser's smooth scroll takes longer. Three motions run on their own clock, since they have no end to wait for: the rate strip's loop, the loading sweep under the app's header while rates load, and the rise, which follows the scroll.
 - Sections rise into view as they scroll in (`.reveal`, CSS only). The live rate strip on the landing page runs as a slow marquee and pauses on hover.
 - On hover a teal button brightens 5%, a framed button fills with `secondary` and its border turns `gilt`, and a route row fills with `secondary` at 60%.
 - A hover never moves anything around it. Hover changes a colour, a fill, a border's colour or an underline, never the weight, size, padding or border width, so nothing beside it shifts. A selected toggle keeps its weight too: the selection shows in its fill.
-- The hero fresco moves only with the pointer, never on load: it turns a little toward the pointer in depth, turns to dither in a soft circle under it, and its wake leaves grain that fades back to colour within a second. No idle loop, nothing offscreen.
+- The hero fresco moves only with the pointer, never on load: it turns a little toward the pointer in depth, turns to dither in a soft circle under it, and its wake leaves grain that fades back to colour in 280ms. The turn and the light follow the pointer on a 45ms time constant, so they settle within 300ms. No idle loop, nothing offscreen.
 - The footer's halftone never moves: it is drawn once per size.
 - All motion stops under `prefers-reduced-motion`.
 

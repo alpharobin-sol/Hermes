@@ -26,6 +26,7 @@ export interface WithdrawTransaction {
   quote: WithdrawQuote
   transaction: string // base64, unsigned
   lastValidBlockHeight: number
+  usageId?: string | null
 }
 
 export interface WithdrawParams {

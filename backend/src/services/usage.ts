@@ -1,0 +1,364 @@
+import { createHash, randomBytes } from 'crypto';
+import { ComputeBudgetProgram, Connection, VersionedTransaction } from '@solana/web3.js';
+import bs58 from 'bs58';
+import { logger } from '../utils/logger';
+import { dbReady, pool } from './db';
+import { connection, tokenPrices } from './rates';
+import { depositCap, getRoute, InputToken } from '../registry/routes';
+import { solanaNetwork } from '../config/runtime';
+
+/**
+ * USAGE
+ * What Hermes builds and what lands, counted per day and route, for the admin's Usage and Overview pages: the funnel
+ * (built, signed, confirmed), the value routed into each protocol, how close deposits come to their cap, and why
+ * builds fail. Never the wallet, never per-user rows: a build waits in usage_pending only until its transaction is
+ * matched on chain or two hours pass, and then it is a count in usage_daily. Failure reasons lose their numbers and
+ * addresses before they are counted. Starts counting the day it ships: there is nothing to count before.
+ *
+ * A build is confirmed when the browser reports a signature and Hermes finds that transaction on chain, succeeded,
+ * carrying every instruction Hermes built (compute budget aside: a wallet may set its own fees and add checks).
+ */
+
+export type UsageKind = 'deposit' | 'split' | 'withdraw' | 'move' | 'move-out';
+// Money into a protocol route: what "value routed" counts
+export const INFLOW_KINDS: UsageKind[] = ['deposit', 'split', 'move'];
+
+const PENDING_MS = 2 * 60 * 60 * 1000;
+const NEAR_CAP = 0.9;
+const COMPUTE_BUDGET = ComputeBudgetProgram.programId.toBase58();
+const historyConnection = process.env.SOLANA_HISTORY_RPC_URL
+  ? new Connection(process.env.SOLANA_HISTORY_RPC_URL, 'confirmed')
+  : connection;
+
+const on = async () => !!pool && (await dbReady());
+
+// Each instruction Hermes built, as a short hash of its program and data
+function fingerprintOf(programs: string[], instructions: { programIdIndex: number; data: Uint8Array }[]): string[] {
+  return instructions
+    .map((ix) => ({ program: programs[ix.programIdIndex], data: ix.data }))
+    .filter((ix) => ix.program && ix.program !== COMPUTE_BUDGET)
+    .map((ix) => createHash('sha256').update(ix.program).update(':').update(bs58.encode(ix.data)).digest('hex').slice(0, 24));
+}
+
+export function fingerprintTransaction(base64: string): string[] {
+  const tx = VersionedTransaction.deserialize(Buffer.from(base64, 'base64'));
+  return fingerprintOf(
+    tx.message.staticAccountKeys.map((key) => key.toBase58()),
+    tx.message.compiledInstructions.map((ix) => ({ programIdIndex: ix.programIdIndex, data: ix.data }))
+  );
+}
+
+async function priceOf(token: InputToken): Promise<number | null> {
+  try {
+    return (await tokenPrices.get())?.get(token) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+const DAILY_UPSERT = `insert into usage_daily (day, kind, route_id, from_route_id, token, built, signed, confirmed, failed, volume, volume_usd, priced, near_cap, largest)
+  values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+  on conflict (day, kind, route_id, from_route_id, token) do update set
+    built = usage_daily.built + excluded.built,
+    signed = usage_daily.signed + excluded.signed,
+    confirmed = usage_daily.confirmed + excluded.confirmed,
+    failed = usage_daily.failed + excluded.failed,
+    volume = usage_daily.volume + excluded.volume,
+    volume_usd = usage_daily.volume_usd + excluded.volume_usd,
+    priced = usage_daily.priced + excluded.priced,
+    near_cap = usage_daily.near_cap + excluded.near_cap,
+    largest = greatest(usage_daily.largest, excluded.largest)`;
+
+interface DailyDelta {
+  built?: number;
+  signed?: number;
+  confirmed?: number;
+  failed?: number;
+  volume?: number;
+  usd?: number | null;
+  nearCap?: boolean;
+  largest?: number;
+}
+
+async function addDaily(day: string, kind: string, routeId: string, fromRouteId: string, token: string, d: DailyDelta) {
+  await pool!.query(DAILY_UPSERT, [
+    day,
+    kind,
+    routeId,
+    fromRouteId,
+    token,
+    d.built ?? 0,
+    d.signed ?? 0,
+    d.confirmed ?? 0,
+    d.failed ?? 0,
+    d.volume ?? 0,
+    d.usd ?? 0,
+    d.usd != null ? 1 : 0,
+    d.nearCap ? 1 : 0,
+    d.largest ?? 0,
+  ]);
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/**
+ * Count a transaction Hermes built. Returns the id the browser reports its signature with, or null when usage is off.
+ */
+export async function recordBuild(input: {
+  kind: UsageKind;
+  routeId: string;
+  fromRouteId?: string;
+  token: InputToken;
+  amount: number; // in `token`
+  cap: number | null;
+  transaction: string; // base64, the one whose landing settles the build
+}): Promise<string | null> {
+  try {
+    if (!(await on())) return null;
+    const fingerprint = fingerprintTransaction(input.transaction);
+    if (fingerprint.length === 0) return null;
+    const price = await priceOf(input.token);
+    const id = randomBytes(12).toString('base64url');
+    await pool!.query(
+      `insert into usage_pending (id, kind, route_id, from_route_id, token, amount, usd, cap, fingerprint) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [id, input.kind, input.routeId, input.fromRouteId ?? '', input.token, input.amount, price !== null ? input.amount * price : null, input.cap, fingerprint]
+    );
+    await addDaily(today(), input.kind, input.routeId, input.fromRouteId ?? '', input.token, { built: 1 });
+    return id;
+  } catch (error) {
+    logger.warn(`Usage build not counted: ${error instanceof Error ? error.message : error}`);
+    return null;
+  }
+}
+
+/**
+ * Count a deposit into a registry route: its token and cap come from the registry
+ */
+export async function recordRouteBuild(kind: UsageKind, routeId: string, amount: number, transaction: string, fromRouteId?: string): Promise<string | null> {
+  const route = getRoute(routeId);
+  if (!route || !Number.isFinite(amount)) return null;
+  const inflow = INFLOW_KINDS.includes(kind);
+  // Never hold a user's transaction back more than a moment for a count
+  const counted = recordBuild({
+    kind,
+    routeId: route.id,
+    fromRouteId,
+    token: route.token,
+    amount,
+    cap: inflow ? depositCap(route, solanaNetwork()) : null,
+    transaction,
+  });
+  return Promise.race([counted, sleep(1500).then(() => null)]);
+}
+
+// Live quotes since the API started, per route: how many the API answered and how many failed on its side
+export const quoteStats = new Map<string, { ok: number; failed: number; lastError: string | null }>();
+
+export function noteQuote(routeId: string, error: string | null) {
+  const entry = quoteStats.get(routeId) ?? { ok: 0, failed: 0, lastError: null };
+  if (error === null) entry.ok += 1;
+  else {
+    entry.failed += 1;
+    entry.lastError = cleanReason(error);
+  }
+  quoteStats.set(routeId, entry);
+}
+
+// Numbers and addresses out, so a reason can't carry a wallet's balance or address
+export function cleanReason(message: string): string {
+  return message
+    .replace(/[1-9A-HJ-NP-Za-km-z]{32,88}/g, '…')
+    .replace(/\d[\d,]*(\.\d+)?/g, '#')
+    .slice(0, 140);
+}
+
+export type FailureStage = 'quote' | 'build' | 'simulation' | 'refused';
+
+export async function recordFailure(kind: UsageKind | 'quote', routeId: string, stage: FailureStage, message: string): Promise<void> {
+  try {
+    if (!(await on())) return;
+    await pool!.query(
+      `insert into usage_failures (day, kind, route_id, stage, reason, count) values ($1, $2, $3, $4, $5, 1)
+       on conflict (day, kind, route_id, stage, reason) do update set count = usage_failures.count + 1`,
+      [today(), kind, routeId, stage, cleanReason(message)]
+    );
+  } catch (error) {
+    logger.warn(`Usage failure not counted: ${error instanceof Error ? error.message : error}`);
+  }
+}
+
+interface Pending {
+  id: string;
+  kind: string;
+  route_id: string;
+  from_route_id: string;
+  token: string;
+  amount: number;
+  usd: number | null;
+  cap: number | null;
+  built_at: Date;
+  signed: boolean;
+  fingerprint: string[];
+}
+
+const checking = new Set<string>();
+
+/**
+ * The browser saw a signature for a build: count it signed, then look for it on chain until it lands or expires
+ */
+export async function reportSignature(id: string, signature: string): Promise<'ok' | 'unknown'> {
+  if (!(await on())) return 'unknown';
+  if (!/^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(signature)) return 'unknown';
+  const row: Pending | undefined = (await pool!.query('select * from usage_pending where id = $1', [id])).rows[0];
+  if (!row) return 'unknown';
+  if (!row.signed) {
+    const updated = await pool!.query('update usage_pending set signed = true where id = $1 and signed = false', [id]);
+    if (updated.rowCount) await addDaily(dayOf(row), row.kind, row.route_id, row.from_route_id, row.token, { signed: 1 });
+  }
+  const key = `${id}:${signature}`;
+  if (!checking.has(key)) {
+    checking.add(key);
+    void follow(id, signature).finally(() => checking.delete(key));
+  }
+  return 'ok';
+}
+
+const dayOf = (row: Pending) => new Date(row.built_at).toISOString().slice(0, 10);
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Look now, then after 15 seconds, a minute and three minutes
+async function follow(id: string, signature: string): Promise<void> {
+  for (const wait of [0, 15_000, 45_000, 120_000]) {
+    if (wait) await sleep(wait);
+    try {
+      if (await settle(id, signature)) return;
+    } catch (error) {
+      logger.info(`Usage check for a build failed: ${error instanceof Error ? error.message : error}`);
+    }
+  }
+}
+
+async function settle(id: string, signature: string): Promise<boolean> {
+  const row: Pending | undefined = (await pool!.query('select * from usage_pending where id = $1', [id])).rows[0];
+  if (!row) return true;
+  const tx = await historyConnection.getTransaction(signature, { maxSupportedTransactionVersion: 0, commitment: 'confirmed' });
+  if (!tx) return false;
+  // Landed before Hermes built it: not this build
+  if (tx.blockTime && tx.blockTime * 1000 < new Date(row.built_at).getTime() - 60_000) return true;
+  const message = tx.transaction.message;
+  const landed = new Set(
+    fingerprintOf(
+      message.staticAccountKeys.map((key) => key.toBase58()),
+      message.compiledInstructions.map((ix) => ({ programIdIndex: ix.programIdIndex, data: ix.data }))
+    )
+  );
+  if (!row.fingerprint.every((entry) => landed.has(entry))) return true;
+
+  const sigHash = createHash('sha256').update(signature).digest('hex');
+  const first = await pool!.query('insert into usage_seen (sig_hash) values ($1) on conflict do nothing', [sigHash]);
+  if (!first.rowCount) return true;
+  const gone = await pool!.query('delete from usage_pending where id = $1', [id]);
+  if (!gone.rowCount) return true;
+
+  const failed = tx.meta?.err != null;
+  await addDaily(
+    dayOf(row),
+    row.kind,
+    row.route_id,
+    row.from_route_id,
+    row.token,
+    failed
+      ? { failed: 1 }
+      : {
+          confirmed: 1,
+          volume: row.amount,
+          usd: row.usd,
+          nearCap: row.cap != null && row.amount >= row.cap * NEAR_CAP,
+          largest: row.amount,
+        }
+  );
+  return true;
+}
+
+// Builds no one reported within two hours stay counted as built, and the rest goes. Seen signatures go after a week.
+export async function sweepUsage(): Promise<void> {
+  try {
+    if (!(await on())) return;
+    await pool!.query(`delete from usage_pending where built_at < now() - ($1 || ' milliseconds')::interval`, [String(PENDING_MS)]);
+    await pool!.query(`delete from usage_seen where seen_at < now() - interval '7 days'`);
+  } catch (error) {
+    logger.warn(`Usage sweep failed: ${error instanceof Error ? error.message : error}`);
+  }
+}
+
+// ---------- For the admin ----------
+
+export interface UsageDay {
+  day: string;
+  kind: string;
+  routeId: string;
+  fromRouteId: string;
+  token: string;
+  built: number;
+  signed: number;
+  confirmed: number;
+  failed: number;
+  volume: number;
+  volumeUsd: number;
+  priced: number;
+  nearCap: number;
+  largest: number;
+}
+
+export async function usageDays(days: number): Promise<UsageDay[]> {
+  if (!(await on())) return [];
+  const rows = (
+    await pool!.query(
+      `select * from usage_daily where day >= (current_date - ($1::int - 1)) order by day`,
+      [days]
+    )
+  ).rows;
+  return rows.map((row) => ({
+    day: new Date(row.day).toISOString().slice(0, 10),
+    kind: row.kind,
+    routeId: row.route_id,
+    fromRouteId: row.from_route_id,
+    token: row.token,
+    built: row.built,
+    signed: row.signed,
+    confirmed: row.confirmed,
+    failed: row.failed,
+    volume: row.volume,
+    volumeUsd: row.volume_usd,
+    priced: row.priced,
+    nearCap: row.near_cap,
+    largest: row.largest,
+  }));
+}
+
+export async function usageTotals(): Promise<{ volumeUsd: number; confirmed: number; since: string | null }> {
+  if (!(await on())) return { volumeUsd: 0, confirmed: 0, since: null };
+  const row = (
+    await pool!.query(
+      `select coalesce(sum(volume_usd), 0) as usd, coalesce(sum(confirmed), 0) as n, min(day) as since
+       from usage_daily where kind = any($1)`,
+      [INFLOW_KINDS]
+    )
+  ).rows[0];
+  return { volumeUsd: Number(row.usd), confirmed: Number(row.n), since: row.since ? new Date(row.since).toISOString().slice(0, 10) : null };
+}
+
+export async function usageFailures(days: number): Promise<{ day: string; kind: string; routeId: string; stage: string; reason: string; count: number }[]> {
+  if (!(await on())) return [];
+  const rows = (
+    await pool!.query(`select * from usage_failures where day >= (current_date - ($1::int - 1)) order by count desc limit 500`, [days])
+  ).rows;
+  return rows.map((row) => ({
+    day: new Date(row.day).toISOString().slice(0, 10),
+    kind: row.kind,
+    routeId: row.route_id,
+    stage: row.stage,
+    reason: row.reason,
+    count: row.count,
+  }));
+}

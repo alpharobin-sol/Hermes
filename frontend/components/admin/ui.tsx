@@ -1,0 +1,382 @@
+"use client"
+
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
+import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react"
+
+import { cn } from "@/lib/utils"
+import { adminFetch, AdminApiError, RANK, type Role } from "@/lib/admin/api"
+import { RouteLogo } from "@/components/route-logo"
+import { useAdminSession } from "./session"
+
+// The admin's building blocks. A bento of flat cards on a plate: one hairline per card, 20px inside every card so
+// titles, tables and figures share one keyline, one 16px gutter between cards, and cards in a row stretched to the
+// same height. Cormorant only for the page title; Inter for everything else, every number in tabular figures.
+// Motion stays under 300ms: hovers change colour only, at Tailwind's 150ms.
+
+export const GUTTER = "gap-4" // the one gap between cards, across and down
+
+export function PageHeader({ title, note, children }: { title: string; note?: ReactNode; children?: ReactNode }) {
+  return (
+    <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+      <div className="min-w-0">
+        <h1 className="font-display text-display-sm font-bold">{title}</h1>
+        {note && <p className="mt-1 text-body text-muted-foreground">{note}</p>}
+      </div>
+      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+    </header>
+  )
+}
+
+// A card. Title and its one-line note on the left, the card's own control on the right, then the body. flush: the
+// body runs to the card's edges (a table that scrolls).
+export function Panel({
+  title,
+  note,
+  action,
+  children,
+  className,
+  bodyClassName,
+  id,
+}: {
+  title?: ReactNode
+  note?: ReactNode
+  action?: ReactNode
+  children: ReactNode
+  className?: string
+  bodyClassName?: string
+  id?: string
+}) {
+  return (
+    <section id={id} className={cn("flex min-w-0 flex-col rounded-[8px] border border-hairline bg-card shadow-card", className)}>
+      {(title || action) && (
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 pt-5">
+          <div className="min-w-0 flex-[1_1_16rem]">
+            {title && <h2 className="text-body font-semibold">{title}</h2>}
+            {note && <div className="mt-0.5 text-small text-muted-foreground">{note}</div>}
+          </div>
+          {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
+        </div>
+      )}
+      <div className={cn("min-w-0 flex-1 p-5", (title || action) && "pt-4", bodyClassName)}>{children}</div>
+    </section>
+  )
+}
+
+// Figures side by side in one card, split by hairlines, the way a statement prints its totals. Give it columns that
+// the figures fill exactly (span a figure to close a row), since an empty cell would show the hairline colour.
+export function StatStrip({ children, className, label }: { children: ReactNode; className?: string; label?: string }) {
+  return (
+    <section aria-label={label} className={cn("grid min-w-0 grid-cols-2 gap-px overflow-hidden rounded-[8px] border border-hairline bg-hairline shadow-card", className)}>
+      {children}
+    </section>
+  )
+}
+
+export function Stat({
+  label,
+  value,
+  sub,
+  meter,
+  tone,
+  className,
+}: {
+  label: ReactNode
+  value: ReactNode
+  sub?: ReactNode
+  meter?: { value: number; of: number }
+  tone?: Tone
+  className?: string
+}) {
+  return (
+    <div className={cn("flex min-w-0 flex-col bg-card p-5", className)}>
+      <div className="flex items-center gap-1.5 text-small text-muted-foreground">
+        {tone && <Dot tone={tone} />}
+        {label}
+      </div>
+      <div className="mt-2 text-heading font-semibold">{value}</div>
+      {meter && <SegmentMeter value={meter.value} of={meter.of} className="mt-3" />}
+      {sub && <div className="mt-1.5 text-small text-muted-foreground">{sub}</div>}
+    </div>
+  )
+}
+
+// Facts on an inset plate inside a card: a token's mint, balance and decimals, a wallet and what it received
+export function Facts({ items, className }: { items: { label: ReactNode; value: ReactNode; sub?: ReactNode }[]; className?: string }) {
+  return (
+    <dl className={cn("grid grid-cols-2 gap-x-6 gap-y-4 rounded-[6px] bg-plate p-4", className)}>
+      {items.map((item, i) => (
+        <div key={i} className="min-w-0">
+          <dt className="text-small text-muted-foreground">{item.label}</dt>
+          <dd className="mt-1 truncate text-body font-semibold tabular-nums">{item.value}</dd>
+          {item.sub && <dd className="mt-0.5 text-small text-muted-foreground">{item.sub}</dd>}
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+// A ratio in twelve segments, each filling in turn: 9 of 19 routes reads at a glance
+export function SegmentMeter({ value, of, className }: { value: number; of: number; className?: string }) {
+  const filled = of > 0 ? Math.max(0, Math.min(1, value / of)) * 12 : 0
+  return (
+    <div className={cn("flex gap-[3px]", className)} aria-hidden="true">
+      {Array.from({ length: 12 }, (_, i) => (
+        <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary">
+          <span className="block h-full rounded-full bg-[var(--chart-1)]" style={{ width: `${Math.max(0, Math.min(1, filled - i)) * 100}%` }} />
+        </span>
+      ))}
+    </div>
+  )
+}
+
+const TONES = {
+  good: { icon: CheckCircle2, dot: "bg-success", text: "text-success", surface: "border-success/30 bg-success/10" },
+  warning: { icon: AlertTriangle, dot: "bg-warning", text: "text-warning", surface: "border-warning-line bg-warning-surface" },
+  critical: { icon: XCircle, dot: "bg-destructive", text: "text-destructive", surface: "border-destructive-line bg-destructive-surface" },
+  info: { icon: Info, dot: "bg-muted-foreground/60", text: "text-muted-foreground", surface: "border-transparent bg-plate" },
+} as const
+export type Tone = keyof typeof TONES
+
+export function Dot({ tone, className }: { tone: Tone; className?: string }) {
+  return <span aria-hidden="true" className={cn("inline-block size-1.5 shrink-0 rounded-full", TONES[tone].dot, className)} />
+}
+
+// A state as a dot and a word, never colour alone. pill: the state of the whole page, in the top bar.
+export function Badge({ tone, children, className, pill }: { tone: Tone; children: ReactNode; className?: string; pill?: boolean }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 whitespace-nowrap text-small",
+        pill && "h-7 rounded-full border border-hairline bg-card px-2.5 font-medium",
+        tone === "critical" && "font-medium text-destructive",
+        className
+      )}
+    >
+      <Dot tone={tone} />
+      {children}
+    </span>
+  )
+}
+
+export function Notice({ tone, children, className }: { tone: Tone; children: ReactNode; className?: string }) {
+  const { icon: Icon, text, surface } = TONES[tone]
+  return (
+    <div className={cn("flex items-start gap-2.5 rounded-[6px] border px-3.5 py-3 text-small", surface, className)}>
+      <Icon className={cn("mt-0.5 size-4 shrink-0", text)} aria-hidden="true" />
+      <div className="min-w-0 text-foreground">{children}</div>
+    </div>
+  )
+}
+
+export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (value: boolean) => void; label: string; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={cn(
+        "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50",
+        checked ? "border-foreground bg-foreground" : "border-input bg-secondary"
+      )}
+    >
+      <span className={cn("absolute left-0.5 size-[18px] rounded-full bg-card shadow-sm transition-transform duration-150 ease-out", checked && "translate-x-5")} />
+    </button>
+  )
+}
+
+export function Field({ label, hint, children, className }: { label: string; hint?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <label className={cn("block min-w-0", className)}>
+      <span className="label-caps">{label}</span>
+      <div className="mt-1.5">{children}</div>
+      {hint && <span className="mt-1 block text-small text-muted-foreground">{hint}</span>}
+    </label>
+  )
+}
+
+export const inputClass =
+  "h-10 w-full rounded-[6px] border border-input bg-background/40 px-3 text-body text-foreground outline-none transition-colors duration-150 focus:border-ink disabled:opacity-60"
+
+// A tray of options, the chosen one raised on a card
+export function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+  disabled,
+  size = "md",
+}: {
+  value: T
+  options: { value: T; label: ReactNode; title?: string }[]
+  onChange: (value: T) => void
+  label: string
+  disabled?: boolean
+  size?: "sm" | "md"
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="inline-flex gap-0.5 rounded-[6px] border border-hairline bg-plate p-[3px]">
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          role="radio"
+          title={option.title}
+          aria-checked={value === option.value}
+          disabled={disabled}
+          onClick={() => onChange(option.value)}
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded-[4px] font-medium transition-colors duration-150 disabled:cursor-not-allowed",
+            size === "sm" ? "h-7 px-2.5 text-small" : "h-8 px-3 text-small",
+            value === option.value ? "bg-card text-foreground shadow-[0_0_0_1px_var(--hairline)]" : "text-muted-foreground hover:text-foreground"
+          )}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function EmptyNote({ children, className }: { children: ReactNode; className?: string }) {
+  return <p className={cn("text-small text-muted-foreground", className)}>{children}</p>
+}
+
+export function ErrorNote({ error }: { error: unknown }) {
+  if (!error) return null
+  return <Notice tone="critical">{error instanceof Error ? error.message : String(error)}</Notice>
+}
+
+// A table on the card's keyline: the head on a tinted strip, rows split by hairlines. It scrolls sideways on its own
+// on a phone, never the page.
+export function Table({ head, children, className, align }: { head: ReactNode[]; children: ReactNode; className?: string; align?: ("left" | "right")[] }) {
+  return (
+    <div className={cn("min-w-0 overflow-x-auto", className)}>
+      <table className="w-full min-w-max border-collapse text-small">
+        <thead>
+          <tr>
+            {head.map((cell, i) => (
+              <th
+                key={i}
+                scope="col"
+                className={cn(
+                  "label-caps whitespace-nowrap bg-plate px-3 py-2 font-semibold first:rounded-l-[4px] last:rounded-r-[4px]",
+                  align?.[i] === "right" ? "text-right" : "text-left"
+                )}
+              >
+                {cell}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="[&>tr:last-child>td]:border-b-0">{children}</tbody>
+      </table>
+    </div>
+  )
+}
+
+// A route in a table: its protocol's logo, the name with the token beside it, a note under
+export function RouteName({ id, name, token, sub }: { id: string; name: string; token: string; sub?: ReactNode }) {
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <RouteLogo routeId={id} name={name} className="size-7 text-micro" />
+      <div className="min-w-0">
+        <div className="font-medium">
+          {name} <span className="font-normal text-muted-foreground">{token}</span>
+        </div>
+        {sub && <div className="text-micro text-muted-foreground">{sub}</div>}
+      </div>
+    </div>
+  )
+}
+
+export function Td({ children, className, colSpan }: { children?: ReactNode; className?: string; colSpan?: number }) {
+  return (
+    <td colSpan={colSpan} className={cn("whitespace-nowrap border-b border-row-line px-3 py-3 align-middle", className)}>
+      {children}
+    </td>
+  )
+}
+
+export function useCan(min: Role): boolean {
+  const { session } = useAdminSession()
+  return !!session && RANK[session.role] >= RANK[min]
+}
+
+// What a role can't do, in one line under a control
+export function RoleNote({ min }: { min: Role }) {
+  const can = useCan(min)
+  if (can) return null
+  return <p className="mt-2 text-small text-muted-foreground">This needs the {min} role.</p>
+}
+
+/**
+ * Data from the admin API. A refresh keeps what is on screen until the new answer lands, so nothing jumps.
+ */
+export function useAdminData<T>(path: string | null, refreshMs?: number) {
+  const [data, setData] = useState<T | null>(null)
+  const [error, setError] = useState<unknown>(null)
+  const [loading, setLoading] = useState(false)
+  const current = useRef(path)
+  current.current = path
+
+  const load = useCallback(async () => {
+    if (!path) return
+    setLoading(true)
+    try {
+      const next = await adminFetch<T>(path)
+      if (current.current === path) {
+        setData(next)
+        setError(null)
+      }
+    } catch (err) {
+      if (current.current === path) setError(err)
+    } finally {
+      if (current.current === path) setLoading(false)
+    }
+  }, [path])
+
+  useEffect(() => {
+    void load()
+    if (!refreshMs) return
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") void load()
+    }, refreshMs)
+    return () => clearInterval(timer)
+  }, [load, refreshMs])
+
+  return { data, error, loading, reload: load }
+}
+
+/**
+ * A change sent to the admin API, with its own busy and error state. Calls onDone with the answer.
+ */
+export function useAdminAction() {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const run = useCallback(async <T,>(path: string, method: string, body?: unknown): Promise<T | null> => {
+    setBusy(true)
+    setError(null)
+    try {
+      return await adminFetch<T>(path, { method, body })
+    } catch (err) {
+      setError(err instanceof AdminApiError || err instanceof Error ? err.message : String(err))
+      return null
+    } finally {
+      setBusy(false)
+    }
+  }, [])
+  return { busy, error, setError, run }
+}
+
+export function Updated({ at, by }: { at: string | null; by: string | null }) {
+  if (!at) return null
+  return (
+    <span className="text-small text-muted-foreground">
+      Changed {new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" })} UTC
+      {by ? ` by ${by.slice(0, 4)}…${by.slice(-4)}` : ""}
+    </span>
+  )
+}

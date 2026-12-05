@@ -1,0 +1,677 @@
+import { Router, Response } from 'express';
+import cors from 'cors';
+import { rateLimit } from 'express-rate-limit';
+import { PublicKey } from '@solana/web3.js';
+import { z } from 'zod';
+import { logger } from '../utils/logger';
+import { dbReady, pool } from '../services/db';
+import { ROUTES, BETA_DEPOSIT_CAPS, getRoute } from '../registry/routes';
+import {
+  GlobalControls,
+  globalStamp,
+  RouteControl,
+  routeStamp,
+  saveGlobal,
+  saveRouteControl,
+} from '../services/controls';
+import { adminRoutes } from '../services/yields';
+import { usageDays, usageFailures, usageTotals } from '../services/usage';
+import { checkAlertsNow } from '../services/alerts';
+import { DepositError } from '../services/errors';
+import { audit, auditRows, verifyChain } from './audit';
+import {
+  AdminRequest,
+  adminGate,
+  adminOrigins,
+  adminWallets,
+  allowlistStatus,
+  AuthError,
+  clientIp,
+  endSession,
+  enrolledWallets,
+  finishCode,
+  finishSignature,
+  listSessions,
+  requireAdmin,
+  resetTotp,
+  Role,
+  startSignIn,
+} from './auth';
+import { dataHealth } from './health';
+import { alertStats, broadcast, broadcastReach, testSend } from './alerts-admin';
+import { buildBurn, burnHistory, burnStatus, creatorFees } from './burn';
+import { connection } from '../services/rates';
+
+/**
+ * The admin API, under /api/admin, for the dashboard at admin.hermesagg.xyz. Every read needs a session; every change
+ * needs the role it names and goes into the audit log with what it was before.
+ *   viewer:   reads everything
+ *   operator: pauses and resumes routes and deposits, maintenance, the banner, Top rated, incidents, rate checks,
+ *             test sends
+ *   owner:    all that, plus delisting, caps, the Safety Score's settings, the outlier check, broadcasts, sessions,
+ *             authenticator resets and burns
+ */
+
+const router = Router();
+
+router.use(
+  cors({
+    origin: (origin, done) => done(null, !origin || adminOrigins().includes(origin)),
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    maxAge: 600,
+  })
+);
+router.use(adminGate);
+router.use((_req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+
+const signInLimiter = rateLimit({
+  windowMs: 60_000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => `admin:${clientIp(req)}`,
+  validate: { keyGeneratorIpFallback: false },
+  handler: (_req, res) => res.status(429).json({ success: false, error: 'Too many tries. Wait a minute.' }),
+});
+
+const wallet = z.string().refine((value) => {
+  try {
+    new PublicKey(value);
+    return true;
+  } catch {
+    return false;
+  }
+}, 'Invalid wallet address');
+
+function fail(res: Response, error: unknown) {
+  if (error instanceof z.ZodError) return res.status(400).json({ success: false, error: error.errors[0]?.message || 'Invalid request' });
+  if (error instanceof AuthError || error instanceof DepositError) return res.status(error.status).json({ success: false, error: error.message });
+  logger.error('Admin request failed:', error);
+  return res.status(500).json({ success: false, error: error instanceof Error ? error.message : 'Something went wrong' });
+}
+
+// Write the audit row first: a change the log can't record is not made
+async function change<T>(req: AdminRequest, action: string, target: string | null, before: unknown, after: unknown, apply: () => Promise<T>): Promise<T> {
+  const who = { actor: req.admin!.wallet, role: req.admin!.role, ip: clientIp(req) };
+  await audit({ ...who, action, target, before, after });
+  try {
+    return await apply();
+  } catch (error) {
+    await audit({ ...who, action: `${action}.failed`, target, after: { error: error instanceof Error ? error.message : String(error) } }).catch(() => undefined);
+    throw error;
+  }
+}
+
+// ---------- Sign-in ----------
+
+router.post('/auth/nonce', signInLimiter, async (req, res) => {
+  try {
+    const body = z.object({ wallet }).parse(req.body);
+    const { blockhash } = await connection.getLatestBlockhash('confirmed').catch(() => ({ blockhash: null }));
+    return res.json({ success: true, data: { ...startSignIn(body.wallet), blockhash } });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.post('/auth/verify', signInLimiter, async (req, res) => {
+  try {
+    const body = z
+      .object({ wallet, nonce: z.string().min(16).max(64), signature: z.string().max(200).optional(), transaction: z.string().max(4000).optional() })
+      .refine((b) => b.signature || b.transaction, 'Sign the message first')
+      .parse(req.body);
+    return res.json({ success: true, data: await finishSignature(body, clientIp(req)) });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.post('/auth/code', signInLimiter, async (req, res) => {
+  try {
+    const body = z.object({ ticket: z.string().min(16).max(64), code: z.string().min(6).max(8) }).parse(req.body);
+    return res.json({ success: true, data: await finishCode(body.ticket, body.code, clientIp(req), req.headers['user-agent']) });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.post('/auth/sign-out', requireAdmin('viewer'), async (req: AdminRequest, res) => {
+  await endSession(req.admin!.id).catch(() => undefined);
+  return res.json({ success: true });
+});
+
+router.get('/me', requireAdmin('viewer'), (req: AdminRequest, res) => res.json({ success: true, data: req.admin }));
+
+// ---------- Overview ----------
+
+router.get('/overview', requireAdmin('viewer'), async (_req, res) => {
+  try {
+    const [routes, totals, days, health] = await Promise.all([adminRoutes(), usageTotals(), usageDays(30), dataHealth()]);
+    return res.json({
+      success: true,
+      data: {
+        controls: globalStamp(),
+        routes: routes.map((r) => ({
+          id: r.id,
+          protocol: r.protocol,
+          name: r.name,
+          token: r.token,
+          stage: r.stage,
+          status: r.control.value.status,
+          reason: r.control.value.reason,
+          excludeTopRated: r.control.value.excludeTopRated,
+          incident: r.control.value.incident,
+          hasRate: !!r.route,
+          suspect: r.suspect,
+          topRated: r.route?.topRated ?? false,
+          score: r.route?.safety?.score ?? null,
+          apy: r.route?.apy ?? null,
+        })),
+        usage: { totals, days },
+        health: {
+          failing: health.sources.filter((s) => s.lastFailureAt && (!s.lastSuccessAt || s.lastFailureAt > s.lastSuccessAt)).map((s) => s.name),
+          rpc: health.rpc,
+          jupiter: health.jupiter,
+          history: health.history,
+        },
+      },
+    });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// ---------- Routes ----------
+
+router.get('/routes', requireAdmin('viewer'), async (_req, res) => {
+  try {
+    const routes = await adminRoutes();
+    const registry = new Map(ROUTES.map((r) => [r.id, r]));
+    return res.json({
+      success: true,
+      data: {
+        routes: routes.map((r) => ({
+          ...r,
+          website: registry.get(r.id)?.website ?? null,
+          source: registry.get(r.id)?.source.kind ?? null,
+          trackedSince: registry.get(r.id)?.trackedSince ?? null,
+          incidentNames: registry.get(r.id)?.incidents ?? [],
+          direct: registry.get(r.id)?.direct?.kind ?? null,
+        })),
+        betaCapDefaults: BETA_DEPOSIT_CAPS,
+      },
+    });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+const routePatch = z.object({
+  status: z.enum(['live', 'paused', 'delisted']).optional(),
+  reason: z.string().trim().max(240).nullable().optional(),
+  excludeTopRated: z.boolean().optional(),
+  cap: z.number().positive().max(1e9).nullable().optional(),
+  trustRate: z.boolean().optional(),
+});
+
+const RANK: Record<Role, number> = { viewer: 0, operator: 1, owner: 2 };
+
+router.put('/routes/:id', requireAdmin('operator'), async (req: AdminRequest, res) => {
+  try {
+    const route = getRoute(req.params.id);
+    if (!route) throw new DepositError('Unknown route', 404);
+    const patch = routePatch.parse(req.body);
+    const before = routeStamp(route.id).value;
+    const after: RouteControl = { ...before, ...patch } as RouteControl;
+    if (after.status === 'live') after.reason = null;
+    else if (!after.reason || after.reason.length < 3) throw new DepositError('Say why: users see the reason', 400);
+
+    const ownerOnly = before.status === 'delisted' || after.status === 'delisted' || before.cap !== after.cap;
+    if (ownerOnly && RANK[req.admin!.role] < RANK.owner) throw new DepositError('Delisting and caps need the owner role', 403);
+
+    const action =
+      before.status !== after.status ? `route.${after.status === 'live' ? 'resume' : after.status === 'paused' ? 'pause' : 'delist'}` : 'route.update';
+    await change(req, action, route.id, before, after, () => saveRouteControl(route.id, after, req.admin!.wallet));
+    return res.json({ success: true, data: routeStamp(route.id) });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+const incidentSchema = z.object({
+  note: z.string().trim().min(5).max(280),
+  link: z.string().trim().url().max(400).nullable().optional(),
+});
+
+router.put('/routes/:id/incident', requireAdmin('operator'), async (req: AdminRequest, res) => {
+  try {
+    const route = getRoute(req.params.id);
+    if (!route) throw new DepositError('Unknown route', 404);
+    const body = incidentSchema.parse(req.body);
+    const before = routeStamp(route.id).value;
+    const after: RouteControl = { ...before, incident: { note: body.note, link: body.link ?? null, at: new Date().toISOString() } };
+    await change(req, 'safety.incident', route.id, before.incident, after.incident, () => saveRouteControl(route.id, after, req.admin!.wallet));
+    return res.json({ success: true, data: routeStamp(route.id) });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.delete('/routes/:id/incident', requireAdmin('operator'), async (req: AdminRequest, res) => {
+  try {
+    const route = getRoute(req.params.id);
+    if (!route) throw new DepositError('Unknown route', 404);
+    const before = routeStamp(route.id).value;
+    const after: RouteControl = { ...before, incident: null };
+    await change(req, 'safety.incident-cleared', route.id, before.incident, null, () => saveRouteControl(route.id, after, req.admin!.wallet));
+    return res.json({ success: true, data: routeStamp(route.id) });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// Score and APY over time, every 6 hours, and each change of the score
+router.get('/routes/:id/history', requireAdmin('viewer'), async (req, res) => {
+  try {
+    const route = getRoute(req.params.id);
+    if (!route) throw new DepositError('Unknown route', 404);
+    const days = Math.min(90, Math.max(1, Number(req.query.days) || 30));
+    if (!pool || !(await dbReady())) return res.json({ success: true, data: { series: [], changes: [] } });
+    const [series, raw] = await Promise.all([
+      pool.query(
+        `select date_bin('6 hours', taken_at, timestamptz '2020-01-01') as at, avg(safety_score) as score, avg(apy) as apy, avg(tvl_usd) as tvl
+         from rate_snapshots where route_id = $1 and taken_at > now() - ($2::int * interval '1 day') group by 1 order by 1`,
+        [route.id, days]
+      ),
+      pool.query(
+        `select taken_at, safety_score from rate_snapshots where route_id = $1 and taken_at > now() - ($2::int * interval '1 day') order by taken_at`,
+        [route.id, days]
+      ),
+    ]);
+    const changes: { at: string; from: number | null; to: number | null }[] = [];
+    let last: number | null | undefined;
+    for (const row of raw.rows) {
+      const score = row.safety_score === null ? null : Math.round(row.safety_score);
+      if (last !== undefined && score !== last) changes.push({ at: new Date(row.taken_at).toISOString(), from: last, to: score });
+      last = score;
+    }
+    return res.json({
+      success: true,
+      data: {
+        series: series.rows.map((row) => ({
+          at: new Date(row.at).toISOString(),
+          score: row.score === null ? null : Number(row.score),
+          apy: Number(row.apy),
+          tvl: Number(row.tvl),
+        })),
+        changes: changes.reverse().slice(0, 200),
+        audit: await auditRows({ limit: 50, target: route.id }),
+      },
+    });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// ---------- Controls ----------
+
+router.get('/controls', requireAdmin('viewer'), (_req, res) => res.json({ success: true, data: { ...globalStamp(), betaCapDefaults: BETA_DEPOSIT_CAPS } }));
+
+async function saveControls(req: AdminRequest, action: string, update: (current: GlobalControls) => GlobalControls, pick: (c: GlobalControls) => unknown) {
+  const current = globalStamp().value;
+  const next = update(structuredClone(current));
+  await change(req, action, 'global', pick(current), pick(next), () => saveGlobal(next, req.admin!.wallet));
+}
+
+router.put('/controls/emergency', requireAdmin('operator'), async (req: AdminRequest, res) => {
+  try {
+    const body = z
+      .object({
+        depositsPaused: z.boolean(),
+        pauseReason: z.string().trim().max(240).nullable(),
+        maintenance: z.boolean(),
+        maintenanceMessage: z.string().trim().max(240).nullable(),
+      })
+      .parse(req.body);
+    const before = globalStamp().value;
+    const action =
+      body.maintenance !== before.maintenance
+        ? body.maintenance ? 'controls.maintenance-on' : 'controls.maintenance-off'
+        : body.depositsPaused !== before.depositsPaused
+          ? body.depositsPaused ? 'controls.deposits-paused' : 'controls.deposits-resumed'
+          : 'controls.emergency';
+    await saveControls(
+      req,
+      action,
+      (c) => ({ ...c, ...body, pauseReason: body.pauseReason || null, maintenanceMessage: body.maintenanceMessage || null }),
+      (c) => ({ depositsPaused: c.depositsPaused, pauseReason: c.pauseReason, maintenance: c.maintenance, maintenanceMessage: c.maintenanceMessage })
+    );
+    return res.json({ success: true, data: globalStamp() });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+const linkSchema = z
+  .string()
+  .trim()
+  .max(400)
+  .refine((value) => value.startsWith('/') || /^https:\/\//.test(value), 'A link starts with https:// or /');
+
+router.put('/controls/banner', requireAdmin('operator'), async (req: AdminRequest, res) => {
+  try {
+    const body = z
+      .object({
+        level: z.enum(['info', 'warning', 'critical']),
+        message: z.string().trim().min(3).max(280),
+        link: linkSchema.nullable().optional(),
+        linkLabel: z.string().trim().max(40).nullable().optional(),
+      })
+      .parse(req.body);
+    const banner = { level: body.level, message: body.message, link: body.link || null, linkLabel: body.link ? body.linkLabel || 'Read more' : null };
+    await saveControls(req, 'controls.banner', (c) => ({ ...c, banner }), (c) => c.banner);
+    return res.json({ success: true, data: globalStamp() });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.delete('/controls/banner', requireAdmin('operator'), async (req: AdminRequest, res) => {
+  try {
+    await saveControls(req, 'controls.banner-removed', (c) => ({ ...c, banner: null }), (c) => c.banner);
+    return res.json({ success: true, data: globalStamp() });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.put('/controls/caps', requireAdmin('owner'), async (req: AdminRequest, res) => {
+  try {
+    const body = z
+      .object({ SOL: z.number().positive().max(1e6), USDC: z.number().positive().max(1e9), USDT: z.number().positive().max(1e9) })
+      .nullable()
+      .parse(req.body?.caps ?? null);
+    await saveControls(req, 'controls.beta-caps', (c) => ({ ...c, betaCaps: body }), (c) => c.betaCaps);
+    return res.json({ success: true, data: globalStamp() });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+const scoringSchema = z
+  .object({
+    topRatedMin: z.number().int().min(50).max(100),
+    moderateMin: z.number().int().min(0).max(99),
+    reserveRule: z.number().min(0).max(0.5),
+    weights: z.object({
+      size: z.number().int().min(0).max(100),
+      trackRecord: z.number().int().min(0).max(100),
+      outflows: z.number().int().min(0).max(100),
+      exit: z.number().int().min(0).max(100),
+    }),
+    incident: z.object({
+      recentUnreturned: z.number().int().min(0).max(100),
+      recentReturned: z.number().int().min(0).max(100),
+      olderUnreturned: z.number().int().min(0).max(100),
+    }),
+    spreadMax: z.number().int().min(0).max(50),
+    manualIncident: z.number().int().min(0).max(100),
+  })
+  .refine((s) => s.weights.size + s.weights.trackRecord + s.weights.outflows + s.weights.exit === 100, 'The four weights add up to 100')
+  .refine((s) => s.moderateMin < s.topRatedMin, 'Moderate starts below Top rated');
+
+router.put('/controls/scoring', requireAdmin('owner'), async (req: AdminRequest, res) => {
+  try {
+    const scoring = scoringSchema.parse(req.body);
+    await saveControls(req, 'controls.scoring', (c) => ({ ...c, scoring }), (c) => c.scoring);
+    return res.json({ success: true, data: globalStamp() });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.put('/controls/outliers', requireAdmin('owner'), async (req: AdminRequest, res) => {
+  try {
+    const outliers = z
+      .object({ enabled: z.boolean(), factor: z.number().min(1.5).max(100), minJump: z.number().min(0).max(10), ceiling: z.number().min(0.1).max(100) })
+      .parse(req.body);
+    await saveControls(req, 'controls.outliers', (c) => ({ ...c, outliers }), (c) => c.outliers);
+    return res.json({ success: true, data: globalStamp() });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// ---------- Data health ----------
+
+router.get('/data', requireAdmin('viewer'), async (_req, res) => {
+  try {
+    const [health, routes, failures, days] = await Promise.all([dataHealth(), adminRoutes(), usageFailures(7), usageDays(7)]);
+    return res.json({
+      success: true,
+      data: {
+        ...health,
+        routes: routes.map((r) => ({
+          id: r.id,
+          name: r.name,
+          token: r.token,
+          apy: r.route?.apy ?? null,
+          median: r.median,
+          source: r.route?.source ?? null,
+          window: r.route?.apyWindow ?? null,
+          updatedAt: r.route?.updatedAt ?? null,
+          ageMs: r.rateAgeMs,
+          suspect: r.suspect,
+          trusted: r.control.value.trustRate,
+        })),
+        failures,
+        builds: days,
+      },
+    });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// ---------- Alerts ----------
+
+router.get('/alerts', requireAdmin('viewer'), async (_req, res) => {
+  try {
+    return res.json({ success: true, data: await alertStats() });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.post('/alerts/check-now', requireAdmin('operator'), async (req: AdminRequest, res) => {
+  try {
+    await change(req, 'alerts.check-now', null, null, null, () => checkAlertsNow());
+    return res.json({ success: true });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.post('/alerts/test', requireAdmin('operator'), async (req: AdminRequest, res) => {
+  try {
+    const body = z
+      .object({ channel: z.enum(['email', 'telegram']), to: z.string().trim().min(3).max(200) })
+      .refine((b) => (b.channel === 'email' ? /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.to) : /^-?\d{3,20}$/.test(b.to)), 'Check the address or chat id')
+      .parse(req.body);
+    // The address or chat stays out of the log: only that a test went out
+    const result = await change(req, 'alerts.test', body.channel, null, null, () => testSend(body.channel, body.to));
+    return res.json({ success: true, data: { result } });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+const broadcastSchema = z.object({
+  routeId: z.string().nullable(),
+  title: z.string().trim().min(3).max(80),
+  body: z.string().trim().min(3).max(400),
+  channels: z.array(z.enum(['push', 'email', 'telegram'])).min(1),
+});
+
+router.get('/alerts/reach', requireAdmin('viewer'), async (req, res) => {
+  try {
+    const routeId = req.query.route ? String(req.query.route) : null;
+    if (routeId && !getRoute(routeId)) throw new DepositError('Unknown route', 404);
+    return res.json({ success: true, data: await broadcastReach(routeId) });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.post('/alerts/broadcast', requireAdmin('owner'), async (req: AdminRequest, res) => {
+  try {
+    const body = broadcastSchema.parse(req.body);
+    if (body.routeId && !getRoute(body.routeId)) throw new DepositError('Unknown route', 404);
+    const url = `${process.env.SITE_URL || 'https://www.hermesagg.xyz'}/app`;
+    const result = await change(req, 'alerts.broadcast', body.routeId ?? 'everyone', null, body, () =>
+      broadcast(body.routeId, { title: body.title, body: body.body, url }, body.channels)
+    );
+    await audit({ actor: req.admin!.wallet, role: req.admin!.role, action: 'alerts.broadcast-sent', target: body.routeId ?? 'everyone', after: result, ip: clientIp(req) });
+    return res.json({ success: true, data: result });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// ---------- Usage ----------
+
+router.get('/usage', requireAdmin('viewer'), async (req, res) => {
+  try {
+    const days = Math.min(365, Math.max(1, Number(req.query.days) || 30));
+    const [rows, totals, failures] = await Promise.all([usageDays(days), usageTotals(), usageFailures(days)]);
+    return res.json({
+      success: true,
+      data: {
+        days: rows,
+        totals,
+        failures,
+        routes: ROUTES.map((r) => ({ id: r.id, name: r.name, protocol: r.protocol, token: r.token, category: r.category })),
+      },
+    });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// ---------- Audit ----------
+
+router.get('/audit', requireAdmin('viewer'), async (req, res) => {
+  try {
+    const limit = Math.min(500, Math.max(1, Number(req.query.limit) || 100));
+    const before = req.query.before ? Number(req.query.before) : undefined;
+    const action = req.query.action ? String(req.query.action).slice(0, 40) : undefined;
+    const [rows, chain] = await Promise.all([auditRows({ limit, before, action }), verifyChain()]);
+    return res.json({ success: true, data: { rows, chain } });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// ---------- Access ----------
+
+router.get('/access', requireAdmin('viewer'), async (req: AdminRequest, res) => {
+  try {
+    const [enrolled, sessions] = await Promise.all([enrolledWallets(), listSessions()]);
+    return res.json({
+      success: true,
+      data: {
+        me: req.admin,
+        admins: [...adminWallets()].map(([address, role]) => ({ wallet: address, role, enrolled: enrolled.has(address) })),
+        allowlist: { ...allowlistStatus(), yourIp: clientIp(req) },
+        origins: adminOrigins(),
+        sessions: sessions.map((s) => ({ ...s, current: s.id === req.admin!.id })),
+      },
+    });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.delete('/access/sessions/:id', requireAdmin('owner'), async (req: AdminRequest, res) => {
+  try {
+    const id = String(req.params.id).slice(0, 32);
+    await change(req, 'access.session-ended', id, null, null, () => endSession(id));
+    return res.json({ success: true });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.post('/access/reset-code', requireAdmin('owner'), async (req: AdminRequest, res) => {
+  try {
+    const body = z.object({ wallet }).parse(req.body);
+    if (body.wallet === req.admin!.wallet) throw new DepositError("You can't reset your own authenticator while signed in with it", 400);
+    await change(req, 'access.authenticator-reset', body.wallet, null, null, () => resetTotp(body.wallet));
+    return res.json({ success: true });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// ---------- Burns and creator fees ----------
+
+router.get('/burn/status', requireAdmin('viewer'), async (req, res) => {
+  try {
+    const owner = req.query.wallet ? wallet.parse(String(req.query.wallet)) : null;
+    return res.json({ success: true, data: await burnStatus(owner) });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.get('/burn/history', requireAdmin('viewer'), async (req, res) => {
+  try {
+    return res.json({ success: true, data: await burnHistory(req.query.fresh === '1') });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.get('/burn/creator-fees', requireAdmin('viewer'), async (req, res) => {
+  try {
+    return res.json({ success: true, data: await creatorFees(req.query.fresh === '1') });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.post('/burn/build', requireAdmin('owner'), async (req: AdminRequest, res) => {
+  try {
+    const body = z
+      .object({ wallet, account: wallet, amountRaw: z.string().regex(/^\d+$/).max(30), close: z.boolean() })
+      .parse(req.body);
+    const built = await buildBurn(body);
+    await audit({
+      actor: req.admin!.wallet,
+      role: req.admin!.role,
+      action: 'burn.built',
+      target: built.mint,
+      after: { amountRaw: built.amountRaw, decimals: built.decimals, close: built.close },
+      ip: clientIp(req),
+    });
+    return res.json({ success: true, data: built });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.post('/burn/sent', requireAdmin('owner'), async (req: AdminRequest, res) => {
+  try {
+    const body = z.object({ signature: z.string().min(64).max(100), mint: wallet, amountRaw: z.string().regex(/^\d+$/).max(30), failed: z.boolean() }).parse(req.body);
+    await audit({ actor: req.admin!.wallet, role: req.admin!.role, action: body.failed ? 'burn.failed' : 'burn.landed', target: body.mint, after: body, ip: clientIp(req) });
+    return res.json({ success: true });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+export default router;

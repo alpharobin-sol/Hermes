@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { MoveAPI, type MoveFinish, type MoveQuote } from "@/lib/api/move-api"
 import type { YieldRoute } from "@/lib/api/yield-api"
-import { isTopRated } from "@/lib/top-rated"
+import { isTopRated, routePaused } from "@/lib/top-rated"
 import { formatPercent } from "@/lib/helpers/formatters"
 import { explorerTxUrl } from "@/lib/network"
 import { Notice, Row, base64ToBytes } from "./deposit-dialog"
@@ -17,6 +17,7 @@ import { formatTokenAmount } from "./tokens"
 import type { Position } from "./portfolio"
 import { isDeclined, sendAndWatch, useSlowWallet } from "@/lib/send-transaction"
 import { RouteLogo } from "@/components/route-logo"
+import { reportUsage } from "@/lib/api/usage"
 
 // Reroute: move a position into another route for the same token. Hermes proposes, the wallet signs. A staking token to a
 // staking token is one Jupiter swap. Anything with lending in it is two steps: the withdrawal, then the deposit of
@@ -60,7 +61,7 @@ const amountInput = (value: number, decimals: number) => {
 // Routes a position can move into: the same token, deposits open, top rated first, then by APY
 export function moveTargets(routes: YieldRoute[], position: Position): YieldRoute[] {
   return routes
-    .filter((route) => route.token === position.token && route.deposit && route.id !== position.routeId)
+    .filter((route) => route.token === position.token && route.deposit && !routePaused(route) && route.id !== position.routeId)
     .sort((a, b) => Number(isTopRated(b)) - Number(isTopRated(a)) || b.apy - a.apy)
 }
 
@@ -183,7 +184,8 @@ export function MoveDialog({
     encoded: string,
     lastValidBlockHeight: number,
     confirmingStatus: Status,
-    signal: AbortSignal
+    signal: AbortSignal,
+    usageId?: string | null
   ): Promise<string | null> => {
     if (!publicKey) return null
     const outcome = await sendAndWatch({
@@ -196,6 +198,7 @@ export function MoveDialog({
       onSigned: (sig) => {
         setSignature(sig)
         setStatus(confirmingStatus)
+        reportUsage(usageId, sig)
       },
     })
     if (outcome.kind === "stopped") return null
@@ -210,6 +213,7 @@ export function MoveDialog({
       )
     }
     setSignature(outcome.signature)
+    reportUsage(usageId, outcome.signature)
     if (outcome.failed) throw new Error("failed on-chain")
     return outcome.signature
   }
@@ -246,7 +250,7 @@ export function MoveDialog({
         if (!signed) {
           let sig: string | null
           try {
-            sig = await sendAndConfirm(encoded[i], built.lastValidBlockHeight, "step2-confirming", signal)
+            sig = await sendAndConfirm(encoded[i], built.lastValidBlockHeight, "step2-confirming", signal, i === transactions.length - 1 ? built.usageId : null)
           } catch (err) {
             if (err instanceof Error && err.message === "failed on-chain") throw new Error("Step 2 failed on-chain. Nothing was deposited.")
             throw err
@@ -258,6 +262,7 @@ export function MoveDialog({
         const sig = await connection.sendRawTransaction(signed[i].serialize())
         setSignature(sig)
         setStatus("step2-confirming")
+        if (i === transactions.length - 1) reportUsage(built.usageId, sig)
         const outcome = await sendAndWatch({
           connection,
           sendTransaction: async () => sig,
@@ -293,7 +298,7 @@ export function MoveDialog({
       setQuote(built.quote)
       let sig: string | null
       try {
-        sig = await sendAndConfirm(built.transaction, built.lastValidBlockHeight, "confirming", signal)
+        sig = await sendAndConfirm(built.transaction, built.lastValidBlockHeight, "confirming", signal, built.usageId)
       } catch (err) {
         if (err instanceof Error && err.message === "failed on-chain") {
           throw new Error(built.steps === 1 ? "The swap failed on-chain. Nothing was rerouted." : "The withdrawal failed on-chain. Nothing left your position.")

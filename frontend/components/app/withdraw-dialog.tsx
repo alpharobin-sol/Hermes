@@ -14,6 +14,7 @@ import { Notice, Row, base64ToBytes } from "./deposit-dialog"
 import type { Position } from "./portfolio"
 import { isDeclined, sendAndWatch, useSlowWallet } from "@/lib/send-transaction"
 import { RouteLogo } from "@/components/route-logo"
+import { reportUsage } from "@/lib/api/usage"
 
 // Withdraw from a position in the wallet, the way a deposit works in reverse: Hermes builds the transaction and the
 // wallet signs it. Staking tokens swap back to SOL on Jupiter. Kamino Lend and Jupiter Lend pay the token back.
@@ -145,6 +146,7 @@ export function WithdrawDialog({
         onSigned: (sig) => {
           setSignature(sig)
           setStatus("confirming")
+          reportUsage(built.usageId, sig)
         },
       })
       if (outcome.kind === "stopped") return
@@ -159,6 +161,7 @@ export function WithdrawDialog({
         )
       }
       setSignature(outcome.signature)
+      reportUsage(built.usageId, outcome.signature)
       if (outcome.failed) throw new Error("The withdrawal failed on-chain. Nothing left your position.")
       setStatus("success")
       onDone()

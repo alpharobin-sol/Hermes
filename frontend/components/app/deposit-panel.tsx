@@ -14,6 +14,8 @@ import { SafetyBreakdown } from "./safety"
 import { RouteAlertToggle } from "./alerts"
 import { RouteTypeButton, RouteTypeExplainer } from "./route-type"
 import { SplitAction, SplitCard, SplitMessages, SplitToggle, type SplitState } from "./split"
+import { depositsClosed, useHermesStatus } from "@/components/status-banner"
+import { routePaused } from "@/lib/top-rated"
 
 // Why the connected wallet can't cover the amount: more than it holds, or into the SOL kept for fees
 export type BalanceIssue = "insufficient" | "fee-reserve" | null
@@ -282,6 +284,12 @@ export function RouteNotes({ route }: { route: YieldRoute }) {
           wait until borrowers repay or {route.name}&apos;s withdrawal limit widens.
         </Note>
       )}
+      {routePaused(route) && (
+        <Note>
+          {route.name} deposits are paused{route.statusReason ? `: ${route.statusReason.replace(/\.$/, "")}` : ""}. You can still withdraw from
+          Portfolio.
+        </Note>
+      )}
       {!route.deposit && !IS_DEVNET && (
         <Note tone="muted">Hermes does not deposit into {route.name} yet. You can deposit in its own app.</Note>
       )}
@@ -311,6 +319,7 @@ export function PrimaryAction({
   onReview: () => void
 }) {
   const size = "h-[52px] w-full text-body"
+  const status = useHermesStatus()
 
   if (!route) {
     return (
@@ -334,6 +343,15 @@ export function PrimaryAction({
         Open {route.name}
         <ExternalLink className="size-4" />
       </a>
+    )
+  }
+
+  // Paused in the admin, for this route or for every route: the banner and the note say why
+  if (depositsClosed(status) || routePaused(route)) {
+    return (
+      <button type="button" disabled className={cn("btn-teal", size)}>
+        {status.maintenance.on ? "Under maintenance" : "Deposits paused"}
+      </button>
     )
   }
 

@@ -6,6 +6,8 @@ import { refreshSafetyInputs, safetyScore, SafetyScore } from './safety';
 import { recordSnapshots, Snapshot } from './history';
 import { exitCost, refreshExitCosts } from './exit-cost';
 import { solReserve } from './sol-reserve';
+import { routeControl, routeStamp, RouteControl, scoring, Stamped } from './controls';
+import { suspectRate, Suspect, medianFor } from './outliers';
 
 export type RiskTier = 'low' | 'moderate' | 'high';
 
@@ -31,30 +33,34 @@ export interface YieldRoute {
   depositCap: number | null; // largest single deposit while in beta on mainnet, in `token`
   exitCost: number | null; // share of value lost leaving today: 0 for lending, a swap back to SOL for liquid staking
   solReserve: number | null; // SOL a deposit needs beyond the amount (fees, accounts it opens): kept back from SOL, needed beside USDC or USDT
+  topRated: boolean; // Safety Score at or above the Top rated line, risk low, and not kept out by the admin
+  // From the admin. paused: shown, no new deposits. delisted: off the site, still in Portfolio and alerts for holders.
+  status: 'live' | 'paused' | 'delisted';
+  statusReason: string | null; // why, shown to users while paused or delisted
 }
 
-// A lending reserve this borrowed or held back may not have liquidity for withdrawals
-const HIGH_UTILIZATION = 0.95;
-
 /**
- * Risk tier: low at a Safety Score of 80 or more, moderate from 60, high below.
+ * Risk tier: low at a Safety Score of 80 or more, moderate from 60, high below (the admin's Controls can move both).
  * Without a score it comes from TVL: low at $100M or more, moderate from $10M, high below.
  * A lending reserve with 95% or more borrowed or held back is at least moderate, since withdrawals may have to wait.
  * It does not measure contract or depeg risk.
  */
 export function riskTier(tvl: number, locked?: number, score?: number): RiskTier {
+  const rules = scoring();
   const tier: RiskTier =
     score !== undefined
-      ? score >= 80 ? 'low' : score >= 60 ? 'moderate' : 'high'
+      ? score >= rules.topRatedMin ? 'low' : score >= rules.moderateMin ? 'moderate' : 'high'
       : tvl >= 100_000_000 ? 'low' : tvl >= 10_000_000 ? 'moderate' : 'high';
-  if (tier === 'low' && locked !== undefined && locked >= HIGH_UTILIZATION) return 'moderate';
+  if (tier === 'low' && locked !== undefined && locked >= 1 - rules.reserveRule) return 'moderate';
   return tier;
 }
 
-// Top rated: a Safety Score of 80 or more and risk level low, so no lending reserve nearly all borrowed or held back.
-// The app opens on these routes, alerts point to them, and a split goes only into them.
+// Top rated: a Safety Score of 80 or more and risk level low, so no lending reserve nearly all borrowed or held back,
+// unless the admin keeps the route out. The app opens on these routes, alerts point to them, and a split goes only
+// into them.
 export const TOP_RATED_MIN_SCORE = 80;
-export const isTopRated = (route: YieldRoute) => !!route.safety && route.safety.score >= TOP_RATED_MIN_SCORE && route.risk === 'low';
+export const topRatedMin = () => scoring().topRatedMin;
+export const isTopRated = (route: YieldRoute) => route.topRated;
 
 // How long a request waits for Safety Score history that is still loading, e.g. just after a restart
 const SAFETY_WAIT_MS = 12_000;
@@ -63,14 +69,29 @@ const SAFETY_WAIT_MS = 12_000;
 // rates, but the site leaves them out until each one gets an in-app deposit. Set to true to show them.
 const SHOW_VIEW_ONLY_ROUTES = process.env.SHOW_VIEW_ONLY_ROUTES === 'true';
 
-/**
- * Registry routes that have a live rate, highest APY first.
- * Only routes Hermes can deposit into, unless includeViewOnly or SHOW_VIEW_ONLY_ROUTES is set.
- */
-export async function getYieldRoutes(
-  token?: InputToken,
-  includeViewOnly: boolean = SHOW_VIEW_ONLY_ROUTES
-): Promise<YieldRoute[]> {
+// Every registry route with what the admin needs beside it: its controls, whether its rate is suspect or missing
+export interface AdminRoute {
+  id: string;
+  protocol: string;
+  name: string;
+  category: Category;
+  token: InputToken;
+  receipt: string | null;
+  stage: DepositStatus | null; // beta or live on this network, from the registry. null: view only.
+  control: Stamped<RouteControl>;
+  route: YieldRoute | null; // null while its rate source fails
+  suspect: Suspect | null;
+  median: number | null; // its APY's 24-hour median in Hermes history
+  rateAgeMs: number | null;
+}
+
+interface Row {
+  config: (typeof ROUTES)[number];
+  route: YieldRoute | null;
+  suspect: Suspect | null;
+}
+
+async function buildRows(token?: InputToken, includeViewOnly = true): Promise<Row[]> {
   const network = solanaNetwork();
   const routes = ROUTES.filter(
     (route) => (!token || route.token === token) && (includeViewOnly || depositStatus(route, network) !== null)
@@ -86,15 +107,18 @@ export async function getYieldRoutes(
     await Promise.race([refreshSafetyInputs(), new Promise((resolve) => setTimeout(resolve, SAFETY_WAIT_MS))]);
   }
 
-  const rows = routes.map((route, i): YieldRoute | null => {
+  return routes.map((route, i): Row => {
     const rate = rates[i];
     // No rate, no row
-    if (!rate) return null;
+    if (!rate) return { config: route, route: null, suspect: null };
     const safety = safetyScore(route, rate);
     // Share of deposits that can't leave right now: borrowed (Kamino) or not withdrawable (Jupiter Lend, vaults)
     const locked = rate.utilization ?? (rate.withdrawable !== undefined ? 1 - rate.withdrawable : undefined);
+    const control = routeControl(route.id);
+    const risk = riskTier(rate.tvl, locked, safety?.score);
+    const suspect = control.trustRate ? null : suspectRate(route.id, rate.apy);
 
-    return {
+    const row: YieldRoute = {
       id: route.id,
       protocol: route.protocol,
       name: route.name,
@@ -104,7 +128,7 @@ export async function getYieldRoutes(
       curator: route.curator ?? null,
       apy: rate.apy,
       tvl: rate.tvl,
-      risk: riskTier(rate.tvl, locked, safety?.score),
+      risk,
       safety,
       website: route.website,
       source: rate.source ?? SOURCE_LABELS[route.source.kind],
@@ -116,10 +140,53 @@ export async function getYieldRoutes(
       depositCap: depositCap(route, network),
       exitCost: exitCost(route, rate),
       solReserve: reserves[i],
+      // Hermes leads with a route only while it takes deposits
+      topRated: !!safety && safety.score >= scoring().topRatedMin && risk === 'low' && !control.excludeTopRated && control.status === 'live',
+      status: control.status,
+      statusReason: control.status === 'live' ? null : control.reason,
     };
+    return { config: route, route: row, suspect };
   });
+}
 
-  return rows.filter((row): row is YieldRoute => row !== null).sort((a, b) => b.apy - a.apy);
+/**
+ * Registry routes that have a live rate, highest APY first.
+ * Only routes Hermes can deposit into, unless includeViewOnly or SHOW_VIEW_ONLY_ROUTES is set. Routes delisted in the
+ * admin and rates that look broken (services/outliers.ts) stay off, unless includeDelisted: alerts still follow a
+ * delisted route people hold.
+ */
+export async function getYieldRoutes(
+  token?: InputToken,
+  includeViewOnly: boolean = SHOW_VIEW_ONLY_ROUTES,
+  opts: { includeDelisted?: boolean } = {}
+): Promise<YieldRoute[]> {
+  const rows = await buildRows(token, includeViewOnly);
+  return rows
+    .filter((row) => row.route && !row.suspect && (opts.includeDelisted || routeControl(row.config.id).status !== 'delisted'))
+    .map((row) => row.route!)
+    .sort((a, b) => b.apy - a.apy);
+}
+
+/**
+ * Every registry route for the admin, rate or not, with its controls and checks
+ */
+export async function adminRoutes(): Promise<AdminRoute[]> {
+  const network = solanaNetwork();
+  const rows = await buildRows(undefined, true);
+  return rows.map(({ config, route, suspect }) => ({
+    id: config.id,
+    protocol: config.protocol,
+    name: config.name,
+    category: config.category,
+    token: config.token,
+    receipt: config.receipt?.symbol ?? null,
+    stage: depositStatus(config, network),
+    control: routeStamp(config.id),
+    route,
+    suspect,
+    median: medianFor(config.id),
+    rateAgeMs: route ? Date.now() - Date.parse(route.updatedAt) : null,
+  }));
 }
 
 // Every route's current rate, for Hermes's own history

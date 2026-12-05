@@ -12,7 +12,7 @@ import { TOKEN_PROGRAM_ID, getAssociatedTokenAddressSync, unpackAccount } from '
 import { logger } from '../utils/logger';
 import { DirectDeposit, TokenInfo } from '../registry/routes';
 import { depositBudgetInstructions } from './compute-budget';
-import { DepositError } from './errors';
+import { DepositError, SimulationError } from './errors';
 import { tokenAmount } from './jupiter-lend-deposit';
 
 /**
@@ -306,7 +306,7 @@ export async function buildProject0Deposit(connection: Connection, route: Projec
   if (simulation.value.err) {
     const logs = simulation.value.logs ?? [];
     logger.warn(`Project 0 ${token.symbol} deposit failed simulation: ${JSON.stringify(simulation.value.err)} ${logs.slice(-4).join(' | ')}`);
-    throw new DepositError(describeDepositError(logs, token), 422);
+    throw new SimulationError(describeDepositError(logs, token), 422);
   }
   const lamportsAfter = simulation.value.accounts?.[0]?.lamports;
   if (lamportsAfter == null || fee.value == null) throw new DepositError('The deposit could not be checked. Try again shortly.', 503);

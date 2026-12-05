@@ -20,7 +20,7 @@ import Decimal from 'decimal.js';
 import { logger } from '../utils/logger';
 import { TokenInfo } from '../registry/routes';
 import { depositBudgetInstructions } from './compute-budget';
-import { DepositError } from './errors';
+import { DepositError, SimulationError } from './errors';
 
 /**
  * Deposits into a Kamino Lend reserve (mainnet only).
@@ -203,7 +203,7 @@ export async function buildKaminoDeposit(connection: Connection, params: KaminoD
   if (simulation.value.err) {
     const logs = simulation.value.logs ?? [];
     logger.warn(`Kamino ${token.symbol} deposit failed simulation: ${JSON.stringify(simulation.value.err)} ${logs.slice(-4).join(' | ')}`);
-    throw new DepositError(describeKaminoError(simulation.value.err, logs, token), 422);
+    throw new SimulationError(describeKaminoError(simulation.value.err, logs, token), 422);
   }
 
   // SOL leaving the wallet, minus the network fee and a SOL deposit itself, is the one-time account rent

@@ -6,7 +6,7 @@ import { solanaNetwork } from '../config/runtime';
 import { depositCap, depositStatus, getRoute, RouteConfig, TokenInfo, TOKENS } from '../registry/routes';
 import { connection, getRate, http } from './rates';
 import { createJupiterClient } from './jupiter';
-import { DepositError } from './errors';
+import { DepositError, SimulationError } from './errors';
 import depositService, { assertUserOnlySigner, DepositQuote, DepositTransaction } from './deposit';
 import { solReserve } from './sol-reserve';
 import { buildWithdrawal, quoteWithdrawal, WithdrawQuote } from './withdraw';
@@ -185,7 +185,7 @@ async function buildSwapMove(from: RouteConfig, to: RouteConfig, request: MoveRe
   });
   if (data.simulationError) {
     logger.warn(`Move swap failed simulation (${from.id} -> ${to.id}): ${JSON.stringify(data.simulationError)}`);
-    throw new DepositError(`Swapping ${quote.inputToken.symbol} for ${quote.outputToken.symbol} failed in simulation. Try a smaller amount or try again shortly.`, 422);
+    throw new SimulationError(`Swapping ${quote.inputToken.symbol} for ${quote.outputToken.symbol} failed in simulation. Try a smaller amount or try again shortly.`, 422);
   }
   // Many programs take part in a swap, so its instructions can't be allow-listed. The user is the only signer,
   // and Jupiter's swap instruction holds what lands to the quote's minimum on chain.
