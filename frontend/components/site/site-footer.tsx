@@ -33,13 +33,19 @@ const COLUMNS = [
   },
 ]
 
-// The landing page's footer, in the Night colors whatever the theme: the line, the links and the beta note on Night,
-// then a halftone dawn with the temple rising out of it (footer-art.tsx). The app keeps its own short footer.
+// The landing page's footer, in the Night colors whatever the theme, set inside its art (footer-art.tsx): the line and
+// the links in the print's dark sky, the temple rising beside them on the right, and the beta note in Night ink on the
+// light at the bottom. The app keeps its own short footer.
 export function SiteFooter() {
   return (
     <footer className="dark relative mt-auto overflow-hidden bg-background text-foreground">
-      <div className="relative mx-auto max-w-[1200px] px-4 md:px-8">
-        <div className="grid gap-10 pb-10 pt-12 md:pt-16 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.6fr)]">
+      <FooterArt />
+      <div className="relative mx-auto flex max-w-[1200px] flex-col px-4 md:px-8 lg:min-h-[620px]">
+        {/* The dots start under this block, so the line and the links stay on Night */}
+        <div
+          data-footer-sky
+          className="grid gap-10 pt-12 md:pt-16 lg:max-w-[min(560px,calc(100%-480px))]"
+        >
           <div className="flex flex-col items-start gap-5">
             <Wordmark className="h-[24px]" />
             <p className="max-w-[340px] font-display text-heading font-semibold">Your guide to Solana yield.</p>
@@ -74,12 +80,13 @@ export function SiteFooter() {
             ))}
           </nav>
         </div>
-        <p className="m-0 border-t border-hairline py-6 text-small text-muted-foreground">
+        {/* The temple's room: under the links on phones, beside them on desktop */}
+        <div aria-hidden="true" className="h-[calc(min(86vw,360px)*0.912+16px)] lg:h-auto lg:min-h-[200px] lg:flex-1" />
+        <p className="m-0 pb-6 pt-2 text-small font-medium text-background lg:max-w-[calc(100%-480px)]">
           © {new Date().getFullYear()} Hermes. Beta: real funds on Solana mainnet, capped per deposit. Rates move, and
           nothing here is investment advice.
         </p>
       </div>
-      <FooterArt />
     </footer>
   )
 }
