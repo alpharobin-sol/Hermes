@@ -65,5 +65,8 @@ jobs:
       - name: Shapes
         run: npm run check:shape
 
+      - name: Tokens
+        run: npm run check:tokens
+
       - name: Build
         run: npm run build

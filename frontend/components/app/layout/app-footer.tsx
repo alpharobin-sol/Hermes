@@ -19,6 +19,9 @@ export function AppFooter() {
               Cookie policy
             </Link>
             <CookieSettingsButton className="text-muted-foreground transition-colors hover:text-foreground" />
+            <Link href="/brand" className="text-muted-foreground transition-colors hover:text-foreground">
+              Brand
+            </Link>
           </div>
         </div>
 

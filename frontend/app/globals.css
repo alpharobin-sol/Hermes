@@ -161,6 +161,15 @@
   --radius-inset: 1.25rem; /* 20px: a card's inner frame, 4px inside a card */
   --radius-card: 1.5rem; /* 24px: cards, dialogs, plaques */
   --radius-panel: 2rem; /* 32px: wide panels and plates that hold cards */
+
+  /* Elevation: five shadows, long and low, umber on the plaster and black on night. Nothing sets a shadow outside
+     them but a ring (0 0 0 Npx), which draws a line, not a lift (scripts/tokens.mjs). shadow-card, a card's own
+     hairline, follows the theme below. */
+  --shadow-plaque: 0 30px 70px -45px rgb(43 20 14 / 0.6); /* the hero and route page plaques, on the ground */
+  --shadow-raised: 0 14px 30px -24px rgb(43 20 14 / 0.7); /* a small card lifted off a plaque */
+  --shadow-menu: 0 12px 40px rgb(0 0 0 / 0.25); /* the menu card and the cookie banner, floating */
+  --shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.45); /* dialogs, the welcome card and the tour */
+  --shadow-sheet: 0 -12px 40px rgb(0 0 0 / 0.3); /* a bottom sheet, lit from below */
 }
 
 @theme inline {

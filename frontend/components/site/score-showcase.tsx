@@ -28,7 +28,7 @@ export function ScoreShowcase({
     <div className="flex w-full max-w-[520px] flex-col items-center gap-4">
       {label && <span className="label-caps">{label}</span>}
 
-      <div className="plaque w-full shadow-[0_28px_60px_-34px_rgba(43,20,14,0.55)]">
+      <div className="plaque w-full shadow-plaque">
         <div className="plaque-inner">
           <div className="flex items-center gap-3 border-b border-hairline px-4 py-3.5">
             <RouteLogo routeId={route.id} name={route.name} className="size-10" />

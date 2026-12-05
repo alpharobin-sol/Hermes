@@ -260,7 +260,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
             ;(event.currentTarget as HTMLElement | null)?.focus?.()
           }}
           onCloseAutoFocus={(event) => event.preventDefault()}
-          className="max-w-[440px] gap-0 rounded-b-card rounded-t-[112px] border-gilt bg-card p-1 shadow-[0_40px_90px_-30px_rgba(22,11,8,0.75)] focus-visible:outline-none sm:max-w-[440px]"
+          className="max-w-[440px] gap-0 rounded-b-card rounded-t-[112px] border-gilt bg-card p-1 shadow-dialog focus-visible:outline-none sm:max-w-[440px]"
         >
           <div className="plaque-inner max-h-[calc(100dvh-2.5rem)] overflow-y-auto overscroll-contain rounded-t-[108px]">
             {face === "welcome" && (
@@ -302,7 +302,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                   <div className="absolute inset-0 bg-gradient-to-b from-transparent from-40% to-card" />
                 </div>
                 <div className="relative -mt-9 flex flex-col items-center px-5 text-center sm:px-6">
-                  <span className="grid size-[60px] place-items-center rounded-full border border-gilt bg-card shadow-[0_12px_26px_-14px_rgba(43,20,14,0.75)]">
+                  <span className="grid size-[60px] place-items-center rounded-full border border-gilt bg-card shadow-raised">
                     <Image src={mark} alt="" className="h-8 w-auto" />
                   </span>
                   <DialogTitle className="mt-3 font-display text-display-sm font-bold leading-none">Getting started</DialogTitle>
@@ -651,7 +651,7 @@ function StepPreview({ step, route, wallets, mobile }: { step: OnboardingStep; r
       ? "A rate drop, a better route, a reserve nearly all borrowed or a score under 80."
       : "A rate drop, a better route or a score under 80."
   return (
-    <div aria-hidden="true" className="mt-3 flex gap-3 rounded-row border border-hairline bg-card p-3 shadow-[0_14px_30px_-24px_rgba(43,20,14,0.7)]">
+    <div aria-hidden="true" className="mt-3 flex gap-3 rounded-row border border-hairline bg-card p-3 shadow-raised">
       <span className="grid size-9 shrink-0 place-items-center rounded-tile border border-hairline bg-background">
         <Image src={mark} alt="" className="h-[18px] w-auto" />
       </span>

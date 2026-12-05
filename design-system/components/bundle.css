@@ -387,3 +387,385 @@ summary,
     padding-right: var(--row-x-wide);
   }
 }
+
+/* More pill sizes: tags (20), compact toggles and the small network pill (28), the phone's token pill (44) */
+.pill-20 { --pill-h: 20px; --pill-px: 8px; --pill-icon: 12px; }
+.pill-28 { --pill-h: 28px; --pill-px: 8px; --pill-icon: 20px; }
+.pill-44 { --pill-h: 44px; --pill-px: 16px; --pill-icon: 28px; }
+
+/* Segmented: pills in a pill. The size class sits on the track and passes to the segments. The selected segment
+   changes fill and colour only, never weight, size or padding. On a card the track takes the frame (border-frame) and
+   the selected segment the card's fill, so it reads against the tinted header it sits on. */
+.segmented > .pill {
+  border: 0;
+  background: transparent;
+  font-size: var(--text-small);
+  font-weight: 500;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  transition: color 0.15s, background-color 0.15s;
+}
+.segmented > .pill:hover {
+  color: var(--foreground);
+}
+.segmented > .pill:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) {
+  background: var(--secondary);
+  color: var(--foreground);
+}
+.segmented.border-frame {
+  border-color: var(--frame);
+}
+.segmented.border-frame > .pill:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) {
+  background: var(--card);
+}
+
+/* The amount box: a .pill-field around the token pill. The frame is the input line and turns ink while you type. */
+.field-frame {
+  border: 1px solid var(--input);
+  background: var(--background);
+}
+.field-frame:focus-within {
+  border-color: var(--ink);
+}
+.amount-input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  outline: none;
+  font-family: var(--font-sans);
+  font-size: var(--text-display-sm);
+  line-height: var(--text-display-sm--line-height);
+  letter-spacing: var(--text-display-sm--letter-spacing);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+.amount-input::placeholder {
+  color: var(--placeholder);
+}
+.token-pill {
+  --pill-bw: 1px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+}
+
+/* Dialog: a plaque that floats. A gilt line, the card's fill, a 4px mat, the inner hairline (.plaque-inner), the
+   dialog shadow. The close button sits 20px in from the top right corner. */
+.dialog-overlay {
+  background: rgb(0 0 0 / 0.5);
+  backdrop-filter: blur(8px);
+}
+.dialog {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 452px;
+  border: 1px solid var(--gilt);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--card-foreground);
+  padding: var(--mat);
+  box-shadow: var(--shadow-dialog);
+}
+.dialog-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border-bottom: 1px solid var(--hairline);
+  padding: 20px 48px 14px 20px;
+}
+.dialog-title,
+.sheet-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-variant-numeric: lining-nums;
+  font-size: var(--text-heading);
+  line-height: var(--text-heading--line-height);
+  letter-spacing: var(--text-heading--letter-spacing);
+  font-weight: 700;
+}
+.dialog-desc,
+.sheet-desc {
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
+  color: var(--muted-foreground);
+}
+.dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+.dialog-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  background: transparent;
+  color: var(--foreground);
+  opacity: 0.7;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.dialog-close:hover {
+  opacity: 1;
+}
+.dialog-close svg {
+  width: 16px;
+  height: 16px;
+}
+.route-logo.lg {
+  width: 44px;
+  height: 44px;
+}
+
+/* Bottom sheet: the phone's dialog. It rises from the bottom edge with a gilt top line, a handle and a 44px close. */
+.sheet-overlay {
+  background: rgb(43 20 14 / 0.6);
+}
+.sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--gilt);
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--shadow-sheet);
+}
+.sheet-handle {
+  width: 40px;
+  height: 4px;
+  margin: 10px auto 0;
+  border-radius: 9999px;
+  background: var(--frame);
+}
+.sheet-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.sheet-close svg {
+  width: 18px;
+  height: 18px;
+}
+.sheet-head {
+  padding: 12px 56px 12px 16px;
+}
+.sheet-head .sheet-desc {
+  margin-top: 4px;
+}
+.sheet-option {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--row-line);
+  padding: 14px 16px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sheet-option[aria-checked="true"] {
+  background: var(--accent);
+}
+
+/* Tags: small labels beside a route's name. Teal marks the best route and the selected one, nothing else. */
+.tag-best {
+  --pill-bw: 1px;
+  border: 1px solid var(--ink-line);
+  background: var(--ink-surface);
+  color: var(--ink);
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: default;
+}
+.tag-status {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--frame);
+  border-radius: 12px;
+  font-size: var(--text-micro);
+  font-weight: 600;
+}
+.tag-status .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.dot-live {
+  background: var(--success);
+}
+.dot-next {
+  background: var(--beta-dot);
+}
+.dot-later {
+  background: var(--placeholder);
+}
+.top-rated {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.live-badge::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+}
+.network-pill.sm {
+  height: 28px;
+  padding: 0 calc(8px + 14px * (1 - pi / 4));
+  border-radius: 14px;
+  font-size: var(--text-micro);
+}
+
+/* Notices: an icon and plain words on a tinted surface with its own line. The tone is never colour alone. */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border: 1px solid;
+  border-radius: var(--radius-row);
+  padding: 12px 14px;
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
+}
+.notice svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.notice-info {
+  border-color: var(--ink-line);
+  background: var(--ink-surface);
+}
+.notice-info svg {
+  color: var(--ink);
+}
+.notice-warning {
+  border-color: var(--warning-line);
+  background: var(--warning-surface);
+}
+.notice-warning svg {
+  color: var(--warning);
+}
+.notice-critical {
+  border-color: var(--destructive-line);
+  background: var(--destructive-surface);
+}
+.notice-critical svg {
+  color: var(--destructive);
+}
+.notice-plain {
+  border-color: var(--frame);
+  background: var(--secondary);
+}
+/* In a dialog the words take the tone as well (deposit, withdraw and Reroute notices) */
+.notice.tone-text.notice-info {
+  color: var(--ink);
+}
+.notice.tone-text.notice-warning {
+  color: var(--warning);
+}
+.notice.tone-text.notice-critical {
+  color: var(--destructive);
+}
+/* In Docs a callout sits in body text: 15px words, 16px in, a 12px gap */
+.notice.lg {
+  gap: 12px;
+  padding: 12px 16px;
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+}
+.notice.lg svg {
+  margin-top: 4px;
+}
+/* A live note inside a card: the words take the tone, no box */
+.note-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
+  color: var(--warning);
+}
+.note-warning svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+/* A banner under the header: edge to edge, a line below. Its tone class (.notice-info, -warning, -critical) sets
+   the fill, the line and the icon; the words stay in the foreground colour. */
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border-width: 0 0 1px;
+  border-style: solid;
+  padding: 10px 16px;
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
+}
+.banner svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.banner a {
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+/* .chip reads --chip-x, which nothing set, so its padding fell to 0. 8px matches the 20px pill and the "This route" tag. */
+.chip {
+  --chip-x: 8px;
+}
+/* .network-pill sized its 1px frame outside its height (34px for 32, 30px for 28). The site's pill counts it inside. */
+.network-pill {
+  box-sizing: border-box;
+}

@@ -41,3 +41,7 @@ coverage/
 
 # Prisma
 prisma/migrations/
+
+# The brand kit's zip and the art it copies from assets, made by scripts/brand-kit.mjs before each build
+public/brand/kit/*.zip
+public/brand/kit/art/

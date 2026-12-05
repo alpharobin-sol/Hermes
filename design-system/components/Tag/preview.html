@@ -1,0 +1,79 @@
+<!-- @dsCard group="Status" height=420 subtitle="Best, This route, Top rated, live and roadmap tags" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../bundle.css">
+<title>Tag</title>
+<style>
+body{padding:20px}
+.themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
+.theme{display:flex;flex-direction:column;gap:16px;padding:20px;border:1px solid var(--hairline);border-radius:var(--radius-card);background:var(--background);color:var(--foreground)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.word{font-size:var(--text-small);line-height:var(--text-small--line-height)}
+.muted{color:var(--muted-foreground)}
+.name-line{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}
+.name-line .name{font-size:var(--text-body);line-height:var(--text-body--line-height);font-weight:600}
+</style>
+</head>
+<body>
+<div class="themes">
+<section class="theme" data-theme="dark" aria-label="Night">
+  <span class="label-caps">Night · the best route</span>
+  <div class="row">
+    <span class="pill pill-20 tag-best">Best quote</span>
+    <span class="pill pill-20 tag-best">Best APY</span>
+    <span class="pill pill-20 tag-best">Best match</span>
+    <span class="chip chip-ink">This route</span>
+  </div>
+  <span class="label-caps">In a row</span>
+  <div class="plaque"><div class="plaque-inner">
+    <ul class="route-list">
+      <li><a class="route-row" href="#"><span class="route-logo sm" aria-hidden="true"><img src="../../../frontend/public/protocols/marinade.svg" alt=""></span><span class="main"><span class="name-line"><span class="name">Marinade</span><span class="pill pill-20 tag-best">Best quote</span></span><span class="meta">Liquid staking · mSOL</span></span><span class="side"><span class="rate best">+0.1288 SOL <span class="unit">/ yr</span></span><span class="safety"><span class="diamond" title="Top rated"></span>Safety <b class="tier-low">92</b></span></span></a></li>
+    </ul>
+  </div></div>
+  <span class="label-caps">Status</span>
+  <div class="row">
+    <span class="word top-rated"><span class="diamond" aria-hidden="true"></span>Top rated</span>
+    <span class="word muted">Pending</span>
+    <span class="live-badge" aria-live="polite">Live · 12s</span>
+    <span class="network-pill sm">Mainnet beta</span>
+  </div>
+  <span class="label-caps">Roadmap</span>
+  <div class="row">
+    <span class="tag-status"><span class="dot dot-live" aria-hidden="true"></span>Live</span>
+    <span class="tag-status"><span class="dot dot-next" aria-hidden="true"></span>Next</span>
+    <span class="tag-status"><span class="dot dot-later" aria-hidden="true"></span>Later</span>
+  </div>
+</section>
+<section class="theme" data-theme="light" aria-label="Aurora">
+  <span class="label-caps">Aurora · the best route</span>
+  <div class="row">
+    <span class="pill pill-20 tag-best">Best quote</span>
+    <span class="pill pill-20 tag-best">Best APY</span>
+    <span class="pill pill-20 tag-best">Best match</span>
+    <span class="chip chip-ink">This route</span>
+  </div>
+  <span class="label-caps">In a row</span>
+  <div class="plaque"><div class="plaque-inner">
+    <ul class="route-list">
+      <li><a class="route-row" href="#"><span class="route-logo sm" aria-hidden="true"><img src="../../../frontend/public/protocols/kamino.svg" alt=""></span><span class="main"><span class="name-line"><span class="name">Kamino Lend SOL</span><span class="chip chip-ink">This route</span></span><span class="meta">Lending · SOL</span></span><span class="side"><span class="rate">5.23% <span class="unit">APY</span></span><span class="safety"><span class="diamond" title="Top rated"></span>Safety <b class="tier-low">86</b></span></span></a></li>
+    </ul>
+  </div></div>
+  <span class="label-caps">Status</span>
+  <div class="row">
+    <span class="word top-rated"><span class="diamond" aria-hidden="true"></span>Top rated</span>
+    <span class="word muted">Pending</span>
+    <span class="live-badge" aria-live="polite">Live · 12s</span>
+    <span class="network-pill sm">Mainnet beta</span>
+  </div>
+  <span class="label-caps">Roadmap</span>
+  <div class="row">
+    <span class="tag-status"><span class="dot dot-live" aria-hidden="true"></span>Live</span>
+    <span class="tag-status"><span class="dot dot-next" aria-hidden="true"></span>Next</span>
+    <span class="tag-status"><span class="dot dot-later" aria-hidden="true"></span>Later</span>
+  </div>
+</section>
+</div>
+</body>
+</html>

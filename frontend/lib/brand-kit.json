@@ -1,0 +1,139 @@
+{
+  "name": "hermes-brand-kit.zip",
+  "groups": [
+    {
+      "id": "logo",
+      "title": "Logo",
+      "items": [
+        {
+          "label": "Wordmark on Night",
+          "note": "696 × 120 · the default",
+          "files": [
+            {
+              "label": "PNG",
+              "src": "/brand/hermes-wordmark-dark.png",
+              "zip": "logo/hermes-wordmark-night.png"
+            }
+          ]
+        },
+        {
+          "label": "Wordmark on Aurora",
+          "note": "695 × 120 · light grounds",
+          "files": [
+            {
+              "label": "PNG",
+              "src": "/brand/hermes-wordmark-light.png",
+              "zip": "logo/hermes-wordmark-aurora.png"
+            }
+          ]
+        },
+        {
+          "label": "The wing",
+          "note": "103 × 128 · the mark alone",
+          "files": [
+            {
+              "label": "PNG",
+              "src": "/brand/hermes-mark.png",
+              "zip": "logo/hermes-wing.png"
+            }
+          ]
+        },
+        {
+          "label": "App icon",
+          "note": "192 × 192 and 180 × 180",
+          "files": [
+            {
+              "label": "192",
+              "src": "/brand/icon-192.png",
+              "zip": "logo/hermes-icon-192.png"
+            },
+            {
+              "label": "180",
+              "src": "/brand/apple-icon.png",
+              "zip": "logo/hermes-icon-180.png"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "social",
+      "title": "Social",
+      "items": [
+        {
+          "label": "Profile photo",
+          "note": "1024 × 1024 · X, Telegram, email",
+          "files": [
+            {
+              "label": "PNG",
+              "src": "/brand/email-avatar.png",
+              "zip": "social/hermes-profile-photo.png"
+            }
+          ]
+        },
+        {
+          "label": "X header",
+          "note": "1500 × 500 · the Aurora fresco",
+          "files": [
+            {
+              "label": "JPG",
+              "src": "/brand/aurora-banner.jpg",
+              "zip": "social/hermes-x-header.jpg"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "art",
+      "title": "Art",
+      "items": [
+        {
+          "label": "Hermes in flight",
+          "note": "862 × 1040 · a fresco, the share cards",
+          "files": [
+            {
+              "label": "JPG",
+              "src": "/brand/kit/art/hermes-caduceus.jpg",
+              "zip": "art/hermes-in-flight.jpg",
+              "from": "assets/images/hermes-caduceus.jpg"
+            }
+          ]
+        },
+        {
+          "label": "Roman marble of Hermes",
+          "note": "760 × 660 · The Met, open access",
+          "files": [
+            {
+              "label": "JPG",
+              "src": "/brand/email-hermes.jpg",
+              "zip": "art/hermes-marble.jpg"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tokens",
+      "title": "Tokens",
+      "items": [
+        {
+          "label": "Design tokens",
+          "note": "Colours in both themes, type, corners, shadows, motion",
+          "files": [
+            {
+              "label": "JSON",
+              "src": "/brand/kit/hermes-tokens.json",
+              "zip": "tokens/hermes-tokens.json"
+            },
+            {
+              "label": "CSS",
+              "src": "/brand/kit/hermes-tokens.css",
+              "zip": "tokens/hermes-tokens.css"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

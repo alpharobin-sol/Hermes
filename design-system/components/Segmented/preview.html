@@ -1,0 +1,73 @@
+<!-- @dsCard group="Actions" height=330 subtitle="Pills in a pill: sort, view and horizon toggles" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../bundle.css">
+<title>Segmented</title>
+<style>
+body{padding:20px}
+.themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
+.theme{display:flex;flex-direction:column;gap:16px;padding:20px;border:1px solid var(--hairline);border-radius:var(--radius-card);background:var(--background);color:var(--foreground)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--frame);border-radius:var(--radius-field);background:var(--accent)}
+</style>
+</head>
+<body>
+<div class="themes">
+<section class="theme" data-theme="dark" aria-label="Night">
+  <span class="label-caps">Night · pill-36</span>
+  <div class="row">
+    <div class="segmented pill-36" role="group" aria-label="Sort by">
+      <button class="pill" aria-pressed="true">Safety</button>
+      <button class="pill" aria-pressed="false">APY</button>
+      <button class="pill" aria-pressed="false">Match</button>
+    </div>
+    <div class="segmented pill-36" role="group" aria-label="Routes to show">
+      <button class="pill" aria-pressed="true">Top rated</button>
+      <button class="pill" aria-pressed="false">All routes</button>
+    </div>
+  </div>
+  <span class="label-caps">Compact · pill-32 on a card</span>
+  <div class="bar">
+    <div class="segmented pill-32 border-frame" role="group" aria-label="Sort by">
+      <button class="pill" aria-pressed="true">Safety</button>
+      <button class="pill" aria-pressed="false">APY</button>
+      <button class="pill" aria-pressed="false">Match</button>
+    </div>
+    <div class="segmented pill-32 border-frame" role="group" aria-label="How long">
+      <button class="pill" aria-pressed="false" aria-label="1 month">1M</button>
+      <button class="pill" aria-pressed="false" aria-label="6 months">6M</button>
+      <button class="pill" aria-pressed="true" aria-label="1 year">1Y</button>
+    </div>
+  </div>
+</section>
+<section class="theme" data-theme="light" aria-label="Aurora">
+  <span class="label-caps">Aurora · pill-36</span>
+  <div class="row">
+    <div class="segmented pill-36" role="group" aria-label="Sort by">
+      <button class="pill" aria-pressed="true">Safety</button>
+      <button class="pill" aria-pressed="false">APY</button>
+      <button class="pill" aria-pressed="false">Match</button>
+    </div>
+    <div class="segmented pill-36" role="radiogroup" aria-label="Theme">
+      <button class="pill" role="radio" aria-checked="false">Night</button>
+      <button class="pill" role="radio" aria-checked="true">Aurora</button>
+    </div>
+  </div>
+  <span class="label-caps">Compact · pill-32 on a card</span>
+  <div class="bar">
+    <div class="segmented pill-32 border-frame" role="group" aria-label="Routes to show">
+      <button class="pill" aria-pressed="true">Top rated</button>
+      <button class="pill" aria-pressed="false">All routes</button>
+    </div>
+    <div class="segmented pill-32 border-frame" role="group" aria-label="How long">
+      <button class="pill" aria-pressed="false" aria-label="1 month">1M</button>
+      <button class="pill" aria-pressed="true" aria-label="6 months">6M</button>
+      <button class="pill" aria-pressed="false" aria-label="1 year">1Y</button>
+    </div>
+  </div>
+</section>
+</div>
+</body>
+</html>

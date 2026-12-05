@@ -1,5 +1,6 @@
-/* Hermes — generated from tokens.json */
+/* Hermes design tokens, for the brand book and the component cards. The site's own values live in frontend/app/globals.css. */
 
+/* tokens:start: generated from tokens.json by frontend/scripts/tokens.mjs --write. Edit tokens.json, not this. */
 :root, [data-theme="dark"] {
   --background: #160b08;
   --foreground: #f7e6c4;
@@ -36,10 +37,7 @@
   --border: #45291e;
   --input: #6b4a36;
   --ring: var(--ink);
-  --shadow-plaque: 0 30px 70px -45px rgba(43, 20, 14, 0.6);
-  --shadow-card: 0 14px 30px -24px rgba(43, 20, 14, 0.7);
-  --shadow-menu: 0 12px 40px rgba(0, 0, 0, 0.25);
-  --shadow-dialog: 0 24px 64px rgba(0, 0, 0, 0.45);
+  --shadow-card: inset 0 1px 0 rgb(247 230 196 / 0.04);
 }
 [data-theme="light"] {
   --background: #f6ead0;
@@ -77,6 +75,7 @@
   --border: #dcc59c;
   --input: #cdb185;
   --ring: var(--ink);
+  --shadow-card: 0 1px 2px rgb(43 20 14 / 0.05);
 }
 :root {
   --mat: 4px;
@@ -95,6 +94,15 @@
   --arch-80: 80px;
   --arch-96: 96px;
   --arch-120: 120px;
+  --shadow-plaque: 0 30px 70px -45px rgb(43 20 14 / 0.6);
+  --shadow-raised: 0 14px 30px -24px rgb(43 20 14 / 0.7);
+  --shadow-menu: 0 12px 40px rgb(0 0 0 / 0.25);
+  --shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.45);
+  --shadow-sheet: 0 -12px 40px rgb(0 0 0 / 0.3);
+  --motion-hover: 150ms;
+  --motion-fade: 200ms;
+  --motion-travel: 250ms;
+  --ease: cubic-bezier(0, 0, 0.2, 1);
   --font-display: "Hermes Cormorant", "Cormorant Garamond", Georgia, serif;
   --font-sans: Inter, "Hermes Inter", system-ui, sans-serif;
 }
@@ -180,6 +188,7 @@
   line-height: var(--text-hero--line-height);
   letter-spacing: var(--text-hero--letter-spacing);
 }
+/* tokens:end */
 .headline {
   font-family: var(--font-display);
   font-weight: 600;
