@@ -13,7 +13,13 @@ export function AppFooter() {
             <Mark className="h-[22px]" />
             <span className="text-small text-muted-foreground">© {new Date().getFullYear()} Hermes</span>
           </div>
-          <div className="flex items-center gap-4 text-small">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-small">
+            <Link href="/docs/terms" className="text-muted-foreground transition-colors hover:text-foreground">
+              Terms
+            </Link>
+            <Link href="/docs/privacy" className="text-muted-foreground transition-colors hover:text-foreground">
+              Privacy
+            </Link>
             <Link href="/docs/cookies" className="text-muted-foreground transition-colors hover:text-foreground">
               Cookie policy
             </Link>

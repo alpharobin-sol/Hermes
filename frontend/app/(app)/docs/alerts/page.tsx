@@ -71,7 +71,11 @@ export default function AlertsDocs() {
       <Section slug="alerts" id="privacy">
         <p>
           Hermes keeps this device&apos;s notification address, your email address or your Telegram chat, and the routes
-          you watch or hold. Never your wallet: the browser sends only which routes it holds.
+          you watch or hold. Never your wallet: the browser sends only which routes it holds. The{" "}
+          <Link href="/docs/privacy" className={LINK}>
+            Privacy policy
+          </Link>{" "}
+          lists everything Hermes keeps, and for how long.
         </p>
       </Section>
     </>

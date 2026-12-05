@@ -18,6 +18,9 @@ const nextConfig = {
     return [
       { source: '/admin', has: MAIN_HOST, destination: '/', permanent: false },
       { source: '/admin/:path*', has: MAIN_HOST, destination: '/', permanent: false },
+      // The addresses app stores and wallets ask for
+      { source: '/terms', has: MAIN_HOST, destination: '/docs/terms', permanent: true },
+      { source: '/privacy', has: MAIN_HOST, destination: '/docs/privacy', permanent: true },
     ]
   },
   // The service worker must never be cached, so a new version reaches phones right away
