@@ -2,6 +2,7 @@ import {
   ArrowDownToLine,
   Bell,
   BookOpen,
+  Cookie,
   Gauge,
   MessageCircle,
   Receipt,
@@ -231,6 +232,20 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "hold-back", title: "SOL kept back" },
         ],
         keywords: "cost cap limit rent network fee",
+      },
+      {
+        slug: "cookies",
+        title: "Cookie policy",
+        summary: "What Hermes keeps on your device",
+        description: "Hermes sets no cookies. What it keeps on your device and why, and how visit counts work with your OK.",
+        icon: Cookie,
+        sections: [
+          { id: "cookies", title: "Cookies" },
+          { id: "device", title: "On this device" },
+          { id: "visits", title: "Visit counts" },
+          { id: "choice", title: "Your choice" },
+        ],
+        keywords: "privacy cookies analytics storage tracking consent gdpr",
       },
       {
         slug: "contact",

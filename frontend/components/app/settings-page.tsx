@@ -3,8 +3,9 @@
 import { ThemeToggle } from "./ThemeToggle"
 import { AlertsSettings } from "./alerts"
 import { OnboardingSettings } from "./onboarding"
+import { ConsentSetting } from "@/components/consent/consent-banner"
 
-// Settings: how Hermes looks, whether this device gets alerts, and the Getting started checklist
+// Settings: how Hermes looks, whether this device gets alerts, the Getting started checklist, and visit counts
 export function SettingsPage() {
   return (
     <div className="mx-auto w-full max-w-[640px] px-4 py-6 md:px-8 md:py-10">
@@ -23,6 +24,9 @@ export function SettingsPage() {
           </div>
           <div className="border-t border-hairline">
             <OnboardingSettings />
+          </div>
+          <div className="border-t border-hairline">
+            <ConsentSetting />
           </div>
         </div>
       </section>

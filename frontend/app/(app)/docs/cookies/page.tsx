@@ -1,0 +1,79 @@
+import Link from "next/link"
+
+import { Callout, DocTitle, LINK, Out, Section, Table, docMetadata } from "@/components/docs/docs-ui"
+
+export const metadata = docMetadata("cookies")
+
+export default function Cookies() {
+  return (
+    <>
+      <DocTitle slug="cookies">
+        <p>Hermes sets no cookies. Here is what it keeps on your device, and why.</p>
+      </DocTitle>
+
+      <Section slug="cookies" id="cookies">
+        <p>
+          Hermes sets no cookies, on the site or in the app. The requests your browser makes for Hermes carry none: to the
+          Hermes API, to Jupiter for swap quotes, and to a Solana RPC to read your wallet.
+        </p>
+        <p>Your wallet runs its own code in your browser, under its own policy.</p>
+      </Section>
+
+      <Section slug="cookies" id="device">
+        <p>These stay in your browser&apos;s storage for this site. Hermes reads them only on this device.</p>
+        <Table
+          head={["What", "Why"]}
+          rows={[
+            ["Theme", "Night or Aurora, your pick in Settings."],
+            ["Your cookie answer", "So Hermes asks once."],
+            ["Your wallet's name", "The wallet you connected (for example Phantom), so it reconnects when you come back. Never your keys."],
+            ["Match answers", "So the app opens on your matches."],
+            ["Getting started", "Which steps are done, and whether you closed the checklist."],
+            [
+              "Alerts",
+              "The routes this device watches or holds, and the codes Hermes knows your email or Telegram link by.",
+            ],
+            [
+              "Alert worker",
+              "In the app, a small script your browser keeps so it can show alerts while Hermes is closed. It only shows notifications, and nothing reaches it until you turn alerts on.",
+            ],
+          ]}
+        />
+        <p>
+          For alerts, Hermes&apos;s server keeps what{" "}
+          <Link href="/docs/alerts#privacy" className={LINK}>
+            Alerts
+          </Link>{" "}
+          lists. Never your wallet.
+        </p>
+      </Section>
+
+      <Section slug="cookies" id="visits">
+        <p>
+          With your OK, Vercel Web Analytics counts visits: the page, the page that linked to it, the country and city, and the
+          browser and device type. It sets no cookies and stores nothing on your device. It tells visits apart by a code
+          made from each request, dropped after 24 hours.
+        </p>
+        <p>
+          Before a visit is counted, Hermes takes out of the address anything that could carry a code, such as the links in
+          alert emails. <Out href="https://vercel.com/docs/analytics/privacy-policy">Vercel&apos;s analytics privacy page</Out>{" "}
+          says more.
+        </p>
+        <Callout>
+          <p>Deny keeps visit counts off. Nothing else on Hermes changes.</p>
+        </Callout>
+      </Section>
+
+      <Section slug="cookies" id="choice">
+        <p>
+          Change your answer any time in{" "}
+          <Link href="/settings" className={LINK}>
+            Settings
+          </Link>
+          , under Visit counts. Clearing this site&apos;s data in your browser removes everything on this page from your
+          device.
+        </p>
+      </Section>
+    </>
+  )
+}

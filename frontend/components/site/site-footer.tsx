@@ -22,6 +22,7 @@ const COLUMNS = [
       { href: "/#safety", label: "Safety Score" },
       { href: "/#alerts", label: "Alerts" },
       { href: "/#faq", label: "Questions" },
+      { href: "/docs/cookies", label: "Cookie policy" },
     ],
   },
   {

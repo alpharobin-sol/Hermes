@@ -40,6 +40,7 @@ import { useAlerts } from "./alerts"
 import { NetworkPill } from "./layout/network-pill"
 import { Medallion, RISK_LEVELS, formatApy, typeLabel } from "./rate-board"
 import { Tour, type TourStop } from "./onboarding-tour"
+import { useConsent } from "@/lib/consent"
 
 // Getting started (owner's call, 25 Oct). Titan's welcome card and guided tour and Gloam's checklist are the
 // references. The first visit opens on a welcome card, then a checklist of four steps to a first deposit, each with
@@ -122,6 +123,8 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
   // Read in the browser after the first render, so the server and the browser render the same page
   const [state, setState] = useState<OnboardingState | null>(null)
   const [open, setOpen] = useState(false)
+  // The welcome card waits for the cookie answer, so it never covers the banner on a first visit
+  const consent = useConsent()
   const [touring, setTouring] = useState(false)
   // All four done on this visit: the card says so once
   const [finishing, setFinishing] = useState(false)
@@ -247,7 +250,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
 
   return (
     <>
-      <Dialog open={open} onOpenChange={(next) => (next ? setOpen(true) : close())}>
+      <Dialog open={open && consent !== undefined && consent !== null} onOpenChange={(next) => (next ? setOpen(true) : close())}>
         <DialogContent
           showCloseButton={false}
           // The card itself takes focus on open, so no button looks picked. On close, focus goes where the step's
