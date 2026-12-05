@@ -1,7 +1,6 @@
 import Link from "next/link"
 import { ArrowUpRight } from "lucide-react"
 
-import { Meander } from "@/components/app/layout/meander"
 import { SocialLinks } from "@/components/app/layout/social-links"
 import { Wordmark } from "@/components/app/layout/wordmark"
 import { FooterArt } from "./footer-art"
@@ -39,7 +38,6 @@ const COLUMNS = [
 export function SiteFooter() {
   return (
     <footer className="dark relative mt-auto overflow-hidden bg-background text-foreground">
-      <Meander className="relative" />
       <div className="relative mx-auto max-w-[1200px] px-4 md:px-8">
         <div className="grid gap-10 pb-10 pt-12 md:pt-16 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.6fr)]">
           <div className="flex flex-col items-start gap-5">
