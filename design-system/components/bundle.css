@@ -796,3 +796,142 @@ summary,
 .network-pill {
   box-sizing: border-box;
 }
+/* Sidebar (6 Dec 2026, after craftUI's flat and collapsible sidebars): five numbers set every size, so icons sit on
+   one spine, names on one text edge, and counts, chevrons and keys on a right spine. Mirrors .sb in globals.css. */
+.sb {
+  --sb-pad: 8px;
+  --sb-icon: 16px;
+  --sb-gap: 8px;
+  --sb-row: 32px;
+  --sb-width: 240px;
+  --sb-inset: calc((var(--sb-row) - var(--sb-icon)) / 2);
+  --sb-rail: calc(var(--sb-row) + 2 * var(--sb-pad));
+  --sb-heading: calc(var(--sb-row) - var(--sb-pad));
+  --sb-section: calc(var(--sb-row) / 2);
+  box-sizing: border-box;
+  width: var(--sb-width);
+  padding-inline: var(--sb-pad);
+  transition: width 200ms ease-out;
+}
+.sb[data-rail] {
+  width: var(--sb-rail);
+}
+.sb ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sb-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--sb-row);
+  gap: var(--sb-gap);
+  padding-inline: var(--sb-inset);
+  border: 0;
+  border-radius: var(--radius-row);
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+.sb-row:hover {
+  background: var(--card);
+  color: var(--foreground);
+}
+.sb-row[aria-current="page"] {
+  background: var(--secondary);
+  color: var(--foreground);
+}
+.sb-row.sb-search {
+  background: var(--card);
+}
+.sb-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--sb-icon);
+  height: var(--sb-icon);
+}
+.sb-icon > svg {
+  width: 100%;
+  height: 100%;
+}
+.sb-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+  transition: opacity 150ms ease-out;
+}
+.sb-end {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--sb-icon);
+  transition: opacity 150ms ease-out;
+}
+.sb[data-rail] .sb-text,
+.sb[data-rail] .sb-end {
+  opacity: 0;
+}
+.sb-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--warning);
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+.sb[data-rail] .sb-dot {
+  opacity: 1;
+}
+.sb-heading {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--sb-heading);
+  padding-inline: var(--sb-inset);
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-feature-settings: "case";
+  cursor: pointer;
+}
+.sb-section + .sb-section {
+  margin-top: var(--sb-section);
+}
+.sb-chevron {
+  width: 14px;
+  height: 14px;
+  transition: rotate 200ms ease-out;
+}
+.sb-section[data-closed] .sb-chevron {
+  rotate: -90deg;
+}
+.sb-section[data-closed] .sb-fold {
+  display: none;
+}
+.sb[data-rail] .sb-section .sb-fold {
+  display: block;
+}

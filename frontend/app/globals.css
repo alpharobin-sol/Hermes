@@ -312,6 +312,179 @@
     @apply rounded-card border border-hairline bg-card dark:border-transparent;
   }
 
+  /* The sidebar, in Docs and the admin (owner's ask, 6 Dec 2026, after craftUI's flat and collapsible sidebars: "fix
+     your alignment, fix your spacing, use one knob value to control everything"). Five numbers set every size, and
+     every line is worked out from them, so changing one keeps each row on its lines:
+       left spine    P + h/2              every icon's centre, full or folded to the rail
+       text edge     P + (h + i)/2 + g    every label
+       right spine   W − (P + h/2)        every chevron, count and arrow (a wider one, like a key, ends on its edge)
+       rail          h + 2P               the folded width: the left spine sits in its middle, so no icon moves
+     A section's heading starts on the icons' left edge, P + (h − i)/2. Set only the five, on .sb itself, never a
+     derived one. Code: components/sidebar/sidebar.tsx. */
+  .sb {
+    --sb-pad: 0.5rem; /* P: around the rows */
+    --sb-icon: 1rem; /* i: the icon, and the icon column's width */
+    --sb-gap: 0.5rem; /* g: from the icon to the text */
+    --sb-row: 2rem; /* h: a row's height */
+    --sb-width: 15rem; /* W: the full width */
+    --sb-inset: calc((var(--sb-row) - var(--sb-icon)) / 2);
+    --sb-rail: calc(var(--sb-row) + 2 * var(--sb-pad));
+    --sb-heading: calc(var(--sb-row) - var(--sb-pad));
+    --sb-section: calc(var(--sb-row) / 2);
+    --sb-band: calc(var(--sb-row) + 2 * var(--sb-pad));
+    width: var(--sb-width);
+    padding-inline: var(--sb-pad);
+    transition: width 200ms ease-out;
+  }
+  .sb[data-rail] {
+    width: var(--sb-rail);
+  }
+  .sb-row {
+    @apply relative flex w-full items-center rounded-row text-small text-muted-foreground;
+    height: var(--sb-row);
+    gap: var(--sb-gap);
+    padding-inline: var(--sb-inset);
+    white-space: nowrap;
+    overflow: hidden;
+    transition:
+      background-color 150ms ease-out,
+      color 150ms ease-out;
+  }
+  /* The focus ring sits inside the row, so the rail's narrow list never clips it */
+  .sb-row:focus-visible,
+  .sb-heading:focus-visible {
+    outline-offset: -2px;
+  }
+  .sb-row:hover {
+    @apply bg-card text-foreground;
+  }
+  .sb-row[aria-current="page"] {
+    @apply bg-secondary text-foreground;
+  }
+  .sb-icon {
+    @apply relative grid shrink-0 place-items-center;
+    width: var(--sb-icon);
+    height: var(--sb-icon);
+  }
+  .sb-icon > svg {
+    width: 100%;
+    height: 100%;
+  }
+  .sb-text {
+    @apply min-w-0 flex-1 truncate text-left;
+  }
+  /* The end slot is one icon wide and centred on the right spine; something wider grows to the left */
+  .sb-end {
+    @apply flex shrink-0 items-center justify-center tabular-nums;
+    min-width: var(--sb-icon);
+  }
+  .sb-text {
+    transition: opacity 150ms ease-out;
+  }
+  .sb-end {
+    transition:
+      opacity 150ms ease-out,
+      visibility 0s;
+  }
+  /* On the rail a name fades but stays the row's name for screen readers; what sits on the right spine (a count, a
+     key, the sign-out button) fades and then leaves, so the keyboard never lands on something hidden */
+  .sb[data-rail] .sb-text {
+    opacity: 0;
+  }
+  .sb[data-rail] .sb-end {
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 150ms ease-out,
+      visibility 0s linear 150ms;
+  }
+  .sb[data-rail] .sb-heading {
+    pointer-events: none;
+  }
+  .sb-flip {
+    transition: rotate 200ms ease-out;
+  }
+  .sb[data-rail] .sb-flip {
+    rotate: 180deg;
+  }
+  /* The list that scrolls: no bar, and its edge fades where more rows wait (SidebarScroll marks which) */
+  .sb-scroll {
+    @apply min-h-0 flex-1 overflow-y-auto overflow-x-hidden;
+    scrollbar-width: none;
+    --sb-fade-top: 0px;
+    --sb-fade-bottom: 0px;
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--sb-fade-top), #000 calc(100% - var(--sb-fade-bottom)), transparent);
+  }
+  .sb-scroll::-webkit-scrollbar {
+    display: none;
+  }
+  .sb-scroll[data-more-above] {
+    --sb-fade-top: var(--sb-row);
+  }
+  .sb-scroll[data-more-below] {
+    --sb-fade-bottom: var(--sb-row);
+  }
+  /* A piece with one form for the full sidebar and one for the rail (the admin's status card and its dot) */
+  .sb[data-rail] .sb-wide,
+  .sb:not([data-rail]) .sb-narrow {
+    display: none;
+  }
+  /* Search is a field: a fill at rest */
+  .sb-row.sb-search {
+    @apply bg-card hover:bg-secondary;
+  }
+  /* Folded to the rail, a count becomes a dot on its icon and a name becomes a tooltip */
+  .sb-dot {
+    @apply absolute -right-0.5 -top-0.5 size-1.5 rounded-full opacity-0;
+    transition: opacity 150ms ease-out;
+  }
+  .sb[data-rail] .sb-dot {
+    opacity: 1;
+  }
+  .sb-heading {
+    @apply flex w-full items-center rounded-row text-micro font-semibold uppercase tracking-caps text-muted-foreground transition-colors duration-150 hover:text-foreground;
+    font-feature-settings: "case";
+    height: var(--sb-heading);
+    padding-inline: var(--sb-inset);
+  }
+  .sb-section + .sb-section {
+    margin-top: var(--sb-section);
+  }
+  /* A section folds by height and fade: closing in 150ms, since leaving is quicker, opening in 200ms. On the rail every
+     section shows, so every page stays a tap away. */
+  .sb-fold {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition:
+      grid-template-rows 200ms ease-out,
+      opacity 200ms ease-out;
+  }
+  .sb-fold > * {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .sb-section[data-closed] .sb-fold {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition-duration: 150ms;
+  }
+  .sb[data-rail] .sb-section .sb-fold {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  .sb-chevron {
+    transition: rotate 200ms ease-out;
+  }
+  .sb-section[data-closed] .sb-chevron {
+    rotate: -90deg;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sb,
+    .sb :is(.sb-row, .sb-text, .sb-end, .sb-dot, .sb-heading, .sb-fold, .sb-chevron, .sb-flip) {
+      transition: none;
+    }
+  }
+
   /* An arched top, like the fresco's frame. --arch sets the curve; a plaque's inner frame follows it 4px in and
      clips what it holds. Comes after .plaque so it wins the top corners. */
   .arch {
