@@ -11,9 +11,9 @@ import { cn } from "@/lib/utils"
 // The menu, the way Titan's and Gloam's work: a card under the header with the pages, each opening on its own.
 // The routes are home, under the logo. The header's menu button turns into a close button while it is open.
 const PAGES: { href: string; label: string; icon: LucideIcon }[] = [
-  { href: "/portfolio", label: "Portfolio", icon: LayoutGrid },
-  { href: "/settings", label: "Settings", icon: Settings },
-  { href: "/docs", label: "Docs", icon: FileText },
+  { href: "/app/portfolio", label: "Portfolio", icon: LayoutGrid },
+  { href: "/app/settings", label: "Settings", icon: Settings },
+  { href: "/app/docs", label: "Docs", icon: FileText },
 ]
 
 export function AppMenu({

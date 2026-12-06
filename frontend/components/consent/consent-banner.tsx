@@ -79,7 +79,7 @@ export function ConsentBanner() {
           <>
             <p className="text-body text-foreground">
               We use cookies to enhance your user experience, provide personalised content and analyse traffic.{" "}
-              <Link href="/docs/cookies" className={TEXT_LINK}>
+              <Link href="/app/docs/cookies" className={TEXT_LINK}>
                 Cookie Policy
               </Link>
             </p>
@@ -109,7 +109,7 @@ export function ConsentBanner() {
             </div>
             <p className="mt-1 text-small text-muted-foreground">
               Pick which cookies Hermes may use on this device. You can change this any time.{" "}
-              <Link href="/docs/cookies" className={TEXT_LINK}>
+              <Link href="/app/docs/cookies" className={TEXT_LINK}>
                 Cookie Policy
               </Link>
             </p>
@@ -217,7 +217,7 @@ export function ConsentSetting() {
         <div className="mt-1 text-small text-muted-foreground">
           Counts visits so Hermes can see what helps.
           {consent?.source === "gpc" && " Your browser sends Global Privacy Control, so it starts off."}{" "}
-          <Link href="/docs/cookies" className={TEXT_LINK}>
+          <Link href="/app/docs/cookies" className={TEXT_LINK}>
             Cookie policy
           </Link>
         </div>

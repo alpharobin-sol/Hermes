@@ -86,7 +86,7 @@ function welcomeText(user: User, answering: boolean): string {
     'Hermes compares live Solana yields, rates every route with a Safety Score and builds the deposit for you to sign in your own wallet. Funds never touch Hermes.',
     '',
     'App: hermesagg.xyz/app',
-    'Docs: hermesagg.xyz/docs',
+    'Docs: hermesagg.xyz/app/docs',
     '',
     answering ? 'Ask me anything about Hermes: mention me or reply to me.' : 'Questions? The Docs answer most of them, and the admins the rest.',
     '',
@@ -121,7 +121,7 @@ function helpText(answering: boolean): string {
     answering ? 'Ask me about Hermes: mention me, reply to me or use /ask followed by your question.' : 'For questions about Hermes, start with the Docs.',
     '/rules shows the group rules. Admins: /status checks my setup.',
     '',
-    'Docs: hermesagg.xyz/docs',
+    'Docs: hermesagg.xyz/app/docs',
   ].join('\n');
 }
 
@@ -495,7 +495,7 @@ export function createHeraldBot(options: HeraldOptions): Bot {
   function reply(ctx: Context, message: Message, from: User, text: string, asked: boolean) {
     void (async () => {
       if (!answersEnabled() && !options.ask) {
-        if (asked) await quietly(ctx.reply('I can\'t answer questions yet. The Docs have the answers: hermesagg.xyz/docs'));
+        if (asked) await quietly(ctx.reply('I can\'t answer questions yet. The Docs have the answers: hermesagg.xyz/app/docs'));
         return;
       }
       if (!mayAnswer(from.id)) return;
@@ -503,7 +503,7 @@ export function createHeraldBot(options: HeraldOptions): Bot {
       const replyingTo = message.reply_to_message?.text ?? message.reply_to_message?.caption;
       const said = await ask({ name: from.first_name, text, replyingTo });
       if (!said) {
-        if (asked) await quietly(ctx.reply('I don\'t have a good answer for that. The Docs may: hermesagg.xyz/docs', { reply_parameters: { message_id: message.message_id } }));
+        if (asked) await quietly(ctx.reply('I don\'t have a good answer for that. The Docs may: hermesagg.xyz/app/docs', { reply_parameters: { message_id: message.message_id } }));
         return;
       }
       await quietly(

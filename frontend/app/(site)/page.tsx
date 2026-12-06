@@ -729,7 +729,7 @@ function SafetyScore({ routes }: { routes: YieldRoute[] | null }) {
             </ul>
             <p className="mt-5 text-body text-muted-foreground">
               It does not cover smart contract bugs or a sudden depeg.{" "}
-              <Link href="/docs/safety-score" className="font-medium text-ink underline underline-offset-2">
+              <Link href="/app/docs/safety-score" className="font-medium text-ink underline underline-offset-2">
                 Read more in Docs
               </Link>
             </p>
@@ -840,7 +840,7 @@ function Custody() {
     >
       <div>
         <h2 className="font-display text-display font-semibold md:text-display-lg">Funds never touch Hermes</h2>
-        <Link href="/docs" className="mt-5 inline-flex items-center gap-1.5 text-body font-semibold hover:text-ink">
+        <Link href="/app/docs" className="mt-5 inline-flex items-center gap-1.5 text-body font-semibold hover:text-ink">
           Read the Docs
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
@@ -897,7 +897,7 @@ function Questions() {
         <h2 className="mt-4 font-display text-display-sm font-semibold md:text-display">Plain answers</h2>
         <p className="mt-3.5 text-body text-muted-foreground">
           About funds, risk and fees. More in{" "}
-          <Link href="/docs" className="font-medium text-ink underline underline-offset-2">
+          <Link href="/app/docs" className="font-medium text-ink underline underline-offset-2">
             Docs
           </Link>
           .
@@ -933,7 +933,7 @@ function ClosingCall() {
           </p>
           <div className="mt-2 flex w-full max-w-[420px] justify-center gap-3">
             <LaunchApp className="pill-48 flex-1 whitespace-nowrap text-body max-sm:[--pill-px:4px] sm:flex-none" />
-            <Link href="/docs" className="btn-frame pill-48 flex-1 whitespace-nowrap text-body max-sm:[--pill-px:4px] sm:flex-none">
+            <Link href="/app/docs" className="btn-frame pill-48 flex-1 whitespace-nowrap text-body max-sm:[--pill-px:4px] sm:flex-none">
               Read the Docs
             </Link>
           </div>

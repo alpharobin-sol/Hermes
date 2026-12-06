@@ -11,7 +11,7 @@ const LINKS = [
   { href: "/#safety", label: "Safety Score" },
   { href: "/#alerts", label: "Alerts" },
   { href: "/#faq", label: "Questions" },
-  { href: "/docs", label: "Docs" },
+  { href: "/app/docs", label: "Docs" },
 ]
 
 export function SiteHeader() {

@@ -3,7 +3,7 @@ import { SettingsPage } from "@/components/app/settings-page"
 
 export const metadata: Metadata = {
   title: "Settings · Hermes",
-  alternates: { canonical: "/settings" },
+  alternates: { canonical: "/app/settings" },
   robots: { index: false, follow: true },
 }
 

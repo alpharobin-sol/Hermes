@@ -204,7 +204,7 @@ export async function signalsFor(route: YieldRoute, all: YieldRoute[]): Promise<
  */
 export function noticesFor(route: YieldRoute, signals: Signals, held: boolean): Map<AlertKind, Notice> {
   const notices = new Map<AlertKind, Notice>();
-  const url = `${SITE_URL}${held ? '/portfolio' : '/app'}`;
+  const url = `${SITE_URL}${held ? '/app/portfolio' : '/app'}`;
   const your = held ? 'Your ' : '';
   const name = route.name;
 

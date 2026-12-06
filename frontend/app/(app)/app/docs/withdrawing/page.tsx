@@ -16,7 +16,7 @@ export default function Withdrawing() {
           items={[
             <>
               Open{" "}
-              <Link href="/portfolio" className={LINK}>
+              <Link href="/app/portfolio" className={LINK}>
                 Portfolio
               </Link>{" "}
               and tap Withdraw under a position.

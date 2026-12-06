@@ -47,7 +47,7 @@ export default function Terms() {
         <p>
           Hermes is in beta on Solana mainnet. Deposits use real funds, so start small. Each deposit is capped while
           Hermes is in beta:{" "}
-          <Link href="/docs/fees#caps" className={LINK}>
+          <Link href="/app/docs/fees#caps" className={LINK}>
             Fees and limits
           </Link>{" "}
           lists today&apos;s caps.
@@ -95,7 +95,7 @@ export default function Terms() {
           <li>Hermes doesn&apos;t promise any return.</li>
           <li>
             The Safety Score measures what live data can show. It doesn&apos;t cover program bugs or a sudden depeg.{" "}
-            <Link href="/docs/safety-score" className={LINK}>
+            <Link href="/app/docs/safety-score" className={LINK}>
               Safety Score
             </Link>{" "}
             explains each part.
@@ -113,7 +113,7 @@ export default function Terms() {
           <li>Rates can fall, and prices in dollars move.</li>
         </List>
         <p>
-          <Link href="/docs/risks" className={LINK}>
+          <Link href="/app/docs/risks" className={LINK}>
             What can go wrong
           </Link>{" "}
           has more.
@@ -174,11 +174,11 @@ export default function Terms() {
         <p>
           You can stop using Hermes at any time. Hermes may change or stop any part of itself. For questions about these
           terms,{" "}
-          <Link href="/docs/contact" className={LINK}>
+          <Link href="/app/docs/contact" className={LINK}>
             Contact
           </Link>{" "}
           lists where to ask. The{" "}
-          <Link href="/docs/privacy" className={LINK}>
+          <Link href="/app/docs/privacy" className={LINK}>
             Privacy policy
           </Link>{" "}
           says what Hermes keeps.

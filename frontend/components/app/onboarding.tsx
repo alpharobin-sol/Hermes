@@ -57,7 +57,7 @@ const SHORT: Record<OnboardingStep, string> = {
   alerts: "Alerts",
 }
 
-const DOCS_LINK = { href: "/docs/safety-score", label: "More in Docs" }
+const DOCS_LINK = { href: "/app/docs/safety-score", label: "More in Docs" }
 
 // The Safety Score tour: three stops on the live page, with the selected route's own score
 function safetyTour(route: YieldRoute | null): TourStop[] {
@@ -434,7 +434,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                     <button type="button" onClick={close} className="btn-frame pill-48 text-body">
                       Close
                     </button>
-                    <Link href="/portfolio" onClick={() => setOpen(false)} className="btn-teal pill-48 text-body">
+                    <Link href="/app/portfolio" onClick={() => setOpen(false)} className="btn-teal pill-48 text-body">
                       Open Portfolio
                       <ArrowRight className="size-4" aria-hidden="true" />
                     </Link>
