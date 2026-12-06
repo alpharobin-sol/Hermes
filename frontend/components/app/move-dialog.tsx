@@ -15,7 +15,7 @@ import { explorerTxUrl } from "@/lib/network"
 import { Notice, Row, base64ToBytes } from "./deposit-dialog"
 import { formatTokenAmount } from "./tokens"
 import type { Position } from "./portfolio"
-import { isDeclined, sendAndWatch, useSlowWallet } from "@/lib/send-transaction"
+import { isDeclined, notSentText, sendAndWatch, useSlowWallet } from "@/lib/send-transaction"
 import { RouteLogo } from "@/components/route-logo"
 import { reportUsage } from "@/lib/api/usage"
 
@@ -81,7 +81,7 @@ export function MoveDialog({
   onDone: () => void
 }) {
   const { connection } = useConnection()
-  const { publicKey, sendTransaction, signAllTransactions } = useWallet()
+  const { publicKey, sendTransaction, signAllTransactions, signTransaction, wallet: connected } = useWallet()
   const lending = position.category === "lending"
   const unit = lending ? position.token : position.holding.symbol
   const heldStart = lending ? (position.value ?? 0) : position.holding.amount
@@ -200,16 +200,18 @@ export function MoveDialog({
         setStatus(confirmingStatus)
         reportUsage(usageId, sig)
       },
+      // A wallet whose own send failed signs only, and Hermes sends
+      signTransaction,
+      walletName: connected?.adapter.name,
     })
     if (outcome.kind === "stopped") return null
     if (outcome.kind === "declined") throw new Error("You declined in your wallet. Nothing was sent.")
     if (outcome.kind === "expired") {
-      // reason set: the wallet errored without sending. reason null: no answer and nothing seen on chain, so Hermes
-      // can't promise nothing was sent (a refreshed blockhash could still land); don't invite a blind retry.
+      // A known reason: nothing went out. No answer and nothing seen on chain: Hermes can't promise nothing was sent
+      // (a refreshed blockhash could still land), so don't invite a blind retry.
       throw new Error(
-        outcome.reason
-          ? `Your wallet couldn't send it: ${outcome.reason}. Nothing moved. Try again.`
-          : "Your wallet didn't answer, and Hermes didn't see it land. If your wallet shows it was sent, check it on Solscan before trying again."
+        notSentText(outcome, connected?.adapter.name, "it", "Nothing moved") ??
+          "Your wallet didn't answer, and Hermes didn't see it land. If your wallet shows it was sent, check it on Solscan before trying again."
       )
     }
     setSignature(outcome.signature)
@@ -259,7 +261,8 @@ export function MoveDialog({
           continue
         }
         // Sent through the app's connection, then followed on the chain like a wallet's send
-        const sig = await connection.sendRawTransaction(signed[i].serialize())
+        const raw = signed[i].serialize()
+        const sig = await connection.sendRawTransaction(raw)
         setSignature(sig)
         setStatus("step2-confirming")
         if (i === transactions.length - 1) reportUsage(built.usageId, sig)
@@ -270,6 +273,7 @@ export function MoveDialog({
           user: publicKey,
           lastValidBlockHeight: built.lastValidBlockHeight,
           signal,
+          rebroadcast: raw,
         })
         if (outcome.kind === "stopped") return
         if (outcome.kind !== "landed") throw new Error("Step 2 didn't land. Nothing was deposited.")

@@ -14,7 +14,7 @@ import { IS_DEVNET, explorerTxUrl } from "@/lib/network"
 import { HIGH_UTILIZATION, Medallion, exitTight, typeLabel, withdrawablePercent } from "./rate-board"
 import { incidentNote } from "@/lib/route-copy"
 import { RouteAlertToggle, useAlerts } from "./alerts"
-import { isDeclined, sendAndWatch, useSlowWallet } from "@/lib/send-transaction"
+import { isDeclined, notSentText, sendAndWatch, useSlowWallet } from "@/lib/send-transaction"
 import { markPortfolioChanged } from "@/lib/portfolio-changed"
 import { markStep } from "@/lib/onboarding"
 import { reportUsage } from "@/lib/api/usage"
@@ -63,7 +63,7 @@ export function DepositDialog({
   onDeposited,
 }: DepositDialogProps) {
   const { connection } = useConnection()
-  const { publicKey, sendTransaction, signAllTransactions } = useWallet()
+  const { publicKey, sendTransaction, signAllTransactions, signTransaction, wallet: connected } = useWallet()
 
   const { addHeld } = useAlerts()
   const [status, setStatus] = useState<DepositStatus>("quoting")
@@ -156,17 +156,19 @@ export function DepositDialog({
               setStatus("confirming")
               if (isDeposit) reportUsage(built.usageId, sig)
             },
+            // A wallet whose own send failed signs only, and Hermes sends
+            signTransaction,
+            walletName: connected?.adapter.name,
           })
           if (outcome.kind === "stopped") return
           if (outcome.kind === "declined") throw new Error("You declined in your wallet. Nothing was sent.")
           if (outcome.kind === "expired") {
             throw new Error(
-              // reason set: the wallet reported an error without sending, so nothing left the wallet.
-              // reason null: the wallet never answered and Hermes saw nothing land, so it can't promise nothing was
-              // sent (a wallet that refreshes the blockhash could still land it). Don't invite a blind retry.
-              outcome.reason
-                ? `Your wallet couldn't send the deposit: ${outcome.reason}. Nothing left your wallet. Try again.`
-                : "Your wallet didn't answer, and Hermes didn't see the deposit land. If your wallet shows it was sent, check it on Solscan before trying again, so you don't deposit twice."
+              // A known reason: nothing went out, so nothing left the wallet. No reason and no answer from the wallet:
+              // Hermes saw nothing land but can't promise nothing was sent (a wallet that refreshes the blockhash
+              // could still land it). Don't invite a blind retry.
+              notSentText(outcome, connected?.adapter.name, "the deposit", "Nothing left your wallet") ??
+                "Your wallet didn't answer, and Hermes didn't see the deposit land. If your wallet shows it was sent, check it on Solscan before trying again, so you don't deposit twice."
             )
           }
           setSignature(outcome.signature)
@@ -182,7 +184,8 @@ export function DepositDialog({
         }
 
         // Sent through the app's connection, then followed on the chain like a wallet's send
-        const sig = await connection.sendRawTransaction(signed[i].serialize())
+        const raw = signed[i].serialize()
+        const sig = await connection.sendRawTransaction(raw)
         setSignature(sig)
         if (isDeposit) reportUsage(built.usageId, sig)
         setStatus("confirming")
@@ -193,6 +196,7 @@ export function DepositDialog({
           user: publicKey,
           lastValidBlockHeight: built.lastValidBlockHeight,
           signal: controller.signal,
+          rebroadcast: raw,
         })
         if (outcome.kind === "stopped") return
         if (outcome.kind !== "landed") {
