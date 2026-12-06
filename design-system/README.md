@@ -172,5 +172,5 @@ Hermes frames content the way a fresco frames a scene, and rounds it the way the
 
 - Every focusable element shows a 2px solid `ring` outline, 2px out.
 - Disabled controls drop to 50% opacity and show a not-allowed cursor.
-- A double click on a button or a toggle never highlights its label (`user-select: none`). Text people may copy, like an address or an APY in a sentence, stays selectable.
+- A double click on a button or a toggle never highlights its label (`user-select: none`). The app is a tool, like a swap app (owner's call, 6 Dec 2026): its pages (the routes, Portfolio, Settings), its header and footer, and every dialog and sheet don't select on a click. What you read stays selectable: Docs, the landing page and the route pages. A field always selects, and an error notice does too, so it can be copied into a message.
 - A live number that fails to load drops out with its route. Never show a stale or made-up value in its place.

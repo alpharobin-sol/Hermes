@@ -248,6 +248,15 @@
     -webkit-user-select: none;
     user-select: none;
   }
+  /* The app, its dialogs and sheets don't select on a click (select-none on the app shell, DialogContent and
+     SheetContent), but a field always does, so typing, selecting and pasting an amount or an address work everywhere,
+     Safari included */
+  input,
+  textarea,
+  [contenteditable="true"] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
@@ -435,6 +444,31 @@
     padding: 2px;
     border: 1px solid var(--border);
     border-radius: calc(var(--pill-h, 40px) / 2 + 3px);
+  }
+
+  /* A sliding toggle's moving pill (components/ui/sliding-toggle.tsx), after Andreas Kruszaki's tip: a copy of the
+     labels on the selected fill, laid over the segments and cut to the selected pill's shape. --glide-n segments,
+     --glide-i the selected one, equal and 2px apart like .segmented's. The cut travels, so a label turns colour
+     where the pill's edge passes it. */
+  .glide {
+    --glide-w: calc((100% - (var(--glide-n) - 1) * 2px) / var(--glide-n));
+    position: absolute;
+    inset: 2px;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 2px;
+    pointer-events: none;
+    clip-path: inset(
+      0 calc((var(--glide-n) - 1 - var(--glide-i)) * (var(--glide-w) + 2px)) 0
+        calc(var(--glide-i) * (var(--glide-w) + 2px)) round calc(var(--pill-h, 40px) / 2)
+    );
+    transition: clip-path 250ms ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .glide {
+      transition: none;
+    }
   }
 
   /* A field around a pill, like the amount box around the token pill: the same gap on top, bottom and the pill's

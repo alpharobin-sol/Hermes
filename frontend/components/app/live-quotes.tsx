@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 
 import { cn } from "@/lib/utils"
+import { SlidingToggle } from "@/components/ui/sliding-toggle"
 import type { YieldRoute } from "@/lib/api/yield-api"
 import { formatTokenAmount } from "./tokens"
 import { DepositAPI, type DepositQuote, type RouteQuote, type ServerRouteQuote, type SwapToQuote } from "@/lib/api/deposit-api"
@@ -247,28 +248,21 @@ export function bestQuoteRoute(routes: YieldRoute[], amount: number, live: LiveQ
 // How long the money stays in. Entry and exit costs weigh more the shorter it is.
 export function HorizonToggle({ value, onChange, compact = false }: { value: Horizon; onChange: (horizon: Horizon) => void; compact?: boolean }) {
   return (
-    <div role="group" aria-label="How long" className={cn("segmented", compact ? "pill-32 border-frame" : "pill-36")}>
-      {HORIZONS.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          aria-pressed={option.value === value}
-          aria-label={option.long}
-          title={`What each route leaves after ${option.long}, entry and exit costs taken off`}
-          onClick={() => onChange(option.value)}
-          className={cn(
-            "pill text-small font-medium transition-colors",
-            option.value === value
-              ? compact
-                ? "bg-card text-foreground"
-                : "bg-secondary text-foreground"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
+    // The selected pill slides between the horizons, as in Match's question
+    <SlidingToggle
+      label="How long"
+      options={HORIZONS.map((option) => ({
+        value: option.value,
+        label: option.label,
+        ariaLabel: option.long,
+        title: `What each route leaves after ${option.long}, entry and exit costs taken off`,
+      }))}
+      value={value}
+      onChange={onChange}
+      size={compact ? "pill-32" : "pill-36"}
+      className={compact ? "border-frame" : undefined}
+      fill={compact ? "bg-card text-foreground" : "bg-secondary text-foreground"}
+    />
   )
 }
 
