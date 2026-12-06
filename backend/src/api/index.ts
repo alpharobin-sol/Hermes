@@ -42,7 +42,7 @@ export function createApp(): Express {
   app.use(express.urlencoded({ extended: true }));
   
   // Request logging: the method and the path, with any segment long enough to be a wallet address or an alert code
-  // masked, and no IP or query (the Privacy page, /docs/privacy, says so)
+  // masked, and no IP or query (the Privacy page, /app/docs/privacy, says so)
   app.use((req: Request, _res: Response, next: NextFunction) => {
     logger.info(`${req.method} ${req.path.replace(/[^/]{21,}/g, ':id')}`);
     next();
