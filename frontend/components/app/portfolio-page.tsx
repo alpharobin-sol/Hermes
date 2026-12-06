@@ -69,7 +69,7 @@ export function PortfolioPage() {
     // left and its positions beside it as a table, filling the screen the way Gloam's portfolio and Titan's profile do.
     <div className="app-frame py-6 md:py-10">
       <h1 className="sr-only">Portfolio</h1>
-      <div className="mx-auto grid max-w-[640px] items-start gap-5 md:gap-6 lg:max-w-none lg:grid-cols-[360px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8 2xl:grid-cols-[420px_minmax(0,1fr)]">
+      <div className="mx-auto grid max-w-[640px] items-start gap-5 md:gap-6 lg:max-w-none lg:grid-cols-[400px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8 xl:grid-cols-[420px_minmax(0,1fr)] 2xl:grid-cols-[460px_minmax(0,1fr)] min-[112.5rem]:grid-cols-[480px_minmax(0,1fr)]">
         <section aria-label="Wallet" className="panel lg:col-start-1 lg:row-start-1">
           <div className="flex flex-col gap-6 p-5 md:p-6">
             <div className="flex items-center gap-3">
