@@ -52,8 +52,9 @@ export function adminEmails(): Map<string, Role> {
   const map = new Map<string, Role>();
   for (const entry of (process.env.ADMIN_EMAILS || '').split(',')) {
     const at = entry.lastIndexOf(':');
-    const address = normalEmail(at > 0 ? entry.slice(0, at) : entry);
-    const role = (at > 0 ? entry.slice(at + 1) : 'viewer').trim().toLowerCase();
+    // Quotes pasted with a value are dropped
+    const address = normalEmail((at > 0 ? entry.slice(0, at) : entry).replace(/["']/g, ''));
+    const role = (at > 0 ? entry.slice(at + 1) : 'viewer').replace(/["']/g, '').trim().toLowerCase();
     if (!EMAIL_SHAPE.test(address)) continue;
     map.set(address, role === 'owner' || role === 'operator' ? role : 'viewer');
   }
@@ -67,6 +68,27 @@ function adminSecret(): string | null {
 
 export function adminEnabled(): boolean {
   return !!pool && adminEmails().size > 0 && !!adminSecret() && emailAlertsOn();
+}
+
+const ADMIN_SETTINGS = ['ADMIN_EMAILS', 'ADMIN_SECRET', 'ADMIN_ORIGINS', 'ADMIN_IP_ALLOWLIST'];
+
+/**
+ * What keeps the admin off, for the log at startup: setting names and counts, never a value. Settings with names close
+ * to the admin's own are named too, so a typo (ADMIN_EMAIL) shows.
+ */
+export function adminSetupProblems(): string[] {
+  const problems: string[] = [];
+  const emails = process.env.ADMIN_EMAILS;
+  if (!emails) problems.push('ADMIN_EMAILS is not set');
+  else if (adminEmails().size === 0) problems.push('ADMIN_EMAILS has no address that reads as an email (email:owner)');
+  const secret = process.env.ADMIN_SECRET;
+  if (!secret) problems.push('ADMIN_SECRET is not set');
+  else if (!adminSecret()) problems.push(`ADMIN_SECRET has ${secret.length} characters, it needs 32 or more`);
+  if (!emailAlertsOn()) problems.push('RESEND_API_KEY is not set');
+  if (!pool) problems.push('DATABASE_URL is not set');
+  const near = Object.keys(process.env).filter((name) => /admin/i.test(name) && !ADMIN_SETTINGS.includes(name));
+  if (problems.length && near.length) problems.push(`settings with similar names: ${near.join(', ')}`);
+  return problems;
 }
 
 // Where the dashboard runs

@@ -11,6 +11,8 @@ import { checkAlerts } from './services/alerts';
 import { startHerald } from './herald';
 import { loadControls } from './services/controls';
 import { sweepUsage } from './services/usage';
+import { adminEmails, adminSetupProblems } from './admin/auth';
+import { COMMIT } from './config/runtime';
 
 const PORT = process.env.PORT || 3000;
 
@@ -19,7 +21,11 @@ function main() {
 
   const app = createApp();
   const server = app.listen(PORT, () => {
-    logger.info(`Server running on port ${PORT} (deposits on ${solanaNetwork()})`);
+    logger.info(`Server running on port ${PORT} (deposits on ${solanaNetwork()})${COMMIT ? `, commit ${COMMIT}` : ''}`);
+    // The admin dashboard: on, or what keeps it off (names only, never a value)
+    const problems = adminSetupProblems();
+    if (problems.length) logger.info(`Admin off: ${problems.join('; ')}`);
+    else logger.info(`Admin on: ${adminEmails().size} admin${adminEmails().size === 1 ? '' : 's'}`);
     // Herald, the Telegram group's bot, when TELEGRAM_BOT_TOKEN is set
     void startHerald();
   });

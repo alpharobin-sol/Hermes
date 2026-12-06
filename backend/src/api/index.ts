@@ -15,6 +15,7 @@ import { historyEnabled, lastSnapshot } from '../services/history';
 import { heraldWebhook } from '../herald';
 import statusRouter from './status';
 import adminRouter from '../admin/router';
+import { COMMIT } from '../config/runtime';
 
 export function createApp(): Express {
   const app = express();
@@ -54,6 +55,8 @@ export function createApp(): Express {
       status: 'healthy',
       timestamp: new Date().toISOString(),
       uptime: process.uptime(),
+      // The deployed commit (Render sets RENDER_GIT_COMMIT), so a deploy can be checked from outside
+      commit: COMMIT,
       // Hermes's own rate history (DATABASE_URL): whether it is on and when it last recorded
       history: { enabled: historyEnabled(), lastSnapshot: lastSnapshot() },
     });
