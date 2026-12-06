@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils"
 const PAGES: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/app/portfolio", label: "Portfolio", icon: LayoutGrid },
   { href: "/app/settings", label: "Settings", icon: Settings },
-  { href: "/app/docs", label: "Docs", icon: FileText },
+  { href: "/docs", label: "Docs", icon: FileText },
 ]
 
 export function AppMenu({

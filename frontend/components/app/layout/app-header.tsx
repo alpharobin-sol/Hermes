@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils"
 const NAV = [
   { href: "/app", label: "Routes" },
   { href: "/app/portfolio", label: "Portfolio" },
-  { href: "/app/docs", label: "Docs" },
+  { href: "/docs", label: "Docs" },
 ]
 
 // The app's header, the way Titan's works: logo (the routes, /app), the pages (desktop), network, wallet and a menu

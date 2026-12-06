@@ -35,7 +35,7 @@ import { SITE_URL } from "@/lib/site"
 export const revalidate = 60
 
 const TOKEN_ICONS: Record<string, string> = {
-  SOL: "/brand-logos/solanaLogoMark.svg",
+  SOL: "/brand-logos/solanaTokenMark.svg",
   USDC: "/brand-logos/usdcLogoMark.svg",
   USDT: "/brand-logos/tetherLogoMark.svg",
 }
@@ -352,7 +352,7 @@ function Score({ route }: { route: YieldRoute }) {
           Four parts from live data, 25 points each, then deductions for validator spread and incidents. It does not cover
           smart contract bugs or a sudden depeg.
         </p>
-        <Link href="/app/docs/safety-score" className="mt-5 inline-flex items-center gap-1.5 text-body font-semibold hover:text-ink">
+        <Link href="/docs/safety-score" className="mt-5 inline-flex items-center gap-1.5 text-body font-semibold hover:text-ink">
           How the score works
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
@@ -407,7 +407,7 @@ function InAndOut({ route }: { route: YieldRoute }) {
             The Safety Score weighs what live data can show, and alerts tell you when this route changes. Neither removes the
             risk. Start small.
           </p>
-          <Link href="/app/docs/risks" className="mt-4 inline-flex items-center gap-1.5 text-body font-semibold hover:text-ink">
+          <Link href="/docs/risks" className="mt-4 inline-flex items-center gap-1.5 text-body font-semibold hover:text-ink">
             Risks in Docs
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
@@ -456,7 +456,7 @@ function Questions({ label, faqs }: { label: string; faqs: { question: string; a
         <SectionTitle eyebrow="Questions" title={`${label}, plainly`} />
         <p className="mt-3.5 text-body text-muted-foreground">
           Every number here is live. More in{" "}
-          <Link href="/app/docs" className="font-medium text-ink underline underline-offset-2">
+          <Link href="/docs" className="font-medium text-ink underline underline-offset-2">
             Docs
           </Link>
           .

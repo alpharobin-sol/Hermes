@@ -30,7 +30,7 @@ import { LiveDot } from "./live-dot"
 // two always agree. Finishing saves the answers on this device, so Launch app opens the app on the same matches.
 
 const TOKENS = [
-  { symbol: "SOL", icon: "/brand-logos/solanaLogoMark.svg", example: 1 },
+  { symbol: "SOL", icon: "/brand-logos/solanaTokenMark.svg", example: 1 },
   { symbol: "USDC", icon: "/brand-logos/usdcLogoMark.svg", example: 100 },
   { symbol: "USDT", icon: "/brand-logos/tetherLogoMark.svg", example: 100 },
 ]

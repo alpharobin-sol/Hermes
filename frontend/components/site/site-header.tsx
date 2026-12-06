@@ -11,7 +11,7 @@ const LINKS = [
   { href: "/#safety", label: "Safety Score" },
   { href: "/#alerts", label: "Alerts" },
   { href: "/#faq", label: "Questions" },
-  { href: "/app/docs", label: "Docs" },
+  { href: "/docs", label: "Docs" },
 ]
 
 export function SiteHeader() {
@@ -32,7 +32,7 @@ export function SiteHeader() {
             ))}
           </ul>
         </nav>
-        <LaunchApp variant="frame" className="pill-44 text-body" />
+        <LaunchApp className="pill-44 text-body" />
       </div>
     </header>
   )

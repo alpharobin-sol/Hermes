@@ -5,7 +5,7 @@ import { ConsentAnalytics } from "@/components/consent/consent-analytics"
 import { ConsentBanner } from "@/components/consent/consent-banner"
 import { StatusProvider } from "@/components/status-banner"
 
-// The app: the routes (/app), Portfolio, Settings and Docs, with the wallet, the menu and alerts
+// The app: the routes (/app), Portfolio and Settings, with the wallet, the menu and alerts. Docs stand alone at /docs.
 export default function AppGroupLayout({ children }: { children: React.ReactNode }) {
   return (
     <StatusProvider>

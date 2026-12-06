@@ -16,7 +16,7 @@ export const logger = winston.createLogger({
   ),
   defaultMeta: { service: 'hermes-backend' },
   // Log files only off Render. On Render the log goes to its log stream alone, which it keeps 7 days (the Privacy
-  // page, /app/docs/privacy, says so), not to a file on the instance that would grow until the next deploy.
+  // page, /docs/privacy, says so), not to a file on the instance that would grow until the next deploy.
   transports: process.env.RENDER
     ? [new winston.transports.Console({ format: winston.format.printf(({ level, message, timestamp }) => `${timestamp} ${level}: ${message}`) })]
     : [

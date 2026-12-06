@@ -5,7 +5,6 @@ import Image from "next/image"
 import { useWallet } from "@solana/wallet-adapter-react"
 import { Check, Copy, Wallet } from "lucide-react"
 
-import { cn } from "@/lib/utils"
 import { useTokenBalances } from "@/hooks/use-token-balances"
 import { PortfolioSection, formatUsd, usePortfolio, type Portfolio } from "./portfolio"
 import { BASE_TOKENS, formatTokenAmount } from "./tokens"
@@ -36,16 +35,44 @@ export function PortfolioPage() {
     }
   }
 
+  // No wallet yet: one card in the middle, the way Titan's profile asks for a wallet, never an empty table stretched
+  // across the screen
+  if (!address) {
+    return (
+      <div className="app-frame py-10 md:py-20">
+        <h1 className="sr-only">Portfolio</h1>
+        <section aria-label="Wallet" className="panel mx-auto max-w-[440px]">
+          <div className="flex flex-col items-center gap-4 p-6 text-center md:p-8">
+            <span aria-hidden="true" className="grid size-14 place-items-center rounded-full bg-secondary">
+              <Wallet className="size-6 text-muted-foreground" />
+            </span>
+            <div className="flex flex-col gap-2">
+              <h2 className="font-display text-heading font-bold">Your portfolio</h2>
+              <p className="text-small text-muted-foreground">
+                Connect a wallet to see each route it holds, what it is worth and what it has earned. Hermes never sees
+                your keys.
+              </p>
+            </div>
+            <button type="button" onClick={() => setConnectOpen(true)} className="btn-teal pill-48 mt-2 w-full text-body">
+              <Wallet className="size-4" strokeWidth={2} />
+              Connect wallet
+            </button>
+          </div>
+        </section>
+        <ConnectWalletDialog open={connectOpen} onOpenChange={setConnectOpen} />
+      </div>
+    )
+  }
+
   return (
     // Phones and tablets: one column, the wallet then its positions then Disconnect. From 1024px the wallet on the
-    // left and its positions beside it, filling the screen the way Gloam's portfolio and Titan's profile do.
+    // left and its positions beside it as a table, filling the screen the way Gloam's portfolio and Titan's profile do.
     <div className="app-frame py-6 md:py-10">
       <h1 className="sr-only">Portfolio</h1>
-      <div className="mx-auto grid max-w-[640px] items-start gap-5 md:gap-6 lg:max-w-none lg:grid-cols-[360px_minmax(0,1fr)] 2xl:grid-cols-[420px_minmax(0,1fr)]">
+      <div className="mx-auto grid max-w-[640px] items-start gap-5 md:gap-6 lg:max-w-none lg:grid-cols-[360px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] 2xl:grid-cols-[420px_minmax(0,1fr)]">
         <section aria-label="Wallet" className="panel lg:col-start-1 lg:row-start-1">
           <div className="flex flex-col gap-6 p-5 md:p-6">
-            {address ? (
-              <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3">
                 <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-full bg-secondary">
                   {wallet?.adapter.icon ? (
                     <img src={wallet.adapter.icon} alt="" className="size-8 rounded-full" />
@@ -68,54 +95,30 @@ export function PortfolioPage() {
                   </button>
                 </span>
               </div>
-            ) : (
-              <div className="flex flex-col gap-3">
-                <h2 className="font-display text-heading font-bold">Your portfolio</h2>
-                <p className="text-small text-muted-foreground">
-                  Connect a wallet to see what it holds in each route and what it has earned. Hermes never sees your keys.
-                </p>
-                <button type="button" onClick={() => setConnectOpen(true)} className="btn-teal pill-48 w-full text-body">
-                  <Wallet className="size-4" strokeWidth={2} />
-                  Connect wallet
-                </button>
-              </div>
-            )}
 
-            {address && <WalletBalances key={balancesKey} prices={portfolio?.prices ?? null} />}
+            <WalletBalances key={balancesKey} prices={portfolio?.prices ?? null} />
           </div>
         </section>
 
-        <section aria-label="Positions" className={cn("panel lg:col-start-2 lg:row-span-2 lg:row-start-1", !address && "max-lg:hidden")}>
+        <section aria-label="Positions" className="panel lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <div className="flex flex-col gap-6 p-5 md:p-6">
-            {address ? (
-              <PortfolioSection
-                status={status}
-                portfolio={portfolio}
-                onRefresh={refresh}
-                onWithdrawn={() => setBalancesKey((key) => key + 1)}
-              />
-            ) : (
-              <div className="flex flex-col gap-3">
-                <h2 className="label-caps">Earning</h2>
-                <p className="rounded-field bg-background px-3 py-10 text-center text-small text-muted-foreground">
-                  Your positions show here once a wallet is connected: each route, what it is worth and what it has earned.
-                </p>
-              </div>
-            )}
+            <PortfolioSection
+              status={status}
+              portfolio={portfolio}
+              onRefresh={refresh}
+              onWithdrawn={() => setBalancesKey((key) => key + 1)}
+            />
           </div>
         </section>
 
-        {address && (
-          <button
-            type="button"
-            onClick={() => disconnect()}
-            className="btn-frame pill-48 w-full border-destructive-line text-body text-destructive hover:bg-destructive-surface lg:col-start-1 lg:row-start-2"
-          >
-            Disconnect
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => disconnect()}
+          className="btn-frame pill-48 w-full border-destructive-line text-body text-destructive hover:bg-destructive-surface lg:col-start-1 lg:row-start-2"
+        >
+          Disconnect
+        </button>
       </div>
-      <ConnectWalletDialog open={connectOpen} onOpenChange={setConnectOpen} />
     </div>
   )
 }

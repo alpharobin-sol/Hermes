@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 import { getFullUrl, YieldAPI, type YieldRoute } from "@/lib/api/yield-api"
 import { isTopRated } from "@/lib/top-rated"
 import { takePortfolioChanged } from "@/lib/portfolio-changed"
+import { RouteLogo } from "@/components/route-logo"
 import { formatTokenAmount } from "./tokens"
 import { WithdrawDialog } from "./withdraw-dialog"
 import { MoveDialog, moveTargets } from "./move-dialog"
@@ -95,6 +96,13 @@ function afterTransaction(refresh: () => void) {
   setTimeout(refresh, 5_000)
 }
 
+// The positions table's columns from a 768px card: the route (and what it holds), then each number right-aligned in
+// its own column, then the buttons. One grid for the header and every row (subgrid), so the columns line up even when a
+// row has one button instead of two.
+const POSITION_COLUMNS =
+  "@3xl:grid-cols-[minmax(0,3fr)_minmax(max-content,1fr)_minmax(max-content,1fr)_minmax(max-content,1fr)_minmax(max-content,1fr)_max-content]"
+const POSITION_ROW = "@3xl:col-span-full @3xl:grid @3xl:grid-cols-subgrid @3xl:gap-x-4"
+
 // Hermes proposes a reroute when a top rated route for the same token pays at least half a point more today
 const SUGGEST_GAIN = 0.005
 
@@ -168,34 +176,51 @@ export function PortfolioSection({
       </div>
 
       {portfolio ? (
-        <div className="flex flex-col gap-0.5">
-          <span className="text-display-sm font-semibold text-foreground">
-            {portfolio.totalUsd !== null ? formatUsd(portfolio.totalUsd) : "—"}
-          </span>
-          <span className="text-small text-muted-foreground">
-            {portfolio.totalUsd === null ? (
-              <>
-                Prices didn&apos;t load, so the total is missing.{" "}
-                <button type="button" onClick={onRefresh} className="font-medium underline underline-offset-2">
-                  Try again
-                </button>
-              </>
-            ) : portfolio.prices.SOL ? (
-              `≈ ${formatTokenAmount(portfolio.totalUsd / portfolio.prices.SOL, "SOL")} SOL`
-            ) : null}
-            {portfolio.earnedUsd !== null && (
-              <>
-                {portfolio.totalUsd !== null && portfolio.prices.SOL ? " · " : null}
-                <span className={portfolio.earnedUsd >= 0 ? "text-success" : "text-warning"}>
-                  {portfolio.earnedUsd >= 0 ? "+" : ""}
-                  {formatUsd(portfolio.earnedUsd)} earned
-                </span>
-              </>
-            )}
-          </span>
-        </div>
+        // The totals, like the stat cards over Gloam's portfolio and Titan's profile: what the positions are worth, what
+        // they have earned and how many routes hold them
+        <dl className="m-0 grid grid-cols-2 gap-px overflow-hidden rounded-field bg-plate @3xl:grid-cols-3">
+          <div className="flex min-w-0 flex-col gap-1 px-4 py-3.5">
+            <dt className="label-caps text-micro">Value</dt>
+            <dd className="m-0 truncate text-heading font-semibold">
+              {portfolio.totalUsd !== null ? formatUsd(portfolio.totalUsd) : "—"}
+            </dd>
+            <dd className="m-0 text-micro text-muted-foreground">
+              {portfolio.totalUsd === null ? (
+                <>
+                  Prices didn&apos;t load.{" "}
+                  <button type="button" onClick={onRefresh} className="font-medium underline underline-offset-2">
+                    Try again
+                  </button>
+                </>
+              ) : portfolio.prices.SOL ? (
+                `≈ ${formatTokenAmount(portfolio.totalUsd / portfolio.prices.SOL, "SOL")} SOL`
+              ) : (
+                "In US dollars"
+              )}
+            </dd>
+          </div>
+          <div className="flex min-w-0 flex-col gap-1 px-4 py-3.5">
+            <dt className="label-caps text-micro">Earned</dt>
+            <dd
+              className={cn(
+                "m-0 truncate text-heading font-semibold",
+                portfolio.earnedUsd === null ? "text-muted-foreground" : portfolio.earnedUsd >= 0 ? "text-success" : "text-warning"
+              )}
+            >
+              {portfolio.earnedUsd === null ? "—" : `${portfolio.earnedUsd >= 0 ? "+" : ""}${formatUsd(portfolio.earnedUsd)}`}
+            </dd>
+            <dd className="m-0 text-micro text-muted-foreground">
+              {portfolio.earnedUsd === null ? "Not known for these positions yet" : "Value now less what went in"}
+            </dd>
+          </div>
+          <div className="hidden min-w-0 flex-col gap-1 px-4 py-3.5 @3xl:flex">
+            <dt className="label-caps text-micro">Routes</dt>
+            <dd className="m-0 text-heading font-semibold">{positions.length}</dd>
+            <dd className="m-0 text-micro text-muted-foreground">Held in this wallet</dd>
+          </div>
+        </dl>
       ) : status === "error" ? null : (
-        <span aria-hidden="true" className="h-10 w-40 animate-pulse rounded-tile bg-hairline" />
+        <span aria-hidden="true" className="h-[88px] w-full animate-pulse rounded-field bg-plate" />
       )}
 
       {status === "error" && (
@@ -225,75 +250,108 @@ export function PortfolioSection({
       )}
 
       {positions.length > 0 && (
-        <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
-          {positions.map((p) => {
-            const better = suggestion(routes, p)
-            return (
-              // A narrow card stacks each position: the route and its value, then the buttons. A wide one (a laptop's
-              // Portfolio) puts the buttons on the same line, so the row reads left to right like a table.
-              <li
-                key={p.routeId}
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-field bg-background px-3 py-2.5 @3xl:grid-cols-[minmax(0,1fr)_auto_auto] @3xl:gap-x-8 @3xl:px-4 @3xl:py-3"
-              >
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="text-lead font-semibold">{p.name}</span>
-                  <span className="text-micro text-muted-foreground">
-                    {formatTokenAmount(p.holding.amount, p.token)} {p.holding.symbol}
-                    {p.safety !== null && ` · Safety ${p.safety}`}
-                  </span>
+        // Phones and narrow cards: one stacked row per position. From a 768px card (a laptop's Portfolio) a table, the
+        // way Titan's and Gloam's portfolios list holdings: a column per number, right-aligned so they line up, and the
+        // buttons at the end of the row.
+        <div className={cn("flex flex-col gap-1.5 @3xl:grid @3xl:gap-x-4 @3xl:gap-y-0.5", POSITION_COLUMNS)}>
+          <div aria-hidden="true" className={cn(POSITION_ROW, "label-caps hidden px-3 pb-1 text-micro")}>
+            <span>Route</span>
+            <span className="text-right">APY</span>
+            <span className="text-right">Safety</span>
+            <span className="text-right">Value</span>
+            <span className="text-right">Earned</span>
+            <span className="sr-only">Actions</span>
+          </div>
+          <ul className={cn("m-0 flex list-none flex-col gap-1.5 p-0 @3xl:gap-y-0.5", POSITION_ROW)}>
+            {positions.map((p) => {
+              const better = suggestion(routes, p)
+              const holding = `${formatTokenAmount(p.holding.amount, p.token)} ${p.holding.symbol}`
+              const value =
+                p.valueUsd !== null ? formatUsd(p.valueUsd) : p.value !== null ? `${formatTokenAmount(p.value, p.token)} ${p.token}` : "—"
+              const earned = p.earned !== null && (
+                <span className={cn("text-micro @3xl:text-body @3xl:font-medium", p.earned >= 0 ? "text-success" : "text-warning")}>
+                  {signed(p.earned, p.token)}
                 </span>
-                <span className="flex shrink-0 flex-col items-end gap-0.5">
-                  <span className="text-body font-semibold">
-                    {p.valueUsd !== null ? formatUsd(p.valueUsd) : p.value !== null ? `${formatTokenAmount(p.value, p.token)} ${p.token}` : "—"}
-                  </span>
-                  {p.earned !== null && (
-                    <span className={cn("text-micro", p.earned >= 0 ? "text-success" : "text-warning")}>
-                      {signed(p.earned, p.token)}
-                    </span>
+              )
+              return (
+                <li
+                  key={p.routeId}
+                  className={cn(
+                    "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 rounded-field bg-background px-3 py-3",
+                    POSITION_ROW,
+                    "@3xl:rounded-row @3xl:bg-transparent @3xl:py-2.5 @3xl:transition-colors @3xl:hover:bg-plate"
                   )}
-                </span>
-                {(p.earnedNote || p.note) && (
-                  <p className="col-span-full -mt-1 text-micro text-muted-foreground">{p.note ?? p.earnedNote}</p>
-                )}
-                {better && p.apy !== null && (
-                  <div className="col-span-full flex items-center gap-3 rounded-row bg-secondary px-3 py-2">
-                    <span className="min-w-0 flex-1 text-small">
-                      <span className="font-semibold">{better.name}</span> pays{" "}
-                      <span className="font-semibold text-ink">{(better.apy * 100).toFixed(2)}%</span>,{" "}
-                      {((better.apy - p.apy) * 100).toFixed(2)} points more. Top rated, Safety {better.safety?.score}.
+                >
+                  <span className="flex min-w-0 items-center gap-3">
+                    <RouteLogo routeId={p.routeId} name={p.name} className="size-9 shrink-0" />
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="truncate text-body font-semibold">{p.name}</span>
+                      <span className="truncate text-micro text-muted-foreground">
+                        {holding}
+                        {p.safety !== null && <span className="@3xl:hidden"> · Safety {p.safety}</span>}
+                      </span>
                     </span>
-                    <button type="button" onClick={() => openMove(p, better.id)} className="btn-soft pill-32 shrink-0 text-small">
-                      Reroute
-                    </button>
-                  </div>
-                )}
-                <div className="col-span-full flex items-center gap-2 @3xl:col-span-1 @3xl:col-start-3 @3xl:row-start-1 @3xl:justify-end">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setWithdrawing(p)
-                      setWithdrawOpen(true)
-                    }}
-                    className="btn-soft pill-36 text-small"
-                  >
-                    Withdraw
-                  </button>
-                  {/* With a proposal above, its Reroute button is the one */}
-                  {!better && (
+                  </span>
+                  <span className="hidden text-right text-body @3xl:block">{p.apy !== null ? `${(p.apy * 100).toFixed(2)}%` : "—"}</span>
+                  <span className="hidden text-right text-body @3xl:block">{p.safety ?? "—"}</span>
+                  <span className="flex shrink-0 flex-col items-end gap-0.5">
+                    <span className="text-body font-semibold">{value}</span>
+                    <span className="@3xl:hidden">{earned}</span>
+                    {p.valueUsd !== null && p.value !== null && (
+                      <span className="hidden text-micro text-muted-foreground @3xl:block">
+                        ≈ {formatTokenAmount(p.value, p.token)} {p.token}
+                      </span>
+                    )}
+                  </span>
+                  <span className="hidden flex-col items-end gap-0.5 @3xl:flex" title={p.earned === null ? (p.earnedNote ?? undefined) : undefined}>
+                    {earned || <span className="text-body text-muted-foreground">—</span>}
+                    {p.earned !== null && p.earnedUsd !== null && (
+                      <span className="text-micro text-muted-foreground">{formatUsd(p.earnedUsd)}</span>
+                    )}
+                  </span>
+                  <div className="col-span-full flex items-center gap-2 @3xl:col-span-1 @3xl:justify-end">
                     <button
                       type="button"
-                      onClick={() => openMove(p, null)}
-                      disabled={routes.length === 0}
+                      onClick={() => {
+                        setWithdrawing(p)
+                        setWithdrawOpen(true)
+                      }}
                       className="btn-soft pill-36 text-small"
                     >
-                      Reroute
+                      Withdraw
                     </button>
+                    {/* With a proposal below, its Reroute button is the one */}
+                    {!better && (
+                      <button
+                        type="button"
+                        onClick={() => openMove(p, null)}
+                        disabled={routes.length === 0}
+                        className="btn-soft pill-36 text-small"
+                      >
+                        Reroute
+                      </button>
+                    )}
+                  </div>
+                  {(p.earnedNote || p.note) && (
+                    <p className="col-span-full -mt-1 text-micro text-muted-foreground @3xl:pl-12">{p.note ?? p.earnedNote}</p>
                   )}
-                </div>
-              </li>
-            )
-          })}
-        </ul>
+                  {better && p.apy !== null && (
+                    <div className="col-span-full flex items-center gap-3 rounded-row bg-secondary px-3 py-2">
+                      <span className="min-w-0 flex-1 text-small">
+                        <span className="font-semibold">{better.name}</span> pays{" "}
+                        <span className="font-semibold text-ink">{(better.apy * 100).toFixed(2)}%</span>,{" "}
+                        {((better.apy - p.apy) * 100).toFixed(2)} points more. Top rated, Safety {better.safety?.score}.
+                      </span>
+                      <button type="button" onClick={() => openMove(p, better.id)} className="btn-soft pill-32 shrink-0 bg-card text-small hover:bg-hairline">
+                        Reroute
+                      </button>
+                    </div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
       )}
 
       {positions.length > 0 && <PositionAlertToggle routes={positions.map((p) => p.routeId)} />}

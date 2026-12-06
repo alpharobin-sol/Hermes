@@ -392,7 +392,7 @@ export function DocsSearch() {
   )
 }
 
-// Old links to one long page (/docs#match, redirected to /app/docs#match) open the topic's own page
+// Old links to one long page (/docs#match) open the topic's own page
 export function DocsLegacyAnchors() {
   const router = useRouter()
   useEffect(() => {
