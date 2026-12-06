@@ -6,7 +6,7 @@ export const metadata = docMetadata("privacy")
 
 // The date this policy last changed. If Hermes starts collecting anything new, change this page first, and bump
 // CONSENT_VERSION in lib/consent.ts when it touches the cookie banner's answer.
-const UPDATED = "5 December 2026"
+const UPDATED = "6 December 2026"
 
 export default function Privacy() {
   return (
@@ -102,8 +102,8 @@ export default function Privacy() {
 
       <Section slug="privacy" id="device">
         <p>
-          Hermes keeps your settings in your browser: the theme, your wallet&apos;s name, Match answers, Getting started
-          and alerts. With your OK, Vercel Web Analytics counts visits. The{" "}
+          Hermes keeps your settings in your browser: the theme, your wallet&apos;s name, Match answers, Getting started,
+          how the sidebar is folded and alerts. With your OK, Vercel Web Analytics counts visits. The{" "}
           <Link href="/docs/cookies" className={LINK}>
             Cookie policy
           </Link>{" "}

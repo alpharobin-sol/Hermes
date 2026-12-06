@@ -1,16 +1,19 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, CornerDownLeft, Search } from "lucide-react"
+import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, CornerDownLeft, List, Search } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { DOC_GROUPS, DOC_PAGES, LEGACY_ANCHORS, docForPath, docHref } from "@/lib/docs"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { TelegramGlyph, XGlyph } from "@/components/app/layout/social-links"
+import { Sidebar, SidebarRailToggle, SidebarRow, SidebarScroll, SidebarSection, useSidebarState } from "@/components/sidebar/sidebar"
 
-// The Docs shell's moving parts, after Aave's docs: the grouped sidebar, the "On this page" list that follows the
-// reader, the phone menu, search (Ctrl K or ⌘K) and Previous and Next. Each reads the page from the pathname, so it
+// The Docs shell's moving parts, after Aave's docs: the grouped sidebar (on the shared sidebar kit: groups fold and the
+// whole sidebar folds to a rail of icons), the "On this page" list that follows the reader, the phone menu, search
+// (Ctrl K or ⌘K) and Previous and Next. Each reads the page from the pathname, so it
 // renders on the server too.
 
 const OPEN_SEARCH = "hermes:docs-search"
@@ -19,99 +22,90 @@ function openSearch() {
   window.dispatchEvent(new Event(OPEN_SEARCH))
 }
 
+// The links that leave Docs, after the pages
 const OUT_LINKS = [
-  { href: "/routes", label: "Every route", external: false },
-  { href: "https://x.com/Hermes_agg", label: "X", external: true },
-  { href: "https://t.me/+I2pSaIdIykgwMDQ0", label: "Telegram", external: true },
+  { href: "/routes", label: "Every route", external: false, icon: <List /> },
+  { href: "https://x.com/Hermes_agg", label: "X", external: true, icon: <XGlyph /> },
+  { href: "https://t.me/+I2pSaIdIykgwMDQ0", label: "Telegram", external: true, icon: <TelegramGlyph /> },
 ]
 
-function SearchButton({ className }: { className?: string }) {
+const groupId = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-")
+
+function useSearchKeys() {
   const [keys, setKeys] = useState("Ctrl K")
   useEffect(() => {
     if (/Mac|iPhone|iPad/.test(navigator.platform)) setKeys("⌘K")
   }, [])
-  return (
-    <button
-      type="button"
-      onClick={openSearch}
-      className={cn(
-        "pill pill-40 w-full justify-start gap-2 border border-frame bg-card text-small text-muted-foreground hover:border-gilt hover:text-foreground",
-        className
-      )}
-    >
-      <Search className="size-4 shrink-0" aria-hidden="true" />
-      <span className="flex-1 text-left">Search Docs</span>
-      <kbd className="rounded-tile border border-hairline px-1.5 font-sans text-micro">{keys}</kbd>
-    </button>
-  )
+  return keys
 }
 
-function NavList({ onNavigate }: { onNavigate?: () => void }) {
+type Folding = { rail?: boolean; isClosed: (id: string) => boolean; onToggle: (id: string) => void; onNavigate?: () => void }
+
+// The pages in their groups, each group folding, then the links out. The sidebar and the phone menu both show it.
+function DocsNav({ rail = false, isClosed, onToggle, onNavigate }: Folding) {
   const current = docForPath(usePathname())
   return (
-    <nav aria-label="Docs" className="flex flex-col gap-6">
-      {DOC_GROUPS.map((group) => (
-        <div key={group.title}>
-          <p className="label-caps mb-2 px-2">{group.title}</p>
-          <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-            {group.pages.map((page) => {
-              const active = current?.slug === page.slug
-              return (
-                <li key={page.slug}>
-                  <Link
-                    href={docHref(page.slug)}
-                    onClick={onNavigate}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "flex min-h-8 items-center rounded-row px-2 py-1 text-small",
-                      active ? "bg-ink-surface text-ink" : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-                    )}
-                  >
-                    {page.title}
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-        </div>
-      ))}
-      <ul className="m-0 flex list-none flex-col gap-0.5 border-t border-hairline p-0 pt-4">
+    <>
+      {DOC_GROUPS.map((group) => {
+        const id = groupId(group.title)
+        return (
+          <SidebarSection key={id} id={id} label={group.title} closed={isClosed(id)} rail={rail} onToggle={() => onToggle(id)}>
+            {group.pages.map((page) => (
+              <li key={page.slug}>
+                <SidebarRow
+                  href={docHref(page.slug)}
+                  onClick={onNavigate}
+                  current={current?.slug === page.slug}
+                  icon={<page.icon />}
+                  label={page.title}
+                />
+              </li>
+            ))}
+          </SidebarSection>
+        )
+      })}
+      <SidebarSection id="more" rail={rail}>
         {OUT_LINKS.map((link) => (
           <li key={link.href}>
-            {link.external ? (
-              <a
-                href={link.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex min-h-8 items-center justify-between rounded-row px-2 py-1 text-small text-muted-foreground hover:bg-secondary hover:text-foreground"
-              >
-                {link.label}
-                <ArrowUpRight className="size-3.5" aria-hidden="true" />
-              </a>
-            ) : (
-              <Link
-                href={link.href}
-                onClick={onNavigate}
-                className="flex min-h-8 items-center justify-between rounded-row px-2 py-1 text-small text-muted-foreground hover:bg-secondary hover:text-foreground"
-              >
-                {link.label}
-                <ArrowUpRight className="size-3.5" aria-hidden="true" />
-              </Link>
-            )}
+            <SidebarRow
+              href={link.href}
+              external={link.external}
+              onClick={onNavigate}
+              icon={link.icon}
+              label={link.label}
+              end={<ArrowUpRight className="size-3.5" aria-hidden="true" />}
+            />
           </li>
         ))}
-      </ul>
-    </nav>
+      </SidebarSection>
+    </>
   )
 }
 
-// Desktop: search over the grouped pages, sticky beside the page
+// Desktop: search, the pages, and the fold to a rail of icons at the foot. Kept on this device, and put back before
+// the first paint by the layout's restore script.
 export function DocsSidebar() {
+  const { rail, toggleRail, toggleSection, isClosed } = useSidebarState("docs")
+  const keys = useSearchKeys()
   return (
-    <div className="flex flex-col gap-6">
-      <SearchButton />
-      <NavList />
-    </div>
+    <Sidebar id="docs-sidebar" label="Docs" rail={rail} className="-ml-(--sb-pad) flex h-full flex-col">
+      <div className="shrink-0 pb-(--sb-section)">
+        <SidebarRow
+          className="sb-search"
+          icon={<Search />}
+          label="Search Docs"
+          onClick={openSearch}
+          aria-keyshortcuts={keys === "⌘K" ? "Meta+K" : "Control+K"}
+          end={<kbd className="rounded-tile bg-background px-1.5 font-sans text-micro">{keys}</kbd>}
+        />
+      </div>
+      <SidebarScroll>
+        <DocsNav rail={rail} isClosed={isClosed} onToggle={toggleSection} />
+      </SidebarScroll>
+      <div className="shrink-0 pt-(--sb-section)">
+        <SidebarRailToggle rail={rail} onToggle={toggleRail} controls="docs-sidebar" />
+      </div>
+    </Sidebar>
   )
 }
 
@@ -121,6 +115,7 @@ export function DocsMobileNav() {
   const current = docForPath(pathname)
   const [open, setOpen] = useState(false)
   const panelRef = useRef<HTMLDivElement>(null)
+  const { toggleSection, isClosed } = useSidebarState("docs")
 
   useEffect(() => setOpen(false), [pathname])
   useEffect(() => {
@@ -162,8 +157,10 @@ export function DocsMobileNav() {
         </button>
       </div>
       {open && (
-        <div id="docs-mobile-menu" className="max-h-[calc(100dvh-140px)] overflow-y-auto border-t border-hairline pb-6 pt-4">
-          <NavList onNavigate={() => setOpen(false)} />
+        <div id="docs-mobile-menu" className="max-h-[calc(100dvh-140px)] overflow-y-auto pb-6 pt-2">
+          <Sidebar label="Docs pages" className="-mx-(--sb-pad)" style={{ "--sb-width": "calc(100% + 2 * var(--sb-pad))" } as CSSProperties}>
+            <DocsNav isClosed={isClosed} onToggle={toggleSection} onNavigate={() => setOpen(false)} />
+          </Sidebar>
         </div>
       )}
     </div>

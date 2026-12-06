@@ -138,6 +138,10 @@ const TONES = {
 } as const
 export type Tone = keyof typeof TONES
 
+// A tone's dot and text colours, for pieces drawn elsewhere (the sidebar's counts and the rail's dots)
+export const toneDot = (tone: Tone) => TONES[tone].dot
+export const toneText = (tone: Tone) => TONES[tone].text
+
 export function Dot({ tone, className }: { tone: Tone; className?: string }) {
   return <span aria-hidden="true" className={cn("inline-block size-1.5 shrink-0 rounded-full", TONES[tone].dot, className)} />
 }

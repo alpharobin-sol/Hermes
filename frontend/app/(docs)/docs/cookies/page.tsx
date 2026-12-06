@@ -36,6 +36,7 @@ export default function Cookies() {
             ["Your wallet's name", "The wallet you connected (for example Phantom), so it reconnects when you come back. Never your keys."],
             ["Match answers", "So the app opens on your matches."],
             ["Getting started", "Which steps are done, and whether you closed the checklist."],
+            ["Sidebar", "Whether the sidebar in Docs or the admin is folded to icons, and which of its groups are closed."],
             [
               "Alerts",
               "The routes this device watches or holds, and the codes Hermes knows your email or Telegram link by.",
