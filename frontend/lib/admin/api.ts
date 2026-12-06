@@ -80,7 +80,11 @@ export async function adminFetch<T>(path: string, init: { method?: string; body?
   }
   if (res.status === 401 && session) writeSession(null)
   if (!res.ok || !json?.success) {
-    const message = res.status === 404 && !json?.error ? "The admin API is off: set ADMIN_EMAILS, ADMIN_SECRET and RESEND_API_KEY on the API." : json?.error || `Request failed (${res.status})`
+    // The API answers every admin path with "Route not found" while the admin is off
+    const off = res.status === 404 && (!json?.error || json.error === "Route not found")
+    const message = off
+      ? "The admin is off on the API. Check ADMIN_EMAILS (email:owner) and ADMIN_SECRET (32 characters or more) on Render: its log names what is missing at startup."
+      : json?.error || `Request failed (${res.status})`
     throw new AdminApiError(message, res.status)
   }
   return json.data as T
