@@ -187,7 +187,6 @@ function Detail({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute
           <h2 className="truncate text-title font-semibold">{route.name}</h2>
           <p className="truncate text-small text-muted-foreground">
             {typeLabel(route)}
-            {route.receipt && ` · you get ${route.receipt}`}
             {route.curator && ` · curated by ${route.curator}`}
           </p>
         </div>

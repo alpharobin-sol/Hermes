@@ -110,10 +110,9 @@ export function RateBoard({
       <div>
         {/* Token, sort and view */}
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 md:py-3.5">
-          {/* The token is picked in the deposit panel (a dropdown) or the phone card (a sheet), so the board names it */}
-          <h2 className="font-display text-title font-semibold">
-            {loading || error ? `${token} routes` : `Compare ${totalForToken} ${token} ${totalForToken === 1 ? "route" : "routes"}`}
-          </h2>
+          {/* The token is picked in the deposit panel (a dropdown) or the phone card (a sheet) and shows there, so the
+              title stays short (owner's call, 6 Dec 2026) */}
+          <h2 className="font-display text-title font-semibold">Compare routes</h2>
           <div className="flex w-full flex-wrap items-center justify-between gap-3 sm:w-auto">
             {amount > 0 && (
               <span className="flex items-center gap-3">

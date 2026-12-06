@@ -7,7 +7,7 @@ import { Check, ChevronDown } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { formatTokenAmount, type Token } from "./tokens"
 
-export type TokenChoice = Token & { count: number }
+export type TokenChoice = Token
 
 // The deposit panel's token pill opens a dropdown of the tokens with a route (owner's ask, 6 Dec 2026: "chose tokens
 // with a drawdown in the deposit section"), in place of the token tabs over the routes. Phones keep the bottom sheet
@@ -148,9 +148,7 @@ export function TokenPicker({
                   <Image src={t.icon} alt="" width={32} height={32} className="size-8 shrink-0 rounded-full" />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="text-body font-semibold">{t.symbol}</span>
-                    <span className="truncate text-small text-muted-foreground">
-                      {t.count} {t.count === 1 ? "route" : "routes"}
-                    </span>
+                    <span className="truncate text-small text-muted-foreground">{t.name}</span>
                   </span>
                   {showBalances && (
                     <span className="shrink-0 text-small font-medium text-muted-foreground">{formatTokenAmount(t.balance, t.symbol)}</span>

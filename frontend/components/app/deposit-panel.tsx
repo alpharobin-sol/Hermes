@@ -158,7 +158,6 @@ export function DepositPanel({
                 <span className="text-lead font-semibold">{route.name}</span>
                 <span className="text-small text-muted-foreground">
                   <RouteTypeButton route={route} open={explainType} onToggle={() => setExplainType((open) => !open)} />
-                  {route.receipt && ` · get ${route.receipt}`}
                 </span>
               </span>
               <span className="flex shrink-0 flex-col items-end">
