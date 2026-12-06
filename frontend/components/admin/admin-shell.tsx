@@ -24,7 +24,6 @@ import {
   ShieldCheck,
   Siren,
   Sun,
-  X,
   type LucideIcon,
 } from "lucide-react"
 
@@ -36,7 +35,16 @@ import { Mark } from "@/components/app/layout/mark"
 import WalletAdapterProvider from "@/components/app/providers/WalletAdapterProvider"
 import { AdminSessionProvider, useAdminSession } from "./session"
 import { SignIn } from "./sign-in"
-import { Sidebar, SidebarRailToggle, SidebarRow, SidebarScroll, SidebarSection, useSidebarState } from "@/components/sidebar/sidebar"
+import {
+  Sidebar,
+  SidebarDrawer,
+  SidebarDrawerClose,
+  SidebarRailToggle,
+  SidebarRow,
+  SidebarScroll,
+  SidebarSection,
+  useSidebarState,
+} from "@/components/sidebar/sidebar"
 import { Dot, toneDot, toneText, type Tone } from "./ui"
 
 // The admin's frame, after a crypto dashboard's bento and a payments dashboard cleaned up step by step: the sidebar
@@ -568,50 +576,23 @@ function Palette({ open, onClose }: { open: boolean; onClose: () => void }) {
 
 // ---------- The frame ----------
 
+// Phones and tablets: the same sidebar in the kit's drawer, sliding in from the left over the page
 function Drawer({ open, onClose, onSearch }: { open: boolean; onClose: () => void; onSearch: () => void }) {
   const { isClosed, toggleSection } = useSidebarState("admin", { clientOnly: true })
-  useEffect(() => {
-    if (!open) return
-    const onKey = (event: globalThis.KeyboardEvent) => event.key === "Escape" && onClose()
-    window.addEventListener("keydown", onKey)
-    document.body.style.overflow = "hidden"
-    return () => {
-      window.removeEventListener("keydown", onKey)
-      document.body.style.overflow = ""
-    }
-  }, [open, onClose])
-  if (!open) return null
   return (
-    <div className="fixed inset-0 z-40 lg:hidden">
-      <div className="absolute inset-0 bg-black/45 animate-in fade-in-0 duration-150 motion-reduce:animate-none" onClick={onClose} />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Menu"
-        className="absolute inset-y-0 left-0 flex w-[296px] max-w-[85vw] flex-col bg-background px-1 pb-3 shadow-2xl animate-in slide-in-from-left-4 fade-in-0 duration-200 motion-reduce:animate-none"
-      >
-        <AdminSidebar
-          isClosed={isClosed}
-          onToggleSection={toggleSection}
-          onSearch={() => {
-            onClose()
-            onSearch()
-          }}
-          onNavigate={onClose}
-          style={{ "--sb-width": "100%" } as CSSProperties}
-          bandEnd={
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close the menu"
-              className="grid size-(--sb-row) shrink-0 place-items-center rounded-full text-muted-foreground transition-colors duration-150 hover:bg-card hover:text-foreground"
-            >
-              <X className="size-5" aria-hidden="true" />
-            </button>
-          }
-        />
-      </div>
-    </div>
+    <SidebarDrawer open={open} onOpenChange={(next) => !next && onClose()} title="Menu">
+      <AdminSidebar
+        isClosed={isClosed}
+        onToggleSection={toggleSection}
+        onSearch={() => {
+          onClose()
+          onSearch()
+        }}
+        onNavigate={onClose}
+        style={{ "--sb-width": "100%" } as CSSProperties}
+        bandEnd={<SidebarDrawerClose />}
+      />
+    </SidebarDrawer>
   )
 }
 

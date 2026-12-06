@@ -1,18 +1,28 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
+import { useEffect, useMemo, useState, type CSSProperties } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, CornerDownLeft, List, Search } from "lucide-react"
+import { ArrowUpRight, ChevronLeft, ChevronRight, CornerDownLeft, List, Menu, Search } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { DOC_GROUPS, DOC_PAGES, LEGACY_ANCHORS, docForPath, docHref } from "@/lib/docs"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { TelegramGlyph, XGlyph } from "@/components/app/layout/social-links"
-import { Sidebar, SidebarRailToggle, SidebarRow, SidebarScroll, SidebarSection, useSidebarState } from "@/components/sidebar/sidebar"
+import { Mark } from "@/components/app/layout/mark"
+import {
+  Sidebar,
+  SidebarDrawer,
+  SidebarDrawerClose,
+  SidebarRailToggle,
+  SidebarRow,
+  SidebarScroll,
+  SidebarSection,
+  useSidebarState,
+} from "@/components/sidebar/sidebar"
 
 // The Docs shell's moving parts, after Aave's docs: the grouped sidebar (on the shared sidebar kit: groups fold and the
-// whole sidebar folds to a rail of icons), the "On this page" list that follows the reader, the phone menu, search
+// whole sidebar folds to a rail of icons), the "On this page" list that follows the reader, the phone drawer, search
 // (Ctrl K or ⌘K) and Previous and Next. Each reads the page from the pathname, so it
 // renders on the server too.
 
@@ -109,43 +119,31 @@ export function DocsSidebar() {
   )
 }
 
-// Phones and tablets: a bar with the current page that opens the same list, and search beside it
+// Phones and tablets: a bar with the current page. It opens the same list in a drawer from the left, over the page,
+// the way the admin's menu opens on a phone, and search sits beside it.
 export function DocsMobileNav() {
   const pathname = usePathname()
   const current = docForPath(pathname)
   const [open, setOpen] = useState(false)
-  const panelRef = useRef<HTMLDivElement>(null)
   const { toggleSection, isClosed } = useSidebarState("docs")
 
   useEffect(() => setOpen(false), [pathname])
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false)
-    const onDown = (e: PointerEvent) => {
-      if (panelRef.current && !panelRef.current.contains(e.target as Node)) setOpen(false)
-    }
-    window.addEventListener("keydown", onKey)
-    window.addEventListener("pointerdown", onDown)
-    return () => {
-      window.removeEventListener("keydown", onKey)
-      window.removeEventListener("pointerdown", onDown)
-    }
-  }, [open])
 
   return (
-    <div ref={panelRef} className="sticky top-16 z-30 -mx-4 border-b border-hairline bg-background/95 px-4 backdrop-blur md:top-[76px] md:-mx-8 md:px-8 lg:hidden">
+    <div className="sticky top-16 z-30 -mx-4 border-b border-hairline bg-background/95 px-4 backdrop-blur md:top-[76px] md:-mx-8 md:px-8 lg:hidden">
       <div className="flex h-12 items-center gap-2">
         <button
           type="button"
-          onClick={() => setOpen((v) => !v)}
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
           aria-expanded={open}
-          aria-controls="docs-mobile-menu"
-          className="pill pill-40 min-w-0 flex-1 justify-start gap-2 text-left text-small hover:bg-secondary"
+          className="group flex h-10 min-w-0 flex-1 items-center gap-2 rounded-row text-left text-small"
         >
-          <span className="shrink-0 text-muted-foreground">{current?.group ?? "Docs"}</span>
+          {/* No pill padding: the ≡ lines up with the logo and the page's title above and below it */}
+          <Menu className="size-4 shrink-0 text-muted-foreground transition-colors duration-150 group-hover:text-foreground" aria-hidden="true" />
+          <span className="shrink-0 text-muted-foreground transition-colors duration-150 group-hover:text-foreground">{current?.group ?? "Docs"}</span>
           <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <span className="truncate font-semibold">{current?.title ?? "Docs"}</span>
-          <ChevronDown className={cn("ml-auto size-4 shrink-0 text-muted-foreground", open && "rotate-180")} aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -156,13 +154,39 @@ export function DocsMobileNav() {
           <Search className="size-4" aria-hidden="true" />
         </button>
       </div>
-      {open && (
-        <div id="docs-mobile-menu" className="max-h-[calc(100dvh-140px)] overflow-y-auto pb-6 pt-2">
-          <Sidebar label="Docs pages" className="-mx-(--sb-pad)" style={{ "--sb-width": "calc(100% + 2 * var(--sb-pad))" } as CSSProperties}>
+      <SidebarDrawer open={open} onOpenChange={setOpen} title="Docs pages">
+        <Sidebar label="Docs pages" className="flex h-full flex-col" style={{ "--sb-width": "100%" } as CSSProperties}>
+          {/* The band: Docs' home on the left, the × on the right */}
+          <div className="flex h-14 shrink-0 items-center gap-2">
+            <SidebarRow
+              href="/docs"
+              onClick={() => setOpen(false)}
+              icon={
+                <span className="grid size-6 place-items-center">
+                  <Mark className="h-5" />
+                </span>
+              }
+              label={<span className="text-body font-semibold text-foreground">Hermes Docs</span>}
+              className="min-w-0 flex-1"
+            />
+            <SidebarDrawerClose />
+          </div>
+          <div className="shrink-0 pb-(--sb-section) pt-1">
+            <SidebarRow
+              className="sb-search"
+              icon={<Search />}
+              label="Search Docs"
+              onClick={() => {
+                setOpen(false)
+                openSearch()
+              }}
+            />
+          </div>
+          <SidebarScroll>
             <DocsNav isClosed={isClosed} onToggle={toggleSection} onNavigate={() => setOpen(false)} />
-          </Sidebar>
-        </div>
-      )}
+          </SidebarScroll>
+        </Sidebar>
+      </SidebarDrawer>
     </div>
   )
 }
