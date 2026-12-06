@@ -15,7 +15,7 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
           </div>
         </aside>
         <div className="min-w-0 pb-16 pt-8 md:pt-10">
-          <article data-docs-article className="max-w-[680px]">
+          <article data-docs-article className="max-w-[680px] select-text">
             {children}
           </article>
           <div className="max-w-[680px]">
