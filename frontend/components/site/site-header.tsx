@@ -14,10 +14,11 @@ const LINKS = [
   { href: "/docs", label: "Docs" },
 ]
 
-export function SiteHeader() {
+// wide: the app's frame, so the logo lines up with the Docs pages at the screen's left edge
+export function SiteHeader({ wide = false }: { wide?: boolean }) {
   return (
     <header className="sticky top-0 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
-      <div className="site-frame flex h-16 items-center justify-between gap-6 md:h-[76px]">
+      <div className={`${wide ? "app-frame" : "site-frame"} flex h-16 items-center justify-between gap-6 md:h-[76px]`}>
         <Link href="/" aria-label="Hermes home" className="flex items-center">
           <Wordmark className="h-[22px] md:h-[26px]" />
         </Link>
