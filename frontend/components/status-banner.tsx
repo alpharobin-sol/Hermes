@@ -97,7 +97,7 @@ export function BannerView({ level, children, link, linkLabel, className, frame 
 
 // Under the header on the landing page (site: its 1200px frame) and in the app (the wide frame)
 export function StatusBanner({ site = false }: { site?: boolean }) {
-  const frame = site ? "mx-auto max-w-[1200px] px-4 md:px-8" : "app-frame"
+  const frame = site ? "site-frame" : "app-frame"
   const status = useHermesStatus()
   const closed = depositsClosed(status)
   return (

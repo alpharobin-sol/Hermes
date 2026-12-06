@@ -75,7 +75,7 @@ export function FooterArt() {
         src={temple}
         alt=""
         sizes="(min-width: 1024px) 440px, 86vw"
-        className="absolute bottom-[56px] left-1/2 h-auto w-[min(86vw,360px)] -translate-x-1/2 [mask-image:linear-gradient(to_bottom,#000_50%,transparent_86%)] lg:bottom-0 lg:left-auto lg:right-[max(32px,calc(50%-600px+32px))] lg:w-[440px] lg:translate-x-0"
+        className="absolute bottom-[56px] left-1/2 h-auto w-[min(86vw,360px)] -translate-x-1/2 [mask-image:linear-gradient(to_bottom,#000_50%,transparent_86%)] lg:bottom-0 lg:left-auto lg:right-[max(32px,calc(50%-688px))] min-[112.5rem]:right-[calc(50%-768px)] lg:w-[440px] lg:translate-x-0"
       />
       <canvas
         ref={canvasRef}

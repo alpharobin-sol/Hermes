@@ -49,7 +49,7 @@ export default async function RoutesIndex() {
   const updated = routes ? Math.min(...routes.map((route) => Date.parse(route.updatedAt)).filter((time) => !isNaN(time))) : NaN
 
   return (
-    <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-6 md:px-8 md:pb-24 md:pt-10">
+    <div className="site-frame pb-16 pt-6 md:pb-24 md:pt-10">
       <div className="plaque arch [--arch:44px] md:[--arch:80px]">
         <div className="plaque-inner px-5 pb-8 pt-10 text-center sm:px-8 md:px-12 md:pb-10 md:pt-14">
           <span className="eyebrow-pill">

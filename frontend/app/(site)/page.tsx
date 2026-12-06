@@ -323,7 +323,7 @@ function boardColumns(routes: YieldRoute[]): BoardColumn[] {
 function Hero({ routes }: { routes: YieldRoute[] | null }) {
   const columns = routes ? boardColumns(routes) : []
   return (
-    <section className="mx-auto max-w-[1200px] px-4 pt-4 md:px-8 md:pt-8">
+    <section className="site-frame pt-4 md:pt-8">
       <figure className="m-0 rounded-t-[100px] rounded-b-card border border-gilt bg-card p-1 md:rounded-t-[246px] md:p-1.5">
         <HeroFresco
           src={banner}
@@ -333,11 +333,11 @@ function Hero({ routes }: { routes: YieldRoute[] | null }) {
         />
       </figure>
 
-      <div className="plaque arch relative mx-1 -mt-6 border-gilt [--arch:36px] md:[--arch:64px] shadow-plaque sm:mx-auto sm:max-w-[1040px] md:-mt-[clamp(24px,6.5vw,96px)]">
+      <div className="plaque arch relative mx-1 -mt-6 border-gilt [--arch:36px] md:[--arch:64px] shadow-plaque sm:mx-auto sm:max-w-[1040px] xl:max-w-[88%] md:-mt-[clamp(24px,6.5vw,96px)]">
         <div className={cn("plaque-inner grid", columns.length > 0 && "lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]")}>
           <div className={cn("px-5 pb-7 pt-5 sm:px-8 sm:pb-8 sm:pt-7 lg:px-10 lg:pb-10 lg:pt-9", columns.length === 0 && "text-center")}>
             <NetworkPill size={28} />
-            <h1 className="mt-4 font-display text-display font-semibold sm:text-display-lg lg:text-hero">
+            <h1 className="mt-4 text-balance font-display text-display font-semibold sm:text-display-lg lg:text-hero">
               Your guide to Solana yield
             </h1>
             <p
@@ -426,8 +426,12 @@ function RateTape({ routes }: { routes: YieldRoute[] }) {
 // Three questions, one at a time, and the live routes that fit: the app's Match on the landing page
 function FindYourRoute({ routes }: { routes: YieldRoute[] }) {
   return (
-    <section id="match" className="reveal mx-auto max-w-[1200px] scroll-mt-24 px-4 pt-20 md:px-8 md:pt-32">
+    <section
+      id="match"
+      className="reveal site-frame scroll-mt-24 pt-20 md:pt-32 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,760px)] xl:items-start xl:gap-16"
+    >
       <SectionHead
+        className="xl:sticky xl:top-28 xl:mx-0 xl:mb-0 xl:pt-8 xl:text-left xl:[&>p]:mx-0"
         eyebrow="Find your route"
         title={
           <>
@@ -443,7 +447,7 @@ function FindYourRoute({ routes }: { routes: YieldRoute[] }) {
 
 function Why() {
   return (
-    <section id="why" className="reveal mx-auto max-w-[1200px] scroll-mt-24 px-4 pt-20 md:px-8 md:pt-32">
+    <section id="why" className="reveal site-frame scroll-mt-24 pt-20 md:pt-32">
       <div className="text-center">
         <span className="eyebrow-pill">
           <span className="diamond" aria-hidden="true" />
@@ -486,7 +490,7 @@ function LiveNumbers({ routes }: { routes: YieldRoute[] }) {
   const borders = ["border-b border-r lg:border-b-0", "border-b lg:border-b-0 lg:border-r", "border-r", ""]
 
   return (
-    <section aria-label="Hermes in numbers" className="reveal mx-auto max-w-[1200px] px-4 pt-16 md:px-8 md:pt-24">
+    <section aria-label="Hermes in numbers" className="reveal site-frame pt-16 md:pt-24">
       <div className="dark arch rounded-b-card border border-gilt bg-card p-1 text-foreground [--arch:32px] md:p-1.5 md:[--arch:56px]">
         <div className="plaque-inner grid grid-cols-2 lg:grid-cols-4">
           {stats.map((stat, index) => (
@@ -540,7 +544,7 @@ function HowItWorks({ routes }: { routes: YieldRoute[] | null }) {
   ]
 
   return (
-    <section id="how" className="reveal mx-auto max-w-[1200px] scroll-mt-24 px-4 pt-20 md:px-8 md:pt-32">
+    <section id="how" className="reveal site-frame scroll-mt-24 pt-20 md:pt-32">
       <SectionHead eyebrow="How it works" title="Four steps, one signature" intro="No account and no sign-up. Connect a wallet when you are ready to deposit." />
       <ol className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map((step) => (
@@ -703,7 +707,7 @@ function topScored(routes: YieldRoute[]): ShowcaseRoute | null {
 function SafetyScore({ routes }: { routes: YieldRoute[] | null }) {
   const top = routes ? topScored(routes) : null
   return (
-    <section id="safety" className="reveal mx-auto max-w-[1200px] scroll-mt-24 px-4 pt-20 md:px-8 md:pt-32">
+    <section id="safety" className="reveal site-frame scroll-mt-24 pt-20 md:pt-32">
       <div className={cn("grid gap-4", top && "lg:grid-cols-2")}>
         <div className="plaque arch [--arch:80px] md:[--arch:120px]">
           <div className="plaque-inner h-full px-6 pb-6 pt-12 md:px-10 md:pb-10 md:pt-16">
@@ -737,7 +741,7 @@ function SafetyScore({ routes }: { routes: YieldRoute[] | null }) {
         </div>
         {top && (
           <div className="arch relative flex items-center justify-center overflow-hidden rounded-b-card border border-frame bg-plate px-4 pb-10 pt-16 [--arch:80px] md:px-10 md:pb-14 md:pt-20 md:[--arch:120px]">
-            <Image src={banner} alt="" fill sizes="(min-width: 1024px) 560px, 100vw" className="object-cover object-[78%_50%] opacity-25 blur-[3px]" />
+            <Image src={banner} alt="" fill sizes="(min-width: 1800px) 760px, (min-width: 1024px) 50vw, 100vw" className="object-cover object-[78%_50%] opacity-25 blur-[3px]" />
             <div aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-plate via-plate/70 to-plate/30" />
             <div className="relative flex w-full justify-center">
               <ScoreShowcase route={top} />
@@ -751,7 +755,7 @@ function SafetyScore({ routes }: { routes: YieldRoute[] | null }) {
 
 function Alerts() {
   return (
-    <section id="alerts" className="reveal mx-auto grid max-w-[1200px] scroll-mt-24 items-center gap-10 px-4 pt-20 md:px-8 md:pt-32 lg:grid-cols-2 lg:gap-16">
+    <section id="alerts" className="reveal site-frame grid scroll-mt-24 items-center gap-10 pt-20 md:pt-32 lg:grid-cols-2 lg:gap-16">
       <div className="arch order-2 rounded-b-card border border-frame bg-secondary/60 px-4 pb-4 pt-14 [--arch:80px] sm:px-6 sm:pb-6 md:px-8 md:pb-8 md:pt-20 md:[--arch:120px] lg:order-1">
         <ul aria-label="What alerts cover" className="m-0 flex list-none flex-col gap-3 p-0">
           {ALERT_KINDS.map((kind, index) => (
@@ -785,7 +789,7 @@ function Alerts() {
           You should not have to watch rates all day. Tap the bell under a route, or turn on alerts for your positions, and
           Hermes checks every 10 minutes. Your phone, your inbox or your Telegram hears about it when something changes.
         </p>
-        <ul className="m-0 mt-6 flex list-none flex-col gap-2.5 p-0 text-body">
+        <ul className="m-0 mt-6 flex max-w-[600px] list-none flex-col gap-2.5 p-0 text-body">
           {[
             "Notifications on your phone or computer, email, or Telegram through Herald. You pick when you tap the bell.",
             "Android in Chrome. iPhone from the Home Screen, iOS 16.4 or later, or email or Telegram.",
@@ -809,7 +813,7 @@ function Alerts() {
 
 function Audiences() {
   return (
-    <section id="who" className="reveal mx-auto max-w-[1200px] scroll-mt-24 px-4 pt-20 md:px-8 md:pt-32">
+    <section id="who" className="reveal site-frame scroll-mt-24 pt-20 md:pt-32">
       <SectionHead
         eyebrow="Who it's for"
         title="For money that should be earning"
@@ -836,7 +840,7 @@ function Custody() {
   return (
     <section
       id="custody"
-      className="reveal mx-auto grid max-w-[1200px] scroll-mt-24 gap-10 px-4 pt-20 md:px-8 md:pt-32 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,2fr)] lg:gap-16"
+      className="reveal site-frame grid scroll-mt-24 gap-10 pt-20 md:pt-32 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,2fr)] lg:gap-16"
     >
       <div>
         <h2 className="font-display text-display font-semibold md:text-display-lg">Funds never touch Hermes</h2>
@@ -859,7 +863,7 @@ function Custody() {
 
 function Roadmap() {
   return (
-    <section id="roadmap" className="reveal mx-auto max-w-[1200px] scroll-mt-24 px-4 pt-20 md:px-8 md:pt-32">
+    <section id="roadmap" className="reveal site-frame scroll-mt-24 pt-20 md:pt-32">
       <SectionHead
         eyebrow="Roadmap"
         title="Where Hermes is going"
@@ -888,7 +892,7 @@ function Roadmap() {
 
 function Questions() {
   return (
-    <section id="faq" className="reveal mx-auto flex max-w-[1200px] scroll-mt-24 flex-wrap gap-x-16 gap-y-6 px-4 pt-20 md:px-8 md:pt-32">
+    <section id="faq" className="reveal site-frame flex scroll-mt-24 flex-wrap gap-x-16 gap-y-6 pt-20 md:pt-32 lg:grid lg:grid-cols-[minmax(0,0.85fr)_minmax(0,2fr)]">
       <div className="flex-[1_1_260px]">
         <span className="eyebrow-pill">
           <span className="diamond" aria-hidden="true" />
@@ -909,7 +913,7 @@ function Questions() {
             <AccordionTrigger className="py-4 font-display text-title font-bold text-foreground md:py-5 md:text-heading">
               {faq.question}
             </AccordionTrigger>
-            <AccordionContent className="pb-6 pr-10 text-body text-muted-foreground">
+            <AccordionContent className="max-w-[760px] pb-6 pr-10 text-body text-muted-foreground">
               {faq.answer}
             </AccordionContent>
           </AccordionItem>
@@ -922,9 +926,9 @@ function Questions() {
 // The hero's arch again, at dusk: the fresco under the Night colors, with one way into the app
 function ClosingCall() {
   return (
-    <section className="reveal mx-auto max-w-[1200px] px-4 pb-16 pt-20 md:px-8 md:pb-24 md:pt-32">
+    <section className="reveal site-frame pb-16 pt-20 md:pb-24 md:pt-32">
       <div className="dark relative overflow-hidden rounded-b-card rounded-t-[110px] border border-gilt bg-card text-foreground sm:rounded-t-[200px] md:rounded-t-[300px]">
-        <Image src={banner} alt="" fill sizes="(min-width: 1200px) 1136px, 100vw" className="object-cover object-[37%_50%] opacity-40" />
+        <Image src={banner} alt="" fill sizes="(min-width: 1800px) 1536px, (min-width: 1440px) 1376px, 100vw" className="object-cover object-[37%_50%] opacity-40" />
         <div aria-hidden="true" className="absolute inset-0 bg-linear-to-b from-card/10 via-card/75 to-card" />
         <div className="relative flex flex-col items-center gap-4 px-6 pb-12 pt-40 text-center md:pb-16 md:pt-44">
           <h2 className="font-display text-display font-semibold md:text-display-lg">Find your route</h2>

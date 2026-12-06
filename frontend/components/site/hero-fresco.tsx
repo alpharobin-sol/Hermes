@@ -193,7 +193,7 @@ export function HeroFresco({
         ref={imageRef}
         src={src}
         alt={alt}
-        sizes="(min-width: 1200px) 1136px, 100vw"
+        sizes="(min-width: 1800px) 1536px, (min-width: 1440px) 1376px, 100vw"
         className="absolute inset-0 block size-full object-cover object-[37%_50%]"
         preload
       />
