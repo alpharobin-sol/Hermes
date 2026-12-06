@@ -30,7 +30,7 @@ import { SplitAction, SplitCard, SplitMessages, type SplitState } from "./split"
 import { MatchChip, type MatchPrefs } from "./match"
 
 interface MobileDepositProps {
-  tokens: (Token & { count: number })[]
+  tokens: Token[]
   token: Token
   onToken: (symbol: string) => void
   amount: string
@@ -308,7 +308,6 @@ function BestRoute({
               </span>
               <span className="text-small text-muted-foreground">
                 <RouteTypeButton route={route} open={explainType} onToggle={() => setExplainType((open) => !open)} />
-                {route.receipt && ` · get ${route.receipt}`}
               </span>
             </span>
             <span className="flex shrink-0 flex-col items-end">
@@ -529,7 +528,7 @@ function TokenSheet({
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  tokens: (Token & { count: number })[]
+  tokens: Token[]
   selected: string
   showBalances: boolean
   onPick: (symbol: string) => void
@@ -555,7 +554,7 @@ function TokenSheet({
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-body font-semibold">{t.symbol}</span>
                 <span className="text-small text-muted-foreground">
-                  {t.name} · {t.count} {t.count === 1 ? "route" : "routes"}
+                  {t.name}
                 </span>
               </span>
               {showBalances && <span className="text-body font-medium">{formatTokenAmount(t.balance, t.symbol)}</span>}

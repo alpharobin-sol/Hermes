@@ -136,7 +136,6 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
     return list.map((token) => ({
       ...token,
       balance: balances[token.symbol] ?? 0,
-      count: routes.filter((route) => route.token === token.symbol).length,
     }))
   }, [balances, routes])
   const selectedToken = tokens.find((token) => token.symbol === selectedSymbol) ?? tokens[0]

@@ -21,7 +21,7 @@ The last step before you sign: deposit, withdraw, Reroute, split. A plaque that 
 - It rises from the bottom edge over 200ms: a `gilt` line on top, `radius-card` on the top corners only, the `card` fill and `shadow-sheet`. It never covers more than 85% of the screen, and it pads for the phone's home bar.
 - The handle is 40 by 4px in `frame`, 10px under the top edge. The close is a 44px circle 12px in from the top right, its X 18px in `muted-foreground`, so a thumb can reach it.
 - The title is Cormorant bold at `heading`, the line under it `small` muted, 4px apart.
-- Rows are a `radiogroup` of `role="radio"` buttons, 14px by 16px in, a `row-line` between them. The picked row takes the `accent` fill and a check in `ink`. The 36px token logo leads, then the symbol in `body` semibold and its name and route count in `small` muted.
+- Rows are a `radiogroup` of `role="radio"` buttons, 14px by 16px in, a `row-line` between them. The picked row takes the `accent` fill and a check in `ink`. The 36px token logo leads, then the symbol in `body` semibold and its name in `small` muted.
 - Its overlay is umber (`rgb(43 20 14 / 0.6)`), with no blur.
 
 ## Code
