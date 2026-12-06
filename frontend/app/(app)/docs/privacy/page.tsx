@@ -1,0 +1,206 @@
+import Link from "next/link"
+
+import { Callout, DocTitle, LINK, List, Out, Section, Table, docMetadata } from "@/components/docs/docs-ui"
+
+export const metadata = docMetadata("privacy")
+
+// The date this policy last changed. If Hermes starts collecting anything new, change this page first, and bump
+// CONSENT_VERSION in lib/consent.ts when it touches the cookie banner's answer.
+const UPDATED = "5 December 2026"
+
+export default function Privacy() {
+  return (
+    <>
+      <DocTitle slug="privacy">
+        <p>
+          What Hermes keeps about you, why, and for how long. It covers hermesagg.xyz, the Hermes app on the web and on
+          phones, its API, alerts and Herald. Last updated {UPDATED}.
+        </p>
+      </DocTitle>
+
+      <Section slug="privacy" id="short">
+        <List>
+          <li>Hermes has no accounts. It never asks for your name, your keys or your seed phrase.</li>
+          <li>Hermes doesn&apos;t keep your wallet address in its database.</li>
+          <li>What it keeps is for the alerts you turn on, and counts of deposits per route, never per wallet.</li>
+          <li>Hermes doesn&apos;t sell data, show ads or follow you across other sites.</li>
+        </List>
+      </Section>
+
+      <Section slug="privacy" id="keeps">
+        <p>About you, Hermes&apos;s database holds only this.</p>
+        <Table
+          head={["What", "Why", "Kept until"]}
+          rows={[
+            [
+              "Notification address",
+              "This device's address and keys from your browser's push service, to send alerts here",
+              "You turn alerts off, or your browser drops them",
+            ],
+            [
+              "Email address",
+              "To send email alerts",
+              "You stop them, from the link in any alert email or in Settings. An address never confirmed goes after a day",
+            ],
+            [
+              "Telegram chat id",
+              "So Herald can send your alerts",
+              "You send /stop, press Unlink in Settings, or block Herald. A link never opened goes after a day",
+            ],
+            [
+              "Routes you watch or hold",
+              "To know which alerts to send. Only the routes, never your wallet",
+              "The alerts they belong to stop",
+            ],
+            [
+              "Alerts sent",
+              "Which device, address or chat got which alert, so the same one goes out at most once a day",
+              "30 days",
+            ],
+            [
+              "Usage counts",
+              "Deposits, withdrawals and Reroutes per day, route and token, with amounts, to see how Hermes is used. They name no wallet",
+              "Kept",
+            ],
+            [
+              "Transaction fingerprints",
+              "A hash of each transaction Hermes builds (its programs and instructions), then of its signature, to count it once when it lands on chain",
+              "2 hours if it never lands. The signature hash, a week",
+            ],
+          ]}
+        />
+        <p>The rate history Hermes records every 10 minutes is about routes, not people.</p>
+      </Section>
+
+      <Section slug="privacy" id="passes">
+        <p>
+          Some requests carry your wallet address, because the answer depends on it. Hermes uses it for that request and
+          doesn&apos;t store it.
+        </p>
+        <Table
+          head={["Request", "What happens", "Held"]}
+          rows={[
+            ["Portfolio", "Reads what your wallet holds in each route", "In memory for a minute, so a refresh doesn't read the chain again"],
+            ["Wallet name", "Looks up your wallet's SNS or AllDomains name", "In memory for an hour"],
+            ["Deposits and withdrawals", "Builds each deposit, withdrawal or Reroute for your wallet to sign", "Not kept"],
+            [
+              "Your IP address",
+              "Counts requests to stop floods, and caps email sign-ups",
+              "In memory only, gone when the API restarts",
+            ],
+          ]}
+        />
+      </Section>
+
+      <Section slug="privacy" id="logs">
+        <p>
+          The API logs each request&apos;s method and path, with wallet addresses and codes taken out, and no IP address.
+          When a request fails, the log can name the wallet it was for, so the fault can be fixed. Render, which runs the
+          API, keeps these logs for 7 days. Vercel, which serves the site, keeps its own request logs under its policy.
+        </p>
+      </Section>
+
+      <Section slug="privacy" id="device">
+        <p>
+          Hermes keeps your settings in your browser: the theme, your wallet&apos;s name, Match answers, Getting started
+          and alerts. With your OK, Vercel Web Analytics counts visits. The{" "}
+          <Link href="/docs/cookies" className={LINK}>
+            Cookie policy
+          </Link>{" "}
+          lists each one and how to change your answer.
+        </p>
+      </Section>
+
+      <Section slug="privacy" id="telegram">
+        <p>
+          Herald reads messages in the Hermes group to remove scams and spam. Each removal counts as a strike, held in
+          memory for a week. When Herald removes, mutes or bans someone, the log notes their Telegram id and name, kept 7
+          days.
+        </p>
+        <p>
+          When Herald&apos;s answers are on, a question you ask him goes to Anthropic&apos;s Claude to write the reply.
+          Telegram&apos;s own privacy policy covers the group.
+        </p>
+      </Section>
+
+      <Section slug="privacy" id="services">
+        <p>Hermes runs on these services. Each sees only what its job needs.</p>
+        <Table
+          head={["Service", "What it does for Hermes"]}
+          rows={[
+            ["Vercel", "Serves the site, and counts visits with your OK"],
+            ["Render", "Runs the API"],
+            ["Supabase", "Holds the database, in the United States (Oregon)"],
+            ["Resend", "Sends alert emails: your address and the alert"],
+            ["Telegram", "Carries Herald's messages"],
+            ["Push services", "Google, Apple or Mozilla, whichever your browser uses: carry notifications to this device"],
+            [
+              "Solana RPCs",
+              "PublicNode and Helius read the chain. Your browser reads your balances, and the API reads a wallet's history for what Portfolio says it earned",
+            ],
+            [
+              "Jupiter",
+              "Your browser asks it for swap quotes and prices. The API asks it to build swaps for your wallet and reads Jupiter Lend positions",
+            ],
+            [
+              "Protocol APIs",
+              "Kamino and others. The API asks them to build deposits and withdrawals for your wallet, and reads your Kamino positions for Portfolio",
+            ],
+            ["Anthropic", "Writes Herald's answers, when they are on"],
+          ]}
+        />
+        <p>
+          A service your browser talks to directly also sees your IP address. Your wallet app runs under its own privacy
+          policy.
+        </p>
+      </Section>
+
+      <Section slug="privacy" id="public">
+        <Callout tone="warning">
+          <p>
+            Every transaction you sign is public on Solana, with your wallet address, for good. Anyone can see it, and no
+            one can delete it, Hermes included.
+          </p>
+        </Callout>
+      </Section>
+
+      <Section slug="privacy" id="choices">
+        <Table
+          head={["To", "Do this"]}
+          rows={[
+            [
+              "Delete your alert data",
+              "Turn off all alerts in Settings. It deletes this device's notification address, your email address and your Telegram link. The record of alerts already sent goes after 30 days.",
+            ],
+            ["Stop one channel", "Use the link in any alert email, or send /stop to Herald."],
+            ["Stop analytics", "Turn Analytics off in Settings or in Cookie settings at the foot of any page."],
+            ["Clear this device", "Clear this site's data in your browser."],
+            [
+              "Ask about your data",
+              <>
+                Reach Hermes through{" "}
+                <Link key="contact" href="/docs/contact" className={LINK}>
+                  Contact
+                </Link>
+                {" "}to ask what Hermes keeps or to have something deleted. With no accounts, the email address or Telegram chat you used is how Hermes finds your data.
+              </>,
+            ],
+          ]}
+        />
+        <p>Hermes isn&apos;t for anyone under 18, and doesn&apos;t knowingly keep data about children.</p>
+      </Section>
+
+      <Section slug="privacy" id="changes">
+        <p>
+          If Hermes starts collecting anything new, this page changes first, and the cookie banner asks again where your
+          answer applies. The date at the top says when it last changed. The{" "}
+          <Link href="/docs/terms" className={LINK}>
+            Terms of service
+          </Link>{" "}
+          cover using Hermes. <Out href="https://vercel.com/docs/analytics/privacy-policy">Vercel&apos;s analytics privacy page</Out>{" "}
+          says more about visit counts.
+        </p>
+      </Section>
+    </>
+  )
+}
