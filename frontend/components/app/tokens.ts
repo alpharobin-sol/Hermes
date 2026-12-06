@@ -7,7 +7,7 @@ export interface Token {
 
 // Tokens the panel can offer. Only those with at least one route show up. Balances come from the connected wallet.
 export const BASE_TOKENS: Token[] = [
-  { symbol: "SOL", name: "Solana", icon: "/brand-logos/solanaLogoMark.svg", balance: 0 },
+  { symbol: "SOL", name: "Solana", icon: "/brand-logos/solanaTokenMark.svg", balance: 0 },
   { symbol: "USDC", name: "USD Coin", icon: "/brand-logos/usdcLogoMark.svg", balance: 0 },
   { symbol: "USDT", name: "Tether", icon: "/brand-logos/tetherLogoMark.svg", balance: 0 },
 ]

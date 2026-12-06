@@ -244,7 +244,8 @@
   summary,
   .pill:is(button, a),
   .btn-teal,
-  .btn-frame {
+  .btn-frame,
+  .btn-soft {
     -webkit-user-select: none;
     user-select: none;
   }
@@ -292,12 +293,23 @@
   }
 
   /* Double-rule frame, like an inscription plaque: an outer frame, a 4px mat, an inner hairline. The inner corner is
-     the outer one less the mat, so both curves share a centre. */
+     the outer one less the mat, so both curves share a centre. The landing page, the route pages and the dialogs wear
+     it; the app's columns are panels (below). */
   .plaque {
     @apply rounded-card border border-frame bg-card p-1;
   }
   .plaque-inner {
     @apply rounded-inset border border-hairline;
+  }
+
+  /* The app's surfaces (owner's call after the design audit, 6 Dec 2026: fewer outlines): one fill a step above the
+     ground and one hairline, the way Titan and Jupiter tell layers apart by fill. Inside a panel, fields, chips and
+     secondary buttons are fills too, so the routes, the picked route and the deposit read as three calm columns. */
+  /* Night drops the edge: its hairline stood 15 apart from the page (OKLab ΔE) against the fill's 4, so it read as a
+     line around every column, while Titan's and Jupiter's dark apps part cards by fill alone. Aurora keeps it: vellum
+     barely parts from the plaster (ΔE 3.5) and its hairline sits soft at 8. The 1px stays, clear, so sizes match. */
+  .panel {
+    @apply rounded-card border border-hairline bg-card dark:border-transparent;
   }
 
   /* An arched top, like the fresco's frame. --arch sets the curve; a plaque's inner frame follows it 4px in and
@@ -395,7 +407,7 @@
     --pill-px: 20px;
     --pill-icon: 36px;
   }
-  :is(.pill, .btn-teal, .btn-frame, .eyebrow-pill) {
+  :is(.pill, .btn-teal, .btn-frame, .btn-soft, .eyebrow-pill) {
     --pill-r: calc(var(--pill-h, 40px) / 2);
     --pill-optical: calc(var(--pill-r) * (1 - pi / 4));
     /* The icon circle's gap to the edge, on top, bottom and side */
@@ -409,16 +421,16 @@
     padding-block: 0;
     padding-inline: calc(var(--pill-px, 16px) + var(--pill-optical));
   }
-  :is(.pill, .btn-teal, .btn-frame, .eyebrow-pill) > * {
+  :is(.pill, .btn-teal, .btn-frame, .btn-soft, .eyebrow-pill) > * {
     --pill-edge: 0px;
   }
-  :is(.pill, .btn-teal, .btn-frame, .eyebrow-pill) > :first-child {
+  :is(.pill, .btn-teal, .btn-frame, .btn-soft, .eyebrow-pill) > :first-child {
     margin-inline-start: var(--pill-edge);
   }
-  :is(.pill, .btn-teal, .btn-frame, .eyebrow-pill) > :last-child {
+  :is(.pill, .btn-teal, .btn-frame, .btn-soft, .eyebrow-pill) > :last-child {
     margin-inline-end: var(--pill-edge);
   }
-  :is(.pill, .btn-teal, .btn-frame, .eyebrow-pill) > .pill-icon {
+  :is(.pill, .btn-teal, .btn-frame, .btn-soft, .eyebrow-pill) > .pill-icon {
     --pill-edge: calc(var(--pill-g) - var(--pill-px, 16px) - var(--pill-optical) - var(--pill-bw, 0px));
     width: var(--pill-icon, 24px);
     height: var(--pill-icon, 24px);
@@ -427,19 +439,19 @@
   }
   /* Anything else with round ends sits in the pill's end the same way, like a switch's track: its height is
      --pill-icon, its width its own */
-  :is(.pill, .btn-teal, .btn-frame, .eyebrow-pill) > .pill-end {
+  :is(.pill, .btn-teal, .btn-frame, .btn-soft, .eyebrow-pill) > .pill-end {
     --pill-edge: calc(var(--pill-g) - var(--pill-px, 16px) - var(--pill-optical) - var(--pill-bw, 0px));
     height: var(--pill-icon, 24px);
     flex-shrink: 0;
     border-radius: calc(var(--pill-icon, 24px) / 2);
   }
   /* A frame takes room at the side as well, so the icon's pull counts it: the gap stays even all round */
-  :is(.pill, .btn-teal, .btn-frame, .eyebrow-pill):is(.border, .btn-frame, .eyebrow-pill) {
+  :is(.pill, .btn-teal, .btn-frame, .btn-soft, .eyebrow-pill):is(.border, .btn-frame, .eyebrow-pill) {
     --pill-bw: 1px;
   }
   /* Beside an icon circle the label keeps the padding's distance from it, less the space over the capitals, and
      never less than the circle's own gap */
-  :is(.pill, .btn-teal, .btn-frame, .eyebrow-pill):has(> .pill-icon) {
+  :is(.pill, .btn-teal, .btn-frame, .btn-soft, .eyebrow-pill):has(> .pill-icon) {
     gap: max(var(--pill-g), var(--pill-px, 16px) - (1lh - 1cap) / 2);
   }
 
@@ -449,14 +461,20 @@
   .btn-frame {
     @apply border border-frame bg-transparent font-sans font-semibold text-foreground transition-colors hover:border-gilt hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50;
   }
+  /* A secondary button inside a panel: a fill where .btn-frame draws a line */
+  .btn-soft {
+    @apply bg-secondary font-sans font-semibold text-foreground transition-colors hover:bg-hairline disabled:cursor-not-allowed disabled:opacity-50;
+  }
 
-  /* Pills in a pill: a framed track with a 2px mat, its curve the pills' plus the mat and the frame, so every
-     curve shares a centre. Put the size class on the track. */
+  /* Pills in a pill: a track sunk into the card (the ground's colour, no line since the design audit of 6 Dec 2026)
+     with a 2px mat, the selected pill a step lighter. Its curve is the pills' plus the mat and a 1px clear edge, so
+     every curve shares a centre and nothing moved when the frame went. Put the size class on the track. */
   .segmented {
     display: inline-flex;
     gap: 2px;
     padding: 2px;
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
+    background: var(--background);
     border-radius: calc(var(--pill-h, 40px) / 2 + 3px);
   }
 

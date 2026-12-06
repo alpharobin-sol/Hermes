@@ -67,10 +67,10 @@ export function DepositPanel({
   const [explainType, setExplainType] = useState(false)
 
   return (
-    <aside aria-label="Deposit" className={cn("plaque min-w-0", className)}>
-      <div className="plaque-inner flex flex-col gap-5 p-4 md:p-6">
+    <aside aria-label="Deposit" className={cn("panel min-w-0", className)}>
+      <div className="flex flex-col gap-5 p-4 md:p-6">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="font-display text-title font-semibold">Deposit</h2>
+          <h2 className="text-title font-semibold">Deposit</h2>
           {isConnected && balanceKnown ? (
             <button
               type="button"
@@ -83,13 +83,13 @@ export function DepositPanel({
             </button>
           ) : (
             <span className="text-small text-muted-foreground">
-              {isConnected ? "Balance: loading" : "Balance: connect a wallet"}
+              {isConnected ? "Balance: loading" : "Balance: —"}
             </span>
           )}
         </div>
 
         {IS_DEVNET && (
-          <p className="rounded-row border border-hairline bg-secondary px-3 py-2 text-small">
+          <p className="rounded-row bg-secondary px-3 py-2 text-small">
             Devnet: deposits use test SOL (get some at faucet.solana.com). APYs shown are mainnet rates for reference.
           </p>
         )}
@@ -101,7 +101,7 @@ export function DepositPanel({
             </label>
             {split && <SplitToggle split={split} />}
           </div>
-          <div className="pill-field pill-40 flex items-center gap-3 border border-input bg-background focus-within:border-ink">
+          <div className="pill-field pill-40 flex items-center gap-3 border border-transparent bg-background focus-within:border-ink">
             <input
               id="deposit-amount"
               type="text"
@@ -113,7 +113,7 @@ export function DepositPanel({
               aria-invalid={!!balanceIssue || overCap}
               className="min-w-0 flex-1 bg-transparent p-0 text-heading font-semibold text-foreground outline-none md:text-display-sm"
             />
-            <span className="pill pill-40 shrink-0 border border-border bg-card text-body font-semibold">
+            <span className="pill pill-40 shrink-0 bg-card text-body font-semibold">
               <Image src={token.icon} alt="" width={24} height={24} className="pill-icon" />
               <span>{token.symbol}</span>
             </span>
@@ -128,10 +128,10 @@ export function DepositPanel({
                 onClick={() => onQuickAmount(pct)}
                 className={cn(
                   // Four share the panel's width: a lighter base padding, the optical end still added
-                  "pill pill-32 flex-1 border text-small font-medium transition-colors [--pill-px:8px] disabled:cursor-not-allowed disabled:text-placeholder",
+                  "pill pill-32 flex-1 text-small font-medium transition-colors [--pill-px:8px] disabled:cursor-not-allowed disabled:text-placeholder",
                   isQuickActive(pct)
-                    ? "border-frame bg-secondary text-foreground"
-                    : "border-hairline text-muted-foreground enabled:hover:bg-secondary enabled:hover:text-foreground"
+                    ? "bg-hairline text-foreground"
+                    : "bg-secondary text-muted-foreground enabled:hover:bg-hairline enabled:hover:text-foreground"
                 )}
               >
                 {pct}
@@ -150,7 +150,7 @@ export function DepositPanel({
         {/* The route, like the phone card: what it is and its APY. Its numbers, its APY over time and its Safety Score
             part by part sit beside the routes (route-detail.tsx); what can go wrong is in the dialog. */}
         {route && !splitting && (
-          <div className="flex flex-col gap-3 rounded-field border border-frame bg-accent p-4">
+          <div className="flex flex-col gap-3 rounded-field bg-accent p-4">
             <div className="flex items-center gap-3">
               <Medallion route={route} className="bg-card" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">

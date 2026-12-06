@@ -5,7 +5,7 @@ import { ConsentAnalytics } from "@/components/consent/consent-analytics"
 import { ConsentBanner } from "@/components/consent/consent-banner"
 import { StatusBanner, StatusProvider } from "@/components/status-banner"
 
-// The landing page: its own header (sections, Docs, Open app) and footer
+// The landing page, the route pages, the brand page and Docs: the site header (sections, Docs, Launch app) and footer
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
     <StatusProvider>

@@ -57,7 +57,7 @@ const SHORT: Record<OnboardingStep, string> = {
   alerts: "Alerts",
 }
 
-const DOCS_LINK = { href: "/app/docs/safety-score", label: "More in Docs" }
+const DOCS_LINK = { href: "/docs/safety-score", label: "More in Docs" }
 
 // The Safety Score tour: three stops on the live page, with the selected route's own score
 function safetyTour(route: YieldRoute | null): TourStop[] {
@@ -685,7 +685,7 @@ export function OnboardingSettings() {
         </div>
       </div>
       {!allDone && (
-        <Link href="/app" onClick={showOnboardingAgain} className="btn-frame pill-36 shrink-0 text-small">
+        <Link href="/app" onClick={showOnboardingAgain} className="btn-soft pill-36 shrink-0 text-small">
           Show checklist
         </Link>
       )}

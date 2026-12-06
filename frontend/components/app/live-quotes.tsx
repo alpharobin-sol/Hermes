@@ -260,7 +260,6 @@ export function HorizonToggle({ value, onChange, compact = false }: { value: Hor
       value={value}
       onChange={onChange}
       size={compact ? "pill-32" : "pill-36"}
-      className={compact ? "border-frame" : undefined}
       fill={compact ? "bg-card text-foreground" : "bg-secondary text-foreground"}
     />
   )
@@ -269,7 +268,7 @@ export function HorizonToggle({ value, onChange, compact = false }: { value: Hor
 // A deposit's three horizons side by side, for the deposit dialog
 export function HorizonSummary({ route, amount, quote }: { route: YieldRoute; amount: number; quote?: RouteQuote }) {
   return (
-    <div className="flex flex-col gap-2 rounded-field border border-hairline bg-background px-3.5 py-3">
+    <div className="flex flex-col gap-2 rounded-field bg-background px-3.5 py-3">
       <span className="label-caps text-micro">After costs, at today&apos;s APY</span>
       <dl className="m-0 grid grid-cols-3 gap-2">
         {HORIZONS.map((h) => {

@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 }
 
 const TOKENS = [
-  { symbol: "SOL", icon: "/brand-logos/solanaLogoMark.svg" },
+  { symbol: "SOL", icon: "/brand-logos/solanaTokenMark.svg" },
   { symbol: "USDC", icon: "/brand-logos/usdcLogoMark.svg" },
   { symbol: "USDT", icon: "/brand-logos/tetherLogoMark.svg" },
 ]

@@ -26,7 +26,7 @@ import {
 export type DocSection = { id: string; title: string }
 
 export type DocPage = {
-  // The path under /app/docs, "" for the overview
+  // The path under /docs, "" for the overview
   slug: string
   title: string
   // One line for cards and search
@@ -316,7 +316,7 @@ export const DOC_PAGES: (DocPage & { group: string })[] = DOC_GROUPS.flatMap((gr
 )
 
 export function docHref(slug: string, section?: string): string {
-  return `/app/docs${slug ? `/${slug}` : ""}${section ? `#${section}` : ""}`
+  return `/docs${slug ? `/${slug}` : ""}${section ? `#${section}` : ""}`
 }
 
 export function docPage(slug: string) {
@@ -325,13 +325,13 @@ export function docPage(slug: string) {
   return page
 }
 
-// The page for a pathname under /app/docs, or null
+// The page for a pathname under /docs, or null
 export function docForPath(pathname: string) {
-  const slug = pathname.replace(/^\/app\/docs\/?/, "").replace(/\/$/, "")
+  const slug = pathname.replace(/^\/docs\/?/, "").replace(/\/$/, "")
   return DOC_PAGES.find((p) => p.slug === slug) ?? null
 }
 
-// Docs used to be one page with a section per topic. Old links (/docs#match, now /app/docs#match) land on the topic's own page.
+// Docs used to be one page with a section per topic. Old links (/docs#match) land on the topic's own page.
 export const LEGACY_ANCHORS: Record<string, string> = {
   "quick-start": "quick-start",
   routes: "routes",

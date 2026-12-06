@@ -60,8 +60,10 @@ export function ConnectWalletDialog({ open, onOpenChange }: { open: boolean; onO
 
 // The header's wallet button: connects a wallet, or once connected shows its name and opens the portfolio. Framed,
 // not teal: the page's own main button (Connect wallet to deposit, on the routes and in Portfolio) carries the teal.
+// Connected, the wallet's own icon (Phantom, Solflare, Backpack) sits in the pill's round end beside its name, the way
+// Titan shows it, so you see at a glance which wallet signs.
 export function CustomConnectButton({ className, onOpenPortfolio }: { className?: string; onOpenPortfolio: () => void }) {
-  const { connected, publicKey } = useWallet()
+  const { connected, publicKey, wallet } = useWallet()
   const [open, setOpen] = useState(false)
 
   const short = publicKey ? `${publicKey.toBase58().slice(0, 4)}...${publicKey.toBase58().slice(-4)}` : ""
@@ -76,7 +78,11 @@ export function CustomConnectButton({ className, onOpenPortfolio }: { className?
         title={connected ? publicKey?.toBase58() : undefined}
         className={cn("btn-frame pill-44 whitespace-nowrap text-body", className)}
       >
-        <Wallet className="size-4 shrink-0" strokeWidth={2} />
+        {connected && wallet?.adapter.icon ? (
+          <img src={wallet.adapter.icon} alt="" className="pill-icon object-cover" />
+        ) : (
+          <Wallet className="size-4 shrink-0" strokeWidth={2} />
+        )}
         {connected ? (
           <span className="max-w-[9rem] truncate md:max-w-[14rem]">{name ?? short}</span>
         ) : (

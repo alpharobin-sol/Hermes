@@ -7,13 +7,15 @@ import { ConsentSetting } from "@/components/consent/consent-banner"
 
 // Settings: how Hermes looks, whether this device gets alerts, the Getting started checklist, and analytics.
 // Phones and tablets: one column. From 1024px two: theme, Getting started and analytics on the left, alerts (the
-// longest) on the right, so the page uses a laptop's width instead of a phone's.
+// longest) on the right, so the page uses a laptop's width instead of a phone's. No rules between the groups (the
+// design audit, 6 Dec 2026: fewer outlines): each group opens with its own label, and on a laptop the alerts sit
+// on a plate of their own.
 export function SettingsPage() {
   return (
     <div className="app-frame py-6 md:py-10">
-      <section className="plaque mx-auto max-w-[640px] lg:max-w-[1200px]">
-        <div className="plaque-inner lg:grid lg:grid-cols-2">
-          <h1 className="border-b border-hairline p-5 font-display text-heading font-bold md:px-6 lg:col-span-2">Settings</h1>
+      <section className="panel mx-auto max-w-[640px] lg:max-w-[1200px]">
+        <div className="lg:grid lg:grid-cols-2">
+          <h1 className="p-5 pb-1 font-display text-heading font-bold md:px-6 lg:col-span-2">Settings</h1>
           <div className="flex items-center justify-between gap-4 p-5 md:px-6 lg:col-start-1 lg:row-start-2">
             <div>
               <div className="label-caps">Theme</div>
@@ -21,13 +23,13 @@ export function SettingsPage() {
             </div>
             <ThemeToggle />
           </div>
-          <div className="border-t border-hairline md:px-1 lg:col-start-2 lg:row-span-3 lg:row-start-2 lg:border-l lg:border-t-0">
+          <div className="md:px-1 lg:col-start-2 lg:row-span-3 lg:row-start-2 lg:m-2 lg:mt-0 lg:self-start lg:rounded-field lg:bg-plate">
             <AlertsSettings />
           </div>
-          <div className="border-t border-hairline lg:col-start-1 lg:row-start-3">
+          <div className="lg:col-start-1 lg:row-start-3">
             <OnboardingSettings />
           </div>
-          <div className="border-t border-hairline lg:col-start-1 lg:row-start-4">
+          <div className="lg:col-start-1 lg:row-start-4">
             <ConsentSetting />
           </div>
         </div>

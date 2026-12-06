@@ -30,7 +30,7 @@ import { LiveDot } from "./live-dot"
 // two always agree. Finishing saves the answers on this device, so Launch app opens the app on the same matches.
 
 const TOKENS = [
-  { symbol: "SOL", icon: "/brand-logos/solanaLogoMark.svg", example: 1 },
+  { symbol: "SOL", icon: "/brand-logos/solanaTokenMark.svg", example: 1 },
   { symbol: "USDC", icon: "/brand-logos/usdcLogoMark.svg", example: 100 },
   { symbol: "USDT", icon: "/brand-logos/tetherLogoMark.svg", example: 100 },
 ]
@@ -296,7 +296,7 @@ function Results({
                           {route.name}
                         </span>
                         {top && (
-                          <span className="pill pill-20 border border-ink-line bg-ink-surface text-micro font-semibold text-ink">
+                          <span className="pill pill-20 bg-ink-surface text-micro font-semibold text-ink">
                             Best match
                           </span>
                         )}

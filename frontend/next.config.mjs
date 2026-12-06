@@ -19,14 +19,17 @@ const nextConfig = {
       { source: '/admin', has: MAIN_HOST, destination: '/', permanent: false },
       { source: '/admin/:path*', has: MAIN_HOST, destination: '/', permanent: false },
       // The addresses app stores and wallets ask for
-      { source: '/terms', missing: ADMIN_HOST, destination: '/app/docs/terms', permanent: true },
-      { source: '/privacy', missing: ADMIN_HOST, destination: '/app/docs/privacy', permanent: true },
+      { source: '/terms', missing: ADMIN_HOST, destination: '/docs/terms', permanent: true },
+      { source: '/privacy', missing: ADMIN_HOST, destination: '/docs/privacy', permanent: true },
       // The app's pages moved under /app (6 Dec 2026). Old links, emails already sent and saved bookmarks still land:
       // the query (an email's ?confirm= or ?unsubscribe=) carries over, and the browser keeps a #section.
       { source: '/portfolio', missing: ADMIN_HOST, destination: '/app/portfolio', permanent: true },
       { source: '/settings', missing: ADMIN_HOST, destination: '/app/settings', permanent: true },
-      { source: '/docs', missing: ADMIN_HOST, destination: '/app/docs', permanent: true },
-      { source: '/docs/:path*', missing: ADMIN_HOST, destination: '/app/docs/:path*', permanent: true },
+      // Docs stand alone at /docs (owner's call, later on 6 Dec 2026), outside the app. Links to /app/docs from the
+      // hours it lived there land on the same page. Vercel sends these with max-age=0, so no browser keeps the old
+      // /docs to /app/docs redirect and loops.
+      { source: '/app/docs', missing: ADMIN_HOST, destination: '/docs', permanent: true },
+      { source: '/app/docs/:path*', missing: ADMIN_HOST, destination: '/docs/:path*', permanent: true },
     ]
   },
   // The service worker must never be cached, so a new version reaches phones right away
