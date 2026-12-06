@@ -95,7 +95,7 @@ export function BannerView({ level, children, link, linkLabel, className, frame 
   )
 }
 
-// Under the header on the landing page (site: its 1200px frame) and in the app (the wide frame)
+// Under the header on the landing page (site: its frame, up to 1440px) and in the app and Docs (the wide frame)
 export function StatusBanner({ site = false }: { site?: boolean }) {
   const frame = site ? "site-frame" : "app-frame"
   const status = useHermesStatus()

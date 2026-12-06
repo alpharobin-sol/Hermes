@@ -42,11 +42,12 @@ const COLUMNS = [
 // The landing page's footer, in the Night colors whatever the theme, set inside its art (footer-art.tsx): the line and
 // the links in the print's dark sky, the temple rising beside them on the right, and the beta note in Night ink on the
 // light at the bottom. The app keeps its own short footer.
-export function SiteFooter() {
+// wide: the app's frame, as on Docs
+export function SiteFooter({ wide = false }: { wide?: boolean }) {
   return (
     <footer className="dark relative mt-auto overflow-hidden bg-background text-foreground">
-      <FooterArt />
-      <div className="relative site-frame flex flex-col lg:min-h-[620px]">
+      <FooterArt wide={wide} />
+      <div className={`relative ${wide ? "app-frame" : "site-frame"} flex flex-col lg:min-h-[620px]`}>
         {/* The dots start under this block, so the line and the links stay on Night */}
         <div
           data-footer-sky
