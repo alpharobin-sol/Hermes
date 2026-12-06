@@ -224,7 +224,7 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
   ]
 
   return (
-    <section className="mx-auto max-w-[1200px] px-4 pt-6 md:px-8 md:pt-10">
+    <section className="site-frame pt-6 md:pt-10">
       <nav aria-label="Breadcrumb" className="mb-4 text-small text-muted-foreground">
         <ol className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0">
           <li>
@@ -338,7 +338,7 @@ function Score({ route }: { route: YieldRoute }) {
     <section
       id="score"
       className={cn(
-        "mx-auto grid max-w-[1200px] scroll-mt-24 items-center gap-8 px-4 pt-16 md:px-8 md:pt-24",
+        "site-frame grid scroll-mt-24 items-center gap-8 pt-16 md:pt-24",
         route.safety && "lg:grid-cols-2 lg:gap-14"
       )}
     >
@@ -385,7 +385,7 @@ function InAndOut({ route }: { route: YieldRoute }) {
     ["Getting out", out],
   ]
   return (
-    <section className="mx-auto grid max-w-[1200px] gap-4 px-4 pt-16 md:px-8 md:pt-24 lg:grid-cols-2">
+    <section className="site-frame grid gap-4 pt-16 md:pt-24 lg:grid-cols-2">
       <div className="plaque arch [--arch:72px]">
         <div className="plaque-inner h-full px-6 pb-7 pt-12 md:px-9 md:pt-14">
           <h2 className="font-display text-heading font-bold md:text-display-sm">How it works</h2>
@@ -419,28 +419,31 @@ function InAndOut({ route }: { route: YieldRoute }) {
 
 function Compare({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[] }) {
   return (
-    <section id="compare" className="mx-auto max-w-[1200px] scroll-mt-24 px-4 pt-16 md:px-8 md:pt-24">
-      <div className="mx-auto max-w-[760px]">
-        <div className="text-center">
+    <section id="compare" className="site-frame scroll-mt-24 pt-16 md:pt-24">
+      {/* From 1280px the heading sits beside the list, like the landing page's questions */}
+      <div className="mx-auto grid max-w-[760px] gap-8 xl:max-w-none xl:grid-cols-[minmax(0,1fr)_minmax(0,760px)] xl:items-start xl:gap-16">
+        <div className="text-center xl:sticky xl:top-28 xl:pt-8 xl:text-left">
           <SectionTitle
             eyebrow={`${sameToken.length} ${route.token} routes`}
             title={`Every ${route.token} route, live`}
           />
-          <p className="mx-auto mt-3 max-w-[520px] text-body text-muted-foreground">
+          <p className="mx-auto mt-3 max-w-[520px] text-body text-muted-foreground xl:mx-0">
             Sorted by Safety Score, then APY, the way Hermes opens. The diamond marks Top rated.
           </p>
         </div>
-        <div className="plaque mt-8">
-          <div className="plaque-inner">
-            <RouteList routes={sameToken} currentId={route.id} />
+        <div>
+          <div className="plaque">
+            <div className="plaque-inner">
+              <RouteList routes={sameToken} currentId={route.id} />
+            </div>
           </div>
+          <p className="mt-4 text-center">
+            <Link href="/routes" className="inline-flex items-center gap-1.5 text-body font-semibold hover:text-ink">
+              Routes for every token
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </p>
         </div>
-        <p className="mt-4 text-center">
-          <Link href="/routes" className="inline-flex items-center gap-1.5 text-body font-semibold hover:text-ink">
-            Routes for every token
-            <ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
-        </p>
       </div>
     </section>
   )
@@ -448,7 +451,7 @@ function Compare({ route, sameToken }: { route: YieldRoute; sameToken: YieldRout
 
 function Questions({ label, faqs }: { label: string; faqs: { question: string; answer: string }[] }) {
   return (
-    <section id="faq" className="mx-auto flex max-w-[1200px] scroll-mt-24 flex-wrap gap-x-16 gap-y-6 px-4 pb-16 pt-16 md:px-8 md:pb-24 md:pt-24">
+    <section id="faq" className="site-frame flex scroll-mt-24 flex-wrap gap-x-16 gap-y-6 pb-16 pt-16 md:pb-24 md:pt-24 lg:grid lg:grid-cols-[minmax(0,0.85fr)_minmax(0,2fr)]">
       <div className="flex-[1_1_260px]">
         <SectionTitle eyebrow="Questions" title={`${label}, plainly`} />
         <p className="mt-3.5 text-body text-muted-foreground">
@@ -465,7 +468,7 @@ function Questions({ label, faqs }: { label: string; faqs: { question: string; a
             <AccordionTrigger className="py-4 font-display text-title font-bold text-foreground md:py-5 md:text-heading">
               {faq.question}
             </AccordionTrigger>
-            <AccordionContent className="pb-6 pr-10 text-body text-muted-foreground">
+            <AccordionContent className="max-w-[760px] pb-6 pr-10 text-body text-muted-foreground">
               {faq.answer}
             </AccordionContent>
           </AccordionItem>

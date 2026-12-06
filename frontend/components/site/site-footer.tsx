@@ -46,11 +46,11 @@ export function SiteFooter() {
   return (
     <footer className="dark relative mt-auto overflow-hidden bg-background text-foreground">
       <FooterArt />
-      <div className="relative mx-auto flex max-w-[1200px] flex-col px-4 md:px-8 lg:min-h-[620px]">
+      <div className="relative site-frame flex flex-col lg:min-h-[620px]">
         {/* The dots start under this block, so the line and the links stay on Night */}
         <div
           data-footer-sky
-          className="grid gap-10 pt-12 md:pt-16 lg:max-w-[min(560px,calc(100%-480px))]"
+          className="grid gap-10 pt-12 md:pt-16 lg:max-w-[min(560px,calc(100%-480px))] xl:max-w-[min(720px,calc(100%-500px))]"
         >
           <div className="flex flex-col items-start gap-5">
             <Wordmark className="h-[24px]" />
