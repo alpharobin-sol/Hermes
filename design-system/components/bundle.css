@@ -62,6 +62,10 @@ summary,
   background: var(--card);
   color: var(--card-foreground);
 }
+/* Night parts the panel from the page by fill alone; the 1px stays, clear, so sizes match Aurora */
+.dark .panel {
+  border-color: transparent;
+}
 
 /* Arch: the fresco's arched top. --arch sets the curve; the inner rule follows it 4px in and clips what it holds. */
 .arch {
