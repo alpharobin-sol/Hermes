@@ -30,7 +30,10 @@ export default function Risks() {
           for a route, or for your positions, to hear when its rate drops, its token trades below its value, deposits
           leave, its score falls or its reserve fills up.
         </p>
-        <p>The deposit dialog repeats what can go wrong for each route before you sign.</p>
+        <p>
+          Each route&apos;s page says what can go wrong with it. The deposit dialog keeps to what is true right now: a
+          reserve nearly all borrowed, little that can leave, or a recent incident.
+        </p>
       </Section>
       <Section slug="risks" id="pauses">
         <p>

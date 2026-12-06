@@ -3,14 +3,14 @@
 import { useEffect, useRef, useState } from "react"
 import { useConnection, useWallet } from "@solana/wallet-adapter-react"
 import { VersionedTransaction } from "@solana/web3.js"
-import { ArrowDown, ExternalLink, Loader2 } from "lucide-react"
+import { ExternalLink, Loader2 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { WithdrawAPI, type WithdrawQuote } from "@/lib/api/withdraw-api"
 import { formatPercent } from "@/lib/helpers/formatters"
 import { explorerTxUrl } from "@/lib/network"
-import { Notice, Row, base64ToBytes } from "./deposit-dialog"
+import { Notice, Row, SeamArrow, base64ToBytes } from "./deposit-dialog"
 import type { Position } from "./portfolio"
 import { isDeclined, sendAndWatch, useSlowWallet } from "@/lib/send-transaction"
 import { RouteLogo } from "@/components/route-logo"
@@ -193,7 +193,7 @@ export function WithdrawDialog({
           </DialogHeader>
 
           <div className="flex flex-col gap-4 p-5">
-            <div className="relative flex flex-col gap-1.5">
+            <div className="flex flex-col">
               <div className="flex flex-col gap-1.5 rounded-field border border-border bg-background px-4 py-3.5 focus-within:border-ink">
                 <div className="flex items-center justify-between gap-3">
                   <label htmlFor="withdraw-amount" className="label-caps text-micro">
@@ -223,6 +223,7 @@ export function WithdrawDialog({
                   <span className="shrink-0 text-body font-semibold">{unit}</span>
                 </div>
               </div>
+              <SeamArrow />
               <div className="flex flex-col gap-1 rounded-field border border-gilt bg-accent px-4 py-3.5">
                 <span className="label-caps text-micro">You get</span>
                 {quote ? (
@@ -238,12 +239,6 @@ export function WithdrawDialog({
                   <span className="text-body text-muted-foreground">—</span>
                 )}
               </div>
-              <span
-                aria-hidden="true"
-                className="absolute left-1/2 top-1/2 -ml-[15px] -mt-[15px] grid size-[30px] rotate-45 place-items-center border border-gilt bg-card"
-              >
-                <ArrowDown className="size-[13px] -rotate-45 text-muted-foreground" strokeWidth={2.25} />
-              </span>
             </div>
 
             {quote && (
@@ -283,9 +278,6 @@ export function WithdrawDialog({
               </dl>
             )}
 
-            {status !== "success" && (
-              <Notice tone="warning">Beta: in-app withdrawals are new and move real funds. Start with a small amount.</Notice>
-            )}
             {status === "signing" && slow && (
               <Notice tone="plain">
                 Waiting for your wallet. If you approved it, the withdrawal shows here as soon as it lands. You can close

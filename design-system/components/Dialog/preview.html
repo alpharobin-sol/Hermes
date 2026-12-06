@@ -23,9 +23,11 @@ body{padding:20px}
 .big{font-size:var(--text-heading);line-height:var(--text-heading--line-height);letter-spacing:var(--text-heading--letter-spacing);font-weight:600;font-variant-numeric:tabular-nums}
 .big.ink{color:var(--ink)}
 .box .note{font-size:var(--text-small);line-height:var(--text-small--line-height);color:var(--muted-foreground)}
-.pair{position:relative;display:flex;flex-direction:column;gap:6px}
-.swap-mark{position:absolute;left:50%;top:50%;display:grid;place-items:center;width:30px;height:30px;margin:-15px 0 0 -15px;border:1px solid var(--gilt);background:var(--card);transform:rotate(45deg)}
-.swap-mark svg{width:13px;height:13px;color:var(--muted-foreground);transform:rotate(-45deg)}
+.pair{display:flex;flex-direction:column}
+/* A circle on the 6px seam, its 4px ring in the dialog's fill: the brand's round shapes, never a diamond */
+.seam{position:relative;z-index:1;height:6px}
+.swap-mark{position:absolute;left:50%;top:50%;display:grid;place-items:center;width:36px;height:36px;margin:-18px 0 0 -18px;border:4px solid var(--card);border-radius:50%;background:var(--secondary)}
+.swap-mark svg{width:14px;height:14px;color:var(--muted-foreground)}
 .rows{display:flex;flex-direction:column;gap:8px;margin:0;font-size:var(--text-small);line-height:var(--text-small--line-height)}
 .rows div{display:flex;justify-content:space-between;gap:16px}
 .rows dt{color:var(--muted-foreground)}
@@ -54,13 +56,13 @@ body{padding:20px}
           <span class="route-logo lg" aria-hidden="true"><img src="../../../frontend/public/protocols/jito.svg" alt=""></span>
           <div class="head-text">
             <h2 class="dialog-title" id="n-title">Deposit into Jito</h2>
-            <p class="dialog-desc" id="n-desc">Liquid staking · get JitoSOL · 4.83% APY</p>
+            <p class="dialog-desc" id="n-desc">Liquid staking</p>
           </div>
         </div>
         <div class="dialog-body">
           <div class="pair">
             <div class="box"><span class="label-caps">You deposit</span><span class="big">2.5 SOL</span></div>
-            <span class="swap-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></span>
+            <span class="seam" aria-hidden="true"><span class="swap-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></span></span>
             <div class="box receive"><span class="label-caps">You receive</span><span class="big ink">≈ 2.0412 JitoSOL</span><span class="note">Sits in your own wallet and earns staking yield.</span></div>
           </div>
           <dl class="rows">
@@ -68,10 +70,6 @@ body{padding:20px}
             <div><dt>Safety Score</dt><dd>99/100</dd></div>
             <div><dt>Hermes fee</dt><dd>None</dd></div>
           </dl>
-          <div class="notice notice-plain">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-            <span><span class="strong">What can go wrong:</span> JitoSOL can trade below its SOL value for a while, and a bug in Jito's program could lose funds. You can swap back to SOL at the market price at any time.</span>
-          </div>
           <button class="btn-teal pill-52 full">Confirm deposit</button>
           <p class="foot">Hermes builds the transaction. You sign it in your wallet. Funds never touch Hermes.</p>
         </div>
@@ -91,9 +89,8 @@ body{padding:20px}
         <p class="sheet-desc" id="ns-desc">Tokens with at least one route.</p>
       </div>
       <div class="sheet-list" role="radiogroup" aria-label="Token">
-        <button class="sheet-option" role="radio" aria-checked="true"><img src="../../../frontend/public/brand-logos/solanaLogoMark.svg" alt=""><span class="main"><span class="sym">SOL</span><span class="sub">Solana · 12 routes</span></span><svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+        <button class="sheet-option" role="radio" aria-checked="true"><img src="../../../frontend/public/brand-logos/solanaTokenMark.svg" alt=""><span class="main"><span class="sym">SOL</span><span class="sub">Solana · 12 routes</span></span><svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
         <button class="sheet-option" role="radio" aria-checked="false"><img src="../../../frontend/public/brand-logos/usdcLogoMark.svg" alt=""><span class="main"><span class="sym">USDC</span><span class="sub">USD Coin · 4 routes</span></span></button>
-        <button class="sheet-option" role="radio" aria-checked="false"><img src="../../../frontend/public/brand-logos/tetherLogoMark.svg" alt=""><span class="main"><span class="sym">USDT</span><span class="sub">Tether · 3 routes</span></span></button>
       </div>
     </div>
   </div>
@@ -109,13 +106,13 @@ body{padding:20px}
           <span class="route-logo lg" aria-hidden="true"><img src="../../../frontend/public/protocols/kamino.svg" alt=""></span>
           <div class="head-text">
             <h2 class="dialog-title" id="a-title">Deposit into Kamino Lend</h2>
-            <p class="dialog-desc" id="a-desc">Lending · 4.12% APY</p>
+            <p class="dialog-desc" id="a-desc">Lending</p>
           </div>
         </div>
         <div class="dialog-body">
           <div class="pair">
             <div class="box"><span class="label-caps">You deposit</span><span class="big">250 USDC</span></div>
-            <span class="swap-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></span>
+            <span class="seam" aria-hidden="true"><span class="swap-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></span></span>
             <div class="box receive"><span class="label-caps">You receive</span><span class="big ink">250 USDC in Kamino</span><span class="note">A position in your own Kamino account, not a token in your wallet. Withdraw it from your Portfolio, or at kamino.com.</span></div>
           </div>
           <dl class="rows">
@@ -124,7 +121,7 @@ body{padding:20px}
           </dl>
           <div class="notice notice-warning tone-text">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-            <span>Beta: this deposit route is new in Hermes and uses real funds.</span>
+            <span>98% of this USDC reserve is borrowed. Withdrawals may have to wait until borrowers repay or new deposits arrive.</span>
           </div>
           <button class="btn-teal pill-52 full">Confirm deposit</button>
           <p class="foot">Hermes builds the transaction. You sign it in your wallet. Funds never touch Hermes.</p>
@@ -145,9 +142,8 @@ body{padding:20px}
         <p class="sheet-desc" id="as-desc">Tokens with at least one route.</p>
       </div>
       <div class="sheet-list" role="radiogroup" aria-label="Token">
-        <button class="sheet-option" role="radio" aria-checked="false"><img src="../../../frontend/public/brand-logos/solanaLogoMark.svg" alt=""><span class="main"><span class="sym">SOL</span><span class="sub">Solana · 12 routes</span></span></button>
+        <button class="sheet-option" role="radio" aria-checked="false"><img src="../../../frontend/public/brand-logos/solanaTokenMark.svg" alt=""><span class="main"><span class="sym">SOL</span><span class="sub">Solana · 12 routes</span></span></button>
         <button class="sheet-option" role="radio" aria-checked="true"><img src="../../../frontend/public/brand-logos/usdcLogoMark.svg" alt=""><span class="main"><span class="sym">USDC</span><span class="sub">USD Coin · 4 routes</span></span><svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
-        <button class="sheet-option" role="radio" aria-checked="false"><img src="../../../frontend/public/brand-logos/tetherLogoMark.svg" alt=""><span class="main"><span class="sym">USDT</span><span class="sub">Tether · 3 routes</span></span></button>
       </div>
     </div>
   </div>

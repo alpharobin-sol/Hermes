@@ -3,9 +3,8 @@ import { z } from 'zod';
 import { buildMove, finishMove, quoteMove } from '../services/move';
 import { amountSchema, handleError, publicKeySchema } from './deposit';
 import { recordRouteBuild } from '../services/usage';
-import { depositBlock } from '../services/controls';
 import { DepositError } from '../services/errors';
-import { getRoute } from '../registry/routes';
+import { getRoute, routeDepositBlock } from '../registry/routes';
 
 const router = Router();
 
@@ -44,7 +43,7 @@ router.post('/build', async (req: Request, res: Response) => {
     const request = moveSchema.parse(req.body);
     // A Reroute ends in a deposit: when deposits into the new route are off, don't start it
     const to = getRoute(request.to);
-    const blocked = to ? depositBlock(to.id, to.name) : null;
+    const blocked = to ? routeDepositBlock(to) : null;
     if (blocked) throw new DepositError(blocked, 423);
     const result = await buildMove(request);
     // One swap moves it all at once. Two steps: this is the withdrawal, and finish counts the deposit.

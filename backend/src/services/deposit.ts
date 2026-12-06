@@ -3,7 +3,7 @@ import Decimal from 'decimal.js';
 import { Connection, PublicKey, VersionedTransaction } from '@solana/web3.js';
 import { logger } from '../utils/logger';
 import { solanaNetwork, SolanaNetwork } from '../config/runtime';
-import { getRoute, depositCap, depositStatus, DirectDeposit, RouteConfig, TokenInfo, TOKENS } from '../registry/routes';
+import { getRoute, depositCap, depositStatus, DirectDeposit, RouteConfig, routeDepositBlock, TokenInfo, TOKENS } from '../registry/routes';
 import { buildStakePoolDeposit, quoteStakePoolDeposit, StakePoolTarget } from './stake-pool-deposit';
 import { buildMarinadeDeposit, quoteMarinadeDeposit } from './marinade-deposit';
 import { buildKaminoDeposit, KaminoDepositPlan } from './kamino-deposit';
@@ -11,7 +11,6 @@ import { buildJupiterLendDeposit, quoteJupiterLendDeposit } from './jupiter-lend
 import { buildKaminoVaultDeposit, KaminoVault, KaminoVaultDepositPlan } from './kamino-vault';
 import { buildProject0Deposit, Project0Deposit, Project0DepositPlan } from './project0';
 import { DepositError, SimulationError } from './errors';
-import { depositBlock } from './controls';
 import { createJupiterClient } from './jupiter';
 import { solReserve } from './sol-reserve';
 
@@ -165,8 +164,8 @@ export class DepositService {
     if (!status) {
       throw new DepositError(`${route.name} deposits are not available in Hermes on ${network} yet`, 422);
     }
-    // Paused or delisted from the admin, or every deposit paused: withdrawals stay open
-    const blocked = depositBlock(route.id, route.name);
+    // Paused or delisted from the admin, its token off the site, or every deposit paused: withdrawals stay open
+    const blocked = routeDepositBlock(route);
     if (blocked) throw new DepositError(blocked, 423);
 
     const amount = new Decimal(request.amount);

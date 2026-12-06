@@ -7,14 +7,13 @@ import { AlertCircle, AlertTriangle, ArrowDown, Check, CheckCircle2, ExternalLin
 
 import { cn } from "@/lib/utils"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { DepositAPI, type DepositQuote, type RouteQuote } from "@/lib/api/deposit-api"
+import { DepositAPI, type DepositQuote } from "@/lib/api/deposit-api"
 import type { YieldRoute } from "@/lib/api/yield-api"
 import { formatPercent } from "@/lib/helpers/formatters"
 import { IS_DEVNET, explorerTxUrl } from "@/lib/network"
-import { HIGH_UTILIZATION, Medallion, exitTight, formatApy, typeLabel, withdrawablePercent } from "./rate-board"
-import { whatCanGoWrong } from "@/lib/route-copy"
+import { HIGH_UTILIZATION, Medallion, exitTight, typeLabel, withdrawablePercent } from "./rate-board"
+import { incidentNote } from "@/lib/route-copy"
 import { RouteAlertToggle, useAlerts } from "./alerts"
-import { HorizonSummary } from "./live-quotes"
 import { isDeclined, sendAndWatch, useSlowWallet } from "@/lib/send-transaction"
 import { markPortfolioChanged } from "@/lib/portfolio-changed"
 import { markStep } from "@/lib/onboarding"
@@ -27,7 +26,6 @@ interface DepositDialogProps {
   onOpenChange: (open: boolean) => void
   route: YieldRoute
   amount: number
-  liveQuote?: RouteQuote // the route's live quote for this amount, for what it leaves after costs
   onDeposited?: () => void
 }
 
@@ -62,7 +60,6 @@ export function DepositDialog({
   onOpenChange,
   route,
   amount,
-  liveQuote,
   onDeposited,
 }: DepositDialogProps) {
   const { connection } = useConnection()
@@ -250,20 +247,20 @@ export function DepositDialog({
               <DialogTitle className="font-display text-heading font-bold">Deposit into {route.name}</DialogTitle>
               <DialogDescription className="text-small text-muted-foreground">
                 {typeLabel(route)}
-                {route.receipt && ` · get ${route.receipt}`} · {formatApy(route)} APY
               </DialogDescription>
             </div>
           </DialogHeader>
 
           <div className="flex flex-col gap-4 p-5">
             {/* You deposit, you receive */}
-            <div className="relative flex flex-col gap-1.5">
+            <div className="flex flex-col">
               <div className="flex flex-col gap-1 rounded-field border border-border bg-background px-4 py-3.5">
                 <span className="label-caps text-micro">You deposit</span>
                 <span className="text-heading font-semibold">
                   {formatTokenAmount(amount)} {route.token}
                 </span>
               </div>
+              <SeamArrow />
               <div className="flex flex-col gap-1 rounded-field border border-gilt bg-accent px-4 py-3.5">
                 <span className="label-caps text-micro">You receive</span>
                 {quote?.position ? (
@@ -299,12 +296,6 @@ export function DepositDialog({
                   <span className="text-body text-muted-foreground">—</span>
                 )}
               </div>
-              <span
-                aria-hidden="true"
-                className="absolute left-1/2 top-1/2 -ml-[15px] -mt-[15px] grid size-[30px] rotate-45 place-items-center border border-gilt bg-card"
-              >
-                <ArrowDown className="size-[13px] -rotate-45 text-muted-foreground" strokeWidth={2.25} />
-              </span>
             </div>
 
             {/* Paths Hermes compared */}
@@ -365,8 +356,6 @@ export function DepositDialog({
               </dl>
             )}
 
-            {quote && status !== "success" && <HorizonSummary route={route} amount={amount} quote={liveQuote} />}
-
             {typeof route.utilization === "number" && route.utilization >= HIGH_UTILIZATION && status !== "success" && (
               <Notice tone="warning">
                 {Math.min(100, Math.round(route.utilization * 100))}% of this {route.token} reserve is borrowed. Withdrawals
@@ -381,20 +370,9 @@ export function DepositDialog({
               </Notice>
             )}
 
-            {status !== "success" && (
-              <Notice tone="plain">
-                <span className="font-medium text-foreground">What can go wrong:</span> {whatCanGoWrong(route)}
-              </Notice>
-            )}
-
-            {!IS_DEVNET && route.deposit === "beta" && status !== "success" && status !== "error" && (
-              <Notice tone="warning">
-                Beta: this deposit route is new in Hermes and uses real funds.
-                {typeof route.depositCap === "number" &&
-                  ` Deposits are limited to ${route.depositCap.toLocaleString()} ${route.token} each for now.`}{" "}
-                Start with a small amount.
-              </Notice>
-            )}
+            {/* Kept short for signing (owner's call, 6 Dec 2026): only what is true of this route right now. A recent
+                incident shows here; the rest of what can go wrong is on the route page and in Docs. */}
+            {incidentNote(route) && status !== "success" && <Notice tone="warning">{incidentNote(route)}</Notice>}
 
             {IS_DEVNET && status !== "success" && (
               <Notice tone="plain">
@@ -488,6 +466,18 @@ const NOTICE_TONES = {
   error: "border-destructive-line bg-destructive-surface text-destructive",
   success: "border-ink-line bg-ink-surface text-ink",
   plain: "border-frame bg-secondary text-foreground",
+}
+
+// The arrow between what leaves and what lands, a circle on the seam like the wing's round ends (owner's call, 6 Dec
+// 2026: the brand's shapes, never a diamond). A 4px ring in the dialog's fill cuts it out of both boxes.
+export function SeamArrow() {
+  return (
+    <div aria-hidden="true" className="relative z-10 h-1.5">
+      <span className="absolute left-1/2 top-1/2 grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-4 border-card bg-secondary">
+        <ArrowDown className="size-3.5 text-muted-foreground" strokeWidth={2.25} />
+      </span>
+    </div>
+  )
 }
 
 export function Notice({ tone, children }: { tone: keyof typeof NOTICE_TONES; children: React.ReactNode }) {

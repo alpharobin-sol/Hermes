@@ -69,7 +69,7 @@ export function PortfolioPage() {
     // left and its positions beside it as a table, filling the screen the way Gloam's portfolio and Titan's profile do.
     <div className="app-frame py-6 md:py-10">
       <h1 className="sr-only">Portfolio</h1>
-      <div className="mx-auto grid max-w-[640px] items-start gap-5 md:gap-6 lg:max-w-none lg:grid-cols-[360px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] 2xl:grid-cols-[420px_minmax(0,1fr)]">
+      <div className="mx-auto grid max-w-[640px] items-start gap-5 md:gap-6 lg:max-w-none lg:grid-cols-[360px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8 2xl:grid-cols-[420px_minmax(0,1fr)]">
         <section aria-label="Wallet" className="panel lg:col-start-1 lg:row-start-1">
           <div className="flex flex-col gap-6 p-5 md:p-6">
             <div className="flex items-center gap-3">
@@ -123,7 +123,7 @@ export function PortfolioPage() {
   )
 }
 
-// The SOL, USDC and USDT in the wallet itself, ready to deposit. Read in the browser from the wallet's accounts.
+// The SOL and USDC in the wallet itself, ready to deposit. Read in the browser from the wallet's accounts.
 function WalletBalances({ prices }: { prices: Portfolio["prices"] | null }) {
   const { balances } = useTokenBalances()
   const known = BASE_TOKENS.filter((token) => typeof balances[token.symbol] === "number")
@@ -143,7 +143,8 @@ function WalletBalances({ prices }: { prices: Portfolio["prices"] | null }) {
       {known.length === 0 ? (
         <span aria-hidden="true" className="h-[52px] animate-pulse rounded-row bg-hairline" />
       ) : (
-        <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0">
+        // One cell per token, sharing the card's width
+        <ul className="m-0 grid list-none gap-2 p-0" style={{ gridTemplateColumns: `repeat(${known.length}, minmax(0, 1fr))` }}>
           {known.map((token) => (
             <li key={token.symbol} className="flex flex-col gap-1 rounded-row bg-background px-3 py-2.5">
               <span className="flex items-center gap-1.5 text-micro font-medium text-muted-foreground">

@@ -76,9 +76,14 @@ export function explainRoute(route: YieldRoute): { what: string; yieldFrom: stri
 // A plain line on how the route can lose money and how to get out, from what Hermes knows about it now
 export function whatCanGoWrong(route: YieldRoute): string {
   // A recent incident that lowered the score leads the line
-  const incident = route.safety?.deductions?.find((deduction) => deduction.key === "incident" && deduction.points < 0)
-  const lead = incident ? `${incident.detail} ` : ""
-  return lead + baseRisk(route)
+  const incident = incidentNote(route)
+  return (incident ? `${incident} ` : "") + baseRisk(route)
+}
+
+// A recent incident that lowered the route's score, in one line ("Drift Trade, Apr 2026: $295M taken. Not returned."),
+// or null. The deposit dialog shows it before signing; the rest of what can go wrong lives on the route page and in Docs.
+export function incidentNote(route: YieldRoute): string | null {
+  return route.safety?.deductions?.find((deduction) => deduction.key === "incident" && deduction.points < 0)?.detail ?? null
 }
 
 function baseRisk(route: YieldRoute): string {

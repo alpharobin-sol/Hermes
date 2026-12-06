@@ -1,12 +1,12 @@
 import { logger } from '../utils/logger';
 import { solanaNetwork } from '../config/runtime';
-import { ROUTES, Category, DepositStatus, InputToken, depositCap, depositStatus } from '../registry/routes';
+import { ROUTES, Category, DepositStatus, InputToken, depositCap, depositStatus, listingControl } from '../registry/routes';
 import { getRate, refreshRates, SOURCE_LABELS } from './rates';
 import { refreshSafetyInputs, safetyScore, SafetyScore } from './safety';
 import { recordSnapshots, Snapshot } from './history';
 import { exitCost, refreshExitCosts } from './exit-cost';
 import { solReserve } from './sol-reserve';
-import { routeControl, routeStamp, RouteControl, scoring, Stamped } from './controls';
+import { routeStamp, RouteControl, scoring, Stamped } from './controls';
 import { suspectRate, Suspect, medianFor } from './outliers';
 
 export type RiskTier = 'low' | 'moderate' | 'high';
@@ -114,7 +114,7 @@ async function buildRows(token?: InputToken, includeViewOnly = true): Promise<Ro
     const safety = safetyScore(route, rate);
     // Share of deposits that can't leave right now: borrowed (Kamino) or not withdrawable (Jupiter Lend, vaults)
     const locked = rate.utilization ?? (rate.withdrawable !== undefined ? 1 - rate.withdrawable : undefined);
-    const control = routeControl(route.id);
+    const control = listingControl(route);
     const risk = riskTier(rate.tvl, locked, safety?.score);
     const suspect = control.trustRate ? null : suspectRate(route.id, rate.apy);
 
@@ -162,7 +162,7 @@ export async function getYieldRoutes(
 ): Promise<YieldRoute[]> {
   const rows = await buildRows(token, includeViewOnly);
   return rows
-    .filter((row) => row.route && !row.suspect && (opts.includeDelisted || routeControl(row.config.id).status !== 'delisted'))
+    .filter((row) => row.route && !row.suspect && (opts.includeDelisted || row.route.status !== 'delisted'))
     .map((row) => row.route!)
     .sort((a, b) => b.apy - a.apy);
 }

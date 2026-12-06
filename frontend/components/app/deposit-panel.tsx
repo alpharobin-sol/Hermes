@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import Image from "next/image"
 import { AlertTriangle, ExternalLink } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -10,6 +9,7 @@ import type { YieldRoute } from "@/lib/api/yield-api"
 import { SOL_FEE_RESERVE } from "@/hooks/use-token-balances"
 import { HIGH_UTILIZATION, Medallion, borrowedPercent, exitTight, formatApy, withdrawablePercent } from "./rate-board"
 import { formatTokenAmount, type Token } from "./tokens"
+import { TokenPicker, type TokenChoice } from "./token-picker"
 import { RouteAlertToggle } from "./alerts"
 import { RouteTypeButton, RouteTypeExplainer } from "./route-type"
 import { SplitAction, SplitCard, SplitMessages, SplitToggle, type SplitState } from "./split"
@@ -23,6 +23,8 @@ export const QUICK_AMOUNTS = ["25%", "50%", "75%", "Max"]
 
 interface DepositPanelProps {
   token: Token
+  tokens: TokenChoice[] // the tokens with a route, for the dropdown on the token pill
+  onToken: (symbol: string) => void
   amount: string
   onAmount: (value: string) => void
   numericAmount: number
@@ -44,6 +46,8 @@ interface DepositPanelProps {
 
 export function DepositPanel({
   token,
+  tokens,
+  onToken,
   amount,
   onAmount,
   numericAmount,
@@ -101,7 +105,7 @@ export function DepositPanel({
             </label>
             {split && <SplitToggle split={split} />}
           </div>
-          <div className="pill-field pill-40 flex items-center gap-3 border border-transparent bg-background focus-within:border-ink">
+          <div className="pill-field pill-40 relative flex items-center gap-3 border border-transparent bg-background has-[input:focus]:border-ink">
             <input
               id="deposit-amount"
               type="text"
@@ -113,10 +117,7 @@ export function DepositPanel({
               aria-invalid={!!balanceIssue || overCap}
               className="min-w-0 flex-1 bg-transparent p-0 text-heading font-semibold text-foreground outline-none md:text-display-sm"
             />
-            <span className="pill pill-40 shrink-0 bg-card text-body font-semibold">
-              <Image src={token.icon} alt="" width={24} height={24} className="pill-icon" />
-              <span>{token.symbol}</span>
-            </span>
+            <TokenPicker tokens={tokens} token={token} onToken={onToken} showBalances={isConnected && balanceKnown} />
           </div>
           <div className="flex gap-1.5">
             {QUICK_AMOUNTS.map((pct) => (

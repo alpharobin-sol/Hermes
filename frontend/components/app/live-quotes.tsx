@@ -265,42 +265,6 @@ export function HorizonToggle({ value, onChange, compact = false }: { value: Hor
   )
 }
 
-// A deposit's three horizons side by side, for the deposit dialog
-export function HorizonSummary({ route, amount, quote }: { route: YieldRoute; amount: number; quote?: RouteQuote }) {
-  return (
-    <div className="flex flex-col gap-2 rounded-field bg-background px-3.5 py-3">
-      <span className="label-caps text-micro">After costs, at today&apos;s APY</span>
-      <dl className="m-0 grid grid-cols-3 gap-2">
-        {HORIZONS.map((h) => {
-          const value = estimatedReturn(route, amount, quote, h.value)
-          return (
-            <div key={h.value} className="flex flex-col gap-0.5">
-              <dt className="text-micro text-muted-foreground">{h.long}</dt>
-              <dd className={cn("m-0 text-body font-semibold", value !== null && value < 0 && "text-warning")}>
-                {value === null ? (
-                  <span className="text-muted-foreground">Pending</span>
-                ) : (
-                  <>
-                    {formatEarned(value, route.token)} <span className="text-micro font-medium">{route.token}</span>
-                  </>
-                )}
-              </dd>
-            </div>
-          )
-        })}
-      </dl>
-      <p className="m-0 text-micro text-muted-foreground">
-        {route.category !== "liquid-staking"
-          ? "Lending enters and leaves at face value. Rates move."
-          : typeof route.exitCost === "number"
-            ? `Entry cost and the cost of selling ${route.receipt ?? "the token"} back to SOL at today's price taken off. Rates move.`
-            : `Entry cost taken off. The cost of selling ${route.receipt ?? "the token"} back to SOL isn't available right now, so it isn't. Rates move.`}
-      </p>
-    </div>
-  )
-}
-
-
 // The pulsing dot and countdown over the quotes, like a swap app's live indicator
 export function LiveBadge({ live, className }: { live: LiveQuotes; className?: string }) {
   const [now, setNow] = useState(() => Date.now())

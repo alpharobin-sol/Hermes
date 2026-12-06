@@ -37,8 +37,8 @@ export default function Quotes() {
 
       <Section slug="quotes" id="best-quote">
         <p>
-          Best quote marks the route that leaves you the most over the length you picked. The deposit dialog shows all
-          three lengths before you sign.
+          Best quote marks the route that leaves you the most over the length you picked. Switch 1M, 6M or 1Y over the
+          routes to see another length.
         </p>
         <Callout tone="warning">
           <p>APY is today&apos;s rate. It changes, and it is not a promise of returns.</p>

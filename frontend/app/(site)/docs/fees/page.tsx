@@ -18,7 +18,7 @@ export default function Fees() {
           head={["Route", "Cap per deposit"]}
           rows={[
             ["SOL routes", "10 SOL"],
-            ["USDC and USDT lending", "1,000 USDC or USDT"],
+            ["USDC lending", "1,000 USDC"],
           ]}
         />
       </Section>
@@ -49,7 +49,7 @@ export default function Fees() {
           ]}
         />
         <p>
-          A USDC or USDT deposit needs that SOL in your wallet beside it. The deposit box shows how much you can deposit.
+          A USDC deposit needs that SOL in your wallet beside it. The deposit box shows how much you can deposit.
         </p>
       </Section>
     </>

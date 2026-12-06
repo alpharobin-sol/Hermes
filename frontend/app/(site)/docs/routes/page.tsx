@@ -20,9 +20,16 @@ export default function Routes() {
         </p>
         <H3>Lending</H3>
         <p>
-          You lend SOL, USDC or USDT to borrowers through Kamino Lend, Jupiter Lend or Project 0 (formerly marginfi). The
+          You lend SOL or USDC to borrowers through Kamino Lend, Jupiter Lend or Project 0 (formerly marginfi). The
           yield is the interest borrowers pay, so it moves as they borrow more or less. You withdraw at the protocol
           whenever the reserve has room.
+        </p>
+        <p>
+          USDT routes are off Hermes for now. If you hold one, it still shows in{" "}
+          <Link href="/app/portfolio" className={LINK}>
+            Portfolio
+          </Link>
+          , where you can withdraw it.
         </p>
         <Callout tone="warning">
           <p>A rate far above the others usually means nearly everything is borrowed, so getting out may wait.</p>

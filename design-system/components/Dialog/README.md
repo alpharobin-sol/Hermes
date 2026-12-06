@@ -1,14 +1,15 @@
 # Dialog
 
-The last step before you sign: deposit, withdraw, Reroute, split. A plaque that floats over the page. On phones a choice from a short list (the token) rises as a bottom sheet instead.
+The last step before you sign: deposit, withdraw, Reroute, split. A plaque that floats over the page. On phones a choice from a short list (the token) rises as a bottom sheet instead. From 1024px that choice is a dropdown under the deposit panel's token pill, framed like the menu card (`frontend/components/app/token-picker.tsx`).
 
 ## Dialog
 
 - Markup: `.dialog` holding a `.plaque-inner`, then `.dialog-header`, `.dialog-body` and a `.dialog-close` button. The overlay under it is `.dialog-overlay`.
 - The frame is a plaque: a 1px `gilt` line, the `card` fill, a 4px mat (`mat`) and the inner hairline. The corner is `radius-card` (24px) outside and `radius-inset` (20px) inside, so both curves share a centre. The shadow is `shadow-dialog`.
 - It is at most 452px wide and scrolls inside when it is taller than the screen (100dvh less 4rem).
-- The header: the route's logo at 44px, the title in Cormorant bold at `heading` (26px), and one line under it in `small` muted ("Liquid staking · get JitoSOL · 4.83% APY"). A hairline sits under the header.
-- The body pads 20px with a 16px gap. In order: what you put in and what you get (boxes at `radius-field`, the second framed in `gilt` on `accent`), the details as label and value rows, the notices, then the one main button.
+- The header: the route's logo at 44px, the title in Cormorant bold at `heading` (26px), and one line under it in `small` muted, the route's type only ("Liquid staking"). A hairline sits under the header.
+- The body pads 20px with a 16px gap. In order: what you put in and what you get (boxes at `radius-field`, the second framed in `gilt` on `accent`, a 36px circle on the seam between them with an arrow, its 4px ring in the dialog's fill: never a diamond), the details as label and value rows, live notices only, then the one main button.
+- Keep it short (owner's call, 6 Dec 2026): nothing a reader doesn't need to sign. No horizons, no standing risk line, no beta notice. A notice shows only what is true now: a reserve nearly all borrowed, little that can leave, a recent incident, a first deposit's rent, an error.
 - One teal button per dialog: `btn-teal pill-52` at full width ("Confirm deposit"). Once a deposit lands it turns into a framed Done. A line under it says Hermes builds and you sign.
 - The close button sits 20px in from the top right corner, a 16px X at 70% opacity that goes full on hover, with "Close" for screen readers. Escape closes it too, and focus goes back to the button that opened it.
 - The overlay is black at 50% with an 8px blur. Both fade in over 200ms, and the dialog grows from 95%, under the 300ms motion rule.

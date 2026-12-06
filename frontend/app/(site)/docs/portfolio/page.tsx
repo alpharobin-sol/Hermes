@@ -16,7 +16,7 @@ export default function PortfolioDocs() {
           <Link href="/app/portfolio" className={LINK}>
             Portfolio
           </Link>{" "}
-          shows your wallet, the SOL, USDC and USDT in it, and what you hold in each Hermes route: what it is worth and
+          shows your wallet, the SOL and USDC in it, and what you hold in each Hermes route: what it is worth and
           what it has earned. Open it from the menu, or tap your wallet&apos;s name.
         </p>
         <p>

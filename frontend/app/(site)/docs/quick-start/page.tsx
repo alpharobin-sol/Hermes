@@ -14,7 +14,7 @@ export default function QuickStart() {
       <Section slug="quick-start" id="steps">
         <Steps
           items={[
-            <p key="token">Pick a token: SOL, USDC or USDT.</p>,
+            <p key="token">Pick a token: SOL or USDC.</p>,
             <p key="route">
               Pick a route. Top rated shows routes with a Safety Score of 80 or more. Switch to All routes to see the rest,
               or sort by{" "}

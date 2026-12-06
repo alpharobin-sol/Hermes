@@ -265,6 +265,9 @@ export function PortfolioSection({
           <ul className={cn("m-0 flex list-none flex-col gap-1.5 p-0 @3xl:gap-y-0.5", POSITION_ROW)}>
             {positions.map((p) => {
               const better = suggestion(routes, p)
+              // No route to move into (a USDT position while USDT routes are off): Withdraw alone. While the routes
+              // load, the button waits, turned off, so the row doesn't shift.
+              const reroutable = routes.length === 0 || moveTargets(routes, p).length > 0
               const holding = `${formatTokenAmount(p.holding.amount, p.token)} ${p.holding.symbol}`
               const value =
                 p.valueUsd !== null ? formatUsd(p.valueUsd) : p.value !== null ? `${formatTokenAmount(p.value, p.token)} ${p.token}` : "—"
@@ -321,7 +324,7 @@ export function PortfolioSection({
                       Withdraw
                     </button>
                     {/* With a proposal below, its Reroute button is the one */}
-                    {!better && (
+                    {!better && reroutable && (
                       <button
                         type="button"
                         onClick={() => openMove(p, null)}

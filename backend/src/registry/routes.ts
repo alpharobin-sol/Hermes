@@ -1,5 +1,5 @@
 import { SolanaNetwork } from '../config/runtime';
-import { globalControls, routeControl } from '../services/controls';
+import { depositBlock, globalControls, routeControl, RouteControl } from '../services/controls';
 
 /**
  * HERMES ROUTE REGISTRY
@@ -335,6 +335,26 @@ export const ROUTES: RouteConfig[] = [
 
 export function getRoute(id: string): RouteConfig | undefined {
   return ROUTES.find((route) => route.id === id.toLowerCase());
+}
+
+// Tokens off the site for now (owner's call, 6 Dec 2026: "do away with USDT for now"). Their routes act as delisted:
+// off the site and the sitemap, closed to new deposits and Reroutes, while Portfolio, Withdraw and alerts still follow
+// anyone who holds one. Empty the set to bring a token back.
+export const TOKENS_OFF_SITE: ReadonlySet<InputToken> = new Set<InputToken>(['USDT']);
+const OFF_SITE_REASON = 'USDT routes are off Hermes for now';
+
+// A route's control from the admin, with a token that is off the site read as delisted
+export function listingControl(route: RouteConfig): RouteControl {
+  const control = routeControl(route.id);
+  if (control.status === 'delisted' || !TOKENS_OFF_SITE.has(route.token)) return control;
+  return { ...control, status: 'delisted', reason: OFF_SITE_REASON };
+}
+
+// Why no deposit can be built into this route right now (maintenance, a pause, delisted, its token off the site)
+export function routeDepositBlock(route: RouteConfig): string | null {
+  const blocked = depositBlock(route.id, route.name);
+  if (blocked || !TOKENS_OFF_SITE.has(route.token)) return blocked;
+  return `${OFF_SITE_REASON}. Withdrawals stay open.`;
 }
 
 export function depositStatus(route: RouteConfig, network: SolanaNetwork): DepositStatus | null {
