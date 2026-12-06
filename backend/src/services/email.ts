@@ -14,7 +14,8 @@ import type { Notice } from './alerts';
  * Never the wallet.
  * Caps, so nobody can use Hermes to flood an inbox or spend the plan: a confirmation email per address every 2
  * minutes and 3 a day, 5 sign-ups per IP an hour, and EMAIL_DAILY_LIMIT emails a day in all (default 100, Resend's
- * free plan). The counts live in memory and start again on a restart.
+ * free plan). Alerts stop 5 short of that, so an admin's sign-in code can always go out. The counts live in memory
+ * and start again on a restart.
  */
 
 const KEY = process.env.RESEND_API_KEY || '';
@@ -22,6 +23,8 @@ const FROM = process.env.ALERTS_FROM_EMAIL || 'Hermes <alerts@hermesagg.xyz>';
 const SITE_URL = process.env.SITE_URL || 'https://www.hermesagg.xyz';
 const API_URL = (process.env.PUBLIC_API_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/$/, '');
 const DAILY_LIMIT = Number(process.env.EMAIL_DAILY_LIMIT || 100);
+// Kept for admin sign-in codes: alerts never use the last few of the day's emails
+const ADMIN_RESERVE = 5;
 const RESEND_PAUSE_MS = 2 * 60 * 1000;
 const CONFIRMS_PER_DAY = 3;
 const SIGNUPS_PER_IP_HOUR = 5;
@@ -39,13 +42,13 @@ let sentToday = 0;
 const confirmsTo = new Map<string, number[]>(); // when confirmation emails went to each address
 const signupsFrom = new Map<string, number[]>(); // when each IP started a sign-up
 
-function underDailyLimit(): boolean {
+function underDailyLimit(reserve: number): boolean {
   const today = new Date().toISOString().slice(0, 10);
   if (today !== day) {
     day = today;
     sentToday = 0;
   }
-  return sentToday < DAILY_LIMIT;
+  return sentToday < DAILY_LIMIT - reserve;
 }
 
 function recent(map: Map<string, number[]>, key: string, windowMs: number): number[] {
@@ -57,8 +60,15 @@ function recent(map: Map<string, number[]>, key: string, windowMs: number): numb
 
 // ---------- Sending ----------
 
-async function send(to: string, subject: string, text: string, html: string, headers?: Record<string, string>): Promise<boolean> {
-  if (!emailAlertsOn() || !underDailyLimit()) return false;
+async function send(
+  to: string,
+  subject: string,
+  text: string,
+  html: string,
+  headers?: Record<string, string>,
+  reserve = ADMIN_RESERVE
+): Promise<boolean> {
+  if (!emailAlertsOn() || !underDailyLimit(reserve)) return false;
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -198,6 +208,39 @@ async function sendConfirmation(address: string, token: string, routes: string[]
     footer: "If this wasn't you, ignore this email. Nothing more will come.",
   });
   return send(address, 'Confirm your Hermes alerts', text, html);
+}
+
+/**
+ * An admin's sign-in code (admin.hermesagg.xyz). No link to tap: the code is typed into the tab that asked for it, so
+ * a forwarded or intercepted email can't open a session elsewhere. It names the IP that asked, and never goes in the
+ * subject line, which shows on a locked phone.
+ */
+export async function sendAdminCode(address: string, code: string, ip: string): Promise<boolean> {
+  const when = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+  const asked = `Asked from ${ip || 'an unknown address'} at ${when}.`;
+  const ignore = "If this wasn't you, someone typed your address on the admin sign-in. Without your authenticator app they can't get in, so you can ignore this email.";
+  const text = [
+    'Your Hermes admin sign-in code:',
+    '',
+    code,
+    '',
+    'It works once, for 10 minutes, in the tab that asked for it. Then enter the code from your authenticator app.',
+    asked,
+    '',
+    ignore,
+    '',
+    SAFETY_LINE,
+  ].join('\n');
+  const html = page({
+    preheader: 'Your code works once, for 10 minutes.',
+    eyebrow: 'Admin sign-in',
+    title: 'Your sign-in code',
+    body: `<tr><td align="center" style="padding:24px 32px 0"><table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td style="border:1px solid ${C.line};border-radius:4px;padding:16px 28px;font-family:${SANS};font-size:34px;font-weight:bold;letter-spacing:10px;color:${C.text}">${escape(code)}</td></tr></table></td></tr>
+${paragraph('It works once, for 10 minutes, in the tab that asked for it. Then enter the code from your authenticator app.')}
+${paragraph(escape(asked))}`,
+    footer: escape(ignore),
+  });
+  return send(address, 'Hermes admin sign-in code', text, html, undefined, 0);
 }
 
 /**

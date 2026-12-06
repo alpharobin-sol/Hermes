@@ -1,16 +1,16 @@
 "use client"
 
 import { ROLE_LABEL, type Role } from "@/lib/admin/api"
-import { ago, dateTime, shortAddress } from "@/lib/admin/format"
+import { ago, dateTime } from "@/lib/admin/format"
 import { useAdminSession } from "../session"
 import { Badge, ErrorNote, Facts, GUTTER, Notice, PageHeader, Panel, RoleNote, Table, Td, useAdminAction, useAdminData, useCan } from "../ui"
 
 interface Access {
-  me: { id: string; wallet: string; role: Role; expiresAt: string }
-  admins: { wallet: string; role: Role; enrolled: boolean }[]
+  me: { id: string; email: string; role: Role; expiresAt: string }
+  admins: { email: string; role: Role; enrolled: boolean }[]
   allowlist: { on: boolean; entries: number; yourIp: string }
   origins: string[]
-  sessions: { id: string; wallet: string; createdAt: string; lastSeen: string; expiresAt: string; ip: string | null; current: boolean }[]
+  sessions: { id: string; email: string; createdAt: string; lastSeen: string; expiresAt: string; ip: string | null; current: boolean }[]
 }
 
 export function AccessPage() {
@@ -22,9 +22,9 @@ export function AccessPage() {
   async function endSession(id: string) {
     if (await run(`/access/sessions/${id}`, "DELETE")) void reload()
   }
-  async function reset(wallet: string) {
-    if (!window.confirm(`Reset the authenticator for ${shortAddress(wallet)}? Their sessions end, and their next sign-in sets up a new code.`)) return
-    if (await run("/access/reset-code", "POST", { wallet })) void reload()
+  async function reset(email: string) {
+    if (!window.confirm(`Reset the authenticator for ${email}? Their sessions end, and their next sign-in sets up a new code.`)) return
+    if (await run("/access/reset-code", "POST", { email })) void reload()
   }
 
   return (
@@ -34,21 +34,19 @@ export function AccessPage() {
       {actionError && <Notice tone="critical">{actionError}</Notice>}
       {data && (
         <div className={`flex flex-col ${GUTTER}`}>
-          <Panel title="Admins" note="Set in ADMIN_WALLETS on the API (address:owner, address:operator, address:viewer). Taking a wallet out ends its sessions at once">
-            <Table head={["Wallet", "Role", "Authenticator", ""]}>
+          <Panel title="Admins" note="Set in ADMIN_EMAILS on the API (email:owner, email:operator, email:viewer). Taking an address out ends its sessions at once">
+            <Table head={["Email", "Role", "Authenticator", ""]}>
               {data.admins.map((a) => (
-                <tr key={a.wallet}>
+                <tr key={a.email}>
                   <Td>
-                    <span className="font-medium" title={a.wallet}>
-                      {shortAddress(a.wallet)}
-                    </span>
-                    {a.wallet === session?.wallet && <span className="ml-1.5 text-micro text-muted-foreground">You</span>}
+                    <span className="font-medium break-all">{a.email}</span>
+                    {a.email === session?.email && <span className="ml-1.5 text-micro text-muted-foreground">You</span>}
                   </Td>
                   <Td>{ROLE_LABEL[a.role]}</Td>
                   <Td>{a.enrolled ? <Badge tone="good">Set up</Badge> : <Badge tone="info">On first sign-in</Badge>}</Td>
                   <Td className="text-right">
-                    {owner && a.enrolled && a.wallet !== session?.wallet && (
-                      <button type="button" disabled={busy} onClick={() => void reset(a.wallet)} className="btn-frame pill-32 text-small">
+                    {owner && a.enrolled && a.email !== session?.email && (
+                      <button type="button" disabled={busy} onClick={() => void reset(a.email)} className="btn-frame pill-32 text-small">
                         Reset authenticator
                       </button>
                     )}
@@ -73,10 +71,10 @@ export function AccessPage() {
           </Panel>
 
           <Panel title="Sessions" note="8 hours at most, or an hour without use. Only a hash of each token is stored">
-            <Table head={["Wallet", "Signed in", "Last seen", "Ends", "IP", ""]}>
+            <Table head={["Email", "Signed in", "Last seen", "Ends", "IP", ""]}>
               {data.sessions.map((s) => (
                 <tr key={s.id}>
-                  <Td className="font-medium">{shortAddress(s.wallet)}</Td>
+                  <Td className="font-medium break-all">{s.email}</Td>
                   <Td>{dateTime(s.createdAt)}</Td>
                   <Td>{ago(s.lastSeen)}</Td>
                   <Td>{dateTime(s.expiresAt)}</Td>

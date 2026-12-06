@@ -22,7 +22,7 @@ export function AdminSessionProvider({ children }: { children: ReactNode }) {
     return onSessionChange(setSession)
   }, [])
 
-  // Signed out on the server (expired, idle, reset by the owner, wallet taken out of ADMIN_WALLETS): the next request
+  // Signed out on the server (expired, idle, reset by the owner, address taken out of ADMIN_EMAILS): the next request
   // answers 401 and adminFetch clears the session. A check every minute catches it while the page sits open.
   useEffect(() => {
     if (!session) return

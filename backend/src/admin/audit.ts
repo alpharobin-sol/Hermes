@@ -10,7 +10,7 @@ import { dbReady, pool } from '../services/db';
  */
 
 export interface AuditEntry {
-  actor: string; // the admin's wallet, or "system"
+  actor: string; // the admin's email, or "system"
   role: string | null;
   action: string; // "route.pause", "controls.banner", "auth.sign-in"...
   target?: string | null;

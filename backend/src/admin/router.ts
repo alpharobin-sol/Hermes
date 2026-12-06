@@ -23,24 +23,24 @@ import {
   AdminRequest,
   adminGate,
   adminOrigins,
-  adminWallets,
+  adminEmails,
   allowlistStatus,
   AuthError,
   clientIp,
   endSession,
-  enrolledWallets,
+  enrolledAdmins,
   finishCode,
-  finishSignature,
+  finishEmailCode,
   listSessions,
+  normalEmail,
   requireAdmin,
   resetTotp,
   Role,
-  startSignIn,
+  startEmailSignIn,
 } from './auth';
 import { dataHealth } from './health';
 import { alertStats, broadcast, broadcastReach, testSend } from './alerts-admin';
 import { buildBurn, burnHistory, burnStatus, creatorFees } from './burn';
-import { connection } from '../services/rates';
 
 /**
  * The admin API, under /api/admin, for the dashboard at admin.hermesagg.xyz. Every read needs a session; every change
@@ -78,6 +78,8 @@ const signInLimiter = rateLimit({
   handler: (_req, res) => res.status(429).json({ success: false, error: 'Too many tries. Wait a minute.' }),
 });
 
+const email = z.string().trim().max(254).email('Enter a valid email');
+
 const wallet = z.string().refine((value) => {
   try {
     new PublicKey(value);
@@ -96,7 +98,7 @@ function fail(res: Response, error: unknown) {
 
 // Write the audit row first: a change the log can't record is not made
 async function change<T>(req: AdminRequest, action: string, target: string | null, before: unknown, after: unknown, apply: () => Promise<T>): Promise<T> {
-  const who = { actor: req.admin!.wallet, role: req.admin!.role, ip: clientIp(req) };
+  const who = { actor: req.admin!.email, role: req.admin!.role, ip: clientIp(req) };
   await audit({ ...who, action, target, before, after });
   try {
     return await apply();
@@ -108,23 +110,19 @@ async function change<T>(req: AdminRequest, action: string, target: string | nul
 
 // ---------- Sign-in ----------
 
-router.post('/auth/nonce', signInLimiter, async (req, res) => {
+router.post('/auth/email', signInLimiter, (req, res) => {
   try {
-    const body = z.object({ wallet }).parse(req.body);
-    const { blockhash } = await connection.getLatestBlockhash('confirmed').catch(() => ({ blockhash: null }));
-    return res.json({ success: true, data: { ...startSignIn(body.wallet), blockhash } });
+    const body = z.object({ email }).parse(req.body);
+    return res.json({ success: true, data: startEmailSignIn(body.email, clientIp(req)) });
   } catch (error) {
     return fail(res, error);
   }
 });
 
-router.post('/auth/verify', signInLimiter, async (req, res) => {
+router.post('/auth/email/code', signInLimiter, async (req, res) => {
   try {
-    const body = z
-      .object({ wallet, nonce: z.string().min(16).max(64), signature: z.string().max(200).optional(), transaction: z.string().max(4000).optional() })
-      .refine((b) => b.signature || b.transaction, 'Sign the message first')
-      .parse(req.body);
-    return res.json({ success: true, data: await finishSignature(body, clientIp(req)) });
+    const body = z.object({ request: z.string().min(16).max(64), code: z.string().min(6).max(8) }).parse(req.body);
+    return res.json({ success: true, data: await finishEmailCode(body.request, body.code.replace(/\s/g, ''), clientIp(req)) });
   } catch (error) {
     return fail(res, error);
   }
@@ -235,7 +233,7 @@ router.put('/routes/:id', requireAdmin('operator'), async (req: AdminRequest, re
 
     const action =
       before.status !== after.status ? `route.${after.status === 'live' ? 'resume' : after.status === 'paused' ? 'pause' : 'delist'}` : 'route.update';
-    await change(req, action, route.id, before, after, () => saveRouteControl(route.id, after, req.admin!.wallet));
+    await change(req, action, route.id, before, after, () => saveRouteControl(route.id, after, req.admin!.email));
     return res.json({ success: true, data: routeStamp(route.id) });
   } catch (error) {
     return fail(res, error);
@@ -254,7 +252,7 @@ router.put('/routes/:id/incident', requireAdmin('operator'), async (req: AdminRe
     const body = incidentSchema.parse(req.body);
     const before = routeStamp(route.id).value;
     const after: RouteControl = { ...before, incident: { note: body.note, link: body.link ?? null, at: new Date().toISOString() } };
-    await change(req, 'safety.incident', route.id, before.incident, after.incident, () => saveRouteControl(route.id, after, req.admin!.wallet));
+    await change(req, 'safety.incident', route.id, before.incident, after.incident, () => saveRouteControl(route.id, after, req.admin!.email));
     return res.json({ success: true, data: routeStamp(route.id) });
   } catch (error) {
     return fail(res, error);
@@ -267,7 +265,7 @@ router.delete('/routes/:id/incident', requireAdmin('operator'), async (req: Admi
     if (!route) throw new DepositError('Unknown route', 404);
     const before = routeStamp(route.id).value;
     const after: RouteControl = { ...before, incident: null };
-    await change(req, 'safety.incident-cleared', route.id, before.incident, null, () => saveRouteControl(route.id, after, req.admin!.wallet));
+    await change(req, 'safety.incident-cleared', route.id, before.incident, null, () => saveRouteControl(route.id, after, req.admin!.email));
     return res.json({ success: true, data: routeStamp(route.id) });
   } catch (error) {
     return fail(res, error);
@@ -324,7 +322,7 @@ router.get('/controls', requireAdmin('viewer'), (_req, res) => res.json({ succes
 async function saveControls(req: AdminRequest, action: string, update: (current: GlobalControls) => GlobalControls, pick: (c: GlobalControls) => unknown) {
   const current = globalStamp().value;
   const next = update(structuredClone(current));
-  await change(req, action, 'global', pick(current), pick(next), () => saveGlobal(next, req.admin!.wallet));
+  await change(req, action, 'global', pick(current), pick(next), () => saveGlobal(next, req.admin!.email));
 }
 
 router.put('/controls/emergency', requireAdmin('operator'), async (req: AdminRequest, res) => {
@@ -535,7 +533,7 @@ router.post('/alerts/broadcast', requireAdmin('owner'), async (req: AdminRequest
     const result = await change(req, 'alerts.broadcast', body.routeId ?? 'everyone', null, body, () =>
       broadcast(body.routeId, { title: body.title, body: body.body, url }, body.channels)
     );
-    await audit({ actor: req.admin!.wallet, role: req.admin!.role, action: 'alerts.broadcast-sent', target: body.routeId ?? 'everyone', after: result, ip: clientIp(req) });
+    await audit({ actor: req.admin!.email, role: req.admin!.role, action: 'alerts.broadcast-sent', target: body.routeId ?? 'everyone', after: result, ip: clientIp(req) });
     return res.json({ success: true, data: result });
   } catch (error) {
     return fail(res, error);
@@ -580,12 +578,12 @@ router.get('/audit', requireAdmin('viewer'), async (req, res) => {
 
 router.get('/access', requireAdmin('viewer'), async (req: AdminRequest, res) => {
   try {
-    const [enrolled, sessions] = await Promise.all([enrolledWallets(), listSessions()]);
+    const [enrolled, sessions] = await Promise.all([enrolledAdmins(), listSessions()]);
     return res.json({
       success: true,
       data: {
         me: req.admin,
-        admins: [...adminWallets()].map(([address, role]) => ({ wallet: address, role, enrolled: enrolled.has(address) })),
+        admins: [...adminEmails()].map(([address, role]) => ({ email: address, role, enrolled: enrolled.has(address) })),
         allowlist: { ...allowlistStatus(), yourIp: clientIp(req) },
         origins: adminOrigins(),
         sessions: sessions.map((s) => ({ ...s, current: s.id === req.admin!.id })),
@@ -608,9 +606,10 @@ router.delete('/access/sessions/:id', requireAdmin('owner'), async (req: AdminRe
 
 router.post('/access/reset-code', requireAdmin('owner'), async (req: AdminRequest, res) => {
   try {
-    const body = z.object({ wallet }).parse(req.body);
-    if (body.wallet === req.admin!.wallet) throw new DepositError("You can't reset your own authenticator while signed in with it", 400);
-    await change(req, 'access.authenticator-reset', body.wallet, null, null, () => resetTotp(body.wallet));
+    const body = z.object({ email }).parse(req.body);
+    const target = normalEmail(body.email);
+    if (target === req.admin!.email) throw new DepositError("You can't reset your own authenticator while signed in with it", 400);
+    await change(req, 'access.authenticator-reset', target, null, null, () => resetTotp(target));
     return res.json({ success: true });
   } catch (error) {
     return fail(res, error);
@@ -651,7 +650,7 @@ router.post('/burn/build', requireAdmin('owner'), async (req: AdminRequest, res)
       .parse(req.body);
     const built = await buildBurn(body);
     await audit({
-      actor: req.admin!.wallet,
+      actor: req.admin!.email,
       role: req.admin!.role,
       action: 'burn.built',
       target: built.mint,
@@ -667,7 +666,7 @@ router.post('/burn/build', requireAdmin('owner'), async (req: AdminRequest, res)
 router.post('/burn/sent', requireAdmin('owner'), async (req: AdminRequest, res) => {
   try {
     const body = z.object({ signature: z.string().min(64).max(100), mint: wallet, amountRaw: z.string().regex(/^\d+$/).max(30), failed: z.boolean() }).parse(req.body);
-    await audit({ actor: req.admin!.wallet, role: req.admin!.role, action: body.failed ? 'burn.failed' : 'burn.landed', target: body.mint, after: body, ip: clientIp(req) });
+    await audit({ actor: req.admin!.email, role: req.admin!.role, action: body.failed ? 'burn.failed' : 'burn.landed', target: body.mint, after: body, ip: clientIp(req) });
     return res.json({ success: true });
   } catch (error) {
     return fail(res, error);
