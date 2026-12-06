@@ -248,6 +248,15 @@
     -webkit-user-select: none;
     user-select: none;
   }
+  /* The app, its dialogs and sheets don't select on a click (select-none on the app shell, DialogContent and
+     SheetContent), but a field always does, so typing, selecting and pasting an amount or an address work everywhere,
+     Safari included */
+  input,
+  textarea,
+  [contenteditable="true"] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;

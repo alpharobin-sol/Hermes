@@ -493,7 +493,8 @@ const NOTICE_TONES = {
 export function Notice({ tone, children }: { tone: keyof typeof NOTICE_TONES; children: React.ReactNode }) {
   const Icon = tone === "success" ? CheckCircle2 : tone === "error" ? AlertCircle : AlertTriangle
   return (
-    <div className={cn("flex items-start gap-2.5 rounded-row border px-3.5 py-3 text-small", NOTICE_TONES[tone])}>
+    // An error stays selectable, so it can be copied into a message to the team
+    <div className={cn("flex items-start gap-2.5 rounded-row border px-3.5 py-3 text-small", NOTICE_TONES[tone], tone === "error" && "select-text")}>
       <Icon className="mt-0.5 size-4 shrink-0" />
       <span>{children}</span>
     </div>
