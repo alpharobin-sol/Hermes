@@ -167,7 +167,7 @@ export function DepositDialog({
               // A known reason: nothing went out, so nothing left the wallet. No reason and no answer from the wallet:
               // Hermes saw nothing land but can't promise nothing was sent (a wallet that refreshes the blockhash
               // could still land it). Don't invite a blind retry.
-              notSentText(outcome, connected?.adapter.name, "the deposit", "Nothing left your wallet") ??
+              notSentText(outcome, "the deposit", "Nothing left your wallet") ??
                 "Your wallet didn't answer, and Hermes didn't see the deposit land. If your wallet shows it was sent, check it on Solscan before trying again, so you don't deposit twice."
             )
           }

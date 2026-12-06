@@ -210,7 +210,7 @@ export function MoveDialog({
       // A known reason: nothing went out. No answer and nothing seen on chain: Hermes can't promise nothing was sent
       // (a refreshed blockhash could still land), so don't invite a blind retry.
       throw new Error(
-        notSentText(outcome, connected?.adapter.name, "it", "Nothing moved") ??
+        notSentText(outcome, "it", "Nothing moved") ??
           "Your wallet didn't answer, and Hermes didn't see it land. If your wallet shows it was sent, check it on Solscan before trying again."
       )
     }

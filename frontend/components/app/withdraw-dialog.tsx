@@ -158,7 +158,7 @@ export function WithdrawDialog({
         // A known reason: nothing went out. No answer and nothing seen on chain: Hermes can't promise nothing was sent
         // (a refreshed blockhash could still land), so don't invite a blind retry.
         throw new Error(
-          notSentText(outcome, connected?.adapter.name, "the withdrawal", "Nothing left your position") ??
+          notSentText(outcome, "the withdrawal", "Nothing left your position") ??
             "Your wallet didn't answer, and Hermes didn't see the withdrawal land. If your wallet shows it was sent, check it on Solscan before trying again."
         )
       }

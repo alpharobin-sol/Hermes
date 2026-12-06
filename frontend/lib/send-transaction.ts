@@ -49,28 +49,37 @@ function refusal(err: unknown): string {
   if (err instanceof SendTransactionError) {
     return (err.transactionError.message || "the network refused it").replace(/^Transaction simulation failed: /, "").replace(/\.$/, "")
   }
-  return err instanceof Error ? err.message : String(err)
+  return walletReason(err) ?? "it couldn't be sent"
 }
 
-// What to say when nothing landed and the reason is known. what: "the deposit" or "it". nothing: what didn't move,
-// without a period. Null when the wallet never answered: each dialog says that its own way.
-export function notSentText(
-  outcome: Extract<SendOutcome, { kind: "expired" }>,
-  walletName: string | undefined,
-  what: string,
-  nothing: string
-): string | null {
-  const What = what.charAt(0).toUpperCase() + what.slice(1)
-  if (outcome.via === "hermes") {
-    return outcome.reason
-      ? `${What} couldn't be sent: ${outcome.reason}. ${nothing}. Try again.`
-      : `${What} didn't land. ${nothing}. Try again.`
+// The wallet's error as the wallet gave it, with any detail it nests under it. Wallet adapters wrap the wallet's own
+// error, so "Internal error" can carry a more specific message or data one or two levels down.
+function walletReason(err: unknown): string | null {
+  if (!err) return null
+  const parts: string[] = []
+  let current = err as { message?: unknown; data?: unknown; error?: unknown; cause?: unknown } | string | null | undefined
+  for (let depth = 0; current && depth < 4; depth++) {
+    const message = typeof current === "string" ? current : typeof current.message === "string" ? current.message : ""
+    const data = typeof current === "object" && current.data != null ? (current.data as { message?: unknown } | string) : null
+    const detail =
+      typeof data === "string" ? data : data && typeof data.message === "string" ? data.message : data ? JSON.stringify(data).slice(0, 160) : ""
+    for (const text of [message, detail]) {
+      const clean = text.trim().replace(/\.$/, "")
+      if (clean && !parts.some((part) => part.toLowerCase() === clean.toLowerCase())) parts.push(clean)
+    }
+    current = typeof current === "string" ? null : ((current.error ?? current.cause) as typeof current)
   }
-  if (!outcome.reason) return null
-  if (outcome.hermesNext && walletName) {
-    return `${walletName} couldn't send ${what}: ${outcome.reason}. ${nothing}. Try again: ${walletName} will only sign, and Hermes will send it.`
-  }
-  return `Your wallet couldn't send ${what}: ${outcome.reason}. ${nothing}. Try again.`
+  return parts.length ? parts.join(": ") : String(err)
+}
+
+// What to say when nothing landed and the reason is known: the reason itself, never a guess at whose fault it is.
+// what: "the deposit" or "it". nothing: what didn't move, without a period. Null when the wallet never answered:
+// each dialog says that its own way.
+export function notSentText(outcome: Extract<SendOutcome, { kind: "expired" }>, what: string, nothing: string): string | null {
+  const reason = outcome.reason ? outcome.reason.charAt(0).toUpperCase() + outcome.reason.slice(1) : null
+  if (reason) return `${reason}. ${nothing}. Try again.`
+  if (outcome.via === "hermes") return `${what.charAt(0).toUpperCase() + what.slice(1)} didn't land. ${nothing}. Try again.`
+  return null
 }
 
 const POLL_MS = 2_500
@@ -255,6 +264,7 @@ export async function sendAndWatch({
     if (walletError && isDeclined(walletError)) return { kind: "declined" }
     // Hermes's own send was refused in the network's test run, or the wallet failed to sign: nothing went out
     if (via === "hermes" && walletError && (!raw || walletError instanceof SendTransactionError)) {
+      console.warn("The transaction couldn't be signed or sent", walletError)
       return { kind: "expired", reason: refusal(walletError), via, hermesNext: true }
     }
     try {
@@ -293,7 +303,9 @@ export async function sendAndWatch({
             return { kind: "landed", signature: walletSignature, failed: status.err !== null }
           }
         }
-        const reason = walletError instanceof Error ? walletError.message : walletError ? String(walletError) : null
+        const reason = walletReason(walletError)
+        // The whole error, for anyone reading the console: wallets put their detail in different places
+        if (walletError) console.warn("The wallet's send failed", walletError)
         // The wallet's own send failed: from now on it signs and Hermes sends
         if (via === "wallet" && reason && walletName && signTransaction) walletSendFailed.add(walletName)
         return { kind: "expired", reason, via, hermesNext: Boolean(walletName && walletSendFailed.has(walletName)) }
