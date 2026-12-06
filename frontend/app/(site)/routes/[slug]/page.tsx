@@ -10,15 +10,16 @@ import { YieldAPI, type YieldRoute } from "@/lib/api/yield-api"
 import { isTopRated, TOP_RATED_MIN_SCORE } from "@/lib/top-rated"
 import {
   apyWindowText,
-  borrowedPercent,
+  exitStat,
   exitTight,
   explainRoute,
+  ordinal,
   routeLabel,
   routeSlug,
   sourceName,
   typeLabel,
+  usd,
   whatCanGoWrong,
-  withdrawablePercent,
 } from "@/lib/route-copy"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { LaunchApp } from "@/components/site/launch-app"
@@ -59,13 +60,6 @@ async function load(slug: string): Promise<{ route: YieldRoute; routes: YieldRou
   return { route, routes }
 }
 
-function usd(value: number): string {
-  if (value >= 1e9) return `$${(value / 1e9).toFixed(2)}B`
-  if (value >= 1e8) return `$${Math.round(value / 1e6)}M`
-  if (value >= 1e6) return `$${(value / 1e6).toFixed(1)}M`
-  return `$${Math.round(value).toLocaleString("en-US")}`
-}
-
 const readAt = (route: YieldRoute) =>
   new Date(route.updatedAt).toLocaleString("en-GB", {
     day: "numeric",
@@ -86,20 +80,6 @@ function intro(route: YieldRoute): string {
     return `Lend ${route.token} on ${route.name} from your own wallet and earn the interest borrowers pay.`
   }
   return `${route.name}'s liquid staking token. Swap SOL for ${route.receipt} and it earns staking rewards in your own wallet.`
-}
-
-// How easily money leaves today: the exit cost for a staking token, what can leave or what is borrowed for lending
-function exitStat(route: YieldRoute): { value: string; label: string } | null {
-  if (route.category === "liquid-staking") {
-    return typeof route.exitCost === "number"
-      ? { value: `${(route.exitCost * 100).toFixed(2)}%`, label: "lost selling back to SOL today" }
-      : null
-  }
-  const withdrawable = withdrawablePercent(route)
-  if (withdrawable !== null) return { value: `${withdrawable}%`, label: "can be withdrawn right now" }
-  const borrowed = borrowedPercent(route)
-  if (borrowed !== null) return { value: `${borrowed}%`, label: "of the reserve is borrowed" }
-  return null
 }
 
 const UNSCORED = "A route gets a score once every part has live data. Until then it shows with its TVL risk and stays out of Top rated."
@@ -338,10 +318,6 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
   )
 }
 
-function ordinal(n: number): string {
-  const suffix = n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th"
-  return `${n}${suffix}`
-}
 
 function SectionTitle({ eyebrow, title, intro }: { eyebrow: string; title: React.ReactNode; intro?: string }) {
   return (

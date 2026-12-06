@@ -153,7 +153,7 @@ export function PortfolioSection({
   }
 
   return (
-    <section aria-label="Earning" className="flex flex-col gap-3">
+    <section aria-label="Earning" className="@container flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
         <h2 className="label-caps">Earning</h2>
         <button
@@ -229,31 +229,34 @@ export function PortfolioSection({
           {positions.map((p) => {
             const better = suggestion(routes, p)
             return (
-              <li key={p.routeId} className="border-t border-row-line bg-card first:border-t-0">
-                <div className="flex items-center gap-3 px-3 pt-2.5">
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="text-lead font-semibold">{p.name}</span>
-                    <span className="text-micro text-muted-foreground">
-                      {formatTokenAmount(p.holding.amount, p.token)} {p.holding.symbol}
-                      {p.safety !== null && ` · Safety ${p.safety}`}
-                    </span>
+              // A narrow card stacks each position: the route and its value, then the buttons. A wide one (a laptop's
+              // Portfolio) puts the buttons on the same line, so the row reads left to right like a table.
+              <li
+                key={p.routeId}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-t border-row-line bg-card px-3 py-2.5 first:border-t-0 @3xl:grid-cols-[minmax(0,1fr)_auto_auto] @3xl:gap-x-8 @3xl:px-4 @3xl:py-3"
+              >
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="text-lead font-semibold">{p.name}</span>
+                  <span className="text-micro text-muted-foreground">
+                    {formatTokenAmount(p.holding.amount, p.token)} {p.holding.symbol}
+                    {p.safety !== null && ` · Safety ${p.safety}`}
                   </span>
-                  <span className="flex shrink-0 flex-col items-end gap-0.5">
-                    <span className="text-body font-semibold">
-                      {p.valueUsd !== null ? formatUsd(p.valueUsd) : p.value !== null ? `${formatTokenAmount(p.value, p.token)} ${p.token}` : "—"}
-                    </span>
-                    {p.earned !== null && (
-                      <span className={cn("text-micro", p.earned >= 0 ? "text-success" : "text-warning")}>
-                        {signed(p.earned, p.token)}
-                      </span>
-                    )}
+                </span>
+                <span className="flex shrink-0 flex-col items-end gap-0.5">
+                  <span className="text-body font-semibold">
+                    {p.valueUsd !== null ? formatUsd(p.valueUsd) : p.value !== null ? `${formatTokenAmount(p.value, p.token)} ${p.token}` : "—"}
                   </span>
-                </div>
+                  {p.earned !== null && (
+                    <span className={cn("text-micro", p.earned >= 0 ? "text-success" : "text-warning")}>
+                      {signed(p.earned, p.token)}
+                    </span>
+                  )}
+                </span>
                 {(p.earnedNote || p.note) && (
-                  <p className="px-3 pt-1 text-micro text-muted-foreground">{p.note ?? p.earnedNote}</p>
+                  <p className="col-span-full -mt-1 text-micro text-muted-foreground">{p.note ?? p.earnedNote}</p>
                 )}
                 {better && p.apy !== null && (
-                  <div className="mx-3 mt-2 flex items-center gap-3 rounded-row border border-frame bg-secondary px-3 py-2">
+                  <div className="col-span-full flex items-center gap-3 rounded-row border border-frame bg-secondary px-3 py-2">
                     <span className="min-w-0 flex-1 text-small">
                       <span className="font-semibold">{better.name}</span> pays{" "}
                       <span className="font-semibold text-ink">{(better.apy * 100).toFixed(2)}%</span>,{" "}
@@ -264,7 +267,7 @@ export function PortfolioSection({
                     </button>
                   </div>
                 )}
-                <div className="flex items-center gap-2 px-3 pb-2.5 pt-2">
+                <div className="col-span-full flex items-center gap-2 @3xl:col-span-1 @3xl:col-start-3 @3xl:row-start-1 @3xl:justify-end">
                   <button
                     type="button"
                     onClick={() => {

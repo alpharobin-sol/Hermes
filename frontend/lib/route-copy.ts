@@ -118,3 +118,31 @@ export function routeMark(name: string): string {
   const capitals = words.flatMap((word) => word.match(/[A-Z0-9]/g) ?? [])
   return capitals.length >= 2 ? capitals.slice(0, 2).join("") : (words[0] ?? name).slice(0, 2)
 }
+
+// Deposits in dollars, short: $2.10B, $412M, $19.4M, $84,210
+export function usd(value: number): string {
+  if (value >= 1e9) return `$${(value / 1e9).toFixed(2)}B`
+  if (value >= 1e8) return `$${Math.round(value / 1e6)}M`
+  if (value >= 1e6) return `$${(value / 1e6).toFixed(1)}M`
+  return `$${Math.round(value).toLocaleString("en-US")}`
+}
+
+// How easily money leaves today: the exit cost for a staking token, what can leave or what is borrowed for lending
+export function exitStat(route: YieldRoute): { value: string; label: string } | null {
+  if (route.category === "liquid-staking") {
+    return typeof route.exitCost === "number"
+      ? { value: `${(route.exitCost * 100).toFixed(2)}%`, label: "lost selling back to SOL today" }
+      : null
+  }
+  const withdrawable = withdrawablePercent(route)
+  if (withdrawable !== null) return { value: `${withdrawable}%`, label: "can be withdrawn right now" }
+  const borrowed = borrowedPercent(route)
+  if (borrowed !== null) return { value: `${borrowed}%`, label: "of the reserve is borrowed" }
+  return null
+}
+
+// 1st, 2nd, 3rd, 4th: a route's rank among its token's routes
+export function ordinal(n: number): string {
+  const suffix = n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th"
+  return `${n}${suffix}`
+}

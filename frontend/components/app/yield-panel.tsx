@@ -10,6 +10,8 @@ import { SOL_FEE_RESERVE, useTokenBalances } from "@/hooks/use-token-balances"
 import { useLoading } from "./layout/loading-context"
 import { NetworkPill } from "./layout/network-pill"
 import { useLiveQuotes, type Horizon } from "./live-quotes"
+import { cn } from "@/lib/utils"
+import { RouteDetail } from "./route-detail"
 import { RateBoard, boardBest } from "./rate-board"
 import { DepositPanel, type BalanceIssue } from "./deposit-panel"
 import { DepositDialog } from "./deposit-dialog"
@@ -320,10 +322,14 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
     <section
       id="rates"
       aria-label="Rates"
-      className="mx-auto flex max-w-[1200px] scroll-mt-24 flex-wrap items-start gap-5 px-4 pb-6 pt-3 md:gap-6 md:px-8 md:pb-10 lg:pt-10"
+      // Phones and tablets: one column, the deposit card first. From 1024px the routes with the picked route's numbers
+      // under them, the deposit on the right. From 1280px (most laptops) three columns, the way Titan lays out its
+      // token list, the picked token and the swap: routes, the picked route, the deposit, each wider as the screen
+      // grows. The frame spans the screen, up to 1920px.
+      className="app-frame grid scroll-mt-24 items-start gap-5 pb-6 pt-3 md:gap-6 md:pb-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:pt-8 xl:grid-cols-[360px_minmax(0,1fr)_340px] 2xl:grid-cols-[420px_minmax(0,1fr)_380px] min-[1800px]:grid-cols-[460px_minmax(0,1fr)_400px]"
     >
       {/* Phones and tablets: a toolbar over the card, like a swap app's. Desktop shows the network in the header. */}
-      <div className="-mb-2 flex basis-full items-center justify-between gap-3 lg:hidden">
+      <div className="-mb-2 flex items-center justify-between gap-3 lg:hidden">
         <NetworkPill />
         <div className="flex items-center gap-2">
           <SplitToggle split={split} />
@@ -404,7 +410,15 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
         error={error}
         onRetry={() => setReloadKey((key) => key + 1)}
         // On phones and tablets the card lists every route once an amount is typed, so this list steps aside
-        className={numericAmount > 0 && !loading && !error ? "max-lg:hidden" : undefined}
+        className={cn("lg:col-start-1 lg:row-start-1", numericAmount > 0 && !loading && !error && "max-lg:hidden")}
+      />
+
+      <RouteDetail
+        route={loading || error ? null : selectedRoute}
+        sameToken={forToken}
+        split={splitActive ? splitRoutes : null}
+        loading={loading}
+        className={cn("max-lg:hidden lg:col-start-1 lg:row-start-2 xl:col-start-2 xl:row-start-1", !!error && "hidden")}
       />
 
       <DepositPanel
@@ -425,7 +439,7 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
         onReview={handleReview}
         split={split}
         best={selectedRoute != null && boardBest(visibleRoutes, numericAmount, live, horizon, match).best?.id === selectedRoute.id}
-        className="max-lg:hidden"
+        className="max-lg:hidden lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-3 xl:row-span-1"
       />
 
       <Onboarding route={selectedRoute} onConnect={() => setWalletModalVisible(true)} onDeposit={focusAmount} />

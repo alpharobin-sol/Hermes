@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { Menu, X } from "lucide-react"
 
 import { AppMenu } from "./app-menu"
@@ -10,23 +10,56 @@ import { Wordmark } from "./wordmark"
 import { CustomConnectButton } from "../wallet-connect/CustomConnectKit"
 import { useLoading } from "./loading-context"
 import { NetworkPill } from "./network-pill"
+import { cn } from "@/lib/utils"
 
+// The app's pages as links beside the logo from 1024px, the way Titan's header lists Swap, Pro and Profile on a
+// laptop or desktop. Phones keep them in the menu, which every width keeps for Settings.
+const NAV = [
+  { href: "/app", label: "Routes" },
+  { href: "/app/portfolio", label: "Portfolio" },
+  { href: "/app/docs", label: "Docs" },
+]
 
-// The app's header, the way Titan's works: logo (the routes, /app), network, wallet and a menu with Portfolio,
-// Settings and Docs. The wallet's name opens the portfolio. Section links belong to the landing page.
+// The app's header, the way Titan's works: logo (the routes, /app), the pages (desktop), network, wallet and a menu
+// with Portfolio, Settings and Docs. The wallet's name opens the portfolio. Section links belong to the landing page.
+// It spans the app's wide frame, so the logo sits at the left edge and the wallet at the right on any screen.
 export function AppHeader() {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuButton = useRef<HTMLButtonElement>(null)
   const router = useRouter()
+  const pathname = usePathname()
   const { isLoading } = useLoading()
 
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
-        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-6 px-4 md:h-[76px] md:px-8">
-          <Link href="/app" aria-label="Hermes routes" className="flex items-center">
-            <Wordmark className="h-[22px] md:h-[26px]" />
-          </Link>
+        <div className="app-frame flex h-16 items-center justify-between gap-6 md:h-[76px]">
+          <div className="flex items-center gap-10">
+            <Link href="/app" aria-label="Hermes routes" className="flex items-center">
+              <Wordmark className="h-[22px] md:h-[26px]" />
+            </Link>
+            <nav aria-label="App" className="hidden lg:block">
+              <ul className="m-0 flex list-none items-center gap-7 p-0">
+                {NAV.map(({ href, label }) => {
+                  const current = href === "/app" ? pathname === "/app" : pathname === href || pathname.startsWith(`${href}/`)
+                  return (
+                    <li key={href}>
+                      <Link
+                        href={href}
+                        aria-current={current ? "page" : undefined}
+                        className={cn(
+                          "text-body font-medium transition-colors hover:text-foreground",
+                          current ? "text-foreground" : "text-muted-foreground"
+                        )}
+                      >
+                        {label}
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            </nav>
+          </div>
 
           <div className="flex items-center gap-2 md:gap-3">
             <div className="hidden lg:block">

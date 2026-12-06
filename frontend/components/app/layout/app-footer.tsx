@@ -7,7 +7,7 @@ import { CookieSettingsButton } from "@/components/consent/consent-banner"
 export function AppFooter() {
   return (
     <footer className="mt-auto">
-      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-4 pb-9 pt-7 md:px-8">
+      <div className="app-frame flex flex-wrap items-center justify-between gap-4 pb-9 pt-7">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <div className="flex items-center gap-3">
             <Mark className="h-[22px]" />

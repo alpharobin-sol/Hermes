@@ -90,7 +90,7 @@ export function bestApyRoute(routes: YieldRoute[]): YieldRoute | null {
   return routes.reduce<YieldRoute | null>((best, route) => (!best || route.apy > best.apy ? route : best), null)
 }
 
-function riskLevel(route: YieldRoute) {
+export function riskLevel(route: YieldRoute) {
   return RISK_LEVELS.find((level) => level.value === route.risk) ?? RISK_LEVELS[2]
 }
 
@@ -159,45 +159,57 @@ export function SafetyBreakdown({ route, className }: { route: YieldRoute; class
         </span>
       </summary>
       <div className="flex flex-col gap-3 border-t border-hairline px-3.5 py-3">
-        {route.safety.parts.map((part) => (
-          <div key={part.key} className="flex flex-col gap-1">
-            <span className="flex items-baseline justify-between gap-3 text-small">
-              <span className="font-medium text-foreground">{part.label}</span>
-              <span className="text-muted-foreground">
-                {part.points}/{part.max}
-              </span>
-            </span>
-            <span className="h-1 rounded-full bg-hairline" aria-hidden="true">
-              <span className="block h-1 rounded-full bg-foreground/60" style={{ width: `${(part.points / part.max) * 100}%` }} />
-            </span>
-            <span className="text-micro text-muted-foreground">
-              {part.detail} Source: {part.source}.
-            </span>
-          </div>
-        ))}
-        {route.safety.deductions?.map((deduction, index) => (
-          <div key={`${deduction.key}-${index}`} className="flex flex-col gap-1">
-            <span className="flex items-baseline justify-between gap-3 text-small">
-              <span className="font-medium text-foreground">{deduction.label}</span>
-              <span className={deduction.points < 0 ? "font-medium text-destructive" : "text-muted-foreground"}>
-                {deduction.points < 0 ? `−${-deduction.points}` : "0"}
-              </span>
-            </span>
-            <span className="text-micro text-muted-foreground">
-              {deduction.detail} Source:{" "}
-              {deduction.link ? (
-                <a href={deduction.link} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-                  {deduction.source}
-                </a>
-              ) : (
-                deduction.source
-              )}
-              .
-            </span>
-          </div>
-        ))}
-        <p className="text-micro text-muted-foreground">Not covered: smart contract bugs or a sudden depeg.{source}</p>
+        <SafetyParts route={route} />
       </div>
     </details>
+  )
+}
+
+// Each part of a scored route's Safety Score with its points, what it measured and its source, then the deductions
+// and what the score doesn't cover. Inside Why on phones and the deposit panel, open beside the routes on a wide screen.
+export function SafetyParts({ route }: { route: YieldRoute }) {
+  if (!route.safety) return null
+  const source = ` APY${apyWindowText(route)} and TVL from ${sourceName(route)}.`
+  return (
+    <>
+    {route.safety.parts.map((part) => (
+      <div key={part.key} className="flex flex-col gap-1">
+        <span className="flex items-baseline justify-between gap-3 text-small">
+          <span className="font-medium text-foreground">{part.label}</span>
+          <span className="text-muted-foreground">
+            {part.points}/{part.max}
+          </span>
+        </span>
+        <span className="h-1 rounded-full bg-hairline" aria-hidden="true">
+          <span className="block h-1 rounded-full bg-foreground/60" style={{ width: `${(part.points / part.max) * 100}%` }} />
+        </span>
+        <span className="text-micro text-muted-foreground">
+          {part.detail} Source: {part.source}.
+        </span>
+      </div>
+    ))}
+    {route.safety.deductions?.map((deduction, index) => (
+      <div key={`${deduction.key}-${index}`} className="flex flex-col gap-1">
+        <span className="flex items-baseline justify-between gap-3 text-small">
+          <span className="font-medium text-foreground">{deduction.label}</span>
+          <span className={deduction.points < 0 ? "font-medium text-destructive" : "text-muted-foreground"}>
+            {deduction.points < 0 ? `−${-deduction.points}` : "0"}
+          </span>
+        </span>
+        <span className="text-micro text-muted-foreground">
+          {deduction.detail} Source:{" "}
+          {deduction.link ? (
+            <a href={deduction.link} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+              {deduction.source}
+            </a>
+          ) : (
+            deduction.source
+          )}
+          .
+        </span>
+      </div>
+    ))}
+    <p className="text-micro text-muted-foreground">Not covered: smart contract bugs or a sudden depeg.{source}</p>
+    </>
   )
 }

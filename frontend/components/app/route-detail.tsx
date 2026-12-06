@@ -1,0 +1,410 @@
+"use client"
+
+import type React from "react"
+import { useEffect, useState } from "react"
+import Link from "next/link"
+import { AlertTriangle, ArrowRight, RotateCw } from "lucide-react"
+
+import { cn } from "@/lib/utils"
+import { YieldAPI, type HistoryRange, type RouteHistory, type YieldRoute } from "@/lib/api/yield-api"
+import { isTopRated, TOP_RATED_MIN_SCORE } from "@/lib/top-rated"
+import { apyWindowText, exitStat, exitTight, ordinal, routePath, sourceName, typeLabel, usd } from "@/lib/route-copy"
+import { LineChart, type Point } from "@/components/charts/chart-kit"
+import { SlidingToggle } from "@/components/ui/sliding-toggle"
+import { Medallion, formatApy } from "./rate-board"
+import { SafetyBreakdown, SafetyParts, riskLevel } from "./safety"
+
+// The picked route beside the list on a laptop or desktop, the way Titan shows the picked token's chart and stats
+// between its token list and its swap card (owner's ask, 6 Dec 2026: fill the screen like Titan and Gloam). Live
+// numbers only: today's APY with its rank, the Safety Score, deposits and the exit, the APY or deposits over time from
+// Hermes's own readings, and the score part by part. Explaining Hermes stays on the route pages and in Docs.
+
+const RANGES: { value: `${HistoryRange}`; label: string; long: string }[] = [
+  { value: "7", label: "7D", long: "7 days" },
+  { value: "30", label: "30D", long: "30 days" },
+  { value: "90", label: "90D", long: "90 days" },
+]
+type Metric = "apy" | "deposits"
+const BIN_MS: Record<HistoryRange, number> = { 7: 3_600_000, 30: 21_600_000, 90: 86_400_000 }
+const BIN_WORDS: Record<HistoryRange, string> = { 7: "each hour", 30: "each 6 hours", 90: "each day" }
+
+// Kept for the visit, so moving between routes doesn't ask again. The API keeps each answer 10 minutes too.
+const seen = new Map<string, { at: number; value: RouteHistory }>()
+const SEEN_MS = 5 * 60 * 1000
+
+function useHistory(routeId: string | null, days: HistoryRange) {
+  const key = routeId ? `${routeId}:${days}` : null
+  const [state, setState] = useState<{ key: string | null; history: RouteHistory | null; error: string | null }>({ key: null, history: null, error: null })
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    if (!routeId || !key) return
+    const hit = seen.get(key)
+    if (hit && Date.now() - hit.at < SEEN_MS) {
+      setState({ key, history: hit.value, error: null })
+      return
+    }
+    const controller = new AbortController()
+    YieldAPI.getHistory(routeId, days, { signal: controller.signal })
+      .then((history) => {
+        seen.set(key, { at: Date.now(), value: history })
+        setState({ key, history, error: null })
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) setState({ key, history: null, error: error instanceof Error ? error.message : "Rate history is unavailable right now" })
+      })
+    return () => controller.abort()
+  }, [routeId, days, key, attempt])
+
+  const current = state.key === key
+  return {
+    history: current ? state.history : null,
+    error: current ? state.error : null,
+    loading: !current,
+    retry: () => setAttempt((n) => n + 1),
+  }
+}
+
+// Round axis ends a quarter apart, close around the line: an APY that moves between 5.1% and 5.4% fills the chart
+function niceRange(values: number[]): { min: number; max: number } {
+  let lo = Math.min(...values)
+  let hi = Math.max(...values)
+  const flat = Math.abs(hi) * 0.02 || 1e-4
+  if (hi - lo < flat) {
+    lo -= flat
+    hi += flat
+  }
+  const power = 10 ** Math.floor(Math.log10((hi - lo) / 4))
+  for (const multiple of [1, 2, 2.5, 5, 10, 20]) {
+    const step = multiple * power
+    const min = Math.max(0, Math.floor(lo / step) * step)
+    if (min + 4 * step >= hi) return { min, max: min + 4 * step }
+  }
+  return { min: 0, max: hi }
+}
+
+// Each point at its bin, with a gap where Hermes has no reading (the API asleep, a source down), so the line never
+// draws across hours it didn't read
+function series(history: RouteHistory, metric: Metric, inToken: boolean): Point[] {
+  const bin = BIN_MS[history.days]
+  const out: Point[] = []
+  let last: number | null = null
+  for (const point of history.points) {
+    const at = Date.parse(point.at)
+    if (last !== null && at - last > bin * 1.5) out.push({ at: new Date(last + bin).toISOString(), value: null })
+    out.push({ at: point.at, value: metric === "apy" ? point.apy : inToken ? point.deposits : point.tvlUsd })
+    last = at
+  }
+  return out
+}
+
+const tokenAmount = (value: number, token: string) => {
+  const short =
+    value >= 1e9 ? `${(value / 1e9).toFixed(2)}B` : value >= 1e6 ? `${(value / 1e6).toFixed(2)}M` : value >= 1e3 ? `${(value / 1e3).toFixed(1)}K` : value.toFixed(0)
+  return `${short} ${token}`
+}
+
+const dateTime = (at: string, days: HistoryRange) =>
+  new Date(at).toLocaleString("en-GB", {
+    ...(days === 7 ? { weekday: "short" as const } : {}),
+    day: "numeric",
+    month: "short",
+    ...(days === 90 ? {} : { hour: "2-digit" as const, minute: "2-digit" as const, hour12: false }),
+  })
+
+export function RouteDetail({
+  route,
+  sameToken,
+  split,
+  loading,
+  className,
+}: {
+  route: YieldRoute | null
+  sameToken: YieldRoute[] // every route for the token, for the APY's rank
+  split: YieldRoute[] | null // the routes a Top rated split spreads across, while it's on
+  loading: boolean
+  className?: string
+}) {
+  return (
+    <section aria-label={split ? "Split routes" : "Route details"} className={cn("plaque @container min-w-0 [--chart-1:#b5651d] dark:[--chart-1:#c98a3a]", className)}>
+      <div className="plaque-inner overflow-hidden">
+        {loading ? (
+          <DetailSkeleton />
+        ) : split ? (
+          <SplitDetail routes={split} />
+        ) : route ? (
+          <Detail key={route.id} route={route} sameToken={sameToken} />
+        ) : (
+          <p className="px-6 py-10 text-center text-body text-muted-foreground">Pick a route to see its numbers.</p>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function Detail({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[] }) {
+  const best = Math.max(...sameToken.map((candidate) => candidate.apy))
+  const rank = [...sameToken].sort((a, b) => b.apy - a.apy).findIndex((candidate) => candidate.id === route.id) + 1
+  const exit = exitStat(route)
+  const level = riskLevel(route)
+  const stats: { label: string; value: React.ReactNode; note: React.ReactNode }[] = [
+    {
+      label: "APY today",
+      // Teal only when it is the best rate for the token, like the board
+      value: <span className={cn(route.apy === best && "text-ink")}>{formatApy(route)}</span>,
+      note: route.apy === best ? `Highest of ${sameToken.length} ${route.token} routes` : `${ordinal(rank)} of ${sameToken.length} by APY`,
+    },
+    {
+      label: "Safety Score",
+      value: route.safety ? (
+        <span>
+          <span className={level.text}>{route.safety.score}</span>
+          <span className="text-body font-medium text-muted-foreground"> / 100</span>
+        </span>
+      ) : (
+        <span className="text-muted-foreground">–</span>
+      ),
+      note: isTopRated(route) ? (
+        <span className="flex items-center gap-1.5">
+          <span className="diamond" aria-hidden="true" />
+          Top rated
+        </span>
+      ) : route.safety ? (
+        `Below Top rated (${TOP_RATED_MIN_SCORE}+)`
+      ) : (
+        "Not scored right now"
+      ),
+    },
+    { label: "Deposited", value: usd(route.tvl), note: `in ${route.name}` },
+    ...(exit ? [{ label: route.category === "liquid-staking" ? "Exit cost" : "Exit", value: exit.value, note: exit.label }] : []),
+  ]
+
+  return (
+    <>
+      <div className="flex items-center gap-4 px-5 py-4 @2xl:px-6">
+        <Medallion route={route} className="size-12" />
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <h2 className="truncate text-title font-semibold">{route.name}</h2>
+          <p className="truncate text-small text-muted-foreground">
+            {typeLabel(route)}
+            {route.receipt && ` · you get ${route.receipt}`}
+            {route.curator && ` · curated by ${route.curator}`}
+          </p>
+        </div>
+        <Link href={routePath(route)} className="btn-frame pill-36 shrink-0 text-small">
+          <span>Route page</span>
+          <ArrowRight className="size-3.5" aria-hidden="true" />
+        </Link>
+      </div>
+
+      <dl className={cn("m-0 grid grid-cols-2 border-t border-hairline bg-plate", stats.length === 4 ? "@2xl:grid-cols-4" : "@2xl:grid-cols-3")}>
+        {stats.map((stat, index) => (
+          <div
+            key={stat.label}
+            className={cn(
+              "flex min-w-0 flex-col gap-1 border-hairline px-5 py-4 @2xl:px-6",
+              index % 2 === 0 && "border-r",
+              index < stats.length - 2 && "border-b @2xl:border-b-0",
+              index < stats.length - 1 && "@2xl:border-r"
+            )}
+          >
+            <dt className="label-caps text-micro">{stat.label}</dt>
+            <dd className="m-0 text-heading font-semibold tabular-nums">{stat.value}</dd>
+            <dd className="m-0 text-small text-muted-foreground">{stat.note}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {exitTight(route) && (
+        <p className="mx-5 mt-4 flex items-start gap-2.5 rounded-row border border-warning-line bg-warning-surface px-4 py-3 text-small @2xl:mx-6">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
+          Almost all of this reserve is borrowed right now, so a withdrawal may wait until borrowers repay.
+        </p>
+      )}
+
+      <History route={route} />
+
+      <div data-tour="score" className="border-t border-hairline px-5 py-5 @2xl:px-6">
+        {route.safety ? (
+          <>
+            <h3 className="flex items-baseline gap-2 text-lead font-semibold">
+              Why {route.name} scores <span className={level.text}>{route.safety.score}</span>
+            </h3>
+            <div className="mt-4 grid gap-x-8 gap-y-4 @2xl:grid-cols-2 [&>p]:col-span-full">
+              <SafetyParts route={route} />
+            </div>
+          </>
+        ) : (
+          <SafetyBreakdown route={route} />
+        )}
+      </div>
+    </>
+  )
+}
+
+function History({ route }: { route: YieldRoute }) {
+  const [range, setRange] = useState<HistoryRange>(30)
+  const [metric, setMetric] = useState<Metric>("apy")
+  const { history, error, loading, retry } = useHistory(route.id, range)
+  const inToken = !!history?.points.some((point) => point.deposits != null)
+  const data = history ? series(history, metric, inToken) : []
+  const values = data.map((point) => point.value).filter((value): value is number => value != null)
+  const enough = values.length >= 2
+  const { min, max } = enough ? niceRange(values) : { min: 0, max: 1 }
+  const step = (max - min) / 4
+  const format = (value: number) =>
+    metric === "apy" ? `${(value * 100).toFixed(2)}%` : inToken ? tokenAmount(value, route.token) : usd(value)
+  const axisFormat = (value: number) =>
+    metric === "apy" ? `${(value * 100).toFixed(step * 100 < 0.1 ? 2 : 1)}%` : inToken ? tokenAmount(value, "").trim() : usd(value)
+  const since = history?.since ? new Date(history.since) : null
+  const partial = since && Date.now() - since.getTime() < range * 86_400_000
+  const metricName = metric === "apy" ? "APY" : "Deposits"
+
+  return (
+    <div className="border-t border-hairline px-5 py-5 @2xl:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SlidingToggle
+          label="Chart"
+          options={[
+            { value: "apy" as Metric, label: "APY" },
+            { value: "deposits" as Metric, label: "Deposits" },
+          ]}
+          value={metric}
+          onChange={setMetric}
+          size="pill-32"
+          fill="bg-secondary text-foreground"
+        />
+        <SlidingToggle
+          label="Range"
+          options={RANGES.map((option) => ({ value: option.value, label: option.label, ariaLabel: option.long }))}
+          value={`${range}`}
+          onChange={(value) => setRange(Number(value) as HistoryRange)}
+          size="pill-32"
+          fill="bg-secondary text-foreground"
+        />
+      </div>
+
+      <div className="mt-4">
+        {error ? (
+          <div className="grid h-[240px] place-items-center rounded-field border border-hairline text-center">
+            <div className="flex flex-col items-center gap-3 px-4">
+              <p className="text-small text-muted-foreground">{error}</p>
+              <button type="button" onClick={retry} className="btn-frame pill-32 text-small">
+                <RotateCw className="size-3.5" aria-hidden="true" />
+                <span>Try again</span>
+              </button>
+            </div>
+          </div>
+        ) : loading ? (
+          <span aria-hidden="true" className="block h-[240px] animate-pulse rounded-field bg-hairline" />
+        ) : !enough ? (
+          <p className="grid h-[240px] place-items-center rounded-field border border-hairline px-4 text-center text-small text-muted-foreground">
+            Not enough readings yet. Hermes reads every route every 10 minutes, so the line fills in.
+          </p>
+        ) : (
+          <>
+            <LineChart
+              data={data}
+              format={format}
+              axisFormat={axisFormat}
+              height={240}
+              min={min}
+              max={max}
+              label={`${route.name} ${metricName.toLowerCase()} over the last ${range} days`}
+              tableHead={["When", metricName]}
+              when={(at) => dateTime(at, range)}
+            />
+            {/* Every value as a table, for screen readers. In a div: a table ignores the 1px box sr-only sets. */}
+            <div className="sr-only">
+              <table>
+              <caption>
+                {route.name} {metricName} over the last {range} days
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">When</th>
+                  <th scope="col">{metricName}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data
+                  .filter((point) => point.value != null)
+                  .map((point) => (
+                    <tr key={point.at}>
+                      <td>{dateTime(point.at, range)}</td>
+                      <td>{format(point.value!)}</td>
+                    </tr>
+                  ))}
+              </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </div>
+
+      <p className="mt-3 text-micro text-muted-foreground">
+        {metric === "apy"
+          ? `Hermes's own readings every 10 minutes, the middle reading of ${BIN_WORDS[range]}. Today's APY${apyWindowText(route)} from ${sourceName(route)}.`
+          : `What is deposited in ${route.name}${inToken ? ` in ${route.token}, so price moves don't count` : ""}: Hermes's own readings, the middle one of ${BIN_WORDS[range]}.`}
+        {partial && since && ` Hermes has read this route since ${since.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}.`}
+      </p>
+    </div>
+  )
+}
+
+// A split has no single route: each part side by side with the numbers that matter for it
+function SplitDetail({ routes }: { routes: YieldRoute[] }) {
+  return (
+    <div className="px-5 py-5 @2xl:px-6">
+      <h2 className="text-title font-semibold">Split across {routes.length} top rated routes</h2>
+      <p className="mt-1 text-small text-muted-foreground">An even share in each. Pick one route in the list to end the split.</p>
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full border-collapse text-small">
+          <thead>
+            <tr>
+              {["Route", "Safety", "APY", "Deposited", "Exit"].map((head) => (
+                <th key={head} scope="col" className="label-caps bg-plate px-3 py-2 text-left first:rounded-l-row last:rounded-r-row">
+                  {head}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {routes.map((route) => {
+              const exit = exitStat(route)
+              return (
+                <tr key={route.id} className="border-b border-row-line last:border-b-0">
+                  <td className="px-3 py-3">
+                    <span className="flex items-center gap-3">
+                      <Medallion route={route} className="size-8" />
+                      <span className="font-semibold">{route.name}</span>
+                    </span>
+                  </td>
+                  <td className="px-3 py-3 tabular-nums">{route.safety?.score ?? "–"}</td>
+                  <td className="px-3 py-3 tabular-nums">{formatApy(route)}</td>
+                  <td className="px-3 py-3 tabular-nums">{usd(route.tvl)}</td>
+                  <td className="px-3 py-3 tabular-nums" title={exit?.label}>
+                    {exit?.value ?? "–"}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
+function DetailSkeleton() {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-5 px-5 py-5 @2xl:px-6">
+      <div className="flex items-center gap-4">
+        <span className="size-12 animate-pulse rounded-full bg-secondary" />
+        <span className="h-5 w-40 animate-pulse rounded-full bg-secondary" />
+      </div>
+      <span className="h-20 animate-pulse rounded-field bg-hairline" />
+      <span className="h-[240px] animate-pulse rounded-field bg-hairline" />
+    </div>
+  )
+}

@@ -65,12 +65,13 @@ const LEVELS = {
   critical: { icon: OctagonAlert, className: "border-destructive-line bg-destructive-surface" },
 } as const
 
-export function BannerView({ level, children, link, linkLabel, className }: { level: BannerData["level"]; children: ReactNode; link?: string | null; linkLabel?: string | null; className?: string }) {
+// `frame` lines the text up with the header above it: the app's wide frame by default, the landing page's 1200px
+export function BannerView({ level, children, link, linkLabel, className, frame = "app-frame" }: { level: BannerData["level"]; children: ReactNode; link?: string | null; linkLabel?: string | null; className?: string; frame?: string }) {
   const { icon: Icon, className: tone } = LEVELS[level]
   const external = !!link && /^https:\/\//.test(link)
   return (
     <div role={level === "critical" ? "alert" : "status"} className={cn("border-b", tone, className)}>
-      <div className="mx-auto flex max-w-[1200px] items-start gap-2.5 px-4 py-2.5 text-small md:px-8">
+      <div className={cn(frame, "flex items-start gap-2.5 py-2.5 text-small")}>
         <Icon className={cn("mt-0.5 size-4 shrink-0", level === "critical" ? "text-destructive" : level === "warning" ? "text-warning" : "text-ink")} aria-hidden="true" />
         <p className="min-w-0 text-foreground">
           {children}
@@ -94,19 +95,20 @@ export function BannerView({ level, children, link, linkLabel, className }: { le
   )
 }
 
-// Under the header on the landing page and in the app
-export function StatusBanner() {
+// Under the header on the landing page (site: its 1200px frame) and in the app (the wide frame)
+export function StatusBanner({ site = false }: { site?: boolean }) {
+  const frame = site ? "mx-auto max-w-[1200px] px-4 md:px-8" : "app-frame"
   const status = useHermesStatus()
   const closed = depositsClosed(status)
   return (
     <>
       {closed && (
-        <BannerView level="critical">
+        <BannerView level="critical" frame={frame}>
           {status.maintenance.on ? "Maintenance" : "Deposits paused"}: {closed.replace(/\.$/, "")}. You can still withdraw from Portfolio.
         </BannerView>
       )}
       {status.banner && (
-        <BannerView level={status.banner.level} link={status.banner.link} linkLabel={status.banner.linkLabel}>
+        <BannerView level={status.banner.level} link={status.banner.link} linkLabel={status.banner.linkLabel} frame={frame}>
           {status.banner.message}
         </BannerView>
       )}

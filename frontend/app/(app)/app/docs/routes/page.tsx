@@ -44,7 +44,10 @@ export default function Routes() {
       </Section>
 
       <Section slug="routes" id="apy">
-        <p>Each APY matches what the protocol&apos;s own app shows, over the same window. Tap Why under a route to see its window.</p>
+        <p>
+          Each APY matches what the protocol&apos;s own app shows, over the same window. The last line of a route&apos;s Why
+          names its window.
+        </p>
         <Table
           head={["Routes", "APY window"]}
           rows={[
@@ -63,6 +66,21 @@ export default function Routes() {
             ["Kamino", "Extra rewards beside the supply APY", "The supply APY"],
           ]}
         />
+      </Section>
+
+      <Section slug="routes" id="picked">
+        <p>
+          On a laptop or desktop, the route you pick opens between the list and the deposit panel. It shows four numbers
+          (today&apos;s APY and its rank, the Safety Score, what is deposited, and the exit cost or what can leave now), a
+          chart and why the route scores what it does.
+        </p>
+        <p>
+          The chart shows the route&apos;s APY or its deposits over 7, 30 or 90 days, from Hermes&apos;s own readings every
+          10 minutes. Each point is the middle reading of an hour, 6 hours or a day, so one odd reading doesn&apos;t make a
+          spike. A gap means Hermes has no reading for that stretch. A route Hermes started reading recently shows only
+          the days it has.
+        </p>
+        <p>On phones, Why under the route shows the score, and the route&apos;s own page shows the rest.</p>
       </Section>
 
       <Section slug="routes" id="route-pages">

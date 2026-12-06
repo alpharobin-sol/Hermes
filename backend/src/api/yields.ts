@@ -1,8 +1,9 @@
 import { Router, Request, Response } from 'express';
 import { logger } from '../utils/logger';
 import { solanaNetwork } from '../config/runtime';
-import { InputToken, TOKENS } from '../registry/routes';
+import { InputToken, TOKENS, getRoute } from '../registry/routes';
 import { getYieldRoutes } from '../services/yields';
+import { HISTORY_RANGES, HistoryRange, routeHistory } from '../services/history';
 
 const router = Router();
 
@@ -29,6 +30,24 @@ router.get('/', async (req: Request, res: Response) => {
     logger.error('Error fetching yields:', error);
     return res.status(500).json({ success: false, error: 'Failed to fetch yields' });
   }
+});
+
+/**
+ * GET /api/yields/:id/history?days=7|30|90
+ * One route's APY, TVL and deposits over time, from Hermes's own readings every 10 minutes (the median of each
+ * hour, 6 hours or day). Feeds the chart beside the routes on a wide screen. 503 when history is off.
+ */
+router.get('/:id/history', async (req: Request, res: Response) => {
+  const route = getRoute(String(req.params.id));
+  if (!route) return res.status(404).json({ success: false, error: 'Unknown route' });
+  const days = Number(req.query.days ?? 30) as HistoryRange;
+  if (!HISTORY_RANGES.includes(days)) {
+    return res.status(400).json({ success: false, error: `days must be ${HISTORY_RANGES.join(', ')}` });
+  }
+  const history = await routeHistory(route.id, days);
+  if (!history) return res.status(503).json({ success: false, error: 'Rate history is unavailable right now' });
+  res.set('Cache-Control', 'public, max-age=300');
+  return res.json({ success: true, data: { routeId: route.id, ...history } });
 });
 
 export default router;

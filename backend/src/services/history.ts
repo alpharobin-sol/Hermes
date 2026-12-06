@@ -208,3 +208,69 @@ export async function readingNear(routeId: string, target: Date): Promise<PastRe
     return null;
   }
 }
+
+export const HISTORY_RANGES = [7, 30, 90] as const;
+export type HistoryRange = (typeof HISTORY_RANGES)[number];
+
+export interface RoutePoint {
+  at: string; // the start of the bin, ISO
+  apy: number; // decimal, the bin's median reading
+  tvlUsd: number;
+  deposits: number | null; // in the route's token
+}
+
+export interface RouteHistory {
+  days: HistoryRange;
+  bin: string; // '1 hour', '6 hours' or '1 day'
+  since: string | null; // Hermes's first reading of this route, kept up to 90 days
+  points: RoutePoint[];
+}
+
+// One bin per hour over a week, per 6 hours over a month, per day over 90 days: about 120 to 170 points a chart.
+// The median of each bin, so a single bad reading (a source's spike the site hid as an outlier) doesn't draw a peak.
+const BINS: Record<HistoryRange, string> = { 7: '1 hour', 30: '6 hours', 90: '1 day' };
+const HISTORY_TTL_MS = 10 * 60 * 1000; // a new snapshot lands every 10 minutes
+const historyCache = new Map<string, { at: number; value: RouteHistory }>();
+
+/**
+ * A route's APY, TVL and deposits over the last 7, 30 or 90 days, for the app's chart. Public: rates only, no one's
+ * data. Kept 10 minutes per route and range. Null when history is off or unreachable.
+ */
+export async function routeHistory(routeId: string, days: HistoryRange): Promise<RouteHistory | null> {
+  const key = `${routeId}:${days}`;
+  const hit = historyCache.get(key);
+  if (hit && Date.now() - hit.at < HISTORY_TTL_MS) return hit.value;
+  if (!(await dbReady())) return null;
+  try {
+    const bin = BINS[days];
+    const [series, first] = await Promise.all([
+      pool!.query(
+        `select date_bin($3::interval, taken_at, timestamptz '2020-01-01') as at,
+                percentile_cont(0.5) within group (order by apy) as apy,
+                percentile_cont(0.5) within group (order by tvl_usd) as tvl,
+                percentile_cont(0.5) within group (order by deposits) as deposits
+         from rate_snapshots
+         where route_id = $1 and taken_at > now() - ($2::int * interval '1 day')
+         group by 1 order by 1`,
+        [routeId, days, bin]
+      ),
+      pool!.query(`select min(taken_at) as since from rate_snapshots where route_id = $1`, [routeId]),
+    ]);
+    const value: RouteHistory = {
+      days,
+      bin,
+      since: first.rows[0]?.since ? new Date(first.rows[0].since).toISOString() : null,
+      points: series.rows.map((row) => ({
+        at: new Date(row.at).toISOString(),
+        apy: Number(row.apy),
+        tvlUsd: Number(row.tvl),
+        deposits: row.deposits === null ? null : Number(row.deposits),
+      })),
+    };
+    historyCache.set(key, { at: Date.now(), value });
+    return value;
+  } catch (error) {
+    logger.warn(`Could not read the history of ${routeId}: ${error instanceof Error ? error.message : error}`);
+    return null;
+  }
+}

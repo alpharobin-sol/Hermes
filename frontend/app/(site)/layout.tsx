@@ -14,7 +14,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <div className="flex min-h-screen flex-col bg-background">
         <SiteHeader />
         {/* An incident or news from the admin, and a pause on deposits */}
-        <StatusBanner />
+        <StatusBanner site />
         <main className="flex-1">{children}</main>
         <SiteFooter />
       </div>

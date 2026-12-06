@@ -10,7 +10,6 @@ import type { YieldRoute } from "@/lib/api/yield-api"
 import { SOL_FEE_RESERVE } from "@/hooks/use-token-balances"
 import { HIGH_UTILIZATION, Medallion, borrowedPercent, exitTight, formatApy, withdrawablePercent } from "./rate-board"
 import { formatTokenAmount, type Token } from "./tokens"
-import { SafetyBreakdown } from "./safety"
 import { RouteAlertToggle } from "./alerts"
 import { RouteTypeButton, RouteTypeExplainer } from "./route-type"
 import { SplitAction, SplitCard, SplitMessages, SplitToggle, type SplitState } from "./split"
@@ -68,7 +67,7 @@ export function DepositPanel({
   const [explainType, setExplainType] = useState(false)
 
   return (
-    <aside aria-label="Deposit" className={cn("plaque min-w-0 flex-[1_1_320px]", className)}>
+    <aside aria-label="Deposit" className={cn("plaque min-w-0", className)}>
       <div className="plaque-inner flex flex-col gap-5 p-4 md:p-6">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="font-display text-title font-semibold">Deposit</h2>
@@ -148,7 +147,8 @@ export function DepositPanel({
 
         {splitting && <SplitCard split={split!} token={token.symbol} />}
 
-        {/* The route, like the phone card: what it is and its APY. The rest is in the Why panel and the dialog. */}
+        {/* The route, like the phone card: what it is and its APY. Its numbers, its APY over time and its Safety Score
+            part by part sit beside the routes (route-detail.tsx); what can go wrong is in the dialog. */}
         {route && !splitting && (
           <div className="flex flex-col gap-3 rounded-field border border-frame bg-accent p-4">
             <div className="flex items-center gap-3">
@@ -170,8 +170,6 @@ export function DepositPanel({
             {explainType && <RouteTypeExplainer route={route} />}
           </div>
         )}
-
-        {route && !splitting && <SafetyBreakdown route={route} />}
 
         {route?.deposit && !splitting && <RouteAlertToggle route={route} />}
 
