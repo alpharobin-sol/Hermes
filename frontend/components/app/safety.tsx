@@ -40,7 +40,7 @@ export function ViewToggle({ value, onChange, compact = false }: { value: View; 
       role="group"
       aria-label="Routes to show"
       data-tour="view"
-      className={cn("segmented", compact ? "pill-32 border-frame" : "pill-36")}
+      className={cn("segmented", compact ? "pill-32" : "pill-36")}
     >
       {VIEW_OPTIONS.map((option) => (
         <button
@@ -102,7 +102,7 @@ export function safetyText(route: YieldRoute): string {
 // Sort toggle for route lists
 export function SortToggle({ value, onChange, compact = false }: { value: SortBy; onChange: (sort: SortBy) => void; compact?: boolean }) {
   return (
-    <div role="group" aria-label="Sort by" className={cn("segmented", compact ? "pill-32 border-frame" : "pill-36")}>
+    <div role="group" aria-label="Sort by" className={cn("segmented", compact ? "pill-32" : "pill-36")}>
       {SORT_OPTIONS.map((option) => (
         <button
           key={option.value}
@@ -145,7 +145,7 @@ export function SafetyBreakdown({ route, className }: { route: YieldRoute; class
       data-tour="score"
       // Opening Why is the Getting started checklist's Safety Score step
       onToggle={(event) => event.currentTarget.open && markStep("safety")}
-      className={cn("group rounded-field border border-hairline bg-card", className)}
+      className={cn("group rounded-field bg-card", className)}
     >
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-2.5 [&::-webkit-details-marker]:hidden">
         <span className="flex items-baseline gap-2">
@@ -158,7 +158,7 @@ export function SafetyBreakdown({ route, className }: { route: YieldRoute; class
           <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" />
         </span>
       </summary>
-      <div className="flex flex-col gap-3 border-t border-hairline px-3.5 py-3">
+      <div className="flex flex-col gap-3 px-3.5 pb-3 pt-1">
         <SafetyParts route={route} />
       </div>
     </details>

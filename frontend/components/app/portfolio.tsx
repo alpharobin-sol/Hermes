@@ -216,7 +216,7 @@ export function PortfolioSection({
       )}
 
       {portfolio && positions.length === 0 && portfolio.unavailable.length === 0 && (
-        <p className="rounded-field border border-hairline bg-background px-3 py-4 text-center text-small text-muted-foreground">
+        <p className="rounded-field bg-background px-3 py-4 text-center text-small text-muted-foreground">
           No Hermes routes in this wallet yet.{" "}
           <Link href="/app" className="font-medium text-ink underline underline-offset-2">
             Find a route
@@ -225,7 +225,7 @@ export function PortfolioSection({
       )}
 
       {positions.length > 0 && (
-        <ul className="m-0 flex list-none flex-col overflow-hidden rounded-field border border-frame p-0">
+        <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
           {positions.map((p) => {
             const better = suggestion(routes, p)
             return (
@@ -233,7 +233,7 @@ export function PortfolioSection({
               // Portfolio) puts the buttons on the same line, so the row reads left to right like a table.
               <li
                 key={p.routeId}
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-t border-row-line bg-card px-3 py-2.5 first:border-t-0 @3xl:grid-cols-[minmax(0,1fr)_auto_auto] @3xl:gap-x-8 @3xl:px-4 @3xl:py-3"
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-field bg-background px-3 py-2.5 @3xl:grid-cols-[minmax(0,1fr)_auto_auto] @3xl:gap-x-8 @3xl:px-4 @3xl:py-3"
               >
                 <span className="flex min-w-0 flex-col gap-0.5">
                   <span className="text-lead font-semibold">{p.name}</span>
@@ -256,13 +256,13 @@ export function PortfolioSection({
                   <p className="col-span-full -mt-1 text-micro text-muted-foreground">{p.note ?? p.earnedNote}</p>
                 )}
                 {better && p.apy !== null && (
-                  <div className="col-span-full flex items-center gap-3 rounded-row border border-frame bg-secondary px-3 py-2">
+                  <div className="col-span-full flex items-center gap-3 rounded-row bg-secondary px-3 py-2">
                     <span className="min-w-0 flex-1 text-small">
                       <span className="font-semibold">{better.name}</span> pays{" "}
                       <span className="font-semibold text-ink">{(better.apy * 100).toFixed(2)}%</span>,{" "}
                       {((better.apy - p.apy) * 100).toFixed(2)} points more. Top rated, Safety {better.safety?.score}.
                     </span>
-                    <button type="button" onClick={() => openMove(p, better.id)} className="btn-frame pill-32 shrink-0 text-small">
+                    <button type="button" onClick={() => openMove(p, better.id)} className="btn-soft pill-32 shrink-0 text-small">
                       Reroute
                     </button>
                   </div>
@@ -274,7 +274,7 @@ export function PortfolioSection({
                       setWithdrawing(p)
                       setWithdrawOpen(true)
                     }}
-                    className="btn-frame pill-36 text-small"
+                    className="btn-soft pill-36 text-small"
                   >
                     Withdraw
                   </button>
@@ -284,7 +284,7 @@ export function PortfolioSection({
                       type="button"
                       onClick={() => openMove(p, null)}
                       disabled={routes.length === 0}
-                      className="btn-frame pill-36 text-small"
+                      className="btn-soft pill-36 text-small"
                     >
                       Reroute
                     </button>

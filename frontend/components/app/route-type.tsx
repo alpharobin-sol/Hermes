@@ -33,7 +33,7 @@ export function RouteTypeExplainer({ route, className }: { route: YieldRoute; cl
     ["Getting out", out],
   ]
   return (
-    <dl className={cn("m-0 flex flex-col gap-2 rounded-field border border-hairline bg-card px-3 py-2.5 text-small", className)}>
+    <dl className={cn("m-0 flex flex-col gap-2 rounded-field bg-card px-3 py-2.5 text-small", className)}>
       {rows.map(([term, text]) => (
         <div key={term} className="flex flex-col gap-0.5">
           <dt className="label-caps text-micro">{term}</dt>

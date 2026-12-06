@@ -73,7 +73,9 @@ export interface Point {
   value: number | null
 }
 
-// A line over time: a route's Safety Score or APY, with the ground under it hatched. Gaps where the value was missing.
+// A line over time: a route's Safety Score or APY. Gaps where the value was missing. The ground under the line is
+// hatched only when the axis starts at zero: a fill reads as an amount from the baseline, so over a cut axis (an APY
+// between 4.6% and 5.4%) it would make a small move look large. The audit of 6 Dec 2026 caught that on the app's chart.
 export function LineChart({
   data,
   format,
@@ -110,6 +112,7 @@ export function LineChart({
   const plotH = height - padB
   const values = data.map((d) => d.value).filter((v): v is number => v != null)
   const lo = min ?? 0
+  const filled = lo === 0
   const { max, step } = fixedMax != null ? { max: fixedMax, step: (fixedMax - lo) / 4 } : niceMax(Math.max(lo + 1e-9, ...values) - lo)
   const top = fixedMax != null ? max : lo + max
   const x = (i: number) => padL + (data.length > 1 ? (i / (data.length - 1)) * plotW : plotW / 2)
@@ -177,9 +180,7 @@ export function LineChart({
               {text}
             </text>
           ))}
-          {runs.map((run, i) => (
-            <path key={`a${i}`} d={run.area} fill={`url(#${hatch})`} />
-          ))}
+          {filled && runs.map((run, i) => <path key={`a${i}`} d={run.area} fill={`url(#${hatch})`} />)}
           {runs.map((run, i) => (
             <path key={`l${i}`} d={run.line} fill="none" stroke="var(--chart-1)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
           ))}

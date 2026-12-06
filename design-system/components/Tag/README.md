@@ -2,7 +2,7 @@
 
 A short label beside a route's name or a line of status. Most are words, some with a dot or a diamond. Teal marks the best route and the selected one, nothing else.
 
-- Best quote, Best APY, Best match: a `pill pill-20 tag-best`. The `ink-line` frame, the `ink-surface` fill and `ink` text, 11px Inter semibold (`micro`, 600). One per list, on the route that wins. It says which kind of best: Best APY before an amount, Best quote once routes quote it, Best match in the Match sort.
+- Best quote, Best APY, Best match: a `pill pill-20 tag-best`. The `ink-surface` fill and `ink` text with no line (6 Dec 2026, fewer outlines), 11px Inter semibold (`micro`, 600). One per list, on the route that wins. It says which kind of best: Best APY before an amount, Best quote once routes quote it, Best match in the Match sort.
 - This route: a `chip chip-ink` on the route page's own row. The `ink-line` frame and `ink` text, no fill.
 - Top rated: a gilt `diamond` and the words, 6px apart. The diamond alone marks Top rated in a list, with `title="Top rated"`.
 - Pending: the word in `muted-foreground`, where a number waits on its source (a staking token's exit cost).

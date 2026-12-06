@@ -109,16 +109,16 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
   const showRoutes = numericAmount > 0 && ratesStatus === "ready"
 
   return (
-    <section ref={ref} aria-label="Deposit" className="plaque min-w-0 basis-full scroll-mt-20 lg:hidden">
-      <div className="plaque-inner flex flex-col gap-2.5 p-3">
+    <section ref={ref} aria-label="Deposit" className="panel min-w-0 basis-full scroll-mt-20 lg:hidden">
+      <div className="flex flex-col gap-2.5 p-3">
         {IS_DEVNET && (
-          <p className="rounded-row border border-hairline bg-secondary px-3 py-2 text-small">
+          <p className="rounded-row bg-secondary px-3 py-2 text-small">
             Devnet: deposits use test SOL. APYs shown are mainnet rates for reference.
           </p>
         )}
 
         {/* What you deposit */}
-        <div className="pill-field pill-44 border border-input bg-background [--field-gap:12px] focus-within:border-ink">
+        <div className="pill-field pill-44 border border-transparent bg-background [--field-gap:12px] focus-within:border-ink">
           {/* The token pill holds the corner below, so this line keeps the optical end on both sides */}
           <div className="flex items-center justify-between gap-3 pe-[var(--field-optical)]">
             <label htmlFor="mobile-amount" className="label-caps">
@@ -148,7 +148,7 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
               type="button"
               onClick={() => tokens.length > 1 && setTokenSheet(true)}
               aria-label={tokens.length > 1 ? `${token.symbol}. Change token` : token.symbol}
-              className="pill pill-44 shrink-0 border border-border bg-card text-body font-semibold"
+              className="pill pill-44 shrink-0 bg-card text-body font-semibold"
             >
               <Image src={token.icon} alt="" width={28} height={28} className="pill-icon" />
               <span>{token.symbol}</span>
@@ -165,8 +165,8 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
               disabled={!balanceKnown}
               onClick={() => onQuickAmount(pct)}
               className={cn(
-                "pill pill-36 border text-small font-medium disabled:text-placeholder",
-                isQuickActive(pct) ? "border-frame bg-secondary text-foreground" : "border-hairline text-muted-foreground"
+                "pill pill-36 text-small font-medium disabled:text-placeholder",
+                isQuickActive(pct) ? "bg-hairline text-foreground" : "bg-secondary text-muted-foreground"
               )}
             >
               {pct}
@@ -269,7 +269,7 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
 })
 
 const BEST_TAG =
-  "pill pill-20 border border-ink-line bg-ink-surface text-micro font-semibold text-ink"
+  "pill pill-20 bg-ink-surface text-micro font-semibold text-ink"
 
 // Before an amount: the best route, and a prompt to type one to compare them all
 function BestRoute({
@@ -295,7 +295,7 @@ function BestRoute({
   // Teal marks the best route only, the way the list below does
   const best = route != null && (match ? routes[0]?.id === route.id : bestApyRoute(routes)?.id === route.id)
   return (
-    <div className="flex flex-col gap-2 rounded-field border border-gilt bg-accent px-3.5 py-3">
+    <div className="flex flex-col gap-2 rounded-field bg-accent px-3.5 py-3">
       <span className="label-caps">Into</span>
       {route ? (
         <>
@@ -320,7 +320,7 @@ function BestRoute({
           </span>
           {explainType && <RouteTypeExplainer route={route} />}
           {routes.length > 1 && (
-            <span className="border-t border-frame pt-2 text-small text-muted-foreground">
+            <span className="pt-1 text-small text-muted-foreground">
               Type an amount to compare all {routes.length} routes.
             </span>
           )}
@@ -398,8 +398,8 @@ function RouteChoices({
   const hidden = totalForToken - routes.length
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-field border border-gilt">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-frame bg-accent px-3 py-2.5">
+    <div className="flex flex-col overflow-hidden rounded-field bg-background">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-accent px-3 py-2.5">
         <span className="flex items-center gap-2.5">
           <span className="label-caps text-foreground">
             {routes.length} {routes.length === 1 ? "route" : "routes"}
@@ -409,7 +409,7 @@ function RouteChoices({
         <SortToggle value={sortBy} onChange={onSort} compact />
         {match ? <MatchChip prefs={match} onChange={onChangeMatch} compact /> : <ViewToggle value={view} onChange={onView} compact />}
       </div>
-      <div className="flex items-center justify-between gap-2 border-b border-row-line bg-card px-3 py-2">
+      <div className="flex items-center justify-between gap-2 px-3 py-2">
         <span className="text-small text-muted-foreground">{match ? "Ranked after costs, over" : "After costs, over"}</span>
         <HorizonToggle value={horizon} onChange={onHorizon} compact />
       </div>
@@ -449,8 +449,8 @@ function RouteChoices({
               aria-checked={selected}
               onClick={() => onSelect(r.id)}
               className={cn(
-                "flex w-full items-center gap-3 border-t border-row-line px-3 py-2.5 text-left first:border-t-0",
-                selected ? "bg-accent" : "bg-card"
+                "flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors",
+                selected ? "bg-accent" : "hover:bg-plate"
               )}
             >
               <span
@@ -490,13 +490,13 @@ function RouteChoices({
             type="button"
             onClick={() => onExpandedChange(!expanded)}
             aria-expanded={expanded}
-            className="flex w-full items-center justify-center border-t border-row-line bg-card px-3 py-2.5 text-small font-medium text-ink"
+            className="flex w-full items-center justify-center px-3 py-2.5 text-small font-medium text-ink"
           >
             {expanded ? `Show top ${TOP_ROUTES}` : `Show all ${routes.length} routes`}
           </button>
         )}
         {hidden > 0 && routes.length > 0 && (
-          <p className="border-t border-row-line bg-card px-3 py-2 text-micro text-muted-foreground">
+          <p className="px-3 py-2 text-micro text-muted-foreground">
             {match ? (
               <>
                 {hidden} more don&apos;t fit your answers.{" "}

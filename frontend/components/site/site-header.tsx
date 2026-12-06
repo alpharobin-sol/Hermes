@@ -16,7 +16,7 @@ const LINKS = [
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
+    <header className="sticky top-0 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
       <div className="site-frame flex h-16 items-center justify-between gap-6 md:h-[76px]">
         <Link href="/" aria-label="Hermes home" className="flex items-center">
           <Wordmark className="h-[22px] md:h-[26px]" />
@@ -32,7 +32,7 @@ export function SiteHeader() {
             ))}
           </ul>
         </nav>
-        <LaunchApp className="pill-44 text-body" />
+        <LaunchApp variant="frame" className="pill-44 text-body" />
       </div>
     </header>
   )

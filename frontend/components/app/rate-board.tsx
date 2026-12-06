@@ -111,10 +111,10 @@ export function RateBoard({
   const listed = listedRoutes(routes, expanded, selectedId, quoted?.id)
 
   return (
-    <div className={cn("plaque min-w-0", className)}>
-      <div className="plaque-inner overflow-hidden">
+    <div className={cn("panel min-w-0 overflow-hidden", className)}>
+      <div>
         {/* Token, sort and view */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-3 py-3 md:px-5 md:py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 md:py-3.5">
           {/* Phones pick the token in the deposit card, so the board shows a title there */}
           <h2 className="font-display text-title font-semibold lg:hidden">
             {loading || error ? `${token} routes` : `Compare ${totalForToken} ${token} ${totalForToken === 1 ? "route" : "routes"}`}
@@ -157,13 +157,13 @@ export function RateBoard({
             {match ? <MatchChip prefs={match} onChange={onChangeMatch} /> : <ViewToggle value={view} onChange={onView} />}
           </div>
         </div>
-        {match && !loading && !error && <MatchNote horizon={horizon} className="border-b border-hairline px-3 py-2 md:px-5" />}
+        {match && !loading && !error && <MatchNote horizon={horizon} className="px-5 pb-2" />}
 
 
         {loading ? (
           <div aria-label={`Checking live ${token} rates`} aria-busy="true">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="flex items-center gap-3 border-t border-row-line px-3 py-3.5 md:px-5">
+              <div key={i} className="flex items-center gap-3 px-5 py-3.5">
                 <span className="size-10 shrink-0 animate-pulse rounded-full bg-secondary" />
                 <span className="h-4 w-40 animate-pulse rounded-full bg-secondary" />
                 <span className="ml-auto h-5 w-16 animate-pulse rounded-full bg-secondary" />
@@ -171,19 +171,19 @@ export function RateBoard({
             ))}
           </div>
         ) : error ? (
-          <div className="flex items-start gap-3 border-t border-row-line p-5 md:p-8">
+          <div className="flex items-start gap-3 p-5 md:p-8">
             <AlertCircle className="mt-0.5 size-5 shrink-0 text-destructive" />
             <div className="min-w-0">
               <p className="font-semibold text-destructive">Could not load live rates</p>
               <p className="mt-1 text-body text-muted-foreground">{error}</p>
-              <button type="button" onClick={onRetry} className="btn-frame pill-44 mt-4 text-body">
+              <button type="button" onClick={onRetry} className="btn-soft pill-44 mt-4 text-body">
                 <RotateCw className="size-4" />
                 Try again
               </button>
             </div>
           </div>
         ) : routes.length === 0 ? (
-          <p className="border-t border-row-line px-5 py-8 text-center text-body text-muted-foreground">
+          <p className="px-5 py-8 text-center text-body text-muted-foreground">
             {totalForToken === 0 ? (
               `No ${token} routes in Hermes right now.`
             ) : match ? (
@@ -203,7 +203,7 @@ export function RateBoard({
             )}
           </p>
         ) : (
-          <div role="radiogroup" aria-label={`${token} routes`} data-tour="routes">
+          <div role="radiogroup" aria-label={`${token} routes`} data-tour="routes" className="px-2 pb-2">
             {listed.map((route) => (
               <RouteRow
                 key={route.id}
@@ -222,13 +222,13 @@ export function RateBoard({
                 type="button"
                 onClick={() => onExpandedChange(!expanded)}
                 aria-expanded={expanded}
-                className="flex w-full items-center justify-center border-t border-row-line px-3 py-3 text-body font-medium text-ink hover:bg-plate"
+                className="flex w-full items-center justify-center rounded-row px-3 py-3 text-body font-medium text-ink hover:bg-plate"
               >
                 {expanded ? `Show top ${TOP_ROUTES}` : `Show all ${routes.length} routes`}
               </button>
             )}
             {hidden > 0 && (
-              <p className="border-t border-row-line px-3 py-3 text-small text-muted-foreground md:px-5">
+              <p className="px-3 pb-1 pt-2 text-small text-muted-foreground">
                 {match ? (
                   <>
                     {hidden} more {hidden === 1 ? "route doesn't" : "routes don't"} fit your answers.{" "}
@@ -279,13 +279,13 @@ function RouteRow({
   const noQuote = amount > 0 && !!quote && !quote.quote
 
   return (
-    <div className={cn("border-t border-row-line transition-colors", selected ? "bg-accent" : "hover:bg-plate")}>
+    <div className={cn("rounded-row transition-colors", selected ? "bg-accent" : "hover:bg-plate")}>
       <button
         type="button"
         role="radio"
         aria-checked={selected}
         onClick={onSelect}
-        className={cn("flex w-full items-center gap-3 px-3 py-3 text-left md:px-5", GRID)}
+        className={cn("flex w-full items-center gap-3 rounded-row px-3 py-3 text-left", GRID)}
       >
         {/* Route and its Safety Score. The rest is in the Why panel and the deposit dialog. */}
         <span className="flex min-w-0 flex-1 items-center gap-3">
@@ -294,7 +294,7 @@ function RouteRow({
             <span className="flex flex-wrap items-center gap-2">
               <span className="text-body font-semibold">{route.name}</span>
               {best && (
-                <span className="pill pill-20 border border-ink-line bg-ink-surface text-micro font-semibold text-ink">
+                <span className="pill pill-20 bg-ink-surface text-micro font-semibold text-ink">
                   {bestLabel}
                 </span>
               )}

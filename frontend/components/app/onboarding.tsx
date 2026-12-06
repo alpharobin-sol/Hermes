@@ -685,7 +685,7 @@ export function OnboardingSettings() {
         </div>
       </div>
       {!allDone && (
-        <Link href="/app" onClick={showOnboardingAgain} className="btn-frame pill-36 shrink-0 text-small">
+        <Link href="/app" onClick={showOnboardingAgain} className="btn-soft pill-36 shrink-0 text-small">
           Show checklist
         </Link>
       )}

@@ -296,7 +296,7 @@ function Results({
                           {route.name}
                         </span>
                         {top && (
-                          <span className="pill pill-20 border border-ink-line bg-ink-surface text-micro font-semibold text-ink">
+                          <span className="pill pill-20 bg-ink-surface text-micro font-semibold text-ink">
                             Best match
                           </span>
                         )}

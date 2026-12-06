@@ -374,11 +374,11 @@ export default function BrandPage() {
                 </span>
                 <span>Hermes</span>
               </span>
-              <span className="segmented pill-32 border-frame">
+              <span className="segmented pill-32">
                 <span className="pill bg-secondary text-small font-semibold">SOL</span>
                 <span className="pill text-small font-semibold text-muted-foreground">USDC</span>
               </span>
-              <span className="pill pill-28 border border-ink-line bg-ink-surface text-micro font-semibold text-ink">Best quote</span>
+              <span className="pill pill-28 bg-ink-surface text-micro font-semibold text-ink">Best quote</span>
             </div>
           </Card>
           <Card>

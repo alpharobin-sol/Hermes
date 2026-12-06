@@ -32,7 +32,7 @@ export function AppHeader() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
+      <header className="sticky top-0 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
         <div className="app-frame flex h-16 items-center justify-between gap-6 md:h-[76px]">
           <div className="flex items-center gap-10">
             <Link href="/app" aria-label="Hermes routes" className="flex items-center">
@@ -72,7 +72,7 @@ export function AppHeader() {
               onClick={() => setMenuOpen((open) => !open)}
               aria-label={menuOpen ? "Close menu" : "Menu"}
               aria-expanded={menuOpen}
-              className="grid size-11 place-items-center rounded-full border border-frame text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              className="grid size-11 place-items-center rounded-full bg-secondary text-muted-foreground transition-colors hover:bg-hairline hover:text-foreground"
             >
               {menuOpen ? <X className="size-[18px]" strokeWidth={1.75} /> : <Menu className="size-[18px]" strokeWidth={1.75} />}
             </button>

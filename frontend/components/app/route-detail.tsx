@@ -126,8 +126,8 @@ export function RouteDetail({
   className?: string
 }) {
   return (
-    <section aria-label={split ? "Split routes" : "Route details"} className={cn("plaque @container min-w-0 [--chart-1:#b5651d] dark:[--chart-1:#c98a3a]", className)}>
-      <div className="plaque-inner overflow-hidden">
+    <section aria-label={split ? "Split routes" : "Route details"} className={cn("panel @container min-w-0 overflow-hidden [--chart-1:#b5651d] dark:[--chart-1:#c98a3a]", className)}>
+      <div>
         {loading ? (
           <DetailSkeleton />
         ) : split ? (
@@ -191,23 +191,15 @@ function Detail({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute
             {route.curator && ` · curated by ${route.curator}`}
           </p>
         </div>
-        <Link href={routePath(route)} className="btn-frame pill-36 shrink-0 text-small">
+        <Link href={routePath(route)} className="btn-soft pill-36 shrink-0 text-small">
           <span>Route page</span>
           <ArrowRight className="size-3.5" aria-hidden="true" />
         </Link>
       </div>
 
-      <dl className={cn("m-0 grid grid-cols-2 border-t border-hairline bg-plate", stats.length === 4 ? "@2xl:grid-cols-4" : "@2xl:grid-cols-3")}>
-        {stats.map((stat, index) => (
-          <div
-            key={stat.label}
-            className={cn(
-              "flex min-w-0 flex-col gap-1 border-hairline px-5 py-4 @2xl:px-6",
-              index % 2 === 0 && "border-r",
-              index < stats.length - 2 && "border-b @2xl:border-b-0",
-              index < stats.length - 1 && "@2xl:border-r"
-            )}
-          >
+      <dl className={cn("m-0 grid grid-cols-2 bg-plate", stats.length === 4 ? "@2xl:grid-cols-4" : "@2xl:grid-cols-3")}>
+        {stats.map((stat) => (
+          <div key={stat.label} className="flex min-w-0 flex-col gap-1 px-5 py-4 @2xl:px-6">
             <dt className="label-caps text-micro">{stat.label}</dt>
             <dd className="m-0 text-heading font-semibold tabular-nums">{stat.value}</dd>
             <dd className="m-0 text-small text-muted-foreground">{stat.note}</dd>
@@ -224,7 +216,7 @@ function Detail({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute
 
       <History route={route} />
 
-      <div data-tour="score" className="border-t border-hairline px-5 py-5 @2xl:px-6">
+      <div data-tour="score" className="px-5 pb-6 pt-3 @2xl:px-6">
         {route.safety ? (
           <>
             <h3 className="flex items-baseline gap-2 text-lead font-semibold">
@@ -261,7 +253,7 @@ function History({ route }: { route: YieldRoute }) {
   const metricName = metric === "apy" ? "APY" : "Deposits"
 
   return (
-    <div className="border-t border-hairline px-5 py-5 @2xl:px-6">
+    <div className="px-5 py-5 @2xl:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SlidingToggle
           label="Chart"
@@ -286,10 +278,10 @@ function History({ route }: { route: YieldRoute }) {
 
       <div className="mt-4">
         {error ? (
-          <div className="grid h-[240px] place-items-center rounded-field border border-hairline text-center">
+          <div className="grid h-[240px] place-items-center rounded-field bg-plate text-center">
             <div className="flex flex-col items-center gap-3 px-4">
               <p className="text-small text-muted-foreground">{error}</p>
-              <button type="button" onClick={retry} className="btn-frame pill-32 text-small">
+              <button type="button" onClick={retry} className="btn-soft pill-32 text-small">
                 <RotateCw className="size-3.5" aria-hidden="true" />
                 <span>Try again</span>
               </button>
@@ -298,7 +290,7 @@ function History({ route }: { route: YieldRoute }) {
         ) : loading ? (
           <span aria-hidden="true" className="block h-[240px] animate-pulse rounded-field bg-hairline" />
         ) : !enough ? (
-          <p className="grid h-[240px] place-items-center rounded-field border border-hairline px-4 text-center text-small text-muted-foreground">
+          <p className="grid h-[240px] place-items-center rounded-field bg-plate px-4 text-center text-small text-muted-foreground">
             Not enough readings yet. Hermes reads every route every 10 minutes, so the line fills in.
           </p>
         ) : (

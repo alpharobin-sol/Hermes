@@ -309,6 +309,26 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
     setTimeout(() => input?.focus({ preventScroll: true }), 300)
   }
 
+  // The side columns stick 96px down, under the header. One taller than the screen (a split on a short laptop, every
+  // route shown) takes a lower stop, so it scrolls with the page until its foot shows and then holds there: its
+  // button never hides inside a scroll of its own. Only from 1024px, where the columns are sticky at all.
+  const ratesRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const columns = [...(ratesRef.current?.querySelectorAll<HTMLElement>(".sticky-column") ?? [])]
+    if (columns.length === 0) return
+    const place = () => {
+      for (const column of columns) column.style.top = `${Math.min(96, window.innerHeight - column.offsetHeight - 16)}px`
+    }
+    place()
+    const observer = new ResizeObserver(place)
+    for (const column of columns) observer.observe(column)
+    window.addEventListener("resize", place)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener("resize", place)
+    }
+  }, [])
+
   const handleReview = () => {
     if (!publicKey) {
       setWalletModalVisible(true)
@@ -320,12 +340,14 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
 
   return (
     <section
+      ref={ratesRef}
       id="rates"
       aria-label="Rates"
       // Phones and tablets: one column, the deposit card first. From 1024px the routes with the picked route's numbers
       // under them, the deposit on the right. From 1280px (most laptops) three columns, the way Titan lays out its
       // token list, the picked token and the swap: routes, the picked route, the deposit, each wider as the screen
-      // grows. The frame spans the screen, up to 1920px.
+      // grows. The frame spans the screen, up to 1920px. The side columns stay in view while the picked route's column
+      // scrolls (the design audit, 6 Dec 2026): the deposit from 1024px, the routes from 1280px (sticky-column, above).
       className="app-frame grid scroll-mt-24 items-start gap-5 pb-6 pt-3 md:gap-6 md:pb-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:pt-8 xl:grid-cols-[360px_minmax(0,1fr)_340px] 2xl:grid-cols-[420px_minmax(0,1fr)_380px] min-[112.5rem]:grid-cols-[460px_minmax(0,1fr)_400px]"
     >
       {/* Phones and tablets: a toolbar over the card, like a swap app's. Desktop shows the network in the header. */}
@@ -339,7 +361,7 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
             disabled={loading || refreshing}
             aria-label="Refresh rates"
             title={updatedLabel(forToken) ? `Rates updated ${updatedLabel(forToken)}` : "Refresh rates"}
-            className="grid size-8 place-items-center rounded-full border border-frame text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-60"
+            className="grid size-8 place-items-center rounded-full bg-secondary text-muted-foreground transition-colors hover:bg-hairline hover:text-foreground disabled:opacity-60"
           >
             <RefreshCw className={loading || refreshing ? "size-3.5 animate-spin" : "size-3.5"} aria-hidden="true" />
           </button>
@@ -410,7 +432,10 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
         error={error}
         onRetry={() => setReloadKey((key) => key + 1)}
         // On phones and tablets the card lists every route once an amount is typed, so this list steps aside
-        className={cn("lg:col-start-1 lg:row-start-1", numericAmount > 0 && !loading && !error && "max-lg:hidden")}
+        className={cn(
+          "sticky-column lg:col-start-1 lg:row-start-1 xl:sticky xl:top-24",
+          numericAmount > 0 && !loading && !error && "max-lg:hidden",
+        )}
       />
 
       <RouteDetail
@@ -439,7 +464,7 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
         onReview={handleReview}
         split={split}
         best={selectedRoute != null && boardBest(visibleRoutes, numericAmount, live, horizon, match).best?.id === selectedRoute.id}
-        className="max-lg:hidden lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-3 xl:row-span-1"
+        className="sticky-column max-lg:hidden lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-3 xl:row-span-1"
       />
 
       <Onboarding route={selectedRoute} onConnect={() => setWalletModalVisible(true)} onDeposit={focusAmount} />

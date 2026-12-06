@@ -42,11 +42,11 @@ export function PortfolioPage() {
     <div className="app-frame py-6 md:py-10">
       <h1 className="sr-only">Portfolio</h1>
       <div className="mx-auto grid max-w-[640px] items-start gap-5 md:gap-6 lg:max-w-none lg:grid-cols-[360px_minmax(0,1fr)] 2xl:grid-cols-[420px_minmax(0,1fr)]">
-        <section aria-label="Wallet" className="plaque lg:col-start-1 lg:row-start-1">
-          <div className="plaque-inner flex flex-col gap-6 p-5 md:p-6">
+        <section aria-label="Wallet" className="panel lg:col-start-1 lg:row-start-1">
+          <div className="flex flex-col gap-6 p-5 md:p-6">
             {address ? (
               <div className="flex items-center gap-3">
-                <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-full border border-frame bg-secondary">
+                <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-full bg-secondary">
                   {wallet?.adapter.icon ? (
                     <img src={wallet.adapter.icon} alt="" className="size-8 rounded-full" />
                   ) : (
@@ -85,8 +85,8 @@ export function PortfolioPage() {
           </div>
         </section>
 
-        <section aria-label="Positions" className={cn("plaque lg:col-start-2 lg:row-span-2 lg:row-start-1", !address && "max-lg:hidden")}>
-          <div className="plaque-inner flex flex-col gap-6 p-5 md:p-6">
+        <section aria-label="Positions" className={cn("panel lg:col-start-2 lg:row-span-2 lg:row-start-1", !address && "max-lg:hidden")}>
+          <div className="flex flex-col gap-6 p-5 md:p-6">
             {address ? (
               <PortfolioSection
                 status={status}
@@ -97,7 +97,7 @@ export function PortfolioPage() {
             ) : (
               <div className="flex flex-col gap-3">
                 <h2 className="label-caps">Earning</h2>
-                <p className="rounded-field border border-hairline bg-background px-3 py-10 text-center text-small text-muted-foreground">
+                <p className="rounded-field bg-background px-3 py-10 text-center text-small text-muted-foreground">
                   Your positions show here once a wallet is connected: each route, what it is worth and what it has earned.
                 </p>
               </div>
@@ -142,7 +142,7 @@ function WalletBalances({ prices }: { prices: Portfolio["prices"] | null }) {
       ) : (
         <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0">
           {known.map((token) => (
-            <li key={token.symbol} className="flex flex-col gap-1 rounded-row border border-frame bg-background px-3 py-2.5">
+            <li key={token.symbol} className="flex flex-col gap-1 rounded-row bg-background px-3 py-2.5">
               <span className="flex items-center gap-1.5 text-micro font-medium text-muted-foreground">
                 <Image src={token.icon} alt="" width={14} height={14} className="size-3.5" />
                 {token.symbol}

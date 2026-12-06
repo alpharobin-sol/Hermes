@@ -9,7 +9,7 @@ export function NetworkPill({ className, size = 32 }: { className?: string; size
     <span
       title={IS_DEVNET ? "Devnet uses test SOL." : "Real funds. Start small."}
       className={cn(
-        "pill gap-2 whitespace-nowrap border border-frame font-medium text-muted-foreground",
+        "pill gap-2 whitespace-nowrap bg-secondary font-medium text-muted-foreground",
         size === 28 ? "pill-28 text-micro" : "pill-32 text-small",
         className
       )}

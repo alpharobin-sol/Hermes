@@ -27,7 +27,8 @@ button,
 summary,
 .pill,
 .btn-teal,
-.btn-frame {
+.btn-frame,
+.btn-soft {
   -webkit-user-select: none;
   user-select: none;
 }
@@ -51,6 +52,15 @@ summary,
 .plaque-inner {
   border: 1px solid var(--hairline);
   border-radius: var(--radius-inset);
+}
+
+/* Panel: the app's working surface (6 Dec 2026, fewer outlines). One hairline edge and the card's fill. What sits
+   inside separates by fill and space, never by a rule. The plaque stays for dialogs, the hero and the landing page. */
+.panel {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--card-foreground);
 }
 
 /* Arch: the fresco's arched top. --arch sets the curve; the inner rule follows it 4px in and clips what it holds. */
@@ -177,7 +187,7 @@ summary,
 .pill-40 { --pill-h: 40px; --pill-px: 16px; --pill-icon: 24px; }
 .pill-48 { --pill-h: 48px; --pill-px: 20px; --pill-icon: 32px; }
 .pill-52 { --pill-h: 52px; --pill-px: 20px; --pill-icon: 36px; }
-:is(.pill, .btn-teal, .btn-frame) {
+:is(.pill, .btn-teal, .btn-frame, .btn-soft) {
   --pill-r: calc(var(--pill-h, 40px) / 2);
   --pill-optical: calc(var(--pill-r) * (1 - pi / 4));
   --pill-g: calc((var(--pill-h, 40px) - var(--pill-icon, 24px)) / 2);
@@ -195,18 +205,18 @@ summary,
   cursor: pointer;
   text-decoration: none;
 }
-:is(.pill, .btn-teal, .btn-frame) > * { --pill-edge: 0px; }
-:is(.pill, .btn-teal, .btn-frame) > :first-child { margin-inline-start: var(--pill-edge); }
-:is(.pill, .btn-teal, .btn-frame) > :last-child { margin-inline-end: var(--pill-edge); }
-:is(.pill, .btn-teal, .btn-frame):is(.btn-frame, .bordered) { --pill-bw: 1px; }
-:is(.pill, .btn-teal, .btn-frame) > .pill-icon {
+:is(.pill, .btn-teal, .btn-frame, .btn-soft) > * { --pill-edge: 0px; }
+:is(.pill, .btn-teal, .btn-frame, .btn-soft) > :first-child { margin-inline-start: var(--pill-edge); }
+:is(.pill, .btn-teal, .btn-frame, .btn-soft) > :last-child { margin-inline-end: var(--pill-edge); }
+:is(.pill, .btn-teal, .btn-frame, .btn-soft):is(.btn-frame, .bordered) { --pill-bw: 1px; }
+:is(.pill, .btn-teal, .btn-frame, .btn-soft) > .pill-icon {
   --pill-edge: calc(var(--pill-g) - var(--pill-px, 16px) - var(--pill-optical) - var(--pill-bw, 0px));
   width: var(--pill-icon, 24px);
   height: var(--pill-icon, 24px);
   flex-shrink: 0;
   border-radius: 50%;
 }
-:is(.pill, .btn-teal, .btn-frame):has(> .pill-icon) {
+:is(.pill, .btn-teal, .btn-frame, .btn-soft):has(> .pill-icon) {
   gap: max(var(--pill-g), var(--pill-px, 16px) - (1lh - 1cap) / 2);
 }
 .btn-teal {
@@ -228,8 +238,20 @@ summary,
   border-color: var(--gilt);
   background: var(--secondary);
 }
+/* A secondary button inside a panel: a fill where .btn-frame draws a line */
+.btn-soft {
+  border: 0;
+  background: var(--secondary);
+  color: var(--foreground);
+  font-weight: 600;
+  transition: background-color 0.15s;
+}
+.btn-soft:hover {
+  background: var(--hairline);
+}
 .btn-teal:disabled,
-.btn-frame:disabled {
+.btn-frame:disabled,
+.btn-soft:disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
@@ -237,12 +259,14 @@ summary,
 .pill-36 {
   font-size: var(--text-small);
 }
-/* Pills in a pill: a framed track with a 2px mat, its curve the pills' plus the mat and the frame */
+/* Pills in a pill: a filled track with a 2px mat, its curve the pills' plus the mat and a 1px clear edge (kept so
+   the curve and the sizes stay as they were when the track was framed) */
 .segmented {
   display: inline-flex;
   gap: 2px;
   padding: 2px;
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
+  background: var(--background);
   border-radius: calc(var(--pill-h, 40px) / 2 + 3px);
 }
 /* A field around a pill: the pill's radius plus the gap and the 1px frame, so both curves share a centre */
@@ -595,8 +619,7 @@ summary,
 
 /* Tags: small labels beside a route's name. Teal marks the best route and the selected one, nothing else. */
 .tag-best {
-  --pill-bw: 1px;
-  border: 1px solid var(--ink-line);
+  border: 0;
   background: var(--ink-surface);
   color: var(--ink);
   font-size: var(--text-micro);

@@ -592,9 +592,9 @@ export function RouteAlertToggle({ route, className, size = 44 }: { route: Yield
         disabled={busy}
         aria-pressed={on}
         className={cn(
-          "pill flex w-full justify-start gap-2.5 border text-left text-body transition-colors disabled:opacity-60",
+          "pill flex w-full justify-start gap-2.5 text-left text-body transition-colors disabled:opacity-60",
           size === 48 ? "pill-48" : "pill-44",
-          on ? "border-frame bg-secondary text-foreground" : "border-hairline text-muted-foreground hover:bg-secondary hover:text-foreground"
+          on ? "bg-hairline text-foreground" : "bg-secondary text-muted-foreground hover:bg-hairline hover:text-foreground"
         )}
       >
         {busy ? (
@@ -632,8 +632,8 @@ export function PositionAlertToggle({ routes, className }: { routes: string[]; c
         disabled={busy}
         aria-pressed={on}
         className={cn(
-          "flex min-h-11 w-full items-center gap-2.5 rounded-field border px-3.5 py-2.5 text-left text-body transition-colors disabled:opacity-60",
-          on ? "border-frame bg-secondary text-foreground" : "border-hairline bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
+          "flex min-h-11 w-full items-center gap-2.5 rounded-field px-3.5 py-2.5 text-left text-body transition-colors disabled:opacity-60",
+          on ? "bg-hairline text-foreground" : "bg-secondary text-muted-foreground hover:bg-hairline hover:text-foreground"
         )}
       >
         {busy ? (
@@ -744,7 +744,7 @@ export function AlertsSettings() {
         </p>
       )}
 
-      <div className="flex flex-col divide-y divide-hairline rounded-field border border-hairline">
+      <div className="flex flex-col gap-1.5 [&>div]:rounded-field [&>div]:bg-background">
         <div className="flex items-center justify-between gap-3 px-3.5 py-3">
           <span className="flex min-w-0 items-start gap-2.5">
             <Bell className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -754,15 +754,15 @@ export function AlertsSettings() {
             </span>
           </span>
           {browser.help ? (
-            <button type="button" onClick={() => showGuide(browser.help!)} className="btn-frame pill-36 shrink-0 text-small">
+            <button type="button" onClick={() => showGuide(browser.help!)} className="btn-soft pill-36 shrink-0 text-small">
               Show me how
             </button>
           ) : push ? (
-            <button type="button" onClick={turnOffPush} disabled={busy} className="btn-frame pill-36 shrink-0 text-small disabled:opacity-60">
+            <button type="button" onClick={turnOffPush} disabled={busy} className="btn-soft pill-36 shrink-0 text-small disabled:opacity-60">
               Turn off
             </button>
           ) : (
-            <button type="button" onClick={() => showGuide("ask")} className="btn-frame pill-36 shrink-0 text-small">
+            <button type="button" onClick={() => showGuide("ask")} className="btn-soft pill-36 shrink-0 text-small">
               Turn on
             </button>
           )}
@@ -783,11 +783,11 @@ export function AlertsSettings() {
               </span>
             </span>
             {email ? (
-              <button type="button" onClick={stopEmail} disabled={busy} className="btn-frame pill-36 shrink-0 text-small disabled:opacity-60">
+              <button type="button" onClick={stopEmail} disabled={busy} className="btn-soft pill-36 shrink-0 text-small disabled:opacity-60">
                 {email.confirmed ? "Stop" : "Cancel"}
               </button>
             ) : (
-              <button type="button" onClick={() => showGuide("email")} className="btn-frame pill-36 shrink-0 text-small">
+              <button type="button" onClick={() => showGuide("email")} className="btn-soft pill-36 shrink-0 text-small">
                 Add
               </button>
             )}
@@ -805,11 +805,11 @@ export function AlertsSettings() {
               </span>
             </span>
             {telegram ? (
-              <button type="button" onClick={unlinkTelegram} disabled={busy} className="btn-frame pill-36 shrink-0 text-small disabled:opacity-60">
+              <button type="button" onClick={unlinkTelegram} disabled={busy} className="btn-soft pill-36 shrink-0 text-small disabled:opacity-60">
                 Unlink
               </button>
             ) : (
-              <button type="button" onClick={() => showGuide("telegram")} className="btn-frame pill-36 shrink-0 text-small">
+              <button type="button" onClick={() => showGuide("telegram")} className="btn-soft pill-36 shrink-0 text-small">
                 Link
               </button>
             )}
@@ -818,7 +818,7 @@ export function AlertsSettings() {
       </div>
 
       {enabled && (
-        <button type="button" onClick={turnOff} disabled={busy} className="btn-frame pill-44 text-body disabled:opacity-60">
+        <button type="button" onClick={turnOff} disabled={busy} className="btn-soft pill-44 text-body disabled:opacity-60">
           {busy ? "Turning off..." : "Turn off all alerts"}
         </button>
       )}
@@ -1172,7 +1172,7 @@ function ChannelChoice({
   main?: boolean
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-field border border-hairline bg-plate px-3.5 py-3">
+    <div className="flex items-center gap-3 rounded-field bg-plate px-3.5 py-3">
       <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       <span className="min-w-0 flex-1">
         <span className="block font-semibold leading-snug">{title}</span>
@@ -1202,7 +1202,7 @@ function OtherWays({
 }) {
   if (!email && !telegram) return null
   return (
-    <div className="flex flex-col gap-2.5 rounded-field border border-hairline bg-plate px-3.5 py-3">
+    <div className="flex flex-col gap-2.5 rounded-field bg-plate px-3.5 py-3">
       <span className="text-small text-muted-foreground">{lead}</span>
       <div className="flex flex-wrap gap-2">
         {email && (

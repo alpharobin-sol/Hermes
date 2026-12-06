@@ -117,8 +117,8 @@ export function SplitToggle({ split, className }: { split: SplitState; className
       onClick={() => split.onChange(!split.on)}
       className={cn(
         // The switch's track sits in the round end like an icon circle: the same gap on top, bottom and side
-        "pill pill-32 shrink-0 gap-1.5 whitespace-nowrap border text-small font-medium transition-colors [--pill-icon:18px]",
-        split.on ? "border-foreground bg-secondary text-foreground" : "border-frame text-muted-foreground hover:bg-secondary hover:text-foreground",
+        "pill pill-32 shrink-0 gap-1.5 whitespace-nowrap text-small font-medium transition-colors [--pill-icon:18px]",
+        split.on ? "bg-hairline text-foreground" : "bg-secondary text-muted-foreground hover:bg-hairline hover:text-foreground",
         className
       )}
     >
@@ -127,8 +127,8 @@ export function SplitToggle({ split, className }: { split: SplitState; className
       <span
         aria-hidden="true"
         className={cn(
-          "pill-end relative ml-0.5 w-[30px] border transition-colors",
-          split.on ? "border-foreground bg-foreground" : "border-frame bg-background"
+          "pill-end relative ml-0.5 w-[30px] transition-colors",
+          split.on ? "bg-foreground" : "bg-background"
         )}
       >
         <span
@@ -149,14 +149,14 @@ export function SplitCard({ split, token, showHorizon = false }: { split: SplitS
   const combined = hasAmount ? splitReturn(split.routes, split.amounts, split.live, split.horizon) : null
   const averageApy = split.routes.reduce((sum, route) => sum + route.apy, 0) / Math.max(1, split.routes.length)
   return (
-    <div className="flex flex-col overflow-hidden rounded-field border border-gilt">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-frame bg-accent px-3 py-2.5">
+    <div className="flex flex-col overflow-hidden rounded-field bg-background">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-accent px-3 py-2.5">
         <span className="flex items-center gap-2.5">
           <span className="label-caps text-foreground">Even split</span>
           {hasAmount && <LiveBadge live={split.live} />}
         </span>
         {split.maxSize > 2 && (
-          <div role="group" aria-label="How many routes" className="segmented pill-28 border-frame">
+          <div role="group" aria-label="How many routes" className="segmented pill-28">
             {SIZES.map((size) => (
               <button
                 key={size}
@@ -175,7 +175,7 @@ export function SplitCard({ split, token, showHorizon = false }: { split: SplitS
         )}
       </div>
 
-      <p className="m-0 flex items-center justify-between gap-2 border-b border-row-line bg-card px-3 py-2 text-micro text-muted-foreground">
+      <p className="m-0 flex items-center justify-between gap-2 px-3 pb-1 pt-2.5 text-micro text-muted-foreground">
         <span>Top rated routes only · One approval</span>
         <Link href="/app/docs/split" className="inline-flex shrink-0 items-center gap-1 hover:text-foreground">
           <Info className="size-3" aria-hidden="true" />
@@ -184,7 +184,7 @@ export function SplitCard({ split, token, showHorizon = false }: { split: SplitS
       </p>
 
       {showHorizon && hasAmount && (
-        <div className="flex items-center justify-between gap-2 border-b border-row-line bg-card px-3 py-2">
+        <div className="flex items-center justify-between gap-2 px-3 py-2">
           <span className="text-small text-muted-foreground">After costs, over</span>
           <HorizonToggle value={split.horizon} onChange={split.onHorizon} compact />
         </div>
@@ -196,7 +196,7 @@ export function SplitCard({ split, token, showHorizon = false }: { split: SplitS
           const noQuote = hasAmount && !!quote && !quote.quote
           const earned = hasAmount ? estimatedReturn(route, Number(split.amounts[i]), quote, split.horizon) : null
           return (
-            <li key={route.id} className="flex items-center gap-3 border-t border-row-line bg-card px-3 py-2.5 first:border-t-0">
+            <li key={route.id} className="flex items-center gap-3 px-3 py-2.5">
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="truncate text-body font-semibold">{route.name}</span>
                 <span className="truncate text-micro text-muted-foreground">
@@ -222,7 +222,7 @@ export function SplitCard({ split, token, showHorizon = false }: { split: SplitS
         })}
       </ul>
 
-      <div className="flex items-center justify-between gap-3 border-t border-frame bg-accent px-3 py-2.5">
+      <div className="flex items-center justify-between gap-3 bg-accent px-3 py-2.5">
         <span className="text-small text-muted-foreground">
           {hasAmount ? `In all, after costs` : `${(averageApy * 100).toFixed(2)}% APY on average`}
         </span>
@@ -674,7 +674,7 @@ function SplitHorizons({
   token: string
 }) {
   return (
-    <div className="flex flex-col gap-2 rounded-field border border-hairline bg-background px-3.5 py-3">
+    <div className="flex flex-col gap-2 rounded-field bg-background px-3.5 py-3">
       <span className="label-caps text-micro">In all, after costs, at today&apos;s APY</span>
       <dl className="m-0 grid grid-cols-3 gap-2">
         {HORIZONS.map((h) => {
