@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
-import { ChevronDown, ChevronsLeft } from "lucide-react"
+import * as DialogPrimitive from "@radix-ui/react-dialog"
+import { ChevronDown, ChevronsLeft, X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { sidebarStorageKey } from "./sidebar-restore"
@@ -270,5 +271,67 @@ export function SidebarRailToggle({ rail, onToggle, controls }: { rail: boolean;
       aria-expanded={!rail}
       aria-controls={controls}
     />
+  )
+}
+
+// Phones and tablets: the sidebar slides in from the left, over the page. Built on the Radix dialog, so focus stays
+// inside while it is open, Escape or a tap on the page closes it, the page under it holds still, and focus goes back to
+// the button that opened it. A screen that grows to a laptop's closes it, since the sidebar sits beside the page there.
+export function SidebarDrawer({
+  open,
+  onOpenChange,
+  title,
+  children,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  title: string
+  children: ReactNode
+}) {
+  // What had focus when it opened (the button that opens it), to hand focus back to on close. The kit's drawer has no
+  // Radix trigger, so without this focus would fall to the page's top
+  const returnTo = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    if (!open) return
+    const wide = window.matchMedia("(min-width: 1024px)")
+    const close = () => wide.matches && onOpenChange(false)
+    close()
+    wide.addEventListener("change", close)
+    return () => wide.removeEventListener("change", close)
+  }, [open, onOpenChange])
+  return (
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/45 duration-200 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 motion-reduce:animate-none" />
+        <DialogPrimitive.Content
+          aria-describedby={undefined}
+          onOpenAutoFocus={() => {
+            returnTo.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+          }}
+          onCloseAutoFocus={(event) => {
+            // Only when nothing else has taken focus: a row that opens search hands it to the search box
+            event.preventDefault()
+            const active = document.activeElement
+            if (!active || active === document.body || !active.isConnected) returnTo.current?.focus()
+          }}
+          className="fixed inset-y-0 left-0 z-50 flex w-[296px] max-w-[85vw] select-none flex-col bg-background px-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)] shadow-sheet outline-none duration-200 data-[state=open]:animate-in data-[state=open]:slide-in-from-left data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left motion-reduce:animate-none"
+        >
+          <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
+          {children}
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
+  )
+}
+
+// The drawer's ×, on the right of its top band
+export function SidebarDrawerClose({ label = "Close the menu" }: { label?: string }) {
+  return (
+    <DialogPrimitive.Close
+      aria-label={label}
+      className="grid size-(--sb-row) shrink-0 place-items-center rounded-full text-muted-foreground transition-colors duration-150 hover:bg-card hover:text-foreground"
+    >
+      <X className="size-5" aria-hidden="true" />
+    </DialogPrimitive.Close>
   )
 }
