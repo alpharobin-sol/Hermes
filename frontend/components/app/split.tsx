@@ -452,8 +452,9 @@ export function SplitDialog({
           const counted = t === part.transactions.length - 1 ? part.usageId : null
           try {
             let sig: string | null = null
-            if (signed) {
-              sig = await connection.sendRawTransaction(transaction.serialize())
+            const raw = signed ? transaction.serialize() : undefined
+            if (raw) {
+              sig = await connection.sendRawTransaction(raw)
               update(part.index, { signature: sig })
               reportUsage(counted, sig)
             }
@@ -464,6 +465,8 @@ export function SplitDialog({
               user: publicKey,
               lastValidBlockHeight: part.lastValidBlockHeight,
               signal: controller.signal,
+              // Sent again each round until it lands or expires
+              rebroadcast: raw,
               onSigned: (signature) => {
                 update(part.index, { signature })
                 reportUsage(counted, signature)

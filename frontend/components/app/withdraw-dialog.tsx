@@ -12,7 +12,7 @@ import { formatPercent } from "@/lib/helpers/formatters"
 import { explorerTxUrl } from "@/lib/network"
 import { Notice, Row, SeamArrow, base64ToBytes } from "./deposit-dialog"
 import type { Position } from "./portfolio"
-import { isDeclined, sendAndWatch, useSlowWallet } from "@/lib/send-transaction"
+import { isDeclined, notSentText, sendAndWatch, useSlowWallet } from "@/lib/send-transaction"
 import { RouteLogo } from "@/components/route-logo"
 import { reportUsage } from "@/lib/api/usage"
 
@@ -45,7 +45,7 @@ export function WithdrawDialog({
   onDone: () => void
 }) {
   const { connection } = useConnection()
-  const { publicKey, sendTransaction } = useWallet()
+  const { publicKey, sendTransaction, signTransaction, wallet: connected } = useWallet()
   const lending = position.category === "lending"
   const unit = lending ? position.token : position.holding.symbol
   const heldStart = lending ? (position.value ?? 0) : position.holding.amount
@@ -148,16 +148,18 @@ export function WithdrawDialog({
           setStatus("confirming")
           reportUsage(built.usageId, sig)
         },
+        // A wallet whose own send failed signs only, and Hermes sends
+        signTransaction,
+        walletName: connected?.adapter.name,
       })
       if (outcome.kind === "stopped") return
       if (outcome.kind === "declined") throw new Error("You declined in your wallet. Nothing was sent.")
       if (outcome.kind === "expired") {
-        // reason set: the wallet errored without sending. reason null: no answer and nothing seen on chain, so Hermes
-        // can't promise nothing was sent (a refreshed blockhash could still land); don't invite a blind retry.
+        // A known reason: nothing went out. No answer and nothing seen on chain: Hermes can't promise nothing was sent
+        // (a refreshed blockhash could still land), so don't invite a blind retry.
         throw new Error(
-          outcome.reason
-            ? `Your wallet couldn't send the withdrawal: ${outcome.reason}. Nothing left your position. Try again.`
-            : "Your wallet didn't answer, and Hermes didn't see the withdrawal land. If your wallet shows it was sent, check it on Solscan before trying again."
+          notSentText(outcome, connected?.adapter.name, "the withdrawal", "Nothing left your position") ??
+            "Your wallet didn't answer, and Hermes didn't see the withdrawal land. If your wallet shows it was sent, check it on Solscan before trying again."
         )
       }
       setSignature(outcome.signature)

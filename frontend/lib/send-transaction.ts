@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { ComputeBudgetProgram, type Connection, type PublicKey, type VersionedTransaction } from "@solana/web3.js"
+import { ComputeBudgetProgram, SendTransactionError, type Connection, type PublicKey, type VersionedTransaction } from "@solana/web3.js"
 
 // Send a transaction through the wallet and follow it to the chain, without depending on the wallet's answer.
 //
@@ -9,11 +9,20 @@ import { ComputeBudgetProgram, type Connection, type PublicKey, type VersionedTr
 // wallet's newest transactions, matched to this one by its blockhash or, since a wallet may refresh the blockhash and
 // add its own checks, by carrying every one of its instructions. Whichever answers first settles it. A transaction
 // that hasn't landed once its blockhash expires never can, so that is the end of the wait.
+//
+// A wallet's own send can fail on the wallet's side: Solflare answered a deposit on 6 Dec 2026 with -32603 "Internal
+// error", a fault inside Solflare, though the transaction simulated cleanly. After such an error, that wallet only signs
+// for the rest of the visit, and Hermes sends the signed transaction through its own RPC, again every round until it
+// lands or expires, the way Jupiter's app sends its swaps. No double send: the error shows only once the first
+// transaction's blockhash has expired, so it can never land beside the new one.
 
 export type SendOutcome =
   | { kind: "landed"; signature: string; failed: boolean } // on chain; failed: the program refused it, nothing moved
   | { kind: "declined" } // the wallet said no: nothing was sent
-  | { kind: "expired"; reason: string | null } // nothing landed, and now nothing can: nothing moved. reason: the wallet's error
+  // Nothing landed, and now nothing can: nothing moved. reason: the error that stopped it. via: who sent it, the wallet
+  // or Hermes (after the wallet signed only).
+  // hermesNext: the wallet's own send failed, so the next try has it sign only and Hermes send.
+  | { kind: "expired"; reason: string | null; via: "wallet" | "hermes"; hermesNext: boolean }
   | { kind: "stopped" } // the dialog closed before an answer
 
 interface SendOptions {
@@ -24,6 +33,44 @@ interface SendOptions {
   lastValidBlockHeight: number
   signal?: AbortSignal
   onSigned?: (signature: string) => void // the wallet answered, or the chain showed it
+  // The wallet's sign-only call and its name. With both, a wallet whose own send failed earlier in the visit signs
+  // only, and Hermes sends.
+  signTransaction?: (transaction: VersionedTransaction) => Promise<VersionedTransaction>
+  walletName?: string
+  // A transaction Hermes already sent itself: sent again each round until it lands or expires
+  rebroadcast?: Uint8Array
+}
+
+// Wallets whose own send failed this visit. Hermes sends for them until the page reloads.
+const walletSendFailed = new Set<string>()
+
+// The short reason the network gave for refusing a transaction in its test run, without web3.js's log dump
+function refusal(err: unknown): string {
+  if (err instanceof SendTransactionError) {
+    return (err.transactionError.message || "the network refused it").replace(/^Transaction simulation failed: /, "").replace(/\.$/, "")
+  }
+  return err instanceof Error ? err.message : String(err)
+}
+
+// What to say when nothing landed and the reason is known. what: "the deposit" or "it". nothing: what didn't move,
+// without a period. Null when the wallet never answered: each dialog says that its own way.
+export function notSentText(
+  outcome: Extract<SendOutcome, { kind: "expired" }>,
+  walletName: string | undefined,
+  what: string,
+  nothing: string
+): string | null {
+  const What = what.charAt(0).toUpperCase() + what.slice(1)
+  if (outcome.via === "hermes") {
+    return outcome.reason
+      ? `${What} couldn't be sent: ${outcome.reason}. ${nothing}. Try again.`
+      : `${What} didn't land. ${nothing}. Try again.`
+  }
+  if (!outcome.reason) return null
+  if (outcome.hermesNext && walletName) {
+    return `${walletName} couldn't send ${what}: ${outcome.reason}. ${nothing}. Try again: ${walletName} will only sign, and Hermes will send it.`
+  }
+  return `Your wallet couldn't send ${what}: ${outcome.reason}. ${nothing}. Try again.`
 }
 
 const POLL_MS = 2_500
@@ -154,6 +201,9 @@ export async function sendAndWatch({
   lastValidBlockHeight,
   signal,
   onSigned,
+  signTransaction,
+  walletName,
+  rebroadcast,
 }: SendOptions): Promise<SendOutcome> {
   // The wallet opens first: a phone opens it only right after the tap
   const started = Date.now()
@@ -162,7 +212,24 @@ export async function sendAndWatch({
   // An answer that arrives mid-round skips the next pause. One that arrives during a pause ends it.
   let answered = false
   let wake = () => {}
-  sendTransaction(transaction, connection).then(
+  // A wallet whose own send failed earlier in the visit signs only, and Hermes sends
+  const via: "wallet" | "hermes" = signTransaction && walletName && walletSendFailed.has(walletName) ? "hermes" : "wallet"
+  // The signed bytes. Hermes sends them again each round once the first send went out.
+  let raw: Uint8Array | null = null
+  const send =
+    via === "hermes"
+      ? async () => {
+          const signed = await signTransaction!(transaction)
+          raw = signed.serialize()
+          // The first send keeps the network's test run, so a transaction that would fail never goes out
+          return connection.sendRawTransaction(raw)
+        }
+      : async () => {
+          const signature = await sendTransaction(transaction, connection)
+          if (rebroadcast) raw = rebroadcast
+          return signature
+        }
+  send().then(
     (signature) => {
       walletSignature = signature
       onSigned?.(signature)
@@ -186,6 +253,10 @@ export async function sendAndWatch({
 
   while (!signal?.aborted) {
     if (walletError && isDeclined(walletError)) return { kind: "declined" }
+    // Hermes's own send was refused in the network's test run, or the wallet failed to sign: nothing went out
+    if (via === "hermes" && walletError && (!raw || walletError instanceof SendTransactionError)) {
+      return { kind: "expired", reason: refusal(walletError), via, hermesNext: true }
+    }
     try {
       // The wallet answered: follow its signature
       if (walletSignature) {
@@ -222,8 +293,13 @@ export async function sendAndWatch({
             return { kind: "landed", signature: walletSignature, failed: status.err !== null }
           }
         }
-        return { kind: "expired", reason: walletError instanceof Error ? walletError.message : walletError ? String(walletError) : null }
+        const reason = walletError instanceof Error ? walletError.message : walletError ? String(walletError) : null
+        // The wallet's own send failed: from now on it signs and Hermes sends
+        if (via === "wallet" && reason && walletName && signTransaction) walletSendFailed.add(walletName)
+        return { kind: "expired", reason, via, hermesNext: Boolean(walletName && walletSendFailed.has(walletName)) }
       }
+      // Not landed yet: Hermes sends its signed transaction again, so a dropped copy doesn't strand it
+      if (raw && walletSignature) connection.sendRawTransaction(raw, { skipPreflight: true, maxRetries: 0 }).catch(() => {})
     } catch (err) {
       // A failed read is not an answer. Try again on the next round.
       console.warn("Could not check the transaction yet", err)
