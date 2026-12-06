@@ -49,7 +49,7 @@ export default function Cookies() {
         <p>
           These are needed for Hermes to work the way you set it, so they don&apos;t wait on the banner. For alerts,
           Hermes&apos;s server keeps what{" "}
-          <Link href="/docs/alerts#privacy" className={LINK}>
+          <Link href="/app/docs/alerts#privacy" className={LINK}>
             Alerts
           </Link>{" "}
           lists. Never your wallet.
@@ -92,7 +92,7 @@ export default function Cookies() {
         <p>
           Clearing this site&apos;s cookies and data in your browser removes everything on this page from your device. For
           questions,{" "}
-          <Link href="/docs/contact" className={LINK}>
+          <Link href="/app/docs/contact" className={LINK}>
             Contact
           </Link>{" "}
           lists where to ask.

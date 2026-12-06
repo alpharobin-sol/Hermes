@@ -39,7 +39,7 @@ export default function DocsOverview() {
         <div className="grid gap-3 sm:grid-cols-2">
           <QuickLink href="/app" title="Launch app" line="Compare the routes and deposit" />
           <QuickLink href="/routes" title="Every route" line="Today's APY and Safety Score for each" />
-          <QuickLink href="/portfolio" title="Portfolio" line="What your wallet holds and earned" />
+          <QuickLink href="/app/portfolio" title="Portfolio" line="What your wallet holds and earned" />
           <QuickLink href="https://t.me/+I2pSaIdIykgwMDQ0" title="Telegram" line="Questions and news" external />
         </div>
       </Section>

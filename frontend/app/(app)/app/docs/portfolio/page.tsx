@@ -13,7 +13,7 @@ export default function PortfolioDocs() {
 
       <Section slug="portfolio" id="what">
         <p>
-          <Link href="/portfolio" className={LINK}>
+          <Link href="/app/portfolio" className={LINK}>
             Portfolio
           </Link>{" "}
           shows your wallet, the SOL, USDC and USDT in it, and what you hold in each Hermes route: what it is worth and

@@ -175,7 +175,7 @@ const paragraph = (html: string) =>
   `<tr><td align="center" style="padding:14px 36px 0;font-family:${SANS};font-size:15px;line-height:1.65;color:${C.muted}">${html}</td></tr>`;
 
 async function sendConfirmation(address: string, token: string, routes: string[], held: string[]): Promise<boolean> {
-  const link = `${SITE_URL}/settings?confirm=${token}`;
+  const link = `${SITE_URL}/app/settings?confirm=${token}`;
   const about = [...(held.length > 0 ? ['your positions'] : []), ...routeNames(routes.filter((id) => !held.includes(id)))];
   const what = about.length > 0 ? `You asked for alerts about ${about.join(', ')}.` : 'You asked for Hermes alerts.';
   const text = [
@@ -205,11 +205,11 @@ async function sendConfirmation(address: string, token: string, routes: string[]
  */
 export async function sendAlertEmail(address: string, token: string, notices: Notice[]): Promise<boolean> {
   if (notices.length === 0) return true;
-  const unsubscribe = `${SITE_URL}/settings?unsubscribe=${token}`;
+  const unsubscribe = `${SITE_URL}/app/settings?unsubscribe=${token}`;
   const single = notices.length === 1;
   const subject = single ? notices[0].title : `${notices.length} changes on your Hermes routes`;
   // A change about a route you hold opens Portfolio, where Withdraw and Reroute are
-  const main = notices.find((notice) => notice.url.endsWith('/portfolio'))?.url ?? notices[0].url;
+  const main = notices.find((notice) => notice.url.endsWith('/app/portfolio'))?.url ?? notices[0].url;
   const text = [
     ...notices.flatMap((notice) => [notice.title, notice.body, notice.url, '']),
     `"${QUOTE}" Marcus Aurelius, Meditations VI.3`,
@@ -238,7 +238,7 @@ export async function sendAlertEmail(address: string, token: string, notices: No
     eyebrow: longDate(),
     title: subject,
     body: `${changes}
-<tr><td align="center" style="padding:26px 32px 0">${button(main, main.endsWith('/portfolio') ? 'Open Portfolio' : 'Open Hermes')}</td></tr>`,
+<tr><td align="center" style="padding:26px 32px 0">${button(main, main.endsWith('/app/portfolio') ? 'Open Portfolio' : 'Open Hermes')}</td></tr>`,
     footer: `You get these because you turned on Hermes alerts for this address. At most one of each kind per route a day. <a href="${escape(unsubscribe)}" style="color:${C.muted}">Stop these emails</a>.`,
   });
   // Mail apps show an Unsubscribe button from these. One tap posts to the API and stops the emails.

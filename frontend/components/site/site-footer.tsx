@@ -12,8 +12,8 @@ const COLUMNS = [
     links: [
       { href: "/app", label: "Launch app" },
       { href: "/routes", label: "Routes" },
-      { href: "/portfolio", label: "Portfolio" },
-      { href: "/docs", label: "Docs" },
+      { href: "/app/portfolio", label: "Portfolio" },
+      { href: "/app/docs", label: "Docs" },
     ],
   },
   {
@@ -23,9 +23,9 @@ const COLUMNS = [
       { href: "/#safety", label: "Safety Score" },
       { href: "/#alerts", label: "Alerts" },
       { href: "/#faq", label: "Questions" },
-      { href: "/docs/terms", label: "Terms" },
-      { href: "/docs/privacy", label: "Privacy" },
-      { href: "/docs/cookies", label: "Cookie policy" },
+      { href: "/app/docs/terms", label: "Terms" },
+      { href: "/app/docs/privacy", label: "Privacy" },
+      { href: "/app/docs/cookies", label: "Cookie policy" },
       { label: "Cookie settings", consent: true },
     ],
   },

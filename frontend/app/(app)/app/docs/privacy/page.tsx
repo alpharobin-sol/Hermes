@@ -104,7 +104,7 @@ export default function Privacy() {
         <p>
           Hermes keeps your settings in your browser: the theme, your wallet&apos;s name, Match answers, Getting started
           and alerts. With your OK, Vercel Web Analytics counts visits. The{" "}
-          <Link href="/docs/cookies" className={LINK}>
+          <Link href="/app/docs/cookies" className={LINK}>
             Cookie policy
           </Link>{" "}
           lists each one and how to change your answer.
@@ -179,7 +179,7 @@ export default function Privacy() {
               "Ask about your data",
               <>
                 Reach Hermes through{" "}
-                <Link key="contact" href="/docs/contact" className={LINK}>
+                <Link key="contact" href="/app/docs/contact" className={LINK}>
                   Contact
                 </Link>
                 {" "}to ask what Hermes keeps or to have something deleted. With no accounts, the email address or Telegram chat you used is how Hermes finds your data.
@@ -194,7 +194,7 @@ export default function Privacy() {
         <p>
           If Hermes starts collecting anything new, this page changes first, and the cookie banner asks again where your
           answer applies. The date at the top says when it last changed. The{" "}
-          <Link href="/docs/terms" className={LINK}>
+          <Link href="/app/docs/terms" className={LINK}>
             Terms of service
           </Link>{" "}
           cover using Hermes. <Out href="https://vercel.com/docs/analytics/privacy-policy">Vercel&apos;s analytics privacy page</Out>{" "}

@@ -14,7 +14,7 @@ export default function AlertsDocs() {
       <Section slug="alerts" id="turn-on">
         <p>
           Tap the bell under a route to get alerts for it. Or, in{" "}
-          <Link href="/portfolio" className={LINK}>
+          <Link href="/app/portfolio" className={LINK}>
             Portfolio
           </Link>
           , tap Alert me about my positions: Hermes then follows your wallet, so a route joins when you deposit and leaves
@@ -61,7 +61,7 @@ export default function AlertsDocs() {
         />
         <p>
           Each check&apos;s changes come in one email or message. Add or remove any of the three in{" "}
-          <Link href="/settings" className={LINK}>
+          <Link href="/app/settings" className={LINK}>
             Settings
           </Link>
           .
@@ -72,7 +72,7 @@ export default function AlertsDocs() {
         <p>
           Hermes keeps this device&apos;s notification address, your email address or your Telegram chat, and the routes
           you watch or hold. Never your wallet: the browser sends only which routes it holds. The{" "}
-          <Link href="/docs/privacy" className={LINK}>
+          <Link href="/app/docs/privacy" className={LINK}>
             Privacy policy
           </Link>{" "}
           lists everything Hermes keeps, and for how long.

@@ -14,7 +14,7 @@ export default function Rerouting() {
       <Section slug="rerouting" id="how">
         <p>
           Open{" "}
-          <Link href="/portfolio" className={LINK}>
+          <Link href="/app/portfolio" className={LINK}>
             Portfolio
           </Link>{" "}
           and tap Reroute under a position to move it into another route for the same token. When a top rated route pays

@@ -24,7 +24,7 @@ export default function Risks() {
       <Section slug="risks" id="stay-informed">
         <p>
           Turn on{" "}
-          <Link href="/docs/alerts" className={LINK}>
+          <Link href="/app/docs/alerts" className={LINK}>
             alerts
           </Link>{" "}
           for a route, or for your positions, to hear when its rate drops, its token trades below its value, deposits
@@ -40,7 +40,7 @@ export default function Risks() {
         </p>
         <p>
           Withdrawals never stop. Your funds stay in the protocol, in your own wallet&apos;s name, and Withdraw in{" "}
-          <Link href="/docs/portfolio" className={LINK}>
+          <Link href="/app/docs/portfolio" className={LINK}>
             Portfolio
           </Link>{" "}
           keeps working. A route Hermes no longer lists still shows in your Portfolio, with the reason, so you can take

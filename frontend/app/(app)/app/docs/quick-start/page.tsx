@@ -18,14 +18,14 @@ export default function QuickStart() {
             <p key="route">
               Pick a route. Top rated shows routes with a Safety Score of 80 or more. Switch to All routes to see the rest,
               or sort by{" "}
-              <Link href="/docs/match" className={LINK}>
+              <Link href="/app/docs/match" className={LINK}>
                 Match
               </Link>{" "}
               to answer three questions and see the routes that fit you.
             </p>,
             <p key="amount">
               Type an amount. Every route{" "}
-              <Link href="/docs/quotes" className={LINK}>
+              <Link href="/app/docs/quotes" className={LINK}>
                 quotes it live
               </Link>
               , and the best quote is marked.

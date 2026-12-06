@@ -21,7 +21,7 @@ export default function Contact() {
       <Section slug="contact" id="herald">
         <p>
           In the Telegram group, Herald, Hermes&apos;s bot, welcomes new members and removes scams. He also sends{" "}
-          <Link href="/docs/alerts" className={LINK}>
+          <Link href="/app/docs/alerts" className={LINK}>
             alerts
           </Link>{" "}
           to anyone who links Telegram in Settings, and messages only them.

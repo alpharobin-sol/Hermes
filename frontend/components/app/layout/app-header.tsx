@@ -32,7 +32,7 @@ export function AppHeader() {
             <div className="hidden lg:block">
               <NetworkPill />
             </div>
-            <CustomConnectButton onOpenPortfolio={() => router.push("/portfolio")} />
+            <CustomConnectButton onOpenPortfolio={() => router.push("/app/portfolio")} />
             <button
               ref={menuButton}
               type="button"
