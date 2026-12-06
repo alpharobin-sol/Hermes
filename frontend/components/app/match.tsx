@@ -9,6 +9,7 @@ import type { YieldRoute } from "@/lib/api/yield-api"
 import { exitTight } from "@/lib/route-copy"
 import { isTopRated } from "@/lib/top-rated"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { SlidingToggle } from "@/components/ui/sliding-toggle"
 import { HORIZONS, estimatedReturn, type Horizon } from "./live-quotes"
 
 // Match: three answers (how much risk, how long, how soon the money may be needed) pick the routes that fit, ranked by
@@ -211,13 +212,22 @@ export function MatchDialog({
               onChange={(risk) => setPrefs({ ...prefs, risk })}
               columns={3}
             />
-            <Question
-              title="How long will you leave it?"
-              options={HORIZONS.map((h) => ({ value: h.value, label: h.long }))}
-              value={prefs.horizon}
-              onChange={(horizon) => setPrefs({ ...prefs, horizon })}
-              columns={3}
-            />
+            {/* Three short answers in one line, so a pill slides between them (Andreas Kruszaki's tip): filled in the
+                text colour like the video's, it shows the label turning colour as the pill passes */}
+            <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+              <legend className="label-caps mb-2 p-0 text-micro">How long will you leave it?</legend>
+              <SlidingToggle
+                kind="radio"
+                label="How long will you leave it?"
+                options={HORIZONS.map((h) => ({ value: h.value, label: h.long }))}
+                value={prefs.horizon}
+                onChange={(horizon) => setPrefs({ ...prefs, horizon })}
+                size="pill-44"
+                className="w-full bg-background"
+                fill="bg-foreground text-background"
+                labelClassName="text-body font-semibold"
+              />
+            </fieldset>
             <Question
               title="When might you need it back?"
               options={ACCESS}
