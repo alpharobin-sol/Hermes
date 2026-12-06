@@ -119,8 +119,8 @@ export function DocsSidebar() {
   )
 }
 
-// Phones and tablets: a bar with the current page. It opens the same list in a drawer from the left, over the page,
-// the way the admin's menu opens on a phone, and search sits beside it.
+// Phones and tablets, below 960px: a bar with the current page. It opens the same list in a drawer from the left, over
+// the page, the way the admin's menu opens on a phone, and search sits beside it.
 export function DocsMobileNav() {
   const pathname = usePathname()
   const current = docForPath(pathname)
@@ -130,7 +130,7 @@ export function DocsMobileNav() {
   useEffect(() => setOpen(false), [pathname])
 
   return (
-    <div className="sticky top-16 z-30 -mx-4 border-b border-hairline bg-background/95 px-4 backdrop-blur md:top-[76px] md:-mx-8 md:px-8 lg:hidden">
+    <div className="sticky top-16 z-30 -mx-4 border-b border-hairline bg-background/95 px-4 backdrop-blur md:top-[76px] md:-mx-8 md:px-8 min-[60rem]:hidden">
       <div className="flex h-12 items-center gap-2">
         <button
           type="button"
@@ -154,7 +154,7 @@ export function DocsMobileNav() {
           <Search className="size-4" aria-hidden="true" />
         </button>
       </div>
-      <SidebarDrawer open={open} onOpenChange={setOpen} title="Docs pages">
+      <SidebarDrawer open={open} onOpenChange={setOpen} title="Docs pages" wideFrom="(min-width: 60rem)">
         <Sidebar label="Docs pages" className="flex h-full flex-col" style={{ "--sb-width": "100%" } as CSSProperties}>
           {/* The band: Docs' home on the left, the × on the right */}
           <div className="flex h-14 shrink-0 items-center gap-2">
