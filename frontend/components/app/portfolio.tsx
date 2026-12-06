@@ -96,12 +96,13 @@ function afterTransaction(refresh: () => void) {
   setTimeout(refresh, 5_000)
 }
 
-// The positions table's columns from a 768px card: the route (and what it holds), then each number right-aligned in
-// its own column, then the buttons. One grid for the header and every row (subgrid), so the columns line up even when a
-// row has one button instead of two.
+// The positions table's columns once the positions run 704px wide (44rem): the route (and what it holds), then each
+// number right-aligned in its own column, then the buttons. Safety gets its own column from 800px (50rem); narrower, it
+// sits under the route's name as on phones, so a long name like Sanctum Infinity keeps its room beside a wider wallet
+// card. One grid for the header and every row (subgrid), so the columns line up even when a row has one button.
 const POSITION_COLUMNS =
-  "@3xl:grid-cols-[minmax(0,3fr)_minmax(max-content,1fr)_minmax(max-content,1fr)_minmax(max-content,1fr)_minmax(max-content,1fr)_max-content]"
-const POSITION_ROW = "@3xl:col-span-full @3xl:grid @3xl:grid-cols-subgrid @3xl:gap-x-4"
+  "@min-[44rem]:grid-cols-[minmax(0,3fr)_minmax(max-content,1fr)_minmax(max-content,1fr)_minmax(max-content,1fr)_max-content] @min-[50rem]:grid-cols-[minmax(0,3fr)_minmax(max-content,1fr)_minmax(max-content,1fr)_minmax(max-content,1fr)_minmax(max-content,1fr)_max-content]"
+const POSITION_ROW = "@min-[44rem]:col-span-full @min-[44rem]:grid @min-[44rem]:grid-cols-subgrid @min-[44rem]:gap-x-4"
 
 // Hermes proposes a reroute when a top rated route for the same token pays at least half a point more today
 const SUGGEST_GAIN = 0.005
@@ -178,7 +179,7 @@ export function PortfolioSection({
       {portfolio ? (
         // The totals, like the stat cards over Gloam's portfolio and Titan's profile: what the positions are worth, what
         // they have earned and how many routes hold them
-        <dl className="m-0 grid grid-cols-2 gap-px overflow-hidden rounded-field bg-plate @3xl:grid-cols-3">
+        <dl className="m-0 grid grid-cols-2 gap-px overflow-hidden rounded-field bg-plate @min-[44rem]:grid-cols-3">
           <div className="flex min-w-0 flex-col gap-1 px-4 py-3.5">
             <dt className="label-caps text-micro">Value</dt>
             <dd className="m-0 truncate text-heading font-semibold">
@@ -213,7 +214,7 @@ export function PortfolioSection({
               {portfolio.earnedUsd === null ? "Not known for these positions yet" : "Value now less what went in"}
             </dd>
           </div>
-          <div className="hidden min-w-0 flex-col gap-1 px-4 py-3.5 @3xl:flex">
+          <div className="hidden min-w-0 flex-col gap-1 px-4 py-3.5 @min-[44rem]:flex">
             <dt className="label-caps text-micro">Routes</dt>
             <dd className="m-0 text-heading font-semibold">{positions.length}</dd>
             <dd className="m-0 text-micro text-muted-foreground">Held in this wallet</dd>
@@ -250,19 +251,19 @@ export function PortfolioSection({
       )}
 
       {positions.length > 0 && (
-        // Phones and narrow cards: one stacked row per position. From a 768px card (a laptop's Portfolio) a table, the
+        // Phones and narrow cards: one stacked row per position. From 704px of positions (a laptop's Portfolio) a table, the
         // way Titan's and Gloam's portfolios list holdings: a column per number, right-aligned so they line up, and the
         // buttons at the end of the row.
-        <div className={cn("flex flex-col gap-1.5 @3xl:grid @3xl:gap-x-4 @3xl:gap-y-0.5", POSITION_COLUMNS)}>
+        <div className={cn("flex flex-col gap-1.5 @min-[44rem]:grid @min-[44rem]:gap-x-4 @min-[44rem]:gap-y-0.5", POSITION_COLUMNS)}>
           <div aria-hidden="true" className={cn(POSITION_ROW, "label-caps hidden px-3 pb-1 text-micro")}>
             <span>Route</span>
             <span className="text-right">APY</span>
-            <span className="text-right">Safety</span>
+            <span className="hidden text-right @min-[50rem]:block">Safety</span>
             <span className="text-right">Value</span>
             <span className="text-right">Earned</span>
             <span className="sr-only">Actions</span>
           </div>
-          <ul className={cn("m-0 flex list-none flex-col gap-1.5 p-0 @3xl:gap-y-0.5", POSITION_ROW)}>
+          <ul className={cn("m-0 flex list-none flex-col gap-1.5 p-0 @min-[44rem]:gap-y-0.5", POSITION_ROW)}>
             {positions.map((p) => {
               const better = suggestion(routes, p)
               // No route to move into (a USDT position while USDT routes are off): Withdraw alone. While the routes
@@ -272,7 +273,7 @@ export function PortfolioSection({
               const value =
                 p.valueUsd !== null ? formatUsd(p.valueUsd) : p.value !== null ? `${formatTokenAmount(p.value, p.token)} ${p.token}` : "—"
               const earned = p.earned !== null && (
-                <span className={cn("text-micro @3xl:text-body @3xl:font-medium", p.earned >= 0 ? "text-success" : "text-warning")}>
+                <span className={cn("text-micro @min-[44rem]:text-body @min-[44rem]:font-medium", p.earned >= 0 ? "text-success" : "text-warning")}>
                   {signed(p.earned, p.token)}
                 </span>
               )
@@ -282,7 +283,7 @@ export function PortfolioSection({
                   className={cn(
                     "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 rounded-field bg-background px-3 py-3",
                     POSITION_ROW,
-                    "@3xl:rounded-row @3xl:bg-transparent @3xl:py-2.5 @3xl:transition-colors @3xl:hover:bg-plate"
+                    "@min-[44rem]:rounded-row @min-[44rem]:bg-transparent @min-[44rem]:py-2.5 @min-[44rem]:transition-colors @min-[44rem]:hover:bg-plate"
                   )}
                 >
                   <span className="flex min-w-0 items-center gap-3">
@@ -291,28 +292,28 @@ export function PortfolioSection({
                       <span className="truncate text-body font-semibold">{p.name}</span>
                       <span className="truncate text-micro text-muted-foreground">
                         {holding}
-                        {p.safety !== null && <span className="@3xl:hidden"> · Safety {p.safety}</span>}
+                        {p.safety !== null && <span className="@min-[50rem]:hidden"> · Safety {p.safety}</span>}
                       </span>
                     </span>
                   </span>
-                  <span className="hidden text-right text-body @3xl:block">{p.apy !== null ? `${(p.apy * 100).toFixed(2)}%` : "—"}</span>
-                  <span className="hidden text-right text-body @3xl:block">{p.safety ?? "—"}</span>
+                  <span className="hidden text-right text-body @min-[44rem]:block">{p.apy !== null ? `${(p.apy * 100).toFixed(2)}%` : "—"}</span>
+                  <span className="hidden text-right text-body @min-[50rem]:block">{p.safety ?? "—"}</span>
                   <span className="flex shrink-0 flex-col items-end gap-0.5">
                     <span className="text-body font-semibold">{value}</span>
-                    <span className="@3xl:hidden">{earned}</span>
+                    <span className="@min-[44rem]:hidden">{earned}</span>
                     {p.valueUsd !== null && p.value !== null && (
-                      <span className="hidden text-micro text-muted-foreground @3xl:block">
+                      <span className="hidden text-micro text-muted-foreground @min-[44rem]:block">
                         ≈ {formatTokenAmount(p.value, p.token)} {p.token}
                       </span>
                     )}
                   </span>
-                  <span className="hidden flex-col items-end gap-0.5 @3xl:flex" title={p.earned === null ? (p.earnedNote ?? undefined) : undefined}>
+                  <span className="hidden flex-col items-end gap-0.5 @min-[44rem]:flex" title={p.earned === null ? (p.earnedNote ?? undefined) : undefined}>
                     {earned || <span className="text-body text-muted-foreground">—</span>}
                     {p.earned !== null && p.earnedUsd !== null && (
                       <span className="text-micro text-muted-foreground">{formatUsd(p.earnedUsd)}</span>
                     )}
                   </span>
-                  <div className="col-span-full flex items-center gap-2 @3xl:col-span-1 @3xl:justify-end">
+                  <div className="col-span-full flex items-center gap-2 @min-[44rem]:col-span-1 @min-[44rem]:justify-end">
                     <button
                       type="button"
                       onClick={() => {
@@ -335,11 +336,13 @@ export function PortfolioSection({
                       </button>
                     )}
                   </div>
+                  {/* The notes span the row without counting toward the columns' widths (contain-inline-size), so a long
+                      note never stretches the numbers and squeezes the route's name */}
                   {(p.earnedNote || p.note) && (
-                    <p className="col-span-full -mt-1 text-micro text-muted-foreground @3xl:pl-12">{p.note ?? p.earnedNote}</p>
+                    <p className="col-span-full -mt-1 text-micro text-muted-foreground contain-inline-size @min-[44rem]:pl-12">{p.note ?? p.earnedNote}</p>
                   )}
                   {better && p.apy !== null && (
-                    <div className="col-span-full flex items-center gap-3 rounded-row bg-secondary px-3 py-2">
+                    <div className="col-span-full flex items-center gap-3 rounded-row bg-secondary px-3 py-2 contain-inline-size">
                       <span className="min-w-0 flex-1 text-small">
                         <span className="font-semibold">{better.name}</span> pays{" "}
                         <span className="font-semibold text-ink">{(better.apy * 100).toFixed(2)}%</span>,{" "}
