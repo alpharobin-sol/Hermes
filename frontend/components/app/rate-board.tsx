@@ -6,7 +6,6 @@ import { cn } from "@/lib/utils"
 import type { RiskTier, YieldRoute } from "@/lib/api/yield-api"
 import { HIGH_UTILIZATION, borrowedPercent, exitTight, typeLabel, withdrawablePercent } from "@/lib/route-copy"
 import { RouteLogo } from "@/components/route-logo"
-import { formatTokenAmount } from "./tokens"
 import { HorizonToggle, LiveBadge, bestQuoteRoute, estimatedReturn, formatEarned, horizonSuffix, type Horizon, type LiveQuotes } from "./live-quotes"
 import type { RouteQuote } from "@/lib/api/deposit-api"
 import {
@@ -42,9 +41,6 @@ export function formatApy(route: YieldRoute): string {
 export function Medallion({ route, className }: { route: YieldRoute; className?: string }) {
   return <RouteLogo routeId={route.id} name={route.name} className={className} />
 }
-
-// Route, its number (the APY, or what it earns in a year once an amount is typed) and the radio
-const GRID = "lg:grid lg:grid-cols-[minmax(0,1fr)_auto_20px] lg:gap-4"
 
 interface RateBoardProps {
   live: LiveQuotes
@@ -173,50 +169,24 @@ export function RateBoard({
             )}
           </p>
         ) : (
-          <div role="radiogroup" aria-label={`${token} routes`} data-tour="routes" className="px-2 pb-2">
-            {listed.map((route) => (
-              <RouteRow
-                key={route.id}
-                route={route}
-                best={route === best}
-                bestLabel={bestLabel}
-                quote={live.byRoute[route.id]}
-                selected={route.id === selectedId}
-                amount={amount}
-                horizon={horizon}
-                onSelect={() => onSelect(route.id)}
-              />
-            ))}
-            {routes.length > TOP_ROUTES && (
-              <button
-                type="button"
-                onClick={() => onExpandedChange(!expanded)}
-                aria-expanded={expanded}
-                className="flex w-full items-center justify-center rounded-row px-3 py-3 text-body font-medium text-ink hover:bg-plate"
-              >
-                {expanded ? `Show top ${TOP_ROUTES}` : `Show all ${routes.length} routes`}
-              </button>
-            )}
-            {hidden > 0 && (
-              <p className="px-3 pb-1 pt-2 text-small text-muted-foreground">
-                {match ? (
-                  <>
-                    {hidden} more {hidden === 1 ? "route doesn't" : "routes don't"} fit your answers.{" "}
-                    <button type="button" onClick={onChangeMatch} className="font-medium text-ink underline underline-offset-2">
-                      Change answers
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    {hidden} more {hidden === 1 ? "route isn't" : "routes aren't"} top rated.{" "}
-                    <button type="button" onClick={() => onView("all")} className="font-medium text-ink underline underline-offset-2">
-                      Switch to All routes
-                    </button>
-                  </>
-                )}
-              </p>
-            )}
-          </div>
+          <RouteRows
+            token={token}
+            routes={routes}
+            listed={listed}
+            best={best}
+            bestLabel={bestLabel}
+            live={live}
+            selectedId={selectedId}
+            onSelect={onSelect}
+            amount={amount}
+            horizon={horizon}
+            expanded={expanded}
+            onExpandedChange={onExpandedChange}
+            hidden={hidden}
+            match={match}
+            onChangeMatch={onChangeMatch}
+            onView={onView}
+          />
         )}
 
       </div>
@@ -224,6 +194,96 @@ export function RateBoard({
   )
 }
 
+// The routes as rows, shared by the board and the phone card so a route reads the same on every screen: its
+// protocol's logo, its name and tag, its Safety Score, and one number over its unit. "Show all" and the routes the
+// view leaves out follow.
+export function RouteRows({
+  token,
+  routes,
+  listed,
+  best,
+  bestLabel,
+  live,
+  selectedId,
+  onSelect,
+  amount,
+  horizon,
+  expanded,
+  onExpandedChange,
+  hidden,
+  match,
+  onChangeMatch,
+  onView,
+}: {
+  token: string
+  routes: YieldRoute[] // every route in the view, for "Show all"
+  listed: YieldRoute[] // the rows on screen
+  best: YieldRoute | null
+  bestLabel: string
+  live: LiveQuotes
+  selectedId: string | null
+  onSelect: (id: string) => void
+  amount: number
+  horizon: Horizon
+  expanded: boolean
+  onExpandedChange: (expanded: boolean) => void
+  hidden: number // routes for the token the view leaves out
+  match: MatchPrefs | null
+  onChangeMatch: () => void
+  onView: (view: View) => void
+}) {
+  return (
+    <div role="radiogroup" aria-label={`${token} routes`} data-tour="routes" className="flex flex-col px-2 pb-2">
+      {listed.map((route) => (
+        <RouteRow
+          key={route.id}
+          route={route}
+          best={route === best}
+          bestLabel={bestLabel}
+          quote={live.byRoute[route.id]}
+          selected={route.id === selectedId}
+          amount={amount}
+          horizon={horizon}
+          onSelect={() => onSelect(route.id)}
+        />
+      ))}
+      {routes.length > TOP_ROUTES && (
+        <button
+          type="button"
+          onClick={() => onExpandedChange(!expanded)}
+          aria-expanded={expanded}
+          className="flex w-full items-center justify-center rounded-row px-3 py-3 text-body font-medium text-ink transition-colors duration-150 hover:bg-plate"
+        >
+          {expanded ? `Show top ${TOP_ROUTES}` : `Show all ${routes.length} routes`}
+        </button>
+      )}
+      {hidden > 0 && (
+        <p className="px-3 pb-1 pt-2 text-small text-muted-foreground">
+          {match ? (
+            <>
+              {hidden} more {hidden === 1 ? "route doesn't" : "routes don't"} fit your answers.{" "}
+              <button type="button" onClick={onChangeMatch} className="font-medium text-ink underline underline-offset-2">
+                Change answers
+              </button>
+            </>
+          ) : (
+            <>
+              {hidden} more {hidden === 1 ? "route isn't" : "routes aren't"} top rated.{" "}
+              <button type="button" onClick={() => onView("all")} className="font-medium text-ink underline underline-offset-2">
+                Switch to All routes
+              </button>
+            </>
+          )}
+        </p>
+      )}
+    </div>
+  )
+}
+
+// One route: the logo, the name with its tag and Safety Score, and one number over its unit: the APY before an
+// amount, what the route leaves over the horizon once entry and exit costs are taken off after one. The number sits
+// over its unit, as in the deposit panel, so a long name keeps its line beside "+0.0041 SOL in 1 mo" on a phone. The
+// picked route is the filled row; no radio, the way Titan marks the picked venue.
 function RouteRow({
   route,
   best,
@@ -249,62 +309,48 @@ function RouteRow({
   const noQuote = amount > 0 && !!quote && !quote.quote
 
   return (
-    <div className={cn("rounded-row transition-colors", selected ? "bg-accent" : "hover:bg-plate")}>
-      <button
-        type="button"
-        role="radio"
-        aria-checked={selected}
-        onClick={onSelect}
-        className={cn("flex w-full items-center gap-3 rounded-row px-3 py-3 text-left", GRID)}
-      >
-        {/* Route and its Safety Score. The rest is in the Why panel and the deposit dialog. */}
-        <span className="flex min-w-0 flex-1 items-center gap-3">
-          <Medallion route={route} />
-          <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="flex flex-wrap items-center gap-2">
-              <span className="text-body font-semibold">{route.name}</span>
-              {best && (
-                <span className="pill pill-20 bg-ink-surface text-micro font-semibold text-ink">
-                  {bestLabel}
-                </span>
-              )}
-            </span>
-            <span className="text-small text-muted-foreground">{safetyText(route)}</span>
-          </span>
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      onClick={onSelect}
+      className={cn(
+        "flex w-full items-center gap-3 rounded-row px-3 py-3 text-left transition-colors duration-150",
+        selected ? "bg-accent" : "hover:bg-plate"
+      )}
+    >
+      <Medallion route={route} className="shrink-0" />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="text-body font-semibold">{route.name}</span>
+          {best && <span className="pill pill-20 bg-ink-surface text-micro font-semibold text-ink">{bestLabel}</span>}
         </span>
+        <span className="text-small text-muted-foreground">{safetyText(route)}</span>
+      </span>
 
-        {/* The APY before an amount, what the route earns in a year after */}
-        {!(amount > 0) ? (
-          <span className={cn("shrink-0 text-lead font-semibold lg:text-title", best ? "text-ink" : "text-foreground")}>
-            {formatApy(route)} <span className="font-sans text-small font-medium">APY</span>
-          </span>
-        ) : noQuote ? (
-          <span className="shrink-0 text-small text-muted-foreground" title={quote?.error ?? undefined}>
-            No quote
-          </span>
-        ) : earned === null ? (
-          <span className="shrink-0 text-small text-muted-foreground" title="Working out the exit cost">
-            Pending
-          </span>
-        ) : (
-          <span className={cn("shrink-0 text-lead font-semibold", best ? "text-ink" : "text-foreground")}>
-            {formatEarned(earned, route.token)}{" "}
-            <span className="text-small font-medium">
-              {route.token} {horizonSuffix(horizon)}
-            </span>
-          </span>
-        )}
-
-        <span
-          aria-hidden="true"
-          className={cn(
-            "hidden size-[18px] place-items-center rounded-full border-2 lg:grid",
-            selected ? "border-ink" : "border-gilt"
-          )}
-        >
-          {selected && <span className="size-2 rounded-full bg-ink" />}
+      {!(amount > 0) ? (
+        <RouteFigure value={formatApy(route)} unit="APY" best={best} />
+      ) : noQuote ? (
+        <span className="shrink-0 text-small text-muted-foreground" title={quote?.error ?? undefined}>
+          No quote
         </span>
-      </button>
-    </div>
+      ) : earned === null ? (
+        <span className="shrink-0 text-small text-muted-foreground" title="Working out the exit cost">
+          Pending
+        </span>
+      ) : (
+        <RouteFigure value={formatEarned(earned, route.token)} unit={`${route.token} ${horizonSuffix(horizon)}`} best={best} />
+      )}
+    </button>
+  )
+}
+
+// A row's number over its unit, right-aligned. Teal only on the best route, the unit muted, as in the deposit panel.
+function RouteFigure({ value, unit, best }: { value: string; unit: string; best: boolean }) {
+  return (
+    <span className="flex shrink-0 flex-col items-end">
+      <span className={cn("whitespace-nowrap text-lead font-semibold", best ? "text-ink" : "text-foreground")}>{value}</span>
+      <span className="whitespace-nowrap text-micro text-muted-foreground">{unit}</span>
+    </span>
   )
 }
