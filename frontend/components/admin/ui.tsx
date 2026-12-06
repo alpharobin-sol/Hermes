@@ -5,6 +5,7 @@ import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { adminFetch, AdminApiError, RANK, type Role } from "@/lib/admin/api"
+import { shortAddress } from "@/lib/admin/format"
 import { RouteLogo } from "@/components/route-logo"
 import { useAdminSession } from "./session"
 
@@ -375,7 +376,7 @@ export function Updated({ at, by }: { at: string | null; by: string | null }) {
   return (
     <span className="text-small text-muted-foreground">
       Changed {new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" })} UTC
-      {by ? ` by ${by.slice(0, 4)}…${by.slice(-4)}` : ""}
+      {by ? ` by ${shortAddress(by)}` : ""}
     </span>
   )
 }

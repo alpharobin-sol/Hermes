@@ -78,7 +78,7 @@ export function createApp(): Express {
   app.use('/api/withdraw', withdrawRouter);
   app.use('/api/move', moveRouter);
   app.use('/api', statusRouter);
-  // The admin dashboard (admin.hermesagg.xyz): off unless ADMIN_WALLETS, ADMIN_SECRET and DATABASE_URL are set
+  // The admin dashboard (admin.hermesagg.xyz): off unless ADMIN_EMAILS, ADMIN_SECRET, RESEND_API_KEY and DATABASE_URL are set
   app.use('/api/admin', adminRouter);
   
   // 404 handler

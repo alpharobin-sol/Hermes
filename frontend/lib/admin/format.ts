@@ -24,8 +24,10 @@ export function pct(value: number | null | undefined, digits = 2): string {
   return `${(value * 100).toFixed(digits)}%`
 }
 
+// A wallet as "7xKp…9QaZ". An admin's email stays whole: it is who made the change.
 export function shortAddress(address: string | null | undefined): string {
   if (!address) return "–"
+  if (address.includes("@")) return address
   return address.length > 12 ? `${address.slice(0, 4)}…${address.slice(-4)}` : address
 }
 

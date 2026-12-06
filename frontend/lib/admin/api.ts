@@ -3,7 +3,7 @@
 import { getFullUrl } from "@/lib/api/yield-api"
 
 // The admin's session, kept in this tab only (sessionStorage): closing the tab signs out. The API stores only a hash
-// of the token, and checks the wallet's role on every request.
+// of the token, and checks the admin's role on every request.
 
 export type Role = "owner" | "operator" | "viewer"
 export const RANK: Record<Role, number> = { viewer: 0, operator: 1, owner: 2 }
@@ -11,7 +11,7 @@ export const ROLE_LABEL: Record<Role, string> = { owner: "Owner", operator: "Ope
 
 export interface AdminSession {
   id: string
-  wallet: string
+  email: string
   role: Role
   expiresAt: string
   token: string
@@ -80,7 +80,7 @@ export async function adminFetch<T>(path: string, init: { method?: string; body?
   }
   if (res.status === 401 && session) writeSession(null)
   if (!res.ok || !json?.success) {
-    const message = res.status === 404 && !json?.error ? "The admin API is off: set ADMIN_WALLETS and ADMIN_SECRET on the API." : json?.error || `Request failed (${res.status})`
+    const message = res.status === 404 && !json?.error ? "The admin API is off: set ADMIN_EMAILS, ADMIN_SECRET and RESEND_API_KEY on the API." : json?.error || `Request failed (${res.status})`
     throw new AdminApiError(message, res.status)
   }
   return json.data as T

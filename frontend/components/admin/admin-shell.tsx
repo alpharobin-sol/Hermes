@@ -29,7 +29,7 @@ import {
 
 import { cn } from "@/lib/utils"
 import { adminFetch, ROLE_LABEL } from "@/lib/admin/api"
-import { ago, shortAddress } from "@/lib/admin/format"
+import { ago } from "@/lib/admin/format"
 import { attentionItems, type Overview } from "@/lib/admin/summary"
 import { Mark } from "@/components/app/layout/mark"
 import WalletAdapterProvider from "@/components/app/providers/WalletAdapterProvider"
@@ -291,11 +291,11 @@ function UserCard() {
   return (
     <div className="flex items-center gap-3 px-1">
       <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full border border-hairline bg-secondary text-micro font-semibold uppercase">
-        {session.wallet.slice(0, 2)}
+        {session.email.slice(0, 2)}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-small font-semibold" title={session.wallet}>
-          {shortAddress(session.wallet)}
+        <span className="block truncate text-small font-semibold" title={session.email}>
+          {session.email}
         </span>
         <span className="block text-micro text-muted-foreground">{ROLE_LABEL[session.role]}</span>
       </span>

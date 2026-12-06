@@ -136,7 +136,7 @@ const SCHEMA = `
   create table if not exists admin_sessions (
     id text primary key,
     token_hash text not null unique,
-    wallet text not null,
+    admin text not null,
     created_at timestamptz not null default now(),
     last_seen timestamptz not null default now(),
     expires_at timestamptz not null,
@@ -144,13 +144,28 @@ const SCHEMA = `
     user_agent text
   );
 
-  -- Each admin wallet's authenticator secret, encrypted with ADMIN_SECRET, and the last code step used
+  -- Each admin's authenticator secret, encrypted with ADMIN_SECRET, and the last code step used
   create table if not exists admin_totp (
-    wallet text primary key,
+    admin text primary key,
     secret text not null,
     last_step bigint not null default 0,
     created_at timestamptz not null default now()
   );
+
+  -- Admins signed in with a wallet until 6 Dec 2026, and with an email since. Tables made before name the column
+  -- wallet: rename it, and drop rows keyed by a wallet, which no email can match.
+  do $mig$
+  begin
+    if exists (select 1 from information_schema.columns where table_name = 'admin_sessions' and column_name = 'wallet') then
+      alter table admin_sessions rename column wallet to admin;
+    end if;
+    if exists (select 1 from information_schema.columns where table_name = 'admin_totp' and column_name = 'wallet') then
+      alter table admin_totp rename column wallet to admin;
+    end if;
+  end
+  $mig$;
+  delete from admin_sessions where admin not like '%@%';
+  delete from admin_totp where admin not like '%@%';
 
   -- Deposits, withdrawals and Reroutes Hermes built, counted per day and route. Never the wallet. A build waits in
   -- usage_pending until its transaction is seen on chain (matched by its instructions) or two hours pass.
