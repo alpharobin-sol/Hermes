@@ -1,6 +1,5 @@
 "use client"
 
-import Image from "next/image"
 import { AlertCircle, RotateCw } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -49,9 +48,7 @@ const GRID = "lg:grid lg:grid-cols-[minmax(0,1fr)_auto_20px] lg:gap-4"
 
 interface RateBoardProps {
   live: LiveQuotes
-  tokens: { symbol: string; icon: string; count: number }[]
   token: string
-  onToken: (symbol: string) => void
   view: View
   onView: (view: View) => void
   expanded: boolean // all routes in the view, not just the top three
@@ -82,9 +79,7 @@ export function boardBest(routes: YieldRoute[], amount: number, live: LiveQuotes
 
 export function RateBoard({
   live,
-  tokens,
   token,
-  onToken,
   view,
   onView,
   expanded,
@@ -115,34 +110,10 @@ export function RateBoard({
       <div>
         {/* Token, sort and view */}
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 md:py-3.5">
-          {/* Phones pick the token in the deposit card, so the board shows a title there */}
-          <h2 className="font-display text-title font-semibold lg:hidden">
+          {/* The token is picked in the deposit panel (a dropdown) or the phone card (a sheet), so the board names it */}
+          <h2 className="font-display text-title font-semibold">
             {loading || error ? `${token} routes` : `Compare ${totalForToken} ${token} ${totalForToken === 1 ? "route" : "routes"}`}
           </h2>
-          {/* The tokens as one toggle across the list, three equal parts, so they fit the narrow list beside the
-              picked route on a laptop as well as the wide one on a tablet */}
-          <div role="group" aria-label="Token" className="segmented pill-40 hidden w-full grid-cols-3 lg:grid">
-            {tokens.map((t) => {
-              const active = t.symbol === token
-              return (
-                <button
-                  key={t.symbol}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onToken(t.symbol)}
-                  className={cn(
-                    "pill min-w-0 justify-center text-body font-semibold transition-colors",
-                    active ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  <Image src={t.icon} alt="" width={24} height={24} className="pill-icon" />
-                  <span>{t.symbol}</span>
-                  <span className="text-micro font-medium text-muted-foreground">{t.count}</span>
-                </button>
-              )
-            })}
-          </div>
-
           <div className="flex w-full flex-wrap items-center justify-between gap-3 sm:w-auto">
             {amount > 0 && (
               <span className="flex items-center gap-3">

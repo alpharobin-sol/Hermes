@@ -9,8 +9,8 @@ import { AlertCircle, Check, ExternalLink, Info, Loader2, Split } from "lucide-r
 import { cn } from "@/lib/utils"
 import { IS_DEVNET, explorerTxUrl } from "@/lib/network"
 import type { YieldRoute } from "@/lib/api/yield-api"
-import { DepositAPI, type DepositQuote, type RouteQuote } from "@/lib/api/deposit-api"
-import { whatCanGoWrong } from "@/lib/route-copy"
+import { DepositAPI, type DepositQuote } from "@/lib/api/deposit-api"
+import { incidentNote } from "@/lib/route-copy"
 import { isDeclined, sendAndWatch, useSlowWallet } from "@/lib/send-transaction"
 import { markPortfolioChanged } from "@/lib/portfolio-changed"
 import { markStep } from "@/lib/onboarding"
@@ -21,7 +21,7 @@ import { Medallion, formatApy } from "./rate-board"
 import { compareRoutes, isTopRated } from "./safety"
 import { formatTokenAmount, type Token } from "./tokens"
 import { useAlerts } from "./alerts"
-import { HORIZONS, HorizonToggle, LiveBadge, estimatedReturn, formatEarned, horizonSuffix, type Horizon, type LiveQuotes } from "./live-quotes"
+import { HorizonToggle, LiveBadge, estimatedReturn, formatEarned, horizonSuffix, type Horizon, type LiveQuotes } from "./live-quotes"
 import { Notice, Row, base64ToBytes } from "./deposit-dialog"
 import type { BalanceIssue } from "./deposit-panel"
 
@@ -579,31 +579,21 @@ export function SplitDialog({
               })}
             </ol>
 
-            {!finished && <SplitHorizons routes={routes} amounts={amounts} quotes={quotes} token={token} />}
-
             <dl className="m-0 flex flex-col gap-2 text-small">
               <Row label="Approvals">{signAllTransactions ? "One, for every part" : `One per part (${routes.length})`}</Row>
               <Row label="Sent">One after another</Row>
               <Row label="Hermes fee">None</Row>
             </dl>
 
-            {!finished && (
-              <Notice tone="plain">
-                <span className="font-medium text-foreground">What can go wrong:</span>
-                {routes.map((route) => (
-                  <span key={route.id} className="mt-1.5 block">
-                    <span className="font-medium text-foreground">{route.name}.</span> {whatCanGoWrong(route)}
-                  </span>
-                ))}
-                <span className="mt-1.5 block">Spreading a deposit means one route&apos;s bad day reaches part of it, not all.</span>
-              </Notice>
-            )}
-
-            {!IS_DEVNET && status === "ready" && (
-              <Notice tone="warning">
-                Beta: real funds. A split is limited to one deposit&apos;s cap in all for now. Start with a small amount.
-              </Notice>
-            )}
+            {/* Kept short for signing, like the single deposit: a part's recent incident only */}
+            {!finished &&
+              routes.map((route) =>
+                incidentNote(route) ? (
+                  <Notice key={route.id} tone="warning">
+                    <span className="font-medium text-foreground">{route.name}.</span> {incidentNote(route)}
+                  </Notice>
+                ) : null
+              )}
 
             {status === "signing" && slow && (
               <Notice tone="plain">
@@ -659,50 +649,4 @@ function PartIcon({ status }: { status: PartStatus }) {
   if (status === "failed") return <AlertCircle className="size-4 shrink-0 text-destructive" aria-label="Didn't land" />
   if (status === "sending") return <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" aria-label="Sending" />
   return <span aria-hidden="true" className="size-4 shrink-0 rounded-full border-2 border-gilt" />
-}
-
-// The whole split's three horizons, part by part added up
-function SplitHorizons({
-  routes,
-  amounts,
-  quotes,
-  token,
-}: {
-  routes: YieldRoute[]
-  amounts: string[]
-  quotes: (RouteQuote | undefined)[]
-  token: string
-}) {
-  return (
-    <div className="flex flex-col gap-2 rounded-field bg-background px-3.5 py-3">
-      <span className="label-caps text-micro">In all, after costs, at today&apos;s APY</span>
-      <dl className="m-0 grid grid-cols-3 gap-2">
-        {HORIZONS.map((h) => {
-          let value: number | null = 0
-          for (let i = 0; i < routes.length && value !== null; i++) {
-            const part = estimatedReturn(routes[i], Number(amounts[i]), quotes[i], h.value)
-            value = part === null ? null : value + part
-          }
-          return (
-            <div key={h.value} className="flex flex-col gap-0.5">
-              <dt className="text-micro text-muted-foreground">{h.long}</dt>
-              <dd className={cn("m-0 text-body font-semibold", value !== null && value < 0 && "text-warning")}>
-                {value === null ? (
-                  <span className="text-muted-foreground">Pending</span>
-                ) : (
-                  <>
-                    {formatEarned(value, token)} <span className="text-micro font-medium">{token}</span>
-                  </>
-                )}
-              </dd>
-            </div>
-          )
-        })}
-      </dl>
-      <p className="m-0 text-micro text-muted-foreground">
-        Each part&apos;s entry cost and, for staking tokens, the cost of selling back to SOL at today&apos;s price taken off.
-        Rates move.
-      </p>
-    </div>
-  )
 }

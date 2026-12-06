@@ -32,7 +32,6 @@ import { LiveDot } from "./live-dot"
 const TOKENS = [
   { symbol: "SOL", icon: "/brand-logos/solanaTokenMark.svg", example: 1 },
   { symbol: "USDC", icon: "/brand-logos/usdcLogoMark.svg", example: 100 },
-  { symbol: "USDT", icon: "/brand-logos/tetherLogoMark.svg", example: 100 },
 ]
 
 const HORIZON_HINTS: Record<Horizon, string> = {

@@ -53,7 +53,6 @@ const FACTS = ["Non-custodial", "No Hermes fee today", "Beta: real funds, capped
 const TOKENS = [
   { symbol: "SOL", icon: "/brand-logos/solanaTokenMark.svg" },
   { symbol: "USDC", icon: "/brand-logos/usdcLogoMark.svg" },
-  { symbol: "USDT", icon: "/brand-logos/tetherLogoMark.svg" },
 ]
 
 const TYPE: Record<YieldRoute["category"], string> = { "liquid-staking": "Liquid staking", lending: "Lending" }
@@ -75,7 +74,7 @@ const PILLARS = [
   {
     eyebrow: "Compare",
     title: "Every rate, side by side",
-    body: "Staking and lending routes for SOL, USDC and USDT, read from the chain and the protocols every minute.",
+    body: "Staking and lending routes for SOL and USDC, read from the chain and the protocols every minute.",
     href: "/app",
     cta: "See the rates",
   },
@@ -127,7 +126,7 @@ const AUDIENCES: { icon: LucideIcon; title: string; body: string }[] = [
   {
     icon: CircleDollarSign,
     title: "Stablecoin savers",
-    body: "Lend USDC or USDT on Kamino, Jupiter Lend and Project 0, or through a curated Kamino vault. No impermanent loss, and you see how much can be withdrawn.",
+    body: "Lend USDC on Kamino, Jupiter Lend and Project 0, or through a curated Kamino vault. No impermanent loss, and you see how much can be withdrawn.",
   },
   {
     icon: Activity,
@@ -190,7 +189,7 @@ const FAQS = [
   {
     question: "Which routes can I use?",
     answer:
-      "Ten liquid staking tokens, including JitoSOL, mSOL and INF, Kamino Lend and Jupiter Lend for SOL, USDC and USDT, Project 0 (formerly marginfi) for USDC and USDT, and Kamino's Steakhouse USDC vault. Every route on Hermes deposits inside Hermes. They are in beta, capped at 10 SOL per deposit, or 1,000 USDC or USDT for lending.",
+      "Ten liquid staking tokens, including JitoSOL, mSOL and INF, Kamino Lend and Jupiter Lend for SOL and USDC, Project 0 (formerly marginfi) for USDC, and Kamino's Steakhouse USDC vault. Every route on Hermes deposits inside Hermes. They are in beta, capped at 10 SOL per deposit, or 1,000 USDC for lending.",
   },
   {
     question: "What can go wrong?",
@@ -520,7 +519,7 @@ function HowItWorks({ routes }: { routes: YieldRoute[] | null }) {
     {
       numeral: "I",
       title: "Pick a token and amount",
-      body: "SOL, USDC or USDT. Type an amount and every route quotes it at once, refreshed every 15 seconds.",
+      body: "SOL or USDC. Type an amount and every route quotes it at once, refreshed every 15 seconds.",
       visual: <AmountVisual />,
     },
     {

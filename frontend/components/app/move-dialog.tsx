@@ -474,9 +474,6 @@ export function MoveDialog({
                 A first Kamino deposit pays one-time account rent (about 0.03 SOL). Hermes shows it before you sign step 2.
               </Notice>
             )}
-            {status !== "success" && status !== "step2-ready" && (
-              <Notice tone="warning">Beta: rerouting is new and moves real funds. Start with a small amount.</Notice>
-            )}
 
             {step1 && status !== "success" && (
               <Notice tone="success">

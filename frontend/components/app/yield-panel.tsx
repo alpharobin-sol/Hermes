@@ -409,9 +409,7 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
 
       <RateBoard
         live={live}
-        tokens={tokens.map(({ symbol, icon, count }) => ({ symbol, icon, count }))}
         token={selectedToken.symbol}
-        onToken={handleToken}
         view={view}
         onView={setView}
         expanded={expanded}
@@ -448,6 +446,8 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
 
       <DepositPanel
         token={selectedToken}
+        tokens={tokens}
+        onToken={handleToken}
         amount={amount}
         onAmount={setAmount}
         numericAmount={numericAmount}
@@ -486,7 +486,6 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
           onOpenChange={setReviewOpen}
           route={selectedRoute}
           amount={numericAmount}
-          liveQuote={live.byRoute[selectedRoute.id]}
           onDeposited={refreshBalances}
         />
       )}

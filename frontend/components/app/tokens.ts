@@ -9,7 +9,6 @@ export interface Token {
 export const BASE_TOKENS: Token[] = [
   { symbol: "SOL", name: "Solana", icon: "/brand-logos/solanaTokenMark.svg", balance: 0 },
   { symbol: "USDC", name: "USD Coin", icon: "/brand-logos/usdcLogoMark.svg", balance: 0 },
-  { symbol: "USDT", name: "Tether", icon: "/brand-logos/tetherLogoMark.svg", balance: 0 },
 ]
 
 // Token amounts in the panel: SOL needs more precision than stablecoins
