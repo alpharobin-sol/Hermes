@@ -276,16 +276,19 @@ export function SidebarRailToggle({ rail, onToggle, controls }: { rail: boolean;
 
 // Phones and tablets: the sidebar slides in from the left, over the page. Built on the Radix dialog, so focus stays
 // inside while it is open, Escape or a tap on the page closes it, the page under it holds still, and focus goes back to
-// the button that opened it. A screen that grows to a laptop's closes it, since the sidebar sits beside the page there.
+// the button that opened it. A screen that grows to where the sidebar sits beside the page (`wideFrom`: 1024px in the
+// admin, 960px in Docs) closes it.
 export function SidebarDrawer({
   open,
   onOpenChange,
   title,
+  wideFrom = "(min-width: 64rem)",
   children,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
+  wideFrom?: string
   children: ReactNode
 }) {
   // What had focus when it opened (the button that opens it), to hand focus back to on close. The kit's drawer has no
@@ -293,12 +296,12 @@ export function SidebarDrawer({
   const returnTo = useRef<HTMLElement | null>(null)
   useEffect(() => {
     if (!open) return
-    const wide = window.matchMedia("(min-width: 1024px)")
+    const wide = window.matchMedia(wideFrom)
     const close = () => wide.matches && onOpenChange(false)
     close()
     wide.addEventListener("change", close)
     return () => wide.removeEventListener("change", close)
-  }, [open, onOpenChange])
+  }, [open, onOpenChange, wideFrom])
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
