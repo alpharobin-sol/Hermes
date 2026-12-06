@@ -5,6 +5,7 @@ import Image from "next/image"
 import { useWallet } from "@solana/wallet-adapter-react"
 import { Check, Copy, Wallet } from "lucide-react"
 
+import { cn } from "@/lib/utils"
 import { useTokenBalances } from "@/hooks/use-token-balances"
 import { PortfolioSection, formatUsd, usePortfolio, type Portfolio } from "./portfolio"
 import { BASE_TOKENS, formatTokenAmount } from "./tokens"
@@ -36,69 +37,84 @@ export function PortfolioPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[640px] px-4 py-6 md:px-8 md:py-10">
+    // Phones and tablets: one column, the wallet then its positions then Disconnect. From 1024px the wallet on the
+    // left and its positions beside it, filling the screen the way Gloam's portfolio and Titan's profile do.
+    <div className="app-frame py-6 md:py-10">
       <h1 className="sr-only">Portfolio</h1>
-      <section className="plaque">
-        <div className="plaque-inner flex flex-col gap-6 p-5 md:p-6">
-          {address ? (
-            <div className="flex items-center gap-3">
-              <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-full border border-frame bg-secondary">
-                {wallet?.adapter.icon ? (
-                  <img src={wallet.adapter.icon} alt="" className="size-8 rounded-full" />
-                ) : (
-                  <Wallet className="size-5 text-muted-foreground" />
-                )}
-              </span>
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate font-display text-heading font-bold">{name ?? short}</span>
-                <button
-                  type="button"
-                  onClick={copy}
-                  title={address}
-                  className="inline-flex w-fit items-center gap-1.5 text-small text-muted-foreground hover:text-foreground"
-                >
-                  {/* With no name, the address is the title already */}
-                  {name ? short : copied ? "Copied" : "Copy address"}
-                  {copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
-                  {name && <span className="sr-only">{copied ? "Address copied" : "Copy address"}</span>}
+      <div className="mx-auto grid max-w-[640px] items-start gap-5 md:gap-6 lg:max-w-none lg:grid-cols-[360px_minmax(0,1fr)] 2xl:grid-cols-[420px_minmax(0,1fr)]">
+        <section aria-label="Wallet" className="plaque lg:col-start-1 lg:row-start-1">
+          <div className="plaque-inner flex flex-col gap-6 p-5 md:p-6">
+            {address ? (
+              <div className="flex items-center gap-3">
+                <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-full border border-frame bg-secondary">
+                  {wallet?.adapter.icon ? (
+                    <img src={wallet.adapter.icon} alt="" className="size-8 rounded-full" />
+                  ) : (
+                    <Wallet className="size-5 text-muted-foreground" />
+                  )}
+                </span>
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate font-display text-heading font-bold">{name ?? short}</span>
+                  <button
+                    type="button"
+                    onClick={copy}
+                    title={address}
+                    className="inline-flex w-fit items-center gap-1.5 text-small text-muted-foreground hover:text-foreground"
+                  >
+                    {/* With no name, the address is the title already */}
+                    {name ? short : copied ? "Copied" : "Copy address"}
+                    {copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
+                    {name && <span className="sr-only">{copied ? "Address copied" : "Copy address"}</span>}
+                  </button>
+                </span>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3">
+                <h2 className="font-display text-heading font-bold">Your portfolio</h2>
+                <p className="text-small text-muted-foreground">
+                  Connect a wallet to see what it holds in each route and what it has earned. Hermes never sees your keys.
+                </p>
+                <button type="button" onClick={() => setConnectOpen(true)} className="btn-teal pill-48 w-full text-body">
+                  <Wallet className="size-4" strokeWidth={2} />
+                  Connect wallet
                 </button>
-              </span>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-3">
-              <h2 className="font-display text-heading font-bold">Your portfolio</h2>
-              <p className="text-small text-muted-foreground">
-                Connect a wallet to see what it holds in each route and what it has earned. Hermes never sees your keys.
-              </p>
-              <button type="button" onClick={() => setConnectOpen(true)} className="btn-teal pill-48 w-full text-body">
-                <Wallet className="size-4" strokeWidth={2} />
-                Connect wallet
-              </button>
-            </div>
-          )}
+              </div>
+            )}
 
-          {address && <WalletBalances key={balancesKey} prices={portfolio?.prices ?? null} />}
+            {address && <WalletBalances key={balancesKey} prices={portfolio?.prices ?? null} />}
+          </div>
+        </section>
 
-          {address && (
-            <PortfolioSection
-              status={status}
-              portfolio={portfolio}
-              onRefresh={refresh}
-              onWithdrawn={() => setBalancesKey((key) => key + 1)}
-            />
-          )}
+        <section aria-label="Positions" className={cn("plaque lg:col-start-2 lg:row-span-2 lg:row-start-1", !address && "max-lg:hidden")}>
+          <div className="plaque-inner flex flex-col gap-6 p-5 md:p-6">
+            {address ? (
+              <PortfolioSection
+                status={status}
+                portfolio={portfolio}
+                onRefresh={refresh}
+                onWithdrawn={() => setBalancesKey((key) => key + 1)}
+              />
+            ) : (
+              <div className="flex flex-col gap-3">
+                <h2 className="label-caps">Earning</h2>
+                <p className="rounded-field border border-hairline bg-background px-3 py-10 text-center text-small text-muted-foreground">
+                  Your positions show here once a wallet is connected: each route, what it is worth and what it has earned.
+                </p>
+              </div>
+            )}
+          </div>
+        </section>
 
-          {address && (
-            <button
-              type="button"
-              onClick={() => disconnect()}
-              className="btn-frame pill-48 w-full border-destructive-line text-body text-destructive hover:bg-destructive-surface"
-            >
-              Disconnect
-            </button>
-          )}
-        </div>
-      </section>
+        {address && (
+          <button
+            type="button"
+            onClick={() => disconnect()}
+            className="btn-frame pill-48 w-full border-destructive-line text-body text-destructive hover:bg-destructive-surface lg:col-start-1 lg:row-start-2"
+          >
+            Disconnect
+          </button>
+        )}
+      </div>
       <ConnectWalletDialog open={connectOpen} onOpenChange={setConnectOpen} />
     </div>
   )

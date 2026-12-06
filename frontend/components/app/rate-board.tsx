@@ -111,7 +111,7 @@ export function RateBoard({
   const listed = listedRoutes(routes, expanded, selectedId, quoted?.id)
 
   return (
-    <div className={cn("plaque min-w-0 flex-[999_1_600px]", className)}>
+    <div className={cn("plaque min-w-0", className)}>
       <div className="plaque-inner overflow-hidden">
         {/* Token, sort and view */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-3 py-3 md:px-5 md:py-3.5">
@@ -119,7 +119,9 @@ export function RateBoard({
           <h2 className="font-display text-title font-semibold lg:hidden">
             {loading || error ? `${token} routes` : `Compare ${totalForToken} ${token} ${totalForToken === 1 ? "route" : "routes"}`}
           </h2>
-          <div role="group" aria-label="Token" className="hidden flex-wrap gap-1.5 lg:flex">
+          {/* The tokens as one toggle across the list, three equal parts, so they fit the narrow list beside the
+              picked route on a laptop as well as the wide one on a tablet */}
+          <div role="group" aria-label="Token" className="segmented pill-40 hidden w-full grid-cols-3 lg:grid">
             {tokens.map((t) => {
               const active = t.symbol === token
               return (
@@ -129,13 +131,11 @@ export function RateBoard({
                   aria-pressed={active}
                   onClick={() => onToken(t.symbol)}
                   className={cn(
-                    "pill pill-44 border text-body font-semibold transition-colors",
-                    active
-                      ? "border-frame bg-secondary text-foreground"
-                      : "border-transparent text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+                    "pill min-w-0 justify-center text-body font-semibold transition-colors",
+                    active ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground"
                   )}
                 >
-                  <Image src={t.icon} alt="" width={28} height={28} className="pill-icon" />
+                  <Image src={t.icon} alt="" width={24} height={24} className="pill-icon" />
                   <span>{t.symbol}</span>
                   <span className="text-micro font-medium text-muted-foreground">{t.count}</span>
                 </button>

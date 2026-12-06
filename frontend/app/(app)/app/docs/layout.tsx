@@ -3,22 +3,23 @@ import type React from "react"
 import { DocsMobileNav, DocsPager, DocsSearch, DocsSidebar, DocsToc } from "@/components/docs/docs-shell"
 
 // The Docs shell, after Aave's docs: the grouped pages on the left, the page in the middle, "On this page" on the
-// right from 1280px. Below 1024px a bar under the header holds the current page, the page list and search.
+// right from 1280px. Below 1024px a bar under the header holds the current page, the page list and search. It spans
+// the app's wide frame like the rest of the app, the pages at the left edge and the page centred at a reading width.
 export default function DocsLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 md:px-8">
+    <div className="app-frame">
       <DocsMobileNav />
-      <div className="lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[220px_minmax(0,1fr)_184px] xl:gap-10">
+      <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[240px_minmax(0,1fr)_200px] xl:gap-10">
         <aside className="hidden lg:block">
           <div className="sticky top-[76px] max-h-[calc(100dvh-76px)] overflow-y-auto py-10 pr-1">
             <DocsSidebar />
           </div>
         </aside>
         <div className="min-w-0 pb-16 pt-8 md:pt-10">
-          <article data-docs-article className="max-w-[680px] select-text">
+          <article data-docs-article className="mx-auto max-w-[720px] select-text">
             {children}
           </article>
-          <div className="max-w-[680px]">
+          <div className="mx-auto max-w-[720px]">
             <DocsPager />
           </div>
         </div>

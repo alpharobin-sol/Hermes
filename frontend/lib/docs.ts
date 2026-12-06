@@ -87,9 +87,10 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "types", title: "Route types" },
           { id: "deposits", title: "How deposits are built" },
           { id: "apy", title: "Where each APY comes from" },
+          { id: "picked", title: "The route you pick" },
           { id: "route-pages", title: "Route pages" },
         ],
-        keywords: "jitosol msol staking token kamino jupiter lend project 0 marginfi steakhouse vault epoch apr",
+        keywords: "jitosol msol staking token kamino jupiter lend project 0 marginfi steakhouse vault epoch apr chart history",
       },
       {
         slug: "quotes",
