@@ -14,7 +14,7 @@ Light is the default theme. Dark is ink-based, never brown (December 2026 overha
 | `components/bundle.css` | The component classes, built on the tokens |
 | `components/<Name>/` | One card per component: `preview.html` (open it in a browser) and `README.md`. The previews load `tokens.css`, so they show the current colours; some of the notes still describe the old Night and Aurora themes and need rewriting |
 | `assets/Logos` | The logo's SVG masters, copied to `frontend/public/brand` by `npm run tokens` |
-| `assets/hero` | The hero figure's master file and its provenance |
+| `assets/ascii` | Every picture, drawn in characters: the sources, the scripts that redraw them, and provenance |
 | `assets/Art` | Notes on every other piece of art and where it's used |
 | `hermesagg.xyz/brand` | The public brand guide: logo, colour, type, shape, art, voice and every file, with a zip of them all. Its files are listed once in `frontend/lib/brand-kit.json`; `frontend/scripts/brand-kit.mjs` zips them before every build |
 
@@ -116,7 +116,8 @@ The share images can't load web fonts, so `frontend/assets/fonts` keeps static c
 
 ## Shape
 
-Thin rules and quiet corners. No glass, no gold chrome, no oversized pills.
+Thin rules and quiet corners. No gold chrome, no oversized pills. Glass only on the site's header bar, frosted over
+the page (`.glass-bar`), with a solid fallback; every other surface is one fill and a hairline.
 
 | Step | Size | Use |
 | --- | --- | --- |
@@ -138,18 +139,22 @@ Thin rules and quiet corners. No glass, no gold chrome, no oversized pills.
 ## Layout
 
 - The site is a reading surface: one column of text up to about 680px, with product panels at full frame width.
-- The homepage opens on the hero field, then the wallet-free comparison, the score explained on a real route, one
-  product reveal on ink, and a short FAQ.
+- The homepage opens on the hero field (Compare rising from behind ASCII hills), then the protocols it compares, one
+  statement, three feature cards, the wallet-free comparison, one route's score part by part, and a short FAQ. The
+  footer closes it on the same field, the seated Hermes across its foot.
 - The app opens on the tool. Phones and tablets put the amount first, then the routes, then one button.
 - A route row is the protocol's logo, the name, what you hold, the APY, what it leaves after costs, the Route score and
   the exit. Rates show before an amount is typed.
 
 ## Imagery
 
-- One figure: a classical marble Hermes in a winged cap, lit from the left, on an oxblood-to-terracotta field. It sits
-  right, the words sit left on the flat part of the field. Master and provenance in `assets/hero`.
+- Every picture is ASCII: a source made for Hermes, redrawn as Onest characters in the field's palette (oxblood,
+  terracotta, apricot, ivory). From a distance it reads as the picture; up close it is type. Sources, scripts and
+  provenance in `assets/ascii`.
+- Two subjects so far: rolling hills at dusk (the hero) and a seated marble Hermes with a caduceus (the hero's faint
+  statues, the footer, the share images, the brand kit).
 - Never behind numbers, and never in a dialog where someone connects a wallet or signs.
-- Crop it, never recolour, tint or add to it. No other figures, coins or gold.
+- A new picture goes through the same scripts before it ships. No photographs, stock, coins or gold.
 - Emails still use a Roman marble of Hermes (`email-hermes.jpg`, The Metropolitan Museum of Art, open access); see
   `assets/Art`.
 

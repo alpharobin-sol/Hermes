@@ -300,7 +300,7 @@ export default function BrandPage() {
               <Wordmark className="h-6" tone="light" />
             </span>
           </Misuse>
-          <Misuse label="Set it over the figure" ground="url(/art/hermes-hero-portrait-800.webp) 30% 30% / 220% no-repeat">
+          <Misuse label="Set it over the figure" ground="url(/art/hermes-figure-portrait-600.webp) 50% 30% / 220% no-repeat">
             <Wordmark className="h-6" tone="light" />
           </Misuse>
           <Misuse label="Type the word">
@@ -403,7 +403,7 @@ export default function BrandPage() {
               {[
                 "One ink button per view. Everything else is a frame, a fill or a link.",
                 "Controls have soft corners, 8px at most. No oversized pills.",
-                "Surfaces are flat: one fill and a hairline. No glass, no gold chrome.",
+                "Surfaces are flat: one fill and a hairline. Glass only on the site's header bar. No gold chrome.",
                 "Motion is a colour or a slide under 200ms. Nothing moves in a money flow unless it shows progress.",
                 "A live figure that's stale, failed or missing says so in words. It never shows as zero.",
               ].map((line) => (
@@ -416,22 +416,23 @@ export default function BrandPage() {
         </div>
       </Section>
 
-      <Section id="imagery" eyebrow="Imagery" title="One figure, one warm field.">
+      <Section id="imagery" eyebrow="Imagery" title="Everything drawn in characters.">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-16">
           <figure className="m-0 overflow-hidden rounded-card border border-border">
-            <Image src="/brand/kit/art/hermes-hero.jpg" alt="The hero figure: a marble Hermes in a winged cap on an oxblood field" width={2048} height={1152} sizes="(min-width: 1024px) 720px, 100vw" className="h-auto w-full" />
+            <Image src="/brand/kit/art/hermes-figure.jpg" alt="A marble Hermes in a winged cap, drawn in coloured characters on an oxblood field" width={2048} height={1152} sizes="(min-width: 1024px) 720px, 100vw" className="h-auto w-full" />
           </figure>
           <div className="flex flex-col gap-4">
             <p className="text-body text-muted-foreground md:text-lead">
-              A classical Hermes in a winged cap, lit warm from the left, on an oxblood field. Original art made for Hermes,
-              so it can be used freely with the brand.
+              Every picture is ASCII: a source made for Hermes, redrawn as coloured Onest characters over a darker
+              copy of itself, in the field's palette. From a distance it reads as the picture; up close it is type.
+              Two pictures for now: the hills on the homepage and this seated Hermes, in the hero and the footer.
             </p>
             <ul className="m-0 flex list-none flex-col border-b border-hairline p-0">
               {[
-                "The figure sits right, the words sit left on the flat field.",
-                "Crop it, never recolour, tint or add to it.",
+                "Characters, never a photograph: a new picture goes through the same renderer.",
+                "The figure or the land carries the characters; the sky stays quiet.",
+                "The figure sits right, the words sit left on the flat field. Crop it, never recolour it.",
                 "Never behind numbers, and never in a dialog where someone connects a wallet or signs.",
-                "No other figures, coins or gold. One image is enough.",
               ].map((line) => (
                 <li key={line} className="border-t border-hairline py-3 text-body">
                   {line}
@@ -439,8 +440,8 @@ export default function BrandPage() {
               ))}
             </ul>
             <p className="text-small text-muted-foreground">
-              Made with Z-Image-Turbo (Apache-2.0) from a text prompt alone, no reference image, on 7 December 2026. The
-              prompt and settings are in design-system/assets/hero/README.md.
+              Sources made with Z-Image-Turbo (Apache-2.0) from a text prompt alone, no reference image, on 7 December
+              2026. Prompts, seeds and the renderer are in design-system/assets/ascii.
             </p>
           </div>
         </div>

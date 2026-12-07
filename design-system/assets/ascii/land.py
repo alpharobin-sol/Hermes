@@ -1,7 +1,7 @@
 """Render the land of a landscape as coloured ASCII, transparent above the skyline.
 
 The sky is left to the page (a CSS gradient), so the product panel can sit between the sky and the land. Each cell
-of the land is one JetBrains Mono glyph, chosen by how much light falls there, over a darker copy of the land.
+of the land is one Onest character, centred in its cell,, chosen by how much light falls there, over a darker copy of the land.
 
   python3 land.py SOURCE OUT.png --width 3120 --font 24 [--crop x0,y0,x1,y1]
 """
@@ -12,7 +12,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-RAMP = " .`:-~=+*xo#%@"
+# Onest SemiBold characters, by how much of their cell they fill, leaving out the ones wider than a cell
+RAMP = " .-:*~+=xo0#8"
 
 # Light on the land, dark to bright: shadowed oxblood folds to apricot slopes
 LAND = [
@@ -75,7 +76,7 @@ def main():
     ap.add_argument("--dither", type=float, default=0.07)
     ap.add_argument("--gamma", type=float, default=0.9)
     ap.add_argument("--seed", type=int, default=7)
-    ap.add_argument("--fontfile", default=str(Path(__file__).with_name("JetBrainsMono-Medium.ttf")))
+    ap.add_argument("--fontfile", default=str(Path(__file__).resolve().parents[3] / "frontend/assets/fonts/Onest-600.ttf"))
     ap.add_argument("--preview", default=None, help="also write a flattened preview over a sky gradient")
     ap.add_argument("--sky-out", default=None, help="also write the sky's faint characters, for behind the panel")
     args = ap.parse_args()
@@ -142,7 +143,7 @@ def main():
                 continue
             base = ramp(LAND, t)
             fill = tuple(min(255, round(v * args.glyph + 14)) for v in base)
-            draw.text((ox + c * cw, y), glyph, font=font, fill=fill + (255,))
+            draw.text((ox + (c + 0.5) * cw, y + ch / 2), glyph, font=font, fill=fill + (255,), anchor="mm")
     # One smooth silhouette cuts both the ground and the characters, so the crest is a clean line like a hill's,
     # and the characters read as the hill's texture
     canvas = Image.alpha_composite(canvas, glyphs)
@@ -164,7 +165,7 @@ def main():
                     continue
                 glyph = srnd.choice(".:.:'+-.")
                 alpha = round(255 * (0.07 + 0.22 * near ** 1.4))
-                sd.text((ox + c * cw, y), glyph, font=font, fill=(255, 226, 200, alpha))
+                sd.text((ox + (c + 0.5) * cw, y + ch / 2), glyph, font=font, fill=(255, 226, 200, alpha), anchor="mm")
         sky_layer.save(args.sky_out)
 
     canvas.save(args.out)

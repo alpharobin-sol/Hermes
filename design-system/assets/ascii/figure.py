@@ -1,0 +1,159 @@
+"""Render a marble figure on a red field as coloured ASCII.
+
+The figure is found by colour (marble is far less saturated than the field behind it), then every cell is drawn as
+one Onest character: dense and light on the figure, chosen by how much light falls there; sparse and faint on the
+field, which is redrawn as the Hermes field (oxblood overhead, terracotta low on the left).
+
+  python3 figure.py SOURCE OUT.jpg --width 2880 --font 24
+  python3 figure.py SOURCE OUT.png --width 1200 --font 16 --alpha   (the figure alone, transparent around it)
+"""
+
+import argparse
+import random
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+
+# Onest SemiBold characters, by how much of their cell they fill, leaving out the ones wider than a cell
+RAMP = " .-:*~+=xo0#8"
+
+# Light on the marble, dark to bright: shadowed terracotta to ivory
+MARBLE = [
+    (0.00, (70, 26, 24)),
+    (0.30, (150, 70, 50)),
+    (0.55, (214, 140, 104)),
+    (0.80, (240, 196, 164)),
+    (1.00, (252, 236, 220)),
+]
+
+
+def ramp(stops, t):
+    t = max(0.0, min(1.0, t))
+    for (t0, c0), (t1, c1) in zip(stops, stops[1:]):
+        if t <= t1:
+            k = (t - t0) / (t1 - t0) if t1 > t0 else 0
+            return tuple(round(a + (b - a) * k) for a, b in zip(c0, c1))
+    return stops[-1][1]
+
+
+def field(x, y, w, h):
+    """The Hermes field at a point: #331317 overhead, warming to terracotta low on the left."""
+    top, mid, warm = (51, 19, 23), (74, 26, 27), (150, 60, 40)
+    t = y / h
+    base = tuple(round(a + (b - a) * t) for a, b in zip(top, mid))
+    glow = max(0.0, 1 - (((x / w) / 0.55) ** 2 + ((1 - t) / 0.6) ** 2) ** 0.5)
+    return tuple(round(b + (c - b) * glow * 0.85) for b, c in zip(base, warm))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("source")
+    ap.add_argument("out")
+    ap.add_argument("--width", type=int, default=2880)
+    ap.add_argument("--font", type=float, default=24)
+    ap.add_argument("--line", type=float, default=1.0)
+    ap.add_argument("--crop", default=None)
+    ap.add_argument("--ground", type=float, default=0.5, help="the figure's ground against its own colour")
+    ap.add_argument("--glyph", type=float, default=1.1)
+    ap.add_argument("--dither", type=float, default=0.06)
+    ap.add_argument("--seed", type=int, default=11)
+    ap.add_argument("--alpha", action="store_true", help="only the figure, transparent around it")
+    ap.add_argument("--mirror", action="store_true", help="flip the source left to right")
+    ap.add_argument("--pad-top", type=int, default=0, help="source pixels of the backdrop to add above, for more sky")
+    ap.add_argument("--fontfile", default=str(Path(__file__).resolve().parents[3] / "frontend/assets/fonts/Onest-600.ttf"))
+    args = ap.parse_args()
+
+    src = Image.open(args.source).convert("RGB")
+    if args.crop:
+        src = src.crop(tuple(int(v) for v in args.crop.split(",")))
+    if args.mirror:
+        src = ImageOps.mirror(src)
+    if args.pad_top:
+        # More of the backdrop above the figure: the source's top row, stretched upwards
+        tall = Image.new("RGB", (src.width, src.height + args.pad_top))
+        tall.paste(src.crop((0, 0, src.width, 1)).resize((src.width, args.pad_top)), (0, 0))
+        tall.paste(src, (0, args.pad_top))
+        src = tall
+    W = args.width
+    H = round(src.height * W / src.width)
+
+    # The figure: low saturation and not dark, cleaned of specks and small holes
+    work = src.resize((1024, round(1024 * src.height / src.width)), Image.LANCZOS)
+    hsv = work.convert("HSV").load()
+    mask = Image.new("L", work.size, 0)
+    mp = mask.load()
+    for y in range(work.height):
+        for x in range(work.width):
+            _, s, v = hsv[x, y]
+            mp[x, y] = 255 if (s < 160 and v > 60) else 0
+    mask = mask.filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.MinFilter(7))
+    gray = work.convert("L")
+
+    fs = args.font
+    cw, ch = fs * 0.6, fs * args.line
+    cols, rows = int(W // cw), int(H // ch) + 1
+    ox = (W - cols * cw) / 2
+    cell_l = gray.resize((cols, rows), Image.BOX).load()
+    cell_m = mask.resize((cols, rows), Image.BOX).load()
+
+    # Light on the figure, stretched across its own range
+    vals = sorted(v for v, m in zip(gray.getdata(), mask.getdata()) if m > 128)
+    lo, hi = vals[int(len(vals) * 0.02)], vals[int(len(vals) * 0.995)]
+
+    def light(v):
+        return max(0.0, min(1.0, (v - lo) / max(1, hi - lo))) ** 0.85
+
+    # The ground: the field everywhere, and under the figure a darker copy of the marble, softened
+    ground = Image.new("RGB", (W, H))
+    gp = ground.load()
+    step = 4
+    small = Image.new("RGB", (W // step + 1, H // step + 1))
+    sp = small.load()
+    gl, ml = gray.load(), mask.load()
+    for y in range(small.height):
+        for x in range(small.width):
+            sx = min(work.width - 1, int(x * step * work.width / W))
+            sy = min(work.height - 1, int(y * step * work.height / H))
+            f = field(x * step, y * step, W, H)
+            m = ml[sx, sy] / 255
+            marble = tuple(round(c * args.ground) for c in ramp(MARBLE, light(gl[sx, sy])))
+            sp[x, y] = tuple(round(a * (1 - m) + b * m) for a, b in zip(f, marble))
+    ground = small.resize((W, H), Image.BILINEAR).filter(ImageFilter.GaussianBlur(cw * 0.45))
+
+    canvas = ground.convert("RGBA")
+    glyphs = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(glyphs)
+    font = ImageFont.truetype(args.fontfile, round(fs))
+    rnd = random.Random(args.seed)
+    for r in range(rows):
+        y = r * ch
+        for c in range(cols):
+            x = ox + c * cw
+            m = cell_m[c, min(r, rows - 1)] / 255
+            if m > 0.45:
+                t = light(cell_l[c, min(r, rows - 1)])
+                g = max(0.0, min(0.999, t + (rnd.random() - 0.5) * 2 * args.dither))
+                glyph = RAMP[int(g * len(RAMP))]
+                if glyph == " ":
+                    continue
+                fill = tuple(min(255, round(v * args.glyph + 12)) for v in ramp(MARBLE, t))
+                draw.text((x + cw / 2, y + ch / 2), glyph, font=font, fill=fill + (255,), anchor="mm")
+            elif not args.alpha:
+                # the field: a few faint characters, thicker low on the left where the light is
+                f = field(x, y, W, H)
+                warmth = (sum(f) - 93) / 300
+                if rnd.random() > 0.05 + 0.35 * max(0.0, warmth):
+                    continue
+                draw.text((x + cw / 2, y + ch / 2), rnd.choice(".:.:'+-."), font=font, anchor="mm", fill=(255, 226, 200, round(255 * (0.08 + 0.2 * max(0.0, warmth)))))
+    if args.alpha:
+        # The figure's own ground, cut to its silhouette, under its characters; nothing around it
+        body = mask.resize((W, H), Image.BILINEAR).filter(ImageFilter.GaussianBlur(cw * 0.6))
+        ground.putalpha(body)
+        Image.alpha_composite(ground, glyphs).save(args.out)
+    else:
+        Image.alpha_composite(canvas, glyphs).convert("RGB").save(args.out, quality=92)
+    print(f"{W}x{H}, {cols}x{rows} cells of {cw:.1f}x{ch:.1f}")
+
+
+if __name__ == "__main__":
+    main()

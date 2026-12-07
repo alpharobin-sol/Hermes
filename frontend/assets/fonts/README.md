@@ -11,5 +11,6 @@ Open Font License 1.1 (the `OFL-*.txt` files), with no Reserved Font Name.
 
 The lockup's word is Onest Bold (weight 700, instanced from the same variable font) outlined into the logo's paths,
 under the same `OFL-Onest.txt` (see /brand).
-The hero art the images use is `assets/images/hermes-hero-og.jpg`, a crop of
-`design-system/assets/hero/hermes-hero-master.webp` (provenance in that folder's README).
+The art the images use is `assets/images/hermes-og.jpg`, the seated Hermes in characters, written by
+`design-system/assets/ascii/render-figure.sh` (provenance in that folder's README). The art's characters are drawn
+with `Onest-600.ttf` from this folder.

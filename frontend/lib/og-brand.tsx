@@ -1,8 +1,9 @@
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 
-// What every share image shares: the hero art (original, design-system/assets/hero/README.md), the site's fonts as
-// static files (the image renderer can't load web fonts or variable fonts) and the parchment lockup for the field.
+// What every share image shares: the seated Hermes drawn in characters (original, design-system/assets/ascii), the
+// site's fonts as static files (the image renderer can't load web fonts or variable fonts) and the parchment lockup
+// for the field.
 // Each path is written out so the build includes just these files with the server code.
 export const OG = {
   field: "#331317",
@@ -16,7 +17,7 @@ export const ogFiles = Promise.all([
   readFile(join(process.cwd(), "assets/fonts/SourceSerif4Display-500.ttf")),
   readFile(join(process.cwd(), "assets/fonts/Onest-600.ttf")),
   readFile(join(process.cwd(), "assets/fonts/Onest-400.ttf")),
-  readFile(join(process.cwd(), "assets/images/hermes-hero-og.jpg")),
+  readFile(join(process.cwd(), "assets/images/hermes-og.jpg")),
   readFile(join(process.cwd(), "public/brand/hermes-wordmark-dark.svg")),
 ]).then(([serif, onestSemi, onest, art, wordmark]) => ({
   fonts: [
@@ -34,7 +35,7 @@ export function OgBackdrop({ art }: { art: string }) {
   return (
     <div style={{ position: "absolute", top: 0, left: 0, width: 1200, height: 630, display: "flex" }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={art} width={1200} height={630} alt="" style={{ position: "absolute", top: 0, left: 110 }} />
+      <img src={art} width={1200} height={630} alt="" style={{ position: "absolute", top: 0, left: 170 }} />
       <div
         style={{
           position: "absolute",

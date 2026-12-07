@@ -1,9 +1,17 @@
 # ASCII art
 
-Every picture on the site is drawn in characters. A source picture is made for Hermes, then `land.py` redraws it as
-coloured ASCII: each cell is one JetBrains Mono character chosen by how much light falls there, over a darker copy of
-the picture in the field's palette (oxblood, terracotta, apricot). From a distance it reads as the picture; up close
-it is type.
+Every picture on the site is drawn in characters. A source picture is made for Hermes, then a script redraws it as
+coloured ASCII: each cell is one Onest character, centred in its cell and chosen by how much light falls there, over a
+darker copy of the picture in the field's palette (oxblood, terracotta, apricot, ivory). From a distance it reads as
+the picture; up close it is type.
+
+- `land.py`: a landscape. Finds the skyline, draws the land and leaves the sky to CSS.
+- `figure.py`: a figure on a plain backdrop. Finds the figure by colour (marble is far less saturated than the red
+  behind it) and redraws the backdrop as the Hermes field. `--alpha` keeps only the figure, transparent around it;
+  `--pad-top` adds more backdrop above it.
+
+The characters, light to dense: ` .-:*~+=xo0#8`, Onest SemiBold sorted by how much of the cell each one fills,
+leaving out the ones wider than a cell.
 
 ## The homepage hero
 
@@ -23,6 +31,23 @@ bash design-system/assets/ascii/render-hero.sh
 
 It writes AVIF and WebP into `frontend/public/art`. The skyline is found in the source (where the bright horizon
 turns sharply darker), smoothed, and used as one silhouette for the land and its characters.
+
+## The seated Hermes
+
+One source, cut four ways by `render-figure.sh`:
+
+- `hermes-statue-*` (1040 wide, transparent): the hero's two faint statues on wide screens, the left one flipped in
+  CSS. A light follows the pointer and shows them at full strength (`frontend/components/site/hero-statues.tsx`).
+- `hermes-footer-*` (2880 × 2194, and 1200 × 1800 for phones): the site footer, cut below the lap, with more of the
+  backdrop above so its sky runs up behind the footer's words. Its top row is #331317, the footer's colour, and the
+  figure starts 44.3% down (39.7% on phones); `.footer-field` in `frontend/app/globals.css` leaves room for it from
+  those numbers.
+- `frontend/assets/images/hermes-og.jpg` (1200 × 630): the share images for the site and every route page.
+- The brand kit (`frontend/assets/images/kit`): the whole frame, a portrait crop, the X header, and the hills.
+
+```bash
+bash design-system/assets/ascii/render-figure.sh
+```
 
 ## Sources
 
@@ -47,11 +72,11 @@ a text prompt alone: no reference image, no artist's name, no photo of anyone's 
 
 ## The font
 
-`JetBrainsMono-Medium.ttf`, JetBrains Mono 2.305, SIL Open Font License 1.1 (`OFL-JetBrainsMono.txt`). It is only
-used here to draw the characters into the images; the site doesn't load it.
+The characters are Onest SemiBold, the interface's own family, from `frontend/assets/fonts/Onest-600.ttf` (SIL Open
+Font License 1.1, `OFL-Onest.txt` beside it). No other font is involved.
 
 ## Rules
 
-- Characters, never a photograph: a new picture goes through `land.py` (or the same method) before it ships.
+- Characters, never a photograph: a new picture goes through `land.py` or `figure.py` before it ships.
 - The figure or the land carries the characters; the sky stays quiet.
 - Never behind numbers, and never in a dialog where someone connects a wallet or signs.

@@ -15,10 +15,11 @@ Third-party parts keep their own terms:
 - The fonts in frontend/app/fonts and frontend/assets/fonts are under the SIL
   Open Font License 1.1 (the OFL files beside them).
 - npm dependencies are under their own licenses.
-- The hero figure (design-system/assets/hero, frontend/public/art,
-  frontend/assets/images and the brand kit's art) is original work made for
-  Hermes with Z-Image-Turbo (Apache-2.0) from a text prompt alone; its
-  provenance is in design-system/assets/hero/README.md. The other artwork in
+- The ASCII art (design-system/assets/ascii, frontend/public/art,
+  frontend/assets/images and the brand kit's art) is original work: sources
+  made for Hermes with Z-Image-Turbo (Apache-2.0) from text prompts alone,
+  redrawn in characters by the scripts beside them, in Onest. Provenance is in
+  design-system/assets/ascii/README.md. The email header in
   frontend/public/brand is a reproduction of an open access work (The
   Metropolitan Museum of Art).
 - The protocol logos in frontend/public/protocols belong to their owners. They

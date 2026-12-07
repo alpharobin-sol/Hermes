@@ -161,7 +161,7 @@
         },
         {
           "label": "X header",
-          "note": "1500 \u00d7 500 \u00b7 the hero figure on the oxblood field",
+          "note": "1500 \u00d7 500 \u00b7 the figure in characters on the oxblood field",
           "files": [
             {
               "label": "JPEG",
@@ -178,26 +178,38 @@
       "title": "Art",
       "items": [
         {
-          "label": "The hero figure",
-          "note": "2048 \u00d7 1152 \u00b7 original art, free to use with Hermes",
+          "label": "The figure",
+          "note": "2048 \u00d7 1152 \u00b7 Hermes in characters, original art, free to use with Hermes",
           "files": [
             {
               "label": "JPEG",
-              "src": "/brand/kit/art/hermes-hero.jpg",
-              "from": "assets/images/kit/hermes-hero.jpg",
-              "zip": "art/hermes-hero.jpg"
+              "src": "/brand/kit/art/hermes-figure.jpg",
+              "from": "assets/images/kit/hermes-figure.jpg",
+              "zip": "art/hermes-figure.jpg"
             }
           ]
         },
         {
-          "label": "The hero figure, portrait",
-          "note": "1000 \u00d7 1152 \u00b7 for phones and square-ish places",
+          "label": "The figure, portrait",
+          "note": "1000 \u00d7 1200 \u00b7 for phones and square-ish places",
           "files": [
             {
               "label": "JPEG",
-              "src": "/brand/kit/art/hermes-hero-portrait.jpg",
-              "from": "assets/images/kit/hermes-hero-portrait.jpg",
-              "zip": "art/hermes-hero-portrait.jpg"
+              "src": "/brand/kit/art/hermes-figure-portrait.jpg",
+              "from": "assets/images/kit/hermes-figure-portrait.jpg",
+              "zip": "art/hermes-figure-portrait.jpg"
+            }
+          ]
+        },
+        {
+          "label": "The hills",
+          "note": "2048 \u00d7 1365 \u00b7 the homepage's landscape, flattened onto its sky",
+          "files": [
+            {
+              "label": "JPEG",
+              "src": "/brand/kit/art/hermes-hills.jpg",
+              "from": "assets/images/kit/hermes-hills.jpg",
+              "zip": "art/hermes-hills.jpg"
             }
           ]
         }
