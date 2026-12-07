@@ -110,7 +110,7 @@ async function tokenValue(route: RouteConfig): Promise<Decimal> {
 function checkCap(to: RouteConfig, valueIn: Decimal) {
   const cap = depositCap(to, 'mainnet-beta');
   if (cap !== null && valueIn.gt(cap)) {
-    throw new DepositError(`${to.name} is in beta: reroutes into it are limited to ${cap} ${to.token} each for now. Reroute a smaller amount.`, 422);
+    throw new DepositError(`${to.name} is in beta: reroutes into it are limited to ${cap.toLocaleString('en-US')} ${to.token} each for now. Reroute a smaller amount.`, 422);
   }
 }
 

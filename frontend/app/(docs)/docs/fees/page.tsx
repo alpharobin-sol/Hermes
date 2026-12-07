@@ -17,8 +17,8 @@ export default function Fees() {
         <Table
           head={["Route", "Cap per deposit"]}
           rows={[
-            ["SOL routes", "10 SOL"],
-            ["USDC lending", "1,000 USDC"],
+            ["SOL routes", "50 SOL"],
+            ["USDC routes", "10,000 USDC"],
           ]}
         />
       </Section>

@@ -81,7 +81,7 @@ export interface GlobalControls {
   maintenance: boolean; // deposits and live quotes off, a notice across the app. Portfolio and withdrawals stay open.
   maintenanceMessage: string | null;
   banner: Banner | null;
-  betaCaps: BetaCaps | null; // null: the defaults (BETA_DEPOSIT_CAP_SOL, 1,000 USDC and USDT)
+  betaCaps: BetaCaps | null; // null: the defaults (BETA_DEPOSIT_CAP_SOL, 10,000 USDC and USDT)
   scoring: Scoring;
   outliers: Outliers;
 }

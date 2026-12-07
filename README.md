@@ -89,7 +89,7 @@ Risk follows the score: low from 80, moderate from 60. The score reads live data
 - **No keys.** Hermes never asks for or handles a private key or seed phrase.
 - **Every transaction is checked before you sign.** Only the programs a deposit needs, you as the only signer, no stray transfers or approvals.
 - **Simulated first.** A deposit or withdrawal that would fail stops before your wallet sees it. The app shows the SOL for fees and any account rent before you sign.
-- **Beta caps.** 10 SOL per deposit, and 1,000 USDC or USDT on lending routes.
+- **Beta caps.** 50 SOL per deposit, and 10,000 USDC or USDT.
 
 More in [SECURITY.md](SECURITY.md).
 

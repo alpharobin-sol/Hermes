@@ -364,9 +364,9 @@ export function depositStatus(route: RouteConfig, network: SolanaNetwork): Depos
 // Largest single deposit into a mainnet route while it is in beta, in the deposit token. The admin can change these
 // without a redeploy (Controls), and set a lower cap on one route.
 export const BETA_DEPOSIT_CAPS: Record<InputToken, number> = {
-  SOL: Number(process.env.BETA_DEPOSIT_CAP_SOL || 10),
-  USDC: 1_000,
-  USDT: 1_000,
+  SOL: Number(process.env.BETA_DEPOSIT_CAP_SOL || 50),
+  USDC: 10_000,
+  USDT: 10_000,
 };
 
 export function betaCap(token: InputToken): number {
