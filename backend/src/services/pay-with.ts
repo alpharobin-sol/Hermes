@@ -10,7 +10,7 @@ import depositService, { DepositQuote, DepositTransaction } from './deposit';
 import { buildSwap, quoteSwap, SwapQuote } from './swap';
 import { solReserve, swapSolReserve } from './sol-reserve';
 import { depositRoom } from './market';
-import { landed } from './move';
+import { landed } from './cross-token';
 
 /**
  * PAY WITH (Engine III, capital routing, part one)
@@ -107,7 +107,7 @@ function resolveTokens(routeId: string, payWith: InputToken): { route: RouteConf
 }
 
 // The most the route takes in one deposit: the beta cap, and for lending the room under its deposit limit
-function depositable(route: RouteConfig, amount: Decimal): Decimal {
+export function depositable(route: RouteConfig, amount: Decimal): Decimal {
   const cap = depositCap(route, 'mainnet-beta');
   const room = route.category === 'lending' ? depositRoom(route.id) : null;
   let most = amount;

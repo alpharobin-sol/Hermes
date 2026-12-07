@@ -17,7 +17,7 @@ import {
 } from '@solana/spl-token';
 import { logger } from '../utils/logger';
 import { solanaNetwork } from '../config/runtime';
-import { depositStatus, getRoute, KAMINO_MAIN_MARKET, RouteConfig, TokenInfo, TOKENS } from '../registry/routes';
+import { depositStatus, getRoute, InputToken, KAMINO_MAIN_MARKET, RouteConfig, TokenInfo, TOKENS } from '../registry/routes';
 import { connection, getRate } from './rates';
 import { createJupiterClient } from './jupiter';
 import { buildSwap, quoteSwap } from './swap';
@@ -28,6 +28,7 @@ import { depositBudgetInstructions } from './compute-budget';
 import { kaminoDeposit, kaminoVaultShares } from './portfolio';
 import { KaminoVault, kaminoVaultTransaction } from './kamino-vault';
 import { closeInstruction, Project0Deposit, project0Position, withdrawInstruction } from './project0';
+import { closeEmptied, costShare, down, heldSale, holdsToken, landed, RECEIVE_TOKENS, swapLanded } from './cross-token';
 
 /**
  * HERMES WITHDRAWALS
@@ -49,18 +50,26 @@ import { closeInstruction, Project0Deposit, project0Position, withdrawInstructio
  *
  * Lending withdrawals are limited by what the reserve can pay out right now, so the quote says how much that is.
  * Every withdrawal is simulated before the user signs it, and what lands is read from the simulation.
+ *
+ * Into another token (`receive`, Engine III): a staking token or a jl token swaps straight into it on Jupiter, one
+ * signature. Kamino Lend, Kamino vaults and Project 0 withdraw first, then swap what the withdrawal paid into the
+ * wallet, read from its confirmed transaction: two signatures (see cross-token.ts).
  */
 
 export interface WithdrawRequest {
   routeId: string;
   amount?: string | number; // liquid staking: tokens to sell (JitoSOL). Lending: the route's token to take out.
   all?: boolean; // the whole position
+  receive?: InputToken; // the token to land in the wallet, when not the route's own
   userPublicKey: string;
 }
 
 export interface WithdrawQuote {
   routeId: string;
-  method: 'jupiter-swap' | 'direct';
+  // jupiter-swap: one swap out of a token in the wallet. direct: the protocol's own withdrawal. withdraw-swap: the
+  // protocol's withdrawal, then a swap of what it paid out into another token (two signatures).
+  method: 'jupiter-swap' | 'direct' | 'withdraw-swap';
+  steps: 1 | 2;
   inputToken: TokenInfo; // what leaves the position: the staking token, or the lent token
   outputToken: TokenInfo; // what lands in the wallet
   inAmount: string; // UI units
@@ -74,6 +83,8 @@ export interface WithdrawQuote {
   available: string | null; // lending: what the reserve can pay out right now, in the route's token
   position: string | null; // lending: "Kamino Lend", "Jupiter Lend", "Project 0" or the vault's name
   rentBackSol: string | null; // a full Kamino, Project 0 or Jupiter Lend exit closes the account and returns its rent, in SOL
+  withdrawn: string | null; // withdraw-swap: what step 1 pays out, in the route's token
+  cost: number | null; // into another token: the share of the value lost at Jupiter's prices (negative: worth more)
 }
 
 export interface WithdrawTransaction {
@@ -82,7 +93,23 @@ export interface WithdrawTransaction {
   lastValidBlockHeight: number;
 }
 
+// Step 2 of a withdrawal into another token: the swap of what step 1 paid out
+export interface WithdrawFinish {
+  transaction: string;
+  lastValidBlockHeight: number;
+  received: string; // what step 1 paid into the wallet, in the route's token
+  swapped: string; // what the swap sells of it
+  kept: string | null; // SOL left in the wallet for fees, when it held little else
+  outputToken: TokenInfo;
+  outAmount: string; // expected
+  minOutAmount: string;
+  cost: number;
+  routeLabels: string[];
+}
+
 const MAX_EXIT_IMPACT_PCT = Number(process.env.WITHDRAW_MAX_PRICE_IMPACT_PCT || 3);
+// The second step must be recent: finishing is not a way to swap an old withdrawal
+const FINISH_WINDOW_SECONDS = 30 * 60;
 // SOL a withdrawal may take beyond the network fee: a token account for what lands (about 0.002 SOL)
 const MAX_SETUP_SOL = 0.01;
 // Measured by simulation: a Kamino withdrawal with reserve and account refreshes uses about 150k compute units
@@ -94,16 +121,21 @@ const PROJECT0_WITHDRAW_UNITS = 200_000;
 const lendApi = createJupiterClient('lend/v1', { override: process.env.JUPITER_LEND_API_URL });
 const kaminoApi = axios.create({ baseURL: process.env.KAMINO_API_URL || 'https://api.kamino.finance', timeout: 20000 });
 
-const raw = (amount: string | number, decimals: number) => BigInt(new Decimal(amount).mul(new Decimal(10).pow(decimals)).floor().toFixed(0));
+const raw = (amount: Decimal.Value, decimals: number) => BigInt(new Decimal(amount).mul(new Decimal(10).pow(decimals)).floor().toFixed(0));
 const ui = (amount: bigint | string | number, decimals: number) => new Decimal(amount.toString()).div(new Decimal(10).pow(decimals)).toFixed();
 const host = (url: string) => new URL(url).host.replace(/^www\./, '');
 
-function resolve(request: WithdrawRequest): { route: RouteConfig; user: PublicKey } {
+function resolve(request: WithdrawRequest): { route: RouteConfig; user: PublicKey; receive: TokenInfo | null } {
   if (solanaNetwork() !== 'mainnet-beta') throw new DepositError('Withdrawals run on mainnet only.', 422);
   const route = getRoute(request.routeId);
   if (!route || !depositStatus(route, 'mainnet-beta')) throw new DepositError(`Hermes can't withdraw from ${request.routeId}.`, 404);
   if (!request.all && !(Number(request.amount) > 0)) throw new DepositError('Enter an amount to withdraw.');
-  return { route, user: new PublicKey(request.userPublicKey) };
+  // Its own token is a plain withdrawal
+  if (request.receive && request.receive !== route.token && !RECEIVE_TOKENS.includes(request.receive)) {
+    throw new DepositError(`Hermes doesn't pay withdrawals out in ${request.receive} right now.`);
+  }
+  const receive = request.receive && request.receive !== route.token ? TOKENS[request.receive] : null;
+  return { route, user: new PublicKey(request.userPublicKey), receive };
 }
 
 async function tokenBalance(account: PublicKey): Promise<bigint> {
@@ -134,6 +166,7 @@ async function quoteStaked(route: RouteConfig, request: WithdrawRequest, user: P
   const quote: WithdrawQuote = {
     routeId: route.id,
     method: 'jupiter-swap',
+    steps: 1,
     inputToken: receipt,
     outputToken: sol,
     inAmount,
@@ -147,6 +180,8 @@ async function quoteStaked(route: RouteConfig, request: WithdrawRequest, user: P
     available: null,
     position: null,
     rentBackSol: null,
+    withdrawn: null,
+    cost: null,
   };
   return { quote, swap };
 }
@@ -177,6 +212,7 @@ function lendingQuote(route: RouteConfig, amount: string, held: string, availabl
   return {
     routeId: route.id,
     method: 'direct',
+    steps: 1,
     inputToken: token,
     outputToken: token,
     inAmount: amount,
@@ -190,6 +226,8 @@ function lendingQuote(route: RouteConfig, amount: string, held: string, availabl
     available: available === null ? null : new Decimal(available).toDecimalPlaces(token.decimals, Decimal.ROUND_DOWN).toFixed(),
     position: label,
     rentBackSol: null,
+    withdrawn: null,
+    cost: null,
   };
 }
 
@@ -523,10 +561,129 @@ async function buildJupiterLend(route: RouteConfig, request: WithdrawRequest, us
   };
 }
 
+// ---------- Into another token ----------
+
+/**
+ * A staking token or a jl token sold straight into `receive`. Staking tokens are counted in the token itself
+ * (JitoSOL), Jupiter Lend in the token lent, as for a plain withdrawal.
+ */
+async function quoteHeldSwap(route: RouteConfig, request: WithdrawRequest, user: PublicKey, receive: TokenInfo) {
+  const receipt = route.receipt!;
+  const token = TOKENS[route.token];
+  const { held, amount, value, inAmount, heldAmount, inputToken } = await heldSale(route, request, user);
+  const swap = await quoteSwap(receipt.mint, receive.mint, amount, { taker: user.toBase58(), slippage: 'rtse' });
+  const outAmount = ui(swap.outAmount, receive.decimals);
+  const cost = await costShare(value, token, new Decimal(outAmount), receive);
+  if (cost * 100 > MAX_EXIT_IMPACT_PCT) {
+    throw new DepositError(
+      `Selling ${receipt.symbol} for ${receive.symbol} would lose ${(cost * 100).toFixed(2)}% at market prices. Try a smaller amount, or withdraw as ${token.symbol}.`,
+      422
+    );
+  }
+  const close = closeEmptied(route, user, held, amount);
+  const quote: WithdrawQuote = {
+    routeId: route.id,
+    method: 'jupiter-swap',
+    steps: 1,
+    inputToken,
+    outputToken: receive,
+    inAmount,
+    outAmount,
+    minOutAmount: ui(swap.minOutAmount, receive.decimals),
+    priceImpactPct: swap.priceImpactPct,
+    slippageBps: swap.slippageBps,
+    routeLabels: swap.routeLabels,
+    value: down(value, token.decimals).toFixed(),
+    held: heldAmount,
+    available: null,
+    position: null,
+    rentBackSol: close.rentBack ? close.rentBack.toFixed() : null,
+    withdrawn: null,
+    cost,
+  };
+  return { quote, swap, close };
+}
+
+async function buildHeldSwap(route: RouteConfig, request: WithdrawRequest, user: PublicKey, receive: TokenInfo): Promise<WithdrawTransaction> {
+  const { quote, swap, close } = await quoteHeldSwap(route, request, user, receive);
+  const symbol = route.receipt!.symbol;
+  const built = await buildSwap(swap, connection, () => `Selling ${symbol} for ${receive.symbol} failed in simulation. Try a smaller amount or try again shortly.`, {
+    after: close.after,
+  });
+  logger.info(`Built withdrawal swap: ${quote.inAmount} ${quote.inputToken.symbol} of ${route.id} -> ${receive.symbol}`);
+  return { quote, transaction: built.transaction, lastValidBlockHeight: built.lastValidBlockHeight };
+}
+
+// What the protocol's withdrawal pays out, then the swap of it into `receive`, quoted with no wallet: it isn't there yet
+async function withSwap(route: RouteConfig, exit: WithdrawQuote, receive: TokenInfo): Promise<WithdrawQuote> {
+  const token = TOKENS[route.token];
+  const swap = await quoteSwap(token.mint, receive.mint, raw(exit.outAmount, token.decimals), { slippage: 'rtse' });
+  const outAmount = ui(swap.outAmount, receive.decimals);
+  const cost = await costShare(new Decimal(exit.outAmount), token, new Decimal(outAmount), receive);
+  if (cost * 100 > MAX_EXIT_IMPACT_PCT) {
+    throw new DepositError(
+      `Swapping ${token.symbol} for ${receive.symbol} would lose ${(cost * 100).toFixed(2)}% at market prices. Try a smaller amount, or withdraw as ${token.symbol}.`,
+      422
+    );
+  }
+  return {
+    ...exit,
+    method: 'withdraw-swap',
+    steps: 2,
+    outputToken: receive,
+    outAmount,
+    minOutAmount: ui(swap.minOutAmount, receive.decimals),
+    priceImpactPct: swap.priceImpactPct,
+    slippageBps: swap.slippageBps,
+    routeLabels: swap.routeLabels,
+    withdrawn: exit.outAmount,
+    cost,
+  };
+}
+
+/**
+ * Step 2 of a withdrawal into another token: the swap of what step 1 paid into the wallet, read from its confirmed
+ * transaction. SOL keeps the swap's own fees and accounts when the wallet holds little else.
+ */
+export async function finishWithdrawal(request: WithdrawRequest & { signature: string }): Promise<WithdrawFinish> {
+  const { route, user, receive } = resolve(request);
+  if (!receive || holdsToken(route)) throw new DepositError('This withdrawal is a single transaction. There is no second step.');
+  const token = TOKENS[route.token];
+  const { amount: received, blockTime } = await landed(
+    request.signature,
+    user,
+    token,
+    'The withdrawal failed on chain, so nothing left your position and there is nothing to swap.'
+  );
+  if (blockTime && Date.now() / 1000 - blockTime > FINISH_WINDOW_SECONDS) {
+    throw new DepositError(`The withdrawal is more than 30 minutes old. Swap the ${token.symbol} on Jupiter instead.`, 422);
+  }
+  const done = await swapLanded({
+    user,
+    from: token,
+    to: receive,
+    received,
+    maxCostPct: MAX_EXIT_IMPACT_PCT,
+    describe: () => `Swapping ${token.symbol} for ${receive.symbol} failed in simulation. The ${token.symbol} is in your wallet: try again shortly.`,
+  });
+  logger.info(`Built withdrawal step 2: ${done.amount.toFixed()} ${token.symbol} of ${route.id} -> ${receive.symbol}`);
+  return {
+    transaction: done.built.transaction,
+    lastValidBlockHeight: done.built.lastValidBlockHeight,
+    received: received.toFixed(),
+    swapped: done.amount.toFixed(),
+    kept: done.kept ? done.kept.toFixed() : null,
+    outputToken: receive,
+    outAmount: done.outAmount,
+    minOutAmount: done.minOutAmount,
+    cost: done.cost,
+    routeLabels: done.swap.routeLabels,
+  };
+}
+
 // ---------- Entry points ----------
 
-export async function quoteWithdrawal(request: WithdrawRequest): Promise<WithdrawQuote> {
-  const { route, user } = resolve(request);
+async function quoteOwn(route: RouteConfig, request: WithdrawRequest, user: PublicKey): Promise<WithdrawQuote> {
   if (route.category === 'liquid-staking') return (await quoteStaked(route, request, user)).quote;
   if (route.source.kind === 'kamino') return quoteKamino(route, request, user);
   if (route.source.kind === 'kamino-vault') return (await quoteVault(route, request, user)).quote;
@@ -535,12 +692,30 @@ export async function quoteWithdrawal(request: WithdrawRequest): Promise<Withdra
   throw new DepositError(`Hermes can't withdraw from ${route.name} yet.`, 422);
 }
 
-export async function buildWithdrawal(request: WithdrawRequest): Promise<WithdrawTransaction> {
-  const { route, user } = resolve(request);
+async function buildOwn(route: RouteConfig, request: WithdrawRequest, user: PublicKey): Promise<WithdrawTransaction> {
   if (route.category === 'liquid-staking') return buildStaked(route, request, user);
   if (route.source.kind === 'kamino') return buildKamino(route, request, user);
   if (route.source.kind === 'kamino-vault') return buildVault(route, request, user);
   if (route.source.kind === 'project0') return buildProject0(route, request, user);
   if (route.source.kind === 'jupiter-lend') return buildJupiterLend(route, request, user);
   throw new DepositError(`Hermes can't withdraw from ${route.name} yet.`, 422);
+}
+
+export async function quoteWithdrawal(request: WithdrawRequest): Promise<WithdrawQuote> {
+  const { route, user, receive } = resolve(request);
+  if (!receive) return quoteOwn(route, request, user);
+  if (holdsToken(route)) return (await quoteHeldSwap(route, request, user, receive)).quote;
+  return withSwap(route, await quoteOwn(route, request, user), receive);
+}
+
+/**
+ * The transaction to sign first: the whole withdrawal, or for a position paid out in another token, the protocol's
+ * withdrawal (step 1 of 2)
+ */
+export async function buildWithdrawal(request: WithdrawRequest): Promise<WithdrawTransaction> {
+  const { route, user, receive } = resolve(request);
+  if (!receive) return buildOwn(route, request, user);
+  if (holdsToken(route)) return buildHeldSwap(route, request, user, receive);
+  const exit = await buildOwn(route, request, user);
+  return { ...exit, quote: await withSwap(route, exit.quote, receive) };
 }

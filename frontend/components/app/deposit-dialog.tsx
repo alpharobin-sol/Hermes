@@ -465,7 +465,8 @@ export function RouteWarnings({ route }: { route: YieldRoute }) {
 export function Row({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
   return (
     <div className="flex justify-between gap-4">
-      <dt className="text-muted-foreground">{label}</dt>
+      {/* The label keeps its line: a long value wraps instead */}
+      <dt className="shrink-0 text-muted-foreground">{label}</dt>
       <dd className={cn("m-0 text-right font-medium", className)}>{children}</dd>
     </div>
   )

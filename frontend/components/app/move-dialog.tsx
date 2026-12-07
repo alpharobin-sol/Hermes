@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
+import Link from "next/link"
 import { useConnection, useWallet } from "@solana/wallet-adapter-react"
 import { VersionedTransaction } from "@solana/web3.js"
 import { ExternalLink, Loader2 } from "lucide-react"
@@ -18,10 +19,13 @@ import type { Position } from "./portfolio"
 import { isDeclined, notSentText, sendAndWatch, useSlowWallet } from "@/lib/send-transaction"
 import { RouteLogo } from "@/components/route-logo"
 import { reportUsage } from "@/lib/api/usage"
+import { TokenToggle, tokenChoices } from "./token-toggle"
 
-// Reroute: move a position into another route for the same token. Hermes proposes, the wallet signs. A staking token to a
-// staking token is one Jupiter swap. Anything with lending in it is two steps: the withdrawal, then the deposit of
-// what landed, each signed in the wallet. If step 2 fails, the funds wait in the wallet.
+// Reroute: move a position into another route. Hermes proposes, the wallet signs. For the same token, a staking token to
+// a staking token is one Jupiter swap, and anything with lending in it is two steps: the withdrawal, then the deposit of
+// what landed. Into another token (Kamino Lend USDC to JitoSOL): a withdrawal first out of a position, one swap, a
+// deposit last into a position, so one to three signatures. Each step after the first is built from what the step
+// before paid into the wallet. If a step fails, the funds wait in the wallet.
 
 type Status =
   | "idle"
@@ -29,11 +33,11 @@ type Status =
   | "ready"
   | "signing" // step 1, or the only step
   | "confirming"
-  | "finishing" // building step 2 from what step 1 paid
-  | "step2-ready" // step 2 carries a one-time rent: shown before it is signed
-  | "step2-signing"
-  | "step2-confirming"
-  | "step2-error"
+  | "finishing" // building the next step from what the step before paid in
+  | "next-ready" // the next step carries a one-time rent: shown before it is signed
+  | "next-signing"
+  | "next-confirming"
+  | "next-error"
   | "success"
   | "unconfirmed"
   | "error"
@@ -58,11 +62,24 @@ const amountInput = (value: number, decimals: number) => {
   return String(Math.floor(value * factor) / factor)
 }
 
-// Routes a position can move into: the same token, deposits open, top rated first, then by APY
-export function moveTargets(routes: YieldRoute[], position: Position): YieldRoute[] {
+// Routes a position can move into for one token (its own by default): deposits open, top rated first, then by APY
+export function moveTargets(routes: YieldRoute[], position: Position, token = position.token): YieldRoute[] {
   return routes
-    .filter((route) => route.token === position.token && route.deposit && !routePaused(route) && route.id !== position.routeId)
+    .filter((route) => route.token === token && route.deposit && !routePaused(route) && route.id !== position.routeId)
     .sort((a, b) => Number(isTopRated(b)) - Number(isTopRated(a)) || b.apy - a.apy)
+}
+
+// The tokens a position can reroute into: its own first, then the app's other tokens, each with a route open for deposits
+export function moveTokens(routes: YieldRoute[], position: Position): string[] {
+  return tokenChoices(position.token).filter((token) => moveTargets(routes, position, token).length > 0)
+}
+
+const LEG_STEPS: Record<string, string> = {
+  swap: "One swap, one signature",
+  "withdraw,deposit": "Withdraw, then deposit: two signatures",
+  "withdraw,swap": "Withdraw, then swap: two signatures",
+  "swap,deposit": "Swap, then deposit: two signatures",
+  "withdraw,swap,deposit": "Withdraw, swap, deposit: three signatures",
 }
 
 export function MoveDialog({
@@ -87,7 +104,9 @@ export function MoveDialog({
   const heldStart = lending ? (position.value ?? 0) : position.holding.amount
   const decimals = position.token === "SOL" ? 9 : 6
 
-  const targets = useMemo(() => moveTargets(routes, position), [routes, position])
+  const tokens = useMemo(() => moveTokens(routes, position), [routes, position])
+  const [toToken, setToToken] = useState(position.token)
+  const targets = useMemo(() => moveTargets(routes, position, toToken), [routes, position, toToken])
   const topRated = targets.filter(isTopRated)
 
   const [to, setTo] = useState<string | null>(null)
@@ -108,26 +127,41 @@ export function MoveDialog({
   useEffect(() => {
     if (!open) inFlight.current?.abort()
   }, [open])
-  const [step1, setStep1] = useState<string | null>(null) // step 1's signature, once it is confirmed
+  // The last step confirmed, and the next one built from what it paid in
+  const [done, setDone] = useState<{ step: number; signature: string } | null>(null)
   const [finish, setFinish] = useState<MoveFinish | null>(null)
+  const next = (done?.step ?? 0) + 1
 
-  // A fresh start every time the dialog opens: the whole position, into the proposed route
+  // A fresh start every time the dialog opens: the whole position, into the proposed route, or the position's own token
   useEffect(() => {
     if (!open) return
-    const start = initialTo ?? targets[0]?.id ?? null
+    const startToken = routes.find((route) => route.id === initialTo)?.token ?? tokens[0] ?? position.token
+    const choices = moveTargets(routes, position, startToken)
+    const start = initialTo ?? choices[0]?.id ?? null
+    setToToken(startToken)
     setTo(start)
-    setShowAll(!!start && !topRated.some((route) => route.id === start))
+    setShowAll(!!start && !choices.filter(isTopRated).some((route) => route.id === start))
     setAmount(amountInput(heldStart, decimals))
     setAll(true)
     setStatus("idle")
     setQuote(null)
     setError(null)
     setSignature(null)
-    setStep1(null)
+    setDone(null)
     setFinish(null)
-    // targets are read once per opening
+    // the routes are read once per opening
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
+
+  const onToken = (token: string) => {
+    if (token === toToken) return
+    const choices = moveTargets(routes, position, token)
+    setToToken(token)
+    setTo(choices[0]?.id ?? null)
+    setShowAll(choices.filter(isTopRated).length === 0)
+    // The old quote names the old route: clear it until the new one arrives
+    setQuote(null)
+  }
 
   const wallet = publicKey?.toBase58()
   const wanted = all || Number(amount) > 0
@@ -220,51 +254,60 @@ export function MoveDialog({
     return outcome.signature
   }
 
-  // Step 2: build the deposit of what step 1 paid in, then sign it, unless it carries a one-time rent to show first
-  const runStep2 = async (step1Signature: string, signNow: boolean) => {
+  // The next step: build it from what the step before paid in (a swap, or the deposit), then sign it, unless it carries a
+  // one-time rent to show first. A step that doesn't land in the new route leads on to the one after.
+  // `ready` is the step already built and shown (a one-time rent to confirm), passed in so a later step never reuses it
+  const runNext = async (prev: { step: number; signature: string }, ready: MoveFinish | null) => {
     if (!publicKey || !to) return
     const signal = follow()
+    const step = prev.step + 1
     try {
-      let built = finish
+      let built = ready
       if (!built) {
         setStatus("finishing")
+        setError(null)
         built = await MoveAPI.finish({
           from: position.routeId,
           to,
           amount: all ? undefined : amount,
           all,
           userPublicKey: publicKey.toBase58(),
-          signature: step1Signature,
+          signature: prev.signature,
+          step,
         })
         if (signal.aborted) return
         setFinish(built)
-        if (Number(built.quote.setupCostSol) > 0 && !signNow) {
-          setStatus("step2-ready")
+        if (Number(built.quote.setupCostSol) > 0) {
+          setStatus("next-ready")
           return
         }
       }
-      setStatus("step2-signing")
+      const nothing = built.leg === "swap" ? "Nothing was swapped." : "Nothing was deposited."
+      setStatus("next-signing")
       const encoded = built.transactions?.length ? built.transactions : [built.transaction]
       const transactions = encoded.map((tx) => VersionedTransaction.deserialize(base64ToBytes(tx)))
       // More than one transaction (a stake pool update first) is signed up front and sent in order
       const signed = transactions.length > 1 && signAllTransactions ? await signAllTransactions(transactions) : null
+      let last: string | null = null
       for (let i = 0; i < transactions.length; i++) {
         if (!signed) {
           let sig: string | null
           try {
-            sig = await sendAndConfirm(encoded[i], built.lastValidBlockHeight, "step2-confirming", signal, i === transactions.length - 1 ? built.usageId : null)
+            sig = await sendAndConfirm(encoded[i], built.lastValidBlockHeight, "next-confirming", signal, i === transactions.length - 1 ? built.usageId : null)
           } catch (err) {
-            if (err instanceof Error && err.message === "failed on-chain") throw new Error("Step 2 failed on-chain. Nothing was deposited.")
+            if (err instanceof Error && err.message === "failed on-chain") throw new Error(`Step ${step} failed on-chain. ${nothing}`)
             throw err
           }
           if (!sig) return
+          last = sig
           continue
         }
         // Sent through the app's connection, then followed on the chain like a wallet's send
         const raw = signed[i].serialize()
         const sig = await connection.sendRawTransaction(raw)
+        last = sig
         setSignature(sig)
-        setStatus("step2-confirming")
+        setStatus("next-confirming")
         if (i === transactions.length - 1) reportUsage(built.usageId, sig)
         const outcome = await sendAndWatch({
           connection,
@@ -276,18 +319,26 @@ export function MoveDialog({
           rebroadcast: raw,
         })
         if (outcome.kind === "stopped") return
-        if (outcome.kind !== "landed") throw new Error("Step 2 didn't land. Nothing was deposited.")
-        if (outcome.failed) throw new Error("Step 2 failed on-chain. Nothing was deposited.")
+        if (outcome.kind !== "landed") throw new Error(`Step ${step} didn't land. ${nothing}`)
+        if (outcome.failed) throw new Error(`Step ${step} failed on-chain. ${nothing}`)
       }
-      if (signal.aborted) return
-      setStatus("success")
+      if (signal.aborted || !last) return
       onDone()
+      if (built.final) {
+        setStatus("success")
+        return
+      }
+      // Landed, and the move goes on: the next step is built from what this one paid in
+      const landed = { step, signature: last }
+      setDone(landed)
+      setFinish(null)
+      await runNext(landed, null)
     } catch (err) {
       if (signal.aborted) return
-      // A failed build or a rejected signature starts step 2 over with a fresh transaction
+      // A failed build or a rejected signature starts the step over with a fresh transaction
       setFinish(null)
       setError(errorText(err))
-      setStatus("step2-error")
+      setStatus("next-error")
     }
   }
 
@@ -305,7 +356,9 @@ export function MoveDialog({
         sig = await sendAndConfirm(built.transaction, built.lastValidBlockHeight, "confirming", signal, built.usageId)
       } catch (err) {
         if (err instanceof Error && err.message === "failed on-chain") {
-          throw new Error(built.steps === 1 ? "The swap failed on-chain. Nothing was rerouted." : "The withdrawal failed on-chain. Nothing left your position.")
+          throw new Error(
+            built.quote.legs[0] === "withdraw" ? "The withdrawal failed on-chain. Nothing left your position." : "The swap failed on-chain. Nothing was rerouted."
+          )
         }
         throw err
       }
@@ -316,9 +369,10 @@ export function MoveDialog({
         onDone()
         return
       }
-      setStep1(sig)
+      const landed = { step: 1, signature: sig }
+      setDone(landed)
       onDone()
-      await runStep2(sig, false)
+      await runNext(landed, null)
     } catch (err) {
       if (signal.aborted) return
       setError(errorText(err))
@@ -326,19 +380,29 @@ export function MoveDialog({
     }
   }
 
-  const busy = ["signing", "confirming", "finishing", "step2-signing", "step2-confirming"].includes(status)
-  const slow = useSlowWallet(status === "signing" || status === "step2-signing")
+  const busy = ["signing", "confirming", "finishing", "next-signing", "next-confirming"].includes(status)
+  const slow = useSlowWallet(status === "signing" || status === "next-signing")
   const cost = quote ? Number(quote.cost) : 0
   const costShare = quote && Number(quote.valueIn) > 0 ? cost / Number(quote.valueIn) : 0
   const extra = quote ? Number(quote.extraPerYear) : 0
   const limited = quote?.available !== null && quote?.available !== undefined && Number(quote.available) < held
   const lowerScore = target?.safety && position.safety !== null && target.safety.score < position.safety
   const shown = showAll ? targets : topRated.length > 0 ? topRated : targets
+  const cross = quote?.kind === "cross"
+  // Route names repeat across tokens (Kamino Lend SOL and USDC): across tokens, each name carries its token
+  const across = target !== null && target.token !== position.token
+  const named = (name: string, token: string) => (across && !name.includes(token) ? `${name} ${token}` : name)
+  const targetName = target ? named(target.name, target.token) : ""
+  const fromName = named(position.name, position.token)
+  const lastLeg = quote?.legs[quote.legs.length - 1]
+  // What waits in the wallet after a confirmed step: the old route's token before a swap, the new one's before a deposit
+  const nextLeg = quote?.legs[next - 1]
+  const waiting = nextLeg === "swap" ? quote?.token : (quote?.toToken ?? position.token)
   const doneText =
     quote && target
-      ? quote.kind === "swap"
-        ? `Reroute confirmed. About ${amountText(quote.outAmount)} ${quote.outputToken.symbol} is in your wallet.`
-        : `Reroute confirmed. ${amountText(finish?.quote.inAmount ?? quote.inAmount)} ${quote.token} went into ${target.name}.`
+      ? lastLeg === "swap"
+        ? `Reroute confirmed. About ${amountText(finish?.quote.outAmount ?? quote.outAmount)} ${quote.outputToken.symbol} is in your wallet.`
+        : `Reroute confirmed. ${amountText(finish?.value ?? quote.outAmount)} ${quote.toToken} went into ${targetName}.`
       : "Reroute confirmed."
 
   return (
@@ -358,10 +422,15 @@ export function MoveDialog({
 
           <div className="flex flex-col gap-4 p-5">
             {targets.length === 0 ? (
-              <Notice tone="plain">No other {position.token} route takes deposits in Hermes right now.</Notice>
+              <Notice tone="plain">No other route takes deposits in Hermes right now.</Notice>
             ) : (
               <div className="flex flex-col gap-1.5">
-                <span className="label-caps text-micro">Reroute to</span>
+                {/* Another token's routes too, the way Pay with offers another token in */}
+                {tokens.length > 1 ? (
+                  <TokenToggle id="move-token" label="Reroute to" options={tokens} value={toToken} onChange={onToken} disabled={locked} />
+                ) : (
+                  <span className="label-caps text-micro">Reroute to</span>
+                )}
                 <div role="radiogroup" aria-label="Route to reroute to" className="flex flex-col gap-1">
                   {shown.map((route) => {
                     const selected = route.id === to
@@ -437,24 +506,30 @@ export function MoveDialog({
             {quote ? (
               <dl className="m-0 flex flex-col gap-2 text-small">
                 <Row label="You get">
-                  {quote.kind === "swap" || quote.outputToken.symbol !== quote.token ? "≈ " : ""}
+                  {quote.kind !== "two-step" || quote.outputToken.symbol !== quote.toToken ? "≈ " : ""}
                   {amountText(quote.outAmount)} {quote.outputToken.symbol}
-                  {target && quote.outputToken.symbol === quote.token && ` in ${target.name}`}
+                  {target && quote.outputToken.symbol === quote.toToken && ` in ${targetName}`}
                 </Row>
                 <Row label="APY">
                   {apyText(quote.fromApy)} → <span className={cn(quote.toApy > quote.fromApy && "text-ink")}>{apyText(quote.toApy)}</span>
                 </Row>
                 <Row label="Cost to reroute" className={cn(costShare > 0.005 && "text-warning")}>
-                  {cost <= 0 ? "None" : `${formatPercent(costShare * 100)} (${formatTokenAmount(cost, quote.token)} ${quote.token})`}
+                  {cost <= 0
+                    ? "None"
+                    : costShare < 0.0001
+                      ? "<0.01%"
+                      : // The amount only when it shows: under 0.0001 SOL or 0.01 USDC, the share alone
+                        cost < (quote.token === "SOL" ? 0.00005 : 0.005)
+                        ? formatPercent(costShare * 100)
+                        : `${formatPercent(costShare * 100)} (${formatTokenAmount(cost, quote.token)} ${quote.token})`}
                 </Row>
                 <Row label="A year at today's rates" className={cn(extra < 0 && "text-warning")}>
-                  {extra >= 0 ? "+" : "−"}
                   {formatTokenAmount(Math.abs(extra), quote.token)} {quote.token} {extra >= 0 ? "more" : "less"}
                 </Row>
                 {quote.breakEvenDays !== null && quote.breakEvenDays > 0 && (
                   <Row label="Makes the cost back in">About {quote.breakEvenDays} days</Row>
                 )}
-                <Row label="Steps">{quote.kind === "swap" ? "One swap, one signature" : "Withdraw, then deposit: two signatures"}</Row>
+                <Row label="Steps">{LEG_STEPS[quote.legs.join(",")] ?? `${quote.steps} signatures`}</Row>
                 {limited && quote.available !== null && (
                   <Row label="Can leave right now" className="text-warning">
                     {amountText(quote.available, 2)} {quote.inputToken.symbol}
@@ -470,39 +545,47 @@ export function MoveDialog({
 
             {lowerScore && target?.safety && status !== "success" && (
               <Notice tone="plain">
-                {target.name} scores {target.safety.score}, lower than {position.name}&apos;s {position.safety}.
+                {targetName} scores {target.safety.score}, lower than {fromName}&apos;s {position.safety}.
               </Notice>
             )}
-            {quote?.firstKaminoDeposit && !finish && status !== "success" && (
+            {cross && quote && status !== "success" && (
               <Notice tone="plain">
-                A first Kamino deposit pays one-time account rent (about 0.03 SOL). Hermes shows it before you sign step 2.
+                This swaps your {quote.token} for {quote.toToken}. From then on, what you hold moves with {quote.toToken}&apos;s price.{" "}
+                <Link href="/docs/rerouting#other-token" className="whitespace-nowrap underline underline-offset-2 transition-colors duration-150 hover:text-ink">
+                  How it works
+                </Link>
+              </Notice>
+            )}
+            {quote?.firstKaminoDeposit && !(finish && finish.leg === "deposit") && status !== "success" && (
+              <Notice tone="plain">
+                A first Kamino deposit pays one-time account rent (about 0.03 SOL). Hermes shows it before you sign step {quote.steps}.
               </Notice>
             )}
 
-            {step1 && status !== "success" && (
+            {done && quote && status !== "success" && (
               <Notice tone="success">
-                Step 1 of 2 confirmed. {finish ? `${amountText(finish.received)} ${quote?.token ?? position.token}` : `The ${position.token}`} is
-                in your wallet.
-                {finish?.kept && ` ${amountText(finish.kept)} SOL stays there for fees.`}
+                Step {done.step} of {quote.steps} confirmed. {finish ? `${amountText(finish.received)} ${waiting}` : `The ${waiting}`} is in
+                your wallet.
+                {finish?.kept && ` ${amountText(finish.kept)} ${waiting} stays there.`}
               </Notice>
             )}
-            {status === "step2-ready" && finish && (
+            {status === "next-ready" && finish && (
               <Notice tone="plain">
-                Step 2 deposits {amountText(finish.quote.inAmount)} {finish.quote.inputToken.symbol} into {target?.name}. A first
+                Step {next} deposits {amountText(finish.quote.inAmount)} {finish.quote.inputToken.symbol} into {targetName}. A first
                 deposit pays {amountText(finish.quote.setupCostSol ?? 0)} SOL of one-time account rent.
               </Notice>
             )}
-            {(status === "signing" || status === "step2-signing") && slow && (
+            {(status === "signing" || status === "next-signing") && slow && (
               <Notice tone="plain">
                 Waiting for your wallet. If you approved it, it shows here as soon as it lands. You can close this:
                 Portfolio updates when it lands.
               </Notice>
             )}
             {status === "error" && error && <Notice tone="error">{error}</Notice>}
-            {status === "step2-error" && (
+            {status === "next-error" && done && (
               <Notice tone="error">
-                Step 2 didn&apos;t go through: {error} The {position.token} from step 1 is safe in your wallet. Try step 2 again,
-                or deposit it from the app.
+                Step {next} didn&apos;t go through: {error} The {waiting} from step {done.step} is safe in your wallet. Try step {next} again
+                {nextLeg === "deposit" ? ", or deposit it from the app." : "."}
               </Notice>
             )}
             {status === "success" && <Notice tone="success">{doneText}</Notice>}
@@ -524,9 +607,9 @@ export function MoveDialog({
               <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-52 w-full text-body">
                 Done
               </button>
-            ) : status === "step2-ready" || status === "step2-error" ? (
-              <button type="button" onClick={() => step1 && runStep2(step1, true)} className="btn-teal pill-52 w-full text-body">
-                {status === "step2-ready" ? "Sign step 2" : "Try step 2 again"}
+            ) : status === "next-ready" || status === "next-error" ? (
+              <button type="button" onClick={() => done && runNext(done, status === "next-ready" ? finish : null)} className="btn-teal pill-52 w-full text-body">
+                {status === "next-ready" ? `Sign step ${next}` : `Try step ${next} again`}
               </button>
             ) : (
               <button
@@ -538,21 +621,23 @@ export function MoveDialog({
               >
                 {busy && <Loader2 className="size-4 animate-spin" />}
                 {status === "signing"
-                  ? "Approve in wallet..."
+                  ? (quote?.steps ?? 1) > 1
+                    ? "Approve step 1 in wallet..."
+                    : "Approve in wallet..."
                   : status === "confirming"
-                    ? quote?.kind === "two-step"
+                    ? (quote?.steps ?? 1) > 1
                       ? "Confirming step 1..."
                       : "Confirming..."
                     : status === "finishing"
-                      ? "Building step 2..."
-                      : status === "step2-signing"
-                        ? "Approve step 2 in wallet..."
-                        : status === "step2-confirming"
-                          ? "Confirming step 2..."
+                      ? `Building step ${next}...`
+                      : status === "next-signing"
+                        ? `Approve step ${next} in wallet...`
+                        : status === "next-confirming"
+                          ? `Confirming step ${next}...`
                           : status === "error"
                             ? "Try again"
                             : target
-                              ? `Reroute to ${target.name}`
+                              ? `Reroute to ${targetName}`
                               : "Reroute"}
               </button>
             )}
