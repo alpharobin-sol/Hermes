@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Image from "next/image"
+import Link from "next/link"
 
 import { cn } from "@/lib/utils"
 import type { YieldRoute } from "@/lib/api/yield-api"
@@ -146,8 +147,14 @@ export function PayWithPicker({ state, token, route }: { state: PayWithState; to
           {state.estimate.status === "loading" && `Pricing it in ${state.pay!.symbol}... `}
           {state.estimate.status === "error" && `No ${state.pay!.symbol} price right now. The review shows it. `}
           {state.steps === 2
-            ? `Swapped to ${token} on Jupiter, then deposited: two signatures.`
-            : `Swapped into ${what} on Jupiter: one signature.`}
+            ? `Swapped to ${token} on Jupiter, then deposited: two signatures. `
+            : `Swapped into ${what} on Jupiter: one signature. `}
+          <Link
+            href="/docs/pay-with"
+            className="whitespace-nowrap underline underline-offset-2 transition-colors duration-150 hover:text-foreground"
+          >
+            How it works
+          </Link>
         </p>
       )}
     </div>

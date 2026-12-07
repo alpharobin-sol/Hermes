@@ -1,5 +1,6 @@
 import {
   ArrowDownToLine,
+  ArrowLeftRight,
   Bell,
   BookOpen,
   Cookie,
@@ -86,12 +87,11 @@ export const DOC_GROUPS: DocGroup[] = [
         sections: [
           { id: "types", title: "Route types" },
           { id: "deposits", title: "How deposits are built" },
-          { id: "pay-with", title: "Paying with another token" },
           { id: "apy", title: "Where each APY comes from" },
           { id: "picked", title: "The route you pick" },
           { id: "route-pages", title: "Route pages" },
         ],
-        keywords: "jitosol msol staking token kamino jupiter lend project 0 marginfi steakhouse vault epoch apr chart history pay with another token swap usdc sol",
+        keywords: "jitosol msol staking token kamino jupiter lend project 0 marginfi steakhouse vault epoch apr chart history",
       },
       {
         slug: "quotes",
@@ -130,6 +130,23 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "good-to-know", title: "Good to know" },
         ],
         keywords: "spread diversify",
+      },
+      {
+        slug: "pay-with",
+        title: "Paying with another token",
+        summary: "Deposit with the token you hold",
+        description:
+          "Pay for a deposit with another token you hold: SOL into a USDC route, or USDC into a SOL route. One signature or two, and why.",
+        icon: ArrowLeftRight,
+        sections: [
+          { id: "how", title: "How it works" },
+          { id: "signatures", title: "One signature or two" },
+          { id: "examples", title: "Two examples" },
+          { id: "review", title: "Before you sign" },
+          { id: "swap-route", title: "How the swap is routed" },
+          { id: "good-to-know", title: "Good to know" },
+        ],
+        keywords: "pay with another token swap usdc sol two signatures two steps rfq market maker jupiter titan route venue",
       },
     ],
   },
