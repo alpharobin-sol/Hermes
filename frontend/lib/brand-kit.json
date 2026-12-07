@@ -7,7 +7,7 @@
       "items": [
         {
           "label": "Lockup on light grounds",
-          "note": "Teal wing, ink word \u00b7 SVG, and a PNG 2400 \u00d7 452 \u00b7 the default",
+          "note": "Teal wing, ink word · SVG, and a PNG 2400 × 452 · the default",
           "files": [
             {
               "label": "SVG",
@@ -27,7 +27,7 @@
         },
         {
           "label": "Lockup on dark grounds",
-          "note": "Teal wing, parchment word \u00b7 SVG, and a PNG 2400 \u00d7 452",
+          "note": "Teal wing, parchment word · SVG, and a PNG 2400 × 452",
           "files": [
             {
               "label": "SVG",
@@ -47,7 +47,7 @@
         },
         {
           "label": "One colour, ink",
-          "note": "For print and single-colour places \u00b7 SVG, and a PNG 2400 \u00d7 452",
+          "note": "For print and single-colour places · SVG, and a PNG 2400 × 452",
           "files": [
             {
               "label": "SVG",
@@ -67,7 +67,7 @@
         },
         {
           "label": "One colour, parchment",
-          "note": "For dark single-colour places \u00b7 SVG, and a PNG 2400 \u00d7 452",
+          "note": "For dark single-colour places · SVG, and a PNG 2400 × 452",
           "files": [
             {
               "label": "SVG",
@@ -87,7 +87,7 @@
         },
         {
           "label": "The wing",
-          "note": "The mark alone, 24px and up \u00b7 SVG, and a PNG 1024 tall",
+          "note": "The mark alone, 24px and up · SVG, and a PNG 1024 tall",
           "files": [
             {
               "label": "SVG",
@@ -107,7 +107,7 @@
         },
         {
           "label": "The wing, small cut",
-          "note": "16 to 24px: favicons, tabs, tiny badges \u00b7 SVG",
+          "note": "16 to 24px: favicons, tabs, tiny badges · SVG",
           "files": [
             {
               "label": "SVG",
@@ -150,7 +150,7 @@
       "items": [
         {
           "label": "Profile photo",
-          "note": "1024 \u00d7 1024 \u00b7 the wing on ink \u00b7 X, Telegram, email",
+          "note": "1024 × 1024 · the wing on ink · X, Telegram, email",
           "files": [
             {
               "label": "PNG",
@@ -161,7 +161,7 @@
         },
         {
           "label": "X header",
-          "note": "1500 \u00d7 500 \u00b7 the figure in characters on the oxblood field",
+          "note": "1500 × 500 · the figure in characters on the oxblood field",
           "files": [
             {
               "label": "JPEG",
@@ -179,7 +179,7 @@
       "items": [
         {
           "label": "The figure",
-          "note": "2048 \u00d7 1152 \u00b7 Hermes in characters, original art, free to use with Hermes",
+          "note": "2048 × 1152 · Hermes in characters, original art, free to use with Hermes",
           "files": [
             {
               "label": "JPEG",
@@ -191,7 +191,7 @@
         },
         {
           "label": "The figure, portrait",
-          "note": "1000 \u00d7 1200 \u00b7 for phones and square-ish places",
+          "note": "1000 × 1200 · for phones and square-ish places",
           "files": [
             {
               "label": "JPEG",
@@ -203,13 +203,97 @@
         },
         {
           "label": "The hills",
-          "note": "2048 \u00d7 1365 \u00b7 the homepage's landscape, flattened onto its sky",
+          "note": "2048 × 1365 · the homepage's landscape, flattened onto its sky",
           "files": [
             {
               "label": "JPEG",
               "src": "/brand/kit/art/hermes-hills.jpg",
               "from": "assets/images/kit/hermes-hills.jpg",
               "zip": "art/hermes-hills.jpg"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "views",
+      "title": "Views",
+      "items": [
+        {
+          "label": "The temple",
+          "note": "For Docs, the whitepaper and covers · oxblood, ink and parchment · JPEG 2400 × 1000",
+          "files": [
+            {
+              "label": "Oxblood",
+              "src": "/brand/kit/art/views/hermes-temple-oxblood.jpg",
+              "zip": "art/views/hermes-temple-oxblood.jpg",
+              "from": "assets/images/kit/views/hermes-temple-oxblood.jpg"
+            },
+            {
+              "label": "Ink",
+              "src": "/brand/kit/art/views/hermes-temple-ink.jpg",
+              "zip": "art/views/hermes-temple-ink.jpg",
+              "from": "assets/images/kit/views/hermes-temple-ink.jpg"
+            },
+            {
+              "label": "Parchment",
+              "src": "/brand/kit/art/views/hermes-temple-parchment.jpg",
+              "zip": "art/views/hermes-temple-parchment.jpg",
+              "from": "assets/images/kit/views/hermes-temple-parchment.jpg"
+            }
+          ]
+        },
+        {
+          "label": "Sun over the hills",
+          "note": "For section breaks and announcements · oxblood and ink · JPEG 2400 × 1000",
+          "files": [
+            {
+              "label": "Oxblood",
+              "src": "/brand/kit/art/views/hermes-sun-oxblood.jpg",
+              "zip": "art/views/hermes-sun-oxblood.jpg",
+              "from": "assets/images/kit/views/hermes-sun-oxblood.jpg"
+            },
+            {
+              "label": "Ink",
+              "src": "/brand/kit/art/views/hermes-sun-ink.jpg",
+              "zip": "art/views/hermes-sun-ink.jpg",
+              "from": "assets/images/kit/views/hermes-sun-ink.jpg"
+            }
+          ]
+        },
+        {
+          "label": "The bust",
+          "note": "The seated Hermes's head and shoulders · oxblood and ink · JPEG 1200 × 1200",
+          "files": [
+            {
+              "label": "Oxblood",
+              "src": "/brand/kit/art/views/hermes-bust-oxblood.jpg",
+              "zip": "art/views/hermes-bust-oxblood.jpg",
+              "from": "assets/images/kit/views/hermes-bust-oxblood.jpg"
+            },
+            {
+              "label": "Ink",
+              "src": "/brand/kit/art/views/hermes-bust-ink.jpg",
+              "zip": "art/views/hermes-bust-ink.jpg",
+              "from": "assets/images/kit/views/hermes-bust-ink.jpg"
+            }
+          ]
+        },
+        {
+          "label": "The column",
+          "note": "A tall ornament for margins and side panels · ink and parchment · JPEG 800 × 1600",
+          "files": [
+            {
+              "label": "Ink",
+              "src": "/brand/kit/art/views/hermes-column-ink.jpg",
+              "zip": "art/views/hermes-column-ink.jpg",
+              "from": "assets/images/kit/views/hermes-column-ink.jpg"
+            },
+            {
+              "label": "Parchment",
+              "src": "/brand/kit/art/views/hermes-column-parchment.jpg",
+              "zip": "art/views/hermes-column-parchment.jpg",
+              "from": "assets/images/kit/views/hermes-column-parchment.jpg"
             }
           ]
         }

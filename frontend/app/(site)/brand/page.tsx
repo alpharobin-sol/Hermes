@@ -165,6 +165,30 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05)
 }
 
+// The views in the kit, as the site serves them (public/art/views, from design-system/assets/ascii/render-views.sh)
+type ViewArt = { name: string; width: number; height: number; caption: string; alt: string }
+const VIEWS_WIDE: ViewArt[] = [
+  { name: "temple-oxblood", width: 2400, height: 1000, caption: "The temple, oxblood", alt: "A Greek temple front drawn in characters on the oxblood field" },
+  { name: "temple-ink", width: 2400, height: 1000, caption: "The temple, ink", alt: "A Greek temple front drawn in ivory characters on ink" },
+  { name: "temple-parchment", width: 2400, height: 1000, caption: "The temple, parchment", alt: "A Greek temple front drawn in ink characters on parchment" },
+]
+const VIEWS_ROW: ViewArt[] = [
+  { name: "sun-oxblood", width: 2400, height: 1000, caption: "Sun over the hills", alt: "A sun going down behind layered hills, drawn in characters" },
+  { name: "bust-ink", width: 1200, height: 1200, caption: "The bust", alt: "The head and shoulders of a marble Hermes, drawn in ivory characters on ink" },
+  { name: "column-parchment", width: 800, height: 1600, caption: "The column", alt: "A single column drawn in ink characters on parchment" },
+]
+
+function View({ name, width, height, caption, alt }: ViewArt) {
+  return (
+    <figure className="m-0 flex flex-col gap-2">
+      <div className="overflow-hidden rounded-card border border-border">
+        <Image src={`/art/views/${name}-${width}.webp`} alt={alt} width={width} height={height} sizes="(min-width: 768px) 33vw, 100vw" className="h-auto w-full" />
+      </div>
+      <figcaption className="text-small text-muted-foreground">{caption}</figcaption>
+    </figure>
+  )
+}
+
 const items = (kit.groups as { id: string; title: string; items: KitItem[] }[]).flatMap((group) => group.items)
 const filesOf = (label: string) => items.find((item) => item.label === label)?.files ?? []
 
@@ -424,8 +448,9 @@ export default function BrandPage() {
           <div className="flex flex-col gap-4">
             <p className="text-body text-muted-foreground md:text-lead">
               Every picture is ASCII: a source made for Hermes, redrawn as coloured Onest characters over a darker
-              copy of itself, in the field's palette. From a distance it reads as the picture; up close it is type.
-              Two pictures for now: the hills on the homepage and this seated Hermes, in the hero and the footer.
+              copy of itself. From a distance it reads as the picture; up close it is type. The hills and this seated
+              Hermes carry the homepage; the views below carry Docs, the app, the whitepaper and posts, in three
+              palettes: oxblood for the field, ink for dark grounds, parchment for light ones.
             </p>
             <ul className="m-0 flex list-none flex-col border-b border-hairline p-0">
               {[
@@ -440,9 +465,22 @@ export default function BrandPage() {
               ))}
             </ul>
             <p className="text-small text-muted-foreground">
-              Sources made with Z-Image-Turbo (Apache-2.0) from a text prompt alone, no reference image, on 7 December
-              2026. Prompts, seeds and the renderer are in design-system/assets/ascii.
+              The hills and the seated Hermes were made with Z-Image-Turbo (Apache-2.0) from a text prompt alone, no
+              reference image, on 7 December 2026; the bust is cut from the seated Hermes. The temple, the sun and the
+              column are drawn in code. Prompts, seeds and the renderers are in design-system/assets/ascii.
             </p>
+          </div>
+        </div>
+        <div className="mt-12 flex flex-col gap-4">
+          <div className="grid gap-4 md:grid-cols-3">
+            {VIEWS_WIDE.map((view) => (
+              <View key={view.name} {...view} />
+            ))}
+          </div>
+          <div className="grid gap-4 md:grid-cols-[2.4fr_1fr_0.5fr]">
+            {VIEWS_ROW.map((view) => (
+              <View key={view.name} {...view} />
+            ))}
           </div>
         </div>
       </Section>

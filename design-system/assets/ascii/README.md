@@ -80,3 +80,19 @@ Font License 1.1, `OFL-Onest.txt` beside it). No other font is involved.
 - Characters, never a photograph: a new picture goes through `land.py` or `figure.py` before it ships.
 - The figure or the land carries the characters; the sky stays quiet.
 - Never behind numbers, and never in a dialog where someone connects a wallet or signs.
+
+## Views
+
+`views.py` draws the views used across Docs, the app, the whitepaper and posts, and `render-views.sh` writes them:
+the site's AVIF and WebP to `frontend/public/art/views` and the kit's JPEGs to `frontend/assets/images/kit/views`
+(the brand kit zips them as `art/views`).
+
+- Scenes: `temple` (a Greek temple front), `column` (one column, for margins), `sun` (a sun going down behind layered
+  hills) and `hills` are drawn in code with Pillow, from shapes and gradients, so they are Hermes's own outright.
+  `bust` is the seated Hermes's head and shoulders, cut from `sources/hermes-seated-553836.webp` by colour.
+- Palettes: `oxblood` (the hero field), `ink` (dark grounds, the subject in warm greys to ivory) and `parchment` (light
+  grounds, the subject in ink, densest where it is darkest, with a floor so a lit edge keeps a few marks).
+- In use: the Docs overview's banner and the not-found and error pages' column (`frontend/components/site/view-art.tsx`
+  swaps parchment and ink with the theme), and the brand page's Imagery section.
+
+  bash design-system/assets/ascii/render-views.sh

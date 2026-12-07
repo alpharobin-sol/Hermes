@@ -1,5 +1,6 @@
 import { Callout, CardGrid, DocTitle, QuickLink, Section, docMetadata } from "@/components/docs/docs-ui"
 import { DocsLegacyAnchors } from "@/components/docs/docs-shell"
+import { ViewArt } from "@/components/site/view-art"
 
 // Docs: how Hermes works in plain words, so the app itself can stay clean. One page per topic (lib/docs.ts); this one
 // opens them. Static, and open to search engines.
@@ -12,6 +13,8 @@ export default function DocsOverview() {
       <DocTitle slug="">
         <p>How Hermes works, in plain words.</p>
       </DocTitle>
+
+      <ViewArt scene="temple" width={2400} sizes="(min-width: 1024px) 720px, 100vw" eager className="-mt-2 mb-10 overflow-hidden rounded-card border border-border" />
 
       <Section slug="" id="what-hermes-is">
         <p>
