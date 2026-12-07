@@ -85,3 +85,15 @@ export async function splitSolReserve(routes: RouteConfig[]): Promise<number | n
   const fees = NETWORK_FEES * routes.length;
   return roundUp(Math.max(stays + temporary + fees, stays + fees + walletMinimum));
 }
+
+/**
+ * A Jupiter swap paid from the wallet (Pay with): the token account of what it buys, which stays when the wallet had
+ * none, a wrapped SOL account it opens and closes again, and the fees.
+ */
+export async function swapSolReserve(): Promise<number | null> {
+  const perByte = await rentPerByte.get();
+  if (!perByte) return null;
+  const walletMinimum = ACCOUNT_OVERHEAD * perByte;
+  const tokenAccount = (TOKEN_ACCOUNT_BYTES + ACCOUNT_OVERHEAD) * perByte;
+  return roundUp(Math.max(2 * tokenAccount + NETWORK_FEES, tokenAccount + NETWORK_FEES + walletMinimum));
+}

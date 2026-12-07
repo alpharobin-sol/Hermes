@@ -50,6 +50,39 @@ export default function Routes() {
         </p>
       </Section>
 
+      <Section slug="routes" id="pay-with">
+        <p>
+          You can pay for a deposit with another token you hold: SOL into a USDC route, or USDC into a SOL route. Pick it
+          under Pay with, below the amount. The amount stays in the route&apos;s token, so the live quotes, the cap and
+          what a route earns read the same. Hermes works out what to pay and shows it before you review.
+        </p>
+        <Table
+          head={["Route", "How it is paid", "Signatures"]}
+          rows={[
+            ["Staking tokens, Jupiter Lend", "One Jupiter swap straight into the token the route gives you", "One"],
+            [
+              "Kamino Lend, Kamino vaults, Project 0",
+              "A Jupiter swap into the route's token, then the deposit of what landed",
+              "Two",
+            ],
+          ]}
+        />
+        <p>
+          The review shows what you pay, what you receive, the swap&apos;s path, its minimum, price impact, slippage and
+          cost. Every swap is built and simulated by Hermes, with you as the only signer, like any deposit.
+        </p>
+        <Callout>
+          <p>
+            In a two-step deposit, the swapped tokens land in your wallet first. If the second step fails, they wait there
+            and the dialog offers to try again. If you close it, deposit them as usual.
+          </p>
+        </Callout>
+        <p>
+          Paying with SOL keeps back a little more SOL than a plain deposit, for the swap&apos;s accounts and fees. Paying
+          with USDC still needs a little SOL in the wallet for them.
+        </p>
+      </Section>
+
       <Section slug="routes" id="apy">
         <p>
           Each APY matches what the protocol&apos;s own app shows, over the same window. The last line of a route&apos;s Why

@@ -42,9 +42,10 @@ What each route's market looks like right now, read live, so the router and the 
 - Slippage (built). Jupiter's real-time estimate (`slippageBps=rtse`), never above the old fixed 0.5%: on 7 Dec it gave 0.5% for staking tokens and 0.15% for SOL to USDC. Setting it from Hermes's own measured shortfalls waits on Engine IV.
 - Still to do: MEV-aware sending when Hermes sends a signed transaction itself (Helius with MEV Protect, or a Jito bundle with a small tip), measured, never claimed. Titan's free tier as an independent check.
 
-## Engine III: capital routing
+## Engine III: capital routing (built in part, 7 Dec 2026)
 
-- Any token in: SOL into a USDC route (and back) through the best swap path, then the deposit. One transaction where Hermes builds the deposit's instructions (Jupiter Lend, Project 0), the deposit taking the swap's minimum out; two signed steps otherwise (Kamino), the second built from what landed, the way Reroute's second step is.
+- Pay with (built). A deposit paid with another token the wallet holds: SOL into a USDC route, USDC into a SOL route. The amount stays in the route's token, so the live quotes, caps, split and earnings read as before, and Hermes works out the payment: a first quote at Jupiter's prices, then the payment scaled by what that quote buys (Swap API V2 `/build` ignores exact-out). Jupiter's router reaches staking tokens and Jupiter Lend's jl tokens straight from SOL or USDC (USDC to jlWSOL through Jupiter Lend Earn, USDC to JitoSOL through JupLend AMM), so those routes are one swap, built by Engine II. Kamino Lend, Kamino vaults and Project 0 are two signed steps: the swap into the route's token, then `POST /api/deposit/finish` reads what landed from the confirmed swap (the Reroute code) and builds the plain deposit of that, within the cap and the room left, under 30 minutes after the swap. Paid in SOL, a route keeps back its own hold-back plus the swap's accounts and fees (about 0.0042 SOL more). The browser's estimate is an exact-out quote on lite-api's v1, off the key's budget; the review shows the API's own quote, the one it builds. Code: `backend/src/services/pay-with.ts`, `frontend/components/app/pay-with.tsx`, `pay-dialog.tsx`.
+- Still to do: one transaction for Project 0 and Kamino (the swap's instructions, then the deposit's built for the swap's minimum out), so a lending deposit paid in another token signs once.
 - Reroute across tokens, and withdrawals into any token.
 - Split by depth: where one route's curve says size costs, spread across routes.
 

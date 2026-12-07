@@ -9,7 +9,8 @@ import { recordFailure, recordRouteBuild, UsageKind } from '../services/usage';
 import { globalControls } from '../services/controls';
 import { quoteRoutes } from '../services/route-quotes';
 import { buildSplit, SPLIT_MAX_PARTS } from '../services/split';
-import { InputToken, TOKENS } from '../registry/routes';
+import { buildPayWith, finishPayWith, quotePayWith } from '../services/pay-with';
+import { getRoute, InputToken, TOKENS } from '../registry/routes';
 
 const router = Router();
 
@@ -31,6 +32,8 @@ const quoteSchema = z.object({
   slippageBps: z.number().int().min(1).max(300).optional(),
   // Optional: lets lending quotes check the balance and include one-time account rent
   userPublicKey: publicKeySchema.optional(),
+  // Pay with another token than the route's own: the amount stays in the route's token
+  payWith: z.enum(['SOL', 'USDC', 'USDT']).optional(),
 });
 
 const quotesSchema = z.object({
@@ -42,6 +45,15 @@ const quotesSchema = z.object({
 const buildSchema = quoteSchema.extend({
   userPublicKey: publicKeySchema,
 });
+
+const finishSchema = buildSchema.extend({
+  payWith: z.enum(['SOL', 'USDC', 'USDT']),
+  signature: z.string().min(64).max(100),
+});
+
+// Paid with the route's own token, a deposit is a plain one
+const paysWithOther = (request: { routeId: string; payWith?: InputToken }) =>
+  !!request.payWith && getRoute(request.routeId)?.token !== request.payWith;
 
 const splitSchema = z.object({
   token: z.string().refine((value) => value in TOKENS, 'Unsupported token'),
@@ -86,7 +98,9 @@ export function handleError(res: Response, error: unknown, action: string, usage
 router.post('/quote', async (req: Request, res: Response) => {
   try {
     const request = quoteSchema.parse(req.body);
-    const quote = await depositService.getQuote(request);
+    const quote = paysWithOther(request)
+      ? await quotePayWith({ ...request, payWith: request.payWith! })
+      : await depositService.getQuote(request);
 
     return res.json({
       success: true,
@@ -123,6 +137,12 @@ router.post('/quotes', async (req: Request, res: Response) => {
 router.post('/build', async (req: Request, res: Response) => {
   try {
     const { userPublicKey, ...request } = buildSchema.parse(req.body);
+    if (paysWithOther(request)) {
+      const result = await buildPayWith({ ...request, payWith: request.payWith!, userPublicKey });
+      // One swap is the whole deposit. Two steps: this is the swap, and finish counts the deposit.
+      const usageId = result.steps === 1 ? await recordRouteBuild('deposit', request.routeId, Number(result.quote.inAmount), result.transaction) : null;
+      return res.json({ success: true, data: { ...result, usageId } });
+    }
     const result = await depositService.buildTransaction(request, userPublicKey);
     const usageId = await recordRouteBuild('deposit', request.routeId, Number(request.amount), result.transaction);
 
@@ -132,6 +152,22 @@ router.post('/build', async (req: Request, res: Response) => {
     });
   } catch (error) {
     return handleError(res, error, 'build deposit transaction', { kind: 'deposit', routeId: req.body?.routeId });
+  }
+});
+
+/**
+ * POST /api/deposit/finish
+ * Step 2 of a deposit paid with another token: the deposit of what the swap paid into the wallet, read from its
+ * confirmed transaction
+ */
+router.post('/finish', async (req: Request, res: Response) => {
+  try {
+    const request = finishSchema.parse(req.body);
+    const result = await finishPayWith(request);
+    const usageId = await recordRouteBuild('deposit', request.routeId, Number(result.quote.inAmount), result.transaction);
+    return res.json({ success: true, data: { ...result, usageId } });
+  } catch (error) {
+    return handleError(res, error, 'finish deposit', { kind: 'deposit', routeId: req.body?.routeId });
   }
 });
 

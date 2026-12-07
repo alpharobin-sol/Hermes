@@ -27,6 +27,22 @@ export interface DepositQuote {
   compared?: { method: DepositMethod; label?: string; outAmount: string }[]; // other paths the API quoted and passed over
   position?: string | null; // lending: where the deposit is held (e.g. "Kamino Lend"), no token reaches the wallet
   setupCostSol?: string | null; // lending: one-time account rent in SOL, known when the quote had a wallet
+  pay?: PayPlan; // paid with another token than the route's own
+}
+
+// A deposit paid with another token: what the wallet pays and the Jupiter swap it goes through
+export interface PayPlan {
+  token: DepositToken; // what the wallet pays with
+  amount: string;
+  swapTo: DepositToken; // the token the route holds in the wallet (one step), or the route's own token (then the deposit)
+  swapOut: string; // expected
+  swapMinOut: string;
+  value: string | null; // what the swap buys, in the route's token
+  cost: number | null; // share of what is paid lost on the way in, at Jupiter's prices. Negative: worth more.
+  priceImpactPct: number;
+  slippageBps: number;
+  routeLabels: string[];
+  steps: 1 | 2;
 }
 
 export interface DepositTransaction {
@@ -36,6 +52,13 @@ export interface DepositTransaction {
   lastValidBlockHeight: number;
   prioritizationFeeLamports: number;
   usageId?: string | null; // reported back with the signature, for the admin's counts (lib/api/usage.ts)
+  steps?: 1 | 2; // paid with another token: 2 means this is the swap, and finish builds the deposit once it lands
+}
+
+// Step 2 of a deposit paid with another token: the deposit of what the swap paid into the wallet
+export interface DepositFinish extends DepositTransaction {
+  received: string; // what the swap paid in, in the route's token
+  kept: string | null; // what stayed in the wallet: over the cap or room, or SOL kept for fees and rent
 }
 
 // A Top rated split: one deposit per part, each built and simulated, for one approval in the wallet
@@ -60,6 +83,7 @@ export interface DepositParams {
   amount: number;
   userPublicKey?: string; // on quotes, lets lending routes check the balance and include one-time rent
   slippageBps?: number;
+  payWith?: string; // pay with another token than the route's own: the amount stays in the route's token
 }
 
 async function post<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
@@ -128,6 +152,13 @@ export class DepositAPI {
 
   static async buildTransaction(params: DepositParams & { userPublicKey: string }) {
     const built = await post<DepositTransaction>("/api/deposit/build", { ...params, amount: String(params.amount) });
+    assertSameNetwork(built.quote.network);
+    return built;
+  }
+
+  // Step 2 of a deposit paid with another token, once the swap (step 1) has landed
+  static async finish(params: DepositParams & { userPublicKey: string; payWith: string; signature: string }) {
+    const built = await post<DepositFinish>("/api/deposit/finish", { ...params, amount: String(params.amount) });
     assertSameNetwork(built.quote.network);
     return built;
   }

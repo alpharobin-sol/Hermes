@@ -15,6 +15,9 @@ import { RouteDetail } from "./route-detail"
 import { RateBoard, boardBest } from "./rate-board"
 import { DepositPanel, type BalanceIssue } from "./deposit-panel"
 import { DepositDialog } from "./deposit-dialog"
+import { PayDialog } from "./pay-dialog"
+import { payQuickAmount, usePayEstimate, type PayWithState } from "./pay-with"
+import { IS_DEVNET } from "@/lib/network"
 import { MobileDeposit } from "./mobile-deposit"
 import { BASE_TOKENS } from "./tokens"
 import { compareRoutes, isTopRated, type SortBy, type View } from "./safety"
@@ -69,6 +72,9 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
   const [splitOn, setSplitOn] = useState(false)
   const [splitSize, setSplitSize] = useState<SplitSize>(3)
   const [splitReviewOpen, setSplitReviewOpen] = useState(false)
+  // Pay with: the token paid with, when it isn't the route's own. The last share button pressed, and what it gave.
+  const [paySymbol, setPaySymbol] = useState<string | null>(null)
+  const [payQuick, setPayQuick] = useState<{ pct: string; amount: number } | null>(null)
   const mobileCardRef = useRef<HTMLElement>(null)
 
   // Rates refresh every minute, like a live swap quote, without the loading state. A failed refresh keeps the
@@ -208,22 +214,59 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
   const spendableBalance =
     selectedToken.symbol === "SOL" ? Math.max(0, selectedToken.balance - solReserve) : selectedToken.balance
 
-  // Only judge the amount once the wallet's balance for this token has loaded
-  const balanceKnown = isConnected && balances[selectedToken.symbol] !== undefined
+  // Pay with another token than the route's own (Engine III): mainnet, one route at a time, never during a split. The
+  // amount stays in the route's token; what it costs in the other token is an estimate from Jupiter, checked by the API.
+  const payTerms = !IS_DEVNET && !splitActive ? (selectedRoute?.payWith ?? null) : null
+  const payToken =
+    payTerms && paySymbol && paySymbol !== selectedToken.symbol ? (tokens.find((token) => token.symbol === paySymbol) ?? null) : null
+  const payEstimate = usePayEstimate(payToken?.symbol ?? null, selectedToken.symbol, numericAmount)
+  const payReserve = payTerms?.solReserve ?? SOL_FEE_RESERVE
+  const paySpendable = payToken ? (payToken.symbol === "SOL" ? Math.max(0, payToken.balance - payReserve) : payToken.balance) : 0
+
+  // Only judge the amount once the wallet's balance for this token (or the one paid with) has loaded
+  const balanceKnown = isConnected && balances[(payToken ?? selectedToken).symbol] !== undefined
+  const payCost = payEstimate.status === "ready" ? payEstimate.amount : null
   const balanceIssue: BalanceIssue =
     !balanceKnown || numericAmount <= 0
       ? null
-      : numericAmount > selectedToken.balance
-        ? "insufficient"
-        : numericAmount > spendableBalance
-          ? "fee-reserve"
-          : null
+      : payToken
+        ? payCost === null
+          ? null
+          : payCost > payToken.balance
+            ? "insufficient"
+            : payCost > paySpendable
+              ? "fee-reserve"
+              : null
+        : numericAmount > selectedToken.balance
+          ? "insufficient"
+          : numericAmount > spendableBalance
+            ? "fee-reserve"
+            : null
 
-  // A USDC or USDT deposit pays its fees and any first-deposit rent in SOL. The wallet's SOL when it is short of that.
+  // A USDC or USDT deposit, or one paid with them, pays its fees and any first-deposit rent in SOL. The wallet's SOL
+  // when it is short of that.
   const solBalance = balances.SOL
-  const neededSol = splitActive ? solReserve : selectedRoute?.solReserve
+  const neededSol = payToken ? payReserve : splitActive ? solReserve : selectedRoute?.solReserve
   const solShort =
-    isConnected && selectedToken.symbol !== "SOL" && neededSol != null && solBalance !== undefined && solBalance < neededSol ? solBalance : null
+    isConnected && (payToken ?? selectedToken).symbol !== "SOL" && neededSol != null && solBalance !== undefined && solBalance < neededSol
+      ? solBalance
+      : null
+
+  const payWith: PayWithState | undefined =
+    payTerms && tokens.length > 1
+      ? {
+          options: [selectedToken, ...tokens.filter((token) => token.symbol !== selectedToken.symbol)],
+          pay: payToken,
+          onPay: (symbol) => {
+            setPaySymbol(symbol)
+            setPayQuick(null)
+          },
+          estimate: payEstimate,
+          steps: payTerms.steps,
+          reserve: payReserve,
+          spendable: paySpendable,
+        }
+      : undefined
 
   // Picking Match asks the questions the first time, then uses the saved answers and their time
   const handleSort = (sort: SortBy) => {
@@ -282,10 +325,30 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
     return floorTo((spendableBalance * percentage) / 100, 4)
   }
 
+  // Paid with another token, a share of that token's balance in the route's token: what it buys on Jupiter
+  const onQuickAmount = (pct: string) => {
+    if (!payToken) {
+      setAmount(String(quickAmount(pct)))
+      return
+    }
+    const share = pct === "Max" ? 1 : Number.parseInt(pct.replace("%", "")) / 100
+    void payQuickAmount(payToken.symbol, selectedToken.symbol, paySpendable, share).then((value) => {
+      if (value === null) return
+      setAmount(String(value))
+      setPayQuick({ pct, amount: value })
+    })
+  }
+  const isQuickActive = (pct: string) =>
+    balanceKnown &&
+    numericAmount > 0 &&
+    (payToken ? payQuick?.pct === pct && payQuick.amount === numericAmount : numericAmount === quickAmount(pct))
+
   const handleToken = (symbol: string) => {
     if (symbol === selectedToken.symbol) return
-    // An amount typed for one token means nothing for another
+    // An amount typed for one token means nothing for another, nor what it was paid with
     setSelectedSymbol(symbol)
+    setPaySymbol(null)
+    setPayQuick(null)
     setSelectedId(null)
     setExpanded(false)
     setAmount("")
@@ -381,8 +444,8 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
         spendable={spendableBalance}
         balanceIssue={balanceIssue}
         solShort={solShort}
-        onQuickAmount={(pct) => setAmount(String(quickAmount(pct)))}
-        isQuickActive={(pct) => balanceKnown && numericAmount > 0 && numericAmount === quickAmount(pct)}
+        onQuickAmount={onQuickAmount}
+        isQuickActive={isQuickActive}
         routes={visibleRoutes}
         totalForToken={forToken.length}
         view={view}
@@ -401,6 +464,7 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
           setSplitOn(false)
         }}
         split={split}
+        payWith={payWith}
         ratesStatus={loading ? "loading" : error ? "error" : "ready"}
         onConnect={() => setWalletModalVisible(true)}
         onReview={handleReview}
@@ -455,13 +519,14 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
         spendable={spendableBalance}
         balanceIssue={balanceIssue}
         solShort={solShort}
-        onQuickAmount={(pct) => setAmount(String(quickAmount(pct)))}
-        isQuickActive={(pct) => balanceKnown && numericAmount > 0 && numericAmount === quickAmount(pct)}
+        onQuickAmount={onQuickAmount}
+        isQuickActive={isQuickActive}
         route={loading || error ? null : selectedRoute}
         ratesStatus={loading ? "loading" : error ? "error" : "ready"}
         onConnect={() => setWalletModalVisible(true)}
         onReview={handleReview}
         split={split}
+        payWith={payWith}
         best={selectedRoute != null && boardBest(visibleRoutes, numericAmount, live, horizon, match).best?.id === selectedRoute.id}
         className="sticky-column max-lg:hidden lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-3 xl:row-span-1"
       />
@@ -479,7 +544,18 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
         />
       )}
 
-      {reviewOpen && selectedRoute && (
+      {reviewOpen && selectedRoute && payToken && (
+        <PayDialog
+          open={reviewOpen}
+          onOpenChange={setReviewOpen}
+          route={selectedRoute}
+          amount={numericAmount}
+          pay={payToken.symbol}
+          onDeposited={refreshBalances}
+        />
+      )}
+
+      {reviewOpen && selectedRoute && !payToken && (
         <DepositDialog
           open={reviewOpen}
           onOpenChange={setReviewOpen}

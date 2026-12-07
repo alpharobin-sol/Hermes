@@ -360,23 +360,7 @@ export function DepositDialog({
               </dl>
             )}
 
-            {typeof route.utilization === "number" && route.utilization >= HIGH_UTILIZATION && status !== "success" && (
-              <Notice tone="warning">
-                {Math.min(100, Math.round(route.utilization * 100))}% of this {route.token} reserve is borrowed. Withdrawals
-                may have to wait until borrowers repay or new deposits arrive.
-              </Notice>
-            )}
-
-            {withdrawablePercent(route) !== null && exitTight(route) && status !== "success" && (
-              <Notice tone="warning">
-                Only {withdrawablePercent(route)}% of this {route.token} reserve can be withdrawn right now. Withdrawals may
-                have to wait until borrowers repay or {route.name}&apos;s withdrawal limit widens.
-              </Notice>
-            )}
-
-            {/* Kept short for signing (owner's call, 6 Dec 2026): only what is true of this route right now. A recent
-                incident shows here; the rest of what can go wrong is on the route page and in Docs. */}
-            {incidentNote(route) && status !== "success" && <Notice tone="warning">{incidentNote(route)}</Notice>}
+            {status !== "success" && <RouteWarnings route={route} />}
 
             {IS_DEVNET && status !== "success" && (
               <Notice tone="plain">
@@ -453,6 +437,28 @@ export function DepositDialog({
         </div>
       </DialogContent>
     </Dialog>
+  )
+}
+
+// Only what is true of the route right now (owner's call, 6 Dec 2026: kept short for signing): a reserve nearly all
+// borrowed, little that can leave, and a recent incident. The rest of what can go wrong is on the route page and in Docs.
+export function RouteWarnings({ route }: { route: YieldRoute }) {
+  return (
+    <>
+      {typeof route.utilization === "number" && route.utilization >= HIGH_UTILIZATION && (
+        <Notice tone="warning">
+          {Math.min(100, Math.round(route.utilization * 100))}% of this {route.token} reserve is borrowed. Withdrawals may have
+          to wait until borrowers repay or new deposits arrive.
+        </Notice>
+      )}
+      {withdrawablePercent(route) !== null && exitTight(route) && (
+        <Notice tone="warning">
+          Only {withdrawablePercent(route)}% of this {route.token} reserve can be withdrawn right now. Withdrawals may have to
+          wait until borrowers repay or {route.name}&apos;s withdrawal limit widens.
+        </Notice>
+      )}
+      {incidentNote(route) && <Notice tone="warning">{incidentNote(route)}</Notice>}
+    </>
   )
 }
 
