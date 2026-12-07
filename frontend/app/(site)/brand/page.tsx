@@ -208,7 +208,7 @@ export default function BrandPage() {
   return (
     <div className="pb-24 md:pb-32">
       <header className="site-frame pt-10 md:pt-16">
-        <div className="grid gap-8 border-b border-hairline pb-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16 md:pb-12">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-8 border-b border-hairline pb-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16 md:pb-12">
           <div className="flex max-w-[680px] flex-col gap-4">
             <span className="eyebrow">Brand guide</span>
             <h1 className="text-balance font-display text-display font-medium md:text-display-lg">The wing, the word and the way Hermes looks.</h1>
@@ -220,11 +220,14 @@ export default function BrandPage() {
           <div className="flex flex-wrap gap-3 self-start lg:self-end">
             <a href={zipHref} download className="btn-primary pill pill-40 gap-2 whitespace-nowrap text-body">
               <Download className="size-4" aria-hidden="true" />
-              Brand kit{zipSize ? ` · ${zipSize}` : ""}
+              Brand kit
+              {/* the size, where there is room; Downloads lists every file's */}
+              {zipSize && <span className="hidden sm:inline">· {zipSize}</span>}
             </a>
             <a href={GUIDE} download className="btn-frame pill pill-40 gap-2 whitespace-nowrap text-body">
               <FileText className="size-4" aria-hidden="true" />
-              Guidelines PDF{guideSize ? ` · ${guideSize}` : ""}
+              Guidelines PDF
+              {guideSize && <span className="hidden sm:inline">· {guideSize}</span>}
             </a>
           </div>
         </div>
@@ -376,11 +379,11 @@ export default function BrandPage() {
       </Section>
 
       <Section id="type" eyebrow="Type" title="Onest for the work, Source Serif for the voice.">
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 break-words lg:grid-cols-2">
           <div className="rounded-card border border-border bg-card p-6 md:p-8">
             <span className="label-caps">Onest · interface, numbers, body</span>
             <p className="mt-6 text-display-sm font-semibold">Compare routes</p>
-            <p className="figure mt-2 text-lead text-muted-foreground">0123456789 % · Aa Bb Gg Rr</p>
+            <p className="figure mt-2 whitespace-normal text-lead text-muted-foreground">0123456789 % · Aa Bb Gg Rr</p>
             <p className="mt-4 text-body text-muted-foreground">
               Everything you read and press in the app. Figures are tabular, so live rates hold their width as they change.
               Weights 400 to 700.

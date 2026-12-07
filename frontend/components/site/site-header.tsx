@@ -91,14 +91,15 @@ export function SiteHeader({ wide = false }: { wide?: boolean }) {
     <header id="site-header" className="sticky top-0 z-40">
       {wide ? (
         <div ref={bar} data-tone={tone} className="glass-bar glass-flush">
-          <div className="app-frame relative flex h-16 items-center justify-between gap-6 md:h-[76px]">{inner}</div>
+          <div className="app-frame relative flex min-h-16 flex-wrap items-center justify-between gap-x-6 gap-y-2 py-2 md:min-h-[76px]">{inner}</div>
         </div>
       ) : (
+        // The bar wraps rather than run off the screen when the reader's text size is large
         <div className="px-4 pt-4 md:px-8 md:pt-6">
           <div
             ref={bar}
             data-tone={tone}
-            className="glass-bar relative mx-auto flex h-[52px] max-w-[1216px] items-center justify-between gap-6 rounded-field pe-1.5 ps-4 md:h-[60px] md:pe-2.5 md:ps-5"
+            className="glass-bar relative mx-auto flex min-h-[52px] max-w-[1216px] flex-wrap items-center justify-between gap-x-6 gap-y-1.5 rounded-field py-1.5 pe-1.5 ps-4 md:min-h-[60px] md:pe-2.5 md:ps-5"
           >
             {inner}
           </div>

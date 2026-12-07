@@ -20,7 +20,7 @@ export function Wordmark({ className, tone }: { className?: string; tone?: "ligh
       height={120}
       role="img"
       aria-label="Hermes"
-      className={cn("w-auto shrink-0", className)}
+      className={cn("w-auto max-w-full shrink-0", className)}
     >
       <path fill={WORDMARK_TEAL} d={WING_PATH} />
       <path

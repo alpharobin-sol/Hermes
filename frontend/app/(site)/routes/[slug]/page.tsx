@@ -246,13 +246,13 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
         </ol>
       </nav>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16">
         <div className="flex max-w-[680px] flex-col gap-4">
           <span className="eyebrow flex items-center gap-2">
             <Image src={TOKEN_ICONS[route.token] ?? TOKEN_ICONS.SOL} alt="" width={14} height={14} className="size-3.5" />
             {typeLabel(route)} · {route.token}
           </span>
-          <h1 className="text-balance font-display text-display font-medium md:text-display-lg">{label} APY today</h1>
+          <h1 className="text-balance break-words font-display text-display font-medium md:text-display-lg">{label} APY today</h1>
           <p className="text-body text-muted-foreground md:text-lead">{intro(route)}</p>
         </div>
         <div className="flex flex-wrap gap-3">
