@@ -129,6 +129,22 @@ hermes/
 
 Base URL: `https://hermes-api-pyw9.onrender.com`
 
+### Public API, for other apps
+
+Read only, open to any site: 60 requests a minute without a key, 600 with a partner key. Every route with its live rate, Safety Score part by part, market terms, backing check and exit cost. OpenAPI at `/v1/openapi.json`, docs at [hermesagg.xyz/docs/api](https://www.hermesagg.xyz/docs/api), and a typed client in [sdk/](sdk/README.md) (`@hermesagg/sdk`).
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /v1/routes?token=SOL&topRated=true` | Every live route, Safety Score first, then APY |
+| `GET /v1/routes/:id` | One route by id or page slug, with its swap depth |
+| `GET /v1/routes/:id/history`, `/changes` | Its APY and TVL over time, and changes to its terms |
+| `GET /v1/protocols` | Each protocol's routes, score range, backing and incidents |
+| `GET /v1/match?token=SOL&horizon=6m` | The routes that fit a risk, horizon and liquidity need |
+| `GET /v1/swaps/fills` | What Hermes's swaps filled at against their quotes |
+| `GET /v1/status` | Whether Hermes takes deposits right now |
+
+### The app's API
+
 | Endpoint | What it does |
 | --- | --- |
 | `GET /api/yields?token=SOL` | Live routes for a token: APY, TVL, Safety Score, risk, exit cost and deposit status |
@@ -177,6 +193,7 @@ Set `SOLANA_NETWORK=devnet` (API) and `NEXT_PUBLIC_SOLANA_NETWORK=devnet` (app) 
 | Doc | For |
 | --- | --- |
 | [hermesagg.xyz/docs](https://www.hermesagg.xyz/docs) | Users: how Hermes works, in plain words |
+| [hermesagg.xyz/docs/api](https://www.hermesagg.xyz/docs/api) | Developers: the public API and the SDK |
 | [AGENTS.md](AGENTS.md) | What is live, every decision and the rules |
 | [docs/VISION.md](docs/VISION.md) | What Hermes is for and where it's going |
 | [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) | The checks every route passes before it takes deposits |
@@ -201,6 +218,8 @@ X [@Hermes_agg](https://x.com/Hermes_agg) · Telegram [group](https://t.me/+I2pS
 ## License
 
 Copyright © 2026 Hermes. All rights reserved. The code is public to read, not to reuse: see [LICENSE](LICENSE).
+
+The SDK in [sdk/](sdk/) is MIT licensed, so other apps can use it.
 
 Third-party parts keep their own terms. The fonts (Cormorant Garamond, Inter) are free under the [SIL Open Font License](frontend/assets/fonts), the artworks are public domain or open access, and each protocol's logo belongs to that protocol.
 

@@ -18,8 +18,15 @@ const moveSchema = z
   })
   .refine((body) => body.all || body.amount !== undefined, 'Enter an amount to reroute');
 
-// step: which step to build next, 2 or 3 (a move across tokens can take three: withdraw, swap, deposit)
-const finishSchema = moveSchema.and(z.object({ signature: z.string().min(64).max(100), step: z.number().int().min(2).max(3).optional() }));
+// step: which signature to build next, 2 or 3 (a move across tokens can take three: withdraw, swap, deposit). done: the
+// legs already done (`through` from the step before), when a step carried more than one leg
+const finishSchema = moveSchema.and(
+  z.object({
+    signature: z.string().min(64).max(100),
+    step: z.number().int().min(2).max(3).optional(),
+    done: z.number().int().min(1).max(2).optional(),
+  })
+);
 
 /**
  * POST /api/move/quote
@@ -69,7 +76,10 @@ router.post('/finish', async (req: Request, res: Response) => {
     const request = finishSchema.parse(req.body);
     const result = await finishMove(request);
     // Counted once, on the step that lands in the new route, in its token
-    const usageId = result.final ? await recordRouteBuild('move', request.to, Number(result.value), result.transaction, request.from) : null;
+    // A step in the middle (a swap before a deposit) is kept only so its fill is measured (Engine IV)
+    const usageId = result.final
+      ? await recordRouteBuild('move', request.to, Number(result.value), result.transaction, request.from)
+      : await recordRouteBuild('step', request.to, Number(result.value), result.transaction, request.from);
     return res.json({ success: true, data: { ...result, usageId } });
   } catch (error) {
     return handleError(res, error, 'finish reroute', { kind: 'move', routeId: req.body?.to });

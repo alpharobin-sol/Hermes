@@ -8,7 +8,7 @@ import { ExternalLink, Loader2 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { MoveAPI, type MoveFinish, type MoveQuote } from "@/lib/api/move-api"
+import { MoveAPI, type MoveFinish, type MoveLeg, type MoveQuote } from "@/lib/api/move-api"
 import type { YieldRoute } from "@/lib/api/yield-api"
 import { isTopRated, routePaused } from "@/lib/top-rated"
 import { formatPercent } from "@/lib/helpers/formatters"
@@ -22,15 +22,16 @@ import { reportUsage } from "@/lib/api/usage"
 import { TokenToggle, tokenChoices } from "./token-toggle"
 
 // Reroute: move a position into another route. Hermes proposes, the wallet signs. For the same token, a staking token to
-// a staking token is one Jupiter swap, and anything with lending in it is two steps: the withdrawal, then the deposit of
-// what landed. Into another token (Kamino Lend USDC to JitoSOL): a withdrawal first out of a position, one swap, a
-// deposit last into a position, so one to three signatures. Each step after the first is built from what the step
-// before paid into the wallet. If a step fails, the funds wait in the wallet.
+// a staking token is one Jupiter swap, and anything with lending in it is a withdrawal and a deposit. Into another token
+// (Kamino Lend USDC to JitoSOL): a withdrawal first out of a position, one swap, a deposit last into a position. Legs
+// share a signature when they fit one transaction (the quote's groups), so one to three signatures. Each step after the
+// first is built from what the step before paid into the wallet. If a step fails, the funds wait in the wallet.
 
 type Status =
   | "idle"
   | "quoting"
   | "ready"
+  | "rent-ready" // a first signature that opens an account: its one-time rent is shown before it is signed
   | "signing" // step 1, or the only step
   | "confirming"
   | "finishing" // building the next step from what the step before paid in
@@ -74,13 +75,20 @@ export function moveTokens(routes: YieldRoute[], position: Position): string[] {
   return tokenChoices(position.token).filter((token) => moveTargets(routes, position, token).length > 0)
 }
 
-const LEG_STEPS: Record<string, string> = {
-  swap: "One swap, one signature",
-  "withdraw,deposit": "Withdraw, then deposit: two signatures",
-  "withdraw,swap": "Withdraw, then swap: two signatures",
-  "swap,deposit": "Swap, then deposit: two signatures",
-  "withdraw,swap,deposit": "Withdraw, swap, deposit: three signatures",
+const LEG_NAMES: Record<MoveLeg, string> = { withdraw: "withdraw", swap: "swap", deposit: "deposit" }
+const COUNTS = ["", "one", "two", "three"]
+
+// The signatures a move takes and what each carries: "Withdraw and swap, then deposit: two signatures"
+export function stepsText(groups: MoveLeg[][]): string {
+  if (groups.length === 1 && groups[0].length === 1 && groups[0][0] === "swap") return "One swap, one signature"
+  const text = groups
+    .map((group) => (group.length === 1 ? LEG_NAMES[group[0]] : `${group.slice(0, -1).map((leg) => LEG_NAMES[leg]).join(", ")} and ${LEG_NAMES[group[group.length - 1]]}`))
+    .join(", then ")
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}: ${COUNTS[groups.length] ?? groups.length} signature${groups.length > 1 ? "s" : ""}`
 }
+
+// A quote from an API without `groups` carries one leg a signature
+const groupsOf = (quote: { legs: MoveLeg[]; groups?: MoveLeg[][] }) => quote.groups ?? quote.legs.map((leg) => [leg])
 
 export function MoveDialog({
   position,
@@ -128,7 +136,8 @@ export function MoveDialog({
     if (!open) inFlight.current?.abort()
   }, [open])
   // The last step confirmed, and the next one built from what it paid in
-  const [done, setDone] = useState<{ step: number; signature: string } | null>(null)
+  // `through`: the legs done once that step landed, which the next step starts after
+  const [done, setDone] = useState<{ step: number; signature: string; through: number } | null>(null)
   const [finish, setFinish] = useState<MoveFinish | null>(null)
   const next = (done?.step ?? 0) + 1
 
@@ -229,6 +238,7 @@ export function MoveDialog({
       user: publicKey,
       lastValidBlockHeight,
       signal,
+      usageId,
       onSigned: (sig) => {
         setSignature(sig)
         setStatus(confirmingStatus)
@@ -257,7 +267,7 @@ export function MoveDialog({
   // The next step: build it from what the step before paid in (a swap, or the deposit), then sign it, unless it carries a
   // one-time rent to show first. A step that doesn't land in the new route leads on to the one after.
   // `ready` is the step already built and shown (a one-time rent to confirm), passed in so a later step never reuses it
-  const runNext = async (prev: { step: number; signature: string }, ready: MoveFinish | null) => {
+  const runNext = async (prev: { step: number; signature: string; through: number }, ready: MoveFinish | null) => {
     if (!publicKey || !to) return
     const signal = follow()
     const step = prev.step + 1
@@ -274,6 +284,7 @@ export function MoveDialog({
           userPublicKey: publicKey.toBase58(),
           signature: prev.signature,
           step,
+          done: prev.through,
         })
         if (signal.aborted) return
         setFinish(built)
@@ -304,7 +315,7 @@ export function MoveDialog({
         }
         // Sent through the app's connection, then followed on the chain like a wallet's send
         const raw = signed[i].serialize()
-        const sig = await sendSigned(connection, signed[i])
+        const sig = await sendSigned(connection, signed[i], i === transactions.length - 1 ? built.usageId : null)
         last = sig
         setSignature(sig)
         setStatus("next-confirming")
@@ -329,7 +340,7 @@ export function MoveDialog({
         return
       }
       // Landed, and the move goes on: the next step is built from what this one paid in
-      const landed = { step, signature: last }
+      const landed = { step, signature: last, through: built.through ?? prev.through + (built.legs?.length ?? 1) }
       setDone(landed)
       setFinish(null)
       await runNext(landed, null)
@@ -342,7 +353,8 @@ export function MoveDialog({
     }
   }
 
-  const handleMove = async () => {
+  // `rentSeen`: the one-time rent of a first signature that deposits was shown, so this build is signed straight away
+  const handleMove = async (rentSeen = false) => {
     if (!publicKey || !to) return
     const signal = follow()
     try {
@@ -351,6 +363,11 @@ export function MoveDialog({
       const built = await MoveAPI.build({ from: position.routeId, to, amount: all ? undefined : amount, all, userPublicKey: publicKey.toBase58() })
       if (signal.aborted) return
       setQuote(built.quote)
+      // The deposit rides in the first signature and opens the new route's accounts: show their rent before signing
+      if (Number(built.quote.setupCostSol) > 0 && !rentSeen) {
+        setStatus("rent-ready")
+        return
+      }
       let sig: string | null
       try {
         sig = await sendAndConfirm(built.transaction, built.lastValidBlockHeight, "confirming", signal, built.usageId)
@@ -369,7 +386,7 @@ export function MoveDialog({
         onDone()
         return
       }
-      const landed = { step: 1, signature: sig }
+      const landed = { step: 1, signature: sig, through: built.through ?? 1 }
       setDone(landed)
       onDone()
       await runNext(landed, null)
@@ -396,7 +413,9 @@ export function MoveDialog({
   const fromName = named(position.name, position.token)
   const lastLeg = quote?.legs[quote.legs.length - 1]
   // What waits in the wallet after a confirmed step: the old route's token before a swap, the new one's before a deposit
-  const nextLeg = quote?.legs[next - 1]
+  const nextLeg = quote?.legs[done?.through ?? 0]
+  // Signatures in all: the next step, once built, may carry more legs than expected
+  const totalSteps = finish?.steps ?? quote?.steps ?? 1
   const waiting = nextLeg === "swap" ? quote?.token : (quote?.toToken ?? position.token)
   const doneText =
     quote && target
@@ -529,7 +548,10 @@ export function MoveDialog({
                 {quote.breakEvenDays !== null && quote.breakEvenDays > 0 && (
                   <Row label="Makes the cost back in">About {quote.breakEvenDays} days</Row>
                 )}
-                <Row label="Steps">{LEG_STEPS[quote.legs.join(",")] ?? `${quote.steps} signatures`}</Row>
+                <Row label="Steps">{stepsText(groupsOf(quote))}</Row>
+                {status === "rent-ready" && Number(quote.setupCostSol) > 0 && (
+                  <Row label="One-time account rent">{amountText(quote.setupCostSol ?? 0)} SOL</Row>
+                )}
                 <JitoRow tipSol={quote.jitoTipSol} />
                 {limited && quote.available !== null && (
                   <Row label="Can leave right now" className="text-warning">
@@ -559,21 +581,28 @@ export function MoveDialog({
             )}
             {quote?.firstKaminoDeposit && !(finish && finish.leg === "deposit") && status !== "success" && (
               <Notice tone="plain">
-                A first Kamino deposit pays one-time account rent (about 0.03 SOL). Hermes shows it before you sign step {quote.steps}.
+                A first Kamino deposit pays one-time account rent (about 0.03 SOL). Hermes shows it before you sign step {totalSteps}.
               </Notice>
             )}
 
             {done && quote && status !== "success" && (
               <Notice tone="success">
-                Step {done.step} of {quote.steps} confirmed. {finish ? `${amountText(finish.received)} ${waiting}` : `The ${waiting}`} is in
+                Step {done.step} of {totalSteps} confirmed. {finish ? `${amountText(finish.received)} ${waiting}` : `The ${waiting}`} is in
                 your wallet.
                 {finish?.kept && ` ${amountText(finish.kept)} ${waiting} stays there.`}
               </Notice>
             )}
+            {status === "rent-ready" && quote && (
+              <Notice tone="plain">
+                This reroute deposits into {targetName} in the same signature, and a first deposit opens your account there:{" "}
+                {amountText(quote.setupCostSol ?? 0)} SOL of one-time account rent.
+              </Notice>
+            )}
             {status === "next-ready" && finish && (
               <Notice tone="plain">
-                Step {next} deposits {amountText(finish.quote.inAmount)} {finish.quote.inputToken.symbol} into {targetName}. A first
-                deposit pays {amountText(finish.quote.setupCostSol ?? 0)} SOL of one-time account rent.
+                Step {next} {finish.legs?.includes("swap") ? "swaps and deposits about" : "deposits"} {amountText(finish.quote.inAmount)}{" "}
+                {finish.quote.inputToken.symbol} into {targetName}. A first deposit pays {amountText(finish.quote.setupCostSol ?? 0)} SOL of
+                one-time account rent.
               </Notice>
             )}
             {(status === "signing" || status === "next-signing") && slow && (
@@ -608,6 +637,10 @@ export function MoveDialog({
               <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-52 w-full text-body">
                 Done
               </button>
+            ) : status === "rent-ready" ? (
+              <button type="button" onClick={() => handleMove(true)} className="btn-primary pill-52 w-full text-body">
+                Sign and reroute
+              </button>
             ) : status === "next-ready" || status === "next-error" ? (
               <button type="button" onClick={() => done && runNext(done, status === "next-ready" ? finish : null)} className="btn-primary pill-52 w-full text-body">
                 {status === "next-ready" ? `Sign step ${next}` : `Try step ${next} again`}
@@ -615,7 +648,7 @@ export function MoveDialog({
             ) : (
               <button
                 type="button"
-                onClick={handleMove}
+                onClick={() => handleMove()}
                 // A failed build keeps its quote, so it can be tried again. A failed quote leaves none.
                 disabled={!quote || busy || status === "quoting" || !publicKey || !to}
                 className="btn-primary pill-52 w-full text-body"

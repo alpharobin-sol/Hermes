@@ -460,7 +460,7 @@ export function SplitDialog({
             const raw = signed ? transaction.serialize() : undefined
             if (raw) {
               // A swap goes through Jito, anything else through the app's RPC
-              sig = await sendSigned(connection, transaction)
+              sig = await sendSigned(connection, transaction, counted)
               update(part.index, { signature: sig })
               reportUsage(counted, sig)
             }
@@ -473,6 +473,7 @@ export function SplitDialog({
               signal: controller.signal,
               // Sent again each round until it lands or expires
               rebroadcast: raw,
+              usageId: counted,
               onSigned: (signature) => {
                 update(part.index, { signature })
                 reportUsage(counted, signature)

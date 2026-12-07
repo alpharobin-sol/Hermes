@@ -66,15 +66,24 @@ export default function Withdrawing() {
             ],
             [
               "Kamino Lend, the Steakhouse vault, Project 0",
-              "The protocol's own withdrawal pays the route's token into your wallet. Once it lands, Hermes reads how much arrived from the confirmed transaction and builds the swap of that.",
-              "Two",
+              "The protocol's own withdrawal pays the route's token, and a Jupiter swap sells it for the one you picked. Both in one transaction when they fit, else two steps.",
+              "One when it fits, else two",
             ],
           ]}
         />
         <p>
-          On 7 Dec, 0.04 JitoSOL quoted 3.27 USDC in one swap, 0.05% under its pool value. 1 SOL out of Kamino Lend SOL
-          quoted 62.18 USDC: the withdrawal, then a swap.
+          A Solana transaction holds at most 1,232 bytes. On 7 Dec, 0.5 SOL out of Kamino Lend SOL and its swap to USDC took
+          1,075 bytes, one signature; a Project 0 withdrawal and a swap take 950 to 1,190. In one transaction the swap sells
+          all but a hair (0.01%) of what the withdrawal pays out, so a rounding unit can&apos;t make it fail. That hair stays
+          in your wallet, and the review shows it.
         </p>
+        <p>
+          When they don&apos;t fit, Hermes asks Jupiter for a route through fewer accounts, and takes it only when it returns
+          within 0.05% of the best. Otherwise it takes two steps: the withdrawal, then, once it lands, the swap of exactly
+          what arrived, read from the confirmed transaction. Hermes remembers which withdrawals fit for a day, so the review
+          says how many signatures to expect before you start.
+        </p>
+        <p>On 7 Dec, 0.04 JitoSOL quoted 3.27 USDC in one swap, 0.05% under its pool value.</p>
         <H3>What it costs</H3>
         <p>
           Hermes counts what leaves at its value (a staking token at its pool value, a jl token at its share rate, a lent
@@ -84,8 +93,8 @@ export default function Withdrawing() {
         </p>
         <Callout>
           <p>
-            If step 2 fails, the route&apos;s token waits in your wallet. Try step 2 again, or keep it. Step 2 must follow
-            step 1 within 30 minutes.
+            In two steps, if step 2 fails, the route&apos;s token waits in your wallet. Try step 2 again, or keep it. Step 2
+            must follow step 1 within 30 minutes.
           </p>
         </Callout>
       </Section>

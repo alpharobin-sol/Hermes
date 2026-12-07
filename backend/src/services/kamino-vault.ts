@@ -1,6 +1,7 @@
 import axios from 'axios';
 import Decimal from 'decimal.js';
 import {
+  AddressLookupTableAccount,
   ComputeBudgetProgram,
   Connection,
   PublicKey,
@@ -113,6 +114,29 @@ export async function kaminoVaultTransaction(
   raw: bigint, // the same amount in base units
   all = false // a withdrawal of every share the user holds
 ): Promise<{ transaction: VersionedTransaction; lastValidBlockHeight: number }> {
+  const { instructions, lookupTables } = await kaminoVaultInstructions(connection, vault, token, user, action, amount, raw, all);
+  const budget = await depositBudgetInstructions(connection, [new PublicKey(vault.vault)], KAMINO_VAULT_COMPUTE_UNITS);
+  const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
+  const transaction = new VersionedTransaction(
+    new TransactionMessage({ payerKey: user, recentBlockhash: blockhash, instructions: [...budget, ...instructions] }).compileToV0Message(lookupTables)
+  );
+  return { transaction, lastValidBlockHeight };
+}
+
+/**
+ * Kamino's instructions for this vault, checked, with their lookup tables and without a compute budget: for a plain
+ * deposit or withdrawal, or to sit beside a swap in one transaction (Engine III)
+ */
+export async function kaminoVaultInstructions(
+  connection: Connection,
+  vault: KaminoVault,
+  token: TokenInfo,
+  user: PublicKey,
+  action: 'deposit' | 'withdrawal',
+  amount: string,
+  raw: bigint,
+  all = false
+): Promise<{ instructions: TransactionInstruction[]; lookupTables: AddressLookupTableAccount[] }> {
   if (token.mint === TOKENS.SOL.mint) throw new DepositError('Hermes lists Kamino vaults for USDC and USDT only.', 422);
   let encoded: string | undefined;
   try {
@@ -138,13 +162,7 @@ export async function kaminoVaultTransaction(
   const message = TransactionMessage.decompile(kaminoTransaction.message, { addressLookupTableAccounts: lookupTables });
   const instructions = message.instructions.filter((ix) => !ix.programId.equals(ComputeBudgetProgram.programId));
   assertVaultOnly(instructions, user, vault, token, raw, action, all);
-
-  const budget = await depositBudgetInstructions(connection, [new PublicKey(vault.vault)], KAMINO_VAULT_COMPUTE_UNITS);
-  const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
-  const transaction = new VersionedTransaction(
-    new TransactionMessage({ payerKey: user, recentBlockhash: blockhash, instructions: [...budget, ...instructions] }).compileToV0Message(lookupTables)
-  );
-  return { transaction, lastValidBlockHeight };
+  return { instructions, lookupTables };
 }
 
 function describeDepositError(logs: string[], token: TokenInfo): string {

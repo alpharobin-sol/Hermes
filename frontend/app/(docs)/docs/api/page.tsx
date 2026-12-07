@@ -1,0 +1,219 @@
+import Link from "next/link"
+
+import { C, Callout, Code, DocTitle, LINK, List, Out, Section, Table, docMetadata } from "@/components/docs/docs-ui"
+
+export const metadata = docMetadata("api")
+
+const API = "https://hermes-api-pyw9.onrender.com"
+
+const SDK_EXAMPLE = `import { Hermes } from "@hermesagg/sdk"
+
+const hermes = new Hermes()
+
+// Top rated SOL routes, Safety Score first
+const { data: routes } = await hermes.routes({ token: "SOL", topRated: true })
+for (const r of routes) console.log(r.name, r.safety?.score, r.apy)
+
+// One route by id or page slug, with its swap depth
+const { data: jito } = await hermes.route("jitosol")
+console.log(jito.backing?.status, jito.exitCost, jito.market?.terms)
+
+// What 5 SOL leaves after a month, the exit cost taken off
+const { data: matches } = await hermes.match({
+  token: "SOL", risk: "any", horizon: "1m", amount: 5,
+})
+console.log(matches[0].route.name, matches[0].leaves)`
+
+// Each endpoint, the SDK method that calls it, and what it returns
+const ENDPOINTS: [string, string, string][] = [
+  ["GET /v1/routes", "routes()", "Every live route, Safety Score first, then APY. token and topRated=true narrow it."],
+  ["GET /v1/routes/:id", "route(id)", "One route, with its swap depth"],
+  ["GET /v1/routes/:id/history", "history(id)", "APY, TVL and deposits over 7, 30 or 90 days (days=), each point the median of an hour, 6 hours or a day"],
+  ["GET /v1/routes/:id/changes", "changes(id)", "Every change to its terms in the last 90 days"],
+  ["GET /v1/protocols", "protocols()", "Each protocol's routes, score range, worst backing check and incidents"],
+  ["GET /v1/match", "match()", "The routes that fit, ranked by what they leave"],
+  ["GET /v1/swaps/fills", "fills()", "Hermes's swap fills against their quotes over 30 days"],
+  ["GET /v1/status", "status()", "Whether Hermes takes deposits right now, and its banner"],
+]
+
+// The endpoint over the SDK method, so the table keeps two columns on a phone
+function Endpoint({ path, sdk }: { path: string; sdk: string }) {
+  return (
+    <span className="flex flex-col items-start gap-1">
+      <C>{path}</C>
+      <span className="font-mono text-small font-normal text-muted-foreground">hermes.{sdk}</span>
+    </span>
+  )
+}
+
+const ERROR_SHAPE = `{ "error": { "code": "not_found", "message": "Unknown route." } }`
+
+export default function ApiDocs() {
+  return (
+    <>
+      <DocTitle slug="api">
+        <p>
+          The judgement behind Hermes, for your app: every route Hermes routes to, with its live rate, Safety Score part by
+          part, market terms, backing check and exit cost. Read only, free, no sign-up.
+        </p>
+      </DocTitle>
+
+      <Section slug="api" id="what">
+        <List>
+          <li>Every live route: today&apos;s APY, TVL and where they come from.</li>
+          <li>The Safety Score part by part, each with what it measured and its source, and every deduction.</li>
+          <li>
+            Market terms: the room left under a deposit limit, borrowers&apos; highest LTV and where they are liquidated,
+            withdrawal caps and the protocol&apos;s cut.
+          </li>
+          <li>The backing check Hermes reads from the chain: is the token or share fully backed, and has its value fallen.</li>
+          <li>Exit cost and swap depth for staking tokens, at six sizes each way.</li>
+          <li>Every change to a route&apos;s terms in the last 90 days, before and after.</li>
+          <li>Match: the routes that fit a risk, a time and when the money may be needed.</li>
+          <li>What Hermes&apos;s own swaps really filled at against their quotes.</li>
+        </List>
+        <p>
+          It never reads a wallet, builds a transaction or asks for a key. APY is today&apos;s rate, never a promise of
+          returns.
+        </p>
+      </Section>
+
+      <Section slug="api" id="start">
+        <p>One request, no key:</p>
+        <Code label="Shell">{`curl "${API}/v1/routes?token=SOL&topRated=true"`}</Code>
+        <p>
+          Or the TypeScript SDK: typed, no dependencies, for Node 18 and later, browsers, Deno, Bun and edge runtimes.
+        </p>
+        <Code label="Shell">npm install @hermesagg/sdk</Code>
+        <Code label="TypeScript">{SDK_EXAMPLE}</Code>
+        <p>
+          Every answer is <C>{"{ data, meta }"}</C>. <C>meta.asOf</C> says when Hermes answered, and <C>meta.network</C>{" "}
+          is <C>mainnet-beta</C>. The full description is in OpenAPI 3.1 at{" "}
+          <Out href={`${API}/v1/openapi.json`}>/v1/openapi.json</Out>, and the SDK&apos;s code is{" "}
+          <Out href="https://github.com/alpharobin-sol/Hermes/tree/main/sdk">on GitHub</Out>.
+        </p>
+      </Section>
+
+      <Section slug="api" id="endpoints">
+        <p>
+          The API is at <C>{API}</C>. A route&apos;s <C>id</C> is Hermes&apos;s id (<C>jito</C>) or its page&apos;s slug (
+          <C>jitosol</C>). <C>token</C> is <C>SOL</C> or <C>USDC</C>.
+        </p>
+        <Table
+          head={["Endpoint", "What it returns"]}
+          rows={ENDPOINTS.map(([path, sdk, what]) => [<Endpoint key={path} path={path} sdk={sdk} />, what])}
+        />
+        <p>
+          Match asks what the{" "}
+          <Link href="/docs/match" className={LINK}>
+            app&apos;s Match
+          </Link>{" "}
+          asks, and ranks the same way: what the amount leaves over the time at today&apos;s APY, the exit cost taken off.
+        </p>
+        <Table
+          head={["Parameter", "Values", "Default"]}
+          rows={[
+            ["token", "SOL, USDC", "Required"],
+            ["risk", "low (Top rated only), moderate (Safety 60 or more, not high risk), any", "low"],
+            ["horizon", "1m, 6m, 1y", "1y"],
+            ["access", "any-day (leaves out lending reserves 95% or more borrowed), can-wait", "any-day"],
+            ["amount", "In the token", "1"],
+          ]}
+        />
+      </Section>
+
+      <Section slug="api" id="route">
+        <p>Rates and shares are decimals: an APY of 0.05 is 5%.</p>
+        <Table
+          head={["Field", "What it is"]}
+          rows={[
+            ["apy", "Today's APY. apyWindow says how far back it looks, as the protocol's own app does"],
+            [
+              "safety",
+              <>
+                The score, 0 to 100, its four parts (size, track record, outflows, exit) and its deductions, each with what it
+                measured and its source. <C>null</C> while a part is still loading.{" "}
+                <Link href="/docs/safety-score" className={LINK}>
+                  How it works
+                </Link>
+              </>,
+            ],
+            ["topRated", "A score of 80 or more and risk low"],
+            ["risk", "low, moderate or high, from the score"],
+            ["backing", "ok, waiting (a stake pool between epochs), short (less behind it than holders are owed) or loss (its value fell in 30 days)"],
+            ["market.terms", "Deposit limit and room, borrow limit, borrowers' LTV and liquidation threshold, the withdrawal cap, the protocol's cut"],
+            ["utilization, withdrawable", "Lending: the share borrowed, and the share that can leave now"],
+            ["exitCost", "The share lost leaving today: a swap back to SOL for staking tokens, 0 for lending"],
+            ["depth", "In route(id) only: what buying and selling a staking token costs at 0.1 to 10,000"],
+            ["deposit", "Whether Hermes takes deposits into it now, and the beta cap per deposit"],
+            ["source, updatedAt", "Where the APY and TVL come from, and when they were read"],
+            ["links", "The route in the Hermes app, its page, and the protocol's site"],
+          ]}
+        />
+      </Section>
+
+      <Section slug="api" id="limits">
+        <Table
+          head={["", "Requests a minute"]}
+          rows={[
+            ["Without a key", "60, per client"],
+            ["With a partner key", "600, per key"],
+          ]}
+        />
+        <p>
+          Send a key in the <C>x-api-key</C> header, or pass <C>apiKey</C> to the SDK. Ask for one on{" "}
+          <Out href="https://x.com/Hermes_agg">X</Out> or in the{" "}
+          <Out href="https://t.me/+I2pSaIdIykgwMDQ0">Telegram group</Out>.
+        </p>
+        <Callout tone="warning">
+          <p>Keep a key on your server. A key sent from a browser can be read by anyone who opens the page.</p>
+        </Callout>
+        <p>
+          Every answer carries <C>RateLimit-Limit</C>, <C>RateLimit-Remaining</C> and <C>RateLimit-Reset</C>. Answers say how
+          long they can be cached: 30 seconds for routes and Match, 5 minutes for history, changes and fills. Any site can
+          call the API from a browser.
+        </p>
+      </Section>
+
+      <Section slug="api" id="errors">
+        <p>A failed request answers with a status and a code:</p>
+        <Code label="JSON">{ERROR_SHAPE}</Code>
+        <Table
+          head={["Status", "Code", "When"]}
+          rows={[
+            ["400", "bad_token, bad_days, bad_risk, bad_horizon, bad_access, bad_amount", "A parameter Hermes can't take"],
+            ["404", "not_found", "An unknown route, or one with no live rate right now"],
+            ["405", "method_not_allowed", "Anything but GET: the API is read only"],
+            ["429", "rate_limited", "Over the limit. Wait for RateLimit-Reset"],
+            ["500", "internal", "Something failed on Hermes. Try again shortly"],
+            ["503", "unavailable", "History or changes can't be read right now"],
+          ]}
+        />
+        <p>
+          The SDK throws a <C>HermesError</C> with <C>status</C>, <C>code</C> and <C>message</C>, and <C>retryAfter</C> on a
+          429. When no answer comes, <C>status</C> is 0 and <C>code</C> is <C>timeout</C> or <C>network</C>.
+        </p>
+      </Section>
+
+      <Section slug="api" id="data">
+        <p>
+          Every number comes from the chain or the protocol itself, read by Hermes, with its source beside it. A route whose
+          source fails leaves the answer, the way it leaves the app: the API never fills a gap with an old or made-up number.
+        </p>
+        <p>
+          Swap fills are published only for a pair and size with 5 or more landed swaps, so no single trade can be picked
+          out. Hermes keeps counts only, never a wallet or a transaction.
+        </p>
+        <p>
+          When you show a Safety Score or a rate from Hermes, name Hermes and link the route&apos;s page (
+          <C>links.page</C>), so your users can see how it was worked out. The score doesn&apos;t cover contract bugs or a
+          sudden depeg: see{" "}
+          <Link href="/docs/risks" className={LINK}>
+            What can go wrong
+          </Link>
+          .
+        </p>
+      </Section>
+    </>
+  )
+}

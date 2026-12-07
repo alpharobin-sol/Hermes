@@ -1,0 +1,266 @@
+/**
+ * The public API's OpenAPI 3.1 description, served at /v1/openapi.json. Keep it in step with api/v1.ts and the SDK
+ * (sdk/src/types.ts).
+ */
+
+const num = { type: 'number' } as const;
+const nnum = { type: ['number', 'null'] } as const;
+const str = { type: 'string' } as const;
+const nstr = { type: ['string', 'null'] } as const;
+const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
+const nullable = (name: string) => ({ oneOf: [ref(name), { type: 'null' }] });
+
+const tokenParam = { name: 'token', in: 'query', schema: { type: 'string', enum: ['SOL', 'USDC'] } };
+const idParam = { name: 'id', in: 'path', required: true, description: 'A route id (jito) or its page slug (jitosol)', schema: str };
+
+const envelope = (data: object) => ({
+  description: 'OK',
+  content: { 'application/json': { schema: { type: 'object', required: ['data', 'meta'], properties: { data, meta: ref('Meta') } } } },
+});
+const errors = {
+  '400': { description: 'Bad parameter', content: { 'application/json': { schema: ref('Error') } } },
+  '404': { description: 'Unknown route, or no live rate right now', content: { 'application/json': { schema: ref('Error') } } },
+  '429': { description: 'Rate limited', content: { 'application/json': { schema: ref('Error') } } },
+};
+
+export const OPENAPI = {
+  openapi: '3.1.0',
+  info: {
+    title: 'Hermes public API',
+    version: '1.0.0',
+    description:
+      "Hermes rates every Solana yield route it routes to with a Safety Score built from live data. This API gives that judgement to other apps: each route's rate, score part by part with sources, market terms, backing check, exit cost and swap depth, the Match ranking, and what Hermes's own swaps really filled at. Read only. Without a key: 60 requests a minute. A partner key in x-api-key: 600 a minute. APY is today's rate, never a promise of returns.",
+    contact: { name: 'Hermes', url: 'https://www.hermesagg.xyz/docs/api' },
+  },
+  servers: [{ url: 'https://hermes-api-pyw9.onrender.com' }],
+  components: {
+    securitySchemes: { partnerKey: { type: 'apiKey', in: 'header', name: 'x-api-key', description: 'Optional. Raises the limit to 600 a minute.' } },
+    schemas: {
+      Meta: {
+        type: 'object',
+        properties: { network: { type: 'string', enum: ['mainnet-beta', 'devnet'] }, asOf: { type: 'string', format: 'date-time' } },
+        additionalProperties: true,
+      },
+      Error: {
+        type: 'object',
+        properties: { error: { type: 'object', properties: { code: str, message: str } } },
+      },
+      SafetyPart: {
+        type: 'object',
+        properties: { key: { type: 'string', enum: ['size', 'track-record', 'outflows', 'exit'] }, label: str, points: num, max: num, detail: str, source: str },
+      },
+      SafetyDeduction: {
+        type: 'object',
+        properties: { key: { type: 'string', enum: ['validator-spread', 'incident', 'backing'] }, label: str, points: { type: 'number', description: '0 or less' }, detail: str, source: str, link: nstr },
+      },
+      Safety: {
+        type: 'object',
+        properties: { score: { type: 'number', description: '0 to 100: the parts less the deductions' }, parts: { type: 'array', items: ref('SafetyPart') }, deductions: { type: 'array', items: ref('SafetyDeduction') } },
+      },
+      Backing: {
+        type: 'object',
+        description: "Hermes's own check of the chain that a token or share is fully backed and its value has not fallen",
+        properties: { status: { type: 'string', enum: ['ok', 'waiting', 'short', 'loss'] }, detail: str, source: str, checkedAt: { type: 'string', format: 'date-time' } },
+      },
+      MarketTerms: {
+        type: 'object',
+        properties: {
+          depositLimit: nnum,
+          depositRoom: nnum,
+          borrowLimit: nnum,
+          borrowers: {
+            oneOf: [
+              { type: 'object', properties: { ltv: num, liquidation: num, collateral: num, against: nstr } },
+              { type: 'null' },
+            ],
+          },
+          withdrawalCap: { oneOf: [{ type: 'object', properties: { capacity: num, left: num, hours: num } }, { type: 'null' }] },
+          fee: { oneOf: [{ type: 'object', properties: { share: num, of: { type: 'string', enum: ['interest', 'rewards'] } } }, { type: 'null' }] },
+        },
+      },
+      DepthPoint: { type: 'object', properties: { size: num, cost: { ...nnum, description: 'Share lost against the pool value' }, impact: nnum } },
+      Route: {
+        type: 'object',
+        properties: {
+          id: str,
+          slug: str,
+          name: str,
+          protocol: str,
+          type: { type: 'string', enum: ['liquid-staking', 'lending', 'lending-vault'] },
+          token: { type: 'string', description: 'What you deposit' },
+          receipt: { ...nstr, description: 'The token you receive, for liquid staking' },
+          curator: nstr,
+          apy: { type: 'number', description: 'Decimal: 0.05 is 5%' },
+          apyWindow: str,
+          tvlUsd: num,
+          utilization: { ...nnum, description: 'Lending: share of the supply borrowed' },
+          withdrawable: { ...nnum, description: 'Lending: share of the supply that can leave now' },
+          exitCost: { ...nnum, description: 'Share of value lost leaving today' },
+          risk: { type: 'string', enum: ['low', 'moderate', 'high'] },
+          topRated: { type: 'boolean' },
+          safety: nullable('Safety'),
+          backing: nullable('Backing'),
+          market: { oneOf: [{ type: 'object', properties: { terms: ref('MarketTerms'), sources: { type: 'array', items: str } } }, { type: 'null' }] },
+          depth: {
+            description: 'Liquid staking, in /v1/routes/{id} only: what a swap in (SOL) or out (tokens) costs at six sizes',
+            oneOf: [{ type: 'object', properties: { at: str, in: { type: 'array', items: ref('DepthPoint') }, out: { type: 'array', items: ref('DepthPoint') } } }, { type: 'null' }],
+          },
+          deposit: {
+            type: 'object',
+            properties: {
+              status: { type: ['string', 'null'], enum: ['live', 'beta', null] },
+              open: { type: 'boolean' },
+              cap: nnum,
+              routeStatus: { type: 'string', enum: ['live', 'paused', 'delisted'] },
+              reason: nstr,
+            },
+          },
+          source: { type: 'string', description: 'Where the APY and TVL come from' },
+          updatedAt: { type: 'string', format: 'date-time' },
+          links: { type: 'object', properties: { app: str, page: str, protocol: str } },
+        },
+      },
+      Fill: {
+        type: 'object',
+        properties: {
+          pair: str,
+          size: { type: 'string', enum: ['<$10', '$10-100', '$100-1k', '$1k-10k', '$10k+', 'unpriced'] },
+          landed: num,
+          refused: num,
+          meanBps: nnum,
+          sdBps: nnum,
+          p95Bps: nnum,
+          slippageBps: { ...nnum, description: "What Hermes sets now. Null: Jupiter's live estimate" },
+          via: { type: 'object', properties: { jito: num, 'jito-rpc': num, rpc: num, wallet: num } },
+        },
+      },
+    },
+  },
+  security: [{}, { partnerKey: [] }],
+  paths: {
+    '/v1/routes': {
+      get: {
+        summary: 'Every live route, Safety Score first, then APY',
+        parameters: [tokenParam, { name: 'topRated', in: 'query', schema: { type: 'boolean' } }],
+        responses: { '200': envelope({ type: 'array', items: ref('Route') }), ...errors },
+      },
+    },
+    '/v1/routes/{id}': {
+      get: { summary: 'One route, with its swap depth', parameters: [idParam], responses: { '200': envelope(ref('Route')), ...errors } },
+    },
+    '/v1/routes/{id}/history': {
+      get: {
+        summary: "APY, TVL and deposits over time from Hermes's own readings",
+        parameters: [idParam, { name: 'days', in: 'query', schema: { type: 'integer', enum: [7, 30, 90] } }],
+        responses: {
+          '200': envelope({
+            type: 'object',
+            properties: {
+              routeId: str,
+              days: { type: 'integer', enum: [7, 30, 90] },
+              bin: { type: 'string', description: "'1 hour', '6 hours' or '1 day': each point is the median of one bin" },
+              since: { ...nstr, description: "Hermes's first reading of this route, kept up to 90 days" },
+              points: {
+                type: 'array',
+                items: { type: 'object', properties: { at: str, apy: num, tvlUsd: num, deposits: { ...nnum, description: "In the route's token" } } },
+              },
+            },
+          }),
+          ...errors,
+          '503': { description: 'The rate history is unavailable right now', content: { 'application/json': { schema: ref('Error') } } },
+        },
+      },
+    },
+    '/v1/routes/{id}/changes': {
+      get: {
+        summary: "Changes to the route's market parameters in the last 90 days",
+        parameters: [idParam],
+        responses: {
+          '200': envelope({
+            type: 'object',
+            properties: {
+              routeId: str,
+              trackedSince: nstr,
+              changes: { type: 'array', items: { type: 'object', properties: { at: str, label: str, before: str, after: str } } },
+            },
+          }),
+          ...errors,
+          '503': { description: 'The change record is unavailable right now', content: { 'application/json': { schema: ref('Error') } } },
+        },
+      },
+    },
+    '/v1/protocols': {
+      get: {
+        summary: "Each protocol's routes, score range, worst backing check and incidents",
+        responses: {
+          '200': envelope({
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                protocol: str,
+                website: str,
+                routes: {
+                  type: 'array',
+                  items: { type: 'object', properties: { id: str, name: str, token: str, score: nnum, topRated: { type: 'boolean' }, apy: num } },
+                },
+                tvlUsd: num,
+                score: { oneOf: [{ type: 'object', properties: { min: num, max: num } }, { type: 'null' }] },
+                backing: nullable('Backing'),
+                incidents: {
+                  type: 'array',
+                  items: { type: 'object', properties: { label: str, points: num, detail: str, source: str, link: nstr } },
+                },
+              },
+            },
+          }),
+          ...errors,
+        },
+      },
+    },
+    '/v1/match': {
+      get: {
+        summary: 'The routes that fit a risk, horizon and liquidity need, ranked by what they leave after the exit cost',
+        parameters: [
+          { ...tokenParam, required: true },
+          { name: 'risk', in: 'query', schema: { type: 'string', enum: ['low', 'moderate', 'any'], default: 'low' } },
+          { name: 'horizon', in: 'query', schema: { type: 'string', enum: ['1m', '6m', '1y'], default: '1y' } },
+          { name: 'access', in: 'query', schema: { type: 'string', enum: ['any-day', 'can-wait'], default: 'any-day' } },
+          { name: 'amount', in: 'query', schema: { type: 'number', default: 1 } },
+        ],
+        responses: {
+          '200': envelope({ type: 'array', items: { type: 'object', properties: { rank: num, leaves: nnum, route: ref('Route') } } }),
+          ...errors,
+        },
+      },
+    },
+    '/v1/swaps/fills': {
+      get: {
+        summary: "What Hermes's own swaps filled at against their quotes, 30 days, pairs with 5 or more landed",
+        responses: { '200': envelope({ type: 'object', properties: { pairs: { type: 'array', items: ref('Fill') }, fits: { type: 'array', items: { type: 'object', properties: { key: str, fits: { type: 'boolean' }, at: str } } } } }), ...errors },
+      },
+    },
+    '/v1/status': {
+      get: {
+        summary: 'Whether deposits are open on Hermes, and the banner',
+        responses: {
+          '200': envelope({
+            type: 'object',
+            properties: {
+              deposits: { type: 'object', properties: { open: { type: 'boolean' }, reason: nstr } },
+              maintenance: { type: 'boolean' },
+              banner: {
+                oneOf: [
+                  { type: 'object', properties: { level: { type: 'string', enum: ['info', 'warning', 'critical'] }, message: str, link: nstr, linkLabel: nstr } },
+                  { type: 'null' },
+                ],
+              },
+              topRatedMin: { type: 'number', description: 'The Safety Score a route needs to be Top rated' },
+            },
+          }),
+          ...errors,
+        },
+      },
+    },
+  },
+} as const;

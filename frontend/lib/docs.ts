@@ -3,6 +3,7 @@ import {
   ArrowLeftRight,
   Bell,
   BookOpen,
+  Braces,
   Cookie,
   Gauge,
   Lock,
@@ -105,6 +106,7 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "costs", title: "Entry and exit costs" },
           { id: "best-quote", title: "Best quote" },
           { id: "swaps", title: "Swaps and slippage" },
+          { id: "learning", title: "Learning from every swap" },
           { id: "mev", title: "MEV protection" },
         ],
         keywords: "price impact horizon 1m 6m 1y swap depth slippage jupiter mev sandwich jito front-running tip",
@@ -262,6 +264,24 @@ export const DOC_GROUPS: DocGroup[] = [
   {
     title: "Legal and help",
     pages: [
+      {
+        slug: "api",
+        title: "Public API",
+        summary: "Hermes's routes and scores for your app",
+        description:
+          "The Hermes public API and TypeScript SDK: every Solana yield route Hermes routes to with its live rate, Safety Score, market terms, backing check and exit cost. Read only.",
+        icon: Braces,
+        sections: [
+          { id: "what", title: "What it gives you" },
+          { id: "start", title: "Quick start" },
+          { id: "endpoints", title: "Endpoints" },
+          { id: "route", title: "A route, field by field" },
+          { id: "limits", title: "Limits and keys" },
+          { id: "errors", title: "Errors" },
+          { id: "data", title: "Using the data" },
+        ],
+        keywords: "api sdk developers typescript npm openapi rest json integrate partner key rate limit agents",
+      },
       {
         slug: "terms",
         title: "Terms of service",

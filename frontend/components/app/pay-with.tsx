@@ -103,7 +103,9 @@ export interface PayWithState {
 // "Pay with": the route's own token, or another the wallet holds. A row like the amount's label, a toggle of pills.
 export function PayWithPicker({ state, token, route }: { state: PayWithState; token: string; route: YieldRoute }) {
   const paying = state.pay !== null
-  const what = state.steps === 1 ? route.receipt : token
+  // A route whose token sits in the wallet (staking, Jupiter Lend) is one swap into it. A position takes a swap and a
+  // deposit, in one signature when they fit together
+  const held = !!route.receipt
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex min-h-8 items-center justify-between gap-3">
@@ -146,9 +148,11 @@ export function PayWithPicker({ state, token, route }: { state: PayWithState; to
           )}
           {state.estimate.status === "loading" && `Pricing it in ${state.pay!.symbol}... `}
           {state.estimate.status === "error" && `No ${state.pay!.symbol} price right now. The review shows it. `}
-          {state.steps === 2
-            ? `Swapped to ${token} on Jupiter, then deposited: two signatures. `
-            : `Swapped into ${what} on Jupiter: one signature. `}
+          {held
+            ? `Swapped into ${route.receipt} on Jupiter: one signature. `
+            : state.steps === 2
+              ? `Swapped to ${token} on Jupiter, then deposited: two signatures. `
+              : `Swapped to ${token} on Jupiter and deposited: one signature. `}
           <Link
             href="/docs/pay-with"
             className="whitespace-nowrap underline underline-offset-2 transition-colors duration-150 hover:text-foreground"

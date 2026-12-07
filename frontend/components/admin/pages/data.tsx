@@ -15,6 +15,30 @@ interface DataHealth {
   routes: { id: string; name: string; token: string; apy: number | null; median: number | null; source: string | null; window: string | null; updatedAt: string | null; ageMs: number | null; suspect: Suspect | null; trusted: boolean }[]
   failures: UsageFailure[]
   builds: UsageDay[]
+  fills?: { minFills: number; pairs: FillStats[] }
+  fits?: { key: string; fits: boolean; at: string }[]
+}
+
+type SentVia = "jito" | "jito-rpc" | "rpc" | "wallet"
+
+// One pair and size of swaps Hermes built, over 30 days (Engine IV): what landed against the quote
+interface FillStats {
+  pair: string
+  size: string
+  landed: number
+  refused: number
+  failed: number
+  unmeasured: number
+  meanBps: number | null
+  sdBps: number | null
+  minBps: number | null
+  maxBps: number | null
+  p95Bps: number | null
+  meanSlippageBps: number | null
+  learned: number
+  slippageBps: number | null
+  via: Record<SentVia, number>
+  paths: { path: string; landed: number; meanBps: number | null }[]
 }
 
 function sourceState(s: SourceHealth): { tone: "good" | "warning" | "critical"; label: string } {
@@ -158,6 +182,7 @@ export function DataPage() {
               )}
             </Panel>
             <BuildFailures failures={data.failures} builds={data.builds} routeCell={routeCell} nameOf={new Map([...routeOf].map(([id, r]) => [id, `${r.name} ${r.token}`]))} />
+            {data.fills && <FillsPanel minFills={data.fills.minFills} pairs={data.fills.pairs} fits={data.fits ?? []} />}
           </div>
         </>
       )}
@@ -220,6 +245,78 @@ function BuildFailures({ failures, builds, nameOf, routeCell }: { failures: Usag
       ) : (
         <EmptyNote>No builds in the last 7 days</EmptyNote>
       )}
+    </Panel>
+  )
+}
+
+const bps = (value: number | null) => (value == null ? "–" : `${value > 0 ? "" : value < 0 ? "−" : ""}${Math.abs(value).toFixed(1)} bps`)
+
+const VIA_LABEL: Record<SentVia, string> = { jito: "Jito", "jito-rpc": "Jito, then RPC", rpc: "RPC", wallet: "Wallet" }
+
+// Engine IV: every swap Hermes built and saw land, against its quote, and the slippage that taught Hermes to set
+function FillsPanel({ minFills, pairs, fits }: { minFills: number; pairs: FillStats[]; fits: { key: string; fits: boolean; at: string }[] }) {
+  const landed = pairs.reduce((s, p) => s + p.landed, 0)
+  const refused = pairs.reduce((s, p) => s + p.refused, 0)
+  const set = pairs.filter((p) => p.slippageBps != null).length
+  return (
+    <Panel
+      title="Swap fills"
+      note={`Last 30 days. Short: how far what landed fell short of the quote (below zero: more than quoted). Hermes sets a pair's slippage from its own fills after ${minFills} landed swaps with under 2% refused`}
+    >
+      {pairs.length ? (
+        <>
+          <div className="mb-4 text-small text-muted-foreground">
+            {num(landed)} landed, {num(refused)} refused for slippage. Slippage set from fills on {num(set)} of {num(pairs.length)} pairs and sizes, Jupiter&apos;s estimate on the rest.
+          </div>
+          <Table head={["Swap", "Size", "Landed", "Short, mean", "95th percentile", "Refused", "Slippage now", "Sent"]}>
+            {pairs.map((p) => {
+              const sent = (Object.keys(VIA_LABEL) as SentVia[]).filter((v) => p.via[v] > 0)
+              return (
+                <tr key={`${p.pair}|${p.size}`}>
+                  <Td className="font-medium">
+                    <span title={p.paths.map((x) => `${x.path}: ${x.landed}`).join("\n") || undefined}>{p.pair.replace(">", " → ")}</span>
+                  </Td>
+                  <Td>{p.size}</Td>
+                  <Td className="tabular-nums">{num(p.landed)}</Td>
+                  <Td className="tabular-nums">
+                    {bps(p.meanBps)}
+                    {p.sdBps != null && <span className="text-muted-foreground"> ± {p.sdBps.toFixed(1)}</span>}
+                  </Td>
+                  <Td className="tabular-nums">{p.p95Bps == null ? "–" : `Up to ${bps(p.p95Bps)}`}</Td>
+                  <Td className="tabular-nums">{num(p.refused)}</Td>
+                  <Td>
+                    {p.slippageBps != null ? (
+                      <Badge tone="good">{bps(p.slippageBps)} from fills</Badge>
+                    ) : (
+                      <span className="text-muted-foreground">
+                        Jupiter&apos;s estimate{p.landed < minFills ? `, ${minFills - p.landed} more to learn` : ""}
+                      </span>
+                    )}
+                  </Td>
+                  <Td className="text-muted-foreground">{sent.length ? sent.map((v) => `${VIA_LABEL[v]} ${p.via[v]}`).join(", ") : "–"}</Td>
+                </tr>
+              )
+            })}
+          </Table>
+        </>
+      ) : (
+        <EmptyNote>No swap has landed since fills started counting</EmptyNote>
+      )}
+      <div className="mt-5 border-t border-row-line pt-5">
+        <div className="mb-2 text-small font-medium">One signature, learned today</div>
+        {fits.length ? (
+          <ul className="flex flex-col gap-2 text-small">
+            {fits.map((f) => (
+              <li key={f.key} className="flex justify-between gap-3">
+                <span className="min-w-0 truncate text-muted-foreground">{f.key}</span>
+                <span className="shrink-0">{f.fits ? <Badge tone="good">Fits one</Badge> : <Badge tone="warning">Steps</Badge>}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyNote>No chain built in the last day</EmptyNote>
+        )}
+      </div>
     </Panel>
   )
 }

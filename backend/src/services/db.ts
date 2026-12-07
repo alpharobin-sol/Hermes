@@ -259,6 +259,38 @@ const SCHEMA = `
     primary key (route_id, direction, at)
   );
 
+  -- Engine IV (services/fills.ts): what each swap Hermes built was quoted at against what landed, per day, pair, size
+  -- and path. Never the wallet or the signature. hist counts landed swaps by how far short they fell (fills.ts BIN_EDGES).
+  create table if not exists swap_fills (
+    day date not null,
+    pair text not null,
+    size text not null,
+    path text not null,
+    landed integer not null default 0,
+    refused integer not null default 0,
+    failed integer not null default 0,
+    unmeasured integer not null default 0,
+    sum_bps double precision not null default 0,
+    sum_sq double precision not null default 0,
+    min_bps double precision,
+    max_bps double precision,
+    sum_slippage double precision not null default 0,
+    learned integer not null default 0,
+    hist integer[] not null,
+    via_jito integer not null default 0,
+    via_jito_rpc integer not null default 0,
+    via_rpc integer not null default 0,
+    via_wallet integer not null default 0,
+    primary key (day, pair, size, path)
+  );
+  -- Which chains of legs fit one transaction (services/fuse.ts), kept a day, so a restart keeps what builds found
+  create table if not exists engine_fits (
+    key text primary key,
+    fits boolean not null,
+    at timestamptz not null default now()
+  );
+  alter table usage_pending add column if not exists expect jsonb;
+
   create table if not exists stake_pool_epochs (
     pool text not null,
     epoch integer not null,

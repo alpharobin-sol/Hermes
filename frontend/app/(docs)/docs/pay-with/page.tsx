@@ -33,7 +33,8 @@ export default function PayWithDocs() {
           rows={[
             ["Staking tokens (JitoSOL, mSOL and the rest)", "A token in your wallet", "One"],
             ["Jupiter Lend", "A jl token in your wallet (jlUSDC, jlWSOL)", "One"],
-            ["Kamino Lend, the Steakhouse vault, Project 0", "A position in the protocol, in your name", "Two"],
+            ["Project 0, the Steakhouse vault", "A position in the protocol, in your name", "One, when it fits"],
+            ["Kamino Lend", "A position in the protocol, in your name", "Two"],
           ]}
         />
         <H3>One signature: the route gives you a token</H3>
@@ -41,12 +42,26 @@ export default function PayWithDocs() {
           A staking token or a jl token is a token like any other. It sits in your wallet, and Jupiter can buy it. So one
           swap pays straight from what you hold into the token the route gives you, and that swap is the deposit.
         </p>
-        <H3>Two signatures: the route gives you a position</H3>
+        <H3>A position: the swap, then the deposit</H3>
         <p>
           A Kamino Lend deposit, a vault share staked for you or a Project 0 deposit isn&apos;t a token in your wallet.
           It&apos;s a record in the protocol&apos;s own accounts, in your name, and only that protocol&apos;s deposit can make
-          it. No swap can buy one. So Hermes does it in two steps:
+          it. No swap can buy one. So Hermes swaps first, then deposits.
         </p>
+        <p>
+          When both fit in one transaction, you sign once. A Solana transaction holds at most 1,232 bytes. On 7 Dec a swap
+          and a Project 0 deposit took 925 to 1,123 bytes, and a swap and a Steakhouse deposit 972. A Kamino Lend deposit is
+          about 760 bytes on its own, so beside a swap it fits only by giving up the best route or the MEV protection.
+          Hermes gives up neither, so Kamino Lend takes two signatures.
+        </p>
+        <p>
+          In one transaction the deposit can put in no more than the swap&apos;s minimum, the least the swap can return.
+          Hermes pays a little more to cover the swap&apos;s slippage, plus 7 basis points for a route that fits in fewer
+          bytes and for prices moving before you sign, so the amount you typed goes in. What the swap returns above it
+          stays in your wallet, and the review shows about how much: about 0.02 USDC on a 10 USDC deposit on 7 Dec. A first deposit opens your account in the protocol:
+          the review shows its one-time rent and waits for you before you sign.
+        </p>
+        <p>When they don&apos;t fit, it takes two steps:</p>
         <Steps
           items={[
             <>
@@ -74,6 +89,16 @@ export default function PayWithDocs() {
           <li>Step I swaps the SOL to about 100 USDC, never less than the swap&apos;s minimum.</li>
           <li>Step II deposits the USDC that landed into Kamino Lend.</li>
           <li>Two signatures. Your position shows in Portfolio like any Kamino Lend deposit.</li>
+        </List>
+        <H3>10 USDC into Project 0, paid with SOL</H3>
+        <List>
+          <li>You type 10 and pick SOL. Hermes shows you pay about 0.164 SOL.</li>
+          <li>One transaction swaps the SOL to USDC and deposits 10 USDC into Project 0.</li>
+          <li>About 0.015 USDC, what the swap returned above its minimum, stays in your wallet.</li>
+          <li>
+            One signature. A first Project 0 deposit opens your account there, 0.0124 SOL of one-time rent, shown before you
+            sign.
+          </li>
         </List>
         <H3>1 SOL into Jito, paid with USDC</H3>
         <List>

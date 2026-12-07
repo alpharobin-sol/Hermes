@@ -7,7 +7,8 @@ import type { DepositToken } from "./deposit-api"
 export interface WithdrawQuote {
   routeId: string
   // jupiter-swap: one swap out of a token in the wallet. direct: the protocol's own withdrawal. withdraw-swap: the
-  // protocol's withdrawal, then a swap of what it paid out into another token (two signatures).
+  // protocol's withdrawal, then a swap of what it paid out into another token: one transaction when both fit (steps 1),
+  // else two signatures. A quote's steps are expected, a build's are what was built.
   method: "jupiter-swap" | "direct" | "withdraw-swap"
   steps: 1 | 2
   inputToken: DepositToken // what leaves the position: the staking token, or the lent token
@@ -26,6 +27,7 @@ export interface WithdrawQuote {
   withdrawn: string | null // withdraw-swap: what step 1 pays out, in the route's token
   cost: number | null // into another token: the share of the value lost at market prices (negative: worth more)
   jitoTipSol?: number | null // a swap's Jito tip, in SOL
+  leftover?: string | null // withdraw-swap in one transaction: the hair of the route's token left in the wallet
 }
 
 export interface WithdrawTransaction {
@@ -48,6 +50,7 @@ export interface WithdrawFinish {
   cost: number
   routeLabels: string[]
   jitoTipSol?: number | null
+  usageId?: string | null
 }
 
 export interface WithdrawParams {

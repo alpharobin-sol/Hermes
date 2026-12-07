@@ -64,14 +64,20 @@ export default function Privacy() {
             ],
             [
               "Transaction fingerprints",
-              "A hash of each transaction Hermes builds (its programs and instructions), then of its signature, to count it once when it lands on chain",
+              "A hash of each transaction Hermes builds (its programs and instructions) and the quote of the swap in it, then a hash of its signature, to count it once when it lands on chain",
               "2 hours if it never lands. The signature hash, a week",
+            ],
+            [
+              "Swap fills",
+              "How far each swap Hermes built landed from its quote, and how your browser sent it (Jito, the network or your wallet), counted per day, pair, size and venue. They name no wallet or transaction",
+              "90 days",
             ],
           ]}
         />
         <p>
           The rate history Hermes records every 10 minutes, its record of each route&apos;s market terms and their changes,
-          and the swap depth it quotes every 30 minutes are about routes, not people.
+          the swap depth it quotes every 30 minutes and which chains of steps fit one transaction are about routes, not
+          people.
         </p>
       </Section>
 

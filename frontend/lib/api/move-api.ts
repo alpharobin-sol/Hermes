@@ -4,16 +4,17 @@ import { getFullUrl } from "./yield-api"
 import type { DepositToken, DepositTransaction } from "./deposit-api"
 
 // Moving a position into another route. For the same token: a staking token to a staking token is one swap, anything
-// with lending in it is two steps (the withdrawal, then the deposit of what landed). Across tokens: a withdrawal first
-// out of a position, one swap, a deposit last into a position, so one to three steps.
+// with lending in it is a withdrawal and a deposit. Across tokens: a withdrawal first out of a position, one swap, a
+// deposit last into a position. Legs share a signature when they fit one transaction: `groups` says which.
 export type MoveLeg = "withdraw" | "swap" | "deposit"
 
 export interface MoveQuote {
   from: string
   to: string
   kind: "swap" | "two-step" | "cross"
-  steps: 1 | 2 | 3
+  steps: 1 | 2 | 3 // signatures: groups.length
   legs: MoveLeg[]
+  groups?: MoveLeg[][] // the legs each signature carries, in order. Left out by an older API: one leg a signature
   token: string // the old route's token, what values and costs are counted in
   toToken: string // the new route's token
   inputToken: DepositToken // what leaves the position
@@ -35,12 +36,14 @@ export interface MoveQuote {
   available: string | null // lending: what can leave the old route right now
   firstKaminoDeposit: boolean // step 2 into Kamino Lend may pay one-time account rent
   jitoTipSol?: number | null // Jito tips across the move's swaps, in SOL
+  setupCostSol?: string | null // a first signature that deposits: one-time rent of the accounts it opens, in SOL
 }
 
 export interface MoveTransaction {
   quote: MoveQuote
   step: 1
   steps: 1 | 2 | 3
+  through?: number // legs done once this step lands, passed back to finish as `done`
   transaction: string // base64, unsigned
   lastValidBlockHeight: number
   usageId?: string | null
@@ -48,8 +51,10 @@ export interface MoveTransaction {
 
 export interface MoveFinish extends Omit<DepositTransaction, "steps"> {
   step: 2 | 3
-  steps: 2 | 3
+  steps: 2 | 3 // signatures in all: this step as built, the rest as expected
   leg: "swap" | "deposit"
+  legs?: MoveLeg[] // every leg this step carries: a swap and the deposit after it, when they fit together
+  through?: number
   final: boolean // the step that lands in the new route
   received: string // what the step before paid into the wallet, in the token it paid
   kept: string | null // SOL left in the wallet for fees and rent
@@ -80,5 +85,5 @@ export const MoveAPI = {
   quote: (params: MoveParams, signal?: AbortSignal) => post<MoveQuote>("/api/move/quote", params, signal),
   build: (params: MoveParams) => post<MoveTransaction>("/api/move/build", params),
   // The next step, built from what the confirmed step before paid into the wallet: a swap, or the deposit
-  finish: (params: MoveParams & { signature: string; step?: number }) => post<MoveFinish>("/api/move/finish", params),
+  finish: (params: MoveParams & { signature: string; step?: number; done?: number }) => post<MoveFinish>("/api/move/finish", params),
 }

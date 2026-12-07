@@ -56,7 +56,10 @@ export default function Quotes() {
           rows={[
             ["Makes your wallet the fee payer and the only signer", "No one else can approve anything in it."],
             ["Simulates it before you sign", "A swap that would fail never reaches your wallet."],
-            ["Sets slippage from Jupiter's live estimate, never above 0.5%", "The tighter the limit, the less a trade ahead of yours can take."],
+            [
+              "Sets slippage from Jupiter's live estimate, or from what its own swaps really filled at (below), never above 0.5%",
+              "The tighter the limit, the less a trade ahead of yours can take.",
+            ],
             ["Caps the priority fee at 0.001 SOL", "So the SOL Hermes keeps back for fees is always enough."],
           ]}
         />
@@ -69,6 +72,39 @@ export default function Quotes() {
           Jupiter also offers swaps through its own sender and other venues. On 7 December 2026, for all ten staking tokens
           at 1 and 10 SOL each way, they gave no more than Jupiter&apos;s router, and some of them need a second signer. Hermes
           checks again before it adds one.
+        </p>
+      </Section>
+
+      <Section slug="quotes" id="learning">
+        <p>
+          Hermes measures every swap it builds. When the transaction lands, Hermes reads what reached your wallet and
+          compares it with the quote. It counts the gap in basis points by day, pair (SOL to JitoSOL), size and the venues
+          the swap went through, and how it was sent: through Jito, Jito then the network after 20 seconds, the network, or
+          your wallet. It keeps only those counts, never your wallet or the transaction.
+        </p>
+        <p>
+          A swap the network refuses before it goes out, because its price moved past the slippage limit, counts too. Sizes
+          are under $10, $10 to $100, $100 to $1,000, $1,000 to $10,000 and over $10,000.
+        </p>
+        <Table
+          head={["What Hermes has seen", "The slippage it sets"]}
+          rows={[
+            ["Fewer than 20 landed swaps for that pair and size", "Jupiter's live estimate, never above 0.5%"],
+            [
+              "20 or more, and under 2% refused for slippage",
+              "The most that 95 in 100 of them fell short, plus 0.05%, between 0.1% and 0.5%",
+            ],
+            [
+              "Too few at that size",
+              "The same pair's larger sizes, when they have enough. A larger swap falls short at least as much",
+            ],
+            ["2% or more refused", "Jupiter's estimate again, until refusals fall"],
+          ]}
+        />
+        <p>
+          It counts the last 30 days, so a pair that changes is learned again. A limit set too loose leaves room for a
+          trade ahead of yours, and one set too tight gets swaps refused. Hermes watches both and shows its reasons as
+          plain counts, never a model it can&apos;t explain.
         </p>
       </Section>
 

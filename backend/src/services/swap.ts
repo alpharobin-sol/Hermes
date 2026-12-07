@@ -13,6 +13,7 @@ import { logger } from '../utils/logger';
 import { DepositError, SimulationError } from './errors';
 import { DONT_FRONT, mevProtection, tipInstruction, tipLamports } from './jito';
 import { createJupiterClient, JupiterLane } from './jupiter';
+import { expectSwap, inputSize, learnedSlippageBps, swapSize } from './fills';
 
 /**
  * SWAP ROUTER (Engine II, 7 Dec 2026)
@@ -36,8 +37,8 @@ import { createJupiterClient, JupiterLane } from './jupiter';
 
 const MAX_SLIPPAGE_BPS = 50;
 const FIXED_SLIPPAGE_BPS = 50;
-const MAX_PRIORITY_FEE_LAMPORTS = 1_000_000; // 0.001 SOL
-const MAX_COMPUTE_UNITS = 1_400_000;
+export const MAX_PRIORITY_FEE_LAMPORTS = 1_000_000; // 0.001 SOL
+export const MAX_COMPUTE_UNITS = 1_400_000;
 // A quote with no wallet still needs a taker on /build. The system program's address stands in: nothing is built for it.
 const QUOTE_TAKER = '11111111111111111111111111111111';
 
@@ -98,7 +99,7 @@ export async function quoteSwap(
   inputMint: string,
   outputMint: string,
   amount: bigint,
-  options: { taker?: string; lane?: JupiterLane; slippage?: 'rtse' | 'fixed' } = {}
+  options: { taker?: string; lane?: JupiterLane; slippage?: 'rtse' | 'fixed'; maxAccounts?: number } = {}
 ): Promise<SwapQuote> {
   const lane = options.lane ?? 'user';
   // A swap a wallet may sign carries a Jito tip. Read now, so the quote shows the tip its build will pay.
@@ -109,16 +110,34 @@ export async function quoteSwap(
     amount: amount.toString(),
     taker: options.taker ?? QUOTE_TAKER,
     computeUnitPricePercentile: 'high',
+    // A swap that shares its transaction with a deposit or a withdrawal (Engine III) asks for a route with fewer
+    // accounts, so both fit in Solana's 1,232 bytes
+    ...(options.maxAccounts ? { maxAccounts: options.maxAccounts } : {}),
   };
-  let { data } = await clients[lane].get<BuildResponse>('/build', {
-    params: { ...params, slippageBps: options.slippage === 'rtse' ? 'rtse' : FIXED_SLIPPAGE_BPS },
-  });
+  // A swap a wallet will sign takes the slippage Hermes's own fills support for its pair and size, once there are enough
+  // of them (Engine IV, services/fills.ts), else Jupiter's live estimate
+  const signed = !!options.taker && lane === 'user';
+  const learns = signed && options.slippage === 'rtse';
+  let size = learns ? await inputSize(inputMint, amount) : null;
+  let learned = size ? await learnedSlippageBps(inputMint, outputMint, size, MAX_SLIPPAGE_BPS) : null;
+  const build = (slippageBps: number | 'rtse') => clients[lane].get<BuildResponse>('/build', { params: { ...params, slippageBps } });
+  let { data } = await build(learned ?? (options.slippage === 'rtse' ? 'rtse' : FIXED_SLIPPAGE_BPS));
   // The estimate looser than Hermes allows: build again at the cap
-  if (options.slippage === 'rtse' && Number(data?.slippageBps) > MAX_SLIPPAGE_BPS) {
-    ({ data } = await clients[lane].get<BuildResponse>('/build', { params: { ...params, slippageBps: MAX_SLIPPAGE_BPS } }));
+  if (learned === null && options.slippage === 'rtse' && Number(data?.slippageBps) > MAX_SLIPPAGE_BPS) {
+    ({ data } = await build(MAX_SLIPPAGE_BPS));
   }
   if (!data?.outAmount || !data.swapInstruction) throw new DepositError('Jupiter returned no route for this swap. Try again shortly.', 502);
-  return {
+  // An input priced only through its output (a staking token, a jl token): the size is known now
+  if (learns && !size) {
+    size = await swapSize(inputMint, outputMint, BigInt(data.inAmount), BigInt(data.outAmount));
+    learned = await learnedSlippageBps(inputMint, outputMint, size, MAX_SLIPPAGE_BPS);
+    if (learned !== null && learned !== Number(data.slippageBps)) {
+      const again = (await build(learned)).data;
+      if (again?.outAmount && again.swapInstruction) data = again;
+      else learned = null;
+    }
+  }
+  const quote: SwapQuote = {
     inputMint,
     outputMint,
     taker: options.taker ?? null,
@@ -131,6 +150,11 @@ export async function quoteSwap(
     tipLamports: await tip,
     build: data,
   };
+  // Kept a few minutes, so what this swap really fills at can be measured once its transaction lands
+  if (signed) {
+    expectSwap(data.swapInstruction, quote, size ?? (await swapSize(inputMint, outputMint, quote.inAmount, quote.outAmount)), learned !== null);
+  }
+  return quote;
 }
 
 function toInstruction(ix: JupiterInstruction): TransactionInstruction {
@@ -141,9 +165,49 @@ function toInstruction(ix: JupiterInstruction): TransactionInstruction {
   });
 }
 
+/**
+ * A quoted swap's own instructions (setup, swap, cleanup) and its lookup tables, to share a transaction with a
+ * withdrawal or a deposit (services/fuse.ts)
+ */
+export function swapParts(quote: SwapQuote): { instructions: TransactionInstruction[]; tables: AddressLookupTableAccount[] } {
+  const build = quote.build;
+  const instructions = [
+    ...(build.setupInstructions ?? []),
+    build.swapInstruction,
+    ...(build.cleanupInstruction ? [build.cleanupInstruction] : []),
+    ...(build.otherInstructions ?? []),
+  ].map(toInstruction);
+  return { instructions, tables: lookupTables(build) };
+}
+
+function lookupTables(build: BuildResponse): AddressLookupTableAccount[] {
+  return Object.entries(build.addressesByLookupTableAddress ?? {}).map(
+    ([key, addresses]) =>
+      new AddressLookupTableAccount({
+        key: new PublicKey(key),
+        state: {
+          addresses: addresses.map((address) => new PublicKey(address)),
+          deactivationSlot: BigInt('18446744073709551615'),
+          lastExtendedSlot: 0,
+          lastExtendedSlotStartIndex: 0,
+        },
+      })
+  );
+}
+
+// The swap's recent blockhash and Jupiter's compute unit price (micro-lamports)
+export function swapTiming(quote: SwapQuote): { recentBlockhash: string; lastValidBlockHeight: number; microLamports: number } {
+  const build = quote.build;
+  return {
+    recentBlockhash: bs58.encode(Uint8Array.from(build.blockhashWithMetadata.blockhash)),
+    lastValidBlockHeight: build.blockhashWithMetadata.lastValidBlockHeight,
+    microLamports: unitPrice(build.computeBudgetInstructions),
+  };
+}
+
 // Whether a transaction fits Solana's 1,232-byte limit. web3.js serializes past it without complaint (up to its own
 // 2,048-byte buffer), and the network then refuses it, so the bytes are counted here.
-function fits(transaction: VersionedTransaction): boolean {
+export function fits(transaction: VersionedTransaction): boolean {
   try {
     return transaction.serialize().length <= PACKET_DATA_SIZE;
   } catch {
@@ -184,18 +248,7 @@ export async function buildSwap(
   ]
     .map(toInstruction)
     .concat(extra.after ?? []);
-  const tables = Object.entries(build.addressesByLookupTableAddress ?? {}).map(
-    ([key, addresses]) =>
-      new AddressLookupTableAccount({
-        key: new PublicKey(key),
-        state: {
-          addresses: addresses.map((address) => new PublicKey(address)),
-          deactivationSlot: BigInt('18446744073709551615'),
-          lastExtendedSlot: 0,
-          lastExtendedSlotStartIndex: 0,
-        },
-      })
-  );
+  const tables = lookupTables(build);
   // The tip rides in the swap's own transaction, last, so it is paid only when the swap goes through. Jito reads a tip
   // only from the transaction's own accounts, so a tip account the lookup tables hold is passed over.
   const inTables = new Set(Object.values(build.addressesByLookupTableAddress ?? {}).flat());

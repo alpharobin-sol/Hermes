@@ -187,6 +187,7 @@ export function WithdrawDialog({
       user: publicKey,
       lastValidBlockHeight,
       signal,
+      usageId,
       onSigned: (sig) => {
         setSignature(sig)
         setStatus(confirming)
@@ -223,7 +224,7 @@ export function WithdrawDialog({
       if (signal.aborted) return
       setFinish(built)
       setStatus("step2-signing")
-      const sig = await sendAndConfirm(built.transaction, built.lastValidBlockHeight, "step2-confirming", signal, "the swap", "Nothing was swapped")
+      const sig = await sendAndConfirm(built.transaction, built.lastValidBlockHeight, "step2-confirming", signal, "the swap", "Nothing was swapped", built.usageId)
       if (!sig) return
       setStatus("success")
       onDone()
@@ -271,7 +272,9 @@ export function WithdrawDialog({
 
   const busy = ["signing", "confirming", "finishing", "step2-signing", "step2-confirming"].includes(status)
   const locked = busy || step1 !== null || status === "success"
-  const twoStep = quote?.method === "withdraw-swap"
+  // The protocol's withdrawal and a swap: in one transaction when both fit, else two signatures
+  const chained = quote?.method === "withdraw-swap"
+  const twoStep = chained && quote?.steps === 2
   const swapped = quote?.method !== "direct"
   // Into another token, Hermes's own measure. Back to SOL, the sale against the pool value.
   const cost =
@@ -349,8 +352,10 @@ export function WithdrawDialog({
                 )}
                 {other && quote && (
                   <span className="text-small text-muted-foreground">
-                    {twoStep && quote.withdrawn
-                      ? `Withdraws ${amountText(quote.withdrawn)} ${position.token} from ${quote.position}, then swaps it on Jupiter.`
+                    {chained && quote.withdrawn
+                      ? twoStep
+                        ? `Withdraws ${amountText(quote.withdrawn)} ${position.token} from ${quote.position}, then swaps it on Jupiter.`
+                        : `Withdraws ${amountText(quote.withdrawn)} ${position.token} from ${quote.position} and swaps it on Jupiter, in one transaction.`
                       : `Sold for ${receive} on Jupiter in one swap.`}{" "}
                     <Link
                       href="/docs/withdrawing#other-token"
@@ -366,7 +371,7 @@ export function WithdrawDialog({
             {quote && (
               <dl className="m-0 flex flex-col gap-2 text-small">
                 {/* Where the quote came from, the way Titan names the venue that won */}
-                {twoStep ? (
+                {chained ? (
                   <>
                     <Row label="Withdraw">{quote.position}</Row>
                     <Row label="Swap">{swapLabel(quote.routeLabels)}</Row>
@@ -403,7 +408,13 @@ export function WithdrawDialog({
                   </Row>
                 )}
                 <JitoRow tipSol={quote.jitoTipSol} />
-                {twoStep && <Row label="Steps">Withdraw, then swap: two signatures</Row>}
+                {chained && <Row label="Steps">{twoStep ? "Withdraw, then swap: two signatures" : "Withdraw and swap: one signature"}</Row>}
+                {/* The swap sells all but a hair of what the withdrawal pays out, so rounding can't make it fail */}
+                {chained && !twoStep && quote.leftover && Number(quote.leftover) > 0 && (
+                  <Row label="Stays in your wallet">
+                    {amountText(quote.leftover)} {position.token}
+                  </Row>
+                )}
                 {quote.rentBackSol && <Row label="Account rent back">{amountText(quote.rentBackSol)} SOL</Row>}
               </dl>
             )}

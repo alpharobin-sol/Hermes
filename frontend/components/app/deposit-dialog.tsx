@@ -156,6 +156,7 @@ export function DepositDialog({
             user: publicKey,
             lastValidBlockHeight: built.lastValidBlockHeight,
             signal: controller.signal,
+            usageId: isDeposit ? built.usageId : null,
             onSigned: (sig) => {
               setSignature(sig)
               setStatus("confirming")
@@ -190,7 +191,7 @@ export function DepositDialog({
 
         // Sent through the app's connection, then followed on the chain like a wallet's send
         const raw = signed[i].serialize()
-        const sig = await sendSigned(connection, signed[i])
+        const sig = await sendSigned(connection, signed[i], isDeposit ? built.usageId : null)
         setSignature(sig)
         if (isDeposit) reportUsage(built.usageId, sig)
         setStatus("confirming")

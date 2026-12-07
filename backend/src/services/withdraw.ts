@@ -1,6 +1,7 @@
 import axios from 'axios';
 import Decimal from 'decimal.js';
 import {
+  AddressLookupTableAccount,
   ComputeBudgetProgram,
   PublicKey,
   TransactionInstruction,
@@ -27,7 +28,8 @@ import { assertKaminoOnly, loadLookupTables } from './kamino-deposit';
 import { JUPITER_LEND_PROGRAM, tokenAmount } from './jupiter-lend-deposit';
 import { depositBudgetInstructions } from './compute-budget';
 import { kaminoDeposit, kaminoVaultShares } from './portfolio';
-import { KaminoVault, kaminoVaultTransaction } from './kamino-vault';
+import { KAMINO_VAULT_COMPUTE_UNITS, KaminoVault, kaminoVaultInstructions } from './kamino-vault';
+import { expectOne, FusePart, fuseSwap, keepBack, learnFit } from './fuse';
 import { closeInstruction, Project0Deposit, project0Position, withdrawInstruction } from './project0';
 import { closeEmptied, costShare, down, heldSale, holdsToken, landed, RECEIVE_TOKENS, swapLanded } from './cross-token';
 
@@ -53,8 +55,9 @@ import { closeEmptied, costShare, down, heldSale, holdsToken, landed, RECEIVE_TO
  * Every withdrawal is simulated before the user signs it, and what lands is read from the simulation.
  *
  * Into another token (`receive`, Engine III): a staking token or a jl token swaps straight into it on Jupiter, one
- * signature. Kamino Lend, Kamino vaults and Project 0 withdraw first, then swap what the withdrawal paid into the
- * wallet, read from its confirmed transaction: two signatures (see cross-token.ts).
+ * signature. Kamino Lend, Kamino vaults and Project 0 withdraw and then swap what the withdrawal pays out: in one
+ * transaction when both fit (fuse.ts, one signature), else the swap is built from the withdrawal's confirmed
+ * transaction (two signatures, see cross-token.ts).
  */
 
 export interface WithdrawRequest {
@@ -68,7 +71,8 @@ export interface WithdrawRequest {
 export interface WithdrawQuote {
   routeId: string;
   // jupiter-swap: one swap out of a token in the wallet. direct: the protocol's own withdrawal. withdraw-swap: the
-  // protocol's withdrawal, then a swap of what it paid out into another token (two signatures).
+  // protocol's withdrawal, then a swap of what it paid out into another token: one transaction when both fit (steps 1),
+  // else two signatures. A quote's steps are what Hermes expects, the build's are what it built.
   method: 'jupiter-swap' | 'direct' | 'withdraw-swap';
   steps: 1 | 2;
   inputToken: TokenInfo; // what leaves the position: the staking token, or the lent token
@@ -87,6 +91,9 @@ export interface WithdrawQuote {
   withdrawn: string | null; // withdraw-swap: what step 1 pays out, in the route's token
   cost: number | null; // into another token: the share of the value lost at Jupiter's prices (negative: worth more)
   jitoTipSol: number | null; // a swap's Jito tip (services/jito.ts), null without a swap
+  // withdraw-swap in one transaction: what stays in the wallet in the route's token. The swap sells all but a hair of
+  // what the withdrawal pays out (fuse.ts), so a rounding unit can't make it fail.
+  leftover?: string | null;
 }
 
 export interface WithdrawTransaction {
@@ -94,6 +101,10 @@ export interface WithdrawTransaction {
   transaction: string; // base64 VersionedTransaction, unsigned
   lastValidBlockHeight: number;
 }
+
+// A protocol's withdrawal with its own instructions, so a swap or a deposit can follow it in one transaction (fuse.ts).
+// Internal: the instructions never go out in an API answer.
+export type BuiltExit = WithdrawTransaction & { part: FusePart | null };
 
 // Step 2 of a withdrawal into another token: the swap of what step 1 paid out
 export interface WithdrawFinish {
@@ -319,17 +330,16 @@ function describeKaminoWithdrawal(logs: string[], token: TokenInfo, amount: stri
   return 'Kamino rejected this withdrawal in simulation. Try a smaller amount or try again shortly.';
 }
 
-async function buildKamino(route: RouteConfig, request: WithdrawRequest, user: PublicKey): Promise<WithdrawTransaction> {
-  const quote = await quoteKamino(route, request, user);
-  const token = TOKENS[route.token];
-  if (route.source.kind !== 'kamino') throw new Error('not a Kamino route');
-  const reserve = route.source.reserve;
-
-  // The whole position asks for a little more than Kamino's hourly exchange rate shows: Kamino caps a request at
-  // the deposit, so nothing is left behind from interest earned since
-  const amount = request.all
-    ? new Decimal(quote.held).mul(1.001).toDecimalPlaces(token.decimals, Decimal.ROUND_DOWN).toFixed()
-    : quote.inAmount;
+/**
+ * Kamino's withdrawal instructions, checked, with their lookup tables and no compute budget: for a plain withdrawal,
+ * or to go before a swap or a deposit in one transaction (Engine III)
+ */
+export async function kaminoWithdrawInstructions(
+  user: PublicKey,
+  reserve: string,
+  token: TokenInfo,
+  amount: string
+): Promise<{ instructions: TransactionInstruction[]; lookupTables: AddressLookupTableAccount[] }> {
   let encoded: string | undefined;
   try {
     const { data } = await kaminoApi.post('/ktx/klend/withdraw', { wallet: user.toBase58(), market: KAMINO_MAIN_MARKET, reserve, amount });
@@ -349,7 +359,21 @@ async function buildKamino(route: RouteConfig, request: WithdrawRequest, user: P
   const message = TransactionMessage.decompile(kaminoTransaction.message, { addressLookupTableAccounts: lookupTables });
   const instructions = message.instructions.filter((ix) => !ix.programId.equals(ComputeBudgetProgram.programId));
   assertKaminoOnly(instructions, user, token, 'withdrawal');
+  return { instructions, lookupTables };
+}
 
+async function buildKamino(route: RouteConfig, request: WithdrawRequest, user: PublicKey): Promise<BuiltExit> {
+  const quote = await quoteKamino(route, request, user);
+  const token = TOKENS[route.token];
+  if (route.source.kind !== 'kamino') throw new Error('not a Kamino route');
+  const reserve = route.source.reserve;
+
+  // The whole position asks for a little more than Kamino's hourly exchange rate shows: Kamino caps a request at
+  // the deposit, so nothing is left behind from interest earned since
+  const amount = request.all
+    ? new Decimal(quote.held).mul(1.001).toDecimalPlaces(token.decimals, Decimal.ROUND_DOWN).toFixed()
+    : quote.inAmount;
+  const { instructions, lookupTables } = await kaminoWithdrawInstructions(user, reserve, token, amount);
   const budget = await depositBudgetInstructions(connection, [new PublicKey(reserve)], KAMINO_WITHDRAW_UNITS);
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
   const transaction = new VersionedTransaction(
@@ -370,6 +394,7 @@ async function buildKamino(route: RouteConfig, request: WithdrawRequest, user: P
     },
     transaction: Buffer.from(transaction.serialize()).toString('base64'),
     lastValidBlockHeight,
+    part: { instructions, tables: lookupTables },
   };
 }
 
@@ -392,14 +417,14 @@ async function quoteVault(route: RouteConfig, request: WithdrawRequest, user: Pu
   return { quote: lendingQuote(route, amount.toFixed(), held.toFixed(), available, route.name), position };
 }
 
-async function buildVault(route: RouteConfig, request: WithdrawRequest, user: PublicKey): Promise<WithdrawTransaction> {
+async function buildVault(route: RouteConfig, request: WithdrawRequest, user: PublicKey): Promise<BuiltExit> {
   const { quote, position } = await quoteVault(route, request, user);
   const token = TOKENS[route.token];
   // Kamino redeems shares. The whole position is every share, part of it the shares the amount is worth.
   const shares = request.all
     ? position.shares
     : Decimal.min(position.shares, new Decimal(quote.inAmount).div(position.perShare).toDecimalPlaces(position.vault.shares.decimals, Decimal.ROUND_DOWN));
-  const { transaction, lastValidBlockHeight } = await kaminoVaultTransaction(
+  const { instructions, lookupTables } = await kaminoVaultInstructions(
     connection,
     position.vault,
     token,
@@ -408,6 +433,11 @@ async function buildVault(route: RouteConfig, request: WithdrawRequest, user: Pu
     shares.toFixed(),
     raw(shares.toFixed(), position.vault.shares.decimals),
     shares.eq(position.shares)
+  );
+  const budget = await depositBudgetInstructions(connection, [new PublicKey(position.vault.vault)], KAMINO_VAULT_COMPUTE_UNITS);
+  const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
+  const transaction = new VersionedTransaction(
+    new TransactionMessage({ payerKey: user, recentBlockhash: blockhash, instructions: [...budget, ...instructions] }).compileToV0Message(lookupTables)
   );
   const { received } = await simulateWithdrawal(transaction, user, token, (logs) =>
     /insufficient lamports|no record of a prior credit/i.test(logs.join(' '))
@@ -419,6 +449,7 @@ async function buildVault(route: RouteConfig, request: WithdrawRequest, user: Pu
     quote: { ...quote, outAmount: received.toFixed(), minOutAmount: received.toFixed() },
     transaction: Buffer.from(transaction.serialize()).toString('base64'),
     lastValidBlockHeight,
+    part: { instructions, tables: lookupTables },
   };
 }
 
@@ -433,7 +464,7 @@ async function quoteProject0(route: RouteConfig, request: WithdrawRequest, user:
   return { quote: lendingQuote(route, amount.toFixed(), held.toFixed(), available, 'Project 0'), bank, position };
 }
 
-async function buildProject0(route: RouteConfig, request: WithdrawRequest, user: PublicKey): Promise<WithdrawTransaction> {
+async function buildProject0(route: RouteConfig, request: WithdrawRequest, user: PublicKey): Promise<BuiltExit> {
   const { quote, bank, position } = await quoteProject0(route, request, user);
   const token = TOKENS[route.token];
   const direct = route.direct as Project0Deposit;
@@ -465,6 +496,7 @@ async function buildProject0(route: RouteConfig, request: WithdrawRequest, user:
     quote: { ...quote, outAmount: received.toFixed(), minOutAmount: received.toFixed(), rentBackSol: rentBack.gt(0.00001) ? rentBack.toFixed() : null },
     transaction: Buffer.from(transaction.serialize()).toString('base64'),
     lastValidBlockHeight,
+    part: { instructions, tables: [] },
   };
 }
 
@@ -511,7 +543,7 @@ async function fetchJupiterLendInstructions(path: string, body: object, user: Pu
   });
 }
 
-async function buildJupiterLend(route: RouteConfig, request: WithdrawRequest, user: PublicKey): Promise<WithdrawTransaction> {
+async function buildJupiterLend(route: RouteConfig, request: WithdrawRequest, user: PublicKey): Promise<BuiltExit> {
   const { quote, position } = await quoteJupiterLend(route, request, user);
   const token = TOKENS[route.token];
   const isSol = token.mint === NATIVE_MINT.toBase58();
@@ -564,6 +596,8 @@ async function buildJupiterLend(route: RouteConfig, request: WithdrawRequest, us
     quote: { ...quote, outAmount: withdrawn.toFixed(), minOutAmount: withdrawn.toFixed(), rentBackSol: rentBack.gt(0) ? rentBack.toFixed() : null },
     transaction: Buffer.from(transaction.serialize()).toString('base64'),
     lastValidBlockHeight,
+    // SOL out of Jupiter Lend may land wrapped, so only other tokens share a transaction with what follows
+    part: isSol ? null : { instructions: [...setup, ...withdrawal, ...cleanup], tables: [] },
   };
 }
 
@@ -621,12 +655,22 @@ async function buildHeldSwap(route: RouteConfig, request: WithdrawRequest, user:
   return { quote: { ...quote, jitoTipSol: tipSol(built.tipLamports) }, transaction: built.transaction, lastValidBlockHeight: built.lastValidBlockHeight };
 }
 
+// Whether a withdrawal and a swap into `receive` are expected to fit one transaction. Measured on 7 Dec: Project 0's
+// withdrawal and a swap fit with the best route (950 to 1,187 bytes of 1,232), Kamino Lend's with a 30-account route
+// (1,229 bytes); a Kamino vault's redeem reaches into several markets and isn't counted on until a build fits it.
+const fuseKey = (route: RouteConfig, receive: TokenInfo) => `withdraw:${route.id}:${receive.symbol}`;
+const expectFused = (route: RouteConfig, receive: TokenInfo) =>
+  expectOne(fuseKey(route, receive), route.source.kind === 'project0' || route.source.kind === 'kamino');
+
 // What the protocol's withdrawal pays out, then the swap of it into `receive`, quoted with no wallet: it isn't there yet
-async function withSwap(route: RouteConfig, exit: WithdrawQuote, receive: TokenInfo): Promise<WithdrawQuote> {
+async function withSwap(route: RouteConfig, exit: WithdrawQuote, receive: TokenInfo, steps: 1 | 2 = expectFused(route, receive) ? 1 : 2): Promise<WithdrawQuote> {
   const token = TOKENS[route.token];
-  const swap = await quoteSwap(token.mint, receive.mint, raw(exit.outAmount, token.decimals), { slippage: 'rtse' });
+  const withdrawn = raw(exit.outAmount, token.decimals);
+  const sold = steps === 1 ? keepBack(withdrawn) : withdrawn;
+  const swap = await quoteSwap(token.mint, receive.mint, sold, { slippage: 'rtse' });
   const outAmount = ui(swap.outAmount, receive.decimals);
-  const cost = await costShare(new Decimal(exit.outAmount), token, new Decimal(outAmount), receive);
+  // The cost is what the swap sells against what lands: the hair a single transaction keeps back stays in the wallet
+  const cost = await costShare(new Decimal(ui(sold, token.decimals)), token, new Decimal(outAmount), receive);
   if (cost * 100 > MAX_EXIT_IMPACT_PCT) {
     throw new DepositError(
       `Swapping ${token.symbol} for ${receive.symbol} would lose ${(cost * 100).toFixed(2)}% at market prices. Try a smaller amount, or withdraw as ${token.symbol}.`,
@@ -636,7 +680,7 @@ async function withSwap(route: RouteConfig, exit: WithdrawQuote, receive: TokenI
   return {
     ...exit,
     method: 'withdraw-swap',
-    steps: 2,
+    steps,
     outputToken: receive,
     outAmount,
     minOutAmount: ui(swap.minOutAmount, receive.decimals),
@@ -644,9 +688,79 @@ async function withSwap(route: RouteConfig, exit: WithdrawQuote, receive: TokenI
     slippageBps: swap.slippageBps,
     routeLabels: swap.routeLabels,
     withdrawn: exit.outAmount,
+    // One transaction sells all but a hair of what the withdrawal pays out; that hair stays in the wallet
+    leftover: steps === 1 ? ui(withdrawn - sold, token.decimals) : null,
     cost,
     jitoTipSol: tipSol(swap.tipLamports),
   };
+}
+
+/**
+ * The protocol's withdrawal and the swap of what it pays out, in one transaction: the swap sells all but a hair of
+ * what the withdrawal paid out in simulation. Null when they don't fit, or when a smaller route would cost more than a
+ * second signature does (fuse.ts); the caller then builds the two steps. `fits` is null when the chain failed for
+ * another reason, so nothing is learned from it.
+ */
+async function withdrawAndSwap(
+  route: RouteConfig,
+  exit: BuiltExit,
+  user: PublicKey,
+  receive: TokenInfo
+): Promise<{ built: WithdrawTransaction | null; fits: boolean | null }> {
+  if (!exit.part) return { built: null, fits: null };
+  const token = TOKENS[route.token];
+  const withdrawn = raw(exit.quote.outAmount, token.decimals);
+  const sell = keepBack(withdrawn);
+  if (sell <= 0n) return { built: null, fits: null };
+  try {
+    const result = await fuseSwap({
+      user,
+      inputMint: token.mint,
+      outputMint: receive.mint,
+      amount: sell,
+      around: async () => ({
+        before: [exit.part!],
+        after: [],
+        // Nothing the wallet held may leave: the swap sells only what the withdrawal paid out. SOL goes only to fees,
+        // the tip and a token account for what lands.
+        limits: { spend: [], watch: [token.mint, receive.mint], solSpend: 0n, maxRentLamports: BigInt(Math.round(MAX_SETUP_SOL * 1e9)) },
+      }),
+      describe: () => `Withdrawing and swapping for ${receive.symbol} failed in simulation. Try a smaller amount or try again shortly.`,
+      simulate: true,
+    });
+    if (!result) return { built: null, fits: false };
+    const { fused, swap } = result;
+    const outAmount = ui(swap.outAmount, receive.decimals);
+    const cost = await costShare(new Decimal(exit.quote.outAmount), token, new Decimal(outAmount), receive);
+    if (cost * 100 > MAX_EXIT_IMPACT_PCT) {
+      throw new DepositError(
+        `Swapping ${token.symbol} for ${receive.symbol} would lose ${(cost * 100).toFixed(2)}% at market prices. Try a smaller amount, or withdraw as ${token.symbol}.`,
+        422
+      );
+    }
+    const quote: WithdrawQuote = {
+      ...exit.quote,
+      method: 'withdraw-swap',
+      steps: 1,
+      outputToken: receive,
+      outAmount,
+      minOutAmount: ui(swap.minOutAmount, receive.decimals),
+      priceImpactPct: swap.priceImpactPct,
+      slippageBps: swap.slippageBps,
+      routeLabels: swap.routeLabels,
+      withdrawn: exit.quote.outAmount,
+      cost,
+      jitoTipSol: tipSol(fused.tipLamports),
+      leftover: ui(withdrawn - sell, token.decimals),
+    };
+    logger.info(`Built withdrawal in one transaction: ${exit.quote.outAmount} ${token.symbol} of ${route.id} -> ${receive.symbol}`);
+    return { built: { quote, transaction: fused.transaction, lastValidBlockHeight: fused.lastValidBlockHeight }, fits: true };
+  } catch (error) {
+    // A cost over the cap is the answer, not a reason to try two steps
+    if (error instanceof DepositError && error.status === 422 && /would lose/.test(error.message)) throw error;
+    logger.warn(`One-signature withdrawal for ${route.id} -> ${receive.symbol} fell back to two steps: ${error instanceof Error ? error.message : error}`);
+    return { built: null, fits: null };
+  }
 }
 
 /**
@@ -701,8 +815,16 @@ async function quoteOwn(route: RouteConfig, request: WithdrawRequest, user: Publ
   throw new DepositError(`Hermes can't withdraw from ${route.name} yet.`, 422);
 }
 
-async function buildOwn(route: RouteConfig, request: WithdrawRequest, user: PublicKey): Promise<WithdrawTransaction> {
-  if (route.category === 'liquid-staking') return buildStaked(route, request, user);
+// The protocol's withdrawal with its instructions, for Reroute to chain a swap or a deposit after it (move.ts)
+export async function buildExit(request: WithdrawRequest): Promise<BuiltExit> {
+  const { route, user } = resolve(request);
+  return buildOwn(route, request, user);
+}
+
+const withoutPart = ({ part: _part, ...built }: BuiltExit): WithdrawTransaction => built;
+
+async function buildOwn(route: RouteConfig, request: WithdrawRequest, user: PublicKey): Promise<BuiltExit> {
+  if (route.category === 'liquid-staking') return { ...(await buildStaked(route, request, user)), part: null };
   if (route.source.kind === 'kamino') return buildKamino(route, request, user);
   if (route.source.kind === 'kamino-vault') return buildVault(route, request, user);
   if (route.source.kind === 'project0') return buildProject0(route, request, user);
@@ -718,13 +840,17 @@ export async function quoteWithdrawal(request: WithdrawRequest): Promise<Withdra
 }
 
 /**
- * The transaction to sign first: the whole withdrawal, or for a position paid out in another token, the protocol's
- * withdrawal (step 1 of 2)
+ * The transaction to sign first: the whole withdrawal, or for a position paid out in another token, the withdrawal and
+ * the swap in one transaction when they fit, else the protocol's withdrawal (step 1 of 2)
  */
 export async function buildWithdrawal(request: WithdrawRequest): Promise<WithdrawTransaction> {
   const { route, user, receive } = resolve(request);
-  if (!receive) return buildOwn(route, request, user);
+  if (!receive) return withoutPart(await buildOwn(route, request, user));
   if (holdsToken(route)) return buildHeldSwap(route, request, user, receive);
   const exit = await buildOwn(route, request, user);
-  return { ...exit, quote: await withSwap(route, exit.quote, receive) };
+  const one = await withdrawAndSwap(route, exit, user, receive);
+  if (one.fits !== null) learnFit(fuseKey(route, receive), one.fits);
+  if (one.built) return one.built;
+  const plain = withoutPart(exit);
+  return { ...plain, quote: await withSwap(route, plain.quote, receive, 2) };
 }
