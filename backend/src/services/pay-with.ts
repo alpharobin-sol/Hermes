@@ -12,6 +12,7 @@ import { solReserve, swapSolReserve } from './sol-reserve';
 import { tipSol } from './jito';
 import { depositRoom } from './market';
 import { landed } from './cross-token';
+import { DEPOSIT_NEVER_FITS_AFTER_SWAP, expectOne, fuseSwap, learnFit, positionDepositPart, ROUTE_TOLERANCE_BPS } from './fuse';
 
 /**
  * PAY WITH (Engine III, capital routing, part one)
@@ -20,8 +21,11 @@ import { landed } from './cross-token';
  *
  * - A route that puts a token in the wallet (staking tokens, Jupiter Lend's jl tokens): one Jupiter swap from what
  *   the wallet pays straight into that token. Jupiter's router reaches both (Jupiter Lend Earn is one of its venues).
- * - A position (Kamino Lend, Kamino vaults, Project 0): two steps. A swap into the route's token, then, once it lands,
- *   the plain deposit of what it paid into the wallet, read from the confirmed transaction like Reroute's step 2.
+ * - A position (Kamino Lend, Kamino vaults, Project 0): a swap into the route's token, then the deposit. In one
+ *   transaction when both fit Solana's size limit (fuse.ts): the deposit puts in the swap's minimum, and what lands
+ *   above it stays in the wallet. Measured on 7 Dec, a Project 0 or Kamino vault deposit fits beside a swap, Kamino
+ *   Lend's doesn't. Otherwise two steps: the swap, then, once it lands, the plain deposit of what it paid into the
+ *   wallet, read from the confirmed transaction like Reroute's step 2.
  *
  * Jupiter's Swap API V2 builds from an amount in (it ignores an exact amount out), so what to pay is sized from two
  * quotes: one at Jupiter's prices, then scaled so the swap returns about the amount asked. Step 2 deposits what landed,
@@ -47,8 +51,11 @@ export interface PayPlan {
   priceImpactPct: number;
   slippageBps: number;
   routeLabels: string[];
-  steps: 1 | 2;
+  steps: 1 | 2; // signatures: expected on a quote, built on a build
   jitoTipSol: number | null; // the swap's Jito tip (services/jito.ts)
+  // A position paid for in one transaction: what the swap is expected to buy above the minimum the deposit puts in.
+  // It stays in the wallet, in the route's token.
+  leftover?: string | null;
 }
 
 export interface PayQuote extends DepositQuote {
@@ -76,8 +83,17 @@ const raw = (amount: Decimal.Value, decimals: number) => BigInt(new Decimal(amou
 const ui = (amount: bigint | string | number, decimals: number) => new Decimal(amount.toString()).div(new Decimal(10).pow(decimals)).toFixed();
 const down = (amount: Decimal, decimals: number) => amount.toDecimalPlaces(decimals, Decimal.ROUND_DOWN);
 
-// One swap when Jupiter's router reaches what the route holds in the wallet, two steps for a position
+// One swap when Jupiter's router reaches what the route holds in the wallet, a swap and a deposit for a position
 const oneSwap = (route: RouteConfig) => route.category === 'liquid-staking' || route.direct?.kind === 'jupiter-lend';
+
+// Whether a position's swap and deposit are expected to share one transaction: learned from the last build of the same
+// kind (fuse.ts), before that from the 7 Dec measurements (Project 0 and Kamino vaults fit, Kamino Lend doesn't)
+const fuseKey = (route: RouteConfig, pay: TokenInfo) => `pay:${route.id}:${pay.symbol}`;
+const canFuse = (route: RouteConfig) => !!route.direct && !DEPOSIT_NEVER_FITS_AFTER_SWAP.has(route.direct.kind);
+function expectedSteps(route: RouteConfig, pay: TokenInfo): 1 | 2 {
+  if (oneSwap(route)) return 1;
+  return canFuse(route) && expectOne(fuseKey(route, pay), true) ? 1 : 2;
+}
 
 /**
  * For /api/yields: how a deposit into the route goes when paid with another token, and the SOL it keeps back when paid
@@ -90,13 +106,14 @@ export function payWithTerms(
   routeReserve: number | null
 ): { steps: 1 | 2; solReserve: number | null } | null {
   if (network !== 'mainnet-beta' || !depositStatus(route, 'mainnet-beta')) return null;
-  const steps = oneSwap(route) ? 1 : 2;
+  const steps = expectedSteps(route, TOKENS[route.token === 'SOL' ? 'USDC' : 'SOL']);
+  // A position keeps its own hold-back beside the swap's, in one transaction or two: it opens the same accounts
   const reserve =
-    swapReserve === null ? null : steps === 1 ? swapReserve : routeReserve === null ? null : Math.ceil((swapReserve + routeReserve) * 1e4) / 1e4;
+    swapReserve === null ? null : oneSwap(route) ? swapReserve : routeReserve === null ? null : Math.ceil((swapReserve + routeReserve) * 1e4) / 1e4;
   return { steps, solReserve: reserve };
 }
 
-function resolveTokens(routeId: string, payWith: InputToken): { route: RouteConfig; token: TokenInfo; pay: TokenInfo; steps: 1 | 2 } {
+function resolveTokens(routeId: string, payWith: InputToken): { route: RouteConfig; token: TokenInfo; pay: TokenInfo; steps: 1 | 2; direct: boolean } {
   if (solanaNetwork() !== 'mainnet-beta') throw new DepositError('Paying with another token runs on mainnet only.', 422);
   const route = getRoute(routeId);
   if (!route || !depositStatus(route, 'mainnet-beta')) throw new DepositError(`Hermes can't deposit into ${routeId}.`, 404);
@@ -105,7 +122,7 @@ function resolveTokens(routeId: string, payWith: InputToken): { route: RouteConf
   const pay = TOKENS[payWith];
   if (!pay || TOKENS_OFF_SITE.has(payWith)) throw new DepositError(`Hermes doesn't take ${payWith} for deposits right now.`);
   if (payWith === route.token) throw new DepositError(`${route.name} takes ${route.token}: deposit it as it is.`);
-  return { route, token: TOKENS[route.token], pay, steps: oneSwap(route) ? 1 : 2 };
+  return { route, token: TOKENS[route.token], pay, steps: expectedSteps(route, pay), direct: oneSwap(route) };
 }
 
 // The most the route takes in one deposit: the beta cap, and for lending the room under its deposit limit
@@ -159,6 +176,7 @@ async function receiptValue(route: RouteConfig, amount: Decimal): Promise<Decima
  */
 async function checkBalance(route: RouteConfig, token: TokenInfo, pay: TokenInfo, steps: 1 | 2, payRaw: bigint, amount: Decimal, user: PublicKey): Promise<bigint> {
   const swapReserve = await swapSolReserve();
+  // A position paid in SOL keeps its own hold-back too, in one transaction or two
   const routeReserve = steps === 2 && pay.mint === TOKENS.SOL.mint ? await solReserve(route) : 0;
   if (swapReserve === null || routeReserve === null) throw new DepositError("Can't read the network's account rent right now. Try again shortly.", 503);
   const keep = new Decimal(swapReserve).plus(routeReserve).toDecimalPlaces(4, Decimal.ROUND_UP);
@@ -201,7 +219,8 @@ async function plan(
   amount: Decimal,
   taker?: string
 ): Promise<{ quote: PayQuote; swap: SwapQuote }> {
-  const swapTo = steps === 1 ? route.receipt! : token;
+  const direct = oneSwap(route);
+  const swapTo = direct ? route.receipt! : token;
   const swap = await quoteSwap(pay.mint, swapTo.mint, payRaw, { taker, slippage: 'rtse' });
   if (swap.priceImpactPct > MAX_PAY_IMPACT_PCT) {
     throw new DepositError(`Price impact is ${swap.priceImpactPct.toFixed(2)}% swapping ${pay.symbol} for ${swapTo.symbol}. Try a smaller amount.`, 422);
@@ -211,7 +230,7 @@ async function plan(
 
   let deposit: DepositQuote;
   let value: Decimal | null;
-  if (steps === 1) {
+  if (direct) {
     const per = await receiptValue(route, amount);
     value = per ? new Decimal(swapOut).mul(per) : null;
     deposit = {
@@ -232,8 +251,11 @@ async function plan(
     };
   } else {
     value = new Decimal(swapOut);
-    // No wallet on this quote: what the swap pays in isn't in the wallet until step 1 lands, so step 2 is checked then
-    deposit = await depositService.getQuote({ routeId: route.id, amount: depositable(route, value).toFixed() });
+    // In one transaction the deposit puts in the swap's minimum. In two, what the swap paid in, checked at step 2.
+    deposit = await depositService.getQuote({
+      routeId: route.id,
+      amount: depositable(route, steps === 1 ? Decimal.min(swapMinOut, amount) : value).toFixed(),
+    });
   }
 
   let cost: number | null = null;
@@ -260,6 +282,7 @@ async function plan(
         routeLabels: swap.routeLabels,
         steps,
         jitoTipSol: tipSol(swap.tipLamports),
+        leftover: !direct && steps === 1 && value ? down(value.minus(deposit.inAmount), token.decimals).toFixed() : null,
       },
     },
   };
@@ -274,19 +297,128 @@ export async function quotePayWith(request: PayWithRequest): Promise<PayQuote> {
   depositService.checkRoute({ routeId: route.id, amount: request.amount });
   const amount = new Decimal(request.amount);
   const payRaw = await sizePayment(token, pay, amount);
-  return (await plan(route, token, pay, steps, payRaw, amount)).quote;
+  const planned = await plan(route, token, pay, steps, payRaw, amount);
+  if (oneSwap(route) || steps === 2) return planned.quote;
+  // In one transaction the deposit puts in at most the swap's minimum, so the payment grows as it is built
+  const scaled = padded(payRaw, planned.swap.slippageBps);
+  return (await plan(route, token, pay, steps, scaled, amount)).quote;
+}
+
+// Prices move between the quote and the build, by a basis point or two
+const DRIFT_BPS = 2;
+
+/**
+ * In one transaction the deposit puts in at most the swap's minimum, so the payment grows by the swap's slippage, a
+ * smaller route's shortfall (fuse.ts takes one within ROUTE_TOLERANCE_BPS of the best) and the drift: the amount asked
+ * goes in, and what the swap buys above it stays in the wallet
+ */
+const padded = (payRaw: bigint, slippageBps: number) =>
+  (payRaw * 10_000n) / BigInt(Math.max(1, 10_000 - slippageBps - ROUTE_TOLERANCE_BPS - DRIFT_BPS));
+
+/**
+ * A position paid for in one transaction: the swap into the route's token, then the deposit of the swap's minimum.
+ * Null when they don't fit, or when a smaller route would cost more than a second signature (fuse.ts). `fits` is null
+ * when the chain failed for another reason, so nothing is learned from it.
+ */
+async function swapAndDeposit(
+  route: RouteConfig,
+  token: TokenInfo,
+  pay: TokenInfo,
+  payRaw: bigint,
+  amount: Decimal,
+  user: PublicKey
+): Promise<{ built: PayTransaction | null; fits: boolean | null }> {
+  try {
+    // The payment grows within the balance (padded above): the amount asked goes in, and what the swap buys above it
+    // stays in the wallet
+    const first = await plan(route, token, pay, 1, payRaw, amount, user.toBase58());
+    const scaled = padded(payRaw, first.swap.slippageBps);
+    const paid = scaled > payRaw ? await checkBalance(route, token, pay, 2, scaled, amount, user).catch(() => payRaw) : payRaw;
+    payRaw = paid;
+    const best = paid === scaled ? (await plan(route, token, pay, 1, paid, amount, user.toBase58())).swap : first.swap;
+    let depositRaw = 0n;
+    const result = await fuseSwap({
+      user,
+      inputMint: pay.mint,
+      outputMint: token.mint,
+      amount: payRaw,
+      best,
+      around: async (swap) => {
+        depositRaw = raw(depositable(route, Decimal.min(ui(swap.minOutAmount, token.decimals), amount)), token.decimals);
+        const deposit = await positionDepositPart(route, depositRaw, user);
+        if (!deposit) return null;
+        const paysSol = pay.mint === TOKENS.SOL.mint;
+        return {
+          before: [],
+          after: [deposit.part],
+          // The payment leaves, nothing else the wallet held: the deposit puts in only what the swap brought
+          limits: {
+            spend: paysSol ? [] : [{ mint: pay.mint, amount: payRaw }],
+            watch: [pay.mint, token.mint],
+            solSpend: paysSol ? payRaw : 0n,
+            maxRentLamports: deposit.maxRentLamports,
+          },
+        };
+      },
+      describe: () => `Swapping ${pay.symbol} and depositing into ${route.name} failed in simulation. Try a smaller amount or try again shortly.`,
+      simulate: true,
+    });
+    if (!result) return { built: null, fits: false };
+    const { fused, swap } = result;
+    const { quote } = await plan(route, token, pay, 1, payRaw, new Decimal(ui(depositRaw, token.decimals)), user.toBase58());
+    const swapOut = ui(swap.outAmount, token.decimals);
+    const inAmount = ui(depositRaw, token.decimals);
+    const rent = Number(fused.rentLamports) / 1e9;
+    logger.info(`Built pay-with in one transaction: ${quote.pay.amount} ${pay.symbol} -> ${inAmount} ${token.symbol} into ${route.id}`);
+    return {
+      fits: true,
+      built: {
+        quote: {
+          ...quote,
+          inAmount,
+          setupCostSol: rent > 0 ? new Decimal(rent).toDecimalPlaces(6, Decimal.ROUND_UP).toFixed() : null,
+          pay: {
+            ...quote.pay,
+            swapOut,
+            swapMinOut: ui(swap.minOutAmount, token.decimals),
+            priceImpactPct: swap.priceImpactPct,
+            slippageBps: swap.slippageBps,
+            routeLabels: swap.routeLabels,
+            steps: 1,
+            jitoTipSol: tipSol(fused.tipLamports),
+            leftover: down(new Decimal(swapOut).minus(inAmount), token.decimals).toFixed(),
+          },
+        },
+        steps: 1,
+        transaction: fused.transaction,
+        transactions: [fused.transaction],
+        lastValidBlockHeight: fused.lastValidBlockHeight,
+        prioritizationFeeLamports: fused.prioritizationFeeLamports,
+      },
+    };
+  } catch (error) {
+    logger.warn(`One-signature pay-with into ${route.id} fell back to two steps: ${error instanceof Error ? error.message : error}`);
+    return { built: null, fits: null };
+  }
 }
 
 /**
- * The transaction to sign first: the whole deposit when it is one swap, or the swap (step 1 of 2)
+ * The transaction to sign first: the whole deposit when it is one swap or a swap and a deposit that fit together, or
+ * the swap (step 1 of 2)
  */
 export async function buildPayWith(request: PayWithRequest & { userPublicKey: string }): Promise<PayTransaction> {
-  const { route, token, pay, steps } = resolveTokens(request.routeId, request.payWith);
+  const { route, token, pay, direct } = resolveTokens(request.routeId, request.payWith);
   depositService.checkRoute({ routeId: route.id, amount: request.amount });
   const user = new PublicKey(request.userPublicKey);
   const amount = new Decimal(request.amount);
   const sized = await sizePayment(token, pay, amount);
-  const payRaw = await checkBalance(route, token, pay, steps, sized, amount, user);
+  const payRaw = await checkBalance(route, token, pay, direct ? 1 : 2, sized, amount, user);
+  if (!direct && canFuse(route)) {
+    const one = await swapAndDeposit(route, token, pay, payRaw, amount, user);
+    if (one.fits !== null) learnFit(fuseKey(route, pay), one.fits);
+    if (one.built) return one.built;
+  }
+  const steps = direct ? 1 : 2;
   const { quote, swap } = await plan(route, token, pay, steps, payRaw, amount, user.toBase58());
   const built = await buildSwap(
     swap,
@@ -310,8 +442,8 @@ export async function buildPayWith(request: PayWithRequest & { userPublicKey: st
  * route's hold-back when the wallet holds little else.
  */
 export async function finishPayWith(request: PayWithRequest & { userPublicKey: string; signature: string }): Promise<PayFinish> {
-  const { route, token, steps } = resolveTokens(request.routeId, request.payWith);
-  if (steps === 1) throw new DepositError('This deposit is a single swap. There is no second step.');
+  const { route, token, direct } = resolveTokens(request.routeId, request.payWith);
+  if (direct) throw new DepositError('This deposit is a single swap. There is no second step.');
   const user = new PublicKey(request.userPublicKey);
   const { amount: received, blockTime } = await landed(
     request.signature,

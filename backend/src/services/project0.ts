@@ -324,6 +324,27 @@ export interface Project0DepositPlan {
   setupCostSol: string; // the account's rent on a first deposit, "0" after that
 }
 
+function depositInstructions(route: Project0Deposit, bank: Project0Bank, position: Project0Position, user: PublicKey, source: PublicKey, raw: bigint) {
+  return [
+    ...(position.exists ? [] : [initializeInstruction(route, position.account, user)]),
+    depositInstruction(route, bank, position.account, user, source, raw),
+  ];
+}
+
+/**
+ * The deposit's instructions alone, unsimulated, to follow a swap in one transaction (Engine III): the swap's own
+ * simulation checks them there. The same checks as a plain deposit on the bank and the wallet's account.
+ */
+export async function project0DepositInstructions(connection: Connection, route: Project0Deposit, token: TokenInfo, raw: bigint, user: PublicKey) {
+  const { bank, position } = await project0Position(connection, route, token, user);
+  if (!bank.operational) throw new DepositError(`Project 0's ${token.symbol} bank is not taking deposits right now.`, 422);
+  if (position.borrows) {
+    throw new DepositError('This wallet borrows from the Project 0 account Hermes uses. Manage it at app.0.xyz.', 422);
+  }
+  const source = getAssociatedTokenAddressSync(new PublicKey(token.mint), user, true);
+  return { instructions: depositInstructions(route, bank, position, user, source, raw), firstDeposit: !position.exists };
+}
+
 /**
  * A deposit of `raw` base units into the route's bank, through the wallet's Hermes account, simulated before it is
  * returned: exactly the deposit leaves the wallet, and SOL only for the account's rent
@@ -336,10 +357,7 @@ export async function buildProject0Deposit(connection: Connection, route: Projec
   }
 
   const source = getAssociatedTokenAddressSync(new PublicKey(token.mint), user, true);
-  const instructions = [
-    ...(position.exists ? [] : [initializeInstruction(route, position.account, user)]),
-    depositInstruction(route, bank, position.account, user, source, raw),
-  ];
+  const instructions = depositInstructions(route, bank, position, user, source, raw);
   const budget = await depositBudgetInstructions(connection, [new PublicKey(route.bank)], PROJECT0_COMPUTE_UNITS);
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
   const transaction = new VersionedTransaction(

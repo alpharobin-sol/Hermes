@@ -43,8 +43,9 @@ export interface PayPlan {
   priceImpactPct: number;
   slippageBps: number;
   routeLabels: string[];
-  steps: 1 | 2;
+  steps: 1 | 2; // signatures: expected on a quote, as built on a build
   jitoTipSol?: number | null; // the swap's Jito tip, in SOL
+  leftover?: string | null; // a position paid for in one transaction: what the swap buys above the deposit, kept in the wallet
 }
 
 export interface DepositTransaction {
