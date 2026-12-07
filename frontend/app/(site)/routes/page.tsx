@@ -63,7 +63,7 @@ export default async function RoutesIndex() {
           </p>
         </div>
         {routes && (
-          <dl className="m-0 grid grid-cols-3 gap-6 sm:gap-10">
+          <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 sm:gap-10">
             <Fact label="Routes" value={String(routes.length)} />
             <Fact label={`Top rated, ${TOP_RATED_MIN_SCORE}+`} value={String(routes.filter(isTopRated).length)} />
             <Fact label="Oldest reading" value={oldest ? `${oldest} UTC` : "Unknown"} />

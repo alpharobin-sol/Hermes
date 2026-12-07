@@ -35,7 +35,7 @@ export function HomeFeatures({
     .slice(0, 3)
 
   return (
-    <div className="grid gap-x-6 gap-y-12 md:grid-cols-3">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-12 md:grid-cols-3">
       {nets.length > 0 && (
         <Feature
           title="What you keep, not just the rate"
