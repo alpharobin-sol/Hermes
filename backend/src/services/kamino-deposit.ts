@@ -173,15 +173,26 @@ function describeKaminoError(err: unknown, logs: string[], token: TokenInfo): st
   return 'Kamino rejected this deposit in simulation. Try a smaller amount or try again shortly.';
 }
 
-export async function buildKaminoDeposit(connection: Connection, params: KaminoDepositParams): Promise<KaminoDepositPlan> {
-  const { reserve, token, amount, user } = params;
+/**
+ * Kamino's deposit instructions, checked, with the lookup tables they use: compute budget left out, so they can follow
+ * a swap in one transaction (Engine III) or take Hermes's own budget in a plain deposit
+ */
+export async function kaminoDepositInstructions(
+  connection: Connection,
+  params: KaminoDepositParams
+): Promise<{ instructions: TransactionInstruction[]; lookupTables: AddressLookupTableAccount[] }> {
   const kaminoTransaction = await fetchKaminoTransaction(params);
   const lookupTables = await loadLookupTables(connection, kaminoTransaction);
-
   const message = TransactionMessage.decompile(kaminoTransaction.message, { addressLookupTableAccounts: lookupTables });
   const instructions = message.instructions.filter((ix) => !ix.programId.equals(ComputeBudgetProgram.programId));
   // The response is not signed by Kamino, so check it does only a deposit before the user signs it
-  assertKaminoOnly(instructions, user, token);
+  assertKaminoOnly(instructions, params.user, params.token);
+  return { instructions, lookupTables };
+}
+
+export async function buildKaminoDeposit(connection: Connection, params: KaminoDepositParams): Promise<KaminoDepositPlan> {
+  const { reserve, token, amount, user } = params;
+  const { instructions, lookupTables } = await kaminoDepositInstructions(connection, params);
   const budget = await depositBudgetInstructions(connection, [new PublicKey(reserve)], KAMINO_COMPUTE_UNITS);
 
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');

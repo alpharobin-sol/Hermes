@@ -10,8 +10,23 @@ import depositService, { DepositQuote, DepositTransaction } from './deposit';
 import { buildSwap, quoteSwap } from './swap';
 import { solReserve } from './sol-reserve';
 import { tipSol } from './jito';
-import { buildWithdrawal, quoteWithdrawal, WithdrawQuote } from './withdraw';
-import { convert, down, heldSale, heldTokenValue, holdsToken, swapLanded, closeEmptied } from './cross-token';
+import { BuiltExit, buildExit, quoteWithdrawal, WithdrawQuote } from './withdraw';
+import { convert, costShare as costShareOf, down, heldSale, heldTokenValue, holdsToken, swapLanded, closeEmptied, HeldSale } from './cross-token';
+import { swapSolReserve } from './sol-reserve';
+import { SwapQuote } from './swap';
+import {
+  DEPOSIT_NEVER_FITS_AFTER_SWAP,
+  expectOne,
+  fuse,
+  Fused,
+  FuseLimits,
+  FusePart,
+  fuseSwap,
+  keepBack,
+  learnFit,
+  positionDepositPart,
+  TOKEN_ACCOUNT_RENT_LAMPORTS,
+} from './fuse';
 import { depositable } from './pay-with';
 // What a confirmed step paid into the wallet, read from its transaction: shared with Pay with and withdrawals
 import { landed } from './cross-token';
@@ -31,6 +46,11 @@ export { landed };
  *   between the two tokens, and a deposit last when the new route is a position. One to three signatures, each step
  *   after the first built from what the one before paid into the wallet (see cross-token.ts).
  *
+ * One signature where it fits (Engine III, fuse.ts): the legs of a move (withdraw, swap, deposit) share a transaction
+ * when they fit Solana's size limit, each leg paid from the one before inside it. `groups` says which legs each
+ * signature carries: a quote's are what Hermes expects, a build's first group is what it built, and each later step is
+ * planned again when it is built.
+ *
  * The quote counts both ends in the old route's token (SOL for staking tokens, at their value in the pool; another
  * token at Jupiter's price), so the cost of the move and how long the higher APY takes to make it back are plain.
  */
@@ -49,8 +69,9 @@ export interface MoveQuote {
   from: string;
   to: string;
   kind: 'swap' | 'two-step' | 'cross'; // cross: into a route for another token
-  steps: 1 | 2 | 3;
+  steps: 1 | 2 | 3; // signatures: groups.length
   legs: MoveLeg[];
+  groups: MoveLeg[][]; // the legs each signature carries, in order
   token: string; // the old route's token, what values are counted in: SOL, USDC or USDT
   toToken: string; // the new route's token
   inputToken: TokenInfo; // what leaves the position
@@ -73,20 +94,27 @@ export interface MoveQuote {
   available: string | null; // lending: what can leave the old route right now
   firstKaminoDeposit: boolean; // a deposit into Kamino Lend may pay one-time account rent, shown before step 2
   jitoTipSol: number | null; // Jito tips across the move's swaps (services/jito.ts), null without a swap
+  // A build whose first signature deposits: the one-time rent of the accounts it opens, in SOL (null when none)
+  setupCostSol?: string | null;
 }
+
+const rentSol = (fused: Fused) => (fused.rentLamports > 0n ? new Decimal(fused.rentLamports.toString()).div(1e9).toDecimalPlaces(6, Decimal.ROUND_UP).toFixed() : null);
 
 export interface MoveTransaction {
   quote: MoveQuote;
   step: 1;
   steps: 1 | 2 | 3;
+  through: number; // legs done once this step lands: what the next finish passes as `done`
   transaction: string; // base64 VersionedTransaction, unsigned
   lastValidBlockHeight: number;
 }
 
 export interface MoveFinish extends DepositTransaction {
   step: 2 | 3;
-  steps: 2 | 3;
-  leg: 'swap' | 'deposit';
+  steps: 2 | 3; // signatures in all, with this step's group as built and the rest as expected
+  leg: 'swap' | 'deposit'; // the first leg this step carries
+  legs: MoveLeg[]; // every leg it carries: a swap and the deposit after it in one transaction when they fit
+  through: number;
   final: boolean; // the step that lands in the new route
   received: string; // what the step before paid into the wallet, in the token it paid
   kept: string | null; // SOL left in the wallet for fees and rent, when the wallet had little else
@@ -114,6 +142,25 @@ function resolve(request: MoveRequest): { from: RouteConfig; to: RouteConfig; us
 }
 
 const isSwap = (from: RouteConfig, to: RouteConfig) => from.category === 'liquid-staking' && to.category === 'liquid-staking';
+
+// A jl token and a staking token for the same token (jlWSOL and JitoSOL): Jupiter's router reaches both, so one swap
+// moves it, unless the withdrawal and the deposit leave at least 0.01% more of the new route's token
+const heldPair = (from: RouteConfig, to: RouteConfig) => from.token === to.token && holdsToken(from) && holdsToken(to) && !isSwap(from, to);
+const TWO_STEPS_EDGE = 1.0001;
+
+// Which way a held pair moves: the swap, unless the two steps beat it. A swap that can't be quoted leaves the steps.
+async function heldPairWay(from: RouteConfig, to: RouteConfig, request: MoveRequest, user: PublicKey): Promise<{ swap: MoveQuote | null; steps: MoveQuote | null }> {
+  const [one, exit] = await Promise.all([
+    crossQuote(from, to, request, user, null).then((quoted) => quoted.quote).catch(() => null),
+    quoteWithdrawal({ routeId: from.id, amount: request.amount, all: request.all, userPublicKey: request.userPublicKey }),
+  ]);
+  const two = await twoStepQuote(from, to, exit).catch((error) => (one ? null : Promise.reject(error)));
+  if (!one || (two && Number(two.outAmount) >= Number(one.outAmount) * TWO_STEPS_EDGE)) {
+    logger.info(`Held pair ${from.id} -> ${to.id}: two steps (${two?.outAmount} against ${one?.outAmount ?? 'no swap'})`);
+    return { swap: null, steps: two };
+  }
+  return { swap: one, steps: null };
+}
 
 async function apyOf(route: RouteConfig): Promise<number> {
   const rate = await getRate(route.source);
@@ -173,6 +220,7 @@ async function quoteSwapMove(from: RouteConfig, to: RouteConfig, request: MoveRe
     kind: 'swap',
     steps: 1,
     legs: ['swap'],
+    groups: [['swap']],
     token: from.token,
     toToken: to.token,
     inputToken: input,
@@ -209,7 +257,7 @@ async function buildSwapMove(from: RouteConfig, to: RouteConfig, request: MoveRe
   logger.info(`Built move swap: ${quote.inAmount} ${quote.inputToken.symbol} -> ${quote.outputToken.symbol}`);
   // The tip the transaction carries: none when the route was too large for it
   const tipped = { ...quote, jitoTipSol: tipSol(built.tipLamports) };
-  return { quote: tipped, step: 1, steps: 1, transaction: built.transaction, lastValidBlockHeight: built.lastValidBlockHeight };
+  return { quote: tipped, step: 1, steps: 1, through: 1, transaction: built.transaction, lastValidBlockHeight: built.lastValidBlockHeight };
 }
 
 // ---------- Two steps: withdraw, then deposit what landed ----------
@@ -225,12 +273,15 @@ async function twoStepQuote(from: RouteConfig, to: RouteConfig, exit: WithdrawQu
   // No wallet on this quote: the funds are not in the wallet until step 1 lands, so nothing can be checked yet
   const entry: DepositQuote = await depositService.getQuote({ routeId: to.id, amount: exit.outAmount });
   const valueOut = to.category === 'liquid-staking' ? new Decimal(entry.outAmount).mul(await tokenValue(to)) : new Decimal(entry.inAmount);
+  const legs: MoveLeg[] = ['withdraw', 'deposit'];
+  const groups = planGroups(from, to, legs);
   return {
     from: from.id,
     to: to.id,
     kind: 'two-step',
-    steps: 2,
-    legs: ['withdraw', 'deposit'],
+    steps: groups.length as 1 | 2,
+    legs,
+    groups,
     token: from.token,
     toToken: to.token,
     inputToken: exit.inputToken,
@@ -263,6 +314,147 @@ export function crossLegs(from: RouteConfig, to: RouteConfig): MoveLeg[] {
 
 // What the swap buys: the new route's token in the wallet, or its own token for the deposit after
 const swapTarget = (to: RouteConfig): TokenInfo => (holdsToken(to) ? to.receipt! : TOKENS[to.token]);
+
+// ---------- One signature where the legs fit ----------
+
+const POSITION_DEPOSITS = new Set(['kamino-lend', 'kamino-vault', 'project0']);
+// A withdrawal whose instructions can go before another leg (withdraw.ts: SOL out of Jupiter Lend may land wrapped)
+const exitChains = (from: RouteConfig) =>
+  ['kamino', 'kamino-vault', 'project0'].includes(from.source.kind) || (from.source.kind === 'jupiter-lend' && from.token !== 'SOL');
+
+// Whether a run of legs can share a transaction at all: a withdrawal that chains, a deposit into a position whose
+// deposit Hermes builds as instructions, and after a swap only one that fits beside it (not Kamino Lend's)
+function canGroup(from: RouteConfig, to: RouteConfig, group: MoveLeg[]): boolean {
+  if (group.length < 2) return true;
+  if (group[0] === 'withdraw' && !exitChains(from)) return false;
+  if (group.includes('deposit')) {
+    const kind = to.direct?.kind;
+    if (!kind || !POSITION_DEPOSITS.has(kind)) return false;
+    if (group.includes('swap') && DEPOSIT_NEVER_FITS_AFTER_SWAP.has(kind)) return false;
+  }
+  return true;
+}
+
+// Measured on 7 Dec: two legs fit (a Project 0 withdrawal and a deposit, 856 to 1,039 bytes; a Kamino Lend withdrawal
+// and a swap, 1,229), three only at the edge (1,230), and a Kamino vault's redeem isn't counted on
+const groupPrior = (from: RouteConfig, group: MoveLeg[]) => group.length < 3 && !(group[0] === 'withdraw' && from.source.kind === 'kamino-vault');
+const groupKey = (from: RouteConfig, to: RouteConfig, group: MoveLeg[]) => `move:${group.join('+')}:${from.id}>${to.id}`;
+// A build tries a run unless the last build of the same kind found it doesn't fit
+const worthTrying = (from: RouteConfig, to: RouteConfig, group: MoveLeg[]) => canGroup(from, to, group) && expectOne(groupKey(from, to, group), true);
+
+/**
+ * The signatures a move is expected to take from leg `done` on: at each step, the longest run of legs Hermes expects to
+ * fit in one transaction
+ */
+export function planGroups(from: RouteConfig, to: RouteConfig, legs: MoveLeg[], done = 0): MoveLeg[][] {
+  const groups: MoveLeg[][] = [];
+  for (let i = done; i < legs.length; ) {
+    let size = legs.length - i;
+    while (size > 1) {
+      const group = legs.slice(i, i + size);
+      if (canGroup(from, to, group) && expectOne(groupKey(from, to, group), groupPrior(from, group))) break;
+      size--;
+    }
+    groups.push(legs.slice(i, i + size));
+    i += size;
+  }
+  return groups;
+}
+
+// Where a run of legs starts: the old route's withdrawal, a sale of the token the wallet holds, or what a confirmed step
+// paid into the wallet
+type GroupStart =
+  | { kind: 'exit'; exit: BuiltExit }
+  | { kind: 'held'; sale: HeldSale; close: ReturnType<typeof closeEmptied> }
+  | { kind: 'landed'; token: TokenInfo; amount: bigint };
+
+interface GroupBuilt {
+  fused: Fused;
+  swap: SwapQuote | null;
+  deposited: Decimal | null; // what the deposit puts in, in the new route's token
+}
+
+const MAX_SWAP_RENT_LAMPORTS = 10_000_000n; // a swap alone opens at most a token account or two for what lands
+
+/**
+ * A run of legs in one transaction, each paid from the one before: a swap sells all but a hair of what a withdrawal pays
+ * out, a deposit puts in a swap's minimum (or all but a hair of a withdrawal). The checks are fuse.ts's: no token the
+ * wallet held leaves beyond what the move sells, and SOL only for fees, the tip and rent. Null when it doesn't fit.
+ */
+async function fuseGroup(from: RouteConfig, to: RouteConfig, user: PublicKey, group: MoveLeg[], start: GroupStart): Promise<GroupBuilt | null> {
+  const fromToken = TOKENS[from.token];
+  const toToken = TOKENS[to.token];
+  const before: FusePart[] = [];
+  const after: FusePart[] = [];
+  let input: TokenInfo;
+  let amount: bigint;
+  let spend: FuseLimits['spend'] = [];
+  let solSpend = 0n;
+  if (start.kind === 'exit') {
+    if (!start.exit.part) return null;
+    before.push(start.exit.part);
+    input = fromToken;
+    amount = keepBack(raw(start.exit.quote.outAmount, fromToken.decimals));
+  } else if (start.kind === 'held') {
+    input = from.receipt!;
+    amount = start.sale.amount;
+    spend = [{ mint: input.mint, amount }];
+    if (start.close.after.length) after.push({ instructions: start.close.after, tables: [] });
+  } else {
+    input = start.token;
+    amount = start.amount;
+    if (input.mint === TOKENS.SOL.mint) solSpend = amount;
+    else spend = [{ mint: input.mint, amount }];
+  }
+  if (amount <= 0n) return null;
+  const watch = [...new Set([input.mint, fromToken.mint, toToken.mint, swapTarget(to).mint])];
+  const depositing = group.includes('deposit');
+  const describe = () => `Rerouting into ${to.name} failed in simulation. Try a smaller amount or try again shortly.`;
+
+  if (!group.includes('swap')) {
+    // A withdrawal and a deposit of the same token
+    const deposited = down(depositable(to, new Decimal(ui(amount, input.decimals))), toToken.decimals);
+    const deposit = await positionDepositPart(to, raw(deposited.toFixed(), toToken.decimals), user);
+    if (!deposit) return null;
+    const fused = await fuse(user, [...before, deposit.part], { spend, watch, solSpend, maxRentLamports: deposit.maxRentLamports }, describe, { simulate: true });
+    return fused ? { fused, swap: null, deposited } : null;
+  }
+
+  let deposited: Decimal | null = null;
+  const result = await fuseSwap({
+    user,
+    inputMint: input.mint,
+    outputMint: swapTarget(to).mint,
+    amount,
+    around: async (swap) => {
+      let maxRentLamports = MAX_SWAP_RENT_LAMPORTS;
+      const parts = [...after];
+      if (depositing) {
+        deposited = depositable(to, new Decimal(ui(swap.minOutAmount, toToken.decimals)));
+        const deposit = await positionDepositPart(to, raw(deposited.toFixed(), toToken.decimals), user);
+        if (!deposit) return null;
+        parts.push(deposit.part);
+        maxRentLamports = deposit.maxRentLamports + TOKEN_ACCOUNT_RENT_LAMPORTS;
+      }
+      return { before, after: parts, limits: { spend, watch, solSpend, maxRentLamports } };
+    },
+    describe,
+    simulate: true,
+  });
+  return result ? { fused: result.fused, swap: result.swap, deposited } : null;
+}
+
+// Try a run of legs, learn whether it fit, and leave a failure for any other reason to the steps
+async function tryGroup(from: RouteConfig, to: RouteConfig, user: PublicKey, group: MoveLeg[], start: GroupStart): Promise<GroupBuilt | null> {
+  try {
+    const built = await fuseGroup(from, to, user, group, start);
+    if (start.kind !== 'exit' || start.exit.part) learnFit(groupKey(from, to, group), built !== null);
+    return built;
+  } catch (error) {
+    logger.warn(`One-signature reroute ${group.join('+')} ${from.id} -> ${to.id} fell back to steps: ${error instanceof Error ? error.message : error}`);
+    return null;
+  }
+}
 
 /**
  * The quote for a move across tokens. `exit` is the old route's own withdrawal when the move starts with one (built
@@ -307,7 +499,8 @@ async function crossQuote(from: RouteConfig, to: RouteConfig, request: MoveReque
 
   const [fromApy, toApy] = await Promise.all([apyOf(from), apyOf(to)]);
   // Both ends in the old route's token, the new one at Jupiter's prices
-  const { cost, extraPerYear } = economics(start.valueIn, await convert(arrives.valueOut, toToken, fromToken), fromApy, toApy);
+  const { cost, extraPerYear, breakEvenDays } = economics(start.valueIn, await convert(arrives.valueOut, toToken, fromToken), fromApy, toApy);
+  const sameToken = from.token === to.token;
   const share = start.valueIn.gt(0) ? new Decimal(cost).div(start.valueIn).toNumber() : 0;
   if (share * 100 > MAX_MOVE_IMPACT_PCT) {
     throw new DepositError(
@@ -318,9 +511,11 @@ async function crossQuote(from: RouteConfig, to: RouteConfig, request: MoveReque
   const quote: MoveQuote = {
     from: from.id,
     to: to.id,
-    kind: 'cross',
-    steps: legs.length as 1 | 2 | 3,
+    // The same token (a jl token and a staking token): one swap, like staking token to staking token
+    kind: sameToken ? 'swap' : 'cross',
+    steps: planGroups(from, to, legs).length as 1 | 2 | 3,
     legs,
+    groups: planGroups(from, to, legs),
     token: from.token,
     toToken: to.token,
     inputToken: start.inputToken,
@@ -336,7 +531,7 @@ async function crossQuote(from: RouteConfig, to: RouteConfig, request: MoveReque
     toApy,
     extraPerYear,
     // Days to make the cost back mean little when the token changes: its price moves the value more than any APY
-    breakEvenDays: null,
+    breakEvenDays: sameToken ? breakEvenDays : null,
     priceImpactPct: swap.priceImpactPct,
     routeLabels: [...(exit ? exit.routeLabels : []), ...swap.routeLabels],
     rentBackSol: exit ? exit.rentBackSol : close.rentBack ? close.rentBack.toFixed() : null,
@@ -347,37 +542,91 @@ async function crossQuote(from: RouteConfig, to: RouteConfig, request: MoveReque
   return { quote, swap, close };
 }
 
+// A quote's groups once the first signature is built: what it carries, then the rest as expected
+function afterFirst(quote: MoveQuote, from: RouteConfig, to: RouteConfig, first: MoveLeg[]): MoveQuote {
+  const groups = [first, ...planGroups(from, to, quote.legs, first.length)];
+  return { ...quote, groups, steps: groups.length as 1 | 2 | 3 };
+}
+
 async function buildCross(from: RouteConfig, to: RouteConfig, request: MoveRequest, user: PublicKey): Promise<MoveTransaction> {
   const legs = crossLegs(from, to);
-  const steps = legs.length as 1 | 2 | 3;
   if (legs[0] === 'withdraw') {
-    const exit = await buildWithdrawal({ routeId: from.id, amount: request.amount, all: request.all, userPublicKey: request.userPublicKey });
+    const exit = await buildExit({ routeId: from.id, amount: request.amount, all: request.all, userPublicKey: request.userPublicKey });
     const { quote } = await crossQuote(from, to, request, user, exit.quote);
-    logger.info(`Built cross move step 1 of ${steps}: ${exit.quote.inAmount} ${exit.quote.inputToken.symbol} out of ${from.id}, for ${to.id}`);
-    return { quote, step: 1, steps, transaction: exit.transaction, lastValidBlockHeight: exit.lastValidBlockHeight };
+    // The longest run of legs that fits, from the withdrawal on
+    for (let size = legs.length; size > 1; size--) {
+      const group = legs.slice(0, size);
+      if (!worthTrying(from, to, group)) continue;
+      const built = await tryGroup(from, to, user, group, { kind: 'exit', exit });
+      if (!built) continue;
+      const planned = afterFirst(quote, from, to, group);
+      logger.info(`Built cross move ${group.join('+')} in one transaction: ${exit.quote.inAmount} ${exit.quote.inputToken.symbol} of ${from.id}, for ${to.id}`);
+      return {
+        quote: {
+          ...planned,
+          routeLabels: [...exit.quote.routeLabels, ...(built.swap?.routeLabels ?? [])],
+          jitoTipSol: tipSol(built.fused.tipLamports),
+          setupCostSol: group.includes('deposit') ? rentSol(built.fused) : null,
+        },
+        step: 1,
+        steps: planned.steps,
+        through: size,
+        transaction: built.fused.transaction,
+        lastValidBlockHeight: built.fused.lastValidBlockHeight,
+      };
+    }
+    const planned = afterFirst(quote, from, to, ['withdraw']);
+    logger.info(`Built cross move step 1 of ${planned.steps}: ${exit.quote.inAmount} ${exit.quote.inputToken.symbol} out of ${from.id}, for ${to.id}`);
+    return { quote: planned, step: 1, steps: planned.steps, through: 1, transaction: exit.transaction, lastValidBlockHeight: exit.lastValidBlockHeight };
   }
   const { quote, swap, close } = await crossQuote(from, to, request, user, null);
   const target = swapTarget(to);
+  if (legs.length > 1 && worthTrying(from, to, legs)) {
+    // A sale of the token the wallet holds and the deposit of what it buys, in one transaction
+    const sale = await heldSale(from, request, user);
+    const built = await tryGroup(from, to, user, legs, { kind: 'held', sale, close: closeEmptied(from, user, sale.held, sale.amount) });
+    if (built) {
+      const planned = afterFirst(quote, from, to, legs);
+      logger.info(`Built cross move swap+deposit in one transaction: ${quote.inAmount} ${quote.inputToken.symbol} of ${from.id}, for ${to.id}`);
+      return {
+        quote: { ...planned, routeLabels: built.swap?.routeLabels ?? quote.routeLabels, jitoTipSol: tipSol(built.fused.tipLamports), setupCostSol: rentSol(built.fused) },
+        step: 1,
+        steps: 1,
+        through: legs.length,
+        transaction: built.fused.transaction,
+        lastValidBlockHeight: built.fused.lastValidBlockHeight,
+      };
+    }
+  }
   const built = await buildSwap(
     swap,
     connection,
     () => `Swapping ${from.receipt!.symbol} for ${target.symbol} failed in simulation. Try a smaller amount or try again shortly.`,
     { after: close.after }
   );
-  logger.info(`Built cross move step 1 of ${steps}: ${quote.inAmount} ${quote.inputToken.symbol} of ${from.id} -> ${target.symbol}, for ${to.id}`);
-  const tipped = { ...quote, jitoTipSol: tipSol(built.tipLamports) };
-  return { quote: tipped, step: 1, steps, transaction: built.transaction, lastValidBlockHeight: built.lastValidBlockHeight };
+  const planned = afterFirst(quote, from, to, ['swap']);
+  logger.info(`Built cross move step 1 of ${planned.steps}: ${quote.inAmount} ${quote.inputToken.symbol} of ${from.id} -> ${target.symbol}, for ${to.id}`);
+  const tipped = { ...planned, jitoTipSol: tipSol(built.tipLamports) };
+  return { quote: tipped, step: 1, steps: planned.steps, through: 1, transaction: built.transaction, lastValidBlockHeight: built.lastValidBlockHeight };
 }
 
 /**
  * The step after one that landed, in a move across tokens: the swap of what a withdrawal paid in, or the deposit of
  * what the swap bought
  */
-async function finishCross(from: RouteConfig, to: RouteConfig, request: MoveRequest & { signature: string; step?: number }, user: PublicKey): Promise<MoveFinish> {
+async function finishCross(
+  from: RouteConfig,
+  to: RouteConfig,
+  request: MoveRequest & { signature: string; step?: number; done?: number },
+  user: PublicKey
+): Promise<MoveFinish> {
   const legs = crossLegs(from, to);
   const step = request.step ?? 2;
-  if (step < 2 || step > legs.length) throw new DepositError(legs.length === 1 ? 'This reroute is a single swap. There is no second step.' : `This reroute has ${legs.length} steps.`);
-  const leg = legs[step - 1] as 'swap' | 'deposit';
+  // Legs done so far: one a step, unless steps carried more than one
+  const done = request.done ?? step - 1;
+  if (legs.length === 1) throw new DepositError('This reroute is a single swap. There is no second step.');
+  if (step < 2 || step > 3 || done < 1 || done >= legs.length) throw new DepositError(`This reroute has ${legs.length} legs, and ${done} are done.`);
+  const leg = legs[done] as 'swap' | 'deposit';
   const fromToken = TOKENS[from.token];
   const toToken = TOKENS[to.token];
   // A swap follows a withdrawal of the old route's token, a deposit follows a swap into the new route's token
@@ -391,11 +640,12 @@ async function finishCross(from: RouteConfig, to: RouteConfig, request: MoveRequ
   if (blockTime && Date.now() / 1000 - blockTime > FINISH_WINDOW_SECONDS) {
     throw new DepositError(`Step ${step - 1} is more than 30 minutes old. Carry on from the app instead: the ${paidIn.symbol} is in your wallet.`, 422);
   }
-  const base = { step: step as 2 | 3, steps: legs.length as 2 | 3, received: received.toFixed() };
+  // Signatures in all once this step carries `through` legs: the ones signed, this one, and the rest as expected
+  const total = (through: number) => (step + planGroups(from, to, legs, through).length) as 2 | 3;
 
   if (leg === 'swap') {
     const target = swapTarget(to);
-    const depositAfter = step < legs.length;
+    const depositAfter = done + 1 < legs.length;
     // A deposit after it in another token keeps its own SOL back: its fees and the accounts it opens
     let keepSol = 0;
     if (depositAfter && toToken.mint !== TOKENS.SOL.mint) {
@@ -403,8 +653,12 @@ async function finishCross(from: RouteConfig, to: RouteConfig, request: MoveRequ
       if (reserve === null) throw new DepositError("Can't read the network's account rent right now. Try again shortly.", 503);
       keepSol = reserve;
     }
+    if (depositAfter && worthTrying(from, to, ['swap', 'deposit'])) {
+      const fused = await finishInOne(from, to, user, received, keepSol, step, legs.length);
+      if (fused) return { ...fused, steps: total(legs.length) };
+    }
     const per = holdsToken(to) ? await heldTokenValue(to) : null;
-    const done = await swapLanded({
+    const swapped = await swapLanded({
       user,
       from: fromToken,
       to: target,
@@ -414,35 +668,39 @@ async function finishCross(from: RouteConfig, to: RouteConfig, request: MoveRequ
       maxCostPct: MAX_MOVE_IMPACT_PCT,
       describe: () => `Swapping ${fromToken.symbol} for ${target.symbol} failed in simulation. The ${fromToken.symbol} is in your wallet: try again shortly.`,
     });
-    const value = per ? new Decimal(done.outAmount).mul(per) : new Decimal(done.outAmount);
-    logger.info(`Built cross move step ${step} of ${legs.length}: ${done.amount.toFixed()} ${fromToken.symbol} -> ${target.symbol}, for ${to.id}`);
+    const value = per ? new Decimal(swapped.outAmount).mul(per) : new Decimal(swapped.outAmount);
+    logger.info(`Built cross move step ${step}: ${swapped.amount.toFixed()} ${fromToken.symbol} -> ${target.symbol}, for ${to.id}`);
     return {
-      ...base,
+      step: step as 2 | 3,
+      steps: total(done + 1),
+      received: received.toFixed(),
       leg,
+      legs: ['swap'],
+      through: done + 1,
       final: !depositAfter,
-      kept: done.kept ? done.kept.toFixed() : null,
+      kept: swapped.kept ? swapped.kept.toFixed() : null,
       value: down(value, toToken.decimals).toFixed(),
       quote: {
         network: 'mainnet-beta',
         routeId: to.id,
         method: 'jupiter-swap',
         inputToken: fromToken,
-        inAmount: done.amount.toFixed(),
+        inAmount: swapped.amount.toFixed(),
         outputToken: target,
-        outAmount: done.outAmount,
-        minOutAmount: done.minOutAmount,
-        priceImpactPct: done.swap.priceImpactPct,
-        slippageBps: done.swap.slippageBps,
-        routeLabels: done.swap.routeLabels,
+        outAmount: swapped.outAmount,
+        minOutAmount: swapped.minOutAmount,
+        priceImpactPct: swapped.swap.priceImpactPct,
+        slippageBps: swapped.swap.slippageBps,
+        routeLabels: swapped.swap.routeLabels,
         compared: [],
         position: null,
         setupCostSol: null,
-        jitoTipSol: tipSol(done.built.tipLamports),
+        jitoTipSol: tipSol(swapped.built.tipLamports),
       },
-      transaction: done.built.transaction,
-      transactions: [done.built.transaction],
-      lastValidBlockHeight: done.built.lastValidBlockHeight,
-      prioritizationFeeLamports: done.built.prioritizationFeeLamports,
+      transaction: swapped.built.transaction,
+      transactions: [swapped.built.transaction],
+      lastValidBlockHeight: swapped.built.lastValidBlockHeight,
+      prioritizationFeeLamports: swapped.built.prioritizationFeeLamports,
     };
   }
 
@@ -457,8 +715,86 @@ async function finishCross(from: RouteConfig, to: RouteConfig, request: MoveRequ
   if (amount.lte(0)) throw new DepositError(`Not enough SOL left for the deposit's fees and accounts. The ${toToken.symbol} is in your wallet.`, 422);
   const kept = received.minus(amount);
   const deposit = await depositService.buildTransaction({ routeId: to.id, amount: amount.toFixed() }, user.toBase58());
-  logger.info(`Built cross move step ${step} of ${legs.length}: ${amount.toFixed()} ${toToken.symbol} into ${to.id}`);
-  return { ...deposit, ...base, leg, final: true, kept: kept.gt(0) ? kept.toFixed() : null, value: amount.toFixed() };
+  logger.info(`Built cross move step ${step}: ${amount.toFixed()} ${toToken.symbol} into ${to.id}`);
+  return {
+    ...deposit,
+    step: step as 2 | 3,
+    steps: step as 2 | 3,
+    received: received.toFixed(),
+    leg,
+    legs: ['deposit'],
+    through: legs.length,
+    final: true,
+    kept: kept.gt(0) ? kept.toFixed() : null,
+    value: amount.toFixed(),
+  };
+}
+
+/**
+ * A step that swaps what a withdrawal paid in and deposits what the swap buys, in one transaction. SOL keeps the fees and
+ * accounts of the swap and the deposit when the wallet holds little else, as the two steps would. Null when they don't
+ * fit, or the chain fails for another reason: the swap is then built alone.
+ */
+async function finishInOne(
+  from: RouteConfig,
+  to: RouteConfig,
+  user: PublicKey,
+  received: Decimal,
+  keepSol: number,
+  step: number,
+  legCount: number
+): Promise<Omit<MoveFinish, 'steps'> | null> {
+  const fromToken = TOKENS[from.token];
+  const toToken = TOKENS[to.token];
+  let amount = down(received, fromToken.decimals);
+  if (fromToken.mint === TOKENS.SOL.mint) {
+    const swapReserve = await swapSolReserve();
+    const toReserve = await solReserve(to);
+    if (swapReserve === null || toReserve === null) return null;
+    const keep = new Decimal(swapReserve).plus(Math.max(keepSol, toReserve)).toDecimalPlaces(4, Decimal.ROUND_UP);
+    const spendable = new Decimal(await connection.getBalance(user)).div(1e9).minus(keep);
+    if (spendable.lt(amount)) amount = down(Decimal.max(0, spendable), 9);
+  }
+  if (amount.lte(0)) return null;
+  const built = await tryGroup(from, to, user, ['swap', 'deposit'], { kind: 'landed', token: fromToken, amount: raw(amount.toFixed(), fromToken.decimals) });
+  if (!built || !built.swap || !built.deposited) return null;
+  const swapped = new Decimal(ui(built.swap.outAmount, toToken.decimals));
+  const cost = await costShareOf(amount, fromToken, swapped, toToken);
+  if (cost * 100 > MAX_MOVE_IMPACT_PCT) return null;
+  const kept = received.minus(amount);
+  const rent = Number(built.fused.rentLamports) / 1e9;
+  logger.info(`Built cross move step ${step} swap+deposit in one transaction: ${amount.toFixed()} ${fromToken.symbol} into ${to.id}`);
+  return {
+    step: step as 2 | 3,
+    received: received.toFixed(),
+    leg: 'swap',
+    legs: ['swap', 'deposit'],
+    through: legCount,
+    final: true,
+    kept: kept.gt(0) ? kept.toFixed() : null,
+    value: built.deposited.toFixed(),
+    quote: {
+      network: 'mainnet-beta',
+      routeId: to.id,
+      method: 'jupiter-swap',
+      inputToken: toToken,
+      inAmount: built.deposited.toFixed(),
+      outputToken: toToken,
+      outAmount: built.deposited.toFixed(),
+      minOutAmount: built.deposited.toFixed(),
+      priceImpactPct: built.swap.priceImpactPct,
+      slippageBps: built.swap.slippageBps,
+      routeLabels: built.swap.routeLabels,
+      compared: [],
+      position: null,
+      setupCostSol: rent > 0 ? new Decimal(rent).toDecimalPlaces(6, Decimal.ROUND_UP).toFixed() : null,
+      jitoTipSol: tipSol(built.fused.tipLamports),
+    },
+    transaction: built.fused.transaction,
+    transactions: [built.fused.transaction],
+    lastValidBlockHeight: built.fused.lastValidBlockHeight,
+    prioritizationFeeLamports: built.fused.prioritizationFeeLamports,
+  };
 }
 
 // ---------- Entry points ----------
@@ -470,6 +806,10 @@ export async function quoteMove(request: MoveRequest): Promise<MoveQuote> {
     return (await crossQuote(from, to, request, user, exit)).quote;
   }
   if (isSwap(from, to)) return (await quoteSwapMove(from, to, request, user)).quote;
+  if (heldPair(from, to)) {
+    const way = await heldPairWay(from, to, request, user);
+    return (way.swap ?? way.steps)!;
+  }
   const exit = await quoteWithdrawal({ routeId: from.id, amount: request.amount, all: request.all, userPublicKey: request.userPublicKey });
   return twoStepQuote(from, to, exit);
 }
@@ -481,20 +821,39 @@ export async function buildMove(request: MoveRequest): Promise<MoveTransaction> 
   const { from, to, user } = resolve(request);
   if (from.token !== to.token) return buildCross(from, to, request, user);
   if (isSwap(from, to)) return buildSwapMove(from, to, request, user);
-  const exit = await buildWithdrawal({ routeId: from.id, amount: request.amount, all: request.all, userPublicKey: request.userPublicKey });
+  if (heldPair(from, to) && (await heldPairWay(from, to, request, user)).swap) return buildCross(from, to, request, user);
+  const exit = await buildExit({ routeId: from.id, amount: request.amount, all: request.all, userPublicKey: request.userPublicKey });
   const quote = await twoStepQuote(from, to, exit.quote);
+  const both: MoveLeg[] = ['withdraw', 'deposit'];
+  if (worthTrying(from, to, both)) {
+    // The withdrawal and the deposit of all but a hair of what it pays out, in one transaction
+    const built = await tryGroup(from, to, user, both, { kind: 'exit', exit });
+    if (built) {
+      logger.info(`Built move in one transaction: ${exit.quote.inAmount} ${exit.quote.inputToken.symbol} of ${from.id} into ${to.id}`);
+      return {
+        quote: { ...afterFirst(quote, from, to, both), outAmount: built.deposited?.toFixed() ?? quote.outAmount, setupCostSol: rentSol(built.fused) },
+        step: 1,
+        steps: 1,
+        through: 2,
+        transaction: built.fused.transaction,
+        lastValidBlockHeight: built.fused.lastValidBlockHeight,
+      };
+    }
+  }
+  const planned = afterFirst(quote, from, to, ['withdraw']);
   logger.info(`Built move step 1: ${exit.quote.inAmount} ${exit.quote.inputToken.symbol} out of ${from.id}, for ${to.id}`);
-  return { quote, step: 1, steps: 2, transaction: exit.transaction, lastValidBlockHeight: exit.lastValidBlockHeight };
+  return { quote: planned, step: 1, steps: 2, through: 1, transaction: exit.transaction, lastValidBlockHeight: exit.lastValidBlockHeight };
 }
 
 /**
  * Step 2 of a two-step move: the deposit of what step 1 paid into the wallet. SOL keeps the new route's hold-back
  * (its fees and the accounts its deposit opens) when the wallet holds little else.
  */
-export async function finishMove(request: MoveRequest & { signature: string; step?: number }): Promise<MoveFinish> {
+export async function finishMove(request: MoveRequest & { signature: string; step?: number; done?: number }): Promise<MoveFinish> {
   const { from, to, user } = resolve(request);
   if (from.token !== to.token) return finishCross(from, to, request, user);
   if (isSwap(from, to)) throw new DepositError('This reroute is a single swap. There is no second step.');
+  // A held pair moved in two steps: the deposit of what the withdrawal paid in, below
   const token = TOKENS[to.token];
   const { amount: received, blockTime } = await landed(request.signature, user, token);
   if (blockTime && Date.now() / 1000 - blockTime > FINISH_WINDOW_SECONDS) {
@@ -522,6 +881,8 @@ export async function finishMove(request: MoveRequest & { signature: string; ste
     step: 2,
     steps: 2,
     leg: 'deposit',
+    legs: ['deposit'],
+    through: 2,
     final: true,
     received: received.toFixed(),
     kept: kept && kept.gt(0) ? kept.toFixed() : null,

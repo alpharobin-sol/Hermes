@@ -20,12 +20,14 @@ import { markStep } from "@/lib/onboarding"
 import { reportUsage } from "@/lib/api/usage"
 
 // A deposit paid with another token than the route's own (Pay with). One swap when Jupiter reaches the token the route
-// holds in the wallet (staking tokens, Jupiter Lend). Otherwise two steps, like Reroute: the swap, then, once it lands,
-// the deposit of what it paid into the wallet. If step 2 fails, what the swap bought waits in the wallet.
+// holds in the wallet (staking tokens, Jupiter Lend). Into a position, the swap and the deposit share one transaction
+// when they fit (Project 0, Kamino vaults); otherwise two steps, like Reroute: the swap, then, once it lands, the deposit
+// of what it paid into the wallet. If step 2 fails, what the swap bought waits in the wallet.
 
 type Status =
   | "quoting"
   | "ready"
+  | "rent-ready" // one signature that opens an account: its one-time rent is shown before it is signed
   | "signing" // the swap, or the only step
   | "confirming"
   | "finishing" // building step 2 from what the swap paid in
@@ -211,7 +213,8 @@ export function PayDialog({
     }
   }
 
-  const handleConfirm = async () => {
+  // `rentSeen`: the one-time rent of a one-signature deposit was shown, so this build is signed straight away
+  const handleConfirm = async (rentSeen = false) => {
     if (!publicKey) return
     const signal = follow()
     try {
@@ -220,6 +223,11 @@ export function PayDialog({
       const built = await DepositAPI.buildTransaction({ routeId: route.id, amount, payWith: pay, userPublicKey: publicKey.toBase58() })
       if (signal.aborted) return
       setQuote(built.quote)
+      // A swap and a first deposit in one transaction open the position's accounts: show their rent before signing
+      if ((built.steps ?? 1) === 1 && Number(built.quote.setupCostSol) > 0 && !rentSeen) {
+        setStatus("rent-ready")
+        return
+      }
       let sig: string | null
       try {
         sig = await sendAndConfirm(built.transaction, built.lastValidBlockHeight, "confirming", signal, built.usageId)
@@ -248,7 +256,7 @@ export function PayDialog({
   const swapLabel = plan ? `Jupiter${plan.routeLabels.length > 0 ? ` via ${plan.routeLabels.join(" → ")}` : ""}` : ""
   const cost = plan?.cost ?? null
   const doneText =
-    steps === 2
+    position
       ? `Deposit confirmed. ${amountText(finish?.quote.inAmount ?? quote?.inAmount ?? amount)} ${route.token} went into ${position ?? route.name} and is earning yield.`
       : `Deposit confirmed. Your ${quote?.outputToken.symbol ?? route.receipt} is in your wallet and earning yield.`
 
@@ -316,7 +324,7 @@ export function PayDialog({
             {plan && (
               <dl className="m-0 flex flex-col gap-2 text-small">
                 <Row label="Swap">{swapLabel}</Row>
-                <Row label={steps === 2 ? "Swap minimum" : "Minimum received"}>
+                <Row label={position ? "Swap minimum" : "Minimum received"}>
                   {amountText(plan.swapMinOut)} {plan.swapTo.symbol}
                 </Row>
                 <Row label="Price impact" className={cn(plan.priceImpactPct > 0.5 && "text-warning")}>
@@ -329,7 +337,18 @@ export function PayDialog({
                     {cost <= 0.0001 ? "<0.01%" : formatPercent(cost * 100)}
                   </Row>
                 )}
-                <Row label="Steps">{steps === 2 ? "Swap, then deposit: two signatures" : "One swap, one signature"}</Row>
+                <Row label="Steps">
+                  {steps === 2 ? "Swap, then deposit: two signatures" : position ? "Swap and deposit: one signature" : "One swap, one signature"}
+                </Row>
+                {/* In one transaction the deposit puts in the swap's minimum: what lands above it stays in the wallet */}
+                {plan.leftover && Number(plan.leftover) > 0 && (
+                  <Row label="Stays in your wallet">
+                    ≈ {amountText(plan.leftover)} {route.token}
+                  </Row>
+                )}
+                {status === "rent-ready" && Number(quote?.setupCostSol) > 0 && (
+                  <Row label="One-time account rent">{amountText(quote?.setupCostSol ?? 0)} SOL</Row>
+                )}
                 {position && <Row label="Rate">Variable, set by borrowing demand</Row>}
                 {route.safety && <Row label="Safety Score">{route.safety.score}/100</Row>}
                 <Row label="Hermes fee">None</Row>
@@ -342,6 +361,12 @@ export function PayDialog({
               <Notice tone="success">
                 Step 1 of 2 confirmed. {finish ? `${amountText(finish.received)} ${route.token}` : `The ${route.token}`} is in your wallet.
                 {finish?.kept && ` ${amountText(finish.kept)} ${route.token} stays there.`}
+              </Notice>
+            )}
+            {status === "rent-ready" && (
+              <Notice tone="plain">
+                This deposit opens your {position ?? route.name} account: {amountText(quote?.setupCostSol ?? 0)} SOL of one-time account
+                rent, in the same signature.
               </Notice>
             )}
             {status === "step2-ready" && finish && (
@@ -380,6 +405,10 @@ export function PayDialog({
               <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-52 w-full text-body">
                 Done
               </button>
+            ) : status === "rent-ready" ? (
+              <button type="button" onClick={() => handleConfirm(true)} className="btn-teal pill-52 w-full text-body">
+                Sign and deposit
+              </button>
             ) : status === "step2-ready" || status === "step2-error" ? (
               <button type="button" onClick={() => step1 && runStep2(step1, true)} className="btn-teal pill-52 w-full text-body">
                 {status === "step2-ready" ? "Sign step 2" : "Try step 2 again"}
@@ -387,7 +416,7 @@ export function PayDialog({
             ) : (
               <button
                 type="button"
-                onClick={handleConfirm}
+                onClick={() => handleConfirm()}
                 // A failed build keeps its quote, so it can be tried again. A failed quote leaves none.
                 disabled={!quote || busy || status === "quoting" || !publicKey}
                 className="btn-teal pill-52 w-full text-body"

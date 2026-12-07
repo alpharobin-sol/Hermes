@@ -32,11 +32,24 @@ export default function Rerouting() {
               "One swap on Jupiter and one signature. Both tokens are counted at their value in their pools, so the cost of the reroute is plain.",
             ],
             [
-              "Anything with lending",
+              "A jl token and a staking token (jlWSOL to JitoSOL)",
+              "One swap on Jupiter, which reaches both, unless withdrawing and depositing leaves at least 0.01% more. Then two steps.",
+            ],
+            [
+              "A position into a position (Project 0 USDC to the Steakhouse vault)",
+              "The withdrawal and the deposit, in one transaction when they fit, else two steps.",
+            ],
+            [
+              "Anything else with lending",
               "Two steps: the withdrawal, then the deposit of what it paid into your wallet. You sign each one.",
             ],
           ]}
         />
+        <p>
+          In one transaction the deposit puts in all but a hair (0.01%) of what the withdrawal pays out, so a rounding unit
+          can&apos;t make it fail. That hair stays in your wallet. When the deposit opens your account in the new route, the
+          review shows its one-time rent and waits for you before you sign.
+        </p>
         <Callout>
           <p>
             If a later step fails, the funds wait in your wallet, and you can try it again or deposit them from the app.
@@ -48,20 +61,24 @@ export default function Rerouting() {
         <p>
           A reroute can change the token too: Kamino Lend USDC straight to JitoSOL, or JitoSOL to Jupiter Lend USDC. A token
           in your wallet (a staking token, a jl token) swaps as it is. A position in a protocol needs that protocol&apos;s
-          own withdrawal out, and its own deposit in. So a move takes one to three signatures:
+          own withdrawal out, and its own deposit in. Those legs share one transaction when they fit Solana&apos;s 1,232
+          bytes, so a move takes one to three signatures:
         </p>
         <Table
-          head={["Move", "Steps"]}
+          head={["Move", "Legs", "Signatures, measured on 7 Dec"]}
           rows={[
-            ["A token into a token (JitoSOL to Jupiter Lend USDC)", "One swap"],
-            ["A position into a token (Kamino Lend SOL to Jupiter Lend USDC)", "Withdraw, then swap"],
-            ["A token into a position (JitoSOL to Kamino Lend USDC)", "Swap, then deposit"],
-            ["A position into a position (Kamino Lend SOL to Kamino Lend USDC)", "Withdraw, swap, deposit"],
+            ["A token into a token (JitoSOL to Jupiter Lend USDC)", "One swap", "One"],
+            ["A position into a token (Kamino Lend SOL to Jupiter Lend USDC)", "Withdraw, swap", "One when it fits, else two"],
+            ["A token into a position (JitoSOL to Project 0 USDC)", "Swap, deposit", "One (1,029 bytes)"],
+            ["A token into Kamino Lend (JitoSOL to Kamino Lend USDC)", "Swap, deposit", "Two: Kamino Lend's deposit doesn't fit beside a swap"],
+            ["A position into a position (Kamino Lend SOL to Project 0 USDC)", "Withdraw, swap, deposit", "One at the edge (1,230 bytes), else two or three"],
           ]}
         />
         <p>
-          Each step after the first is built from what the step before paid into your wallet, read from its confirmed
-          transaction, within 30 minutes. Hermes refuses a reroute that would lose more than 1% at market prices. On 7 Dec,
+          Hermes takes the longest run of legs that fits, keeping the best swap route and the MEV protection: a route
+          through fewer accounts only when it returns within 0.05% of the best. The review says how many signatures to
+          expect, from what fit the last time. Each step after the first is built from what the step before paid into your
+          wallet, read from its confirmed transaction, within 30 minutes. Hermes refuses a reroute that would lose more than 1% at market prices. On 7 Dec,
           5 jlUSDC quoted 0.0611 JitoSOL in one swap, and 0.107 JitoSOL quoted 8.19 jlUSDC.
         </p>
         <Callout tone="warning">

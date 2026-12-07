@@ -14,7 +14,7 @@ const MAX_PRIORITY_MICRO_LAMPORTS = 1_000_000;
 /**
  * Priority fee from what recent transactions touching these accounts paid, within fixed bounds
  */
-async function priorityFeeMicroLamports(connection: Connection, accounts: PublicKey[]): Promise<number> {
+export async function priorityFeeMicroLamports(connection: Connection, accounts: PublicKey[]): Promise<number> {
   try {
     const fees = (await connection.getRecentPrioritizationFees({ lockedWritableAccounts: accounts }))
       .map((fee) => fee.prioritizationFee)
