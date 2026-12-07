@@ -12,7 +12,8 @@ import { Wordmark } from "@/components/app/layout/wordmark"
 // A bar of frosted glass that floats off the top of the page (globals.css, .glass-bar), as wide as the site's content
 // so its edges line up with every section's (site-frame: 1280 less 32px a side). On the landing
 // page it starts over the hero's field, tinted oxblood with ivory words, and turns to parchment with ink words once
-// the bar has left the field. Everything in it changes on one 150ms fade, so the logo and the links turn together.
+// the bar has left the field; over the footer's field, on every page, it turns oxblood again. Everything in it
+// changes on one 150ms fade, so the logo and the links turn together.
 const LINKS = [
   { href: "/routes", label: "Routes" },
   { href: "/docs/safety-score", label: "Route score" },
@@ -23,30 +24,29 @@ const LINKS = [
 // wide: Docs. The bar spans the screen and sits flush with the top, so the Docs columns keep their edges (and the
 // sticky offsets in app/(docs)/docs/layout.tsx stay 64 and 76px).
 export function SiteHeader({ wide = false }: { wide?: boolean }) {
-  const home = usePathname() === "/"
-  const [onField, setOnField] = useState(home)
+  const pathname = usePathname()
+  const [onField, setOnField] = useState(pathname === "/")
   const bar = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (!home) {
-      setOnField(false)
-      return
-    }
-    const hero = document.getElementById("hero-field")
-    if (!hero) {
-      setOnField(false)
-      return
-    }
+    // The oxblood fields the bar can pass over: the hero on the landing page, and the footer on every page
+    const fields = [document.getElementById("hero-field"), document.querySelector<HTMLElement>(".footer-field")].filter(
+      (field): field is HTMLElement => field !== null
+    )
     let frame = 0
     const update = () => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
         const box = bar.current?.getBoundingClientRect()
-        const field = hero.getBoundingClientRect()
         if (!box) return
-        // Over the field while the bar's middle line is inside it
+        // Over a field while the bar's middle line is inside it
         const middle = box.top + box.height / 2
-        setOnField(field.top < middle && field.bottom > middle)
+        setOnField(
+          fields.some((field) => {
+            const area = field.getBoundingClientRect()
+            return area.top < middle && area.bottom > middle
+          })
+        )
       })
     }
     update()
@@ -57,7 +57,7 @@ export function SiteHeader({ wide = false }: { wide?: boolean }) {
       window.removeEventListener("scroll", update)
       window.removeEventListener("resize", update)
     }
-  }, [home])
+  }, [pathname])
 
   const tone = onField ? "field" : "page"
 
@@ -90,7 +90,7 @@ export function SiteHeader({ wide = false }: { wide?: boolean }) {
   return (
     <header id="site-header" className="sticky top-0 z-40">
       {wide ? (
-        <div ref={bar} data-tone="page" className="glass-bar glass-flush">
+        <div ref={bar} data-tone={tone} className="glass-bar glass-flush">
           <div className="app-frame relative flex h-16 items-center justify-between gap-6 md:h-[76px]">{inner}</div>
         </div>
       ) : (

@@ -525,6 +525,173 @@
       );
   }
 
+  /* The statues (components/site/hero-statues.tsx): the seated Hermes, faint on either side of the headline, the left
+     one turned to face in. A second copy at full strength shows only inside the light at --lx/--ly, which follows
+     the pointer; both drift against it by --px/--py (-1 to 1). Wide screens only, where they clear the words. */
+  .hero-statues {
+    position: absolute;
+    inset: 0;
+    display: none;
+    pointer-events: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  @media (width >= 64rem) {
+    .hero-statues {
+      display: block;
+    }
+  }
+  .hero-statues-faint,
+  .hero-statues-lit,
+  .hero-glow {
+    position: absolute;
+    inset: 0;
+  }
+  .hero-statues-faint {
+    opacity: 0.16;
+  }
+  .hero-statues-lit,
+  .hero-glow {
+    opacity: 0;
+    transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .hero-statues-lit {
+    -webkit-mask-image: radial-gradient(circle 230px at var(--lx, 50%) var(--ly, 50%), #000 0%, rgb(0 0 0 / 0.5) 45%, transparent 100%);
+    mask-image: radial-gradient(circle 230px at var(--lx, 50%) var(--ly, 50%), #000 0%, rgb(0 0 0 / 0.5) 45%, transparent 100%);
+  }
+  .hero-glow {
+    background: radial-gradient(circle 300px at var(--lx, 50%) var(--ly, 50%), rgb(255 200 166 / 0.07), transparent 70%);
+  }
+  .hero-statues[data-lit] :is(.hero-statues-lit, .hero-glow) {
+    opacity: 1;
+  }
+  .hero-statue {
+    position: absolute;
+    top: 64px;
+    display: block;
+    width: clamp(300px, 30cqw, 460px);
+    aspect-ratio: 1040 / 1152;
+    translate: calc(var(--px, 0) * -14px) calc(var(--py, 0) * -8px);
+    -webkit-mask-image: linear-gradient(to bottom, #000 58%, transparent 94%);
+    mask-image: linear-gradient(to bottom, #000 58%, transparent 94%);
+  }
+  .hero-statue img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .hero-statue-left {
+    left: max(-40px, calc(50% - 790px));
+    scale: -1 1;
+  }
+  .hero-statue-right {
+    right: max(-40px, calc(50% - 790px));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-statues-lit,
+    .hero-glow {
+      transition: none;
+    }
+  }
+  @media (forced-colors: active) {
+    .hero-statues {
+      display: none;
+    }
+  }
+
+  /* The site's footer (components/site/site-footer.tsx): the hero's other end, the same field inset from the
+     screen's edges, with the seated Hermes across its foot. The art carries its own sky above the figure, starting at
+     #331317, the field's colour, and fades in from the top, so the words sit on its sky with no edge anywhere.
+     It is pinned to the bottom; the field leaves room under the words for the figure itself, which starts 44.3% down
+     the wide art (2880 x 2194) and 39.7% down the phones' (2:3), so: 55.7% of 76.18cqw, and 60.3% of 150cqw.
+     The numbers come from design-system/assets/ascii/render-figure.sh; redraw it, recheck them. */
+  .footer-inset {
+    container-type: inline-size;
+    padding: 0 6px 6px;
+  }
+  @media (width >= 48rem) {
+    .footer-inset {
+      padding: 0 12px 12px;
+    }
+  }
+  .footer-field {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding-bottom: calc(90.5cqw + 20px);
+    border-radius: var(--radius-card);
+    background-color: #331317;
+  }
+  @media (width >= 48rem) {
+    .footer-field {
+      padding-bottom: calc(42.4cqw + 32px);
+      border-radius: var(--radius-panel);
+    }
+  }
+  .footer-art {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 0;
+    aspect-ratio: 2 / 3;
+    pointer-events: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 24%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 24%);
+  }
+  @media (width >= 48rem) {
+    .footer-art {
+      aspect-ratio: 2880 / 2194;
+    }
+  }
+  .footer-art img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* A feature on the landing page: an oxblood card with the sky's faint characters, and a piece of the app rising
+     from its bottom edge, the hero's motif at a small size */
+  .feature-card {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 260px;
+    padding: 28px 24px 0;
+    overflow: hidden;
+    border-radius: var(--radius-panel);
+    background:
+      radial-gradient(120% 80% at 50% 108%, rgb(228 141 91 / 0.62), rgb(173 74 46 / 0.3) 48%, transparent 85%),
+      linear-gradient(180deg, #2a0f12 0%, #3d161a 100%);
+  }
+  .feature-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    /* the sky layer's top half: thin overhead, thickest at its horizon, which lands near the card's foot */
+    background: url("/art/hero-sky-1560.webp") center top / 240% auto no-repeat;
+    opacity: 0.9;
+    pointer-events: none;
+  }
+  @media (width >= 48rem) {
+    .feature-card {
+      min-height: 320px;
+      padding: 32px 28px 0;
+    }
+  }
+  .feature-fragment {
+    border: 1px solid var(--border);
+    border-bottom: 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    background-color: var(--card);
+    color: var(--foreground);
+    box-shadow: 0 24px 64px rgb(15 17 20 / 0.32); /* shadow-dialog */
+  }
+
   /* The product: centred, its top --show above the crest; the rest runs on behind the land */
   .hero-product {
     width: min(1120px, calc(100% - 24px));

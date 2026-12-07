@@ -6,7 +6,9 @@ import { YieldAPI, type YieldRoute } from "@/lib/api/yield-api"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { HomeCompare } from "@/components/site/home-compare"
 import { HeroPanel } from "@/components/site/hero-panel"
-import { ProofCompare, ScoreExample } from "@/components/site/home-sections"
+import { HeroStatues } from "@/components/site/hero-statues"
+import { ScoreExample } from "@/components/site/home-sections"
+import { HomeFeatures } from "@/components/site/home-features"
 import { proofRoutes, scoreExampleRoute } from "@/components/site/home-picks"
 import { RouteLogo } from "@/components/route-logo"
 import { protocolLabel } from "@/lib/protocol-logos"
@@ -82,11 +84,9 @@ export default async function Landing() {
       <Hero routes={routes} />
       {routes && <RoutesTo routes={routes} />}
       <Statement />
-      <section id="compare" aria-label="Compare without a wallet" className="site-frame scroll-mt-24 pt-4 md:pt-8">
-        <HomeCompare routes={routes} />
-      </section>
+      {routes && <Features routes={routes} scoreRoute={scoreRoute} pair={pair} />}
+      <CompareSection routes={routes} />
       {scoreRoute && <ScoreSection route={scoreRoute} />}
-      {pair && <ProofSection pair={pair} />}
       <Questions />
     </div>
   )
@@ -94,12 +94,14 @@ export default async function Landing() {
 
 // The hero: a field inset from the screen's edges, the question in the middle, and Compare rising from behind an
 // ASCII landscape (design-system/assets/ascii). The sky is CSS; its faint characters sit behind the product and the
-// land in front of it, both cut from one render so they line up at every width. Phones get a taller crop.
+// land in front of it, both cut from one render so they line up at every width. Phones get a taller crop. On wide
+// screens two faint statues flank the headline, and a light follows the pointer across them.
 function Hero({ routes }: { routes: YieldRoute[] | null }) {
   return (
     <section id="hero" aria-labelledby="hero-title" className="hero-inset">
       <div id="hero-field" className="hero-field text-hero-ivory">
         <div aria-hidden="true" className="hero-sky" />
+        <HeroStatues />
         <div aria-hidden="true" className="hero-scene">
           <picture>
             <source media="(min-width: 768px)" type="image/avif" srcSet="/art/hero-sky-1560.avif 1560w, /art/hero-sky-3120.avif 3120w" sizes="100vw" />
@@ -206,15 +208,69 @@ function Statement() {
   )
 }
 
-function SectionHead({ eyebrow, title, children, id }: { eyebrow: string; title: string; children?: React.ReactNode; id: string }) {
+// A section's label: a short line in capitals after a small square, the reference's eyebrow
+function Eyebrow({ children, center = false }: { children: React.ReactNode; center?: boolean }) {
   return (
-    <div className="flex flex-col gap-4">
-      <span className="eyebrow">{eyebrow}</span>
-      <h2 id={id} className="text-balance font-display text-display-sm font-medium md:text-display">
-        {title}
-      </h2>
+    <span className={`eyebrow flex items-center gap-2.5 ${center ? "justify-center" : ""}`}>
+      <span aria-hidden="true" className="size-1.5 bg-ornament" />
+      {children}
+    </span>
+  )
+}
+
+// A section heading in two tones: the claim in ink, its follow-through muted
+function SectionTitle({ id, title, follow, className }: { id: string; title: string; follow?: string; className?: string }) {
+  return (
+    <h2 id={id} className={`text-balance font-display text-display-sm font-medium md:text-display ${className ?? ""}`}>
+      {title}
+      {follow && <span className="text-muted-foreground"> {follow}</span>}
+    </h2>
+  )
+}
+
+function SectionHead({ eyebrow, title, follow, children, id }: { eyebrow: string; title: string; follow?: string; children?: React.ReactNode; id: string }) {
+  return (
+    <div className="flex flex-col gap-5">
+      <Eyebrow>{eyebrow}</Eyebrow>
+      <SectionTitle id={id} title={title} follow={follow} />
       {children}
     </div>
+  )
+}
+
+// Three things Hermes reads before a deposit, centred like the reference's feature overview
+function Features({ routes, scoreRoute, pair }: { routes: YieldRoute[]; scoreRoute: YieldRoute | null; pair: [YieldRoute, YieldRoute] | null }) {
+  return (
+    <section aria-labelledby="features-title" className="site-frame">
+      <div className="mx-auto flex max-w-[760px] flex-col items-center gap-5 text-center">
+        <Eyebrow center>Before you deposit</Eyebrow>
+        <SectionTitle id="features-title" title="Three things decide a deposit." follow="Hermes shows each, with its source." />
+      </div>
+      <div className="mt-12 md:mt-16">
+        <HomeFeatures routes={routes} scoreRoute={scoreRoute} pair={pair} />
+      </div>
+    </section>
+  )
+}
+
+// The working comparison: the heading on the left, what it does on the right, then the panel
+function CompareSection({ routes }: { routes: YieldRoute[] | null }) {
+  return (
+    <section id="compare" aria-labelledby="compare-section-title" className="site-frame scroll-mt-24 pt-24 md:pt-36">
+      <div className="grid gap-6 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:items-end md:gap-16">
+        <div className="flex flex-col gap-5">
+          <Eyebrow>Compare</Eyebrow>
+          <SectionTitle id="compare-section-title" title="Try it with your amount." follow="No wallet needed." />
+        </div>
+        <p className="max-w-[460px] text-body text-muted-foreground md:text-lead">
+          Type an amount and see what each top rated route would leave after costs. A row opens Compare with the same
+          amount, where you can review the deposit before your wallet signs.
+        </p>
+      </div>
+      <div className="mt-10 md:mt-12">
+        <HomeCompare routes={routes} />
+      </div>
+    </section>
   )
 }
 
@@ -222,13 +278,13 @@ function ScoreSection({ route }: { route: YieldRoute }) {
   return (
     <section
       aria-labelledby="score-title"
-      className="site-frame grid gap-10 pt-24 md:pt-32 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16"
+      className="site-frame grid gap-10 pt-24 md:pt-36 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16"
     >
       <div className="lg:sticky lg:top-28 lg:self-start">
-        <SectionHead id="score-title" eyebrow="Route score" title="Every number has a source.">
+        <SectionHead id="score-title" eyebrow="Route score" title="Every number has a source." follow="This is one route's, part by part.">
           <p className="max-w-[440px] text-body text-muted-foreground md:text-lead">
             A score from 0 to 100, built from live data: four parts worth 25 points each, with points taken off for a
-            concentrated validator set or a recent hack. This is one route&apos;s, as Hermes read it.
+            concentrated validator set or a recent hack.
           </p>
           <Link href="/docs/safety-score" className="inline-flex items-center gap-1.5 text-body font-semibold hover:text-teal">
             How we score routes
@@ -241,46 +297,6 @@ function ScoreSection({ route }: { route: YieldRoute }) {
   )
 }
 
-// The product on a dark ground: two real routes the way the review lays them out
-function ProofSection({ pair }: { pair: [YieldRoute, YieldRoute] }) {
-  return (
-    <section aria-labelledby="proof-title" className="dark relative isolate mt-24 overflow-hidden bg-background text-foreground md:mt-32">
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 -z-10"
-        style={{
-          background:
-            "radial-gradient(60% 70% at 85% 10%, rgb(182 76 50 / 0.22), transparent 70%), radial-gradient(50% 60% at 0% 100%, rgb(71 20 24 / 0.55), transparent 70%)",
-        }}
-      />
-      <div className="site-frame grid items-center gap-10 py-20 md:py-28 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
-        <SectionHead id="proof-title" eyebrow="Before you sign" title="Staking or lending, on the same terms.">
-          <p className="max-w-[440px] text-body text-muted-foreground md:text-lead">
-            Each route reads the same way: what it pays, what it would leave after costs, how you get out, its score, and
-            how many times your wallet will ask. Hermes&apos;s fee is kept apart from network costs.
-          </p>
-          <ul className="m-0 mt-2 flex max-w-[440px] list-none flex-col p-0">
-            {[
-              "Funds go from your wallet to the protocol, never through Hermes.",
-              "A stale quote is refreshed before you can confirm.",
-              "A failed quote shows as failed, never as a zero.",
-            ].map((line) => (
-              <li key={line} className="border-t border-hairline py-3 text-body last:border-b">
-                {line}
-              </li>
-            ))}
-          </ul>
-          <Link href="/app" className="mt-2 inline-flex items-center gap-1.5 text-body font-semibold hover:text-teal">
-            Open Compare
-            <ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
-        </SectionHead>
-        <ProofCompare pair={pair} />
-      </div>
-    </section>
-  )
-}
-
 function Questions() {
   return (
     <section
@@ -288,9 +304,9 @@ function Questions() {
       aria-labelledby="faq-title"
       className="site-frame grid scroll-mt-24 gap-8 pb-24 pt-24 md:pb-32 md:pt-32 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16"
     >
-      <SectionHead id="faq-title" eyebrow="Questions" title="Plain answers.">
+      <SectionHead id="faq-title" eyebrow="Questions" title="Plain answers." follow="About funds, risk and fees.">
         <p className="text-body text-muted-foreground">
-          About funds, risk and fees. More in{" "}
+          More in{" "}
           <Link href="/docs" className="font-medium text-teal underline underline-offset-2">
             Docs
           </Link>

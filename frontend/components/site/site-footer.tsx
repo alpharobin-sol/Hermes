@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { ArrowRight } from "lucide-react"
 
 import { SocialLinks } from "@/components/app/layout/social-links"
 import { Wordmark } from "@/components/app/layout/wordmark"
@@ -44,45 +45,104 @@ const COLUMNS = [
   },
 ]
 
-// The site's footer: parchment, a hairline above, the lockup and four short columns. The app keeps its own footer.
+// The site's footer, the hero's other end: an oxblood field inset from the screen's edges, holding the one thing to do
+// next, the lockup and four short columns, the beta line, and the seated Hermes in characters across its foot
+// (design-system/assets/ascii). The art's sky runs up behind the words (globals.css, .footer-art), so the picture and
+// the footer are one field. The app keeps its own footer.
 // wide: the app's frame, as on Docs
 export function SiteFooter({ wide = false }: { wide?: boolean }) {
+  const frame = wide ? "app-frame" : "site-frame"
+  const link = "text-body text-hero-ivory-muted transition-colors hover:text-hero-ivory"
   return (
-    <footer className="mt-auto border-t border-hairline bg-background">
-      <div className={`${wide ? "app-frame" : "site-frame"} grid gap-12 pb-8 pt-14 md:pt-16 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16`}>
-        <div className="flex flex-col items-start gap-4">
-          <Wordmark className="h-[22px]" />
-          <p className="max-w-[320px] text-body text-muted-foreground">Compare Solana yield before you deposit.</p>
-          <SocialLinks />
-        </div>
-        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4">
-          {COLUMNS.map((column) => (
-            <div key={column.title}>
-              <p className="label-caps mb-4">{column.title}</p>
-              <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-                {column.links.map((link) => (
-                  <li key={link.label}>
-                    {"consent" in link ? (
-                      <CookieSettingsButton className="text-left text-body text-foreground/85 hover:text-foreground" />
-                    ) : "external" in link ? (
-                      <a href={link.href} target="_blank" rel="noopener noreferrer" className="text-body text-foreground/85 hover:text-foreground">
-                        {link.label}
-                      </a>
-                    ) : (
-                      <Link href={link.href} className="text-body text-foreground/85 hover:text-foreground">
-                        {link.label}
-                      </Link>
-                    )}
-                  </li>
-                ))}
-              </ul>
+    <footer className="footer-inset mt-auto">
+      <div className="footer-field text-hero-ivory">
+        <div className={`${frame} relative z-10`}>
+          <div className="grid gap-8 border-b border-hero-ivory/12 pb-14 pt-16 md:grid-cols-[minmax(0,1fr)_auto] md:items-end md:gap-12 md:pb-20 md:pt-24">
+            <div className="flex flex-col gap-5">
+              <span className="eyebrow flex items-center gap-2.5 text-hero-ivory-muted">
+                <span aria-hidden="true" className="size-1.5 bg-[#B64C32]" />
+                Before you deposit
+              </span>
+              <h2 className="max-w-[720px] text-balance font-display text-display-sm font-medium md:text-display lg:text-display-lg">
+                See what you'd keep <span className="text-hero-ivory-muted/70">before your wallet signs.</span>
+              </h2>
             </div>
-          ))}
-        </nav>
-        <p className="m-0 border-t border-hairline pt-6 text-small text-muted-foreground lg:col-span-2">
-          © {new Date().getFullYear()} Hermes. Beta: real funds on Solana mainnet, capped per deposit. Rates move, and
-          nothing here is investment advice.
-        </p>
+            <div className="flex flex-col gap-3 min-[480px]:flex-row">
+              <Link
+                href="/app"
+                className="pill pill-48 gap-2 whitespace-nowrap bg-hero-ivory text-body font-semibold text-[#15171B] transition-colors hover:bg-white"
+              >
+                Launch app
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/docs"
+                className="pill pill-48 whitespace-nowrap border border-hero-ivory/30 text-body font-semibold text-hero-ivory transition-colors hover:border-hero-ivory/60 hover:bg-hero-ivory/5"
+              >
+                Read the docs
+              </Link>
+            </div>
+          </div>
+
+          <div className="grid gap-12 pt-14 md:pt-16 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
+            <div className="flex flex-col items-start gap-5">
+              <Wordmark tone="dark" className="h-[24px]" />
+              <p className="max-w-[360px] text-body text-hero-ivory-muted md:text-lead">
+                Live Solana staking and lending rates side by side, with what each would leave you and how you get out.
+              </p>
+              <SocialLinks tone="field" className="mt-2" />
+            </div>
+            <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4">
+              {COLUMNS.map((column) => (
+                <div key={column.title}>
+                  <p className="m-0 mb-5 text-body font-semibold text-hero-ivory">{column.title}</p>
+                  <ul className="m-0 flex list-none flex-col gap-3 p-0">
+                    {column.links.map((item) => (
+                      <li key={item.label}>
+                        {"consent" in item ? (
+                          <CookieSettingsButton className={`text-left ${link}`} />
+                        ) : "external" in item ? (
+                          <a href={item.href} target="_blank" rel="noopener noreferrer" className={link}>
+                            {item.label}
+                          </a>
+                        ) : (
+                          <Link href={item.href} className={link}>
+                            {item.label}
+                          </Link>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </nav>
+          </div>
+
+          <div className="mt-14 flex flex-col gap-2 border-t border-hero-ivory/12 pt-6 text-small text-hero-ivory-muted/80 md:mt-16 md:flex-row md:items-baseline md:justify-between md:gap-8">
+            <p className="m-0 max-w-[640px]">
+              Beta: real funds on Solana mainnet, capped per deposit. Rates move, and nothing here is investment advice.
+            </p>
+            <p className="m-0 shrink-0">© {new Date().getFullYear()} Hermes</p>
+          </div>
+        </div>
+
+        <div aria-hidden="true" className="footer-art">
+          <picture>
+            <source media="(min-width: 768px)" type="image/avif" srcSet="/art/hermes-footer-1440.avif 1440w, /art/hermes-footer-2880.avif 2880w" sizes="100vw" />
+            <source media="(min-width: 768px)" type="image/webp" srcSet="/art/hermes-footer-1440.webp 1440w, /art/hermes-footer-2880.webp 2880w" sizes="100vw" />
+            <source type="image/avif" srcSet="/art/hermes-footer-portrait-600.avif 600w, /art/hermes-footer-portrait-1200.avif 1200w" sizes="100vw" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/art/hermes-footer-portrait-600.webp"
+              srcSet="/art/hermes-footer-portrait-600.webp 600w, /art/hermes-footer-portrait-1200.webp 1200w"
+              sizes="100vw"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+            />
+          </picture>
+        </div>
       </div>
     </footer>
   )

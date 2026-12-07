@@ -20,14 +20,19 @@ export function XGlyph({ className }: { className?: string }) {
   )
 }
 
-// Hermes on Telegram and X. The app's footer and the landing page's footer both show them.
-export function SocialLinks({ className }: { className?: string }) {
+// On the oxblood field of the site's footer
+const SOCIAL_LINK_FIELD =
+  "grid size-11 place-items-center rounded-full bg-hero-ivory/8 text-hero-ivory-muted transition-colors hover:bg-hero-ivory/15 hover:text-hero-ivory"
+
+// Hermes on Telegram and X. The app's footer and the site's footer both show them.
+export function SocialLinks({ className, tone }: { className?: string; tone?: "field" }) {
+  const link = tone === "field" ? SOCIAL_LINK_FIELD : SOCIAL_LINK
   return (
     <div className={cn("flex items-center gap-2", className)}>
-      <a href="https://t.me/+I2pSaIdIykgwMDQ0" target="_blank" rel="noopener noreferrer" aria-label="Hermes on Telegram" className={SOCIAL_LINK}>
+      <a href="https://t.me/+I2pSaIdIykgwMDQ0" target="_blank" rel="noopener noreferrer" aria-label="Hermes on Telegram" className={link}>
         <TelegramGlyph className="size-[17px]" />
       </a>
-      <a href="https://x.com/Hermes_agg" target="_blank" rel="noopener noreferrer" aria-label="Hermes on X" className={SOCIAL_LINK}>
+      <a href="https://x.com/Hermes_agg" target="_blank" rel="noopener noreferrer" aria-label="Hermes on X" className={link}>
         <XGlyph className="size-4" />
       </a>
     </div>
