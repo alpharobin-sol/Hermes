@@ -192,10 +192,10 @@ export default function BrandPage() {
         </p>
         <div className="mt-6 grid gap-4 md:grid-cols-3">
           <LogoCard label="Wordmark on Night" note="The default" ground={NIGHT} files={filesOf("Wordmark on Night")}>
-            <Wordmark tone="night" className="h-9" />
+            <Wordmark tone="dark" className="h-9" />
           </LogoCard>
           <LogoCard label="Wordmark on Aurora" note="Light grounds" ground={AURORA} files={filesOf("Wordmark on Aurora")}>
-            <Wordmark tone="aurora" className="h-9" />
+            <Wordmark tone="light" className="h-9" />
           </LogoCard>
           <LogoCard label="The wing" note="Tight spaces, under 20px tall" files={filesOf("The wing")}>
             <Mark label="Hermes wing" className="h-16" />
@@ -378,7 +378,7 @@ export default function BrandPage() {
                 <span className="pill bg-secondary text-small font-semibold">SOL</span>
                 <span className="pill text-small font-semibold text-muted-foreground">USDC</span>
               </span>
-              <span className="pill pill-28 bg-ink-surface text-micro font-semibold text-ink">Best quote</span>
+              <span className="pill pill-28 bg-teal-surface text-micro font-semibold text-teal">Best quote</span>
             </div>
           </Card>
           <Card>
