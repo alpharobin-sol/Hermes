@@ -10,6 +10,7 @@ import { TOKEN_PROGRAM_ID, getAssociatedTokenAddressSync } from '@solana/spl-tok
 import { logger } from '../utils/logger';
 import { DirectDeposit, RouteConfig, TOKENS } from '../registry/routes';
 import { connection } from './rates';
+import { dbReady, pool } from './db';
 import { DepositError, SimulationError } from './errors';
 import { priorityFeeMicroLamports } from './compute-budget';
 import { tokenAmount } from './jupiter-lend-deposit';
@@ -306,6 +307,38 @@ export function expectOne(key: string, prior: boolean): boolean {
 
 export function learnFit(key: string, fits: boolean): void {
   fitMemo.set(key, { fits, at: Date.now() });
+  // Kept in the database too, so a restart (every deploy) keeps what the builds found
+  void (async () => {
+    try {
+      if (!pool || !(await dbReady())) return;
+      await pool.query(
+        `insert into engine_fits (key, fits, at) values ($1, $2, now()) on conflict (key) do update set fits = excluded.fits, at = excluded.at`,
+        [key, fits]
+      );
+    } catch (error) {
+      logger.warn(`Fit not kept: ${error instanceof Error ? error.message : error}`);
+    }
+  })();
+}
+
+/**
+ * Read back what builds found in the last day, at start. A build later the same run wins over what was read.
+ */
+export async function loadFits(): Promise<number> {
+  try {
+    if (!pool || !(await dbReady())) return 0;
+    const { rows } = await pool.query(`select key, fits, at from engine_fits where at > now() - interval '1 day'`);
+    for (const row of rows) {
+      const at = new Date(row.at).getTime();
+      const seen = fitMemo.get(row.key);
+      if (!seen || seen.at < at) fitMemo.set(row.key, { fits: row.fits, at });
+    }
+    await pool.query(`delete from engine_fits where at < now() - interval '1 day'`);
+    return rows.length;
+  } catch (error) {
+    logger.warn(`Fits not read: ${error instanceof Error ? error.message : error}`);
+    return 0;
+  }
 }
 
 // Every kind seen, for the admin's Data health and the public API: which chains go in one signature today

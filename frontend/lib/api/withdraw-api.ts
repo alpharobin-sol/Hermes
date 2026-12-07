@@ -50,6 +50,7 @@ export interface WithdrawFinish {
   cost: number
   routeLabels: string[]
   jitoTipSol?: number | null
+  usageId?: string | null
 }
 
 export interface WithdrawParams {

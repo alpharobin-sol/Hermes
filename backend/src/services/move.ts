@@ -27,6 +27,7 @@ import {
   positionDepositPart,
   TOKEN_ACCOUNT_RENT_LAMPORTS,
 } from './fuse';
+import { expectDeposited } from './fills';
 import { depositable } from './pay-with';
 // What a confirmed step paid into the wallet, read from its transaction: shared with Pay with and withdrawals
 import { landed } from './cross-token';
@@ -441,6 +442,9 @@ async function fuseGroup(from: RouteConfig, to: RouteConfig, user: PublicKey, gr
     describe,
     simulate: true,
   });
+  // What the deposit takes of the swap's output, so the fill counts it as landed (Engine IV)
+  const took = deposited as Decimal | null; // set inside around()
+  if (result && depositing && took) expectDeposited(result.swap.build.swapInstruction, raw(took.toFixed(), toToken.decimals));
   return result ? { fused: result.fused, swap: result.swap, deposited } : null;
 }
 

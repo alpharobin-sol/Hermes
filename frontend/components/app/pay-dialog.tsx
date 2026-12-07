@@ -118,6 +118,7 @@ export function PayDialog({
       user: publicKey,
       lastValidBlockHeight,
       signal,
+      usageId,
       onSigned: (sig) => {
         setSignature(sig)
         setStatus(confirming)
@@ -185,7 +186,7 @@ export function PayDialog({
           continue
         }
         const raw = signed[i].serialize()
-        const sig = await sendSigned(connection, signed[i])
+        const sig = await sendSigned(connection, signed[i], last ? built.usageId : null)
         setSignature(sig)
         setStatus("step2-confirming")
         if (last) reportUsage(built.usageId, sig)

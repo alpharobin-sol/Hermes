@@ -140,7 +140,8 @@ router.post('/build', async (req: Request, res: Response) => {
     if (paysWithOther(request)) {
       const result = await buildPayWith({ ...request, payWith: request.payWith!, userPublicKey });
       // One swap is the whole deposit. Two steps: this is the swap, and finish counts the deposit.
-      const usageId = result.steps === 1 ? await recordRouteBuild('deposit', request.routeId, Number(result.quote.inAmount), result.transaction) : null;
+      // Two steps: the swap is kept only so its fill is measured (Engine IV)
+      const usageId = await recordRouteBuild(result.steps === 1 ? 'deposit' : 'step', request.routeId, Number(result.quote.inAmount), result.transaction);
       return res.json({ success: true, data: { ...result, usageId } });
     }
     const result = await depositService.buildTransaction(request, userPublicKey);

@@ -104,6 +104,7 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "costs", title: "Entry and exit costs" },
           { id: "best-quote", title: "Best quote" },
           { id: "swaps", title: "Swaps and slippage" },
+          { id: "learning", title: "Learning from every swap" },
           { id: "mev", title: "MEV protection" },
         ],
         keywords: "price impact horizon 1m 6m 1y swap depth slippage jupiter mev sandwich jito front-running tip",

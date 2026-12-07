@@ -57,8 +57,11 @@ router.post('/build', async (req: Request, res: Response) => {
  */
 router.post('/finish', async (req: Request, res: Response) => {
   try {
-    const result = await finishWithdrawal(finishSchema.parse(req.body));
-    return res.json({ success: true, data: result });
+    const request = finishSchema.parse(req.body);
+    const result = await finishWithdrawal(request);
+    // The swap after the withdrawal, kept only so its fill is measured (Engine IV)
+    const usageId = await recordRouteBuild('step', request.routeId, Number(result.swapped), result.transaction);
+    return res.json({ success: true, data: { ...result, usageId } });
   } catch (error) {
     return handleError(res, error, 'finish withdrawal', { kind: 'withdraw', routeId: req.body?.routeId });
   }
