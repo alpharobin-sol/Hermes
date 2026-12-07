@@ -25,6 +25,7 @@ import { RouteAlertToggle } from "./alerts"
 import { RouteTypeButton, RouteTypeExplainer } from "./route-type"
 import { HorizonToggle, LiveBadge, bestQuoteRoute, type Horizon, type LiveQuotes } from "./live-quotes"
 import { SplitAction, SplitCard, SplitMessages, type SplitState } from "./split"
+import { PayMessages, PayWithPicker, type PayWithState } from "./pay-with"
 import { MatchChip, type MatchPrefs } from "./match"
 
 interface MobileDepositProps {
@@ -60,6 +61,7 @@ interface MobileDepositProps {
   horizon: Horizon // what the figures count over once an amount is typed
   onHorizon: (horizon: Horizon) => void
   split?: SplitState // the Top rated split, when the token has two or more top rated routes
+  payWith?: PayWithState // pay with another token than the route's own, when the route can
 }
 
 // Phones and tablets: one card, the way a swap app works. With an amount typed, every route shows in the card,
@@ -98,11 +100,15 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
     horizon,
     onHorizon,
     split,
+    payWith,
   },
   ref
 ) {
   const [tokenSheet, setTokenSheet] = useState(false)
   const splitting = !!split?.on
+  // Paid with another token, the balance shown is that token's
+  const paying = !splitting && !!payWith?.pay
+  const balanceOf = paying ? payWith!.pay! : token
   const overCap = splitting ? split!.overCap : isOverCap(route, numericAmount)
   const showRoutes = numericAmount > 0 && ratesStatus === "ready"
 
@@ -124,7 +130,8 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
             </label>
             {isConnected && balanceKnown ? (
               <button type="button" onClick={() => onQuickAmount("Max")} className="text-small text-muted-foreground">
-                Balance: <span className="font-medium text-foreground">{formatTokenAmount(token.balance, token.symbol)}</span>
+                Balance: <span className="font-medium text-foreground">{formatTokenAmount(balanceOf.balance, balanceOf.symbol)}</span>
+                {paying && ` ${balanceOf.symbol}`}
               </button>
             ) : (
               <span className="text-small text-muted-foreground">{isConnected ? "Balance: loading" : "Balance: —"}</span>
@@ -171,8 +178,14 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
             </button>
           ))}
         </div>
+        {payWith && route && !splitting && <PayWithPicker state={payWith} token={token.symbol} route={route} />}
         {splitting ? (
           <SplitMessages split={split!} token={token} spendable={spendable} balanceIssue={balanceIssue} solShort={solShort} />
+        ) : paying ? (
+          <>
+            <PayMessages state={payWith!} balanceIssue={balanceIssue} solShort={solShort} />
+            <AmountMessages token={token} spendable={spendable} balanceIssue={null} solShort={null} route={route} overCap={overCap} />
+          </>
         ) : (
           <AmountMessages token={token} spendable={spendable} balanceIssue={balanceIssue} solShort={solShort} route={route} overCap={overCap} />
         )}

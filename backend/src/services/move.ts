@@ -227,7 +227,12 @@ async function twoStepQuote(from: RouteConfig, to: RouteConfig, exit: WithdrawQu
  * change with the fee added back and the rent of any account the transaction closed taken out (a Kamino account on a
  * full exit): that rent was never part of the position. Tokens count the wallet's own balance change of that mint.
  */
-export async function landed(signature: string, user: PublicKey, token: TokenInfo): Promise<{ amount: Decimal; blockTime: number | null }> {
+export async function landed(
+  signature: string,
+  user: PublicKey,
+  token: TokenInfo,
+  failed = 'Step 1 failed on chain, so nothing left the position and there is nothing to deposit.'
+): Promise<{ amount: Decimal; blockTime: number | null }> {
   // Read raw, so a version 1 transaction (newer wallets and swaps send them) parses like any other
   const { data } = await http.post(connection.rpcEndpoint, {
     jsonrpc: '2.0',
@@ -237,7 +242,7 @@ export async function landed(signature: string, user: PublicKey, token: TokenInf
   });
   const tx = data?.result;
   if (!tx?.meta) throw new DepositError('Hermes cannot see step 1 on chain yet. Try again in a few seconds.', 409);
-  if (tx.meta.err) throw new DepositError('Step 1 failed on chain, so nothing left the position and there is nothing to deposit.', 422);
+  if (tx.meta.err) throw new DepositError(failed, 422);
   const keys: string[] = (tx.transaction?.message?.accountKeys ?? []).map((key: any) => (typeof key === 'string' ? key : key.pubkey));
   if (keys[0] !== user.toBase58()) throw new DepositError('Step 1 was not signed by this wallet.', 422);
   const blockTime: number | null = tx.blockTime ?? null;
