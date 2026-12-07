@@ -1,0 +1,42 @@
+{
+  "name": "@hermesagg/sdk",
+  "version": "1.0.0",
+  "description": "Typed client for the Hermes public API: Solana yield routes with live rates, Safety Scores, market risk, swap depth and Match rankings.",
+  "license": "MIT",
+  "homepage": "https://www.hermesagg.xyz/docs/api",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alpharobin-sol/Hermes.git",
+    "directory": "sdk"
+  },
+  "keywords": ["solana", "yield", "staking", "lending", "risk", "defi", "hermes"],
+  "type": "module",
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/esm/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    }
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json && tsc -p tsconfig.cjs.json && node scripts/cjs-package.mjs",
+    "test": "node --test test/client.test.mjs",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.3"
+  }
+}
