@@ -36,6 +36,11 @@ export default function AlertsDocs() {
             ["Deposits leaving", "15% or more of a route's deposits leave in a day."],
             ["Reserve full", "5% or less of a lending reserve can be withdrawn."],
             ["Score drop", "The Safety Score falls below 80."],
+            [
+              "Terms changed",
+              "The protocol changes a route's terms: its deposit or borrow limit, what borrowers may take or where they are liquidated, a fee, the rate curve or the price feed.",
+            ],
+            ["Backing check failed", "Hermes's check of the chain finds less behind a token or share than holders are owed, or its value fell."],
           ]}
         />
       </Section>

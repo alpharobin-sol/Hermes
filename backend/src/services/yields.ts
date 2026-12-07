@@ -8,6 +8,7 @@ import { exitCost, refreshExitCosts } from './exit-cost';
 import { solReserve } from './sol-reserve';
 import { routeStamp, RouteControl, scoring, Stamped } from './controls';
 import { suspectRate, Suspect, medianFor } from './outliers';
+import { routeMarket, RouteMarket } from './market';
 
 export type RiskTier = 'low' | 'moderate' | 'high';
 
@@ -37,6 +38,7 @@ export interface YieldRoute {
   // From the admin. paused: shown, no new deposits. delisted: off the site, still in Portfolio and alerts for holders.
   status: 'live' | 'paused' | 'delisted';
   statusReason: string | null; // why, shown to users while paused or delisted
+  market: RouteMarket | null; // deposit room, borrowers' terms, fees and the backing check (services/market.ts)
 }
 
 /**
@@ -144,6 +146,7 @@ async function buildRows(token?: InputToken, includeViewOnly = true): Promise<Ro
       topRated: !!safety && safety.score >= scoring().topRatedMin && risk === 'low' && !control.excludeTopRated && control.status === 'live',
       status: control.status,
       statusReason: control.status === 'live' ? null : control.reason,
+      market: routeMarket(route.id),
     };
     return { config: route, route: row, suspect };
   });

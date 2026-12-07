@@ -37,10 +37,10 @@ export interface SafetyPart {
 }
 
 // 0 to 100 from live data: size, track record, 30-day outflows and exit (which counts a depeg), less deductions for
-// validator spread and incidents. Not contract risk.
-// Points taken off the parts' sum: validator spread, incidents. 0 when the check found nothing to take off.
+// the backing check, validator spread and incidents. Not contract risk.
+// Points taken off the parts' sum. 0 when the check found nothing to take off.
 export interface SafetyDeduction {
-  key: "validator-spread" | "incident";
+  key: "validator-spread" | "incident" | "backing";
   label: string;
   points: number;
   detail: string;
@@ -52,6 +52,34 @@ export interface SafetyScore {
   score: number;
   parts: SafetyPart[];
   deductions?: SafetyDeduction[];
+}
+
+// What a route's market looks like right now (the API's services/market.ts)
+export interface MarketTerms {
+  depositLimit: number | null; // in the route's token. null: no limit
+  depositRoom: number | null; // what is left under the limit
+  borrowLimit: number | null;
+  borrowers: { ltv: number; liquidation: number; collateral: number; against: string | null } | null; // the highest LTV any collateral gets
+  withdrawalCap: { capacity: number; left: number; hours: number } | null; // the most that can leave per period
+  fee: { share: number; of: "interest" | "rewards" } | null; // the protocol's or pool's cut
+}
+
+// Hermes's check, from the chain, that what holders are owed is there. waiting: a stake pool between an epoch's start
+// and its update. short: less than holders are owed. loss: a token's or share's value fell in the last 30 days.
+export type BackingStatus = "ok" | "waiting" | "short" | "loss";
+
+export interface RouteMarket {
+  terms: MarketTerms;
+  sources: string[]; // where the terms were read
+  backing: { status: BackingStatus; detail: string; source: string; checkedAt: string } | null;
+}
+
+// A change to a route's market parameters, worded by the API
+export interface MarketChange {
+  at: string;
+  label: string;
+  before: string;
+  after: string;
 }
 
 // One route from GET /api/yields
@@ -80,6 +108,7 @@ export interface YieldRoute {
   topRated?: boolean; // the API's call: the Top rated line, risk low, and not kept out in the admin
   status?: "live" | "paused" | "delisted"; // set in the admin: paused takes no new deposits, delisted is off the site
   statusReason?: string | null; // why, while paused or delisted
+  market?: RouteMarket | null; // deposit room, borrowers' terms, fees and the backing check. null while nothing is read
 }
 
 export class YieldAPI {
@@ -117,9 +146,26 @@ export class YieldAPI {
     if (!res.ok || !json?.success) throw new Error(res.status === 404 && json?.error !== "Unknown route" ? "Rate history is unavailable right now" : json?.error || "Rate history is unavailable right now");
     return json.data as RouteHistory;
   }
+
+  // Changes to one route's market parameters over the last 90 days. revalidate: as in getRoutes.
+  static async getChanges(id: string, opts?: { signal?: AbortSignal; revalidate?: number }): Promise<RouteChanges> {
+    const res = await fetch(getFullUrl(`/api/yields/${encodeURIComponent(id)}/changes`), {
+      ...(opts?.revalidate != null ? { next: { revalidate: opts.revalidate } } : {}),
+      signal: opts?.signal,
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json?.success) throw new Error(json?.error || "The change record is unavailable right now");
+    return json.data as RouteChanges;
+  }
 }
 
 export type HistoryRange = 7 | 30 | 90;
+
+export interface RouteChanges {
+  routeId: string;
+  since: string | null; // when Hermes began keeping the route's parameters
+  changes: MarketChange[]; // the last 90 days, newest first
+}
 
 export interface RouteHistory {
   routeId: string;

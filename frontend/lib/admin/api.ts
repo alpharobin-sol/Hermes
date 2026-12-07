@@ -186,6 +186,7 @@ export interface PublicRoute {
   deposit: "live" | "beta" | null
   depositCap: number | null
   topRated: boolean
+  market?: { backing: { status: "ok" | "waiting" | "short" | "loss"; detail: string; source: string } | null } | null
 }
 
 export interface Suspect {

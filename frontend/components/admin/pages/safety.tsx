@@ -10,6 +10,7 @@ import { Badge, EmptyNote, ErrorNote, Field, GUTTER, inputClass, Notice, PageHea
 
 const PART_KEYS = ["size", "track-record", "outflows", "exit"] as const
 const PART_LABEL = { size: "Size", "track-record": "Track record", outflows: "Outflows", exit: "Exit" } as const
+const BACKING_LABEL = { ok: "Checked", waiting: "Waiting", short: "Short", loss: "Loss" } as const
 
 interface History {
   series: { at: string; score: number | null; apy: number; tvl: number }[]
@@ -69,7 +70,7 @@ export function SafetyPage() {
       )}
 
       <Panel title="Every route" note="Pick a route for its parts, history and the incident flag">
-        <Table head={["Route", "Score", ...PART_KEYS.map((k) => PART_LABEL[k]), "Spread", "Incidents", "Top rated"]}>
+        <Table head={["Route", "Score", ...PART_KEYS.map((k) => PART_LABEL[k]), "Backing", "Spread", "Incidents", "Top rated"]}>
           {list.map((r) => {
             const safety = r.route?.safety
             const deduction = (key: string) => safety?.deductions?.filter((d) => d.key === key).reduce((sum, d) => sum + d.points, 0) ?? 0
@@ -93,6 +94,15 @@ export function SafetyPage() {
                     </Td>
                   )
                 })}
+                <Td>
+                  {r.route?.market?.backing ? (
+                    <Badge tone={r.route.market.backing.status === "short" || r.route.market.backing.status === "loss" ? "critical" : r.route.market.backing.status === "waiting" ? "warning" : "good"}>
+                      {BACKING_LABEL[r.route.market.backing.status]}
+                    </Badge>
+                  ) : (
+                    "–"
+                  )}
+                </Td>
                 <Td className="tabular-nums">{safety ? deduction("validator-spread") || "–" : "–"}</Td>
                 <Td className="tabular-nums">
                   {safety ? deduction("incident") || "–" : "–"}

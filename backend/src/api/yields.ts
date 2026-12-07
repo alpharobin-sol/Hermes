@@ -4,6 +4,7 @@ import { solanaNetwork } from '../config/runtime';
 import { InputToken, TOKENS, getRoute } from '../registry/routes';
 import { getYieldRoutes } from '../services/yields';
 import { HISTORY_RANGES, HistoryRange, routeHistory } from '../services/history';
+import { marketChanges, marketTrackedSince } from '../services/market';
 
 const router = Router();
 
@@ -48,6 +49,25 @@ router.get('/:id/history', async (req: Request, res: Response) => {
   if (!history) return res.status(503).json({ success: false, error: 'Rate history is unavailable right now' });
   res.set('Cache-Control', 'public, max-age=300');
   return res.json({ success: true, data: { routeId: route.id, ...history } });
+});
+
+/**
+ * GET /api/yields/:id/changes
+ * Changes to one route's market parameters (LTV, limits, fees, the rate curve, the price feed) over the last 90 days,
+ * newest first, and when Hermes began keeping them. 503 when the record is off.
+ */
+router.get('/:id/changes', async (req: Request, res: Response) => {
+  const route = getRoute(String(req.params.id));
+  if (!route) return res.status(404).json({ success: false, error: 'Unknown route' });
+  try {
+    const [changes, since] = await Promise.all([marketChanges(route), marketTrackedSince(route.id)]);
+    if (!changes) return res.status(503).json({ success: false, error: 'The change record is unavailable right now' });
+    res.set('Cache-Control', 'public, max-age=300');
+    return res.json({ success: true, data: { routeId: route.id, since, changes } });
+  } catch (error) {
+    logger.error('Error reading market changes:', error);
+    return res.status(500).json({ success: false, error: 'Failed to read changes' });
+  }
 });
 
 export default router;
