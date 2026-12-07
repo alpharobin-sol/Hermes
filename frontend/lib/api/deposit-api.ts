@@ -28,6 +28,7 @@ export interface DepositQuote {
   position?: string | null; // lending: where the deposit is held (e.g. "Kamino Lend"), no token reaches the wallet
   setupCostSol?: string | null; // lending: one-time account rent in SOL, known when the quote had a wallet
   pay?: PayPlan; // paid with another token than the route's own
+  jitoTipSol?: number | null; // a swap's Jito tip, in SOL
 }
 
 // A deposit paid with another token: what the wallet pays and the Jupiter swap it goes through
@@ -43,6 +44,7 @@ export interface PayPlan {
   slippageBps: number;
   routeLabels: string[];
   steps: 1 | 2;
+  jitoTipSol?: number | null; // the swap's Jito tip, in SOL
 }
 
 export interface DepositTransaction {

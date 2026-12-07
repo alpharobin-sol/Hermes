@@ -21,6 +21,7 @@ import { depositStatus, getRoute, InputToken, KAMINO_MAIN_MARKET, RouteConfig, T
 import { connection, getRate } from './rates';
 import { createJupiterClient } from './jupiter';
 import { buildSwap, quoteSwap } from './swap';
+import { tipSol } from './jito';
 import { DepositError, SimulationError } from './errors';
 import { assertKaminoOnly, loadLookupTables } from './kamino-deposit';
 import { JUPITER_LEND_PROGRAM, tokenAmount } from './jupiter-lend-deposit';
@@ -85,6 +86,7 @@ export interface WithdrawQuote {
   rentBackSol: string | null; // a full Kamino, Project 0 or Jupiter Lend exit closes the account and returns its rent, in SOL
   withdrawn: string | null; // withdraw-swap: what step 1 pays out, in the route's token
   cost: number | null; // into another token: the share of the value lost at Jupiter's prices (negative: worth more)
+  jitoTipSol: number | null; // a swap's Jito tip (services/jito.ts), null without a swap
 }
 
 export interface WithdrawTransaction {
@@ -105,6 +107,7 @@ export interface WithdrawFinish {
   minOutAmount: string;
   cost: number;
   routeLabels: string[];
+  jitoTipSol: number | null;
 }
 
 const MAX_EXIT_IMPACT_PCT = Number(process.env.WITHDRAW_MAX_PRICE_IMPACT_PCT || 3);
@@ -182,6 +185,7 @@ async function quoteStaked(route: RouteConfig, request: WithdrawRequest, user: P
     rentBackSol: null,
     withdrawn: null,
     cost: null,
+    jitoTipSol: tipSol(swap.tipLamports),
   };
   return { quote, swap };
 }
@@ -193,7 +197,8 @@ async function buildStaked(route: RouteConfig, request: WithdrawRequest, user: P
   // received to the quote's minimum on chain.
   const built = await buildSwap(swap, connection, () => `Selling ${quote.inputToken.symbol} failed in simulation. Try a smaller amount or try again shortly.`);
   logger.info(`Built withdrawal swap: ${quote.inAmount} ${quote.inputToken.symbol} -> SOL`);
-  return { quote, transaction: built.transaction, lastValidBlockHeight: built.lastValidBlockHeight };
+  // The tip the transaction carries: none when the route was too large for it
+  return { quote: { ...quote, jitoTipSol: tipSol(built.tipLamports) }, transaction: built.transaction, lastValidBlockHeight: built.lastValidBlockHeight };
 }
 
 // ---------- Lending ----------
@@ -228,6 +233,7 @@ function lendingQuote(route: RouteConfig, amount: string, held: string, availabl
     rentBackSol: null,
     withdrawn: null,
     cost: null,
+    jitoTipSol: null,
   };
 }
 
@@ -600,6 +606,7 @@ async function quoteHeldSwap(route: RouteConfig, request: WithdrawRequest, user:
     rentBackSol: close.rentBack ? close.rentBack.toFixed() : null,
     withdrawn: null,
     cost,
+    jitoTipSol: tipSol(swap.tipLamports),
   };
   return { quote, swap, close };
 }
@@ -611,7 +618,7 @@ async function buildHeldSwap(route: RouteConfig, request: WithdrawRequest, user:
     after: close.after,
   });
   logger.info(`Built withdrawal swap: ${quote.inAmount} ${quote.inputToken.symbol} of ${route.id} -> ${receive.symbol}`);
-  return { quote, transaction: built.transaction, lastValidBlockHeight: built.lastValidBlockHeight };
+  return { quote: { ...quote, jitoTipSol: tipSol(built.tipLamports) }, transaction: built.transaction, lastValidBlockHeight: built.lastValidBlockHeight };
 }
 
 // What the protocol's withdrawal pays out, then the swap of it into `receive`, quoted with no wallet: it isn't there yet
@@ -638,6 +645,7 @@ async function withSwap(route: RouteConfig, exit: WithdrawQuote, receive: TokenI
     routeLabels: swap.routeLabels,
     withdrawn: exit.outAmount,
     cost,
+    jitoTipSol: tipSol(swap.tipLamports),
   };
 }
 
@@ -678,6 +686,7 @@ export async function finishWithdrawal(request: WithdrawRequest & { signature: s
     minOutAmount: done.minOutAmount,
     cost: done.cost,
     routeLabels: done.swap.routeLabels,
+    jitoTipSol: tipSol(done.built.tipLamports),
   };
 }
 

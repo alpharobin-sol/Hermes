@@ -146,6 +146,10 @@ export default function Privacy() {
               "Your browser asks it for swap quotes and prices. The API asks it to build swaps for your wallet and reads Jupiter Lend positions",
             ],
             [
+              "Jito",
+              "Your browser sends it the swaps you sign, to land them away from front-running. The API reads Jito's recent tips to price each swap's tip",
+            ],
+            [
               "Protocol APIs",
               "Kamino and others. The API asks them to build deposits and withdrawals for your wallet, and reads your Kamino positions for Portfolio",
             ],

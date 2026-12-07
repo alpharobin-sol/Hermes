@@ -11,7 +11,7 @@ import { IS_DEVNET, explorerTxUrl } from "@/lib/network"
 import type { YieldRoute } from "@/lib/api/yield-api"
 import { DepositAPI, type DepositQuote } from "@/lib/api/deposit-api"
 import { incidentNote } from "@/lib/route-copy"
-import { isDeclined, sendAndWatch, useSlowWallet } from "@/lib/send-transaction"
+import { isDeclined, sendAndWatch, sendSigned, useSlowWallet } from "@/lib/send-transaction"
 import { markPortfolioChanged } from "@/lib/portfolio-changed"
 import { markStep } from "@/lib/onboarding"
 import { depositsClosed, useHermesStatus } from "@/components/status-banner"
@@ -22,7 +22,7 @@ import { compareRoutes, isTopRated } from "./safety"
 import { formatTokenAmount, type Token } from "./tokens"
 import { useAlerts } from "./alerts"
 import { HorizonToggle, LiveBadge, estimatedReturn, formatEarned, horizonSuffix, type Horizon, type LiveQuotes } from "./live-quotes"
-import { Notice, Row, base64ToBytes } from "./deposit-dialog"
+import { JitoRow, Notice, Row, base64ToBytes } from "./deposit-dialog"
 import type { BalanceIssue } from "./deposit-panel"
 
 // TOP RATED SPLIT
@@ -402,6 +402,8 @@ export function SplitDialog({
 
   const slow = useSlowWallet(status === "signing")
   const total = amounts.reduce((sum, amount) => sum + Number(amount), 0)
+  // The parts' Jito tips, once Hermes built them: one for each part that swaps
+  const jitoTip = parts.reduce((sum, part) => sum + (part.quote?.jitoTipSol ?? 0), 0)
 
   // The parts as this run sees them, kept beside the state so the end of the run reads them directly
   const current = useRef<PartState[]>(parts)
@@ -457,7 +459,8 @@ export function SplitDialog({
             let sig: string | null = null
             const raw = signed ? transaction.serialize() : undefined
             if (raw) {
-              sig = await connection.sendRawTransaction(raw)
+              // A swap goes through Jito, anything else through the app's RPC
+              sig = await sendSigned(connection, transaction)
               update(part.index, { signature: sig })
               reportUsage(counted, sig)
             }
@@ -588,6 +591,8 @@ export function SplitDialog({
             <dl className="m-0 flex flex-col gap-2 text-small">
               <Row label="Approvals">{signAllTransactions ? "One, for every part" : `One per part (${routes.length})`}</Row>
               <Row label="Sent">One after another</Row>
+              {/* Every part is signed up front and sent by Hermes, so a swap goes through Jito whatever the wallet */}
+              <JitoRow tipSol={jitoTip} viaJito={Boolean(signAllTransactions)} />
               <Row label="Hermes fee">None</Row>
             </dl>
 

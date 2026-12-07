@@ -12,9 +12,9 @@ import type { YieldRoute } from "@/lib/api/yield-api"
 import { formatPercent } from "@/lib/helpers/formatters"
 import { explorerTxUrl } from "@/lib/network"
 import { Medallion, typeLabel } from "./rate-board"
-import { Notice, Row, RouteWarnings, SeamArrow, base64ToBytes } from "./deposit-dialog"
+import { JitoRow, Notice, Row, RouteWarnings, SeamArrow, base64ToBytes } from "./deposit-dialog"
 import { RouteAlertToggle, useAlerts } from "./alerts"
-import { isDeclined, notSentText, sendAndWatch, useSlowWallet } from "@/lib/send-transaction"
+import { isDeclined, notSentText, sendAndWatch, sendSigned, useSlowWallet } from "@/lib/send-transaction"
 import { markPortfolioChanged } from "@/lib/portfolio-changed"
 import { markStep } from "@/lib/onboarding"
 import { reportUsage } from "@/lib/api/usage"
@@ -183,7 +183,7 @@ export function PayDialog({
           continue
         }
         const raw = signed[i].serialize()
-        const sig = await connection.sendRawTransaction(raw)
+        const sig = await sendSigned(connection, signed[i])
         setSignature(sig)
         setStatus("step2-confirming")
         if (last) reportUsage(built.usageId, sig)
@@ -323,6 +323,7 @@ export function PayDialog({
                   {plan.priceImpactPct < 0.01 ? "<0.01%" : formatPercent(plan.priceImpactPct)}
                 </Row>
                 <Row label="Slippage">{formatPercent(plan.slippageBps / 100)}</Row>
+                <JitoRow tipSol={plan.jitoTipSol} />
                 {cost !== null && (
                   <Row label="Cost to swap" className={cn(cost > 0.005 && "text-warning")}>
                     {cost <= 0.0001 ? "<0.01%" : formatPercent(cost * 100)}

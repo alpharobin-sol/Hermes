@@ -9,6 +9,7 @@ import { DepositError } from './errors';
 import depositService, { DepositQuote, DepositTransaction } from './deposit';
 import { buildSwap, quoteSwap } from './swap';
 import { solReserve } from './sol-reserve';
+import { tipSol } from './jito';
 import { buildWithdrawal, quoteWithdrawal, WithdrawQuote } from './withdraw';
 import { convert, down, heldSale, heldTokenValue, holdsToken, swapLanded, closeEmptied } from './cross-token';
 import { depositable } from './pay-with';
@@ -71,6 +72,7 @@ export interface MoveQuote {
   rentBackSol: string | null; // a full Kamino exit closes the Kamino account and returns its rent
   available: string | null; // lending: what can leave the old route right now
   firstKaminoDeposit: boolean; // a deposit into Kamino Lend may pay one-time account rent, shown before step 2
+  jitoTipSol: number | null; // Jito tips across the move's swaps (services/jito.ts), null without a swap
 }
 
 export interface MoveTransaction {
@@ -189,6 +191,7 @@ async function quoteSwapMove(from: RouteConfig, to: RouteConfig, request: MoveRe
     rentBackSol: null,
     available: null,
     firstKaminoDeposit: false,
+    jitoTipSol: tipSol(swap.tipLamports),
   };
   return { quote, swap };
 }
@@ -204,7 +207,9 @@ async function buildSwapMove(from: RouteConfig, to: RouteConfig, request: MoveRe
     () => `Swapping ${quote.inputToken.symbol} for ${quote.outputToken.symbol} failed in simulation. Try a smaller amount or try again shortly.`
   );
   logger.info(`Built move swap: ${quote.inAmount} ${quote.inputToken.symbol} -> ${quote.outputToken.symbol}`);
-  return { quote, step: 1, steps: 1, transaction: built.transaction, lastValidBlockHeight: built.lastValidBlockHeight };
+  // The tip the transaction carries: none when the route was too large for it
+  const tipped = { ...quote, jitoTipSol: tipSol(built.tipLamports) };
+  return { quote: tipped, step: 1, steps: 1, transaction: built.transaction, lastValidBlockHeight: built.lastValidBlockHeight };
 }
 
 // ---------- Two steps: withdraw, then deposit what landed ----------
@@ -244,6 +249,8 @@ async function twoStepQuote(from: RouteConfig, to: RouteConfig, exit: WithdrawQu
     rentBackSol: exit.rentBackSol,
     available: exit.available,
     firstKaminoDeposit: to.direct?.kind === 'kamino-lend',
+    // A staking token leaves by a swap, and a deposit may arrive by one: each pays its own tip
+    jitoTipSol: (exit.jitoTipSol ?? 0) + (entry.jitoTipSol ?? 0) || null,
   };
 }
 
@@ -335,6 +342,7 @@ async function crossQuote(from: RouteConfig, to: RouteConfig, request: MoveReque
     rentBackSol: exit ? exit.rentBackSol : close.rentBack ? close.rentBack.toFixed() : null,
     available: exit ? exit.available : null,
     firstKaminoDeposit: to.direct?.kind === 'kamino-lend',
+    jitoTipSol: tipSol(swap.tipLamports),
   };
   return { quote, swap, close };
 }
@@ -357,7 +365,8 @@ async function buildCross(from: RouteConfig, to: RouteConfig, request: MoveReque
     { after: close.after }
   );
   logger.info(`Built cross move step 1 of ${steps}: ${quote.inAmount} ${quote.inputToken.symbol} of ${from.id} -> ${target.symbol}, for ${to.id}`);
-  return { quote, step: 1, steps, transaction: built.transaction, lastValidBlockHeight: built.lastValidBlockHeight };
+  const tipped = { ...quote, jitoTipSol: tipSol(built.tipLamports) };
+  return { quote: tipped, step: 1, steps, transaction: built.transaction, lastValidBlockHeight: built.lastValidBlockHeight };
 }
 
 /**
@@ -428,6 +437,7 @@ async function finishCross(from: RouteConfig, to: RouteConfig, request: MoveRequ
         compared: [],
         position: null,
         setupCostSol: null,
+        jitoTipSol: tipSol(done.built.tipLamports),
       },
       transaction: done.built.transaction,
       transactions: [done.built.transaction],

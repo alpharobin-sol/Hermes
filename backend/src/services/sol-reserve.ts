@@ -27,7 +27,8 @@ const rentPerByte = cached(
   { ttlMs: 60 * 60 * 1000, maxStaleMs: 7 * 24 * 60 * 60 * 1000 }
 );
 
-// The base fee and a priority fee, up to the 0.001 SOL cap Hermes asks Jupiter for, with a little room
+// The base fee (0.000005 SOL), a priority fee up to Hermes's 0.001 SOL cap and, on a swap, Jito's tip up to its 0.0001 SOL
+// cap (services/jito.ts): 0.001105 SOL at most, with a little room
 const NETWORK_FEES = 0.0012;
 
 // Accounts a protocol opens on a first deposit, in bytes with each account's 128, measured by simulation on 25 Oct
