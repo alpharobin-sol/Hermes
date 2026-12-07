@@ -594,8 +594,9 @@ function StepPreview({ step, route, wallets, mobile }: { step: OnboardingStep; r
     const level = RISK_LEVELS.find((risk) => risk.value === route.risk)
     return (
       <div aria-hidden="true" className="mt-3 rounded-field border border-hairline bg-plate px-3 py-2.5">
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="truncate text-body font-semibold">{route.name}</span>
+        <div className="flex items-center gap-3">
+          <Medallion route={route} className="size-9 shrink-0 bg-card text-body" />
+          <span className="min-w-0 flex-1 truncate text-body font-semibold">{route.name}</span>
           <span className="shrink-0">
             <span className={cn("text-title font-semibold", level?.text)}>{route.safety.score}</span>
             <span className="text-micro text-muted-foreground"> / 100</span>

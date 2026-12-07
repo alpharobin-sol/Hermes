@@ -8,24 +8,22 @@ import { cn } from "@/lib/utils"
 import { IS_DEVNET } from "@/lib/network"
 import type { YieldRoute } from "@/lib/api/yield-api"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
-import { Medallion, formatApy } from "./rate-board"
+import { Medallion, RouteRows, formatApy } from "./rate-board"
 import { AmountMessages, PrimaryAction, QUICK_AMOUNTS, RouteNotes, isOverCap, type BalanceIssue } from "./deposit-panel"
 import { formatTokenAmount, type Token } from "./tokens"
 import {
-  TOP_ROUTES,
   SafetyBreakdown,
   SortToggle,
   ViewToggle,
   bestApyRoute,
   listedRoutes,
-  safetyText,
   showAllLabel,
   type SortBy,
   type View,
 } from "./safety"
 import { RouteAlertToggle } from "./alerts"
 import { RouteTypeButton, RouteTypeExplainer } from "./route-type"
-import { HorizonToggle, LiveBadge, bestQuoteRoute, estimatedReturn, formatEarned, horizonSuffix, type Horizon, type LiveQuotes } from "./live-quotes"
+import { HorizonToggle, LiveBadge, bestQuoteRoute, type Horizon, type LiveQuotes } from "./live-quotes"
 import { SplitAction, SplitCard, SplitMessages, type SplitState } from "./split"
 import { MatchChip, type MatchPrefs } from "./match"
 
@@ -413,107 +411,44 @@ function RouteChoices({
         <HorizonToggle value={horizon} onChange={onHorizon} compact />
       </div>
 
-      <div role="radiogroup" aria-label={`${token} routes`} data-tour="routes">
-        {routes.length === 0 && (
-          <p className="px-3 py-6 text-center text-body text-muted-foreground">
-            {match ? (
-              <>
-                No {token} route fits your answers right now.{" "}
-                <button type="button" onClick={onChangeMatch} className="font-medium text-ink underline underline-offset-2">
-                  Change answers
-                </button>
-              </>
-            ) : (
-              <>
-                No {token} route is top rated right now.{" "}
-                <button type="button" onClick={() => onView("all")} className="font-medium text-ink underline underline-offset-2">
-                  {showAllLabel(totalForToken, token)}
-                </button>
-              </>
-            )}
-          </p>
-        )}
-        {listed.map((r) => {
-          const selected = r.id === selectedId
-          const isBest = r === best
-          const quote = live.byRoute[r.id]
-          const earned = estimatedReturn(r, amount, quote, horizon)
-          // A route that can't take this amount right now (over a cap, price impact) says so instead of a figure
-          const noQuote = !!quote && !quote.quote
-          return (
-            <button
-              key={r.id}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              onClick={() => onSelect(r.id)}
-              className={cn(
-                "flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors",
-                selected ? "bg-accent" : "hover:bg-plate"
-              )}
-            >
-              <span
-                aria-hidden="true"
-                className={cn("grid size-[18px] shrink-0 place-items-center rounded-full border-2", selected ? "border-ink" : "border-gilt")}
-              >
-                {selected && <span className="size-2 rounded-full bg-ink" />}
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                  <span className="text-body font-semibold">{r.name}</span>
-                  {isBest && <span className={BEST_TAG}>{quoted ? "Best quote" : match ? "Best match" : "Best APY"}</span>}
-                </span>
-                <span className="text-micro text-muted-foreground">{safetyText(r)}</span>
-              </span>
-              {noQuote ? (
-                <span className="shrink-0 text-small text-muted-foreground" title={quote.error ?? undefined}>
-                  No quote
-                </span>
-              ) : earned === null ? (
-                <span className="shrink-0 text-small text-muted-foreground" title="Working out the exit cost">
-                  Pending
-                </span>
-              ) : (
-                <span className={cn("shrink-0 text-body font-semibold", isBest ? "text-ink" : "text-foreground")}>
-                  {formatEarned(earned, r.token)}{" "}
-                  <span className="text-small font-medium">
-                    {r.token} {horizonSuffix(horizon)}
-                  </span>
-                </span>
-              )}
-            </button>
-          )
-        })}
-        {routes.length > TOP_ROUTES && (
-          <button
-            type="button"
-            onClick={() => onExpandedChange(!expanded)}
-            aria-expanded={expanded}
-            className="flex w-full items-center justify-center px-3 py-2.5 text-small font-medium text-ink"
-          >
-            {expanded ? `Show top ${TOP_ROUTES}` : `Show all ${routes.length} routes`}
-          </button>
-        )}
-        {hidden > 0 && routes.length > 0 && (
-          <p className="px-3 py-2 text-micro text-muted-foreground">
-            {match ? (
-              <>
-                {hidden} more don&apos;t fit your answers.{" "}
-                <button type="button" onClick={onChangeMatch} className="font-medium text-ink underline underline-offset-2">
-                  Change answers
-                </button>
-              </>
-            ) : (
-              <>
-                {hidden} more aren&apos;t top rated.{" "}
-                <button type="button" onClick={() => onView("all")} className="font-medium text-ink underline underline-offset-2">
-                  Switch to All routes
-                </button>
-              </>
-            )}
-          </p>
-        )}
-      </div>
+      {routes.length === 0 ? (
+        <p className="px-3 py-6 text-center text-body text-muted-foreground">
+          {match ? (
+            <>
+              No {token} route fits your answers right now.{" "}
+              <button type="button" onClick={onChangeMatch} className="font-medium text-ink underline underline-offset-2">
+                Change answers
+              </button>
+            </>
+          ) : (
+            <>
+              No {token} route is top rated right now.{" "}
+              <button type="button" onClick={() => onView("all")} className="font-medium text-ink underline underline-offset-2">
+                {showAllLabel(totalForToken, token)}
+              </button>
+            </>
+          )}
+        </p>
+      ) : (
+        <RouteRows
+          token={token}
+          routes={routes}
+          listed={listed}
+          best={best}
+          bestLabel={quoted ? "Best quote" : match ? "Best match" : "Best APY"}
+          live={live}
+          selectedId={selectedId}
+          onSelect={onSelect}
+          amount={amount}
+          horizon={horizon}
+          expanded={expanded}
+          onExpandedChange={onExpandedChange}
+          hidden={hidden}
+          match={match}
+          onChangeMatch={onChangeMatch}
+          onView={onView}
+        />
+      )}
     </div>
   )
 }

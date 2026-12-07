@@ -197,10 +197,13 @@ export function SplitCard({ split, token, showHorizon = false }: { split: SplitS
           const earned = hasAmount ? estimatedReturn(route, Number(split.amounts[i]), quote, split.horizon) : null
           return (
             <li key={route.id} className="flex items-center gap-3 px-3 py-2.5">
+              <Medallion route={route} className="size-9 shrink-0 bg-card text-body" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="truncate text-body font-semibold">{route.name}</span>
-                <span className="truncate text-micro text-muted-foreground">
-                  Safety {route.safety?.score} · {formatApy(route)} APY
+                <span className="text-body font-semibold">{route.name}</span>
+                {/* Wraps between the score and the APY in a narrow card, never cut short */}
+                <span className="flex flex-wrap gap-x-1 text-micro text-muted-foreground">
+                  <span className="whitespace-nowrap">Safety {route.safety?.score} ·</span>
+                  <span className="whitespace-nowrap">{formatApy(route)} APY</span>
                 </span>
               </span>
               <span className="flex shrink-0 flex-col items-end gap-0.5">
