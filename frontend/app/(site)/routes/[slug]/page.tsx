@@ -22,7 +22,7 @@ import {
   whatCanGoWrong,
 } from "@/lib/route-copy"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
-import { MarketChanges, MarketFacts, marketFacts, marketSources } from "@/components/app/market"
+import { depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "@/components/app/market"
 import { LaunchApp } from "@/components/site/launch-app"
 import { LiveDot } from "@/components/site/live-dot"
 import { RouteList, bySafety, percent } from "@/components/site/route-list"
@@ -404,16 +404,24 @@ async function Market({ route }: { route: YieldRoute }) {
           intro={
             lending
               ? "How much room is left, what borrowers may take against their collateral and the protocol's cut, read live."
-              : "How much room is left and the pool's cut, read live."
+              : "How much room is left, the pool's cut and what a swap in or out costs, read live."
           }
         />
         <p className="mt-4 text-body text-muted-foreground">
-          {sources ? `Read every 10 minutes from ${sources}. ` : ""}Hermes records each change to these terms below, and alerts anyone
-          following the route.
+          {sources ? `Read every 10 minutes from ${sources}. ` : ""}
+          {route.depth ? "Swap depth quoted on Jupiter every 30 minutes. " : ""}Hermes records each change to these terms below, and alerts
+          anyone following the route.
         </p>
       </div>
       <div className="flex min-w-0 flex-col gap-6">
         {facts.length > 0 && <MarketFacts facts={facts} className="sm:grid-cols-2" />}
+        {route.depth && (
+          <div>
+            <h3 className="text-lead font-semibold">Swap depth</h3>
+            <p className="mt-1 text-body text-muted-foreground">{depthSummary(route)}</p>
+            <SwapDepth route={route} className="mt-3" />
+          </div>
+        )}
         <div>
           <h3 className="text-lead font-semibold">Changes to its terms</h3>
           <MarketChanges route={route} changes={record?.changes ?? null} since={record?.since ?? null} className="mt-3" />

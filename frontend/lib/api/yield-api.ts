@@ -74,6 +74,21 @@ export interface RouteMarket {
   backing: { status: BackingStatus; detail: string; source: string; checkedAt: string } | null;
 }
 
+// A staking token's swap depth: what a Jupiter swap of each size costs against the token's value in its pool, both ways.
+// Sizes are SOL to buy the token and tokens to sell it. cost: a share, negative when the market pays more than the pool.
+// null: Jupiter found no route at that size.
+export interface DepthPoint {
+  size: number
+  cost: number | null
+  impact: number | null
+}
+
+export interface RouteDepth {
+  at: string // when the older of the two directions was read
+  in: DepthPoint[]
+  out: DepthPoint[]
+}
+
 // A change to a route's market parameters, worded by the API
 export interface MarketChange {
   at: string;
@@ -109,6 +124,7 @@ export interface YieldRoute {
   status?: "live" | "paused" | "delisted"; // set in the admin: paused takes no new deposits, delisted is off the site
   statusReason?: string | null; // why, while paused or delisted
   market?: RouteMarket | null; // deposit room, borrowers' terms, fees and the backing check. null while nothing is read
+  depth?: RouteDepth | null; // liquid staking: what a swap in or out costs at six sizes, read every 30 minutes
 }
 
 export class YieldAPI {

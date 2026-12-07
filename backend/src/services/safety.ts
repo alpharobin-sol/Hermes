@@ -1,9 +1,9 @@
 import { PublicKey } from '@solana/web3.js';
 import { StakePoolLayout, ValidatorListLayout } from '@solana/spl-stake-pool';
 import { solanaNetwork } from '../config/runtime';
-import { depositStatus, KAMINO_MAIN_MARKET, ROUTES, RouteConfig, TOKENS } from '../registry/routes';
+import { depositStatus, KAMINO_MAIN_MARKET, ROUTES, RouteConfig } from '../registry/routes';
 import { cached, Cached } from './cache';
-import { createJupiterClient } from './jupiter';
+import { exitSale, SAFETY_EXIT_SIZE } from './depth';
 import { connection, getRate, http, Rate, SOURCE_LABELS } from './rates';
 import { depositHistory } from './history';
 import { routeControl, scoring } from './controls';
@@ -72,7 +72,7 @@ const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 const OUTFLOW_WINDOW_MS = 30 * DAY_MS;
 // Liquid staking exit: how much of the token the price impact check sells
-const EXIT_SAMPLE = 10_000;
+const EXIT_SAMPLE = SAFETY_EXIT_SIZE;
 
 // Points from 0 at `zero` to the part's weight at `full`, linear between. `full` can be below `zero`.
 function points(value: number, zero: number, full: number, max: number): number {
@@ -245,45 +245,6 @@ function outflows(route: RouteConfig): Cached<Outflow> | undefined {
   return entry;
 }
 
-// Exit for liquid staking: a Jupiter quote for selling EXIT_SAMPLE of the token for SOL
-
-interface ExitQuote {
-  outSol: number; // SOL the sale returns
-  impact: number; // share the sale moves the price
-}
-
-const jupiter = createJupiterClient('swap/v1', process.env.JUPITER_API_URL);
-const exitQuotes = new Map<string, Cached<ExitQuote>>();
-
-function swapExit(route: RouteConfig): Cached<ExitQuote> | undefined {
-  const receipt = route.receipt;
-  if (route.category !== 'liquid-staking' || !receipt) return undefined;
-
-  let entry = exitQuotes.get(route.id);
-  if (!entry) {
-    entry = cached(
-      `exit quote for ${route.id}`,
-      async () => {
-        const response = await jupiter.get('/quote', {
-          params: {
-            inputMint: receipt.mint,
-            outputMint: TOKENS.SOL.mint,
-            amount: (BigInt(EXIT_SAMPLE) * 10n ** BigInt(receipt.decimals)).toString(),
-            slippageBps: 50,
-          },
-        });
-        const impact = Math.abs(Number(response.data?.priceImpactPct));
-        const outSol = Number(response.data?.outAmount) / 10 ** TOKENS.SOL.decimals;
-        if (!Number.isFinite(impact) || !(outSol > 0)) throw new Error('no amount or price impact in quote');
-        return { outSol, impact };
-      },
-      { ttlMs: 30 * 60 * 1000, maxStaleMs: 3 * HOUR_MS, retryAfterMs: 5 * 60 * 1000 }
-    );
-    exitQuotes.set(route.id, entry);
-  }
-  return entry;
-}
-
 function exitPart(route: RouteConfig, rate: Rate): SafetyPart | undefined {
   const max = weight('exit');
   const base = { key: 'exit' as const, label: 'Exit', max };
@@ -312,7 +273,8 @@ function exitPart(route: RouteConfig, rate: Rate): SafetyPart | undefined {
     };
   }
 
-  const quote = swapExit(route)?.peek();
+  // The sale of 10,000 tokens, from the token's swap depth (services/depth.ts)
+  const quote = exitSale(route, EXIT_SAMPLE);
   if (!quote || !route.receipt) return undefined;
   const sale = `Selling ${EXIT_SAMPLE.toLocaleString('en-US')} ${route.receipt.symbol} for SOL`;
   const small = (share: number) => (share < 0.0001 ? 'less than 0.01%' : formatPercent(share, 2));
@@ -562,7 +524,6 @@ export function refreshSafetyInputs(): Promise<void> {
 
   refreshing = Promise.all([
     inSequence(routes, (route) => outflows(route)?.get()),
-    inSequence(routes, (route) => swapExit(route)?.get()),
     inSequence(routes, (route) => validatorSpread(route)?.get()),
     hacks.get(),
     refreshMarkets(),

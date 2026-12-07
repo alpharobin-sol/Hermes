@@ -102,8 +102,9 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "how", title: "How quotes work" },
           { id: "costs", title: "Entry and exit costs" },
           { id: "best-quote", title: "Best quote" },
+          { id: "swaps", title: "Swaps and slippage" },
         ],
-        keywords: "price impact horizon 1m 6m 1y",
+        keywords: "price impact horizon 1m 6m 1y swap depth slippage jupiter",
       },
       {
         slug: "match",

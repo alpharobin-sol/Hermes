@@ -11,7 +11,7 @@ import { isTopRated, TOP_RATED_MIN_SCORE } from "@/lib/top-rated"
 import { apyWindowText, exitStat, exitTight, ordinal, routeLabel, routePath, sourceName, typeLabel, usd } from "@/lib/route-copy"
 import { LineChart, type Point } from "@/components/charts/chart-kit"
 import { SlidingToggle } from "@/components/ui/sliding-toggle"
-import { MarketChanges, MarketFacts, marketFacts, marketSources } from "./market"
+import { depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "./market"
 import { Medallion, formatApy } from "./rate-board"
 import { SafetyBreakdown, SafetyParts, riskLevel } from "./safety"
 
@@ -275,6 +275,13 @@ function Market({ route }: { route: YieldRoute }) {
       ) : (
         <p className="mt-2 text-small text-muted-foreground">No deposit limit, caps or cut to show for {routeLabel(route)}.</p>
       )}
+      {route.depth && (
+        <>
+          <h4 className="mt-6 text-body font-semibold">Swap depth</h4>
+          <p className="mt-1 text-small text-muted-foreground">{depthSummary(route)}</p>
+          <SwapDepth route={route} className="mt-3" />
+        </>
+      )}
       <h4 className="mt-6 text-body font-semibold">Changes to its terms</h4>
       {loading ? (
         <span aria-hidden="true" className="mt-3 block h-12 animate-pulse rounded-field bg-hairline" />
@@ -282,8 +289,9 @@ function Market({ route }: { route: YieldRoute }) {
         <MarketChanges route={route} changes={changes?.changes ?? null} since={changes?.since ?? null} className="mt-3" />
       )}
       <p className="mt-3 text-micro text-muted-foreground">
-        {sources ? `Read every 10 minutes from ${sources}. ` : ""}Hermes records each change to the limits, borrowers&apos; terms, fees and
-        price feed, and alerts anyone following the route.
+        {sources ? `Read every 10 minutes from ${sources}. ` : ""}
+        {route.depth ? "Swap depth quoted on Jupiter every 30 minutes. " : ""}Hermes records each change to the limits, borrowers&apos;
+        terms, fees and price feed, and alerts anyone following the route.
       </p>
     </div>
   )
