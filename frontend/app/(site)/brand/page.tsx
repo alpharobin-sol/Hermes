@@ -12,7 +12,7 @@ import { BrandColors, CopyLine, type Swatch } from "@/components/site/brand-copy
 import { Mark } from "@/components/app/layout/mark"
 import { Wordmark } from "@/components/app/layout/wordmark"
 
-// The brand guide: the logo as it was resharpened in December 2026 (same wing, same word, cleaner drawing), its clear
+// The brand guide: the logo as it was resharpened in December 2026 (same wing, cleaner, the word now in Onest), its clear
 // space, sizes and misuse, the colours with their contrast, the two typefaces, shape and motion, the hero art, the
 // voice, every file and a zip of them all, and how the name and logo may be used. Every value is read from the design
 // system's tokens (design-system/tokens.json, copied into public/brand/kit by `npm run tokens`), and every file from
@@ -126,12 +126,13 @@ const VOICE = [
   { write: "Rates move. Nothing here is a promise", not: "Guaranteed returns" },
 ]
 
-// What the December 2026 resharpen changed. The shape and placement are the founder's; only the drawing is cleaner.
+// What the December 2026 resharpen changed. The wing and the placement are the founder's; the word moves to Onest.
 const RETOUCH = [
   "The wing is one feather drawn once and placed three times, as the original was built, so the three ends match.",
   "Corners are exact arcs that meet the straight edges without a kink, and each feather's corners scale with it.",
   "A small cut opens the gaps between the feathers so the wing stays three strokes at 16 to 24 pixels.",
-  "The word is rebuilt from Poppins SemiBold's own outlines instead of a trace, and respaced a touch tighter.",
+  "The word is set in Onest Bold, the typeface the product uses, outlined from the font and tracked a touch tighter.",
+  "Bold, because its strokes match the old word's weight against the wing: the lockup keeps its balance.",
   "Ink and parchment replace pure black and white, so the logo sits in the palette instead of on top of it.",
 ]
 
@@ -185,7 +186,7 @@ export default function BrandPage() {
             <span className="eyebrow">Brand guide</span>
             <h1 className="text-balance font-display text-display font-medium md:text-display-lg">The wing, the word and the way Hermes looks.</h1>
             <p className="text-body text-muted-foreground md:text-lead">
-              The logo was resharpened in December 2026: the same wing and the same word, drawn cleaner. This page shows how
+              The logo was resharpened in December 2026: the same wing, drawn cleaner, and the word set in Onest, the typeface the product uses. This page shows how
               to use it with the colours, type and art around it, and every file is here to download.
             </p>
           </div>
@@ -264,7 +265,7 @@ export default function BrandPage() {
           <div>
             <h3 className="text-title font-semibold">What the resharpen changed</h3>
             <p className="mt-2 text-body text-muted-foreground">
-              The founder&apos;s logo stays: the same wing, the same word, the same placement. Only the drawing changed.
+              The founder&apos;s wing and placement stay. The wing is drawn cleaner and the word moves to Onest.
             </p>
             <ol className="m-0 mt-5 flex list-none flex-col border-b border-hairline p-0">
               {RETOUCH.map((line, index) => (

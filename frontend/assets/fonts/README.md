@@ -9,6 +9,7 @@ Open Font License 1.1 (the `OFL-*.txt` files), with no Reserved Font Name.
 - `Onest-400.ttf` and `Onest-600.ttf`: Onest instanced at weights 400 and 600 from the variable font in `app/fonts`.
   Labels, rates and scores.
 
-`OFL-Poppins.txt` covers the lockup's word, which is Poppins SemiBold outlined into the logo's paths (see /brand).
+The lockup's word is Onest Bold (weight 700, instanced from the same variable font) outlined into the logo's paths,
+under the same `OFL-Onest.txt` (see /brand).
 The hero art the images use is `assets/images/hermes-hero-og.jpg`, a crop of
 `design-system/assets/hero/hermes-hero-master.webp` (provenance in that folder's README).

@@ -37,8 +37,8 @@ Colour
 Type
 - Onest for the interface, numbers and body text, with tabular figures for rates.
 - Source Serif 4 Display for the home headline and a few editorial heads, never for numbers or buttons.
-- Both are free under the SIL Open Font License on Google Fonts. The word in the logo is Poppins SemiBold, outlined
-  and respaced: use the logo files, never type the word.
+- Both are free under the SIL Open Font License on Google Fonts. The word in the logo is Onest Bold, outlined and
+  tracked tighter: use the logo files, never type the word.
 
 Words
 - Plain and exact: what a route pays, what it would leave after costs, what it takes to withdraw.

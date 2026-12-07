@@ -3,14 +3,15 @@
 Files: here, the SVG masters. The site serves copies from `frontend/public/brand/`: change a logo here, then run
 `npm run tokens` in `frontend` to copy it there. `npm run check:tokens` (also in CI) fails when the two differ.
 
-The Hermes logo is a teal wing (#1AB5B7) in three feathers beside the word Hermes. The founder's logo stays as it was
-drawn; in December 2026 it was resharpened, not redesigned:
+The Hermes logo is a teal wing (#1AB5B7) in three feathers beside the word Hermes. The founder's wing and placement stay
+as they were drawn; in December 2026 the wing was resharpened and the word moved to Onest, the product's typeface:
 
 - The wing is one feather drawn once and placed three times, as the original was built. Corners are exact arcs with
   curvature-continuous transitions, and every feather's corners scale with the feather.
 - A small cut (`hermes-wing-small.svg`) insets each feather so the gaps stay open at 16 to 24px.
-- The word is Poppins SemiBold, the face the old trace came from, rebuilt from the font's own outlines (SIL OFL 1.1,
-  `frontend/assets/fonts/OFL-Poppins.txt`; only outlines ship) and respaced a touch tighter.
+- The word is Onest Bold (700), outlined from the font (SIL OFL 1.1, `frontend/assets/fonts/OFL-Onest.txt`) at the
+  old word's cap height and H position, and tracked 12 units per pair tighter. Bold because its stems match the old
+  Poppins SemiBold word's weight (20.2% of the cap height against 20.0%), so the lockup keeps its balance.
 - Ink (#15171B) and parchment (#F7F5F0) replace pure black and white.
 
 The site draws the logo inline from the same paths (`frontend/components/app/layout/wordmark.tsx` and `mark.tsx`), so

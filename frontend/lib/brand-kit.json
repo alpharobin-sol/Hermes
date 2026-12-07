@@ -7,7 +7,7 @@
       "items": [
         {
           "label": "Lockup on light grounds",
-          "note": "Teal wing, ink word \u00b7 SVG, and a PNG 2400 \u00d7 421 \u00b7 the default",
+          "note": "Teal wing, ink word \u00b7 SVG, and a PNG 2400 \u00d7 452 \u00b7 the default",
           "files": [
             {
               "label": "SVG",
@@ -27,7 +27,7 @@
         },
         {
           "label": "Lockup on dark grounds",
-          "note": "Teal wing, parchment word \u00b7 SVG, and a PNG 2400 \u00d7 421",
+          "note": "Teal wing, parchment word \u00b7 SVG, and a PNG 2400 \u00d7 452",
           "files": [
             {
               "label": "SVG",
@@ -47,7 +47,7 @@
         },
         {
           "label": "One colour, ink",
-          "note": "For print and single-colour places \u00b7 SVG, and a PNG 2400 \u00d7 421",
+          "note": "For print and single-colour places \u00b7 SVG, and a PNG 2400 \u00d7 452",
           "files": [
             {
               "label": "SVG",
@@ -67,7 +67,7 @@
         },
         {
           "label": "One colour, parchment",
-          "note": "For dark single-colour places \u00b7 SVG, and a PNG 2400 \u00d7 421",
+          "note": "For dark single-colour places \u00b7 SVG, and a PNG 2400 \u00d7 452",
           "files": [
             {
               "label": "SVG",
