@@ -12,6 +12,8 @@ Hermes rates every Solana yield route it routes to with a Safety Score built fro
 - every change to a route's terms in the last 90 days
 - Match: the routes that fit a risk, horizon and liquidity need
 - what Hermes's own swaps really filled at against their quotes
+- the score's method version, so a stored score is only compared with one worked out the same way
+- a Safety badge for any page
 
 Read only. No wallet, no keys, no transactions. Zero dependencies. Node 18 or later, browsers, Deno, Bun and edge runtimes.
 
@@ -34,7 +36,7 @@ const hermes = new Hermes();
 const { data: routes, meta } = await hermes.routes({ token: 'SOL', topRated: true });
 for (const r of routes) console.log(r.name, r.safety?.score, `${(r.apy * 100).toFixed(2)}%`);
 
-// One route by id or page slug, with its swap depth
+// One route by id, page slug or the mint of its token, with its swap depth
 const { data: jito } = await hermes.route('jitosol');
 console.log(jito.backing?.status, jito.exitCost, jito.depth?.out);
 
@@ -45,18 +47,28 @@ console.log(matches[0].route.name, matches[0].leaves);
 
 Every answer is `{ data, meta }`. `meta.asOf` says when Hermes answered, and each route carries its own `source` and `updatedAt`.
 
+`meta.scoreMethod` is `{ version, settings }`: the day the score's method last changed and a hash of its live settings. Store both with any score you keep. Two scores compare only while both match. `methodology()` lists the parts, deductions and every change.
+
 ## Methods
 
 | Method | Endpoint | What it returns |
 | --- | --- | --- |
-| `routes({ token?, topRated? })` | `GET /v1/routes` | Every live route, Safety Score first, then APY |
-| `route(id)` | `GET /v1/routes/{id}` | One route by id (`jito`) or slug (`jitosol`), with swap depth |
-| `history(id, { days? })` | `GET /v1/routes/{id}/history` | APY, TVL and deposits over 7, 30 or 90 days |
+| `routes({ token?, topRated?, mint? })` | `GET /v1/routes` | Every live route, Safety Score first, then APY. `mint` takes a deposit token's mint or a staking or jl token's |
+| `route(id)` | `GET /v1/routes/{id}` | One route by id (`jito`), slug (`jitosol`) or the mint of its token, with swap depth |
+| `history(id, { days? })` | `GET /v1/routes/{id}/history` | APY, TVL, deposits and the Safety Score over 7, 30 or 90 days |
 | `changes(id)` | `GET /v1/routes/{id}/changes` | Changes to the route's terms in the last 90 days |
 | `protocols()` | `GET /v1/protocols` | Each protocol's routes, score range, backing and incidents |
 | `match({ token, risk?, horizon?, access?, amount? })` | `GET /v1/match` | The routes that fit, ranked by what they leave |
 | `fills()` | `GET /v1/swaps/fills` | Hermes's swap fills against quotes, 30 days |
+| `methodology()` | `GET /v1/methodology` | How the Safety Score is worked out, its live settings and every change |
 | `status()` | `GET /v1/status` | Whether Hermes takes deposits right now |
+| `badgeUrl(id)` | `GET /v1/badge/{id}.svg` | The address of the route's Safety badge (no request) |
+
+```html
+<a href="https://www.hermesagg.xyz/routes/jitosol">
+  <img src="https://hermes-api-pyw9.onrender.com/v1/badge/jitosol.svg" alt="Hermes Safety Score for JitoSOL" height="20">
+</a>
+```
 
 Rates and shares are decimals: an `apy` of `0.05` is 5%.
 

@@ -8,10 +8,22 @@ export type Network = 'mainnet-beta' | 'devnet';
 export type RouteType = 'liquid-staking' | 'lending' | 'lending-vault';
 export type RiskTier = 'low' | 'moderate' | 'high';
 
+/**
+ * The Safety Score's method: a version that changes when what it measures changes, and a hash of the live settings
+ * (the Top rated line, weights, deductions). Store both with a score: two scores compare only while both match.
+ */
+export interface ScoreMethod {
+  /** The day the method last changed, YYYY-MM-DD */
+  version: string;
+  /** A hash of the live settings */
+  settings: string;
+}
+
 export interface Meta {
   network: Network;
   /** When Hermes answered, ISO time */
   asOf: string;
+  scoreMethod: ScoreMethod;
   [key: string]: unknown;
 }
 
@@ -109,8 +121,12 @@ export interface Route {
   type: RouteType;
   /** What you deposit */
   token: Token | 'USDT';
-  /** The token you receive, for liquid staking */
+  /** The deposit token's mint address */
+  mint: string;
+  /** The token you receive, for liquid staking and Jupiter Lend */
   receipt: string | null;
+  /** The mint of the token you receive. null when the deposit is a position in the protocol's accounts */
+  receiptMint: string | null;
   /** A lending vault's curator */
   curator: string | null;
   /** Today's APY, a decimal. Never a promise of returns */
@@ -172,12 +188,14 @@ export interface HistoryPoint {
   tvlUsd: number;
   /** In the route's token */
   deposits: number | null;
+  /** The bin's lowest Safety Score. null while the route had none */
+  score: number | null;
 }
 
 export interface History {
   routeId: string;
   days: 7 | 30 | 90;
-  /** '1 hour', '6 hours' or '1 day' */
+  /** '1 hour', '6 hours' or '1 day': APY, TVL and deposits are the bin's median, the score its lowest */
   bin: string;
   /** Hermes's first reading of this route, kept up to 90 days */
   since: string | null;
@@ -258,6 +276,29 @@ export interface Fills {
   pairs: Fill[];
   /** Whether each chain of legs fit one transaction when Hermes last built it */
   fits: { key: string; fits: boolean; at: string }[];
+}
+
+/** A part of the Safety Score or a deduction, as /v1/methodology describes it */
+export interface MethodItem {
+  key: string;
+  /** Points at most */
+  max: number;
+  measures: string;
+  scale: string;
+  source: string;
+}
+
+export interface Methodology {
+  version: string;
+  settings: { hash: string; values: Record<string, unknown> };
+  scale: string;
+  tiers: { low: string; moderate: string; high: string; reserveRule: string; unscored: string };
+  topRated: string;
+  parts: MethodItem[];
+  deductions: MethodItem[];
+  notCovered: string[];
+  /** Newest first */
+  changes: { version: string; changes: string[] }[];
 }
 
 export interface Status {

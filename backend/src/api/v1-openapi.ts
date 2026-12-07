@@ -11,7 +11,13 @@ const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
 const nullable = (name: string) => ({ oneOf: [ref(name), { type: 'null' }] });
 
 const tokenParam = { name: 'token', in: 'query', schema: { type: 'string', enum: ['SOL', 'USDC'] } };
-const idParam = { name: 'id', in: 'path', required: true, description: 'A route id (jito) or its page slug (jitosol)', schema: str };
+const idParam = {
+  name: 'id',
+  in: 'path',
+  required: true,
+  description: "A route id (jito), its page slug (jitosol) or the mint of the token it gives (JitoSOL's mint)",
+  schema: str,
+};
 
 const envelope = (data: object) => ({
   description: 'OK',
@@ -38,7 +44,15 @@ export const OPENAPI = {
     schemas: {
       Meta: {
         type: 'object',
-        properties: { network: { type: 'string', enum: ['mainnet-beta', 'devnet'] }, asOf: { type: 'string', format: 'date-time' } },
+        properties: {
+          network: { type: 'string', enum: ['mainnet-beta', 'devnet'] },
+          asOf: { type: 'string', format: 'date-time' },
+          scoreMethod: {
+            type: 'object',
+            description: "The Safety Score's method version and a hash of its live settings. Two scores compare only while both match. See /v1/methodology",
+            properties: { version: { type: 'string', description: 'The day the method last changed, YYYY-MM-DD' }, settings: { type: 'string', description: 'A hash of the live settings' } },
+          },
+        },
         additionalProperties: true,
       },
       Error: {
@@ -88,7 +102,9 @@ export const OPENAPI = {
           protocol: str,
           type: { type: 'string', enum: ['liquid-staking', 'lending', 'lending-vault'] },
           token: { type: 'string', description: 'What you deposit' },
-          receipt: { ...nstr, description: 'The token you receive, for liquid staking' },
+          mint: { type: 'string', description: "The deposit token's mint address" },
+          receipt: { ...nstr, description: 'The token you receive, for liquid staking and Jupiter Lend' },
+          receiptMint: { ...nstr, description: "The mint of the token you receive. Null when the deposit is a position in the protocol's accounts" },
           curator: nstr,
           apy: { type: 'number', description: 'Decimal: 0.05 is 5%' },
           apyWindow: str,
@@ -120,6 +136,10 @@ export const OPENAPI = {
           links: { type: 'object', properties: { app: str, page: str, protocol: str } },
         },
       },
+      MethodItem: {
+        type: 'object',
+        properties: { key: str, max: { type: 'number', description: 'Points at most' }, measures: str, scale: str, source: str },
+      },
       Fill: {
         type: 'object',
         properties: {
@@ -141,7 +161,16 @@ export const OPENAPI = {
     '/v1/routes': {
       get: {
         summary: 'Every live route, Safety Score first, then APY',
-        parameters: [tokenParam, { name: 'topRated', in: 'query', schema: { type: 'boolean' } }],
+        parameters: [
+          tokenParam,
+          { name: 'topRated', in: 'query', schema: { type: 'boolean' } },
+          {
+            name: 'mint',
+            in: 'query',
+            description: "A deposit token's mint lists every route for it. A staking or jl token's mint lists the one route that gives it",
+            schema: str,
+          },
+        ],
         responses: { '200': envelope({ type: 'array', items: ref('Route') }), ...errors },
       },
     },
@@ -150,7 +179,7 @@ export const OPENAPI = {
     },
     '/v1/routes/{id}/history': {
       get: {
-        summary: "APY, TVL and deposits over time from Hermes's own readings",
+        summary: "APY, TVL, deposits and the Safety Score over time from Hermes's own readings",
         parameters: [idParam, { name: 'days', in: 'query', schema: { type: 'integer', enum: [7, 30, 90] } }],
         responses: {
           '200': envelope({
@@ -158,11 +187,20 @@ export const OPENAPI = {
             properties: {
               routeId: str,
               days: { type: 'integer', enum: [7, 30, 90] },
-              bin: { type: 'string', description: "'1 hour', '6 hours' or '1 day': each point is the median of one bin" },
+              bin: { type: 'string', description: "'1 hour', '6 hours' or '1 day': APY, TVL and deposits are the bin's median, the score its lowest" },
               since: { ...nstr, description: "Hermes's first reading of this route, kept up to 90 days" },
               points: {
                 type: 'array',
-                items: { type: 'object', properties: { at: str, apy: num, tvlUsd: num, deposits: { ...nnum, description: "In the route's token" } } },
+                items: {
+                  type: 'object',
+                  properties: {
+                    at: str,
+                    apy: num,
+                    tvlUsd: num,
+                    deposits: { ...nnum, description: "In the route's token" },
+                    score: { ...nnum, description: "The bin's lowest Safety Score. Null while the route had none" },
+                  },
+                },
               },
             },
           }),
@@ -238,6 +276,37 @@ export const OPENAPI = {
       get: {
         summary: "What Hermes's own swaps filled at against their quotes, 30 days, pairs with 5 or more landed",
         responses: { '200': envelope({ type: 'object', properties: { pairs: { type: 'array', items: ref('Fill') }, fits: { type: 'array', items: { type: 'object', properties: { key: str, fits: { type: 'boolean' }, at: str } } } } }), ...errors },
+      },
+    },
+    '/v1/methodology': {
+      get: {
+        summary: 'How the Safety Score is worked out today, its live settings and every change to the method',
+        responses: {
+          '200': envelope({
+            type: 'object',
+            properties: {
+              version: str,
+              settings: { type: 'object', properties: { hash: str, values: { type: 'object', additionalProperties: true } } },
+              scale: str,
+              tiers: { type: 'object', properties: { low: str, moderate: str, high: str, reserveRule: str, unscored: str } },
+              topRated: str,
+              parts: { type: 'array', items: ref('MethodItem') },
+              deductions: { type: 'array', items: ref('MethodItem') },
+              notCovered: { type: 'array', items: str },
+              changes: { type: 'array', items: { type: 'object', properties: { version: str, changes: { type: 'array', items: str } } } },
+            },
+          }),
+          ...errors,
+        },
+      },
+    },
+    '/v1/badge/{id}.svg': {
+      get: {
+        summary: "The route's Safety Score as an SVG badge for any site",
+        description:
+          'Always an image: a grey one for an unknown route or one with no live rate, so a page never shows a broken image. Link it to links.page.',
+        parameters: [idParam],
+        responses: { '200': { description: 'The badge', content: { 'image/svg+xml': { schema: { type: 'string' } } } }, '429': errors['429'] },
       },
     },
     '/v1/status': {

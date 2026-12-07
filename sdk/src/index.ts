@@ -7,6 +7,7 @@ import type {
   MatchParams,
   MatchResult,
   Meta,
+  Methodology,
   Protocol,
   HermesResponse,
   Route,
@@ -77,17 +78,20 @@ export class Hermes {
     this.timeoutMs = options.timeoutMs ?? 20_000;
   }
 
-  /** Every live route, Safety Score first, then APY */
-  routes(params: { token?: Token; topRated?: boolean } = {}): Promise<HermesResponse<Route[], RoutesMeta>> {
-    return this.get('/v1/routes', { token: params.token, topRated: params.topRated ? true : undefined });
+  /**
+   * Every live route, Safety Score first, then APY. `mint`: a deposit token's mint lists every route for it, a staking
+   * or jl token's mint the one route that gives it.
+   */
+  routes(params: { token?: Token; topRated?: boolean; mint?: string } = {}): Promise<HermesResponse<Route[], RoutesMeta>> {
+    return this.get('/v1/routes', { token: params.token, topRated: params.topRated ? true : undefined, mint: params.mint });
   }
 
-  /** One route by its id (jito) or page slug (jitosol), with its swap depth */
+  /** One route by its id (jito), page slug (jitosol) or the mint of the token it gives, with its swap depth */
   route(id: string): Promise<HermesResponse<RouteDetail>> {
     return this.get(`/v1/routes/${encodeURIComponent(id)}`);
   }
 
-  /** APY, TVL and deposits over 7, 30 or 90 days from Hermes's own readings, one median per bin */
+  /** APY, TVL, deposits and the Safety Score over 7, 30 or 90 days from Hermes's own readings */
   history(id: string, params: { days?: 7 | 30 | 90 } = {}): Promise<HermesResponse<History>> {
     return this.get(`/v1/routes/${encodeURIComponent(id)}/history`, { days: params.days });
   }
@@ -110,6 +114,19 @@ export class Hermes {
   /** What Hermes's own swaps filled at against their quotes over 30 days, pairs with 5 or more landed */
   fills(): Promise<HermesResponse<Fills>> {
     return this.get('/v1/swaps/fills');
+  }
+
+  /** How the Safety Score is worked out today, its live settings and every change to the method */
+  methodology(): Promise<HermesResponse<Methodology>> {
+    return this.get('/v1/methodology');
+  }
+
+  /**
+   * The address of a route's Safety badge, an SVG to show with <img>. Builds the URL only, no request. Link the image to
+   * the route's page (links.page), so readers can see how the score was worked out.
+   */
+  badgeUrl(id: string): string {
+    return `${this.baseUrl}/v1/badge/${encodeURIComponent(id)}.svg`;
   }
 
   /** Whether Hermes takes deposits right now, and its banner */
