@@ -98,6 +98,23 @@ export function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
   )
 }
 
+// Code to copy: a block on the card's fill in the system's monospace, its language over it. Long lines scroll inside.
+export function Code({ label, children }: { label?: string; children: string }) {
+  return (
+    <figure className="m-0 overflow-hidden rounded-field bg-card">
+      {label && <figcaption className="label-caps px-4 pt-3 text-muted-foreground">{label}</figcaption>}
+      <pre className="m-0 overflow-x-auto px-4 py-3 font-mono text-small text-foreground">
+        <code>{children}</code>
+      </pre>
+    </figure>
+  )
+}
+
+// A name from the code inside a sentence
+export function C({ children }: { children: ReactNode }) {
+  return <code className="rounded-tile bg-card px-1.5 py-0.5 font-mono text-small">{children}</code>
+}
+
 const NUMERALS = ["I", "II", "III", "IV", "V", "VI"]
 
 // Steps numbered in Roman numerals, as everywhere in Hermes

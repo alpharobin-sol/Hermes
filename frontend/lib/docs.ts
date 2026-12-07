@@ -3,6 +3,7 @@ import {
   ArrowLeftRight,
   Bell,
   BookOpen,
+  Braces,
   Cookie,
   Gauge,
   Lock,
@@ -261,6 +262,24 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "hold-back", title: "SOL kept back" },
         ],
         keywords: "cost cap limit rent network fee",
+      },
+      {
+        slug: "api",
+        title: "Public API",
+        summary: "Hermes's routes and scores for your app",
+        description:
+          "The Hermes public API and TypeScript SDK: every Solana yield route Hermes routes to with its live rate, Safety Score, market terms, backing check and exit cost. Read only.",
+        icon: Braces,
+        sections: [
+          { id: "what", title: "What it gives you" },
+          { id: "start", title: "Quick start" },
+          { id: "endpoints", title: "Endpoints" },
+          { id: "route", title: "A route, field by field" },
+          { id: "limits", title: "Limits and keys" },
+          { id: "errors", title: "Errors" },
+          { id: "data", title: "Using the data" },
+        ],
+        keywords: "api sdk developers typescript npm openapi rest json integrate partner key rate limit agents",
       },
       {
         slug: "terms",

@@ -10,6 +10,9 @@ used without permission, except as https://www.hermesagg.xyz/brand allows: to
 write about Hermes, review it or link to it, unchanged and without suggesting
 that Hermes runs, endorses or partners with anything else.
 
+The SDK in sdk/ is under the MIT License (sdk/LICENSE), so other apps can use it
+to read the Hermes public API.
+
 Third-party parts keep their own terms:
 
 - The fonts in frontend/assets/fonts are under the SIL Open Font License 1.1

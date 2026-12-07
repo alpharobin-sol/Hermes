@@ -14,6 +14,7 @@ import { apiLimiter, expensiveGlobalLimiter, expensivePerClientLimiter, EXPENSIV
 import { historyEnabled, lastSnapshot } from '../services/history';
 import { heraldWebhook } from '../herald';
 import statusRouter from './status';
+import v1Router from './v1';
 import adminRouter from '../admin/router';
 import { COMMIT } from '../config/runtime';
 
@@ -33,7 +34,11 @@ export function createApp(): Express {
     // Credentials can't go with a wildcard origin. Only allow them once CORS_ORIGIN names the sites.
     credentials: !!process.env.CORS_ORIGIN,
   });
-  app.use((req: Request, res: Response, next: NextFunction) => (req.path.startsWith('/api/admin') ? next() : publicCors(req, res, next)));
+  // The public API (/v1) is read only and keyless by default, so any site may call it, never with credentials
+  const openCors = cors({ origin: '*', methods: ['GET', 'OPTIONS'], allowedHeaders: ['Content-Type', 'x-api-key'], maxAge: 86_400 });
+  app.use((req: Request, res: Response, next: NextFunction) =>
+    req.path.startsWith('/api/admin') ? next() : req.path === '/v1' || req.path.startsWith('/v1/') ? openCors(req, res, next) : publicCors(req, res, next)
+  );
   
   // Compression
   app.use(compression());
@@ -71,6 +76,9 @@ export function createApp(): Express {
   // read the chain or call Jupiter. /health is above this line, so UptimeRobot's pings are never limited.
   app.use('/api', apiLimiter);
   app.use(EXPENSIVE_PATHS, expensiveGlobalLimiter, expensivePerClientLimiter);
+
+  // The public API, with its own limits (api/v1.ts)
+  app.use('/v1', v1Router);
 
   // API routes
   app.use('/api/yields', yieldsRouter);
