@@ -177,9 +177,9 @@ export function ApprovalSteps({
               <div className="flex items-baseline justify-between gap-3">
                 <span className="min-w-0 text-small font-semibold">
                   <span className="sr-only">Signature {i + 1}: </span>
-                  {legsText(step.legs)}
+                  <span data-label>{legsText(step.legs)}</span>
                 </span>
-                <span className={cn("shrink-0 text-small", STATE_TONES[step.state])}>
+                <span data-word className={cn("shrink-0 text-small", STATE_TONES[step.state])}>
                   {step.state === "waiting" && stopped ? "Not started" : STATE_WORDS[step.state]}
                 </span>
               </div>
