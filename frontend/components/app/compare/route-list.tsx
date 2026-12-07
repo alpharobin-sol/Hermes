@@ -1,10 +1,11 @@
 "use client"
 
+import Link from "next/link"
 import { AlertCircle, ChevronRight, ListChecks, RotateCw, X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import type { YieldRoute } from "@/lib/api/yield-api"
-import { exitStat, typeLabel } from "@/lib/route-copy"
+import { exitStat, typeLabel, withdrawablePercent } from "@/lib/route-copy"
 import { routePaused } from "@/lib/top-rated"
 import { HORIZONS, LiveBadge, type Horizon, type LiveQuotes } from "../live-quotes"
 import { Medallion, boardBest, formatApy } from "../rate-board"
@@ -18,10 +19,12 @@ import { NetText, ScoreFigure, dataAge, projectedNet, useNow, type NetFigure } f
 // its Route score with the risk level in words, how easily money leaves, and how old the reading is. Below 576px of
 // list (phones, a narrow column) a row folds to two lines and keeps the two figures apart.
 
-const GRID =
+export const ROUTE_GRID =
   "grid items-center gap-x-3 gap-y-0.5 [grid-template-areas:'logo_name_apy''logo_name_net'] grid-cols-[40px_minmax(0,1fr)_auto] " +
   "@xl:gap-x-4 @xl:[grid-template-areas:'logo_name_apy_net_score'] @xl:grid-cols-[40px_minmax(0,1.5fr)_84px_minmax(118px,1fr)_minmax(118px,0.9fr)] " +
   "@3xl:[grid-template-areas:'logo_name_apy_net_score_exit_age'] @3xl:grid-cols-[40px_minmax(0,1.5fr)_84px_minmax(124px,1fr)_minmax(116px,0.9fr)_minmax(92px,0.8fr)_72px]"
+
+const GRID = ROUTE_GRID
 
 export function RouteList({
   token,
@@ -172,22 +175,7 @@ export function RouteList({
       ) : (
         <>
           {/* Column heads, once the list is wide enough for columns */}
-          <div aria-hidden="true" className={cn(GRID, "hidden border-b border-hairline bg-plate px-4 py-2.5 @xl:grid md:px-5 max-lg:pe-9")}>
-            <span className="label-caps [grid-column:logo-start/name-end]">Route</span>
-            <span className="label-caps text-right [grid-area:apy]">Current APY</span>
-            <span className="flex flex-col items-end text-right [grid-area:net]">
-              <span className="label-caps">Projected net</span>
-              <span className="text-micro text-muted-foreground">
-                {amount > 0 ? `${horizonLong}, after costs` : `${horizonLong}, before entry`}
-              </span>
-            </span>
-            <span className="flex flex-col [grid-area:score]">
-              <span className="label-caps">Route score</span>
-              <span className="text-micro text-muted-foreground">{SCORE_EXCLUDES_SHORT}</span>
-            </span>
-            <span className="label-caps hidden [grid-area:exit] @3xl:block">Exit</span>
-            <span className="label-caps hidden text-right [grid-area:age] @3xl:block">Updated</span>
-          </div>
+          <RouteColumnHeads amount={amount} horizonLong={horizonLong} className="max-lg:pe-9" />
 
           <div role="radiogroup" aria-label={`${token} routes`} data-tour="routes" className="flex flex-col">
             {routes.map((route) => (
@@ -246,11 +234,6 @@ function RouteRow({
   now: number
   onSelect: () => void
 }) {
-  const exit = exitStat(route)
-  const age = dataAge(route.updatedAt, now)
-  const paused = routePaused(route)
-  const netUnit = horizon === "1y" ? "net / yr" : horizon === "6m" ? "net in 6 mo" : "net in 1 mo"
-
   return (
     <button
       type="button"
@@ -265,71 +248,7 @@ function RouteRow({
     >
       {/* The picked row's bar: teal, the logo's colour, on the leading edge */}
       {selected && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-teal-fill" />}
-      <Medallion route={route} className="[grid-area:logo]" />
-
-      <span className="flex min-w-0 flex-col gap-0.5 [grid-area:name]">
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="text-body font-semibold">{route.name}</span>
-          {tag && <span className="pill pill-20 bg-teal-surface text-micro font-semibold text-teal">{tag}</span>}
-          {paused && <span className="pill pill-20 bg-warning-surface text-micro font-semibold text-warning">Paused</span>}
-          {!route.deposit && <span className="pill pill-20 bg-secondary text-micro font-medium text-muted-foreground">In its app</span>}
-        </span>
-        <span className="text-small text-muted-foreground">
-          {typeLabel(route)}
-          {/* Narrow: the score joins this line; wide lists give it a column */}
-          <span className="@xl:hidden">
-            {" · "}
-            {route.safety ? `Route score ${route.safety.score}` : "Not scored"}
-          </span>
-        </span>
-      </span>
-
-      <span className="flex flex-col items-end [grid-area:apy]">
-        <span className="figure text-lead font-semibold">{formatApy(route)}</span>
-        <span className="text-micro text-muted-foreground @xl:sr-only">current APY</span>
-      </span>
-
-      <span className="flex flex-col items-end [grid-area:net]">
-        <NetText
-          figure={net}
-          token={route.token}
-          className={cn("text-small font-medium @xl:text-body", tag && net.kind === "amount" && "text-teal")}
-        />
-        <span className="text-micro text-muted-foreground @xl:hidden">{netUnit}</span>
-        {net.kind === "amount" && (
-          <span className="hidden text-micro text-muted-foreground @xl:block">
-            {(net.share * 100).toFixed(2)}%{net.entryKnown ? "" : ", entry pending"}
-          </span>
-        )}
-      </span>
-
-      <span className="hidden [grid-area:score] @xl:block">
-        <ScoreFigure route={route} />
-      </span>
-
-      <span className="hidden min-w-0 flex-col [grid-area:exit] @3xl:flex">
-        {exit ? (
-          <>
-            <span className="figure text-body font-medium">{exit.value}</span>
-            <span className="truncate text-micro text-muted-foreground" title={exit.label}>
-              {shortExit(route)}
-            </span>
-          </>
-        ) : (
-          <span className="text-small text-muted-foreground">Not read</span>
-        )}
-      </span>
-
-      <span className="hidden flex-col items-end text-right [grid-area:age] @3xl:flex">
-        {age ? (
-          <>
-            {age.stale && <span className="text-micro font-semibold text-warning">Stale</span>}
-            <span className={cn("text-small", age.stale ? "text-warning" : "text-muted-foreground")}>{age.text}</span>
-          </>
-        ) : (
-          <span className="text-small text-muted-foreground">Unknown</span>
-        )}
-      </span>
+      <RouteCells route={route} tag={tag} net={net} horizon={horizon} now={now} />
 
       {/* Phones: a row opens its route, so it says so */}
       <ChevronRight aria-hidden="true" className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-placeholder lg:hidden" />
@@ -337,8 +256,157 @@ function RouteRow({
   )
 }
 
+// A route's cells in the list's grid: the Compare row, and the linked rows on the landing page and /routes
+export function RouteCells({
+  route,
+  tag,
+  net,
+  horizon,
+  now,
+  entryNote = ", entry pending",
+}: {
+  route: YieldRoute
+  tag: string | null
+  net: NetFigure
+  horizon: Horizon
+  now: number
+  entryNote?: string // after the share while the entry has no quote: Compare is fetching one, the landing page never does
+}) {
+  const exit = exitStat(route)
+  const age = dataAge(route.updatedAt, now)
+  const paused = routePaused(route)
+  const netUnit = horizon === "1y" ? "net / yr" : horizon === "6m" ? "net in 6 mo" : "net in 1 mo"
+  return (
+    <>
+        <Medallion route={route} className="[grid-area:logo]" />
+
+        <span className="flex min-w-0 flex-col gap-0.5 [grid-area:name]">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="text-body font-semibold">{route.name}</span>
+            {tag && <span className="pill pill-20 bg-teal-surface text-micro font-semibold text-teal">{tag}</span>}
+            {paused && <span className="pill pill-20 bg-warning-surface text-micro font-semibold text-warning">Paused</span>}
+            {!route.deposit && <span className="pill pill-20 bg-secondary text-micro font-medium text-muted-foreground">In its app</span>}
+          </span>
+          <span className="text-small text-muted-foreground">
+            {typeLabel(route)}
+            {/* Narrow: the score joins this line; wide lists give it a column */}
+            <span className="@xl:hidden">
+              {" · "}
+              {route.safety ? `Route score ${route.safety.score}` : "Not scored"}
+            </span>
+          </span>
+        </span>
+
+        <span className="flex flex-col items-end [grid-area:apy]">
+          <span className="figure text-lead font-semibold">{formatApy(route)}</span>
+          <span className="text-micro text-muted-foreground @xl:sr-only">current APY</span>
+        </span>
+
+        <span className="flex flex-col items-end [grid-area:net]">
+          <NetText
+            figure={net}
+            token={route.token}
+            className={cn("text-small font-medium @xl:text-body", tag && net.kind === "amount" && "text-teal")}
+          />
+          <span className="text-micro text-muted-foreground @xl:hidden">{netUnit}</span>
+          {net.kind === "amount" && (
+            <span className="hidden text-micro text-muted-foreground @xl:block">
+              {(net.share * 100).toFixed(2)}%{net.entryKnown ? "" : entryNote}
+            </span>
+          )}
+        </span>
+
+        <span className="hidden [grid-area:score] @xl:block">
+          <ScoreFigure route={route} />
+        </span>
+
+        <span className="hidden min-w-0 flex-col [grid-area:exit] @3xl:flex">
+          {exit ? (
+            <>
+              <span className="figure text-body font-medium">{exit.value}</span>
+              <span className="truncate text-micro text-muted-foreground" title={exit.label}>
+                {shortExit(route)}
+              </span>
+            </>
+          ) : (
+            <span className="text-small text-muted-foreground">Not read</span>
+          )}
+        </span>
+
+        <span className="hidden flex-col items-end text-right [grid-area:age] @3xl:flex">
+          {age ? (
+            <>
+              {age.stale && <span className="text-micro font-semibold text-warning">Stale</span>}
+              {/* A cached page can reach the browser a minute after it was rendered, so the minutes may differ by one */}
+              <span suppressHydrationWarning className={cn("text-small", age.stale ? "text-warning" : "text-muted-foreground")}>
+                {age.text}
+              </span>
+            </>
+          ) : (
+            <span className="text-small text-muted-foreground">Unknown</span>
+          )}
+        </span>
+    </>
+  )
+}
+
+// The column heads over those cells
+export function RouteColumnHeads({ amount, horizonLong, className }: { amount: number; horizonLong: string; className?: string }) {
+  return (
+    <div aria-hidden="true" className={cn(GRID, "hidden border-b border-hairline bg-plate px-4 py-2.5 @xl:grid md:px-5", className)}>
+      <span className="label-caps [grid-column:logo-start/name-end]">Route</span>
+      <span className="label-caps text-right [grid-area:apy]">Current APY</span>
+      <span className="flex flex-col items-end text-right [grid-area:net]">
+        <span className="label-caps">Projected net</span>
+        <span className="text-micro text-muted-foreground">
+          {amount > 0 ? `${horizonLong}, after costs` : `${horizonLong}, before entry`}
+        </span>
+      </span>
+      <span className="flex flex-col [grid-area:score]">
+        <span className="label-caps">Route score</span>
+        <span className="text-micro text-muted-foreground">{SCORE_EXCLUDES_SHORT}</span>
+      </span>
+      <span className="label-caps hidden [grid-area:exit] @3xl:block">Exit</span>
+      <span className="label-caps hidden text-right [grid-area:age] @3xl:block">Updated</span>
+    </div>
+  )
+}
+
+// A row that opens a page instead of picking the route: the same cells inside a link, with a chevron at every width
+export function RouteLinkRow({
+  route,
+  href,
+  tag,
+  net,
+  horizon,
+  now,
+  entryNote,
+  onOpen,
+}: {
+  route: YieldRoute
+  href: string
+  tag: string | null
+  net: NetFigure
+  horizon: Horizon
+  now: number
+  entryNote?: string
+  onOpen?: () => void
+}) {
+  return (
+    <Link
+      href={href}
+      onClick={onOpen}
+      className={cn(GRID, "relative w-full border-b border-row-line px-4 py-3.5 pe-9 text-left transition-colors duration-150 last:border-b-0 hover:bg-plate md:px-5 md:pe-10")}
+    >
+      <RouteCells route={route} tag={tag} net={net} horizon={horizon} now={now} entryNote={entryNote} />
+      <ChevronRight aria-hidden="true" className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-placeholder md:right-4" />
+    </Link>
+  )
+}
+
 // The exit's words, short enough for a column: the full sentence is in the title and in the route's detail
 function shortExit(route: YieldRoute): string {
   if (route.category === "liquid-staking") return "to sell back now"
-  return typeof route.withdrawable === "number" ? "withdrawable now" : "borrowed"
+  // The same reading exitStat shows: what can leave when the source reports that, otherwise the borrowed share
+  return withdrawablePercent(route) !== null ? "withdrawable now" : "borrowed"
 }

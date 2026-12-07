@@ -8,15 +8,13 @@ import { onConsentOpen, openConsentChoices, setConsent, useConsent } from "@/lib
 import { cn } from "@/lib/utils"
 
 const TEXT_LINK = "font-medium text-teal underline underline-offset-2"
-// The owner's reference banner: Accept All filled, Deny All beside it in a light fill, both full width. Neither is
-// teal, so the page's own main button stays the only one.
-const ACCEPT = "pill pill-44 w-full bg-foreground text-body font-semibold text-background transition-colors hover:bg-foreground/90"
-const SECOND = "pill pill-44 w-full bg-secondary text-body font-semibold text-foreground transition-colors hover:bg-secondary/70"
+// Accept and Decline carry the same weight: one size, one style, side by side, so neither answer is the easy one
+const CHOICE =
+  "pill pill-40 flex-1 border border-gilt bg-card text-body font-semibold text-foreground transition-colors hover:border-foreground/40 hover:bg-secondary"
 
-// Asked on every page until answered, and again after 12 months or when what Hermes collects changes. The words and
-// the two buttons are the owner's reference. Deny All is one tap, like Accept All, and only analytics waits on the
-// answer. Cookie settings in each footer opens the choices: each kind of cookie, the optional one off until you turn
-// it on.
+// Asked on every page until answered, and again after 12 months or when what Hermes collects changes. Decline is
+// one tap, like Accept, and only analytics waits on the answer. "Choose what to allow" and Cookie settings in each
+// footer open the choices: each kind of cookie, the optional one off until you turn it on.
 export function ConsentBanner() {
   const consent = useConsent()
   const [view, setView] = useState<"summary" | "manage">("summary")
@@ -70,27 +68,34 @@ export function ConsentBanner() {
       }}
       className={cn(
         "plaque fixed inset-x-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-40 shadow-menu outline-none",
-        "sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-[400px]",
+        "sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-[360px]",
         "motion-safe:animate-[rise_400ms_ease-out_both]"
       )}
     >
-      <div className="plaque-inner max-h-[calc(100dvh-32px)] overflow-y-auto p-5">
+      <div className="plaque-inner max-h-[calc(100dvh-32px)] overflow-y-auto p-4">
         {view === "summary" ? (
           <>
-            <p className="text-body text-foreground">
-              We use cookies to enhance your user experience, provide personalised content and analyse traffic.{" "}
+            <p className="text-small text-foreground">
+              Optional analytics count visits so we can see what helps. Necessary storage keeps your settings.{" "}
               <Link href="/docs/cookies" className={TEXT_LINK}>
-                Cookie Policy
+                Cookie policy
               </Link>
             </p>
-            <div className="mt-5 grid gap-3">
-              <button type="button" onClick={() => answer(true)} className={ACCEPT}>
-                Accept All
+            <div className="mt-3.5 flex gap-2">
+              <button type="button" onClick={() => answer(true)} className={CHOICE}>
+                Accept
               </button>
-              <button type="button" onClick={() => answer(false)} className={SECOND}>
-                Deny All
+              <button type="button" onClick={() => answer(false)} className={CHOICE}>
+                Decline
               </button>
             </div>
+            <button
+              type="button"
+              onClick={() => setView("manage")}
+              className="mt-2.5 text-small font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+            >
+              Choose what to allow
+            </button>
           </>
         ) : (
           <>
@@ -141,11 +146,8 @@ export function ConsentBanner() {
                 Your browser sends Global Privacy Control, so analytics stay off unless you turn them on here.
               </p>
             )}
-            <div className="mt-5 grid gap-3">
-              <button type="button" onClick={() => answer(true)} className={ACCEPT}>
-                Accept All
-              </button>
-              <button type="button" onClick={() => answer(draft)} className={SECOND}>
+            <div className="mt-4 flex gap-2">
+              <button type="button" onClick={() => answer(draft)} className={CHOICE}>
                 Save choices
               </button>
             </div>
