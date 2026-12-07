@@ -1,17 +1,18 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ArrowUpRight } from "lucide-react"
+import { ArrowRight } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Wordmark } from "@/components/app/layout/wordmark"
-import { HERO_FIELD_TOP } from "./hero-field"
 
 // The site's header: the lockup, a few links and one way into the app. No wallet here: the app is where you connect.
-// On the landing page it starts on the hero's field (ivory on oxblood) and turns to parchment once the hero has
-// scrolled under it. The switch is a colour change, nothing moves.
+// A bar of frosted glass that floats off the top of the page (globals.css, .glass-bar), as wide as the site's content
+// so its edges line up with every section's (site-frame: 1280 less 32px a side). On the landing
+// page it starts over the hero's field, tinted oxblood with ivory words, and turns to parchment with ink words once
+// the bar has left the field. Everything in it changes on one 150ms fade, so the logo and the links turn together.
 const LINKS = [
   { href: "/routes", label: "Routes" },
   { href: "/docs/safety-score", label: "Route score" },
@@ -19,24 +20,33 @@ const LINKS = [
   { href: "/docs", label: "Docs" },
 ]
 
-// wide: the app's frame, so the logo lines up with the Docs pages at the screen's left edge
+// wide: Docs. The bar spans the screen and sits flush with the top, so the Docs columns keep their edges (and the
+// sticky offsets in app/(docs)/docs/layout.tsx stay 64 and 76px).
 export function SiteHeader({ wide = false }: { wide?: boolean }) {
   const home = usePathname() === "/"
   const [onField, setOnField] = useState(home)
+  const bar = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!home) {
       setOnField(false)
       return
     }
-    const hero = document.getElementById("hero")
-    if (!hero) return
+    const hero = document.getElementById("hero-field")
+    if (!hero) {
+      setOnField(false)
+      return
+    }
     let frame = 0
     const update = () => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
-        const header = document.getElementById("site-header")?.offsetHeight ?? 76
-        setOnField(hero.getBoundingClientRect().bottom > header)
+        const box = bar.current?.getBoundingClientRect()
+        const field = hero.getBoundingClientRect()
+        if (!box) return
+        // Over the field while the bar's middle line is inside it
+        const middle = box.top + box.height / 2
+        setOnField(field.top < middle && field.bottom > middle)
       })
     }
     update()
@@ -49,45 +59,51 @@ export function SiteHeader({ wide = false }: { wide?: boolean }) {
     }
   }, [home])
 
+  const tone = onField ? "field" : "page"
+
+  const inner = (
+    <>
+      <Link href="/" aria-label="Hermes home" className="glass-link relative z-10 flex items-center rounded-row">
+        <Wordmark className="h-[21px] md:h-[23px]" tone={onField ? "dark" : undefined} />
+      </Link>
+
+      {/* Centred on the bar, not between the logo and the button, so the links sit on the page's axis */}
+      <nav aria-label="Hermes" className="pointer-events-none absolute inset-x-0 hidden justify-center lg:flex">
+        <ul className="pointer-events-auto m-0 flex list-none items-center gap-1 p-0">
+          {LINKS.map((link) => (
+            <li key={link.href}>
+              <Link href={link.href} className="glass-link pill pill-36 text-body font-medium">
+                {link.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <Link href="/app" className="glass-cta pill pill-40 relative z-10 gap-1.5 whitespace-nowrap text-body font-semibold">
+        Launch app
+        <ArrowRight className="size-4" aria-hidden="true" />
+      </Link>
+    </>
+  )
+
   return (
-    <header
-      id="site-header"
-      data-tone={onField ? "field" : "page"}
-      style={onField ? { backgroundColor: HERO_FIELD_TOP } : undefined}
-      className={cn("sticky top-0 z-40 transition-colors duration-150", !onField && "border-b border-hairline bg-background")}
-    >
-      <div className={`${wide ? "app-frame" : "site-frame"} flex h-16 items-center justify-between gap-6 md:h-[76px]`}>
-        <Link href="/" aria-label="Hermes home" className="flex items-center">
-          <Wordmark className="h-[22px] md:h-[24px]" tone={onField ? "dark" : undefined} />
-        </Link>
-        <nav aria-label="Hermes" className="hidden lg:block">
-          <ul className="m-0 flex list-none items-center gap-8 p-0">
-            {LINKS.map((link) => (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  className={cn(
-                    "text-body font-medium transition-colors",
-                    onField ? "text-hero-ivory-muted hover:text-hero-ivory" : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  {link.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <Link
-          href="/app"
-          className={cn(
-            "pill pill-40 gap-1.5 whitespace-nowrap text-body font-semibold transition-colors",
-            onField ? "bg-hero-ivory text-[#15171B] hover:bg-white" : "btn-primary"
-          )}
-        >
-          Launch app
-          <ArrowUpRight className="size-4" aria-hidden="true" />
-        </Link>
-      </div>
+    <header id="site-header" className="sticky top-0 z-40">
+      {wide ? (
+        <div ref={bar} data-tone="page" className="glass-bar glass-flush">
+          <div className="app-frame relative flex h-16 items-center justify-between gap-6 md:h-[76px]">{inner}</div>
+        </div>
+      ) : (
+        <div className="px-4 pt-4 md:px-8 md:pt-6">
+          <div
+            ref={bar}
+            data-tone={tone}
+            className="glass-bar relative mx-auto flex h-[52px] max-w-[1216px] items-center justify-between gap-6 rounded-field pe-1.5 ps-4 md:h-[60px] md:pe-2.5 md:ps-5"
+          >
+            {inner}
+          </div>
+        </div>
+      )}
     </header>
   )
 }

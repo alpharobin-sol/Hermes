@@ -322,6 +322,223 @@
     @apply rounded-card border border-border bg-card shadow-card;
   }
 
+  /* The site's header bar: frosted glass, the one glass surface in the system. A tint that keeps its words at 4.5:1
+     on anything that scrolls under it, a hairline, a one-pixel sheen on the top edge and a soft drop. The tint, line
+     and words change together on one 150ms fade (data-tone: page or field). Without backdrop-filter, or when someone
+     asks for less transparency, it is solid. Never in the app, a dialog, or anything that connects a wallet or signs. */
+  .glass-bar {
+    --glass-fill: rgb(247 245 240 / 0.74);
+    --glass-line: rgb(21 23 27 / 0.09);
+    --glass-sheen: rgb(255 255 255 / 0.75);
+    --glass-drop: 0 10px 24px -18px rgb(21 23 27 / 0.45); /* shadow-raised */
+    --glass-text: var(--muted-foreground);
+    --glass-text-on: var(--foreground);
+    --glass-hover: rgb(21 23 27 / 0.06);
+    --glass-cta: var(--primary);
+    --glass-cta-text: var(--primary-foreground);
+    --glass-cta-hover: rgb(21 23 27 / 0.86);
+    background-color: var(--glass-fill);
+    border: 1px solid var(--glass-line);
+    box-shadow:
+      inset 0 1px 0 var(--glass-sheen),
+      var(--glass-drop);
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    backdrop-filter: blur(20px) saturate(1.6);
+    transition:
+      background-color 150ms ease-out,
+      border-color 150ms ease-out,
+      box-shadow 150ms ease-out;
+  }
+  .dark .glass-bar {
+    --glass-fill: rgb(15 17 20 / 0.7);
+    --glass-line: rgb(242 240 235 / 0.1);
+    --glass-sheen: rgb(242 240 235 / 0.06);
+    --glass-drop: 0 10px 24px -18px rgb(0 0 0 / 0.6);
+    --glass-hover: rgb(242 240 235 / 0.08);
+    --glass-cta-hover: rgb(242 240 235 / 0.86);
+  }
+  /* On the hero's field: oxblood glass, ivory words. The same in both themes, like the field. */
+  .glass-bar[data-tone="field"] {
+    --glass-fill: rgb(40 14 17 / 0.42);
+    --glass-line: rgb(247 242 232 / 0.14);
+    --glass-sheen: rgb(247 242 232 / 0.1);
+    --glass-drop: 0 10px 24px -18px rgb(0 0 0 / 0.5);
+    --glass-text: var(--hero-ivory-muted);
+    --glass-text-on: var(--hero-ivory);
+    --glass-hover: rgb(247 242 232 / 0.1);
+    --glass-cta: var(--hero-ivory);
+    --glass-cta-text: #15171b;
+    --glass-cta-hover: #ffffff;
+  }
+  /* Docs: flush with the top and the screen's edges, a hairline under it instead of a frame */
+  .glass-flush {
+    border-width: 0 0 1px;
+    box-shadow: none;
+  }
+  .glass-bar :is(.glass-link, .glass-cta, svg path) {
+    transition:
+      color 150ms ease-out,
+      background-color 150ms ease-out,
+      fill 150ms ease-out;
+  }
+  .glass-link {
+    color: var(--glass-text);
+  }
+  .glass-link:hover,
+  .glass-link[aria-current="page"] {
+    color: var(--glass-text-on);
+  }
+  .glass-link.pill:hover {
+    background-color: var(--glass-hover);
+  }
+  .glass-cta {
+    background-color: var(--glass-cta);
+    color: var(--glass-cta-text);
+  }
+  .glass-cta:hover {
+    background-color: var(--glass-cta-hover);
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass-bar {
+      --glass-fill: var(--background);
+    }
+    .glass-bar[data-tone="field"] {
+      --glass-fill: #331317;
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .glass-bar {
+      --glass-fill: var(--background);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    .glass-bar[data-tone="field"] {
+      --glass-fill: #331317;
+    }
+  }
+  @media (forced-colors: active) {
+    .glass-bar {
+      background-color: Canvas;
+      border-color: CanvasText;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .glass-bar,
+    .glass-bar :is(.glass-link, .glass-cta, svg path) {
+      transition: none;
+    }
+  }
+
+  /* The landing page's hero: a field inset from the screen's edges, under the floating header. The page pulls it up
+     by the header's height when nothing (a status line) sits between them. */
+  .hero-inset {
+    padding: 6px 6px 0;
+  }
+  @media (width >= 48rem) {
+    .hero-inset {
+      padding: 12px 12px 0;
+    }
+  }
+  #site-header + main .hero-inset {
+    margin-top: -68px; /* the header: 16px off the top and a 52px bar */
+  }
+  @media (width >= 48rem) {
+    #site-header + main .hero-inset {
+      margin-top: -84px; /* 24px off the top and a 60px bar */
+    }
+  }
+
+  /* The hero's scene: an ASCII landscape in two layers at one size, the sky's faint characters behind the product
+     and the land in front of it. Pinned to the field's bottom edge; --land-drop (set on .hero-field's children)
+     lowers it so the crest falls across the product. */
+  .hero-scene {
+    position: absolute;
+    inset-inline: 0;
+    bottom: var(--land-drop);
+    aspect-ratio: 3 / 4;
+    pointer-events: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  @media (width >= 48rem) {
+    .hero-scene {
+      aspect-ratio: 3 / 2;
+    }
+  }
+  .hero-scene img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* The field itself. --crest: how far the land's crest sits above the scene's bottom edge (the render's skyline is
+     at 50.4% of its height); --show: how much of the product shows above the crest. */
+  .hero-field {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    container-type: inline-size;
+    border-radius: var(--radius-card);
+    background-color: #331317;
+  }
+  @media (width >= 48rem) {
+    .hero-field {
+      border-radius: var(--radius-panel);
+    }
+  }
+  .hero-field > * {
+    --land-drop: -34cqw;
+    --crest: 66cqw;
+    --show: 300px;
+  }
+  @media (width >= 48rem) {
+    .hero-field > * {
+      --land-drop: -15cqw;
+      --crest: 33cqw;
+      --show: 300px;
+    }
+  }
+  @media (width >= 80rem) {
+    .hero-field > * {
+      --show: 320px;
+    }
+  }
+
+  /* The sky: oxblood overhead, warming to a terracotta glow on the horizon, brightest on the left where the light
+     comes from. Measured from the same bottom edge as the scene, so the glow always sits on the crest. */
+  .hero-sky {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    bottom: var(--land-drop);
+    background:
+      radial-gradient(42cqw 18cqw at 12% calc(100% - var(--crest)), rgb(242 156 104 / 0.5), transparent 72%),
+      linear-gradient(
+        to top,
+        #e48d5b 0,
+        #da7b4c var(--crest),
+        #ad4a2e calc(var(--crest) + 130px),
+        #712c23 calc(var(--crest) + 310px),
+        #47191b calc(var(--crest) + 500px),
+        #331317 calc(var(--crest) + 700px)
+      );
+  }
+
+  /* The product: centred, its top --show above the crest; the rest runs on behind the land */
+  .hero-product {
+    width: min(1120px, calc(100% - 24px));
+    margin-top: 40px;
+    height: var(--show);
+    margin-bottom: calc(var(--crest) + var(--land-drop));
+  }
+  @media (width >= 48rem) {
+    .hero-product {
+      width: min(1120px, calc(100% - 96px));
+      margin-top: 56px;
+    }
+  }
+
   /* The sidebar, in Docs and the admin. Five numbers set every size (components/sidebar/sidebar.tsx). */
   .sb {
     --sb-pad: 0.5rem;

@@ -26,3 +26,22 @@ export function routeLogo(routeId: string): string | null {
   const key = KEYS.find((k) => routeId === k || routeId.startsWith(`${k}-`))
   return key ? LOGOS[key] : null
 }
+
+// Each protocol's name as it writes it, by the API's protocol key
+export const PROTOCOL_LABEL: Record<string, string> = {
+  blazestake: "BlazeStake",
+  sanctum: "Sanctum",
+  jito: "Jito",
+  jupiter: "Jupiter",
+  marinade: "Marinade",
+  helius: "Helius",
+  drift: "Drift",
+  jpool: "JPool",
+  bybit: "Bybit",
+  binance: "Binance",
+  project0: "Project 0",
+  "jupiter-lend": "Jupiter Lend",
+  kamino: "Kamino",
+}
+
+export const protocolLabel = (id: string) => PROTOCOL_LABEL[id] ?? id

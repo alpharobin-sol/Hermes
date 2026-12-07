@@ -5,9 +5,11 @@ import { ArrowRight } from "lucide-react"
 import { YieldAPI, type YieldRoute } from "@/lib/api/yield-api"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { HomeCompare } from "@/components/site/home-compare"
+import { HeroPanel } from "@/components/site/hero-panel"
 import { ProofCompare, ScoreExample } from "@/components/site/home-sections"
 import { proofRoutes, scoreExampleRoute } from "@/components/site/home-picks"
-import { HERO_FIELD_TOP } from "@/components/site/hero-field"
+import { RouteLogo } from "@/components/route-logo"
+import { protocolLabel } from "@/lib/protocol-logos"
 
 // The landing page: the question Hermes answers, a comparison that needs no wallet, one route's score with its
 // sources, two routes side by side as the review shows them, and short answers. The app itself is at /app.
@@ -77,10 +79,12 @@ export default async function Landing() {
   return (
     <div>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_DATA) }} />
-      <Hero />
-      <div id="compare" className="site-frame relative z-10 -mt-14 scroll-mt-24 md:-mt-24">
+      <Hero routes={routes} />
+      {routes && <RoutesTo routes={routes} />}
+      <Statement />
+      <section id="compare" aria-label="Compare without a wallet" className="site-frame scroll-mt-24 pt-4 md:pt-8">
         <HomeCompare routes={routes} />
-      </div>
+      </section>
       {scoreRoute && <ScoreSection route={scoreRoute} />}
       {pair && <ProofSection pair={pair} />}
       <Questions />
@@ -88,30 +92,46 @@ export default async function Landing() {
   )
 }
 
-// The field under the figure: deep oxblood, warming to terracotta where the light falls on him
-// The top band stays the header's colour, so the bar and the field meet without a seam.
-const FIELD =
-  `linear-gradient(to bottom, ${HERO_FIELD_TOP} 0, transparent 180px), ` +
-  `radial-gradient(70% 95% at 74% 58%, #6b3626 0%, #57271d 28%, #401a1a 58%, ${HERO_FIELD_TOP} 86%), ${HERO_FIELD_TOP}`
-
-// The figure is original art (design-system/assets/hero/README.md). On phones a portrait crop sits under the words;
-// from 768px the full frame fills the right of the field and fades into it on the left and at the top.
-function Hero() {
+// The hero: a field inset from the screen's edges, the question in the middle, and Compare rising from behind an
+// ASCII landscape (design-system/assets/ascii). The sky is CSS; its faint characters sit behind the product and the
+// land in front of it, both cut from one render so they line up at every width. Phones get a taller crop.
+function Hero({ routes }: { routes: YieldRoute[] | null }) {
   return (
-    <section id="hero" aria-labelledby="hero-title" className="relative isolate overflow-hidden text-hero-ivory" style={{ background: FIELD }}>
-      <div className="site-frame relative z-10 flex flex-col justify-center pb-8 pt-10 md:min-h-[600px] md:pb-36 md:pt-16 lg:min-h-[660px] xl:min-h-[700px]">
-        <div className="max-w-[560px] md:max-w-[46%] lg:max-w-[560px] xl:max-w-[600px]">
-          <p className="m-0 text-small font-medium text-hero-ivory-muted">Solana staking and lending, side by side</p>
+    <section id="hero" aria-labelledby="hero-title" className="hero-inset">
+      <div id="hero-field" className="hero-field text-hero-ivory">
+        <div aria-hidden="true" className="hero-sky" />
+        <div aria-hidden="true" className="hero-scene">
+          <picture>
+            <source media="(min-width: 768px)" type="image/avif" srcSet="/art/hero-sky-1560.avif 1560w, /art/hero-sky-3120.avif 3120w" sizes="100vw" />
+            <source media="(min-width: 768px)" type="image/webp" srcSet="/art/hero-sky-1560.webp 1560w, /art/hero-sky-3120.webp 3120w" sizes="100vw" />
+            <source type="image/avif" srcSet="/art/hero-sky-portrait-600.avif 600w, /art/hero-sky-portrait-1200.avif 1200w" sizes="100vw" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/art/hero-sky-portrait-600.webp" srcSet="/art/hero-sky-portrait-600.webp 600w, /art/hero-sky-portrait-1200.webp 1200w" sizes="100vw" alt="" decoding="async" className="z-0" />
+          </picture>
+          <picture>
+            <source media="(min-width: 768px)" type="image/avif" srcSet="/art/hero-land-1560.avif 1560w, /art/hero-land-3120.avif 3120w" sizes="100vw" />
+            <source media="(min-width: 768px)" type="image/webp" srcSet="/art/hero-land-1560.webp 1560w, /art/hero-land-3120.webp 3120w" sizes="100vw" />
+            <source type="image/avif" srcSet="/art/hero-land-portrait-600.avif 600w, /art/hero-land-portrait-1200.avif 1200w" sizes="100vw" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/art/hero-land-portrait-600.webp" srcSet="/art/hero-land-portrait-600.webp 600w, /art/hero-land-portrait-1200.webp 1200w" sizes="100vw" alt="" fetchPriority="high" decoding="async" className="z-20" />
+          </picture>
+        </div>
+
+        <div className="relative z-10 flex flex-col items-center px-5 pt-[104px] text-center md:pt-[136px]">
+          <p className="pill pill-28 m-0 gap-2 border border-hero-ivory/20 bg-hero-ivory/5 text-small font-medium text-hero-ivory-muted">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-hero-ivory/70" />
+            Solana staking and lending, side by side
+          </p>
           <h1
             id="hero-title"
-            className="mt-4 text-balance font-display text-display font-medium sm:text-display-lg lg:text-hero"
+            className="mt-6 max-w-[900px] text-balance font-display text-display font-medium sm:text-display-lg lg:text-hero"
           >
-            Compare Solana yield before you deposit.
+            Compare Solana yield <span className="text-hero-ivory-muted">before you deposit.</span>
           </h1>
-          <p className="mt-5 max-w-[480px] text-pretty text-body text-hero-ivory-muted md:mt-6 md:text-lead">
-            See live staking and lending rates, what you could earn after costs, and what it takes to withdraw.
+          <p className="mt-5 max-w-[520px] text-pretty text-body text-hero-ivory-muted md:mt-6 md:text-lead">
+            Live staking and lending rates, what you could earn after costs, and what it takes to withdraw.
           </p>
-          <div className="mt-7 flex flex-col gap-3 min-[480px]:flex-row md:mt-8">
+          <div className="mt-8 flex w-full max-w-[320px] flex-col gap-3 min-[480px]:w-auto min-[480px]:max-w-none min-[480px]:flex-row">
             <Link
               href="/app"
               className="pill pill-48 gap-2 whitespace-nowrap bg-hero-ivory text-body font-semibold text-[#15171B] transition-colors hover:bg-white"
@@ -121,47 +141,67 @@ function Hero() {
             </Link>
             <Link
               href="/docs/safety-score"
-              className="pill pill-48 whitespace-nowrap border border-hero-ivory/35 text-body font-semibold text-hero-ivory transition-colors hover:border-hero-ivory/70 hover:bg-white/5"
+              className="pill pill-48 whitespace-nowrap border border-hero-ivory/30 text-body font-semibold text-hero-ivory transition-colors hover:border-hero-ivory/60 hover:bg-hero-ivory/5"
             >
               How we score routes
             </Link>
           </div>
-          <ul className="m-0 mt-7 flex list-none flex-col gap-1.5 p-0 text-small text-hero-ivory-muted sm:flex-row sm:flex-wrap sm:gap-x-5 md:mt-9">
-            {FACTS.map((fact, index) => (
-              <li key={fact} className="flex items-center gap-5">
-                {index > 0 && <span aria-hidden="true" className="hidden h-3 w-px bg-hero-ivory/25 sm:block" />}
-                {fact}
-              </li>
-            ))}
-          </ul>
+        </div>
+
+        <div className="hero-product relative z-10 mx-auto">
+          <HeroPanel routes={routes} />
         </div>
       </div>
+    </section>
+  )
+}
 
-      <picture className="pointer-events-none relative -mt-6 block h-[min(118vw,460px)] select-none [mask-image:linear-gradient(to_bottom,transparent,#000_22%)] md:absolute md:inset-y-0 md:right-0 md:mt-0 md:h-auto md:w-[64%] md:[mask-composite:intersect] md:[mask-image:linear-gradient(to_right,transparent,#000_34%),linear-gradient(to_bottom,transparent,#000_12%)] xl:w-[62%]">
-        <source
-          media="(min-width: 768px)"
-          type="image/avif"
-          srcSet="/art/hermes-hero-960.avif 960w, /art/hermes-hero-1440.avif 1440w, /art/hermes-hero-2048.avif 2048w"
-          sizes="(min-width: 1440px) 1440px, 1280px"
-        />
-        <source
-          media="(min-width: 768px)"
-          type="image/webp"
-          srcSet="/art/hermes-hero-960.webp 960w, /art/hermes-hero-1440.webp 1440w, /art/hermes-hero-2048.webp 2048w"
-          sizes="(min-width: 1440px) 1440px, 1280px"
-        />
-        <source type="image/avif" srcSet="/art/hermes-hero-portrait-800.avif" />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/art/hermes-hero-portrait-800.webp"
-          alt=""
-          width={800}
-          height={922}
-          fetchPriority="high"
-          decoding="async"
-          className="size-full object-cover object-[50%_8%] md:object-[62%_22%]"
-        />
-      </picture>
+// The protocols Hermes routes to, from the live list: each one's own mark and name. Never "partners" or "trusted
+// by": Hermes builds deposits into their programs, nothing more.
+function RoutesTo({ routes }: { routes: YieldRoute[] }) {
+  const seen = new Map<string, YieldRoute>()
+  for (const route of routes) {
+    if (route.status === "delisted") continue
+    if (!seen.has(route.protocol)) seen.set(route.protocol, route)
+  }
+  const protocols = [...seen.values()].sort((a, b) => b.tvl - a.tvl)
+  if (protocols.length === 0) return null
+  return (
+    <section aria-labelledby="routes-to-title" className="site-frame pt-16 md:pt-20">
+      <h2 id="routes-to-title" className="text-center text-small font-medium text-muted-foreground">
+        Hermes compares {protocols.length} protocols on Solana
+      </h2>
+      <ul className="m-0 mt-8 flex list-none flex-wrap items-center justify-center gap-x-7 gap-y-5 p-0 md:gap-x-12 md:gap-y-6">
+        {protocols.map((route) => (
+          <li key={route.protocol} className="flex items-center gap-2 md:gap-2.5">
+            <RouteLogo routeId={route.id} name={protocolLabel(route.protocol)} className="size-6 md:size-7" />
+            <span className="text-body font-semibold tracking-tight text-foreground md:text-lead">{protocolLabel(route.protocol)}</span>
+          </li>
+        ))}
+      </ul>
+      <ul className="m-0 mt-10 flex list-none flex-wrap justify-center gap-x-4 gap-y-1 p-0 text-small text-muted-foreground">
+        {FACTS.map((fact, index) => (
+          <li key={fact} className="flex items-center gap-4">
+            {index > 0 && <span aria-hidden="true" className="diamond" />}
+            {fact}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+// What Hermes is, in one statement: dark where it says the problem, fading where it says the answer
+function Statement() {
+  return (
+    <section aria-label="What Hermes does" className="site-frame py-24 md:py-36">
+      <p className="mx-auto max-w-[980px] text-balance text-center font-display text-display-sm font-medium md:text-display lg:text-display-lg">
+        Yield on Solana is spread across staking pools and lending markets, each with its own rate, costs and exit.{" "}
+        <span className="text-muted-foreground/70">
+          Hermes puts them side by side, with what each would leave you and how you get out, before your wallet signs
+          anything.
+        </span>
+      </p>
     </section>
   )
 }

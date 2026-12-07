@@ -2,23 +2,8 @@ import { INFLOW_KINDS, type UsageDay } from "./api"
 import { lastDays, shortDay } from "./format"
 import type { Column } from "@/components/admin/charts"
 
-export const PROTOCOL_LABEL: Record<string, string> = {
-  blazestake: "BlazeStake",
-  sanctum: "Sanctum",
-  jito: "Jito",
-  jupiter: "Jupiter",
-  marinade: "Marinade",
-  helius: "Helius",
-  drift: "Drift",
-  jpool: "JPool",
-  bybit: "Bybit",
-  binance: "Binance",
-  project0: "Project 0",
-  "jupiter-lend": "Jupiter Lend",
-  kamino: "Kamino",
-}
-
-export const protocolLabel = (id: string) => PROTOCOL_LABEL[id] ?? id
+// The names live with the logos (lib/protocol-logos.ts), so the site and the admin say the same
+export { PROTOCOL_LABEL, protocolLabel } from "@/lib/protocol-logos"
 
 const inflow = (row: UsageDay) => INFLOW_KINDS.has(row.kind)
 
