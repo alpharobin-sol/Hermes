@@ -17,6 +17,7 @@ import { isDeclined, notSentText, sendAndWatch, useSlowWallet } from "@/lib/send
 import { RouteLogo } from "@/components/route-logo"
 import { reportUsage } from "@/lib/api/usage"
 import { TokenToggle, tokenChoices } from "./token-toggle"
+import { ApprovalSteps, ChangeNote, LaterText, PartWay, stepStates, type Leg, type Phase } from "./approval-steps"
 
 // Withdraw from a position in the wallet, the way a deposit works in reverse: Hermes builds the transaction and the
 // wallet signs it. Staking tokens swap back to SOL on Jupiter. Kamino Lend and Jupiter Lend pay the token back.
@@ -28,6 +29,7 @@ type Status =
   | "idle"
   | "quoting"
   | "ready"
+  | "count-ready" // the build takes another number of signatures than the quote: shown before step 1 is signed
   | "signing" // step 1, or the only step
   | "confirming"
   | "finishing" // building step 2 from what step 1 paid in
@@ -51,6 +53,11 @@ function errorText(err: unknown): string {
 }
 
 const swapLabel = (labels: string[]) => `Jupiter${labels.length > 0 ? ` via ${labels.join(" → ")}` : ""}`
+
+// The legs each signature carries: the protocol's withdrawal, a swap out of a token in the wallet, or both, together when
+// they fit one transaction
+const withdrawGroups = (method: WithdrawQuote["method"], steps: number): Leg[][] =>
+  method === "direct" ? [["withdraw"]] : method === "jupiter-swap" ? [["swap"]] : steps === 2 ? [["withdraw"], ["swap"]] : [["withdraw", "swap"]]
 
 export function WithdrawDialog({
   position,
@@ -79,6 +86,10 @@ export function WithdrawDialog({
   const [signature, setSignature] = useState<string | null>(null)
   const [step1, setStep1] = useState<string | null>(null) // step 1's signature, once it is confirmed
   const [finish, setFinish] = useState<WithdrawFinish | null>(null)
+  // What the review shows of the signatures, none of it read by the steps themselves: how many the review showed before
+  // a build that changed them, and whether the last stop was a decline
+  const [quoted, setQuoted] = useState<number | null>(null)
+  const [declined, setDeclined] = useState(false)
   // The step in flight, stopped when the dialog closes
   const inFlight = useRef<AbortController | null>(null)
   const follow = () => {
@@ -103,6 +114,8 @@ export function WithdrawDialog({
     setSignature(null)
     setStep1(null)
     setFinish(null)
+    setQuoted(null)
+    setDeclined(false)
   }, [open, position.token])
 
   const wallet = publicKey?.toBase58()
@@ -230,20 +243,33 @@ export function WithdrawDialog({
       onDone()
     } catch (err) {
       if (signal.aborted) return
+      setDeclined(isDeclined(err))
       setError(errorText(err))
       setStatus("step2-error")
     }
   }
 
-  const handleWithdraw = async () => {
+  // `seen`: the number of signatures the review showed of this build before the person signed again. A rebuild that
+  // matches is signed straight away; one that doesn't is shown first.
+  const handleWithdraw = async (seen: { steps: number } | null = null) => {
     if (!publicKey) return
     const signal = follow()
+    // The signatures the review showed before this build: the quote's, or the build the person signed on
+    const before = seen?.steps ?? quote?.steps ?? null
     try {
       setStatus("signing")
       setError(null)
+      setDeclined(false)
       const built = await WithdrawAPI.build(params())
       if (signal.aborted) return
       setQuote(built.quote)
+      // The build decides how many signatures: another number than the review showed is shown before the wallet opens,
+      // with the tip it brings
+      if (before !== null && (built.quote.steps ?? 1) !== before) {
+        setQuoted(before)
+        setStatus("count-ready")
+        return
+      }
       const sig = await sendAndConfirm(
         built.transaction,
         built.lastValidBlockHeight,
@@ -265,13 +291,14 @@ export function WithdrawDialog({
       onDone()
     } catch (err) {
       if (signal.aborted) return
+      setDeclined(isDeclined(err))
       setError(errorText(err))
       setStatus("error")
     }
   }
 
   const busy = ["signing", "confirming", "finishing", "step2-signing", "step2-confirming"].includes(status)
-  const locked = busy || step1 !== null || status === "success"
+  const locked = busy || step1 !== null || status === "success" || status === "count-ready"
   // The protocol's withdrawal and a swap: in one transaction when both fit, else two signatures
   const chained = quote?.method === "withdraw-swap"
   const twoStep = chained && quote?.steps === 2
@@ -281,6 +308,29 @@ export function WithdrawDialog({
     quote?.cost ?? (quote?.value && Number(quote.value) > 0 ? 1 - Number(quote.outAmount) / Number(quote.value) : null)
   const limited = quote?.available !== null && quote?.available !== undefined && Number(quote.available) < held
   const landedAmount = finish?.outAmount ?? quote?.outAmount
+  // The signatures as the review shows them: the quote's before a build, the build's after
+  const groups = quote ? withdrawGroups(quote.method, quote.steps ?? 1) : []
+  const phase: Phase =
+    status === "success"
+      ? "done"
+      : status === "signing" || status === "step2-signing"
+        ? "wallet"
+        : status === "confirming" || status === "step2-confirming" || status === "unconfirmed"
+          ? "confirming"
+          : status === "finishing"
+            ? "building"
+            : status === "step2-error" || (status === "error" && quote)
+              ? declined
+                ? "declined"
+                : "failed"
+              : "ready"
+  const approvals = stepStates(groups, { step: step1 ? 2 : 1, phase }, [step1 ?? signature, signature])
+  const legDetails = quote
+    ? {
+        withdraw: `${position.token} out of ${quote.position ?? position.name}`,
+        swap: `${quote.method === "jupiter-swap" ? quote.inputToken.symbol : position.token} to ${quote.outputToken.symbol} on Jupiter`,
+      }
+    : undefined
   const doneText = quote
     ? `Withdrawal confirmed. ${swapped ? "About " : ""}${amountText(landedAmount ?? 0)} ${quote.outputToken.symbol} is in your wallet${
         quote.rentBackSol ? `, plus ${amountText(quote.rentBackSol)} SOL of account rent back.` : "."
@@ -408,7 +458,6 @@ export function WithdrawDialog({
                   </Row>
                 )}
                 <JitoRow tipSol={quote.jitoTipSol} />
-                {chained && <Row label="Steps">{twoStep ? "Withdraw, then swap: two signatures" : "Withdraw and swap: one signature"}</Row>}
                 {/* The swap sells all but a hair of what the withdrawal pays out, so rounding can't make it fail */}
                 {chained && !twoStep && quote.leftover && Number(quote.leftover) > 0 && (
                   <Row label="Stays in your wallet">
@@ -419,9 +468,11 @@ export function WithdrawDialog({
               </dl>
             )}
 
-            {step1 && status !== "success" && (
+            {quote && groups.length > 0 && <ApprovalSteps steps={approvals} details={legDetails} />}
+
+            {step1 && status !== "success" && status !== "step2-error" && (
               <Notice tone="success">
-                Step 1 of 2 confirmed. {finish ? `${amountText(finish.received)} ${position.token}` : `The ${position.token}`} is in your
+                Step 1 of {groups.length} confirmed. {finish ? `${amountText(finish.received)} ${position.token}` : `The ${position.token}`} is in your
                 wallet.
                 {finish?.kept && ` ${amountText(finish.kept)} SOL stays there for fees.`}
               </Notice>
@@ -433,11 +484,24 @@ export function WithdrawDialog({
               </Notice>
             )}
             {status === "error" && error && <Notice tone="error">{error}</Notice>}
+            {status === "count-ready" && quote && quoted !== null && (
+              <ChangeNote since="the quote" from={withdrawGroups(quote.method, quoted)} to={groups} tipSol={quote.jitoTipSol} />
+            )}
             {status === "step2-error" && (
-              <Notice tone="error">
-                Step 2 didn&apos;t go through: {error} The {position.token} from step 1 is safe in your wallet. Try step 2 again, or keep
-                it as {position.token}.
-              </Notice>
+              <PartWay
+                step={2}
+                total={groups.length}
+                kind={declined ? "declined" : "failed"}
+                reason={error}
+                done={[{ legs: groups[0] ?? ["withdraw"], signature: step1 }]}
+                // What step 1 paid in, as step 2 read it from the chain, else what the withdrawal was quoted to pay out
+                wallet={
+                  finish
+                    ? { amount: finish.received, token: position.token, approx: false }
+                    : { amount: quote?.withdrawn ?? quote?.inAmount ?? 0, token: position.token, approx: true }
+                }
+                later={<LaterText token={position.token} keep />}
+              />
             )}
             {status === "success" && <Notice tone="success">{doneText}</Notice>}
             {status === "unconfirmed" && (
@@ -458,14 +522,28 @@ export function WithdrawDialog({
               <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-52 w-full text-body">
                 Done
               </button>
-            ) : status === "step2-error" ? (
-              <button type="button" onClick={() => step1 && runStep2(step1)} className="btn-primary pill-52 w-full text-body">
-                Try step 2 again
+            ) : status === "count-ready" ? (
+              <button
+                type="button"
+                // What was shown is what gets signed: a rebuild with another count is shown again first
+                onClick={() => handleWithdraw({ steps: quote?.steps ?? 1 })}
+                className="btn-primary pill-52 w-full text-body"
+              >
+                Sign and withdraw
               </button>
+            ) : status === "step2-error" ? (
+              <div className="flex flex-col gap-2">
+                <button type="button" onClick={() => step1 && runStep2(step1)} className="btn-primary pill-52 w-full text-body">
+                  Try step 2 again
+                </button>
+                <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-52 w-full text-body">
+                  Keep it in my wallet
+                </button>
+              </div>
             ) : (
               <button
                 type="button"
-                onClick={handleWithdraw}
+                onClick={() => handleWithdraw()}
                 // A failed build keeps its quote, so it can be tried again. A failed quote leaves none.
                 disabled={!quote || busy || status === "quoting" || !publicKey}
                 className="btn-primary pill-52 w-full text-body"
