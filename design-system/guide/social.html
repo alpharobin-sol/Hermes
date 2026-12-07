@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hermes announcement</title>
+<!-- One announcement card, 1600 x 900 (X and Telegram in-stream). render.mjs opens it with ?v=oxblood|ink|parchment
+     and the words from the query string, so a new post needs no design file. -->
+<style>
+  @font-face { font-family: Onest; src: url(../../frontend/app/fonts/Onest-Variable.woff2) format("woff2"); font-weight: 100 900; }
+  @font-face { font-family: "Source Serif 4 Display"; src: url(../../frontend/app/fonts/SourceSerif4Display-Variable.woff2) format("woff2"); font-weight: 200 900; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1600px; height: 900px; overflow: hidden; }
+  body { font-family: Onest, sans-serif; -webkit-font-smoothing: antialiased; font-feature-settings: "tnum" 0; }
+  .card { position: relative; width: 1600px; height: 900px; overflow: hidden; isolation: isolate; padding: 88px 96px; display: flex; flex-direction: column; justify-content: space-between; }
+  /* The view sits on the right and fades out before the words: never behind them */
+  .art { position: absolute; z-index: -1; top: 0; right: 0; bottom: 0; width: 860px; background-repeat: no-repeat;
+         background-size: auto 100%; background-position: 50% 50%;
+         -webkit-mask-image: linear-gradient(to right, transparent 0%, rgb(0 0 0 / .5) 22%, #000 48%); }
+  .oxblood .art { background-position: 52% 50%; }
+  .parchment .art { width: 800px; background-position: 30% 50%; opacity: .85; -webkit-mask-image: linear-gradient(to right, transparent 0%, transparent 8%, #000 56%); }
+  .text { max-width: 760px; }
+  .top { display: flex; align-items: center; justify-content: space-between; }
+  .lockup { height: 46px; display: block; }
+  .tag { display: flex; align-items: center; gap: 14px; font-size: 22px; font-weight: 500; letter-spacing: .01em; }
+  .tag i { width: 10px; height: 10px; background: #B64C32; display: block; }
+  h1 { margin-top: 28px; font-family: "Source Serif 4 Display", serif; font-weight: 500; font-size: 104px; line-height: 1.0; letter-spacing: -0.032em; max-width: 740px; text-wrap: balance; }
+  h1 span { opacity: .62; }
+  p.sub { margin-top: 30px; font-size: 30px; line-height: 1.36; letter-spacing: -0.01em; max-width: 680px; }
+  .foot { display: flex; align-items: center; justify-content: space-between; font-size: 24px; font-weight: 600; letter-spacing: -0.005em; }
+  .foot span { font-weight: 500; opacity: .7; }
+
+  .oxblood { background: radial-gradient(120% 90% at 85% 110%, #5c2120 0%, #471418 45%, #331317 100%); color: #F7F2E8; }
+  .oxblood p.sub, .oxblood .tag, .oxblood .foot span { color: #E8D6C8; }
+  .ink { background: radial-gradient(120% 90% at 80% 110%, #1d2025 0%, #15171B 60%, #101215 100%); color: #F4EEE2; }
+  .ink p.sub, .ink .tag, .ink .foot span { color: #C9C3B8; }
+  .parchment { background: #F7F5F0; color: #15171B; }
+  .parchment p.sub, .parchment .tag, .parchment .foot span { color: #5A5E66; }
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <div class="art" id="art"></div>
+  <div class="top">
+    <img class="lockup" id="lockup" alt="Hermes">
+  </div>
+  <div class="text">
+    <span class="tag"><i></i><span id="tag"></span></span>
+    <h1 id="title"></h1>
+    <p class="sub" id="sub"></p>
+  </div>
+  <div class="foot"><b>hermesagg.xyz</b></div>
+</div>
+<script>
+  const q = new URLSearchParams(location.search)
+  const v = q.get("v") || "oxblood"
+  const ART = { oxblood: "sun-oxblood", ink: "temple-ink", parchment: "temple-parchment" }
+  document.getElementById("card").classList.add(v)
+  const art = document.getElementById("art")
+  art.style.backgroundImage = `url(../../frontend/assets/images/kit/views/hermes-${q.get("art") || ART[v]}.jpg)`
+  document.getElementById("lockup").src = v === "parchment" ? "../../frontend/public/brand/hermes-wordmark-light.svg" : "../../frontend/public/brand/hermes-wordmark-dark.svg"
+  document.getElementById("tag").textContent = q.get("tag") || "Hermes"
+  const title = q.get("title") || "Hermes has a new look."
+  const [a, b] = title.split("|")
+  document.getElementById("title").innerHTML = b ? `${a} <span>${b}</span>` : a
+  document.getElementById("sub").textContent = q.get("sub") || ""
+</script>
+</body>
+</html>

@@ -158,6 +158,14 @@ the page (`.glass-bar`), with a solid fallback; every other surface is one fill 
 - Emails still use a Roman marble of Hermes (`email-hermes.jpg`, The Metropolitan Museum of Art, open access); see
   `assets/Art`.
 
+## Guidelines and announcement cards
+
+- `guide/guide.html` is the brand guidelines, 17 pages at 16:9, printed to `frontend/assets/kit/hermes-brand-guidelines.pdf`.
+- `guide/social.html` is the announcement card, 1600 x 900, in oxblood, ink or parchment: a lockup, an eyebrow, one
+  headline and one line under it, with a view fading in from the right. No figures on a card.
+- `node guide/render.mjs` (with `PLAYWRIGHT_CORE` pointing at playwright-core) prints both with the site's own fonts,
+  logo files and views; the brand kit picks them up from `frontend/assets`.
+
 ## Iconography
 
 - Icons come from Lucide (`lucide-react`), outline style, 14 to 16px, in `muted-foreground` or the text colour beside

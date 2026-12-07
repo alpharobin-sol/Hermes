@@ -14,8 +14,9 @@ const kit = JSON.parse(readFileSync(join(FRONTEND, "lib", "brand-kit.json"), "ut
 const README = `Hermes brand kit
 https://www.hermesagg.xyz/brand
 
-Hermes compares Solana yield before you deposit. This kit holds the logo, the app icons, the profile photo and X
-header, the hero art and the design tokens. The brand page shows how to use each one.
+Hermes compares Solana yield before you deposit. This kit holds the brand guidelines (a 16:9 PDF), the logo, the app
+icons, the profile photo, the X header, three announcement cards, the hero art, the views drawn in characters and the
+design tokens. The brand page shows how to use each one.
 
 The logo
 - The lockup is the teal wing and the word Hermes. Each comes as an SVG, sharp at any size, and a large PNG.

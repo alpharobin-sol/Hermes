@@ -4,7 +4,7 @@ import type { Metadata } from "next"
 import type { CSSProperties, ReactNode } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { Download, X } from "lucide-react"
+import { Download, FileText, X } from "lucide-react"
 
 import kit from "@/lib/brand-kit.json"
 import tokens from "@/public/brand/kit/hermes-tokens.json"
@@ -190,11 +190,14 @@ function View({ name, width, height, caption, alt }: ViewArt) {
 }
 
 const items = (kit.groups as { id: string; title: string; items: KitItem[] }[]).flatMap((group) => group.items)
+// The guidelines PDF, printed from design-system/guide/guide.html
+const GUIDE = items.find((item) => item.label === "Brand guidelines")?.files[0]?.src ?? "/brand/kit/guide/hermes-brand-guidelines.pdf"
 const filesOf = (label: string) => items.find((item) => item.label === label)?.files ?? []
 
 export default function BrandPage() {
   const zipHref = `/brand/kit/${kit.name}`
   const zipSize = size(zipHref)
+  const guideSize = size(GUIDE)
   const swatches: Swatch[] = SWATCHES.map((swatch) => ({
     ...swatch,
     role: tokens.color.tokens.find((t) => t.name === swatch.name)?.usage ?? "",
@@ -214,10 +217,16 @@ export default function BrandPage() {
               to use it with the colours, type and art around it, and every file is here to download.
             </p>
           </div>
-          <a href={zipHref} download className="btn-primary pill pill-40 gap-2 self-start whitespace-nowrap text-body lg:self-end">
-            <Download className="size-4" aria-hidden="true" />
-            Brand kit{zipSize ? ` · ${zipSize}` : ""}
-          </a>
+          <div className="flex flex-wrap gap-3 self-start lg:self-end">
+            <a href={zipHref} download className="btn-primary pill pill-40 gap-2 whitespace-nowrap text-body">
+              <Download className="size-4" aria-hidden="true" />
+              Brand kit{zipSize ? ` · ${zipSize}` : ""}
+            </a>
+            <a href={GUIDE} download className="btn-frame pill pill-40 gap-2 whitespace-nowrap text-body">
+              <FileText className="size-4" aria-hidden="true" />
+              Guidelines PDF{guideSize ? ` · ${guideSize}` : ""}
+            </a>
+          </div>
         </div>
         <nav aria-label="On this page" className="mt-5">
           <ul className="m-0 flex list-none flex-wrap gap-x-6 gap-y-2 p-0">

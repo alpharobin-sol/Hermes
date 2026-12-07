@@ -47,3 +47,4 @@ prisma/migrations/
 public/brand/kit/*.zip
 public/brand/kit/art/
 public/brand/kit/logo/
+public/brand/kit/guide/

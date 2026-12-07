@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hermes brand guidelines</title>
+<!-- The brand guidelines as a 16:9 PDF. render.mjs prints this page, one .page to a sheet, with the site's own fonts,
+     logo files and views, so the PDF never drifts from what the site ships. -->
+<style>
+  @font-face { font-family: Onest; src: url(../../frontend/app/fonts/Onest-Variable.woff2) format("woff2"); font-weight: 100 900; }
+  @font-face { font-family: "Source Serif 4 Display"; src: url(../../frontend/app/fonts/SourceSerif4Display-Variable.woff2) format("woff2"); font-weight: 200 900; }
+  @page { size: 1600px 900px; margin: 0; }
+  :root {
+    --parchment: #F7F5F0; --ink: #15171B; --oxblood: #471418; --terracotta: #B64C32; --teal: #1AB5B7; --teal-text: #0A6668;
+    --muted: #5A5E66; --hairline: #E5E1D9; --border: #E2DED6; --card: #FFFFFF; --secondary: #F1EEE8;
+    --ivory: #F7F2E8; --ivory-muted: #E8D6C8; --ink-muted: #A9A49B; --ink-line: rgb(247 242 232 / .12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Onest, sans-serif; color: var(--ink); background: #ccc; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+  .page { position: relative; width: 1600px; height: 900px; overflow: hidden; isolation: isolate; background: var(--parchment); padding: 72px 96px; page-break-after: always; break-after: page; display: flex; flex-direction: column; }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+  .page.ink { background: var(--ink); color: var(--ivory); }
+  .page.oxblood { background: radial-gradient(120% 100% at 80% 110%, #5c2120 0%, #471418 45%, #331317 100%); color: var(--ivory); }
+
+  /* Running head and foot */
+  .head, .foot { display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 500; color: var(--muted); letter-spacing: .005em; }
+  .ink .head, .ink .foot, .oxblood .head, .oxblood .foot { color: var(--ink-muted); }
+  .oxblood .head, .oxblood .foot { color: var(--ivory-muted); }
+  .head b { font-weight: 600; color: var(--ink); }
+  .ink .head b, .oxblood .head b { color: var(--ivory); }
+  .foot { margin-top: auto; }
+  .body { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
+
+  .eyebrow { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--oxblood); }
+  .eyebrow i { width: 8px; height: 8px; background: var(--terracotta); display: block; }
+  .ink .eyebrow, .oxblood .eyebrow { color: var(--ivory-muted); }
+  h1, h2 { font-family: "Source Serif 4 Display", serif; font-weight: 500; letter-spacing: -0.03em; text-wrap: balance; }
+  h1 { font-size: 132px; line-height: .98; }
+  h2 { font-size: 72px; line-height: 1.02; margin-top: 20px; }
+  h2 span, h1 span { color: var(--muted); }
+  .ink h2 span, .oxblood h2 span, .oxblood h1 span { color: var(--ivory-muted); opacity: .75; }
+  h3 { font-size: 22px; font-weight: 600; letter-spacing: -0.015em; }
+  p { font-size: 19px; line-height: 1.55; color: var(--muted); letter-spacing: -0.005em; }
+  .ink p, .oxblood p { color: var(--ink-muted); }
+  .oxblood p { color: var(--ivory-muted); }
+  .lead { font-size: 24px; line-height: 1.5; max-width: 640px; margin-top: 24px; }
+  .caps { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .ink .caps { color: var(--ink-muted); }
+  .grid { display: grid; gap: 24px; }
+  .split { display: grid; grid-template-columns: 520px 1fr; gap: 72px; align-items: center; flex: 1; min-height: 0; }
+  .rule { border-top: 1px solid var(--hairline); }
+  .ink .rule { border-color: var(--ink-line); }
+  .art { position: absolute; z-index: -1; background-repeat: no-repeat; }
+
+  /* Cover */
+  .cover .lockup { height: 52px; }
+  .cover h1 { margin-top: 36px; max-width: 760px; font-size: 116px; }
+  .cover .art { inset: 0 0 0 auto; width: 820px; background-size: auto 100%; background-position: 52% 50%; -webkit-mask-image: linear-gradient(to right, transparent 0%, rgb(0 0 0 / .5) 24%, #000 52%); }
+
+  /* Contents */
+  .toc { list-style: none; columns: 2; column-gap: 72px; margin-top: 8px; }
+  .toc li { display: grid; grid-template-columns: 56px 1fr auto; align-items: baseline; padding: 20px 0; border-top: 1px solid var(--hairline); break-inside: avoid; font-size: 24px; font-weight: 500; letter-spacing: -0.01em; }
+  .toc li span:first-child, .toc li span:last-child { font-size: 17px; color: var(--muted); font-weight: 500; }
+
+  /* Principles */
+  .principles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--ink-line); border: 1px solid var(--ink-line); border-radius: 16px; overflow: hidden; margin-top: 56px; }
+  .principles > div { background: #17191d; padding: 32px 32px 36px; display: flex; flex-direction: column; gap: 12px; }
+  .principles h3 { color: var(--ivory); font-size: 26px; }
+  .principles p { font-size: 18px; }
+  .principles .n { font-size: 15px; font-weight: 600; color: var(--terracotta); }
+
+  /* Logo */
+  .stage { position: relative; border-radius: 20px; background: var(--card); border: 1px solid var(--border); display: grid; place-items: center; }
+  .anno { position: absolute; font-size: 15px; font-weight: 500; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+  .anno b { color: var(--ink); font-weight: 600; font-size: 16px; }
+  .anno::before { content: ""; position: absolute; background: var(--terracotta); }
+  .tick { position: absolute; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--terracotta); background: var(--card); }
+  .line { position: absolute; background: var(--terracotta); opacity: .6; }
+  ol.notes { list-style: none; counter-reset: n; display: flex; flex-direction: column; }
+  ol.notes li { counter-increment: n; display: grid; grid-template-columns: 40px 1fr; gap: 8px; padding: 16px 0; border-top: 1px solid var(--hairline); font-size: 18px; line-height: 1.5; color: var(--ink); }
+  ol.notes li::before { content: counter(n, decimal-leading-zero); font-size: 15px; font-weight: 600; color: var(--muted); padding-top: 2px; }
+  ol.notes li:last-child { border-bottom: 1px solid var(--hairline); }
+
+  /* Clear space */
+  .clear { position: relative; display: inline-block; padding: 64px; border: 1.5px dashed var(--terracotta); border-radius: 4px; }
+  .clear img { height: 76px; display: block; }
+  .clear .h { position: absolute; font-size: 14px; font-weight: 600; color: var(--terracotta); background: var(--card); padding: 0 6px; }
+  dl.sizes { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); }
+  dl.sizes div { padding: 20px 0; display: flex; flex-direction: column; gap: 4px; }
+  dl.sizes div + div { border-left: 1px solid var(--hairline); padding-left: 24px; }
+  dl.sizes dd { font-size: 20px; font-weight: 600; }
+  dl.sizes dd + dd { font-size: 16px; font-weight: 400; color: var(--muted); }
+  .ladder { display: flex; align-items: flex-end; gap: 40px; padding: 28px 32px; border-radius: 16px; background: var(--card); border: 1px solid var(--border); }
+  .ladder span { display: flex; flex-direction: column; align-items: center; gap: 12px; font-size: 14px; color: var(--muted); }
+
+  /* Grounds */
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; flex: 1; min-height: 0; margin-top: 40px; }
+  .tile { border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); }
+  .tile .ground { flex: 1; display: grid; place-items: center; }
+  .tile .ground img { height: 46px; }
+  .tile .label { background: var(--card); padding: 16px 20px; display: flex; justify-content: space-between; font-size: 16px; font-weight: 600; border-top: 1px solid var(--border); }
+  .tile .label span { color: var(--muted); font-weight: 500; }
+  .tile.bad .label { color: #AE2A1F; }
+  .tile.bad .label::before { content: "\00D7"; margin-right: 8px; font-weight: 700; }
+  .tile.bad .label { justify-content: flex-start; }
+
+  /* Colour */
+  .swatches { display: grid; grid-template-columns: 2.2fr 2.2fr 1.4fr 1.1fr 1.1fr 1.1fr; gap: 0; flex: 1; min-height: 0; margin-top: 40px; border-radius: 16px; overflow: hidden; border: 1px solid var(--border); }
+  .sw { padding: 24px; display: flex; flex-direction: column; justify-content: space-between; }
+  .sw b { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+  .sw dl { display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
+  .sw dt { opacity: .7; }
+  .sw .role { font-size: 15px; line-height: 1.45; opacity: .85; margin-top: 12px; }
+  .bar { display: flex; height: 120px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+  .bar div { display: flex; align-items: flex-end; padding: 14px 16px; font-size: 15px; font-weight: 600; }
+  .status { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .status > div { border-radius: 12px; padding: 22px 24px; display: flex; flex-direction: column; gap: 10px; border: 1px solid; }
+  .status b { font-size: 18px; }
+  .status span { font-size: 15px; color: var(--muted); }
+
+  /* Type */
+  .specimen { border-radius: 20px; padding: 36px 40px; min-height: 0; overflow: hidden; gap: 16px; display: flex; flex-direction: column; justify-content: space-between; }
+  .specimen .aa { font-size: 140px; line-height: .92; letter-spacing: -0.04em; white-space: nowrap; }
+  .specimen .chars { font-size: 21px; line-height: 1.4; letter-spacing: .02em; color: var(--muted); word-break: break-all; }
+  .scale { display: flex; flex-direction: column; }
+  .scale li { list-style: none; display: grid; grid-template-columns: 170px 150px 1fr; align-items: baseline; gap: 24px; padding: 11px 0; border-top: 1px solid var(--hairline); white-space: nowrap; overflow: hidden; }
+  .scale li:last-child { border-bottom: 1px solid var(--hairline); }
+  .scale .k { font-size: 15px; font-weight: 600; }
+  .scale .v { font-size: 15px; color: var(--muted); }
+
+  /* Views */
+  .views { display: grid; grid-template-columns: 1.6fr 1fr; grid-template-rows: 1fr 1fr; gap: 20px; flex: 1; min-height: 0; margin-top: 36px; }
+  .views figure { border-radius: 16px; overflow: hidden; position: relative; background-size: cover; background-position: center; border: 1px solid var(--border); }
+  .views figcaption { position: absolute; left: 16px; bottom: 14px; font-size: 14px; font-weight: 600; padding: 6px 10px; border-radius: 6px; background: rgb(21 23 27 / .7); color: var(--ivory); }
+
+  /* Interface */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 40px; padding: 0 18px; border-radius: 6px; font-size: 15px; font-weight: 600; font-family: Onest; border: 1px solid transparent; }
+  .btn.primary { background: var(--ink); color: var(--parchment); }
+  .btn.frame { background: var(--card); border-color: var(--border); color: var(--ink); box-shadow: 0 1px 0 rgb(21 23 27 / .04); }
+  .btn.l { height: 44px; padding: 0 22px; }
+  .tag { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 4px; font-size: 12px; font-weight: 600; background: #E5F1F0; color: var(--teal-text); }
+  .rows { border-radius: 16px; overflow: hidden; border: 1px solid var(--border); background: var(--card); }
+  .rows .r { display: grid; grid-template-columns: 1fr 110px 150px 100px; align-items: center; padding: 22px 28px; border-top: 1px solid var(--hairline); font-size: 18px; }
+  .rows .r:first-child { border-top: 0; font-size: 13px; color: var(--muted); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 14px 28px; }
+  .rows .r.best { background: var(--secondary); }
+  .rows .name { display: flex; align-items: center; gap: 12px; font-weight: 600; }
+  .rows .logo { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; }
+  .rows .num { text-align: right; font-weight: 600; }
+  .live { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--muted); }
+  .live i { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 4px rgb(26 181 183 / .18); }
+
+  /* Voice */
+  .voice { border-radius: 16px; overflow: hidden; border: 1px solid var(--border); background: var(--card); margin-top: 40px; }
+  .voice .v { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--hairline); }
+  .voice .v:first-child { border-top: 0; }
+  .voice .v > div { padding: 15px 24px; font-size: 18px; }
+  .voice .v > div + div { border-left: 1px solid var(--hairline); color: var(--muted); text-decoration: line-through; text-decoration-color: rgb(174 42 31 / .5); }
+  .voice .v.h > div { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); text-decoration: none; padding: 12px 24px; }
+
+  /* Social */
+  .posts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 40px; }
+  .posts img { width: 100%; display: block; border-radius: 12px; border: 1px solid var(--border); }
+  .posts figcaption { margin-top: 12px; font-size: 15px; font-weight: 600; }
+  .posts figcaption span { display: block; font-weight: 400; color: var(--muted); margin-top: 2px; }
+
+  .closing .art { inset: auto 0 0 0; height: 640px; background-size: 1600px auto; background-position: 50% 100%; -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 60%); opacity: .9; }
+</style>
+</head>
+<body>
+
+<!-- 1 Cover -->
+<section class="page oxblood cover">
+  <div class="art" style="background-image: url(../../frontend/assets/images/kit/views/hermes-sun-oxblood.jpg)"></div>
+  <div class="head"><img class="lockup" src="../../frontend/public/brand/hermes-wordmark-dark.svg" alt="Hermes"><span>Edition 1 · December 2026</span></div>
+  <div class="body">
+    <span class="eyebrow"><i></i>Brand guidelines</span>
+    <h1>The wing, the word <span>and the way Hermes looks.</span></h1>
+  </div>
+  <div class="foot"><span>hermesagg.xyz/brand</span><span>Solana yield, compared before you deposit</span></div>
+</section>
+
+<!-- 2 Contents -->
+<section class="page">
+  <div class="head"><b>Hermes brand guidelines</b><span>Contents</span></div>
+  <div class="split" style="grid-template-columns: 460px 1fr;">
+    <div>
+      <span class="eyebrow"><i></i>Contents</span>
+      <h2>Everything Hermes looks and sounds like.</h2>
+      <p class="lead">One page for each part of the brand. The site's brand page holds every file, and the kit zips them.</p>
+    </div>
+    <ol class="toc">
+      <li><span>01</span><span>Who Hermes is</span><span>3</span></li>
+      <li><span>02</span><span>The logo</span><span>4</span></li>
+      <li><span>03</span><span>Clear space and size</span><span>5</span></li>
+      <li><span>04</span><span>Grounds</span><span>6</span></li>
+      <li><span>05</span><span>What not to do</span><span>7</span></li>
+      <li><span>06</span><span>Colour</span><span>8</span></li>
+      <li><span>07</span><span>Colour in use</span><span>9</span></li>
+      <li><span>08</span><span>Typefaces</span><span>10</span></li>
+      <li><span>09</span><span>Type scale</span><span>11</span></li>
+      <li><span>10</span><span>Views</span><span>12</span></li>
+      <li><span>11</span><span>Using the views</span><span>13</span></li>
+      <li><span>12</span><span>The interface</span><span>14</span></li>
+      <li><span>13</span><span>Voice</span><span>15</span></li>
+      <li><span>14</span><span>Announcements</span><span>16</span></li>
+    </ol>
+  </div>
+  <div class="foot"><span>2</span><span>December 2026</span></div>
+</section>
+
+<!-- 3 Who Hermes is -->
+<section class="page ink">
+  <div class="art" style="inset: 0 -60px 0 auto; width: 760px; background-image: url(../../frontend/assets/images/kit/views/hermes-bust-ink.jpg); background-size: auto 100%; background-position: 50% 50%; -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 50%); opacity: .55;"></div>
+  <div class="head"><b>Hermes brand guidelines</b><span>01 Who Hermes is</span></div>
+  <div class="body">
+    <span class="eyebrow"><i></i>Who Hermes is</span>
+    <h2 style="max-width: 980px;">Hermes compares Solana yield <span>before you deposit.</span></h2>
+    <p class="lead" style="max-width: 760px;">Every staking and lending route on one list, with its live rate, what it would leave after entry and exit costs, and a Route score for how it is built. Hermes builds the transaction; your wallet signs it.</p>
+    <div class="principles" style="max-width: 1020px;">
+      <div><span class="n">01</span><h3>Plain</h3><p>Say what a route pays, what it leaves after costs and what it takes to leave. Short words, whole sentences.</p></div>
+      <div><span class="n">02</span><h3>Exact</h3><p>Every number is read live, with where it came from and how old it is. Nothing is rounded up or promised.</p></div>
+      <div><span class="n">03</span><h3>Calm</h3><p>No hype and no hurry. Hermes compares and explains; the person decides, and the wallet signs.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>3</span><span>December 2026</span></div>
+</section>
+
+<!-- 4 Logo -->
+<section class="page">
+  <div class="head"><b>Hermes brand guidelines</b><span>02 The logo</span></div>
+  <div class="split" style="grid-template-columns: 1fr 470px; gap: 64px; margin-top: 32px;">
+    <div class="stage" style="height: 100%;">
+      <div style="position: relative; width: 797px; height: 150px;">
+        <img src="../../frontend/public/brand/hermes-wordmark-light.svg" alt="Hermes" style="height: 150px; display: block;">
+        <div class="line" style="left: 66px; top: -78px; width: 1px; height: 82px;"></div>
+        <div class="tick" style="left: 62px; top: 0px;"></div>
+        <div class="anno" style="left: 0; top: -150px;"><b>The wing</b>Three feathers, teal #1AB5B7</div>
+        <div class="line" style="left: 480px; top: 150px; width: 1px; height: 76px;"></div>
+        <div class="tick" style="left: 476px; top: 142px;"></div>
+        <div class="anno" style="left: 430px; top: 236px;"><b>The word</b>Onest Bold, outlined, ink #15171B</div>
+      </div>
+    </div>
+    <div>
+      <span class="eyebrow"><i></i>The logo</span>
+      <h2 style="font-size: 60px;">Teal wing, ink word.</h2>
+      <p style="margin-top: 16px;">The founder's wing and placement, resharpened in December 2026. The word moves to Onest, the typeface the product uses.</p>
+      <ol class="notes" style="margin-top: 28px;">
+        <li>One feather drawn once and placed three times, so the three ends match.</li>
+        <li>Exact arcs meet the straight edges without a kink.</li>
+        <li>Onest Bold, outlined from the font and tracked a touch tighter.</li>
+        <li>Ink and parchment replace pure black and white.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="foot" style="margin-top: 32px;"><span>4</span><span>December 2026</span></div>
+</section>
+
+<!-- 5 Clear space and size -->
+<section class="page">
+  <div class="head"><b>Hermes brand guidelines</b><span>03 Clear space and size</span></div>
+  <div class="split" style="grid-template-columns: 1fr 1fr; gap: 64px;">
+    <div class="stage" style="height: 560px;">
+      <div class="clear">
+        <span class="h" style="top: -10px; left: 50%; transform: translateX(-50%);">H</span>
+        <span class="h" style="bottom: -10px; left: 50%; transform: translateX(-50%);">H</span>
+        <span class="h" style="left: -9px; top: 50%; transform: translateY(-50%); padding: 4px 0;">H</span>
+        <span class="h" style="right: -9px; top: 50%; transform: translateY(-50%); padding: 4px 0;">H</span>
+        <img src="../../frontend/public/brand/hermes-wordmark-light.svg" alt="Hermes">
+      </div>
+    </div>
+    <div>
+      <span class="eyebrow"><i></i>Clear space and size</span>
+      <h2 style="font-size: 60px;">Room to breathe, on every side.</h2>
+      <p style="margin-top: 16px;">Keep clear space equal to the height of the word's capital H. Nothing goes inside it: no type, no edge, no other mark.</p>
+      <dl class="sizes" style="margin-top: 32px;">
+        <div><dt class="caps">Lockup</dt><dd>96px wide or more</dd><dd>20mm in print</dd></div>
+        <div><dt class="caps">Wing alone</dt><dd>24px and up</dd><dd>When the lockup won't fit</dd></div>
+        <div><dt class="caps">Small cut</dt><dd>16 to 24px</dd><dd>Favicons and tabs</dd></div>
+      </dl>
+      <div class="ladder" style="margin-top: 28px;">
+        <span><img src="../../frontend/public/brand/hermes-wing.svg" style="height: 64px;" alt="">64px</span>
+        <span><img src="../../frontend/public/brand/hermes-wing.svg" style="height: 40px;" alt="">40px</span>
+        <span><img src="../../frontend/public/brand/hermes-wing-small.svg" style="height: 24px;" alt="">24px, small cut</span>
+        <span><img src="../../frontend/public/brand/hermes-wing-small.svg" style="height: 16px;" alt="">16px, small cut</span>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>5</span><span>December 2026</span></div>
+</section>
+
+<!-- 6 Grounds -->
+<section class="page">
+  <div class="head"><b>Hermes brand guidelines</b><span>04 Grounds</span></div>
+  <div style="margin-top: 40px;">
+    <span class="eyebrow"><i></i>Grounds</span>
+    <h2 style="font-size: 60px; max-width: 1100px;">Light grounds take the ink word. <span>Dark grounds take parchment.</span></h2>
+  </div>
+  <div class="tiles" style="grid-template-rows: 1fr 1fr;">
+    <div class="tile"><div class="ground" style="background: var(--parchment);"><img src="../../frontend/public/brand/hermes-wordmark-light.svg" alt=""></div><div class="label">Parchment<span>The default</span></div></div>
+    <div class="tile"><div class="ground" style="background: var(--ink);"><img src="../../frontend/public/brand/hermes-wordmark-dark.svg" alt=""></div><div class="label">Ink<span>The dark theme</span></div></div>
+    <div class="tile"><div class="ground" style="background: radial-gradient(120% 100% at 80% 110%, #5c2120 0%, #471418 45%, #331317 100%);"><img src="../../frontend/public/brand/hermes-wordmark-dark.svg" alt=""></div><div class="label">Oxblood<span>The hero field</span></div></div>
+    <div class="tile"><div class="ground" style="background: #fff;"><img src="../../frontend/public/brand/hermes-wordmark-light.svg" alt=""></div><div class="label">White<span>Cards and documents</span></div></div>
+    <div class="tile"><div class="ground" style="background: var(--parchment);"><img src="../../frontend/public/brand/hermes-lockup-ink.svg" alt=""></div><div class="label">One colour, ink<span>Print, stamps</span></div></div>
+    <div class="tile"><div class="ground" style="background: var(--ink);"><img src="../../frontend/public/brand/hermes-lockup-parchment.svg" alt=""></div><div class="label">One colour, parchment<span>Engraving, foil</span></div></div>
+  </div>
+  <div class="foot" style="margin-top: 28px;"><span>6</span><span>December 2026</span></div>
+</section>
+
+<!-- 7 Don'ts -->
+<section class="page">
+  <div class="head"><b>Hermes brand guidelines</b><span>05 What not to do</span></div>
+  <div style="margin-top: 40px;">
+    <span class="eyebrow"><i></i>What not to do</span>
+    <h2 style="font-size: 60px;">Use the files as they are.</h2>
+  </div>
+  <div class="tiles" style="grid-template-rows: 1fr 1fr;">
+    <div class="tile bad"><div class="ground" style="background: var(--parchment);"><img src="../../frontend/public/brand/hermes-wordmark-light.svg" alt="" style="filter: hue-rotate(150deg) saturate(1.6);"></div><div class="label">Recolour the wing</div></div>
+    <div class="tile bad"><div class="ground" style="background: var(--parchment);"><img src="../../frontend/public/brand/hermes-wordmark-light.svg" alt="" style="transform: scaleX(1.4);"></div><div class="label">Stretch or squash</div></div>
+    <div class="tile bad"><div class="ground" style="background: var(--parchment);"><img src="../../frontend/public/brand/hermes-wordmark-light.svg" alt="" style="transform: rotate(-10deg);"></div><div class="label">Rotate</div></div>
+    <div class="tile bad"><div class="ground" style="background: var(--parchment);"><img src="../../frontend/public/brand/hermes-wordmark-light.svg" alt="" style="filter: drop-shadow(0 0 6px #D4A017) drop-shadow(0 3px 3px rgb(0 0 0 / .4));"></div><div class="label">Add glow, gold or shadow</div></div>
+    <div class="tile bad"><div class="ground" style="background: url(../../frontend/assets/images/kit/views/hermes-temple-parchment.jpg) 50% 60% / 260% no-repeat;"><img src="../../frontend/public/brand/hermes-wordmark-light.svg" alt=""></div><div class="label">Set it over busy art</div></div>
+    <div class="tile bad"><div class="ground" style="background: var(--parchment);"><span style="font-family: 'Source Serif 4 Display'; font-size: 56px; font-weight: 600; letter-spacing: -0.02em;">Hermes</span></div><div class="label">Type the word</div></div>
+  </div>
+  <div class="foot" style="margin-top: 28px;"><span>7</span><span>December 2026</span></div>
+</section>
+
+<!-- 8 Colour -->
+<section class="page">
+  <div class="head"><b>Hermes brand guidelines</b><span>06 Colour</span></div>
+  <div style="margin-top: 40px;">
+    <span class="eyebrow"><i></i>Colour</span>
+    <h2 style="font-size: 60px;">Parchment and ink carry almost everything.</h2>
+  </div>
+  <div class="swatches">
+    <div class="sw" style="background: var(--parchment); color: var(--ink);"><b>Parchment</b><div><dl><dd>#F7F5F0</dd><dd>RGB 247 245 240</dd></dl><p class="role" style="color: var(--muted);">The ground. Pages and the light theme.</p></div></div>
+    <div class="sw" style="background: var(--ink); color: var(--ivory);"><b>Ink</b><div><dl><dd>#15171B</dd><dd>RGB 21 23 27</dd></dl><p class="role" style="color: var(--ink-muted);">Text, figures and the main button. The dark theme's ground.</p></div></div>
+    <div class="sw" style="background: var(--oxblood); color: var(--ivory);"><b>Oxblood</b><div><dl><dd>#471418</dd><dd>RGB 71 20 24</dd></dl><p class="role" style="color: var(--ivory-muted);">The hero field and editorial labels. Never a button or data.</p></div></div>
+    <div class="sw" style="background: var(--terracotta); color: var(--ivory);"><b>Terracotta</b><div><dl><dd>#B64C32</dd><dd>RGB 182 76 50</dd></dl><p class="role" style="color: #F4DDD3;">Light in the field. Accents only.</p></div></div>
+    <div class="sw" style="background: var(--teal); color: var(--ink);"><b>Teal</b><div><dl><dd>#1AB5B7</dd><dd>RGB 26 181 183</dd></dl><p class="role" style="color: var(--ink);">The wing, selection, live dots. Never text.</p></div></div>
+    <div class="sw" style="background: var(--teal-text); color: #fff;"><b>Teal text</b><div><dl><dd>#0A6668</dd><dd>RGB 10 102 104</dd></dl><p class="role" style="color: #D3ECEC;">Links, live figures, the best number.</p></div></div>
+  </div>
+  <div class="foot" style="margin-top: 28px;"><span>8</span><span>December 2026</span></div>
+</section>
+
+<!-- 9 Colour in use -->
+<section class="page">
+  <div class="head"><b>Hermes brand guidelines</b><span>07 Colour in use</span></div>
+  <div class="body" style="gap: 44px;">
+    <div>
+      <span class="eyebrow"><i></i>Colour in use</span>
+      <h2 style="font-size: 60px;">Mostly quiet, <span>so the numbers speak.</span></h2>
+    </div>
+    <div>
+      <div class="caps" style="margin-bottom: 14px;">Roughly how much of each, across the product</div>
+      <div class="bar">
+        <div style="flex: 62; background: var(--parchment);">Parchment 62%</div>
+        <div style="flex: 24; background: var(--ink); color: var(--ivory);">Ink 24%</div>
+        <div style="flex: 7; background: var(--oxblood); color: var(--ivory);">Oxblood</div>
+        <div style="flex: 4; background: var(--teal);"></div>
+        <div style="flex: 3; background: var(--terracotta);"></div>
+      </div>
+    </div>
+    <div>
+      <div class="caps" style="margin-bottom: 14px;">Status colours always come with words</div>
+      <div class="status">
+        <div style="background: #E7F0E8; border-color: #B7D2BC;"><b style="color: #2B6539;">Good · #2B6539</b><span>"Top rated: Route score 80 or more at low risk"</span></div>
+        <div style="background: #FAF0DB; border-color: #E6C68A;"><b style="color: #865000;">Careful · #865000</b><span>"Withdrawals may wait while the reserve is borrowed"</span></div>
+        <div style="background: #FBEAE7; border-color: #EBB3AB;"><b style="color: #AE2A1F;">Wrong · #AE2A1F</b><span>"The rate couldn't be read. It isn't shown as zero."</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>9</span><span>December 2026</span></div>
+</section>
+
+<!-- 10 Typefaces -->
+<section class="page">
+  <div class="head"><b>Hermes brand guidelines</b><span>08 Typefaces</span></div>
+  <div style="margin-top: 40px;">
+    <span class="eyebrow"><i></i>Typefaces</span>
+    <h2 style="font-size: 60px;">Two families, one job each.</h2>
+  </div>
+  <div class="grid" style="grid-template-columns: 1fr 1fr; flex: 1; min-height: 0; margin-top: 36px; gap: 20px;">
+    <div class="specimen" style="background: var(--card); border: 1px solid var(--border);">
+      <div style="display: flex; justify-content: space-between; align-items: baseline;"><h3>Onest</h3><span class="caps">Interface, numbers, body</span></div>
+      <div class="aa" style="font-family: Onest; font-weight: 600;">Aa 7.84%</div>
+      <div class="chars" style="font-family: Onest;">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 → %$</div>
+      <p style="font-size: 15px;">Weights 400 to 700, tabular figures for rates. SIL Open Font License.</p>
+    </div>
+    <div class="specimen" style="background: var(--ink); color: var(--ivory);">
+      <div style="display: flex; justify-content: space-between; align-items: baseline;"><h3>Source Serif 4 Display</h3><span class="caps" style="color: var(--ink-muted);">Headlines, editorial</span></div>
+      <div class="aa" style="font-family: 'Source Serif 4 Display'; font-weight: 500;">Aa Rg</div>
+      <div class="chars" style="font-family: 'Source Serif 4 Display'; color: var(--ink-muted);">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz</div>
+      <p style="font-size: 15px; color: var(--ink-muted);">Weight 500. Never for numbers, buttons or anything in a signing dialog. SIL Open Font License.</p>
+    </div>
+  </div>
+  <div class="foot" style="margin-top: 28px;"><span>10</span><span>December 2026</span></div>
+</section>
+
+<!-- 11 Type scale -->
+<section class="page">
+  <div class="head"><b>Hermes brand guidelines</b><span>09 Type scale</span></div>
+  <div class="split" style="grid-template-columns: 420px 1fr; gap: 64px;">
+    <div>
+      <span class="eyebrow"><i></i>Type scale</span>
+      <h2 style="font-size: 60px;">Ten sizes, <span>and nothing between.</span></h2>
+      <p style="margin-top: 16px;">Every size, line height and letter spacing in the product comes from this scale. A check in the codebase fails any size that isn't on it.</p>
+    </div>
+    <ul class="scale">
+      <li><span class="k">Hero</span><span class="v">76 / 78</span><span style="font-family: 'Source Serif 4 Display'; font-size: 76px; letter-spacing: -0.03em; line-height: 1;">Compare first</span></li>
+      <li><span class="k">Display large</span><span class="v">56 / 62</span><span style="font-family: 'Source Serif 4 Display'; font-size: 56px; letter-spacing: -0.03em; line-height: 1;">Every route, scored</span></li>
+      <li><span class="k">Display</span><span class="v">44 / 50</span><span style="font-size: 44px; font-weight: 600; letter-spacing: -0.025em; line-height: 1;">In a year, after costs</span></li>
+      <li><span class="k">Display small</span><span class="v">34 / 40</span><span style="font-size: 34px; font-weight: 600; letter-spacing: -0.025em; line-height: 1;">Hermes holds nothing</span></li>
+      <li><span class="k">Heading</span><span class="v">26 / 32</span><span style="font-size: 26px; font-weight: 600; letter-spacing: -0.02em;">Review deposit</span></li>
+      <li><span class="k">Title</span><span class="v">20 / 28</span><span style="font-size: 20px; font-weight: 600; letter-spacing: -0.015em;">Top rated for 10 SOL</span></li>
+      <li><span class="k">Lead</span><span class="v">17 / 26</span><span style="font-size: 17px; letter-spacing: -0.01em;">Held a year, after entry and exit costs</span></li>
+      <li><span class="k">Body</span><span class="v">15 / 24</span><span style="font-size: 15px;">Your wallet signs every step, and funds go straight to the protocol.</span></li>
+      <li><span class="k">Small</span><span class="v">13 / 20</span><span style="font-size: 13px; color: var(--muted);">Rate read 12 seconds ago, from Kamino</span></li>
+      <li><span class="k">Micro</span><span class="v">11 / 16</span><span style="font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);">Best after costs</span></li>
+    </ul>
+  </div>
+  <div class="foot"><span>11</span><span>December 2026</span></div>
+</section>
+
+<!-- 12 Views -->
+<section class="page">
+  <div class="head"><b>Hermes brand guidelines</b><span>10 Views</span></div>
+  <div style="margin-top: 40px;">
+    <span class="eyebrow"><i></i>Views</span>
+    <h2 style="font-size: 60px;">Drawn in characters, <span>in three palettes.</span></h2>
+  </div>
+  <div class="views">
+    <figure style="grid-row: span 2; background-image: url(../../frontend/assets/images/kit/views/hermes-temple-oxblood.jpg); background-size: auto 100%;"><figcaption>The temple · oxblood</figcaption></figure>
+    <figure style="background-image: url(../../frontend/assets/images/kit/views/hermes-sun-ink.jpg);"><figcaption>Sun over the hills · ink</figcaption></figure>
+    <figure style="background-image: url(../../frontend/assets/images/kit/views/hermes-temple-parchment.jpg);"><figcaption>The temple · parchment</figcaption></figure>
+  </div>
+  <div class="foot" style="margin-top: 28px;"><span>12</span><span>December 2026</span></div>
+</section>
+
+<!-- 13 Using the views -->
+<section class="page">
+  <div class="head"><b>Hermes brand guidelines</b><span>11 Using the views</span></div>
+  <div class="split" style="grid-template-columns: 1fr 360px 300px; gap: 40px;">
+    <div>
+      <span class="eyebrow"><i></i>Using the views</span>
+      <h2 style="font-size: 60px;">Quiet art, <span>never behind a number.</span></h2>
+      <ol class="notes" style="margin-top: 32px;">
+        <li>Set a view where the page has room: a hero, a docs banner, a section's edge, an empty state.</li>
+        <li>Fade it into its ground. It never sits behind figures, buttons or text that needs reading.</li>
+        <li>Never in a dialog where someone connects a wallet or signs.</li>
+        <li>Oxblood for the hero field, ink for dark sections, parchment for docs and light pages.</li>
+      </ol>
+    </div>
+    <div style="height: 100%; border-radius: 16px; overflow: hidden; background: url(../../frontend/assets/images/kit/views/hermes-bust-oxblood.jpg) 50% 40% / cover; border: 1px solid var(--border);"></div>
+    <div style="height: 100%; border-radius: 16px; overflow: hidden; background: url(../../frontend/assets/images/kit/views/hermes-sun-ink.jpg) 58% 50% / auto 100%; border: 1px solid var(--border);"></div>
+  </div>
+  <p style="font-size: 14px; margin-top: 20px;">Provenance: the temple, the sun and the column are drawn in code. The hills and the seated Hermes come from an open-weight image model under Apache-2.0, from a text prompt alone; the bust is cut from the seated figure.</p>
+  <div class="foot" style="margin-top: 20px;"><span>13</span><span>December 2026</span></div>
+</section>
+
+<!-- 14 Interface -->
+<section class="page">
+  <div class="head"><b>Hermes brand guidelines</b><span>12 The interface</span></div>
+  <div class="split" style="grid-template-columns: 440px 1fr; gap: 64px;">
+    <div>
+      <span class="eyebrow"><i></i>The interface</span>
+      <h2 style="font-size: 60px;">Small corners, <span>one primary action.</span></h2>
+      <p style="margin-top: 16px;">Buttons are 40px with 6px corners; a dialog's main action is 44px. Ink is the primary button. Teal marks what is live and what is best, never a button.</p>
+      <div style="display: flex; gap: 12px; margin-top: 32px; align-items: center;">
+        <span class="btn primary l">Review deposit</span>
+        <span class="btn frame">All routes</span>
+        <span class="live"><i></i>Live rates</span>
+      </div>
+    </div>
+    <div class="rows">
+      <div class="r"><span>Route</span><span class="num">APY</span><span class="num">In a year</span><span class="num">Score</span></div>
+      <div class="r best"><span class="name"><span class="logo" style="background: #0B2541;">K</span>Kamino Lend SOL <span class="tag">Best after costs</span></span><span class="num" style="color: var(--teal-text);">7.84%</span><span class="num">10.75 SOL</span><span class="num">86</span></div>
+      <div class="r"><span class="name"><span class="logo" style="background: #3E7B5B;">J</span>Jito Staked SOL</span><span class="num">7.21%</span><span class="num">10.71 SOL</span><span class="num">91</span></div>
+      <div class="r"><span class="name"><span class="logo" style="background: #6B4FBB;">M</span>Marinade Native</span><span class="num">6.98%</span><span class="num">10.69 SOL</span><span class="num">88</span></div>
+      <div class="r"><span class="name"><span class="logo" style="background: #A0522D;">S</span>Sanctum Infinity</span><span class="num">6.80%</span><span class="num">10.66 SOL</span><span class="num">84</span></div>
+    </div>
+  </div>
+  <p style="font-size: 14px;">Rates and scores on this page are made-up examples.</p>
+  <div class="foot" style="margin-top: 16px;"><span>14</span><span>December 2026</span></div>
+</section>
+
+<!-- 15 Voice -->
+<section class="page">
+  <div class="head"><b>Hermes brand guidelines</b><span>13 Voice</span></div>
+  <div style="margin-top: 40px;">
+    <span class="eyebrow"><i></i>Voice</span>
+    <h2 style="font-size: 60px;">Say what is true, <span>and say it plainly.</span></h2>
+  </div>
+  <div class="voice">
+    <div class="v h"><div>Write</div><div>Never write</div></div>
+    <div class="v"><div>Compare today's rates side by side</div><div>Earn insane yields</div></div>
+    <div class="v"><div>What you could earn after costs</div><div>Maximise your returns</div></div>
+    <div class="v"><div>Hermes routes to Jito</div><div>Hermes partnered with Jito</div></div>
+    <div class="v"><div>Top rated: Route score 80 or more</div><div>The safest route</div></div>
+    <div class="v"><div>Withdrawals may wait while the reserve is borrowed</div><div>Withdraw any time, no risk</div></div>
+    <div class="v"><div>No Hermes fee today</div><div>Free forever</div></div>
+    <div class="v"><div>Rates move. Nothing here is a promise</div><div>Guaranteed returns</div></div>
+  </div>
+  <div class="foot" style="margin-top: 28px;"><span>15</span><span>December 2026</span></div>
+</section>
+
+<!-- 16 Announcements -->
+<section class="page">
+  <div class="head"><b>Hermes brand guidelines</b><span>14 Announcements</span></div>
+  <div style="margin-top: 40px;">
+    <span class="eyebrow"><i></i>Announcements</span>
+    <h2 style="font-size: 60px;">One headline, one view, <span>the lockup.</span></h2>
+    <p style="margin-top: 16px; max-width: 900px;">1600 × 900 for X and Telegram. The words sit left, the view fades in from the right and never runs under them. No figures, no prices, no promises.</p>
+  </div>
+  <div class="posts">
+    <figure><img src="../../frontend/assets/images/kit/social/hermes-announce-oxblood.jpg" alt=""><figcaption>Oxblood<span>News and launches</span></figcaption></figure>
+    <figure><img src="../../frontend/assets/images/kit/social/hermes-announce-ink.jpg" alt=""><figcaption>Ink<span>Product and the app</span></figcaption></figure>
+    <figure><img src="../../frontend/assets/images/kit/social/hermes-announce-parchment.jpg" alt=""><figcaption>Parchment<span>Safety, docs and explainers</span></figcaption></figure>
+  </div>
+  <div class="foot"><span>16</span><span>December 2026</span></div>
+</section>
+
+<!-- 17 Closing -->
+<section class="page ink closing">
+  <div class="art" style="background-image: url(../../frontend/assets/images/kit/views/hermes-temple-ink.jpg);"></div>
+  <div class="head"><img src="../../frontend/public/brand/hermes-wordmark-dark.svg" alt="Hermes" style="height: 40px;"><span>Edition 1 · December 2026</span></div>
+  <div class="body" style="justify-content: flex-start; padding-top: 120px;">
+    <h2 style="font-size: 84px; max-width: 900px;">Every file is on the brand page.</h2>
+    <p class="lead" style="color: var(--ink-muted);">hermesagg.xyz/brand · x.com/Hermes_agg</p>
+  </div>
+</section>
+
+</body>
+</html>

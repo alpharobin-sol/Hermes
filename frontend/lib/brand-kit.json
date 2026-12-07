@@ -2,6 +2,24 @@
   "name": "hermes-brand-kit.zip",
   "groups": [
     {
+      "id": "guide",
+      "title": "Guidelines",
+      "items": [
+        {
+          "label": "Brand guidelines",
+          "note": "17 pages, 16:9 · the logo, colour, type, views, the interface, voice and announcements",
+          "files": [
+            {
+              "label": "PDF",
+              "src": "/brand/kit/guide/hermes-brand-guidelines.pdf",
+              "from": "assets/kit/hermes-brand-guidelines.pdf",
+              "zip": "guide/hermes-brand-guidelines.pdf"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "logo",
       "title": "Logo",
       "items": [
@@ -168,6 +186,30 @@
               "src": "/brand/kit/art/hermes-x-header.jpg",
               "from": "assets/images/kit/hermes-x-header.jpg",
               "zip": "social/hermes-x-header.jpg"
+            }
+          ]
+        },
+        {
+          "label": "Announcement cards",
+          "note": "1600 × 900 · one headline and a view, on oxblood, ink or parchment",
+          "files": [
+            {
+              "label": "Oxblood",
+              "src": "/brand/kit/art/social/hermes-announce-oxblood.jpg",
+              "from": "assets/images/kit/social/hermes-announce-oxblood.jpg",
+              "zip": "social/hermes-announce-oxblood.jpg"
+            },
+            {
+              "label": "Ink",
+              "src": "/brand/kit/art/social/hermes-announce-ink.jpg",
+              "from": "assets/images/kit/social/hermes-announce-ink.jpg",
+              "zip": "social/hermes-announce-ink.jpg"
+            },
+            {
+              "label": "Parchment",
+              "src": "/brand/kit/art/social/hermes-announce-parchment.jpg",
+              "from": "assets/images/kit/social/hermes-announce-parchment.jpg",
+              "zip": "social/hermes-announce-parchment.jpg"
             }
           ]
         }
