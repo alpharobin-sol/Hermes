@@ -1,13 +1,11 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import Image from "next/image"
 import Link from "next/link"
 import { useWallet, type Wallet } from "@solana/wallet-adapter-react"
 import { WalletReadyState } from "@solana/wallet-adapter-base"
 import { ArrowRight, Check, Clock } from "lucide-react"
 
-import banner from "@/public/brand/aurora-banner.jpg"
 import { cn } from "@/lib/utils"
 import { IS_DEVNET } from "@/lib/network"
 import { notificationPermission } from "@/lib/alerts"
@@ -260,19 +258,19 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
             ;(event.currentTarget as HTMLElement | null)?.focus?.()
           }}
           onCloseAutoFocus={(event) => event.preventDefault()}
-          className="max-w-[440px] gap-0 rounded-b-card rounded-t-[112px] border-gilt bg-card p-1 shadow-dialog focus-visible:outline-none sm:max-w-[440px]"
+          className="max-w-[440px] gap-0 rounded-card border-border bg-card p-0 shadow-dialog focus-visible:outline-none sm:max-w-[440px]"
         >
-          <div className="plaque-inner max-h-[calc(100dvh-2.5rem)] overflow-y-auto overscroll-contain rounded-t-[108px]">
+          <div className="max-h-[calc(100dvh-2.5rem)] overflow-y-auto overscroll-contain rounded-card">
             {face === "welcome" && (
               <div key="welcome" className="animate-in fade-in-0 duration-200 motion-reduce:animate-none">
-                <Fresco />
-                <div className="relative -mt-5 px-5 pb-5 text-center sm:px-7 sm:pb-6">
-                  <NetworkPill size={28} className="bg-card" />
-                  <DialogTitle className="mt-3 text-balance text-display-sm font-semibold sm:text-display">
+                <div className="px-5 pb-5 pt-7 text-center sm:px-7 sm:pb-6">
+                  <CardMark />
+                  <NetworkPill size={28} className="mt-4 bg-card" />
+                  <DialogTitle className="mt-3 text-balance font-display text-display-sm font-medium">
                     Your first deposit in four steps
                   </DialogTitle>
                   <DialogDescription className="mx-auto mt-2.5 max-w-[330px] text-balance text-body text-muted-foreground">
-                    Your guide to Solana yield. Ready in {aboutMinutes(total)}.
+                    Comparing needs no wallet. Depositing takes about {aboutMinutes(total)}.
                   </DialogDescription>
                   <Journey className="mt-6" done={state.done} seconds={seconds} />
                   <div className="mt-7 flex items-center justify-between gap-3">
@@ -297,15 +295,9 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
 
             {face === "checklist" && (
               <div key="checklist" className="animate-in fade-in-0 duration-200 motion-reduce:animate-none">
-                <div className="relative h-[88px] overflow-hidden" aria-hidden="true">
-                  <Image src={banner} alt="" sizes="440px" className="absolute inset-0 size-full object-cover object-[37%_78%]" />
-                  <div className="absolute inset-0 bg-gradient-to-b from-transparent from-40% to-card" />
-                </div>
-                <div className="relative -mt-9 flex flex-col items-center px-5 text-center sm:px-6">
-                  <span className="grid size-[60px] place-items-center rounded-full border border-gilt bg-card shadow-raised">
-                    <Mark className="h-8" />
-                  </span>
-                  <DialogTitle className="mt-3 text-display-sm font-semibold leading-none">Getting started</DialogTitle>
+                <div className="flex flex-col items-center px-5 pt-7 text-center sm:px-6">
+                  <CardMark />
+                  <DialogTitle className="mt-3 font-display text-display-sm font-medium">Getting started</DialogTitle>
                   <DialogDescription className="mt-2 text-small text-muted-foreground">
                     {doneCount} of {ONBOARDING_STEPS.length} done · {formatTimeLeft(left)}
                   </DialogDescription>
@@ -419,12 +411,11 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
 
             {face === "finish" && (
               <div key="finish" className="animate-in fade-in-0 duration-200 motion-reduce:animate-none">
-                <Fresco />
-                <div className="relative -mt-9 flex flex-col items-center px-5 pb-5 text-center sm:px-7 sm:pb-6">
-                  <span className="grid size-16 place-items-center rounded-full bg-success text-card ring-[5px] ring-card animate-in zoom-in-50 duration-250 motion-reduce:animate-none">
+                <div className="flex flex-col items-center px-5 pb-5 pt-8 text-center sm:px-7 sm:pb-6">
+                  <span className="grid size-16 place-items-center rounded-full bg-success text-card">
                     <Check className="size-7" strokeWidth={2.75} aria-hidden="true" />
                   </span>
-                  <DialogTitle className="mt-4 text-display-sm font-semibold leading-none sm:text-display">You&apos;re set</DialogTitle>
+                  <DialogTitle className="mt-4 font-display text-display-sm font-medium">You&apos;re set</DialogTitle>
                   <DialogDescription className="mx-auto mt-3 max-w-[330px] text-body text-muted-foreground">
                     Your deposit is in Portfolio, where you can withdraw it or move it. Alerts reach this device when
                     something changes.
@@ -487,13 +478,12 @@ function stepCopy(route: YieldRoute | null, wallet: WalletReadiness, alerts: Ale
   } satisfies Record<OnboardingStep, { title: string; text: string; action: string }>
 }
 
-// The Aurora fresco under an arch, fading into the card
-function Fresco() {
+// The wing in a plain ring at the top of the card: no picture in a card that leads to the wallet
+function CardMark() {
   return (
-    <div className="relative" aria-hidden="true">
-      <Image src={banner} alt="" sizes="440px" className="block aspect-[2/1] h-auto w-full object-cover object-[37%_50%]" />
-      <div className="absolute inset-x-0 -bottom-px h-24 bg-gradient-to-t from-card from-10% to-transparent" />
-    </div>
+    <span aria-hidden="true" className="mx-auto grid size-14 place-items-center rounded-full border border-border bg-plate">
+      <Mark className="h-7" />
+    </span>
   )
 }
 

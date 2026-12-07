@@ -1,21 +1,22 @@
 import type { Metadata } from "next"
 import Image from "next/image"
+import Link from "next/link"
+import { AlertCircle, ArrowRight } from "lucide-react"
 
 import { YieldAPI, type YieldRoute } from "@/lib/api/yield-api"
 import { isTopRated, TOP_RATED_MIN_SCORE } from "@/lib/top-rated"
-import { LaunchApp } from "@/components/site/launch-app"
-import { LiveDot } from "@/components/site/live-dot"
-import { RouteList, bySafety, percent } from "@/components/site/route-list"
 import { typeLabel } from "@/lib/route-copy"
+import { RoutesTable } from "@/components/site/routes-table"
 
-// Every route Hermes deposits into, by token, each opening its own page. Live on the server, refreshed at most once
-// a minute. If the API is down the list is left out rather than filled in.
+// Every route Hermes deposits into, by token, each opening its own page. Facts first: how many, how many top rated,
+// when they were read. Then Compare's own rows. Live on the server, refreshed at most once a minute. If the API is
+// down the page says so and shows no figures.
 export const revalidate = 60
 
 export const metadata: Metadata = {
   title: "Solana Yield Routes: Live Staking and Lending APYs · Hermes",
   description:
-    "Every Solana staking and lending route Hermes deposits into, for SOL and USDC, with today's APY and a Route score from live data.",
+    "Every Solana staking and lending route Hermes deposits into, for SOL and USDC, with today's APY, what it leaves after costs and a Route score from live data.",
   alternates: { canonical: "/routes" },
 }
 
@@ -23,6 +24,8 @@ const TOKENS = [
   { symbol: "SOL", icon: "/brand-logos/solanaTokenMark.svg" },
   { symbol: "USDC", icon: "/brand-logos/usdcLogoMark.svg" },
 ]
+
+const bySafety = (a: YieldRoute, b: YieldRoute) => (b.safety?.score ?? -1) - (a.safety?.score ?? -1) || b.apy - a.apy
 
 // "10 liquid staking, 2 lending", from the routes themselves
 function kinds(routes: YieldRoute[]): string {
@@ -45,88 +48,75 @@ export default async function RoutesIndex() {
   const groups = TOKENS.map((token) => ({ ...token, routes: (routes ?? []).filter((route) => route.token === token.symbol).sort(bySafety) })).filter(
     (group) => group.routes.length > 0
   )
-  const updated = routes ? Math.min(...routes.map((route) => Date.parse(route.updatedAt)).filter((time) => !isNaN(time))) : NaN
+  const times = (routes ?? []).map((route) => Date.parse(route.updatedAt)).filter((time) => !Number.isNaN(time))
+  const oldest = times.length > 0 ? new Date(Math.min(...times)).toISOString().slice(11, 16) : null
 
   return (
-    <div className="site-frame pb-16 pt-6 md:pb-24 md:pt-10">
-      <div className="plaque arch [--arch:44px] md:[--arch:80px]">
-        <div className="plaque-inner px-5 pb-8 pt-10 text-center sm:px-8 md:px-12 md:pb-10 md:pt-14">
-          <span className="eyebrow-pill">
-            <span className="diamond" aria-hidden="true" />
-            Routes
-          </span>
-          <h1 className="mt-4 text-display font-semibold sm:text-display-lg lg:text-hero">
-            Solana yield routes, live
-          </h1>
-          <p className="mx-auto mt-4 max-w-[560px] text-body text-muted-foreground md:text-lead">
-            Every staking and lending route Hermes deposits into, with today&apos;s APY and its Route score. Open one to see
-            each part of its score, what can go wrong and how to get out.
+    <div className="site-frame pb-20 pt-10 md:pb-28 md:pt-16">
+      <header className="grid gap-8 border-b border-hairline pb-10 md:pb-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16">
+        <div className="flex max-w-[640px] flex-col gap-4">
+          <span className="eyebrow">Routes</span>
+          <h1 className="text-balance font-display text-display font-medium md:text-display-lg">Every route, with the facts first.</h1>
+          <p className="text-body text-muted-foreground md:text-lead">
+            The staking and lending routes Hermes deposits into, with today&apos;s APY, what one token would leave after a
+            year, the Route score and the exit. Open one for every part of its score and what can go wrong.
           </p>
-          {routes && (
-            <ul className="m-0 mt-6 flex list-none flex-wrap justify-center gap-x-5 gap-y-2 p-0 text-small font-medium">
-              <li className="flex items-center gap-2">
-                <span className="diamond" aria-hidden="true" />
-                {routes.length} routes
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="diamond" aria-hidden="true" />
-                {routes.filter(isTopRated).length} top rated ({TOP_RATED_MIN_SCORE}+)
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="diamond" aria-hidden="true" />
-                Highest APY {percent(Math.max(...routes.map((route) => route.apy)))}
-              </li>
-            </ul>
-          )}
-          <div className="mt-6 flex justify-center">
-            <LaunchApp className="pill-48 text-body" />
-          </div>
         </div>
-      </div>
+        {routes && (
+          <dl className="m-0 grid grid-cols-3 gap-6 sm:gap-10">
+            <Fact label="Routes" value={String(routes.length)} />
+            <Fact label={`Top rated, ${TOP_RATED_MIN_SCORE}+`} value={String(routes.filter(isTopRated).length)} />
+            <Fact label="Oldest reading" value={oldest ? `${oldest} UTC` : "Unknown"} />
+          </dl>
+        )}
+      </header>
 
       {groups.length === 0 ? (
-        <p className="mt-10 text-center text-body text-muted-foreground">Live rates are unavailable right now. Try again in a minute.</p>
-      ) : (
-        <div className="mt-12 grid items-start gap-10 md:mt-16 lg:grid-cols-2 lg:gap-x-6">
-          <TokenGroup group={groups[0]} />
-          {groups.length > 1 && (
-            <div className="flex flex-col gap-10">
-              {groups.slice(1).map((group) => (
-                <TokenGroup key={group.symbol} group={group} />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {routes && !isNaN(updated) && (
-        <p className="mt-8 flex items-center justify-center gap-2 text-center text-small text-muted-foreground">
-          <LiveDot />
-          Read {new Date(updated).toISOString().slice(11, 16)} UTC from the chain and the protocols, refreshed every minute. Sorted
-          by Route score, then APY. The diamond marks Top rated.
+        <p role="status" className="mt-10 flex items-start gap-2.5 text-body text-muted-foreground">
+          <AlertCircle className="mt-1 size-4 shrink-0 text-warning" aria-hidden="true" />
+          Live rates are unavailable right now, so no routes are listed. No figure here is a zero. Try again in a minute.
         </p>
+      ) : (
+        <div className="mt-12 flex flex-col gap-14 md:mt-14">
+          {groups.map((group) => (
+            <section key={group.symbol} id={group.symbol.toLowerCase()} aria-labelledby={`${group.symbol}-title`} className="scroll-mt-24">
+              <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+                <div className="flex items-center gap-3">
+                  <Image src={group.icon} alt="" width={32} height={32} className="size-8" />
+                  <div>
+                    <h2 id={`${group.symbol}-title`} className="text-title font-semibold">
+                      {group.symbol} routes
+                    </h2>
+                    <p className="text-small text-muted-foreground">{kinds(group.routes)}</p>
+                  </div>
+                </div>
+                <Link
+                  href={`/app?token=${group.symbol}&view=all`}
+                  className="inline-flex items-center gap-1.5 text-body font-semibold hover:text-teal"
+                >
+                  Compare with an amount
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+              </div>
+              <RoutesTable routes={group.routes} label={`${group.symbol} routes`} />
+            </section>
+          ))}
+          <p className="m-0 max-w-[720px] text-small text-muted-foreground">
+            Sorted by Route score, then APY. Projected net is one token held a year at today&apos;s APY, with today&apos;s
+            exit cost taken off and no entry swap counted. The score doesn&apos;t count smart contract bugs or a sudden
+            depeg.
+          </p>
+        </div>
       )}
     </div>
   )
 }
 
-function TokenGroup({ group }: { group: { symbol: string; icon: string; routes: YieldRoute[] } }) {
+function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <section id={group.symbol.toLowerCase()} aria-labelledby={`${group.symbol}-title`} className="scroll-mt-24">
-      <div className="mb-4 flex items-center gap-3 px-1">
-        <Image src={group.icon} alt="" width={32} height={32} className="size-8" />
-        <div>
-          <h2 id={`${group.symbol}-title`} className="text-display-sm font-semibold leading-none">
-            {group.symbol}
-          </h2>
-          <p className="mt-1 text-small text-muted-foreground">{kinds(group.routes)}</p>
-        </div>
-      </div>
-      <div className="plaque">
-        <div className="plaque-inner">
-          <RouteList routes={group.routes} />
-        </div>
-      </div>
-    </section>
+    <div className="flex flex-col gap-1">
+      <dt className="label-caps">{label}</dt>
+      <dd className="figure m-0 text-heading font-semibold">{value}</dd>
+    </div>
   )
 }
