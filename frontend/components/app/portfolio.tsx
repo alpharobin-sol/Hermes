@@ -11,7 +11,7 @@ import { takePortfolioChanged } from "@/lib/portfolio-changed"
 import { RouteLogo } from "@/components/route-logo"
 import { formatTokenAmount } from "./tokens"
 import { WithdrawDialog } from "./withdraw-dialog"
-import { MoveDialog, moveTargets } from "./move-dialog"
+import { MoveDialog, moveTargets, moveTokens } from "./move-dialog"
 import { PositionAlertToggle, useAlerts } from "./alerts"
 
 // What the connected wallet holds in each route Hermes lists and what it has earned. The API reads it live from the
@@ -266,9 +266,10 @@ export function PortfolioSection({
           <ul className={cn("m-0 flex list-none flex-col gap-1.5 p-0 @min-[44rem]:gap-y-0.5", POSITION_ROW)}>
             {positions.map((p) => {
               const better = suggestion(routes, p)
-              // No route to move into (a USDT position while USDT routes are off): Withdraw alone. While the routes
-              // load, the button waits, turned off, so the row doesn't shift.
-              const reroutable = routes.length === 0 || moveTargets(routes, p).length > 0
+              // No route to move into, in its own token or another: Withdraw alone. A USDT position, while USDT routes are
+              // off, can still move into a SOL or USDC route. While the routes load, the button waits, turned off, so the
+              // row doesn't shift.
+              const reroutable = routes.length === 0 || moveTokens(routes, p).length > 0
               const holding = `${formatTokenAmount(p.holding.amount, p.token)} ${p.holding.symbol}`
               const value =
                 p.valueUsd !== null ? formatUsd(p.valueUsd) : p.value !== null ? `${formatTokenAmount(p.value, p.token)} ${p.token}` : "—"

@@ -54,6 +54,16 @@ const shareRates = cached(
 );
 
 /**
+ * What one jl token is worth in the token lent (USDC per jlUSDC), at the current share rate. A jl token has its
+ * asset's decimals.
+ */
+export async function jlTokenValue(asset: TokenInfo): Promise<Decimal> {
+  const toShares = (await shareRates.get())?.get(asset.mint);
+  if (!toShares) throw new DepositError('Jupiter Lend rates are unavailable. Try again shortly.', 503);
+  return new Decimal(10).pow(asset.decimals).div(toShares);
+}
+
+/**
  * jl tokens a deposit mints, in the jl token's base units, at the current share rate
  */
 export async function quoteJupiterLendDeposit(asset: TokenInfo, amount: Decimal): Promise<Decimal> {

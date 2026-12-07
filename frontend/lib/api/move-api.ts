@@ -3,13 +3,19 @@
 import { getFullUrl } from "./yield-api"
 import type { DepositToken, DepositTransaction } from "./deposit-api"
 
-// Moving a position into another route for the same token. A staking token to a staking token is one swap. Anything
-// with lending in it is two steps: the withdrawal, then the deposit of what landed.
+// Moving a position into another route. For the same token: a staking token to a staking token is one swap, anything
+// with lending in it is two steps (the withdrawal, then the deposit of what landed). Across tokens: a withdrawal first
+// out of a position, one swap, a deposit last into a position, so one to three steps.
+export type MoveLeg = "withdraw" | "swap" | "deposit"
+
 export interface MoveQuote {
   from: string
   to: string
-  kind: "swap" | "two-step"
-  token: string // the routes' token, what values are counted in
+  kind: "swap" | "two-step" | "cross"
+  steps: 1 | 2 | 3
+  legs: MoveLeg[]
+  token: string // the old route's token, what values and costs are counted in
+  toToken: string // the new route's token
   inputToken: DepositToken // what leaves the position
   inAmount: string
   outputToken: DepositToken // what the new route holds
@@ -17,15 +23,15 @@ export interface MoveQuote {
   minOutAmount: string
   held: string // the whole position, in inputToken
   valueIn: string // in `token`
-  valueOut: string // in `token`
+  valueOut: string // in `toToken`
   cost: string // valueIn - valueOut, in `token`. At or below zero: the move costs nothing
   fromApy: number
   toApy: number
   extraPerYear: string // in `token`, at today's APYs. Negative: the new route earns less
-  breakEvenDays: number | null // 0: no cost to make back. null: the new route earns less
+  breakEvenDays: number | null // 0: no cost to make back. null: the new route earns less, or the token changes
   priceImpactPct: number
   routeLabels: string[]
-  rentBackSol: string | null // a full Kamino exit returns the account's rent
+  rentBackSol: string | null // a full exit closes the account and returns its rent
   available: string | null // lending: what can leave the old route right now
   firstKaminoDeposit: boolean // step 2 into Kamino Lend may pay one-time account rent
 }
@@ -33,15 +39,20 @@ export interface MoveQuote {
 export interface MoveTransaction {
   quote: MoveQuote
   step: 1
-  steps: 1 | 2
+  steps: 1 | 2 | 3
   transaction: string // base64, unsigned
   lastValidBlockHeight: number
   usageId?: string | null
 }
 
-export interface MoveFinish extends DepositTransaction {
-  received: string // what step 1 paid into the wallet
+export interface MoveFinish extends Omit<DepositTransaction, "steps"> {
+  step: 2 | 3
+  steps: 2 | 3
+  leg: "swap" | "deposit"
+  final: boolean // the step that lands in the new route
+  received: string // what the step before paid into the wallet, in the token it paid
   kept: string | null // SOL left in the wallet for fees and rent
+  value: string // what lands in the new route is worth, in its token
 }
 
 export interface MoveParams {
@@ -67,6 +78,6 @@ async function post<T>(path: string, body: unknown, signal?: AbortSignal): Promi
 export const MoveAPI = {
   quote: (params: MoveParams, signal?: AbortSignal) => post<MoveQuote>("/api/move/quote", params, signal),
   build: (params: MoveParams) => post<MoveTransaction>("/api/move/build", params),
-  // Step 2 of a two-step move: the deposit of what the confirmed step 1 paid into the wallet
-  finish: (params: MoveParams & { signature: string }) => post<MoveFinish>("/api/move/finish", params),
+  // The next step, built from what the confirmed step before paid into the wallet: a swap, or the deposit
+  finish: (params: MoveParams & { signature: string; step?: number }) => post<MoveFinish>("/api/move/finish", params),
 }

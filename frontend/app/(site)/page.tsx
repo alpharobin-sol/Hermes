@@ -217,12 +217,12 @@ const FAQS = [
   {
     question: "How do I withdraw?",
     answer:
-      "Open Portfolio, tap Withdraw under a position and sign. Staking tokens swap back to SOL at the market price, and Hermes shows the exit cost first. Lending pays your token back when the reserve has room.",
+      "Open Portfolio, tap Withdraw under a position and sign. Staking tokens swap back to SOL at the market price, and Hermes shows the exit cost first. Lending pays your token back when the reserve has room. You can also take it out in another token, USDC from a SOL route or SOL from a USDC route.",
   },
   {
     question: "Can Hermes move my funds to a better route?",
     answer:
-      "Yes, with Reroute: Hermes proposes, you sign. In Portfolio, Hermes proposes a reroute under a position when a top rated route for the same token pays at least half a point more today. Tap Reroute to see the cost, what the new route earns in a year at today's rates and how long it takes to make the cost back. A staking token to a staking token is one swap. A reroute with lending in it is two steps you sign one after the other, and if the second fails the funds wait in your wallet.",
+      "Yes, with Reroute: Hermes proposes, you sign. In Portfolio, Hermes proposes a reroute under a position when a top rated route for the same token pays at least half a point more today. Tap Reroute to see the cost, what the new route earns in a year at today's rates and how long it takes to make the cost back. A staking token to a staking token is one swap. A reroute with lending in it is two steps you sign one after the other, and if the second fails the funds wait in your wallet. A reroute can change the token too, SOL to USDC or back, in one to three steps.",
   },
   {
     question: "Can Hermes alert me?",

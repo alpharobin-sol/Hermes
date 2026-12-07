@@ -125,7 +125,7 @@ function questions(route: YieldRoute): { question: string; answer: string }[] {
     },
     {
       question: `How do I get out of ${label}?`,
-      answer: `${explainRoute(route).out} Hermes's Portfolio has a Withdraw button for it, and Reroute to move it to another route for the same token.`,
+      answer: `${explainRoute(route).out} Hermes's Portfolio has a Withdraw button for it, in this token or another, and Reroute to move it to another route.`,
     },
     { question: `What can go wrong with ${label}?`, answer: whatCanGoWrong(route) },
   ]

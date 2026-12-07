@@ -145,9 +145,15 @@ function unitPrice(instructions: JupiterInstruction[] = []): number {
 
 /**
  * Put a quoted swap together for its taker: compute budget, Jupiter's setup, swap and cleanup instructions, the user
- * paying and signing alone. Simulated before it is returned.
+ * paying and signing alone. Simulated before it is returned. `after` adds Hermes's own instructions at the end (closing
+ * a token account the swap emptied), checked by the same simulation.
  */
-export async function buildSwap(quote: SwapQuote, connection: Connection, describe: (logs: string[]) => string): Promise<BuiltSwap> {
+export async function buildSwap(
+  quote: SwapQuote,
+  connection: Connection,
+  describe: (logs: string[]) => string,
+  extra: { after?: TransactionInstruction[] } = {}
+): Promise<BuiltSwap> {
   if (!quote.taker) throw new Error('a swap is built only from a quote with its taker');
   const user = new PublicKey(quote.taker);
   const build = quote.build;
@@ -156,7 +162,9 @@ export async function buildSwap(quote: SwapQuote, connection: Connection, descri
     build.swapInstruction,
     ...(build.cleanupInstruction ? [build.cleanupInstruction] : []),
     ...(build.otherInstructions ?? []),
-  ].map(toInstruction);
+  ]
+    .map(toInstruction)
+    .concat(extra.after ?? []);
   const tables = Object.entries(build.addressesByLookupTableAddress ?? {}).map(
     ([key, addresses]) =>
       new AddressLookupTableAccount({

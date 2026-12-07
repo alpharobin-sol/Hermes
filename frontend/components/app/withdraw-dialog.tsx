@@ -1,13 +1,14 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import Link from "next/link"
 import { useConnection, useWallet } from "@solana/wallet-adapter-react"
 import { VersionedTransaction } from "@solana/web3.js"
 import { ExternalLink, Loader2 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { WithdrawAPI, type WithdrawQuote } from "@/lib/api/withdraw-api"
+import { WithdrawAPI, type WithdrawFinish, type WithdrawQuote } from "@/lib/api/withdraw-api"
 import { formatPercent } from "@/lib/helpers/formatters"
 import { explorerTxUrl } from "@/lib/network"
 import { Notice, Row, SeamArrow, base64ToBytes } from "./deposit-dialog"
@@ -15,11 +16,27 @@ import type { Position } from "./portfolio"
 import { isDeclined, notSentText, sendAndWatch, useSlowWallet } from "@/lib/send-transaction"
 import { RouteLogo } from "@/components/route-logo"
 import { reportUsage } from "@/lib/api/usage"
+import { TokenToggle, tokenChoices } from "./token-toggle"
 
 // Withdraw from a position in the wallet, the way a deposit works in reverse: Hermes builds the transaction and the
 // wallet signs it. Staking tokens swap back to SOL on Jupiter. Kamino Lend and Jupiter Lend pay the token back.
+// Paid out in another token (USDC from a SOL route, SOL from a USDC route): a token in the wallet (a staking token, a
+// jl token) is one Jupiter swap into it; a position (Kamino, Project 0) is the protocol's withdrawal, then once it lands
+// the swap of what it paid in. If step 2 fails, what step 1 paid out waits in the wallet.
 
-type Status = "idle" | "quoting" | "ready" | "signing" | "confirming" | "success" | "unconfirmed" | "error"
+type Status =
+  | "idle"
+  | "quoting"
+  | "ready"
+  | "signing" // step 1, or the only step
+  | "confirming"
+  | "finishing" // building step 2 from what step 1 paid in
+  | "step2-signing"
+  | "step2-confirming"
+  | "step2-error"
+  | "success"
+  | "unconfirmed"
+  | "error"
 
 const DEBOUNCE_MS = 400
 
@@ -32,6 +49,8 @@ function errorText(err: unknown): string {
   if (isDeclined(err)) return "You declined in your wallet. Nothing was sent."
   return message || "Withdrawal failed"
 }
+
+const swapLabel = (labels: string[]) => `Jupiter${labels.length > 0 ? ` via ${labels.join(" → ")}` : ""}`
 
 export function WithdrawDialog({
   position,
@@ -49,16 +68,25 @@ export function WithdrawDialog({
   const lending = position.category === "lending"
   const unit = lending ? position.token : position.holding.symbol
   const heldStart = lending ? (position.value ?? 0) : position.holding.amount
+  const receiveOptions = tokenChoices(position.token)
 
   const [amount, setAmount] = useState("")
   const [all, setAll] = useState(false)
+  const [receive, setReceive] = useState(position.token)
   const [status, setStatus] = useState<Status>("idle")
   const [quote, setQuote] = useState<WithdrawQuote | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [signature, setSignature] = useState<string | null>(null)
-  // The withdrawal in flight, stopped when the dialog closes
+  const [step1, setStep1] = useState<string | null>(null) // step 1's signature, once it is confirmed
+  const [finish, setFinish] = useState<WithdrawFinish | null>(null)
+  // The step in flight, stopped when the dialog closes
   const inFlight = useRef<AbortController | null>(null)
-  const slow = useSlowWallet(status === "signing")
+  const follow = () => {
+    inFlight.current?.abort()
+    inFlight.current = new AbortController()
+    return inFlight.current.signal
+  }
+  const slow = useSlowWallet(status === "signing" || status === "step2-signing")
   useEffect(() => {
     if (!open) inFlight.current?.abort()
   }, [open])
@@ -68,23 +96,37 @@ export function WithdrawDialog({
     if (!open) return
     setAmount("")
     setAll(false)
+    setReceive(position.token)
     setStatus("idle")
     setQuote(null)
     setError(null)
     setSignature(null)
-  }, [open])
+    setStep1(null)
+    setFinish(null)
+  }, [open, position.token])
 
   const wallet = publicKey?.toBase58()
   const wanted = all || Number(amount) > 0
+  const other = receive !== position.token
+  const params = () => ({
+    routeId: position.routeId,
+    amount: all ? undefined : amount,
+    all,
+    receive: other ? receive : undefined,
+    userPublicKey: publicKey!.toBase58(),
+  })
 
-  // Quote as the amount changes, a moment after typing stops
+  // Quote as the amount or the token changes, a moment after typing stops
   useEffect(() => {
-    if (!open || !wallet || !wanted || status === "signing" || status === "confirming" || status === "success") return
+    if (!open || !wallet || !wanted || !["idle", "quoting", "ready", "error"].includes(status)) return
     const controller = new AbortController()
     setStatus("quoting")
     setError(null)
     const timer = setTimeout(() => {
-      WithdrawAPI.quote({ routeId: position.routeId, amount: all ? undefined : amount, all, userPublicKey: wallet }, controller.signal)
+      WithdrawAPI.quote(
+        { routeId: position.routeId, amount: all ? undefined : amount, all, receive: other ? receive : undefined, userPublicKey: wallet },
+        controller.signal
+      )
         .then((q) => {
           setQuote(q)
           setStatus("ready")
@@ -102,7 +144,7 @@ export function WithdrawDialog({
     }
     // status is left out on purpose: a quote should not re-run when it finishes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, wallet, amount, all, position.routeId])
+  }, [open, wallet, amount, all, receive, position.routeId])
 
   const held = quote ? Number(quote.held) : heldStart
   const onAmount = (value: string) => {
@@ -118,65 +160,129 @@ export function WithdrawDialog({
     setAmount(String(held))
     setAll(true)
   }
+  const onReceive = (symbol: string) => {
+    if (symbol === receive) return
+    setReceive(symbol)
+    // The old quote names the old token: clear it until the new one arrives
+    setQuote(null)
+    if (!wanted) setStatus("idle")
+  }
 
-  const handleWithdraw = async () => {
+  // Send one built transaction through the wallet and follow it to the chain, from the wallet's answer or the chain,
+  // whichever comes first. Null when the dialog closed first.
+  const sendAndConfirm = async (
+    encoded: string,
+    lastValidBlockHeight: number,
+    confirming: Status,
+    signal: AbortSignal,
+    what: string,
+    nothing: string,
+    usageId?: string | null
+  ): Promise<string | null> => {
+    if (!publicKey) return null
+    const outcome = await sendAndWatch({
+      connection,
+      sendTransaction,
+      transaction: VersionedTransaction.deserialize(base64ToBytes(encoded)),
+      user: publicKey,
+      lastValidBlockHeight,
+      signal,
+      onSigned: (sig) => {
+        setSignature(sig)
+        setStatus(confirming)
+        reportUsage(usageId, sig)
+      },
+      // A wallet whose own send failed signs only, and Hermes sends
+      signTransaction,
+      walletName: connected?.adapter.name,
+    })
+    if (outcome.kind === "stopped") return null
+    if (outcome.kind === "declined") throw new Error("You declined in your wallet. Nothing was sent.")
+    if (outcome.kind === "expired") {
+      // A known reason: nothing went out. No answer and nothing seen on chain: Hermes can't promise nothing was sent
+      // (a refreshed blockhash could still land), so don't invite a blind retry.
+      throw new Error(
+        notSentText(outcome, what, nothing) ??
+          `Your wallet didn't answer, and Hermes didn't see ${what} land. If your wallet shows it was sent, check it on Solscan before trying again.`
+      )
+    }
+    setSignature(outcome.signature)
+    reportUsage(usageId, outcome.signature)
+    if (outcome.failed) throw new Error(`${what.charAt(0).toUpperCase() + what.slice(1)} failed on-chain. ${nothing}.`)
+    return outcome.signature
+  }
+
+  // Step 2: the swap of what step 1 paid into the wallet, built from its confirmed transaction
+  const runStep2 = async (step1Signature: string) => {
     if (!publicKey) return
-    inFlight.current?.abort()
-    const controller = new AbortController()
-    inFlight.current = controller
+    const signal = follow()
     try {
-      setStatus("signing")
+      setStatus("finishing")
       setError(null)
-      const built = await WithdrawAPI.build({
-        routeId: position.routeId,
-        amount: all ? undefined : amount,
-        all,
-        userPublicKey: publicKey.toBase58(),
-      })
-      if (controller.signal.aborted) return
-      setQuote(built.quote)
-      // The wallet signs and sends it. Hermes follows the wallet's answer and the chain, whichever comes first.
-      const outcome = await sendAndWatch({
-        connection,
-        sendTransaction,
-        transaction: VersionedTransaction.deserialize(base64ToBytes(built.transaction)),
-        user: publicKey,
-        lastValidBlockHeight: built.lastValidBlockHeight,
-        signal: controller.signal,
-        onSigned: (sig) => {
-          setSignature(sig)
-          setStatus("confirming")
-          reportUsage(built.usageId, sig)
-        },
-        // A wallet whose own send failed signs only, and Hermes sends
-        signTransaction,
-        walletName: connected?.adapter.name,
-      })
-      if (outcome.kind === "stopped") return
-      if (outcome.kind === "declined") throw new Error("You declined in your wallet. Nothing was sent.")
-      if (outcome.kind === "expired") {
-        // A known reason: nothing went out. No answer and nothing seen on chain: Hermes can't promise nothing was sent
-        // (a refreshed blockhash could still land), so don't invite a blind retry.
-        throw new Error(
-          notSentText(outcome, "the withdrawal", "Nothing left your position") ??
-            "Your wallet didn't answer, and Hermes didn't see the withdrawal land. If your wallet shows it was sent, check it on Solscan before trying again."
-        )
-      }
-      setSignature(outcome.signature)
-      reportUsage(built.usageId, outcome.signature)
-      if (outcome.failed) throw new Error("The withdrawal failed on-chain. Nothing left your position.")
+      const built = await WithdrawAPI.finish({ ...params(), signature: step1Signature })
+      if (signal.aborted) return
+      setFinish(built)
+      setStatus("step2-signing")
+      const sig = await sendAndConfirm(built.transaction, built.lastValidBlockHeight, "step2-confirming", signal, "the swap", "Nothing was swapped")
+      if (!sig) return
       setStatus("success")
       onDone()
     } catch (err) {
-      if (controller.signal.aborted) return
+      if (signal.aborted) return
+      setError(errorText(err))
+      setStatus("step2-error")
+    }
+  }
+
+  const handleWithdraw = async () => {
+    if (!publicKey) return
+    const signal = follow()
+    try {
+      setStatus("signing")
+      setError(null)
+      const built = await WithdrawAPI.build(params())
+      if (signal.aborted) return
+      setQuote(built.quote)
+      const sig = await sendAndConfirm(
+        built.transaction,
+        built.lastValidBlockHeight,
+        "confirming",
+        signal,
+        "the withdrawal",
+        "Nothing left your position",
+        built.usageId
+      )
+      // The dialog closed while it was in flight
+      if (!sig) return
+      if ((built.quote.steps ?? 1) === 2) {
+        setStep1(sig)
+        onDone()
+        await runStep2(sig)
+        return
+      }
+      setStatus("success")
+      onDone()
+    } catch (err) {
+      if (signal.aborted) return
       setError(errorText(err))
       setStatus("error")
     }
   }
 
-  const busy = status === "signing" || status === "confirming"
-  const exitCost = quote?.value && Number(quote.value) > 0 ? 1 - Number(quote.outAmount) / Number(quote.value) : null
+  const busy = ["signing", "confirming", "finishing", "step2-signing", "step2-confirming"].includes(status)
+  const locked = busy || step1 !== null || status === "success"
+  const twoStep = quote?.method === "withdraw-swap"
+  const swapped = quote?.method !== "direct"
+  // Into another token, Hermes's own measure. Back to SOL, the sale against the pool value.
+  const cost =
+    quote?.cost ?? (quote?.value && Number(quote.value) > 0 ? 1 - Number(quote.outAmount) / Number(quote.value) : null)
   const limited = quote?.available !== null && quote?.available !== undefined && Number(quote.available) < held
+  const landedAmount = finish?.outAmount ?? quote?.outAmount
+  const doneText = quote
+    ? `Withdrawal confirmed. ${swapped ? "About " : ""}${amountText(landedAmount ?? 0)} ${quote.outputToken.symbol} is in your wallet${
+        quote.rentBackSol ? `, plus ${amountText(quote.rentBackSol)} SOL of account rent back.` : "."
+      }`
+    : "Withdrawal confirmed."
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -204,7 +310,7 @@ export function WithdrawDialog({
                   <button
                     type="button"
                     onClick={useMax}
-                    disabled={busy || status === "success"}
+                    disabled={locked}
                     className="text-small font-medium text-ink underline underline-offset-2 disabled:opacity-50"
                   >
                     Max
@@ -219,18 +325,19 @@ export function WithdrawDialog({
                     placeholder="0"
                     value={amount}
                     onChange={(e) => onAmount(e.target.value)}
-                    disabled={busy || status === "success"}
+                    disabled={locked}
                     className="min-w-0 flex-1 bg-transparent p-0 text-heading font-semibold text-foreground outline-none"
                   />
                   <span className="shrink-0 text-body font-semibold">{unit}</span>
                 </div>
               </div>
               <SeamArrow />
-              <div className="flex flex-col gap-1 rounded-field border border-gilt bg-accent px-4 py-3.5">
-                <span className="label-caps text-micro">You get</span>
+              <div className="flex flex-col gap-1.5 rounded-field border border-gilt bg-accent px-4 py-3.5">
+                {/* The token to land, like a swap's output token: the route's own, or another the app holds */}
+                <TokenToggle id="withdraw-receive" label="You get" options={receiveOptions} value={receive} onChange={onReceive} disabled={locked} />
                 {quote ? (
                   <span className="text-heading font-semibold text-ink">
-                    {quote.method === "jupiter-swap" ? "≈ " : ""}
+                    {swapped ? "≈ " : ""}
                     {amountText(quote.outAmount)} {quote.outputToken.symbol}
                   </span>
                 ) : status === "quoting" ? (
@@ -240,59 +347,87 @@ export function WithdrawDialog({
                 ) : (
                   <span className="text-body text-muted-foreground">—</span>
                 )}
+                {other && quote && (
+                  <span className="text-small text-muted-foreground">
+                    {twoStep && quote.withdrawn
+                      ? `Withdraws ${amountText(quote.withdrawn)} ${position.token} from ${quote.position}, then swaps it on Jupiter.`
+                      : `Sold for ${receive} on Jupiter in one swap.`}{" "}
+                    <Link
+                      href="/docs/withdrawing#other-token"
+                      className="whitespace-nowrap underline underline-offset-2 transition-colors duration-150 hover:text-foreground"
+                    >
+                      How it works
+                    </Link>
+                  </span>
+                )}
               </div>
             </div>
 
             {quote && (
               <dl className="m-0 flex flex-col gap-2 text-small">
                 {/* Where the quote came from, the way Titan names the venue that won */}
-                <Row label="Quote">
-                  {quote.method === "jupiter-swap"
-                    ? `Jupiter${quote.routeLabels.length > 0 ? ` via ${quote.routeLabels.join(" → ")}` : ""}`
-                    : quote.position}
-                </Row>
-                {quote.method === "jupiter-swap" ? (
+                {twoStep ? (
                   <>
-                    {quote.value && <Row label="Worth in the pool">{amountText(quote.value)} SOL</Row>}
-                    {exitCost !== null && (
-                      <Row label="Exit cost" className={cn(exitCost > 0.005 && "text-warning")}>
-                        {exitCost <= 0 ? "None" : formatPercent(exitCost * 100)}
-                      </Row>
-                    )}
-                    <Row label="Minimum received">
-                      {amountText(quote.minOutAmount)} {quote.outputToken.symbol}
-                    </Row>
-                    <Row label="Price impact" className={cn(quote.priceImpactPct > 0.5 && "text-warning")}>
-                      {quote.priceImpactPct < 0.01 ? "<0.01%" : formatPercent(quote.priceImpactPct)}
-                    </Row>
+                    <Row label="Withdraw">{quote.position}</Row>
+                    <Row label="Swap">{swapLabel(quote.routeLabels)}</Row>
                   </>
                 ) : (
-                  <>
-                    {/* Only when it holds the withdrawal back: most of the reserve is lent out */}
-                    {quote.available !== null && limited && (
-                      <Row label="Can leave right now" className="text-warning">
-                        {amountText(quote.available, 2)} {quote.outputToken.symbol}
-                      </Row>
-                    )}
-                  </>
+                  <Row label="Quote">{swapped ? swapLabel(quote.routeLabels) : quote.position}</Row>
                 )}
+                {quote.method === "jupiter-swap" && quote.value && (
+                  <Row label={lending ? "Worth" : "Worth in the pool"}>
+                    {amountText(quote.value)} {position.token}
+                  </Row>
+                )}
+                {swapped && cost !== null && (
+                  <Row label={quote.method === "jupiter-swap" && !lending ? "Exit cost" : "Cost to swap"} className={cn(cost > 0.005 && "text-warning")}>
+                    {cost <= 0.0001 ? (cost <= 0 ? "None" : "<0.01%") : formatPercent(cost * 100)}
+                  </Row>
+                )}
+                {swapped && (
+                  <Row label="Minimum received">
+                    {amountText(quote.minOutAmount)} {quote.outputToken.symbol}
+                  </Row>
+                )}
+                {/* Back to SOL Jupiter's own figure reads true. Into another token the cost above is the measure: Jupiter
+                    reads a jl token against a price that lags its share rate. */}
+                {quote.method === "jupiter-swap" && !other && (
+                  <Row label="Price impact" className={cn(quote.priceImpactPct > 0.5 && "text-warning")}>
+                    {quote.priceImpactPct < 0.01 ? "<0.01%" : formatPercent(quote.priceImpactPct)}
+                  </Row>
+                )}
+                {/* Only when it holds the withdrawal back: most of the reserve is lent out */}
+                {quote.available !== null && limited && (
+                  <Row label="Can leave right now" className="text-warning">
+                    {amountText(quote.available, 2)} {position.token}
+                  </Row>
+                )}
+                {twoStep && <Row label="Steps">Withdraw, then swap: two signatures</Row>}
                 {quote.rentBackSol && <Row label="Account rent back">{amountText(quote.rentBackSol)} SOL</Row>}
               </dl>
             )}
 
-            {status === "signing" && slow && (
+            {step1 && status !== "success" && (
+              <Notice tone="success">
+                Step 1 of 2 confirmed. {finish ? `${amountText(finish.received)} ${position.token}` : `The ${position.token}`} is in your
+                wallet.
+                {finish?.kept && ` ${amountText(finish.kept)} SOL stays there for fees.`}
+              </Notice>
+            )}
+            {(status === "signing" || status === "step2-signing") && slow && (
               <Notice tone="plain">
-                Waiting for your wallet. If you approved it, the withdrawal shows here as soon as it lands. You can close
-                this: Portfolio updates when it lands.
+                Waiting for your wallet. If you approved it, it shows here as soon as it lands. You can close this: Portfolio
+                updates when it lands.
               </Notice>
             )}
             {status === "error" && error && <Notice tone="error">{error}</Notice>}
-            {status === "success" && quote && (
-              <Notice tone="success">
-                Withdrawal confirmed. {amountText(quote.outAmount)} {quote.outputToken.symbol} is in your wallet
-                {quote.rentBackSol ? `, plus ${amountText(quote.rentBackSol)} SOL of account rent back.` : "."}
+            {status === "step2-error" && (
+              <Notice tone="error">
+                Step 2 didn&apos;t go through: {error} The {position.token} from step 1 is safe in your wallet. Try step 2 again, or keep
+                it as {position.token}.
               </Notice>
             )}
+            {status === "success" && <Notice tone="success">{doneText}</Notice>}
             {status === "unconfirmed" && (
               <Notice tone="warning">Transaction sent, but Hermes could not confirm it yet. Check Solscan before trying again.</Notice>
             )}
@@ -311,6 +446,10 @@ export function WithdrawDialog({
               <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-52 w-full text-body">
                 Done
               </button>
+            ) : status === "step2-error" ? (
+              <button type="button" onClick={() => step1 && runStep2(step1)} className="btn-teal pill-52 w-full text-body">
+                Try step 2 again
+              </button>
             ) : (
               <button
                 type="button"
@@ -321,16 +460,28 @@ export function WithdrawDialog({
               >
                 {busy && <Loader2 className="size-4 animate-spin" />}
                 {status === "signing"
-                  ? "Approve in wallet..."
+                  ? twoStep
+                    ? "Approve the withdrawal in wallet..."
+                    : "Approve in wallet..."
                   : status === "confirming"
-                    ? "Confirming..."
-                    : status === "error"
-                      ? "Try again"
-                      : "Withdraw"}
+                    ? twoStep
+                      ? "Confirming step 1..."
+                      : "Confirming..."
+                    : status === "finishing"
+                      ? "Building step 2..."
+                      : status === "step2-signing"
+                        ? "Approve the swap in wallet..."
+                        : status === "step2-confirming"
+                          ? "Confirming step 2..."
+                          : status === "error" && quote
+                            ? "Try again"
+                            : twoStep
+                              ? "Withdraw and swap"
+                              : "Withdraw"}
               </button>
             )}
             <p className="-mt-1 text-center text-small text-muted-foreground">
-              Hermes builds the transaction. You sign it in your wallet. Funds never touch Hermes.
+              Hermes builds each transaction. You sign it in your wallet. Funds never touch Hermes.
             </p>
           </div>
         </div>

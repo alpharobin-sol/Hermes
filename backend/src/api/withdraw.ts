@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
-import { buildWithdrawal, quoteWithdrawal } from '../services/withdraw';
+import { buildWithdrawal, finishWithdrawal, quoteWithdrawal } from '../services/withdraw';
 import { amountSchema, handleError, publicKeySchema } from './deposit';
 import { recordRouteBuild } from '../services/usage';
 
@@ -11,9 +11,12 @@ const withdrawSchema = z
     routeId: z.string().min(1),
     amount: amountSchema.optional(), // left out with all: the whole position
     all: z.boolean().optional(),
+    receive: z.enum(['SOL', 'USDC', 'USDT']).optional(), // the token to land, when not the route's own
     userPublicKey: publicKeySchema,
   })
   .refine((body) => body.all || body.amount !== undefined, 'Enter an amount to withdraw');
+
+const finishSchema = withdrawSchema.and(z.object({ signature: z.string().min(64).max(100) }));
 
 /**
  * POST /api/withdraw/quote
@@ -36,11 +39,28 @@ router.post('/build', async (req: Request, res: Response) => {
   try {
     const request = withdrawSchema.parse(req.body);
     const result = await buildWithdrawal(request);
-    // Counted in the route's token: what lands (SOL for a staking token, the token for lending)
-    const usageId = await recordRouteBuild('withdraw', request.routeId, Number(result.quote.outAmount), result.transaction);
+    // Counted in the route's token: what lands (SOL for a staking token, the token for lending), or paid out in another
+    // token, what leaves the position (the step 1 withdrawal, or what the tokens sold are worth)
+    const q = result.quote;
+    const counted = q.withdrawn ?? (q.cost !== null ? q.value : q.outAmount);
+    const usageId = await recordRouteBuild('withdraw', request.routeId, Number(counted), result.transaction);
     return res.json({ success: true, data: { ...result, usageId } });
   } catch (error) {
     return handleError(res, error, 'build withdrawal', { kind: 'withdraw', routeId: req.body?.routeId });
+  }
+});
+
+/**
+ * POST /api/withdraw/finish
+ * Step 2 of a withdrawal paid out in another token: the swap of what step 1 paid into the wallet, read from its
+ * confirmed transaction
+ */
+router.post('/finish', async (req: Request, res: Response) => {
+  try {
+    const result = await finishWithdrawal(finishSchema.parse(req.body));
+    return res.json({ success: true, data: result });
+  } catch (error) {
+    return handleError(res, error, 'finish withdrawal', { kind: 'withdraw', routeId: req.body?.routeId });
   }
 });
 

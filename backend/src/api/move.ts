@@ -18,7 +18,8 @@ const moveSchema = z
   })
   .refine((body) => body.all || body.amount !== undefined, 'Enter an amount to reroute');
 
-const finishSchema = moveSchema.and(z.object({ signature: z.string().min(64).max(100) }));
+// step: which step to build next, 2 or 3 (a move across tokens can take three: withdraw, swap, deposit)
+const finishSchema = moveSchema.and(z.object({ signature: z.string().min(64).max(100), step: z.number().int().min(2).max(3).optional() }));
 
 /**
  * POST /api/move/quote
@@ -36,7 +37,8 @@ router.post('/quote', async (req: Request, res: Response) => {
 
 /**
  * POST /api/move/build
- * The first transaction to sign: the whole move when it is one swap, or the withdrawal (step 1 of 2)
+ * The first transaction to sign: the whole move when it is one swap, or its first step (a withdrawal, or a swap
+ * before a deposit)
  */
 router.post('/build', async (req: Request, res: Response) => {
   try {
@@ -46,7 +48,7 @@ router.post('/build', async (req: Request, res: Response) => {
     const blocked = to ? routeDepositBlock(to) : null;
     if (blocked) throw new DepositError(blocked, 423);
     const result = await buildMove(request);
-    // One swap moves it all at once. Two steps: this is the withdrawal, and finish counts the deposit.
+    // One swap moves it all at once. More steps: this one leaves the old route, and finish counts the one that lands.
     const usageId =
       result.steps === 1
         ? await recordRouteBuild('move', request.to, Number(result.quote.valueOut), result.transaction, request.from)
@@ -59,13 +61,15 @@ router.post('/build', async (req: Request, res: Response) => {
 
 /**
  * POST /api/move/finish
- * Step 2 of a two-step move: the deposit of what step 1 paid into the wallet, read from its confirmed transaction
+ * The next step of a move, built from what the step before paid into the wallet, read from its confirmed transaction:
+ * the deposit, or across tokens the swap
  */
 router.post('/finish', async (req: Request, res: Response) => {
   try {
     const request = finishSchema.parse(req.body);
     const result = await finishMove(request);
-    const usageId = await recordRouteBuild('move', request.to, Number(result.quote.inAmount), result.transaction, request.from);
+    // Counted once, on the step that lands in the new route, in its token
+    const usageId = result.final ? await recordRouteBuild('move', request.to, Number(result.value), result.transaction, request.from) : null;
     return res.json({ success: true, data: { ...result, usageId } });
   } catch (error) {
     return handleError(res, error, 'finish reroute', { kind: 'move', routeId: req.body?.to });
