@@ -12,6 +12,7 @@ import { buildProject0Deposit, Project0Deposit, Project0DepositPlan } from './pr
 import { DepositError, SimulationError } from './errors';
 import { buildSwap, quoteSwap, SwapQuote } from './swap';
 import { solReserve } from './sol-reserve';
+import { tipSol } from './jito';
 import { depositRoom } from './market';
 
 /**
@@ -63,6 +64,7 @@ export interface DepositQuote {
   compared: { method: DepositMethod; label: string; outAmount: string }[]; // other paths quoted for this deposit
   position: string | null; // where a lending deposit is held (e.g. "Kamino Lend") when no token reaches the wallet
   setupCostSol: string | null; // one-time account rent in SOL, when known (lending quotes with a wallet)
+  jitoTipSol?: number | null; // a swap's Jito tip (services/jito.ts)
 }
 
 export interface DepositTransaction {
@@ -408,6 +410,7 @@ export class DepositService {
         compared: [],
         position: null,
         setupCostSol: null,
+        jitoTipSol: tipSol(swap.tipLamports),
       },
     };
   }
@@ -430,7 +433,8 @@ export class DepositService {
     logger.info(`Built swap deposit: ${quote.inAmount} ${quote.inputToken.symbol} -> ${quote.outputToken.symbol}`);
 
     return {
-      quote,
+      // The tip the transaction carries: none when the route was too large for it
+      quote: { ...quote, jitoTipSol: tipSol(built.tipLamports) },
       transaction: built.transaction,
       transactions: [built.transaction],
       lastValidBlockHeight: built.lastValidBlockHeight,

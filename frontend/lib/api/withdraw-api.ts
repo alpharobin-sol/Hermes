@@ -25,6 +25,7 @@ export interface WithdrawQuote {
   rentBackSol: string | null // a full exit closes the account and returns its rent
   withdrawn: string | null // withdraw-swap: what step 1 pays out, in the route's token
   cost: number | null // into another token: the share of the value lost at market prices (negative: worth more)
+  jitoTipSol?: number | null // a swap's Jito tip, in SOL
 }
 
 export interface WithdrawTransaction {
@@ -46,6 +47,7 @@ export interface WithdrawFinish {
   minOutAmount: string
   cost: number
   routeLabels: string[]
+  jitoTipSol?: number | null
 }
 
 export interface WithdrawParams {

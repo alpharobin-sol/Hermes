@@ -1,4 +1,6 @@
-import { DocTitle, Section, Table, docMetadata } from "@/components/docs/docs-ui"
+import Link from "next/link"
+
+import { DocTitle, LINK, Section, Table, docMetadata } from "@/components/docs/docs-ui"
 
 export const metadata = docMetadata("fees")
 
@@ -11,6 +13,15 @@ export default function Fees() {
 
       <Section slug="fees" id="fees">
         <p>Hermes charges no fee today. You pay Solana network fees, and a protocol may charge its own.</p>
+        <p>
+          A swap also carries a small tip to Jito&apos;s validators, so it can land away from bots that trade ahead of it: the
+          75th percentile of recent tips, at most 0.0001 SOL, shown before you sign. It goes to Jito&apos;s validators, never
+          to Hermes. See{" "}
+          <Link href="/docs/quotes#mev" className={LINK}>
+            MEV protection
+          </Link>
+          .
+        </p>
       </Section>
 
       <Section slug="fees" id="caps">

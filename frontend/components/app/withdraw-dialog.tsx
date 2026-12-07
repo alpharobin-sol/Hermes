@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { WithdrawAPI, type WithdrawFinish, type WithdrawQuote } from "@/lib/api/withdraw-api"
 import { formatPercent } from "@/lib/helpers/formatters"
 import { explorerTxUrl } from "@/lib/network"
-import { Notice, Row, SeamArrow, base64ToBytes } from "./deposit-dialog"
+import { JitoRow, Notice, Row, SeamArrow, base64ToBytes } from "./deposit-dialog"
 import type { Position } from "./portfolio"
 import { isDeclined, notSentText, sendAndWatch, useSlowWallet } from "@/lib/send-transaction"
 import { RouteLogo } from "@/components/route-logo"
@@ -402,6 +402,7 @@ export function WithdrawDialog({
                     {amountText(quote.available, 2)} {position.token}
                   </Row>
                 )}
+                <JitoRow tipSol={quote.jitoTipSol} />
                 {twoStep && <Row label="Steps">Withdraw, then swap: two signatures</Row>}
                 {quote.rentBackSol && <Row label="Account rent back">{amountText(quote.rentBackSol)} SOL</Row>}
               </dl>

@@ -34,6 +34,7 @@ export interface MoveQuote {
   rentBackSol: string | null // a full exit closes the account and returns its rent
   available: string | null // lending: what can leave the old route right now
   firstKaminoDeposit: boolean // step 2 into Kamino Lend may pay one-time account rent
+  jitoTipSol?: number | null // Jito tips across the move's swaps, in SOL
 }
 
 export interface MoveTransaction {

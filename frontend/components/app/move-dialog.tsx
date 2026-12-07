@@ -13,10 +13,10 @@ import type { YieldRoute } from "@/lib/api/yield-api"
 import { isTopRated, routePaused } from "@/lib/top-rated"
 import { formatPercent } from "@/lib/helpers/formatters"
 import { explorerTxUrl } from "@/lib/network"
-import { Notice, Row, base64ToBytes } from "./deposit-dialog"
+import { JitoRow, Notice, Row, base64ToBytes } from "./deposit-dialog"
 import { formatTokenAmount } from "./tokens"
 import type { Position } from "./portfolio"
-import { isDeclined, notSentText, sendAndWatch, useSlowWallet } from "@/lib/send-transaction"
+import { isDeclined, notSentText, sendAndWatch, sendSigned, useSlowWallet } from "@/lib/send-transaction"
 import { RouteLogo } from "@/components/route-logo"
 import { reportUsage } from "@/lib/api/usage"
 import { TokenToggle, tokenChoices } from "./token-toggle"
@@ -304,7 +304,7 @@ export function MoveDialog({
         }
         // Sent through the app's connection, then followed on the chain like a wallet's send
         const raw = signed[i].serialize()
-        const sig = await connection.sendRawTransaction(raw)
+        const sig = await sendSigned(connection, signed[i])
         last = sig
         setSignature(sig)
         setStatus("next-confirming")
@@ -530,6 +530,7 @@ export function MoveDialog({
                   <Row label="Makes the cost back in">About {quote.breakEvenDays} days</Row>
                 )}
                 <Row label="Steps">{LEG_STEPS[quote.legs.join(",")] ?? `${quote.steps} signatures`}</Row>
+                <JitoRow tipSol={quote.jitoTipSol} />
                 {limited && quote.available !== null && (
                   <Row label="Can leave right now" className="text-warning">
                     {amountText(quote.available, 2)} {quote.inputToken.symbol}

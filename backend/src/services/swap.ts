@@ -3,6 +3,7 @@ import {
   AddressLookupTableAccount,
   ComputeBudgetProgram,
   Connection,
+  PACKET_DATA_SIZE,
   PublicKey,
   TransactionInstruction,
   TransactionMessage,
@@ -10,6 +11,7 @@ import {
 } from '@solana/web3.js';
 import { logger } from '../utils/logger';
 import { DepositError, SimulationError } from './errors';
+import { DONT_FRONT, mevProtection, tipInstruction, tipLamports } from './jito';
 import { createJupiterClient, JupiterLane } from './jupiter';
 
 /**
@@ -23,6 +25,8 @@ import { createJupiterClient, JupiterLane } from './jupiter';
  * - simulates it before the wallet sees it, and sets the compute limit from that simulation
  * - caps the priority fee at 0.001 SOL (the SOL hold-back counts on that cap)
  * - takes Jupiter's real-time slippage estimate, never looser than 0.5% (the fixed figure Hermes used before)
+ * - adds a small Jito tip carrying Jito's DontFront marker, so the browser can send it through Jito's block engine,
+ *   where no one may bundle a trade in front of it (services/jito.ts)
  *
  * Why not `/order`, Jupiter's meta-aggregator (its router, DFlow, OKX and JupiterZ): measured on 7 Dec for all ten
  * staking tokens, in and out at 1 and 10 SOL, with JupiterZ excluded, it picked Jupiter's own router every time and
@@ -75,6 +79,7 @@ export interface SwapQuote {
   slippageBps: number;
   priceImpactPct: number; // in percent
   routeLabels: string[];
+  tipLamports: number; // the Jito tip a build adds, 0 for a quote no wallet will sign (swap depth)
   build: BuildResponse;
 }
 
@@ -82,6 +87,7 @@ export interface BuiltSwap {
   transaction: string; // base64, unsigned
   lastValidBlockHeight: number;
   prioritizationFeeLamports: number;
+  tipLamports: number; // the Jito tip in it, 0 without one
 }
 
 /**
@@ -95,6 +101,8 @@ export async function quoteSwap(
   options: { taker?: string; lane?: JupiterLane; slippage?: 'rtse' | 'fixed' } = {}
 ): Promise<SwapQuote> {
   const lane = options.lane ?? 'user';
+  // A swap a wallet may sign carries a Jito tip. Read now, so the quote shows the tip its build will pay.
+  const tip = lane === 'user' && mevProtection() ? tipLamports() : Promise.resolve(0);
   const params = {
     inputMint,
     outputMint,
@@ -120,6 +128,7 @@ export async function quoteSwap(
     slippageBps: Number(data.slippageBps),
     priceImpactPct: Math.abs(Number(data.priceImpactPct)) * 100,
     routeLabels: (data.routePlan || []).map((step) => step.swapInfo?.label).filter((label): label is string => !!label),
+    tipLamports: await tip,
     build: data,
   };
 }
@@ -130,6 +139,16 @@ function toInstruction(ix: JupiterInstruction): TransactionInstruction {
     keys: ix.accounts.map((account) => ({ pubkey: new PublicKey(account.pubkey), isSigner: account.isSigner, isWritable: account.isWritable })),
     data: Buffer.from(ix.data, 'base64'),
   });
+}
+
+// Whether a transaction fits Solana's 1,232-byte limit. web3.js serializes past it without complaint (up to its own
+// 2,048-byte buffer), and the network then refuses it, so the bytes are counted here.
+function fits(transaction: VersionedTransaction): boolean {
+  try {
+    return transaction.serialize().length <= PACKET_DATA_SIZE;
+  } catch {
+    return false;
+  }
 }
 
 // Jupiter's compute unit price (micro-lamports), from its SetComputeUnitPrice instruction
@@ -146,7 +165,7 @@ function unitPrice(instructions: JupiterInstruction[] = []): number {
 /**
  * Put a quoted swap together for its taker: compute budget, Jupiter's setup, swap and cleanup instructions, the user
  * paying and signing alone. Simulated before it is returned. `after` adds Hermes's own instructions at the end (closing
- * a token account the swap emptied), checked by the same simulation.
+ * a token account the swap emptied), checked by the same simulation. Last comes the Jito tip with the DontFront marker.
  */
 export async function buildSwap(
   quote: SwapQuote,
@@ -177,6 +196,10 @@ export async function buildSwap(
         },
       })
   );
+  // The tip rides in the swap's own transaction, last, so it is paid only when the swap goes through. Jito reads a tip
+  // only from the transaction's own accounts, so a tip account the lookup tables hold is passed over.
+  const inTables = new Set(Object.values(build.addressesByLookupTableAddress ?? {}).flat());
+  let tip = quote.tipLamports > 0 ? await tipInstruction(user, quote.tipLamports, inTables) : null;
   const recentBlockhash = bs58.encode(Uint8Array.from(build.blockhashWithMetadata.blockhash));
   const price = unitPrice(build.computeBudgetInstructions);
 
@@ -188,13 +211,21 @@ export async function buildSwap(
         ComputeBudgetProgram.setComputeUnitLimit({ units: limit }),
         ...(microLamports > 0 ? [ComputeBudgetProgram.setComputeUnitPrice({ microLamports })] : []),
         ...body,
+        ...(tip ? [tip] : []),
       ],
     }).compileToV0Message(tables);
     return new VersionedTransaction(message);
   };
 
-  // Simulate with room to spare, then set the limit from what the swap used
-  const trial = assemble(MAX_COMPUTE_UNITS, price);
+  // Simulate with room to spare, then set the limit from what the swap used. The tip and its marker take about 80
+  // bytes: a route too large with them goes without them, unprotected, rather than not at all.
+  let trial = assemble(MAX_COMPUTE_UNITS, price);
+  if (tip && !fits(trial)) {
+    logger.warn(`Swap too large with the Jito tip (${quote.inputMint} -> ${quote.outputMint}): built without it`);
+    tip = null;
+    trial = assemble(MAX_COMPUTE_UNITS, price);
+  }
+  if (!fits(trial)) throw new DepositError('This swap route is too large for one transaction. Try again shortly or try a smaller amount.', 502);
   const simulation = await connection.simulateTransaction(trial, { sigVerify: false, replaceRecentBlockhash: true });
   if (simulation.value.err) {
     const logs = simulation.value.logs ?? [];
@@ -204,21 +235,21 @@ export async function buildSwap(
   const used = simulation.value.unitsConsumed ?? MAX_COMPUTE_UNITS;
   const limit = Math.min(MAX_COMPUTE_UNITS, Math.ceil(used * 1.2) + 2_000);
   const microLamports = Math.min(price, Math.floor((MAX_PRIORITY_FEE_LAMPORTS * 1_000_000) / limit));
+  // Only the two compute budget numbers change, and they keep their size, so the final transaction fits too
   const transaction = assemble(limit, microLamports);
-
-  let serialized: Buffer;
-  try {
-    serialized = Buffer.from(transaction.serialize());
-  } catch {
-    throw new DepositError('This swap route is too large for one transaction. Try again shortly or try a smaller amount.', 502);
-  }
+  const serialized = Buffer.from(transaction.serialize());
   // Hermes put it together, so this holds by construction. Checked anyway: the wallet signs it.
   assertUserOnlySigner(serialized.toString('base64'), user.toBase58());
+  // The browser sends through Jito only a swap whose marker it can see among the transaction's own accounts
+  if (tip && !transaction.message.staticAccountKeys.some((key) => key.equals(DONT_FRONT))) {
+    throw new Error('the DontFront marker ended up outside the static accounts');
+  }
 
   return {
     transaction: serialized.toString('base64'),
     lastValidBlockHeight: build.blockhashWithMetadata.lastValidBlockHeight,
     prioritizationFeeLamports: Math.ceil((microLamports * limit) / 1_000_000),
+    tipLamports: tip ? quote.tipLamports : 0,
   };
 }
 

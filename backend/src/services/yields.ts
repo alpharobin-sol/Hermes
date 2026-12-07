@@ -11,6 +11,7 @@ import { routeStamp, RouteControl, scoring, Stamped } from './controls';
 import { suspectRate, Suspect, medianFor } from './outliers';
 import { routeMarket, RouteMarket } from './market';
 import { payWithTerms } from './pay-with';
+import { warmJito } from './jito';
 
 export type RiskTier = 'low' | 'moderate' | 'high';
 
@@ -233,6 +234,8 @@ export function startRateRefresh(intervalMs: number = 60 * 1000): NodeJS.Timeout
       // route's Safety Score.
       .then(() => {
         void refreshDepth();
+        // Jito's tip floor and tip accounts, so a swap built next never waits on them
+        warmJito();
         return refreshSafetyInputs();
       })
       .then(() => recordSnapshots(collectSnapshots))

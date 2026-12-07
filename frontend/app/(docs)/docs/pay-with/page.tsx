@@ -90,6 +90,13 @@ export default function PayWithDocs() {
           <li>the swap&apos;s path: the venues it goes through</li>
           <li>its minimum, price impact and slippage</li>
           <li>its cost: what the swap gives up against market prices</li>
+          <li>
+            MEV protection: the small Jito tip the swap carries, so bots can&apos;t trade ahead of it (
+            <Link href="/docs/quotes#mev" className={LINK}>
+              how it works
+            </Link>
+            )
+          </li>
           <li>how many steps, the Safety Score and the Hermes fee (none)</li>
         </List>
         <p>

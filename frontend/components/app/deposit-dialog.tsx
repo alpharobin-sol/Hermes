@@ -14,7 +14,7 @@ import { IS_DEVNET, explorerTxUrl } from "@/lib/network"
 import { HIGH_UTILIZATION, Medallion, exitTight, typeLabel, withdrawablePercent } from "./rate-board"
 import { incidentNote } from "@/lib/route-copy"
 import { RouteAlertToggle, useAlerts } from "./alerts"
-import { isDeclined, notSentText, sendAndWatch, useSlowWallet } from "@/lib/send-transaction"
+import { isDeclined, notSentText, sendAndWatch, sendSigned, sendsThroughJito, useSlowWallet } from "@/lib/send-transaction"
 import { markPortfolioChanged } from "@/lib/portfolio-changed"
 import { markStep } from "@/lib/onboarding"
 import { reportUsage } from "@/lib/api/usage"
@@ -185,7 +185,7 @@ export function DepositDialog({
 
         // Sent through the app's connection, then followed on the chain like a wallet's send
         const raw = signed[i].serialize()
-        const sig = await connection.sendRawTransaction(raw)
+        const sig = await sendSigned(connection, signed[i])
         setSignature(sig)
         if (isDeposit) reportUsage(built.usageId, sig)
         setStatus("confirming")
@@ -340,6 +340,7 @@ export function DepositDialog({
                       {quote.priceImpactPct < 0.01 ? "<0.01%" : formatPercent(quote.priceImpactPct)}
                     </Row>
                     <Row label="Slippage">{formatPercent(quote.slippageBps / 100)}</Row>
+                    <JitoRow tipSol={quote.jitoTipSol} />
                   </>
                 ) : quote.position ? (
                   <>
@@ -459,6 +460,22 @@ export function RouteWarnings({ route }: { route: YieldRoute }) {
       )}
       {incidentNote(route) && <Notice tone="warning">{incidentNote(route)}</Notice>}
     </>
+  )
+}
+
+/**
+ * A swap's Jito tip. Where the browser sends the swap through Jito (lib/send-transaction.ts) it reads as the MEV
+ * protection it buys. Through Mobile Wallet Adapter the wallet app sends it, so only the tip shows. `viaJito` decides
+ * for a dialog that sends every part itself (the split).
+ */
+export function JitoRow({ tipSol, viaJito }: { tipSol: number | null | undefined; viaJito?: boolean }) {
+  const { wallet, signTransaction } = useWallet()
+  if (!tipSol) return null
+  const tip = `${tipSol.toLocaleString(undefined, { maximumSignificantDigits: 2 })} SOL`
+  return (viaJito ?? sendsThroughJito(wallet?.adapter.name, Boolean(signTransaction))) ? (
+    <Row label="MEV protection">Jito · {tip} tip</Row>
+  ) : (
+    <Row label="Jito tip">{tip}</Row>
   )
 }
 

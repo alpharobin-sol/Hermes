@@ -9,6 +9,7 @@ import { DepositError } from './errors';
 import depositService, { DepositQuote, DepositTransaction } from './deposit';
 import { buildSwap, quoteSwap, SwapQuote } from './swap';
 import { solReserve, swapSolReserve } from './sol-reserve';
+import { tipSol } from './jito';
 import { depositRoom } from './market';
 import { landed } from './cross-token';
 
@@ -47,6 +48,7 @@ export interface PayPlan {
   slippageBps: number;
   routeLabels: string[];
   steps: 1 | 2;
+  jitoTipSol: number | null; // the swap's Jito tip (services/jito.ts)
 }
 
 export interface PayQuote extends DepositQuote {
@@ -257,6 +259,7 @@ async function plan(
         slippageBps: swap.slippageBps,
         routeLabels: swap.routeLabels,
         steps,
+        jitoTipSol: tipSol(swap.tipLamports),
       },
     },
   };
@@ -292,7 +295,8 @@ export async function buildPayWith(request: PayWithRequest & { userPublicKey: st
   );
   logger.info(`Built pay-with ${steps === 1 ? 'deposit' : 'step 1'}: ${quote.pay.amount} ${pay.symbol} -> ${quote.pay.swapTo.symbol} for ${route.id}`);
   return {
-    quote,
+    // The tip the transaction carries: none when the route was too large for it
+    quote: { ...quote, pay: { ...quote.pay, jitoTipSol: tipSol(built.tipLamports) } },
     steps,
     transaction: built.transaction,
     transactions: [built.transaction],

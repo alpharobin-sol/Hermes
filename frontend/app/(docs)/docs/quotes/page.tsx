@@ -71,6 +71,54 @@ export default function Quotes() {
           checks again before it adds one.
         </p>
       </Section>
+
+      <Section slug="quotes" id="mev">
+        <p>
+          A swap can be sandwiched: someone who sees it before it lands buys just ahead of it and sells right after, so
+          your swap fills at the worst price its slippage allows. The slippage limit caps that loss. Hermes also keeps your
+          swap away from the people who would do it.
+        </p>
+        <Table
+          head={["What Hermes does", "Why"]}
+          rows={[
+            [
+              "Adds Jito's DontFront marker to every swap",
+              "Jito's block engine, through which most Solana blocks are built, refuses any bundle that puts a trade in front of a swap carrying it.",
+            ],
+            [
+              "Adds a small tip for Jito's validators",
+              "So the swap can go through Jito as a bundle of one: it lands only through Jito's auction, and a swap that would fail doesn't land at all.",
+            ],
+            [
+              "Has your wallet sign the swap without sending it",
+              "Hermes runs the network's test run, then sends the signed swap from your browser to Jito. It never passes through Hermes's servers.",
+            ],
+          ]}
+        />
+        <p>
+          The tip is what Jito&apos;s recent bundles paid to land (the 75th percentile), at least 0.000001 SOL and at most
+          0.0001 SOL. It goes to Jito&apos;s validators, not to Hermes, and the review shows it as MEV protection before you
+          sign. On 7 December 2026 it ran from about 0.000003 to 0.0001 SOL.
+        </p>
+        <List>
+          <li>
+            If Jito hasn&apos;t landed your swap within 20 seconds, Hermes sends it the usual way too, so a slow auction
+            never costs you the swap. The marker stays in it.
+          </li>
+          <li>If Jito can&apos;t be reached, the swap goes the usual way at once.</li>
+          <li>
+            On Android, wallet apps that connect through Mobile Wallet Adapter send the swap themselves, since a signature
+            handed back to the page can get lost. The swap still carries the marker and the tip, and the review shows only
+            the tip.
+          </li>
+        </List>
+        <Callout>
+          This lowers the risk. It doesn&apos;t remove it. The marker works only in Jito&apos;s block engine, and Jito
+          doesn&apos;t promise it. A validator that runs its own private mempool sees whatever reaches it while it leads, so the
+          slippage limit stays your backstop. Direct deposits and lending deposits aren&apos;t swaps, so they have no price to
+          move and carry no tip.
+        </Callout>
+      </Section>
     </>
   )
 }
