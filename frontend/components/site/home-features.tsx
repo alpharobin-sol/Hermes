@@ -35,7 +35,7 @@ export function HomeFeatures({
     .slice(0, 3)
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-12 md:grid-cols-3">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-12 md:gap-y-16 lg:grid-cols-3 lg:gap-y-12">
       {nets.length > 0 && (
         <Feature
           title="What you keep, not just the rate"
@@ -97,7 +97,7 @@ export function HomeFeatures({
                   </span>
                   <span className="flex shrink-0 flex-col items-end">
                     <span className="figure text-small font-semibold">{exit ? exit.value : "Not read"}</span>
-                    <span className="max-w-[128px] text-right text-micro text-muted-foreground">
+                    <span className="max-w-[96px] text-right text-micro text-muted-foreground xl:max-w-[128px]">
                       {exit ? exit.label : `${level.label} risk`}
                     </span>
                   </span>
@@ -113,7 +113,8 @@ export function HomeFeatures({
 
 function Feature({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
   return (
-    <article className="flex flex-col gap-5">
+    // From 768 to 1023 each feature is a row, the card beside its words; three columns from 1024
+    <article className="flex flex-col gap-5 md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:items-center md:gap-10 lg:flex lg:items-stretch lg:gap-5">
       <div className="feature-card">{children}</div>
       <div className="flex flex-col gap-2 pe-4">
         <h3 className="text-title font-semibold">{title}</h3>
