@@ -19,6 +19,7 @@ import { markPortfolioChanged } from "@/lib/portfolio-changed"
 import { markStep } from "@/lib/onboarding"
 import { reportUsage } from "@/lib/api/usage"
 import { QuoteStatus, ReviewTerms, STALE_SWAP_QUOTE_MS, useQuoteAge, type QuoteState } from "./review-terms"
+import { ApprovalSteps, ChangeNote, LaterText, PartWay, amountText as partAmount, stepStates, type Leg, type Phase } from "./approval-steps"
 
 // A deposit paid with another token than the route's own (Pay with). One swap when Jupiter reaches the token the route
 // holds in the wallet (staking tokens, Jupiter Lend). Into a position, the swap and the deposit share one transaction
@@ -29,6 +30,7 @@ type Status =
   | "quoting"
   | "ready"
   | "rent-ready" // one signature that opens an account: its one-time rent is shown before it is signed
+  | "count-ready" // the build takes another number of signatures than the quote: shown before step 1 is signed
   | "signing" // the swap, or the only step
   | "confirming"
   | "finishing" // building step 2 from what the swap paid in
@@ -46,6 +48,11 @@ function errorText(err: unknown): string {
   if (isDeclined(err)) return "You declined in your wallet. Nothing was sent."
   return message || "Deposit failed"
 }
+
+// The legs each signature carries: the swap, then the deposit; both in one when they fit; or one swap into a token the
+// route holds in the wallet
+const payGroups = (steps: number, intoPosition: boolean): Leg[][] =>
+  steps === 2 ? [["swap"], ["deposit"]] : intoPosition ? [["swap", "deposit"]] : [["swap"]]
 
 export function PayDialog({
   open,
@@ -72,6 +79,11 @@ export function PayDialog({
   const [signature, setSignature] = useState<string | null>(null)
   const [step1, setStep1] = useState<string | null>(null) // the swap's signature, once it is confirmed
   const [finish, setFinish] = useState<DepositFinish | null>(null)
+  // What the review shows of the signatures, none of it read by the steps themselves: how many the review showed before
+  // a build that changed them, whether the last stop was a decline, and what the swap paid in as step 2 read it
+  const [quoted, setQuoted] = useState<number | null>(null)
+  const [declined, setDeclined] = useState(false)
+  const [received, setReceived] = useState<string | null>(null)
   // When the quote on screen was taken, and a counter that asks for a new one
   const [quotedAt, setQuotedAt] = useState<number | null>(null)
   const [requote, setRequote] = useState(0)
@@ -96,6 +108,9 @@ export function PayDialog({
     setSignature(null)
     setStep1(null)
     setFinish(null)
+    setQuoted(null)
+    setDeclined(false)
+    setReceived(null)
     DepositAPI.getQuote({ routeId: route.id, amount, payWith: pay }, { signal: controller.signal })
       .then((q) => {
         setQuote(q)
@@ -167,6 +182,7 @@ export function PayDialog({
         built = await DepositAPI.finish({ routeId: route.id, amount, payWith: pay, userPublicKey: publicKey.toBase58(), signature: swapSignature })
         if (signal.aborted) return
         setFinish(built)
+        setReceived(built.received)
         if (Number(built.quote.setupCostSol) > 0 && !signNow) {
           setStatus("step2-ready")
           return
@@ -214,23 +230,36 @@ export function PayDialog({
       if (signal.aborted) return
       // A failed build or a declined signature starts step 2 over with a fresh transaction
       setFinish(null)
+      setDeclined(isDeclined(err))
       setError(errorText(err))
       setStatus("step2-error")
     }
   }
 
-  // `rentSeen`: the one-time rent of a one-signature deposit was shown, so this build is signed straight away
-  const handleConfirm = async (rentSeen = false) => {
+  // `seen`: what the review showed of this build before the person signed again: its number of signatures, and whether a
+  // one-signature deposit's one-time rent was shown. A rebuild that matches is signed straight away; one that doesn't is
+  // shown first.
+  const handleConfirm = async (seen: { steps: number; rent: boolean } | null = null) => {
     if (!publicKey) return
     const signal = follow()
+    // The signatures the review showed before this build: the quote's, or the build the person signed on
+    const before = seen?.steps ?? steps
     try {
       setStatus("signing")
       setError(null)
+      setDeclined(false)
       const built = await DepositAPI.buildTransaction({ routeId: route.id, amount, payWith: pay, userPublicKey: publicKey.toBase58() })
       if (signal.aborted) return
       setQuote(built.quote)
+      // The build decides how many signatures: another number than the review showed is shown before the wallet opens,
+      // with any rent and tip it brings
+      if ((built.steps ?? 1) !== before) {
+        setQuoted(before)
+        setStatus("count-ready")
+        return
+      }
       // A swap and a first deposit in one transaction open the position's accounts: show their rent before signing
-      if ((built.steps ?? 1) === 1 && Number(built.quote.setupCostSol) > 0 && !rentSeen) {
+      if ((built.steps ?? 1) === 1 && Number(built.quote.setupCostSol) > 0 && !seen?.rent) {
         setStatus("rent-ready")
         return
       }
@@ -251,6 +280,7 @@ export function PayDialog({
       await runStep2(sig, false)
     } catch (err) {
       if (signal.aborted) return
+      setDeclined(isDeclined(err))
       setError(errorText(err))
       setStatus("error")
     }
@@ -270,6 +300,36 @@ export function PayDialog({
   const position = quote?.position ?? null
   const swapLabel = plan ? `Jupiter${plan.routeLabels.length > 0 ? ` via ${plan.routeLabels.join(" → ")}` : ""}` : ""
   const cost = plan?.cost ?? null
+  // The signatures as the review shows them: the quote's before a build, the build's after
+  const groups = payGroups(steps, Boolean(position))
+  const phase: Phase =
+    status === "success"
+      ? "done"
+      : status === "signing" || status === "step2-signing"
+        ? "wallet"
+        : status === "confirming" || status === "step2-confirming"
+          ? "confirming"
+          : status === "finishing"
+            ? "building"
+            : status === "step2-error" || (status === "error" && quote)
+              ? declined
+                ? "declined"
+                : "failed"
+              : "ready"
+  const approvals = stepStates(groups, { step: step1 ? 2 : 1, phase }, [step1 ?? signature, signature])
+  const legDetails = plan
+    ? {
+        swap: `${plan.token.symbol} to ${plan.swapTo.symbol} on Jupiter`,
+        deposit: `${route.token} into ${position ?? route.name}`,
+      }
+    : undefined
+  // A build with another number of signatures: the rent of the accounts it opens, now or at step 2, and the swap's tip
+  const changeRent =
+    steps === 1 && Number(quote?.setupCostSol) > 0
+      ? `${partAmount(quote?.setupCostSol ?? 0)} SOL`
+      : steps === 2 && position
+        ? "If any, shown before step 2"
+        : null
   const doneText =
     position
       ? `Deposit confirmed. ${amountText(finish?.quote.inAmount ?? quote?.inAmount ?? amount)} ${route.token} went into ${position ?? route.name} and is earning yield.`
@@ -373,12 +433,6 @@ export function PayDialog({
 
             <ReviewTerms
               route={route}
-              approvals={steps}
-              approvalsNote={
-                steps === 2
-                  ? "The swap first. Once it lands, Hermes builds the deposit and your wallet asks again."
-                  : `One swap into ${route.receipt ?? route.token}, one approval.`
-              }
               networkNote={
                 plan?.jitoTipSol
                   ? `Solana's fee and a priority fee${steps === 2 ? " for each step" : ""}, plus the Jito tip above.`
@@ -386,13 +440,30 @@ export function PayDialog({
               }
             />
 
+            {plan && (
+              <ApprovalSteps
+                steps={approvals}
+                details={legDetails}
+                note={
+                  steps === 2
+                    ? "The swap first. Once it lands, Hermes builds the deposit and your wallet asks again."
+                    : position
+                      ? "The swap and the deposit in one transaction, one approval."
+                      : `One swap into ${route.receipt ?? route.token}, one approval.`
+                }
+              />
+            )}
+
             {status !== "success" && <RouteWarnings route={route} />}
 
-            {step1 && status !== "success" && (
+            {step1 && status !== "success" && status !== "step2-error" && (
               <Notice tone="success">
-                Step 1 of 2 confirmed. {finish ? `${amountText(finish.received)} ${route.token}` : `The ${route.token}`} is in your wallet.
+                Step 1 of {steps} confirmed. {finish ? `${amountText(finish.received)} ${route.token}` : `The ${route.token}`} is in your wallet.
                 {finish?.kept && ` ${amountText(finish.kept)} ${route.token} stays there.`}
               </Notice>
+            )}
+            {status === "count-ready" && quoted !== null && (
+              <ChangeNote since="the quote" from={payGroups(quoted, Boolean(position))} to={groups} rent={changeRent} tipSol={plan?.jitoTipSol} />
             )}
             {status === "rent-ready" && (
               <Notice tone="plain">
@@ -414,10 +485,16 @@ export function PayDialog({
             )}
             {status === "error" && error && <Notice tone="error">{error}</Notice>}
             {status === "step2-error" && (
-              <Notice tone="error">
-                Step 2 didn&apos;t go through: {error} The {route.token} from the swap is safe in your wallet. Try step 2 again, or
-                deposit it from the app.
-              </Notice>
+              <PartWay
+                step={2}
+                total={steps}
+                kind={declined ? "declined" : "failed"}
+                reason={error}
+                done={[{ legs: groups[0], signature: step1 }]}
+                // What the swap paid in, as step 2 read it from the chain, else what it was quoted to buy
+                wallet={received ? { amount: received, token: route.token, approx: false } : { amount: plan?.swapOut ?? 0, token: route.token, approx: true }}
+                later={<LaterText token={route.token} />}
+              />
             )}
             {status === "success" && <Notice tone="success">{doneText}</Notice>}
             {status === "success" && <RouteAlertToggle route={route} />}
@@ -436,14 +513,28 @@ export function PayDialog({
               <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-52 w-full text-body">
                 Done
               </button>
-            ) : status === "rent-ready" ? (
-              <button type="button" onClick={() => handleConfirm(true)} className="btn-primary pill-52 w-full text-body">
+            ) : status === "rent-ready" || status === "count-ready" ? (
+              <button
+                type="button"
+                // What was shown is what gets signed: a rebuild with another count or a new rent is shown again first
+                onClick={() => handleConfirm({ steps, rent: Number(quote?.setupCostSol) > 0 })}
+                className="btn-primary pill-52 w-full text-body"
+              >
                 Sign and deposit
               </button>
-            ) : status === "step2-ready" || status === "step2-error" ? (
+            ) : status === "step2-ready" ? (
               <button type="button" onClick={() => step1 && runStep2(step1, true)} className="btn-primary pill-52 w-full text-body">
-                {status === "step2-ready" ? "Sign step 2" : "Try step 2 again"}
+                Sign step 2
               </button>
+            ) : status === "step2-error" ? (
+              <div className="flex flex-col gap-2">
+                <button type="button" onClick={() => step1 && runStep2(step1, true)} className="btn-primary pill-52 w-full text-body">
+                  Try step 2 again
+                </button>
+                <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-52 w-full text-body">
+                  Leave it in my wallet
+                </button>
+              </div>
             ) : stale && status === "ready" ? (
               <button type="button" onClick={() => setRequote((n) => n + 1)} className="btn-primary pill-52 w-full text-body">
                 Get a new quote
