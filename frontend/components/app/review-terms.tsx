@@ -113,7 +113,8 @@ function Term({ label, value, note, tone }: { label: string; value: React.ReactN
 }
 
 // The route's terms in the review: its score with what it leaves out, the exit, the beta limit, the fees with Hermes's
-// own apart from the network's, and how many times the wallet will ask
+// own apart from the network's, and how many times the wallet will ask. A review that lists its signatures
+// (approval-steps.tsx) leaves `approvals` out: the list carries the count, the build's once there is one.
 export function ReviewTerms({
   route,
   approvals,
@@ -122,7 +123,7 @@ export function ReviewTerms({
   className,
 }: {
   route: YieldRoute
-  approvals: number
+  approvals?: number
   approvalsNote?: string
   networkNote?: string // rent, a Jito tip: what this deposit adds to the network's fee
   className?: string
@@ -142,7 +143,7 @@ export function ReviewTerms({
       )}
       <Term label="Hermes fee" value="None" note="No Hermes fee today. If that changes, Docs and the route will say so." />
       <Term label="Network costs" value="Paid in SOL" note={networkNote ?? "Solana's fee and a priority fee, shown in your wallet before you approve."} />
-      <Term label="Wallet approvals" value={approvals} note={approvalsNote} />
+      {approvals !== undefined && <Term label="Wallet approvals" value={approvals} note={approvalsNote} />}
     </dl>
   )
 }
