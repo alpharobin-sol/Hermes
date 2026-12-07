@@ -99,8 +99,11 @@ jobs:
   sdk-python:
     name: Python client tests (${{ matrix.python }})
     runs-on: ubuntu-latest
+    # Python's official images: setup-python has no 3.9 for the newest runner (Ubuntu 26.04)
+    container: python:${{ matrix.python }}-slim
     timeout-minutes: 10
     strategy:
+      fail-fast: false
       matrix:
         python: ['3.9', '3.13']
     defaults:
@@ -110,10 +113,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python }}
 
       - name: Test
         run: python -m unittest discover -s tests -v
