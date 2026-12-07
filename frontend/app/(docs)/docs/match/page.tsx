@@ -30,12 +30,11 @@ export default function Match() {
           ]}
         />
         <p>
-          Your answers stay on this device, and the list keeps them until you change them. The same three questions are on
-          the{" "}
-          <Link href="/#match" className={LINK}>
-            home page
-          </Link>
-          , one at a time, and Launch app there opens the app on your matches.
+          Your answers stay on this device, and the list keeps them until you change them. A link to{" "}
+          <Link href="/app?sort=match" className={LINK}>
+            Compare with Help me choose
+          </Link>{" "}
+          opens the list ranked by your saved answers, or asks the three questions if there are none yet.
         </p>
       </Section>
 

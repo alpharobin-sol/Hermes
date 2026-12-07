@@ -20,7 +20,8 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
-// Docs: one page per topic, in groups, the way Aave's docs are laid out. The sidebar, the "On this page" list, search,
+// Docs: one page per topic, in groups that follow a deposit: start here, compare, weigh the risk and the costs, then
+// what happens after. Laid out the way Aave's docs are. The sidebar, the "On this page" list, search,
 // Previous and Next, the overview's cards and every page's title come from here, so a page and its section headings
 // change in one place. Each page's own file holds its words.
 
@@ -44,7 +45,7 @@ export type DocGroup = { title: string; pages: DocPage[] }
 
 export const DOC_GROUPS: DocGroup[] = [
   {
-    title: "Introduction",
+    title: "Start here",
     pages: [
       {
         slug: "",
@@ -75,7 +76,7 @@ export const DOC_GROUPS: DocGroup[] = [
     ],
   },
   {
-    title: "Routes and rates",
+    title: "Compare",
     pages: [
       {
         slug: "routes",
@@ -110,8 +111,8 @@ export const DOC_GROUPS: DocGroup[] = [
       },
       {
         slug: "match",
-        title: "Match",
-        summary: "Routes that fit your risk and time",
+        title: "Help me choose",
+        summary: "Three questions, then the routes that fit",
         description: "Answer three questions about risk, time and access, and Hermes shows the routes that fit, ranked by what each leaves.",
         icon: SlidersHorizontal,
         sections: [
@@ -152,7 +153,7 @@ export const DOC_GROUPS: DocGroup[] = [
     ],
   },
   {
-    title: "Route score",
+    title: "Risk and costs",
     pages: [
       {
         slug: "safety-score",
@@ -183,10 +184,24 @@ export const DOC_GROUPS: DocGroup[] = [
         ],
         keywords: "depeg bug hack borrowed pause paused maintenance delisted",
       },
+      {
+        slug: "fees",
+        title: "Fees and limits",
+        summary: "Fees, beta caps and SOL kept back",
+        description: "Hermes charges no fee today. The beta caps per deposit, one-time account rent, and the SOL each route keeps back for fees.",
+        icon: Receipt,
+        sections: [
+          { id: "fees", title: "Fees" },
+          { id: "caps", title: "Beta caps" },
+          { id: "rent", title: "One-time rent" },
+          { id: "hold-back", title: "SOL kept back" },
+        ],
+        keywords: "cost cap limit rent network fee",
+      },
     ],
   },
   {
-    title: "Your positions",
+    title: "After you deposit",
     pages: [
       {
         slug: "portfolio",
@@ -245,22 +260,8 @@ export const DOC_GROUPS: DocGroup[] = [
     ],
   },
   {
-    title: "Reference",
+    title: "Legal and help",
     pages: [
-      {
-        slug: "fees",
-        title: "Fees and limits",
-        summary: "Fees, beta caps and SOL kept back",
-        description: "Hermes charges no fee today. The beta caps per deposit, one-time account rent, and the SOL each route keeps back for fees.",
-        icon: Receipt,
-        sections: [
-          { id: "fees", title: "Fees" },
-          { id: "caps", title: "Beta caps" },
-          { id: "rent", title: "One-time rent" },
-          { id: "hold-back", title: "SOL kept back" },
-        ],
-        keywords: "cost cap limit rent network fee",
-      },
       {
         slug: "terms",
         title: "Terms of service",
