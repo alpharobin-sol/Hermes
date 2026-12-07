@@ -20,6 +20,7 @@ import { isDeclined, notSentText, sendAndWatch, sendSigned, useSlowWallet } from
 import { RouteLogo } from "@/components/route-logo"
 import { reportUsage } from "@/lib/api/usage"
 import { TokenToggle, tokenChoices } from "./token-toggle"
+import { ApprovalSteps, ChangeNote, LaterText, PartWay, amountText as partAmount, groupsAfter, stepStates, type Phase } from "./approval-steps"
 
 // Reroute: move a position into another route. Hermes proposes, the wallet signs. For the same token, a staking token to
 // a staking token is one Jupiter swap, and anything with lending in it is a withdrawal and a deposit. Into another token
@@ -32,10 +33,11 @@ type Status =
   | "quoting"
   | "ready"
   | "rent-ready" // a first signature that opens an account: its one-time rent is shown before it is signed
+  | "count-ready" // the build takes another number of signatures than the quote: shown before step 1 is signed
   | "signing" // step 1, or the only step
   | "confirming"
   | "finishing" // building the next step from what the step before paid in
-  | "next-ready" // the next step carries a one-time rent: shown before it is signed
+  | "next-ready" // the next step carries a one-time rent, or changes the number of signatures: shown before it is signed
   | "next-signing"
   | "next-confirming"
   | "next-error"
@@ -75,20 +77,8 @@ export function moveTokens(routes: YieldRoute[], position: Position): string[] {
   return tokenChoices(position.token).filter((token) => moveTargets(routes, position, token).length > 0)
 }
 
-const LEG_NAMES: Record<MoveLeg, string> = { withdraw: "withdraw", swap: "swap", deposit: "deposit" }
-const COUNTS = ["", "one", "two", "three"]
-
-// The signatures a move takes and what each carries: "Withdraw and swap, then deposit: two signatures"
-export function stepsText(groups: MoveLeg[][]): string {
-  if (groups.length === 1 && groups[0].length === 1 && groups[0][0] === "swap") return "One swap, one signature"
-  const text = groups
-    .map((group) => (group.length === 1 ? LEG_NAMES[group[0]] : `${group.slice(0, -1).map((leg) => LEG_NAMES[leg]).join(", ")} and ${LEG_NAMES[group[group.length - 1]]}`))
-    .join(", then ")
-  return `${text.charAt(0).toUpperCase()}${text.slice(1)}: ${COUNTS[groups.length] ?? groups.length} signature${groups.length > 1 ? "s" : ""}`
-}
-
-// A quote from an API without `groups` carries one leg a signature
-const groupsOf = (quote: { legs: MoveLeg[]; groups?: MoveLeg[][] }) => quote.groups ?? quote.legs.map((leg) => [leg])
+// The legs each signature carries. A quote from an API without `groups` splits its legs to make up its `steps`.
+const groupsOf = (quote: { legs: MoveLeg[]; groups?: MoveLeg[][]; steps: number }) => quote.groups ?? groupsAfter(quote.legs, [], quote.steps)
 
 export function MoveDialog({
   position,
@@ -140,6 +130,19 @@ export function MoveDialog({
   const [done, setDone] = useState<{ step: number; signature: string; through: number } | null>(null)
   const [finish, setFinish] = useState<MoveFinish | null>(null)
   const next = (done?.step ?? 0) + 1
+  // What the review shows of the signatures, none of it read by the steps themselves: the groups as last built (the
+  // build's, then each finish's), each confirmed step's transaction, a change in their number to show before signing,
+  // whether the last stop was a decline, and what the step before the next one paid into the wallet
+  const [plan, setPlanState] = useState<MoveLeg[][] | null>(null)
+  const planRef = useRef<MoveLeg[][] | null>(null)
+  const setPlan = (groups: MoveLeg[][] | null) => {
+    planRef.current = groups
+    setPlanState(groups)
+  }
+  const [signed, setSigned] = useState<string[]>([])
+  const [change, setChange] = useState<{ from: MoveLeg[][]; since: string } | null>(null)
+  const [declined, setDeclined] = useState(false)
+  const [received, setReceived] = useState<{ after: number; amount: string } | null>(null)
 
   // A fresh start every time the dialog opens: the whole position, into the proposed route, or the position's own token
   useEffect(() => {
@@ -158,6 +161,11 @@ export function MoveDialog({
     setSignature(null)
     setDone(null)
     setFinish(null)
+    setPlan(null)
+    setSigned([])
+    setChange(null)
+    setDeclined(false)
+    setReceived(null)
     // the routes are read once per opening
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
@@ -187,6 +195,8 @@ export function MoveDialog({
       MoveAPI.quote({ from: position.routeId, to, amount: all ? undefined : amount, all, userPublicKey: wallet }, controller.signal)
         .then((q) => {
           setQuote(q)
+          // A new quote: the review shows its signatures until the next build
+          setPlan(null)
           // The whole position, as the API counts it
           if (all && q.inAmount !== amount) setAmount(q.inAmount)
           setStatus("ready")
@@ -288,7 +298,15 @@ export function MoveDialog({
         })
         if (signal.aborted) return
         setFinish(built)
-        if (Number(built.quote.setupCostSol) > 0) {
+        setReceived({ after: prev.step, amount: built.received })
+        // The plan as this step was built: the signed steps, this one's legs, the rest as expected. A step that changes
+        // the number of signatures is shown before it is signed, like one that pays rent.
+        const before = planRef.current ?? []
+        const groups = groupsAfter(before.flat(), [...before.slice(0, prev.step), built.legs ?? [built.leg]], built.steps)
+        setPlan(groups)
+        const changed = before.length > 0 && built.steps !== before.length
+        setChange(changed ? { from: before, since: `step ${prev.step}` } : null)
+        if (changed || Number(built.quote.setupCostSol) > 0) {
           setStatus("next-ready")
           return
         }
@@ -334,6 +352,8 @@ export function MoveDialog({
         if (outcome.failed) throw new Error(`Step ${step} failed on-chain. ${nothing}`)
       }
       if (signal.aborted || !last) return
+      const confirmed = last
+      setSigned((list) => [...list.slice(0, step - 1), confirmed])
       onDone()
       if (built.final) {
         setStatus("success")
@@ -348,23 +368,39 @@ export function MoveDialog({
       if (signal.aborted) return
       // A failed build or a rejected signature starts the step over with a fresh transaction
       setFinish(null)
+      setDeclined(isDeclined(err))
       setError(errorText(err))
       setStatus("next-error")
     }
   }
 
-  // `rentSeen`: the one-time rent of a first signature that deposits was shown, so this build is signed straight away
-  const handleMove = async (rentSeen = false) => {
+  // `seen`: what the review showed of this build before the person signed again: its number of signatures, and whether
+  // a first signature's one-time rent was shown. A rebuild that matches is signed straight away; one that doesn't is
+  // shown first.
+  const handleMove = async (seen: { steps: number; rent: boolean } | null = null) => {
     if (!publicKey || !to) return
     const signal = follow()
+    // The signatures the review showed before this build: the quote's, or the build the person signed on
+    const before = seen ? planRef.current : quote ? groupsOf(quote) : null
     try {
       setStatus("signing")
       setError(null)
+      setDeclined(false)
+      setChange(null)
+      setSigned([])
       const built = await MoveAPI.build({ from: position.routeId, to, amount: all ? undefined : amount, all, userPublicKey: publicKey.toBase58() })
       if (signal.aborted) return
       setQuote(built.quote)
+      setPlan(groupsOf(built.quote))
+      // The build decides how many signatures: another number than the review showed is shown before the wallet opens,
+      // with any rent and tip it brings
+      if (before && built.steps !== (seen?.steps ?? before.length)) {
+        setChange({ from: before, since: "the quote" })
+        setStatus("count-ready")
+        return
+      }
       // The deposit rides in the first signature and opens the new route's accounts: show their rent before signing
-      if (Number(built.quote.setupCostSol) > 0 && !rentSeen) {
+      if (Number(built.quote.setupCostSol) > 0 && !seen?.rent) {
         setStatus("rent-ready")
         return
       }
@@ -381,6 +417,7 @@ export function MoveDialog({
       }
       // The dialog closed while it was in flight
       if (!sig) return
+      setSigned([sig])
       if (built.steps === 1) {
         setStatus("success")
         onDone()
@@ -392,6 +429,7 @@ export function MoveDialog({
       await runNext(landed, null)
     } catch (err) {
       if (signal.aborted) return
+      setDeclined(isDeclined(err))
       setError(errorText(err))
       setStatus("error")
     }
@@ -414,9 +452,54 @@ export function MoveDialog({
   const lastLeg = quote?.legs[quote.legs.length - 1]
   // What waits in the wallet after a confirmed step: the old route's token before a swap, the new one's before a deposit
   const nextLeg = quote?.legs[done?.through ?? 0]
-  // Signatures in all: the next step, once built, may carry more legs than expected
-  const totalSteps = finish?.steps ?? quote?.steps ?? 1
+  // The signatures as the review shows them: the quote's before a build, then the build's and each finish's. The next
+  // step, once built, may carry more legs than expected.
+  const groups = plan ?? (quote ? groupsOf(quote) : [])
+  const totalSteps = Math.max(groups.length, 1)
   const waiting = nextLeg === "swap" ? quote?.token : (quote?.toToken ?? position.token)
+  // Where the signatures stand, in the words the list shows
+  const phase: Phase =
+    status === "success"
+      ? "done"
+      : status === "signing" || status === "next-signing"
+        ? "wallet"
+        : status === "confirming" || status === "next-confirming" || status === "unconfirmed"
+          ? "confirming"
+          : status === "finishing"
+            ? "building"
+            : status === "next-error" || (status === "error" && quote)
+              ? declined
+                ? "declined"
+                : "failed"
+              : "ready"
+  const steps = stepStates(groups, { step: next, phase }, signed)
+  // What each leg moves, under its signature
+  const swapFrom = quote?.legs[0] === "withdraw" ? quote.token : quote?.inputToken.symbol
+  const swapTo = lastLeg === "deposit" ? quote?.toToken : quote?.outputToken.symbol
+  const legDetails = quote
+    ? {
+        withdraw: `${quote.token} out of ${fromName}`,
+        swap: `${swapFrom} to ${swapTo} on Jupiter`,
+        deposit: `${quote.toToken} into ${targetName || "the new route"}`,
+      }
+    : undefined
+  // A later step stopped: what the step before paid into the wallet, from the chain once a finish read it, else the
+  // quote's value of it (what left the position, or what the swap was quoted to buy)
+  const prevLeg = quote?.legs[(done?.through ?? 1) - 1]
+  const inWallet =
+    received && done && received.after === done.step
+      ? { amount: received.amount, token: waiting ?? position.token, approx: false }
+      : { amount: (prevLeg === "swap" ? quote?.valueOut : quote?.valueIn) ?? 0, token: waiting ?? position.token, approx: true }
+  // The rent and tip a change in signatures brings: the first signature's own, the next step's, or a first Kamino
+  // deposit's later on
+  const changeBuild = status === "next-ready" ? finish?.quote : quote
+  const depositStep = groups.findIndex((group) => group.includes("deposit")) + 1
+  const changeRent =
+    Number(changeBuild?.setupCostSol) > 0
+      ? `${partAmount(changeBuild?.setupCostSol ?? 0)} SOL`
+      : quote?.firstKaminoDeposit && depositStep > next
+        ? `About 0.03 SOL at step ${depositStep}, on a first Kamino deposit`
+        : null
   const doneText =
     quote && target
       ? lastLeg === "swap"
@@ -548,7 +631,6 @@ export function MoveDialog({
                 {quote.breakEvenDays !== null && quote.breakEvenDays > 0 && (
                   <Row label="Makes the cost back in">About {quote.breakEvenDays} days</Row>
                 )}
-                <Row label="Steps">{stepsText(groupsOf(quote))}</Row>
                 {status === "rent-ready" && Number(quote.setupCostSol) > 0 && (
                   <Row label="One-time account rent">{amountText(quote.setupCostSol ?? 0)} SOL</Row>
                 )}
@@ -579,13 +661,15 @@ export function MoveDialog({
                 </Link>
               </Notice>
             )}
-            {quote?.firstKaminoDeposit && !(finish && finish.leg === "deposit") && status !== "success" && (
+            {quote?.firstKaminoDeposit && !(finish && finish.leg === "deposit") && status !== "success" && !(change && changeRent) && (
               <Notice tone="plain">
                 A first Kamino deposit pays one-time account rent (about 0.03 SOL). Hermes shows it before you sign step {totalSteps}.
               </Notice>
             )}
 
-            {done && quote && status !== "success" && (
+            {quote && steps.length > 0 && <ApprovalSteps steps={steps} details={legDetails} />}
+
+            {done && quote && status !== "success" && status !== "next-error" && (
               <Notice tone="success">
                 Step {done.step} of {totalSteps} confirmed. {finish ? `${amountText(finish.received)} ${waiting}` : `The ${waiting}`} is in
                 your wallet.
@@ -598,7 +682,10 @@ export function MoveDialog({
                 {amountText(quote.setupCostSol ?? 0)} SOL of one-time account rent.
               </Notice>
             )}
-            {status === "next-ready" && finish && (
+            {(status === "count-ready" || (status === "next-ready" && finish)) && change && (
+              <ChangeNote since={change.since} from={change.from} to={groups} rent={changeRent} tipSol={changeBuild?.jitoTipSol} />
+            )}
+            {status === "next-ready" && finish && !change && (
               <Notice tone="plain">
                 Step {next} {finish.legs?.includes("swap") ? "swaps and deposits about" : "deposits"} {amountText(finish.quote.inAmount)}{" "}
                 {finish.quote.inputToken.symbol} into {targetName}. A first deposit pays {amountText(finish.quote.setupCostSol ?? 0)} SOL of
@@ -613,10 +700,15 @@ export function MoveDialog({
             )}
             {status === "error" && error && <Notice tone="error">{error}</Notice>}
             {status === "next-error" && done && (
-              <Notice tone="error">
-                Step {next} didn&apos;t go through: {error} The {waiting} from step {done.step} is safe in your wallet. Try step {next} again
-                {nextLeg === "deposit" ? ", or deposit it from the app." : "."}
-              </Notice>
+              <PartWay
+                step={next}
+                total={totalSteps}
+                kind={declined ? "declined" : "failed"}
+                reason={error}
+                done={groups.slice(0, done.step).map((legs, i) => ({ legs, signature: signed[i] ?? null }))}
+                wallet={inWallet}
+                later={<LaterText token={inWallet.token} />}
+              />
             )}
             {status === "success" && <Notice tone="success">{doneText}</Notice>}
             {status === "unconfirmed" && (
@@ -637,14 +729,28 @@ export function MoveDialog({
               <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-52 w-full text-body">
                 Done
               </button>
-            ) : status === "rent-ready" ? (
-              <button type="button" onClick={() => handleMove(true)} className="btn-primary pill-52 w-full text-body">
+            ) : status === "rent-ready" || status === "count-ready" ? (
+              <button
+                type="button"
+                // What was shown is what gets signed: a rebuild with another count or a new rent is shown again first
+                onClick={() => handleMove({ steps: quote?.steps ?? totalSteps, rent: Number(quote?.setupCostSol) > 0 })}
+                className="btn-primary pill-52 w-full text-body"
+              >
                 Sign and reroute
               </button>
-            ) : status === "next-ready" || status === "next-error" ? (
-              <button type="button" onClick={() => done && runNext(done, status === "next-ready" ? finish : null)} className="btn-primary pill-52 w-full text-body">
-                {status === "next-ready" ? `Sign step ${next}` : `Try step ${next} again`}
+            ) : status === "next-ready" ? (
+              <button type="button" onClick={() => done && runNext(done, finish)} className="btn-primary pill-52 w-full text-body">
+                Sign step {next}
               </button>
+            ) : status === "next-error" ? (
+              <div className="flex flex-col gap-2">
+                <button type="button" onClick={() => done && runNext(done, null)} className="btn-primary pill-52 w-full text-body">
+                  Try step {next} again
+                </button>
+                <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-52 w-full text-body">
+                  Leave it in my wallet
+                </button>
+              </div>
             ) : (
               <button
                 type="button"
@@ -655,11 +761,11 @@ export function MoveDialog({
               >
                 {busy && <Loader2 className="size-4 animate-spin" />}
                 {status === "signing"
-                  ? (quote?.steps ?? 1) > 1
+                  ? totalSteps > 1
                     ? "Approve step 1 in wallet..."
                     : "Approve in wallet..."
                   : status === "confirming"
-                    ? (quote?.steps ?? 1) > 1
+                    ? totalSteps > 1
                       ? "Confirming step 1..."
                       : "Confirming..."
                     : status === "finishing"
