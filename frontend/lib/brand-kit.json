@@ -6,38 +6,18 @@
       "title": "Logo",
       "items": [
         {
-          "label": "Wordmark on Night",
-          "note": "SVG, and a PNG 2400 × 414 · the default",
-          "files": [
-            {
-              "label": "SVG",
-              "src": "/brand/hermes-wordmark-dark.svg",
-              "zip": "logo/hermes-wordmark-night.svg"
-            },
-            {
-              "label": "PNG",
-              "src": "/brand/kit/logo/hermes-wordmark-night.png",
-              "zip": "logo/hermes-wordmark-night.png",
-              "render": {
-                "from": "public/brand/hermes-wordmark-dark.svg",
-                "width": 2400
-              }
-            }
-          ]
-        },
-        {
-          "label": "Wordmark on Aurora",
-          "note": "SVG, and a PNG 2400 × 414 · light grounds",
+          "label": "Lockup on light grounds",
+          "note": "Teal wing, ink word \u00b7 SVG, and a PNG 2400 \u00d7 421 \u00b7 the default",
           "files": [
             {
               "label": "SVG",
               "src": "/brand/hermes-wordmark-light.svg",
-              "zip": "logo/hermes-wordmark-aurora.svg"
+              "zip": "logo/hermes-lockup-light.svg"
             },
             {
               "label": "PNG",
-              "src": "/brand/kit/logo/hermes-wordmark-aurora.png",
-              "zip": "logo/hermes-wordmark-aurora.png",
+              "src": "/brand/kit/logo/hermes-lockup-light.png",
+              "zip": "logo/hermes-lockup-light.png",
               "render": {
                 "from": "public/brand/hermes-wordmark-light.svg",
                 "width": 2400
@@ -46,8 +26,68 @@
           ]
         },
         {
+          "label": "Lockup on dark grounds",
+          "note": "Teal wing, parchment word \u00b7 SVG, and a PNG 2400 \u00d7 421",
+          "files": [
+            {
+              "label": "SVG",
+              "src": "/brand/hermes-wordmark-dark.svg",
+              "zip": "logo/hermes-lockup-dark.svg"
+            },
+            {
+              "label": "PNG",
+              "src": "/brand/kit/logo/hermes-lockup-dark.png",
+              "zip": "logo/hermes-lockup-dark.png",
+              "render": {
+                "from": "public/brand/hermes-wordmark-dark.svg",
+                "width": 2400
+              }
+            }
+          ]
+        },
+        {
+          "label": "One colour, ink",
+          "note": "For print and single-colour places \u00b7 SVG, and a PNG 2400 \u00d7 421",
+          "files": [
+            {
+              "label": "SVG",
+              "src": "/brand/hermes-lockup-ink.svg",
+              "zip": "logo/hermes-lockup-ink.svg"
+            },
+            {
+              "label": "PNG",
+              "src": "/brand/kit/logo/hermes-lockup-ink.png",
+              "zip": "logo/hermes-lockup-ink.png",
+              "render": {
+                "from": "public/brand/hermes-lockup-ink.svg",
+                "width": 2400
+              }
+            }
+          ]
+        },
+        {
+          "label": "One colour, parchment",
+          "note": "For dark single-colour places \u00b7 SVG, and a PNG 2400 \u00d7 421",
+          "files": [
+            {
+              "label": "SVG",
+              "src": "/brand/hermes-lockup-parchment.svg",
+              "zip": "logo/hermes-lockup-parchment.svg"
+            },
+            {
+              "label": "PNG",
+              "src": "/brand/kit/logo/hermes-lockup-parchment.png",
+              "zip": "logo/hermes-lockup-parchment.png",
+              "render": {
+                "from": "public/brand/hermes-lockup-parchment.svg",
+                "width": 2400
+              }
+            }
+          ]
+        },
+        {
           "label": "The wing",
-          "note": "SVG, and a PNG 827 × 1024 · the mark alone",
+          "note": "The mark alone, 24px and up \u00b7 SVG, and a PNG 1024 tall",
           "files": [
             {
               "label": "SVG",
@@ -66,18 +106,39 @@
           ]
         },
         {
-          "label": "App icon",
-          "note": "192 × 192 and 180 × 180",
+          "label": "The wing, small cut",
+          "note": "16 to 24px: favicons, tabs, tiny badges \u00b7 SVG",
           "files": [
+            {
+              "label": "SVG",
+              "src": "/brand/hermes-wing-small.svg",
+              "zip": "logo/hermes-wing-small.svg"
+            }
+          ]
+        },
+        {
+          "label": "App icons",
+          "note": "512, maskable 512, 192 and 180 (Apple)",
+          "files": [
+            {
+              "label": "512",
+              "src": "/brand/icon-512.png",
+              "zip": "logo/app-icon-512.png"
+            },
+            {
+              "label": "Maskable",
+              "src": "/brand/icon-maskable-512.png",
+              "zip": "logo/app-icon-maskable-512.png"
+            },
             {
               "label": "192",
               "src": "/brand/icon-192.png",
-              "zip": "logo/hermes-icon-192.png"
+              "zip": "logo/app-icon-192.png"
             },
             {
               "label": "180",
               "src": "/brand/apple-icon.png",
-              "zip": "logo/hermes-icon-180.png"
+              "zip": "logo/app-icon-apple-180.png"
             }
           ]
         }
@@ -89,22 +150,23 @@
       "items": [
         {
           "label": "Profile photo",
-          "note": "1024 × 1024 · X, Telegram, email",
+          "note": "1024 \u00d7 1024 \u00b7 the wing on ink \u00b7 X, Telegram, email",
           "files": [
             {
               "label": "PNG",
               "src": "/brand/email-avatar.png",
-              "zip": "social/hermes-profile-photo.png"
+              "zip": "social/hermes-profile.png"
             }
           ]
         },
         {
           "label": "X header",
-          "note": "1500 × 500 · the Aurora fresco",
+          "note": "1500 \u00d7 500 \u00b7 the hero figure on the oxblood field",
           "files": [
             {
-              "label": "JPG",
-              "src": "/brand/aurora-banner.jpg",
+              "label": "JPEG",
+              "src": "/brand/kit/art/hermes-x-header.jpg",
+              "from": "assets/images/kit/hermes-x-header.jpg",
               "zip": "social/hermes-x-header.jpg"
             }
           ]
@@ -116,25 +178,26 @@
       "title": "Art",
       "items": [
         {
-          "label": "Hermes in flight",
-          "note": "862 × 1040 · a fresco, the share cards",
+          "label": "The hero figure",
+          "note": "2048 \u00d7 1152 \u00b7 original art, free to use with Hermes",
           "files": [
             {
-              "label": "JPG",
-              "src": "/brand/kit/art/hermes-caduceus.jpg",
-              "zip": "art/hermes-in-flight.jpg",
-              "from": "assets/images/hermes-caduceus.jpg"
+              "label": "JPEG",
+              "src": "/brand/kit/art/hermes-hero.jpg",
+              "from": "assets/images/kit/hermes-hero.jpg",
+              "zip": "art/hermes-hero.jpg"
             }
           ]
         },
         {
-          "label": "Roman marble of Hermes",
-          "note": "760 × 660 · The Met, open access",
+          "label": "The hero figure, portrait",
+          "note": "1000 \u00d7 1152 \u00b7 for phones and square-ish places",
           "files": [
             {
-              "label": "JPG",
-              "src": "/brand/email-hermes.jpg",
-              "zip": "art/hermes-marble.jpg"
+              "label": "JPEG",
+              "src": "/brand/kit/art/hermes-hero-portrait.jpg",
+              "from": "assets/images/kit/hermes-hero-portrait.jpg",
+              "zip": "art/hermes-hero-portrait.jpg"
             }
           ]
         }
@@ -146,7 +209,7 @@
       "items": [
         {
           "label": "Design tokens",
-          "note": "Colours in both themes, type, corners, shadows, motion",
+          "note": "Colours in light and dark, type, corners, shadows, motion",
           "files": [
             {
               "label": "JSON",

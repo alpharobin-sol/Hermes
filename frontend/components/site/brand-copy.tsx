@@ -5,8 +5,8 @@ import { Check, Copy } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
-type Swatch = { name: string; label: string; role: string; night: string; aurora: string }
-type Theme = "night" | "aurora"
+export type Swatch = { name: string; label: string; role: string; light: string; dark: string }
+type Theme = "light" | "dark"
 
 // Copies a value and says so for a moment, for screen readers too
 function useCopy() {
@@ -26,14 +26,14 @@ function useCopy() {
   return { copied, copy }
 }
 
-// The brand page's colours: Night (the default) or Aurora, each swatch copying its hex on a click, the way Aave's do
+// The brand page's colours in light (the default) or dark, each swatch copying its hex on a click, the way Aave's do
 export function BrandColors({ swatches }: { swatches: Swatch[] }) {
-  const [theme, setTheme] = useState<Theme>("night")
+  const [theme, setTheme] = useState<Theme>("light")
   const { copied, copy } = useCopy()
   return (
     <div>
-      <div role="group" aria-label="Theme" className="segmented pill-32 border-frame">
-        {(["night", "aurora"] as const).map((id) => (
+      <div role="group" aria-label="Theme" className="segmented pill-32">
+        {(["light", "dark"] as const).map((id) => (
           <button
             key={id}
             type="button"
@@ -44,7 +44,7 @@ export function BrandColors({ swatches }: { swatches: Swatch[] }) {
               theme === id ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground"
             )}
           >
-            {id === "night" ? "Night" : "Aurora"}
+            {id === "light" ? "Light" : "Dark"}
           </button>
         ))}
       </div>

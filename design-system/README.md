@@ -1,176 +1,181 @@
 # Hermes design system
 
-The Hermes brand book: how Hermes speaks, its colours, type, shapes and components. Every value here comes from `frontend/app/globals.css` and the brand files. Change a value there first, then in `tokens.json`, then run `npm run tokens` in `frontend`. `npm run check:tokens` (also in CI) fails when `tokens.json`, `tokens.css` and `globals.css` disagree, on a shadow that isn't a token and on a transition off the motion tokens.
+How Hermes speaks and looks: its words, colours, type, shapes, motion and art. Every value here comes from
+`frontend/app/globals.css` and the brand files. Change a value there first, then in `tokens.json`, then run
+`npm run tokens` in `frontend`. `npm run check:tokens` (also in CI) fails when `tokens.json`, `tokens.css` and
+`globals.css` disagree, on a shadow that isn't a token and on a transition off the motion tokens.
 
-Night is the default theme, on the site and in the brand (owner's call, 4 Dec 2026).
+Light is the default theme. Dark is ink-based, never brown (December 2026 overhaul).
 
 | Path | What |
 | --- | --- |
-| `tokens.json` | Every token: colours in both themes, type, spacing, radii, arches, shadows, motion. Each has a usage note |
+| `tokens.json` | Every token: colours in both themes, type, spacing, corners, shadows, motion. Each has a usage note |
 | `tokens.css` | The same tokens as CSS custom properties. The part between `tokens:start` and `tokens:end` is generated from `tokens.json` (`npm run tokens` in `frontend`); the role classes and fonts after it are written by hand |
 | `components/bundle.css` | The component classes, built on the tokens |
-| `components/<Name>/` | One card per component: `preview.html` (open it in a browser) and `README.md` (when and how to use it) |
-| `assets/` | The logo's SVG masters (`assets/Logos`, copied to `frontend/public/brand` by `npm run tokens`) and notes on the art, whose files live in `frontend/public/brand` and `frontend/assets/images` |
-| `frontend/assets/fonts` | The font files (SIL Open Font License) |
-| `hermesagg.xyz/brand` | The public brand page: the name, logo, colours, type, shapes, art, voice and every file, with a zip of them all. Its files are listed once in `frontend/lib/brand-kit.json`; `frontend/scripts/brand-kit.mjs` zips them before every build. It reads the tokens from the copies `npm run tokens` keeps in `frontend/public/brand/kit` |
+| `components/<Name>/` | One card per component: `preview.html` (open it in a browser) and `README.md`. The previews load `tokens.css`, so they show the current colours; some of the notes still describe the old Night and Aurora themes and need rewriting |
+| `assets/Logos` | The logo's SVG masters, copied to `frontend/public/brand` by `npm run tokens` |
+| `assets/hero` | The hero figure's master file and its provenance |
+| `assets/Art` | Notes on every other piece of art and where it's used |
+| `hermesagg.xyz/brand` | The public brand guide: logo, colour, type, shape, art, voice and every file, with a zip of them all. Its files are listed once in `frontend/lib/brand-kit.json`; `frontend/scripts/brand-kit.mjs` zips them before every build |
 
 ---
 
-Hermes is a guide to Solana yield. It shows live rates side by side, rates every route with a Safety Score, and builds a deposit the user signs in their own wallet. The look comes from Guido Reni's Aurora fresco (1614): umber night, parchment and gold, a teal from the logo, and arched frames. Night is the default theme. Build every Hermes surface from these tokens, styles and assets.
+Hermes compares Solana staking and lending routes before you deposit: today's APY, what each would leave after costs,
+how you get out, and a Route score from live data. The deposit is built for your own wallet to sign. The look is an
+editorial one: parchment and ink, thin rules, real product panels, and one classical figure on a warm field at the top
+of the homepage.
 
 ## Voice and words
 
-Hermes talks like a careful guide, never like a promoter. Plain words, short sentences, no hype.
+Hermes talks like a careful analyst, never like a promoter. Plain words, short sentences, no hype.
 
 - Write sentences of under 25 words. One idea each.
 - Address the reader as "you": "Your wallet signs it."
-- Use sentence case for everything a person reads: buttons, headings, labels. Capitals come from a class (`.eyebrow`, `.label-caps`), never from typing in caps.
+- Use sentence case for everything a person reads: buttons, headings, labels. Capitals come from a class (`.eyebrow`,
+  `.label-caps`), never from typing in caps.
 - Every number is live and names its source. Never write an APY or a TVL that the data didn't give you.
-- Say what a thing does: "Launch app", "Review split", "Alert me about Jito", "Reroute".
-- Every way into the app reads "Launch app ↗", with the arrow.
+- A figure that's stale, failed or missing says so in words. It never shows as zero.
+- Say what a thing does: "Compare routes", "Review deposit", "Help me choose".
 - No emoji anywhere: not in the app, emails, Telegram or X.
 
 | Write | Never write |
 | --- | --- |
-| "Best APY" for the highest current APY among the routes shown | A promised or expected return |
-| "Hermes routes to Kamino" or "integrates with" | "Partnered with" (until a deal is agreed) |
-| "Mainnet beta: real funds, start small" | "Audited", "risk-free", "guaranteed" |
-| "Top rated" for routes scoring 80 or more | "Safest" route |
+| "Compare today's rates side by side" | "Earn insane yields" |
+| "What you could earn after costs" | "Maximise your returns" |
+| "Hermes routes to Jito" | "Hermes partnered with Jito" (until a deal is agreed) |
+| "Top rated: Route score 80 or more" | "The safest route" |
+| "Withdrawals may wait while the reserve is borrowed" | "Withdraw any time, no risk" |
 | "No Hermes fee today" | "Free forever" |
-| "What can go wrong" | Hiding a risk behind a tooltip |
+| "Rates move. Nothing here is a promise" | "Guaranteed", "risk-free", "audited" |
 
 Real copy to match:
 
-- Headline: "Your guide to Solana yield"
-- Proposal: "Marinade pays 5.50%, 0.51 points more. Top rated, Safety 92."
-- Promise: "Funds never touch Hermes"
-- Warning: "Nearly all borrowed: withdrawals may wait"
+- Headline: "Compare Solana yield before you deposit."
+- Outage: "Live rates are unavailable right now, so no figures are shown. No figure here is a zero."
+- Warning: "Exit may wait."
 - Error: "You declined in your wallet. Nothing was sent."
-
-Steps and changes are numbered in Roman numerals: I, II, III, IV.
 
 ## Colour
 
-Two themes. Night (dark) is the default: umber night with parchment and gold. Aurora (light) is plaster and vellum with umber ink, for anyone who picks it. Every text pair below holds 4.5:1 in both.
+Two grounds carry almost everything: parchment and ink. Every text pair holds 4.5:1 in both themes.
 
-- Set the page on `background`. Put panels, plaques and dialogs on `card`.
-- Set text in `foreground`. Set labels, sources, units and read times in `muted-foreground`.
-- Teal (`primary`) marks only three things: the main button, the best rate and the selected route. One teal button per screen. Text on teal is `primary-foreground` (umber), never white.
-- Set the best APY in `ink`, the teal made dark enough to read as text. Links and "This route" use `ink` too.
-- Use `ornament` (terracotta, gold at night) for eyebrows, Roman numerals and section pills.
-- Gilt is for frames and ornament, never text: `gilt`, `frame` and `hairline` all sit under 3:1 on `card`.
-- Colour the Safety Score by tier, always beside the number or a word: `success` from 80, `warning` from 60, `destructive` under 60.
-- Notes take a surface and a line: `warning-surface` with `warning-line`, `destructive-surface` with `destructive-line`, `ink-surface` with `ink-line`.
-- Mark the selected route row with `accent`, and the current route in a list with `ink-surface`.
-- Two source values miss the floor and stay as they are: `placeholder` (3.6:1 on `card` in Aurora), so a placeholder never carries needed words, and `frame` as a control border (1.9:1), so a framed button always has a clear label.
+| Colour | Hex | Role |
+| --- | --- | --- |
+| Parchment | #F7F5F0 | The light ground |
+| Ink | #15171B | Text, figures and the primary action. The dark theme's ground is a deeper ink (#0F1114) |
+| Oxblood | #471418 | The hero field and editorial labels (`ornament`). Never a button or data |
+| Terracotta | #B64C32 | The light in the hero field. Accents only, never text on parchment |
+| Teal | #1AB5B7 | The logo's colour (`teal-fill`): the wing, selection bars, live dots, chart lines. Never text |
+| Teal text | #0A6668 | `teal`: links, live figures and the best number in a list. 5.7:1 or more on every ground |
+
+- Set the page on `background`. Put product panels, dialogs and the route list on `card` (white on parchment).
+- Set text in `foreground`; labels, sources, units and read times in `muted-foreground`.
+- The primary action is ink (`primary`), parchment at night. One per view. Everything else is a frame
+  (`btn-frame`), a fill (`secondary`) or a link.
+- Semantic colours always come with a word: `success` (Confirmed, Healthy), `warning` (Careful, Stale, Exit may wait),
+  `destructive` (Failed, Declined). Colour alone never says good or wrong.
+- Notices take a surface and a line: `warning-surface` with `warning-line`, `destructive-surface` with
+  `destructive-line`, `teal-surface` with `teal-line`.
+- Mark the selected route row with `accent`, a teal tint.
+- Lines: `hairline` between sections, `row-line` between rows, `border` for cards, `gilt` for control outlines. Despite
+  the token's old name, `gilt` is a neutral grey-beige: there is no gold in the system.
+- The hero field has its own fixed colours, the same in both themes: `hero-oxblood`, `hero-terracotta`, `hero-ivory`
+  for its headline (13.6:1) and `hero-ivory-muted` for its second line.
 
 ## Type
 
-Two families, one job each (5 Dec 2026). Cinzel is gone: it has no tabular figures, so live rates in it changed width on every refresh and never lined up.
+Two families, one job each, both self-hosted from `frontend/app/fonts` (SIL Open Font License 1.1).
 
-- **Display** (`display`: Cormorant Garamond, 600 and 700) for headlines from 20px up, Roman numerals and the eyebrows. Always lining figures, so "Project 0" never reads as "Project o". Never under 20px: its x-height is about 70% of Inter's, so small serif text reads too small beside the sans.
-- **Sans** (`sans`: Inter, 400 to 600, with its optical size axis) for everything else: labels, route names, sentences, buttons and every number. Figures are tabular everywhere, so rates line up and hold their width as they refresh.
+- **Onest** (`sans`, 400 to 700) for the interface, docs, numbers and body text. Figures are tabular wherever a number
+  is live, so rates hold their width as they refresh.
+- **Source Serif 4 Display** (`display`, 500) for the homepage headline and a few editorial heads: page titles and
+  section heads on the site, onboarding titles. Never for numbers, buttons or anything in a money flow.
 
 ### The scale
 
-Ten steps. Each carries its line height and Inter's letter spacing for that size (from rsms.me/inter/dynmetrics). The serif keeps its own spacing (-0.005em). Nothing sets a size, a line height or a letter spacing off the scale: `frontend/scripts/check-type.mjs` fails the build check when one does.
+Ten steps. Nothing sets a size, a line height or a letter spacing off the scale: `frontend/scripts/check-type.mjs`
+fails the check when one does. In the app they are Tailwind classes, `text-micro` to `text-hero`.
 
 | Step | Size / line | Use |
 | --- | --- | --- |
-| `micro` | 11 / 16 | Badges, labels in capitals |
-| `small` | 13 / 20 | Second lines, sources, notes, "Safety 93" |
-| `body` | 15 / 24 | Sentences, buttons, a route's name in a list, eyebrows |
-| `lead` | 17 / 26 | Intros, a route's name on a card, the rate in a row |
-| `title` | 20 / 26 | Panel titles, the APY on the deposit card |
-| `heading` | 26 / 32 | Dialog and card titles, typed amounts, Roman numerals |
-| `display-sm` | 34 / 40 | Section titles on phones, live numbers |
-| `display` | 44 / 48 | Section titles, page titles on phones |
-| `display-lg` | 56 / 60 | Page titles on tablets, closing titles |
-| `hero` | 72 / 72 | Page titles at desktop width |
+| `micro` | 11 / 16 | Labels in capitals, badges, data age |
+| `small` | 13 / 20 | Second lines, sources, notes, table cells on phones |
+| `body` | 15 / 24 | Sentences, buttons, route names in a list |
+| `lead` | 17 / 26 | Intros and the rate in a row |
+| `title` | 20 / 28 | Panel and card titles |
+| `heading` | 26 / 32 | Dialog titles, amounts in a review |
+| `display-sm` | 34 / 40 | Section heads on phones and live figures |
+| `display` | 44 / 50 | Section heads |
+| `display-lg` | 56 / 62 | Page titles on tablets |
+| `hero` | 76 / 78 | The homepage headline on desktop |
 
-In the app they are Tailwind classes: `text-micro` to `text-hero`.
+No italic. 600 is the heaviest weight in the interface; 700 is for the rare figure that has to lead a panel.
 
-### Roles
+The share images can't load web fonts, so `frontend/assets/fonts` keeps static cuts of both families
+(see its README). Emails set Georgia and Arial, since mail apps don't load web fonts.
 
-| Role | How | Use |
-| --- | --- | --- |
-| Headline | Cormorant 600, or 700 on cards and dialogs | Every headline |
-| `.eyebrow`, `.eyebrow-pill` | Cormorant 15px bold capitals, spaced 0.14em, `ornament` | The Roman capitals over a section |
-| `.label-caps` | Inter 11px semibold capitals, spaced 0.06em, case forms on | Field labels, column heads |
-| Route name | Inter semibold, `body` in lists, `lead` on cards | A route |
-| Rate, score, figure | Inter semibold, tabular figures | Every live number |
-| Text | Inter 400, 500 for emphasis | Sentences, notes, sources |
+## Shape
 
-No bold Inter: 600 is the heaviest. No italic, anywhere. When part of a headline needs to stand apart, it takes the muted colour, like "Hermes is the guide." (from the unslop pass, 4 Dec 2026).
-
-The app loads both families from Google Fonts through `next/font`, which serves them from the site. The files in `fonts/` are the ones the share images use: `Hermes Cormorant` (lining figures built in) and `Hermes Inter` SemiBold (tabular figures built in), since the image renderer can't turn OpenType features on. Emails set Georgia and Arial, since mail apps don't load web fonts.
-
-## Shapes: the wing, the pill, the plaque and the arch
-
-Hermes frames content the way a fresco frames a scene, and rounds it the way the wing mark does: every feather ends in a curve, the narrow ones in half circles (owner's ask, 5 Dec 2026, after Aave, Gloam and Titan).
-
-- **Corners** come from six steps on 4px, plus circles. Nothing sets a corner outside them (`npm run check:shape`). Arches keep their own curve.
+Thin rules and quiet corners. No glass, no gold chrome, no oversized pills.
 
 | Step | Size | Use |
 | --- | --- | --- |
-| `rounded-tile` | 8px | Keys, tooltips, a small tile inside a row |
-| `rounded-row` | 12px | Rows, menu items, notices, single-line inputs |
-| `rounded-field` | 16px | Boxes inside a card: what lands, a quote list, the Why panel |
-| `rounded-inset` | 20px | A card's inner frame, 4px in |
-| `rounded-card` | 24px | Cards, dialogs, plaques |
-| `rounded-panel` | 32px | Wide panels and plates that hold cards |
-| `rounded-full` | half | Circles: logos, medallions, icon buttons, meters |
+| `rounded-tile` | 4px | Keys and tags inside a row |
+| `rounded-row` | 8px | Rows, menu items, notices, single-line inputs |
+| `rounded-field` | 12px | Boxes inside a card: the quote, the amount field |
+| `rounded-inset` | 12px | An inner frame inside a card |
+| `rounded-card` | 16px | Cards and dialogs |
+| `rounded-panel` | 20px | Wide panels that hold cards |
+| `rounded-full` | half | Circles only: logos, live dots, icon buttons |
 
-- **Nesting**: an inner curve is the outer one less the gap when the gap is small, so both share a centre (a plaque's 24 outside, 20 inside its 4px mat). A box with little padding takes a smaller step, never the card's.
-- **Pills**: every button, toggle, chip and tag, its radius half its height. Three rules, after Diego Haz (5 Dec 2026):
-  - I. Concentric icon: an icon in a circle sits in the round end with the same gap on top, bottom and side, pulled in with a negative margin (the gap less the padding).
-  - II. Optical end: the curve eats the corners, so a text side gets the radius times (1 − π/4) more padding. The real radius, half the height, never 999px.
-  - III. Either side, or none: the edges sit on `:first-child` and `:last-child`, so the rules hold when the icon moves or leaves.
-  Size classes (`pill-20` to `pill-52`) set the height, the padding and the icon circle. Toggles are pills in a `.segmented` pill. A box around a pill (`.pill-field`, the amount box around the token pill) takes the pill's radius plus its gap and frame, so both curves share a centre, and its text side takes the optical end. See the Button card.
-
-- **Plaque** (`.plaque` + `.plaque-inner`): an outer `frame` line (24px corners), a 4px `mat`, an inner `hairline` (20px). Use it for every panel that holds live content: the rate board, the deposit panel, the hero, the route page header.
-- **Arch** (`.arch`): the plaque's top corners turned into the fresco's curve. Set the curve with `--arch`: `arch-44` on small cards on phones, `arch-80` by default, `arch-120` for the hero at desktop width. The inner rule follows the arch 4px in. Deep arches on cards, gentle ones on wide panels.
-- The **diamond** (`.diamond`, a 6px square turned 45°, in `gilt`) is the bullet, the divider and the Top rated mark.
-- A route's **logo** (`.route-logo`) is its protocol's own mark on the brand's colour, in a circle with a hairline ring (owner's call, 4 Dec 2026). The files are in `frontend/public/protocols`, with their sources. The **medallion** (`.medallion`), two letters in Inter on `secondary` ringed in `gilt`, stands in only while a protocol has no logo file.
-- Shadows are six tokens, long, low and umber, never a soft grey glow: `shadow-card` (a card's own edge: a hairline lift in Aurora, a faint top light in Night), `shadow-raised` (a small card lifted off a plaque), `shadow-plaque` (under the hero and route page plaques), `shadow-menu` (the app menu, the cookie banner), `shadow-dialog` (every dialog) and `shadow-sheet` (a bottom sheet, cast upward). A ring (`0 0 0 Npx`) draws a line, not a shadow, and may stay.
+- Controls (buttons, toggles, chips) are `.pill` with a size class, `pill-20` to `pill-52`, which sets the height, the
+  padding and `--control-r`: 4, 6 or 8px. Never a full pill. `npm run check:shape` fails on a corner off the scale.
+- Sections are separated by a hairline, not by boxes. A list is rows with `row-line` between them.
+- Shadows are six tokens and are rare: `shadow-card` (a card's own edge), `shadow-raised` (a small card lifted off a
+  panel), `shadow-plaque` (once, under the product reveal on the homepage), `shadow-menu` (menus, the cookie banner),
+  `shadow-dialog` and `shadow-sheet` (a bottom sheet on phones, cast upward).
 
 ## Layout
 
-- The app opens on the tool, the way a swap app does: no hero, no section links in the header. The header holds the logo, the network pill, the wallet and the menu.
-- Phones and tablets (under 1024px) put one deposit card first: amount and token, then the route, then one button.
-- A route row is the medallion, the name, what you hold, "Safety 98" and one number: the APY before an amount, what it leaves over the horizon after one.
-- Rates show before an amount is typed. Explaining Hermes belongs to the landing page, route pages and Docs, never the cards.
-- The landing page stacks arched sections on `background`, with a footer in Night colours in either theme: one halftone print, the links in its dark sky, the temple beside them and the beta note on the light at the bottom.
+- The site is a reading surface: one column of text up to about 680px, with product panels at full frame width.
+- The homepage opens on the hero field, then the wallet-free comparison, the score explained on a real route, one
+  product reveal on ink, and a short FAQ.
+- The app opens on the tool. Phones and tablets put the amount first, then the routes, then one button.
+- A route row is the protocol's logo, the name, what you hold, the APY, what it leaves after costs, the Route score and
+  the exit. Rates show before an amount is typed.
 
 ## Imagery
 
-- The hero is `aurora-banner.jpg`: Reni's Aurora with the Hermes mark as Apollo. No protocol marks on it.
-- On the landing page the hero is drawn live. At rest it is the colour painting. Under the pointer it turns into a four-tone dither, from Night's background to its gold (umber to vellum in Aurora), and a depth map (`aurora-banner-depth.jpg`, Depth Anything V2 Small) turns it toward the pointer. The Hermes mark keeps its own colours, and the top rated routes ride figures on it as small tags.
-- The footer is a halftone dawn: gold dots on Night, 6px apart, that grow toward the bottom edge into vellum, and a temple with stairs and statues (`footer-temple.webp`, the owner's pick, toned Night to gold) printed in the same dots, its stairs dissolving into the light. No text on the art and no dots behind the links. The beta note sits on the light in Night ink.
-- Share images set Hermes in flight with his caduceus (`hermes-caduceus.jpg`) in an arch, on vellum in a gilt frame.
-- Emails use a Roman marble of Hermes (`email-hermes.jpg`, The Metropolitan Museum of Art, open access) in a gilt double arch, in Night colours.
-- Use classical art only: frescoes and marbles, public domain or open access. No stock photos, 3D renders or illustrated mascots. The footer's temple photo is the owner's own pick (5 Dec 2026), shown only as a halftone.
+- One figure: a classical marble Hermes in a winged cap, lit from the left, on an oxblood-to-terracotta field. It sits
+  right, the words sit left on the flat part of the field. Master and provenance in `assets/hero`.
+- Never behind numbers, and never in a dialog where someone connects a wallet or signs.
+- Crop it, never recolour, tint or add to it. No other figures, coins or gold.
+- Emails still use a Roman marble of Hermes (`email-hermes.jpg`, The Metropolitan Museum of Art, open access); see
+  `assets/Art`.
 
 ## Iconography
 
-- Icons come from Lucide (`lucide-react`), outline style, 14 to 16px, in `muted-foreground` or the text colour beside them.
-- The ones in use: Check, Loader2, ExternalLink, ArrowRight, Info, AlertTriangle, AlertCircle, X, Wallet, RotateCw, ChevronRight, ChevronDown, ArrowDown, Split.
+- Icons come from Lucide (`lucide-react`), outline style, 14 to 16px, in `muted-foreground` or the text colour beside
+  them.
 - A warning or error always pairs its icon with words.
-- Ornament is the diamond and the ↗ arrow, never emoji.
+- No emoji, no ornament glyphs.
 
 ## Motion
 
-- Every UI animation runs under 300ms (owner's rule, 5 Dec 2026), on three tokens: `motion-hover` 150ms for hovers and colour changes, `motion-fade` 200ms for a fade or a panel coming in, `motion-travel` 250ms for something that travels (a progress bar filling, the tour's spotlight moving), all easing out. Never 300ms or more: `npm run check:tokens` fails on any other `duration-*`. A scroll Hermes starts jumps instead of gliding, since a browser's smooth scroll takes longer. Three motions run on their own clock, since they have no end to wait for: the rate strip's loop, the loading sweep under the app's header while rates load, and the rise, which follows the scroll.
-- Sections rise into view as they scroll in (`.reveal`, CSS only). The live rate strip on the landing page runs as a slow marquee and pauses on hover.
-- On hover a teal button brightens 5%, a framed button fills with `secondary` and its border turns `gilt`, a soft button's fill turns `hairline`, and a route row in the app fills with `plate`.
-- A hover never moves anything around it. Hover changes a colour, a fill, a border's colour or an underline, never the weight, size, padding or border width, so nothing beside it shifts. A selected toggle keeps its weight too: the selection shows in its fill.
-- The hero fresco moves only with the pointer, never on load: it turns a little toward the pointer in depth, turns to dither in a soft circle under it, and its wake leaves grain that fades back to colour in 280ms. The turn and the light follow the pointer on a 45ms time constant, so they settle within 300ms. No idle loop, nothing offscreen.
-- The footer's halftone never moves: it is drawn once per size.
-- All motion stops under `prefers-reduced-motion`.
+- Every transition runs under 300ms, on three tokens: `motion-hover` 150ms for hovers and colour changes,
+  `motion-fade` 200ms for a fade or a dialog opening, `motion-travel` 250ms for something that travels (a progress
+  bar, the tour's spotlight). All ease out; nothing bounces. `npm run check:tokens` fails on any other `duration-*`.
+- Nothing moves for decoration: no marquee, no scroll reveal, no idle loop. In a money flow, motion only shows
+  progress.
+- A hover changes a colour, a fill or an underline, never a weight, size or padding, so nothing beside it shifts.
+- All motion stops under `prefers-reduced-motion`, including the loading sweep.
 
 ## States and focus
 
-- Every focusable element shows a 2px solid `ring` outline, 2px out.
+- Every focusable element shows a 2px solid `ring` outline (teal), 2px out.
 - Disabled controls drop to 50% opacity and show a not-allowed cursor.
-- A double click on a button or a toggle never highlights its label (`user-select: none`). The app is a tool, like a swap app (owner's call, 6 Dec 2026): its pages (the routes, Portfolio, Settings), its header and footer, and every dialog and sheet don't select on a click. What you read stays selectable: Docs, the landing page and the route pages. A field always selects, and an error notice does too, so it can be copied into a message.
-- A live number that fails to load drops out with its route. Never show a stale or made-up value in its place.
+- A double click on a button or a toggle never highlights its label (`user-select: none`). The app's own pages, header,
+  footer and dialogs don't select on a click; Docs, the homepage and the route pages do. A field always selects, and
+  an error notice does too, so it can be copied into a message.
+- A live number that fails to load says so in words and drops out with its route. Never show a stale or made-up value
+  in its place.

@@ -1,16 +1,37 @@
 # Logos
 
-Files: here, the SVG masters. The site serves copies from `frontend/public/brand/`: change a logo here, then run `npm run tokens` in `frontend` to copy it there. `npm run check:tokens` (also in CI) fails when the two differ.
+Files: here, the SVG masters. The site serves copies from `frontend/public/brand/`: change a logo here, then run
+`npm run tokens` in `frontend` to copy it there. `npm run check:tokens` (also in CI) fails when the two differ.
 
-The Hermes mark is a teal wing (`primary`, #1ab5b7) in three strokes, every end a curve. The wordmark sets "Hermes" in a geometric sans beside it. Copy these files: never redraw, recolour or stretch the mark.
+The Hermes logo is a teal wing (#1AB5B7) in three feathers beside the word Hermes. The founder's logo stays as it was
+drawn; in December 2026 it was resharpened, not redesigned:
 
-The SVGs are the masters (Dec 2026): the wing is the designer's own vector, and the word is traced from the designer's 32768px wordmark, matching it on 99.7% of its pixels. The site draws both inline from the same paths (`frontend/components/app/layout/wordmark.tsx` and `mark.tsx`), so the logo is sharp at every size.
+- The wing is one feather drawn once and placed three times, as the original was built. Corners are exact arcs with
+  curvature-continuous transitions, and every feather's corners scale with the feather.
+- A small cut (`hermes-wing-small.svg`) insets each feather so the gaps stay open at 16 to 24px.
+- The word is Poppins SemiBold, the face the old trace came from, rebuilt from the font's own outlines (SIL OFL 1.1,
+  `frontend/assets/fonts/OFL-Poppins.txt`; only outlines ship) and respaced a touch tighter.
+- Ink (#15171B) and parchment (#F7F5F0) replace pure black and white.
 
-- `hermes-wordmark-light.svg` (and `.png` in `frontend/public/brand`, 695 × 120): the wing in teal, "Hermes" in black. For Aurora and any light ground.
-- `hermes-wordmark-dark.svg` (and `.png`, 696 × 120): the wing in teal, "Hermes" in white. For Night and any dark ground.
-- `hermes-wing.svg` (and `hermes-mark.png`, 103 × 128): the wing alone, in teal. For tight spaces and as Apollo's place in the hero art.
-- `favicon.svg` (the wing in a square), `favicon-32.png`, `icon-192.png`, `apple-icon.png` (180, no transparency): browser and Home Screen icons.
+The site draws the logo inline from the same paths (`frontend/components/app/layout/wordmark.tsx` and `mark.tsx`), so
+it is sharp at every size.
 
-The brand kit at hermesagg.xyz/brand carries each SVG and a large PNG drawn from it (the wordmarks 2400 wide, the wing 1024 tall).
+- `hermes-wordmark-light.svg`: teal wing, ink word. Light grounds; the default.
+- `hermes-wordmark-dark.svg`: teal wing, parchment word. Ink, the dark theme and the hero field.
+- `hermes-lockup-ink.svg`, `hermes-lockup-parchment.svg`: the lockup in one colour, for print and single-ink use.
+- `hermes-wing.svg`: the wing alone, from 24px up. `hermes-wing-ink.svg` and `hermes-wing-parchment.svg` in
+  `frontend/public/brand` are the one-colour wings.
+- `hermes-wing-small.svg`: the small cut, 16 to 24px.
+- `favicon.svg`: the small cut, for browser tabs. The PNG icons (`favicon-16/32.png`, `icon-192.png`, `icon-512.png`,
+  `icon-maskable-512.png`, `apple-icon.png` at 180) sit in `frontend/public/brand`.
 
-The headers set the wordmark 22px tall on phones and 26px from 768px, the footer 24px. Show the light file in Aurora and the dark file in Night, never both.
+Rules:
+
+- Clear space on every side equals the height of the word's capital H, about 85% of the lockup's height.
+- The lockup is 96px wide or more on screen, 20mm in print. Below that, use the wing alone.
+- Never recolour, stretch, rotate, outline or add effects. Never set it on a busy part of an image. Never retype the
+  word in another font.
+- Show one lockup per ground: the light file on light grounds, the dark file on dark ones.
+
+The brand kit at hermesagg.xyz/brand carries each SVG and a large PNG drawn from it (the lockups 2400 wide, the wing
+1024 tall).

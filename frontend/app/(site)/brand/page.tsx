@@ -8,61 +8,78 @@ import { Download, X } from "lucide-react"
 
 import kit from "@/lib/brand-kit.json"
 import tokens from "@/public/brand/kit/hermes-tokens.json"
-import { BrandColors, CopyLine } from "@/components/site/brand-copy"
-import { SocialLinks } from "@/components/app/layout/social-links"
+import { BrandColors, CopyLine, type Swatch } from "@/components/site/brand-copy"
 import { Mark } from "@/components/app/layout/mark"
 import { Wordmark } from "@/components/app/layout/wordmark"
-import aurora from "@/public/brand/aurora-banner.jpg"
-import marble from "@/public/brand/email-hermes.jpg"
-import temple from "@/public/brand/footer-temple.webp"
-import caduceus from "@/assets/images/hermes-caduceus.jpg"
 
-// The brand page, after Gloam's (gloam.trade/brand) and the brand pages of Aave, Linear, Vercel and Base: the name,
-// the logo with its clear space and misuse, the colours (each copies its hex), the type, the shapes and motion, the
-// art, the voice, every file and a zip of them all, and how the name and logo may be used. Every value is read from
-// the design system's tokens (design-system/tokens.json, copied into public/brand/kit by `npm run tokens`), and
-// every file from lib/brand-kit.json, the list scripts/brand-kit.mjs zips before each build.
+// The brand guide: the logo as it was resharpened in December 2026 (same wing, same word, cleaner drawing), its clear
+// space, sizes and misuse, the colours with their contrast, the two typefaces, shape and motion, the hero art, the
+// voice, every file and a zip of them all, and how the name and logo may be used. Every value is read from the design
+// system's tokens (design-system/tokens.json, copied into public/brand/kit by `npm run tokens`), and every file from
+// lib/brand-kit.json, the list scripts/brand-kit.mjs zips before each build.
 export const dynamic = "force-static"
 
 export const metadata: Metadata = {
-  title: "Hermes Brand: Logo, Colours, Type and Brand Kit",
+  title: "Hermes Brand Guide: Logo, Colour, Type and Brand Kit",
   description:
     "The Hermes logo, colours, type, art and voice, with every file to download and a ready-made kit. How to write about Hermes and use its name and logo.",
   alternates: { canonical: "/brand" },
 }
 
 const SECTIONS = [
-  { id: "name", label: "Name" },
   { id: "logo", label: "Logo" },
   { id: "colour", label: "Colour" },
   { id: "type", label: "Type" },
-  { id: "shape", label: "Shape" },
+  { id: "shape", label: "Shape and motion" },
   { id: "imagery", label: "Imagery" },
   { id: "voice", label: "Voice" },
   { id: "downloads", label: "Downloads" },
   { id: "use", label: "Use" },
 ]
 
-const NIGHT = "#160b08"
-const AURORA = "#f6ead0"
+const INK = "#15171B"
+const PARCHMENT = "#F7F5F0"
+const FIELD = "#331317"
 
-// The colours worth knowing, in the order a page uses them. The rest are in the tokens file.
-const SWATCHES = [
-  { name: "background", label: "Background", role: "The page" },
-  { name: "card", label: "Card", role: "Plaques, panels, dialogs" },
-  { name: "foreground", label: "Foreground", role: "Text and headlines" },
-  { name: "muted-foreground", label: "Muted", role: "Labels, sources, units" },
-  { name: "primary", label: "Teal", role: "The main button, the best rate, the selected route" },
-  { name: "ink", label: "Ink", role: "Teal as text: the best APY, links" },
-  { name: "ornament", label: "Ornament", role: "Section capitals, Roman numerals" },
-  { name: "gilt", label: "Gilt", role: "Frames and rules, never text" },
-  { name: "secondary", label: "Sky gold", role: "Active tabs, hovered rows" },
-  { name: "success", label: "Olive", role: "Route score 80 and up" },
-  { name: "warning", label: "Ochre", role: "Route score 60 to 79" },
-  { name: "destructive", label: "Vermilion", role: "Under 60, errors" },
+// The wing at the sizes it's drawn for: the small cut up to 24px, the master above
+const LADDER = [
+  { px: 16, className: "h-4" },
+  { px: 20, className: "h-5" },
+  { px: 24, className: "h-6" },
+  { px: 32, className: "h-8" },
+  { px: 48, className: "h-12" },
 ]
 
-// Literal class names, so Tailwind sees each one
+// The colours that carry the brand, in the order they're used most
+const CORE = [
+  { label: "Parchment", hex: "#F7F5F0", role: "The ground. Pages, the light theme.", on: INK },
+  { label: "Ink", hex: "#15171B", role: "Text, figures and the main button. The dark theme's ground.", on: PARCHMENT },
+  { label: "Oxblood", hex: "#471418", role: "The hero field and editorial labels. Never a button or data.", on: PARCHMENT },
+  { label: "Terracotta", hex: "#B64C32", role: "The light in the hero field. Accents only, never text on parchment.", on: PARCHMENT },
+  { label: "Teal", hex: "#1AB5B7", role: "The wing, selection bars and live dots. Never text.", on: INK },
+  { label: "Teal text", hex: "#0A6668", role: "Links, live figures and the best number in a list.", on: PARCHMENT },
+]
+
+// The full set, light and dark, from the tokens
+const SWATCHES: { name: string; label: string }[] = [
+  { name: "background", label: "Ground" },
+  { name: "foreground", label: "Text" },
+  { name: "card", label: "Card" },
+  { name: "primary", label: "Main button" },
+  { name: "secondary", label: "Fill" },
+  { name: "muted-foreground", label: "Second text" },
+  { name: "hairline", label: "Hairline" },
+  { name: "teal", label: "Teal text" },
+  { name: "teal-fill", label: "Teal" },
+  { name: "ornament", label: "Editorial label" },
+  { name: "success", label: "Good" },
+  { name: "warning", label: "Careful" },
+  { name: "destructive", label: "Wrong" },
+  { name: "accent", label: "Selected row" },
+  { name: "plate", label: "Inset" },
+  { name: "border", label: "Border" },
+]
+
 const SCALE_CLASS: Record<string, string> = {
   micro: "text-micro",
   small: "text-small",
@@ -76,24 +93,50 @@ const SCALE_CLASS: Record<string, string> = {
   hero: "text-hero",
 }
 
-const CORNERS = [
-  { name: "tile", px: 8, className: "rounded-tile", use: "Keys, tooltips" },
-  { name: "row", px: 12, className: "rounded-row", use: "Rows, menu items, notices" },
-  { name: "field", px: 16, className: "rounded-field", use: "Boxes inside a card" },
-  { name: "inset", px: 20, className: "rounded-inset", use: "A card's inner frame" },
-  { name: "card", px: 24, className: "rounded-card", use: "Cards, dialogs, plaques" },
-  { name: "panel", px: 32, className: "rounded-panel", use: "Wide panels and plates" },
-]
+// A short specimen per step, so the large ones fit on a line. Words only: no rate is made up here.
+const SAMPLE: Record<string, string> = {
+  hero: "Solana yield",
+  "display-lg": "Every route",
+  display: "Teal wing, ink word",
+  "display-sm": "Before you deposit",
+  heading: "Review deposit",
+  title: "Compare without a wallet",
+  lead: "What each route leaves after costs",
+  body: "Withdrawals may wait while the reserve is borrowed.",
+  small: "Source: the reserve's own account, read live",
+  micro: "Data age and labels",
+}
+const SERIF_STEPS = ["hero", "display-lg", "display"]
+
+const CORNER_CLASS: Record<string, string> = {
+  "radius-tile": "rounded-tile",
+  "radius-row": "rounded-row",
+  "radius-field": "rounded-field",
+  "radius-card": "rounded-card",
+  "radius-panel": "rounded-panel",
+}
 
 const VOICE = [
   { write: "Compare today's rates side by side", not: "Earn insane yields" },
+  { write: "What you could earn after costs", not: "Maximise your returns" },
   { write: "Hermes routes to Jito", not: "Hermes partnered with Jito" },
   { write: "Top rated: Route score 80 or more", not: "The safest route" },
   { write: "Withdrawals may wait while the reserve is borrowed", not: "Withdraw any time, no risk" },
+  { write: "No Hermes fee today", not: "Free forever" },
   { write: "Rates move. Nothing here is a promise", not: "Guaranteed returns" },
 ]
 
-type KitFile = { label: string; src: string; zip: string; from?: string }
+// What the December 2026 resharpen changed. The shape and placement are the founder's; only the drawing is cleaner.
+const RETOUCH = [
+  "The wing is one feather drawn once and placed three times, as the original was built, so the three ends match.",
+  "Corners are exact arcs that meet the straight edges without a kink, and each feather's corners scale with it.",
+  "A small cut opens the gaps between the feathers so the wing stays three strokes at 16 to 24 pixels.",
+  "The word is rebuilt from Poppins SemiBold's own outlines instead of a trace, and respaced a touch tighter.",
+  "Ink and parchment replace pure black and white, so the logo sits in the palette instead of on top of it.",
+]
+
+type KitFile = { label: string; src: string; zip: string }
+type KitItem = { label: string; note: string; files: KitFile[] }
 
 // Sizes are read when the page is built, from the files the kit zips (scripts/brand-kit.mjs runs first)
 function size(src: string): string | null {
@@ -105,501 +148,432 @@ function size(src: string): string | null {
   }
 }
 
-function hex(name: string, theme: "dark" | "light"): string {
+function hex(name: string, theme: "light" | "dark"): string {
   const token = tokens.color.tokens.find((t) => t.name === name)
-  const value = token?.value
+  const value = token?.value as string | { light: string; dark: string } | undefined
   return typeof value === "string" ? value : value?.[theme] ?? ""
 }
+
+// WCAG contrast between two hex colours, for the swatches' labels
+function contrast(a: string, b: string): number {
+  const lum = (h: string) => {
+    const [r, g, bl] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl
+  }
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+const items = (kit.groups as { id: string; title: string; items: KitItem[] }[]).flatMap((group) => group.items)
+const filesOf = (label: string) => items.find((item) => item.label === label)?.files ?? []
 
 export default function BrandPage() {
   const zipHref = `/brand/kit/${kit.name}`
   const zipSize = size(zipHref)
-  const fileCount = kit.groups.reduce((sum, group) => sum + group.items.reduce((n, item) => n + item.files.length, 0), 0) + 1
-  const swatches = SWATCHES.map((swatch) => ({ ...swatch, night: hex(swatch.name, "dark"), aurora: hex(swatch.name, "light") }))
-  const logoFiles = kit.groups.find((group) => group.id === "logo")?.items ?? []
-  const filesOf = (label: string) => (logoFiles.find((item) => item.label === label)?.files ?? []) as KitFile[]
+  const swatches: Swatch[] = SWATCHES.map((swatch) => ({
+    ...swatch,
+    role: tokens.color.tokens.find((t) => t.name === swatch.name)?.usage ?? "",
+    light: hex(swatch.name, "light"),
+    dark: hex(swatch.name, "dark"),
+  }))
 
   return (
-    <div className="site-frame pb-16 pt-6 md:pb-24 md:pt-10">
-      <div className="plaque arch [--arch:44px] md:[--arch:80px]">
-        <div className="plaque-inner px-5 pb-8 pt-10 text-center sm:px-8 md:px-12 md:pb-10 md:pt-14">
-          <span className="eyebrow-pill">
-            <span className="diamond" aria-hidden="true" />
-            Brand
-          </span>
-          <h1 className="mt-4 font-display text-display font-semibold sm:text-display-lg lg:text-hero">The Hermes brand</h1>
-          <p className="mx-auto mt-4 max-w-[560px] text-body text-muted-foreground md:text-lead">
-            The logo, colours, type, art and words that make Hermes look like itself. Take what you need to write about Hermes
-            or link to it.
-          </p>
-          <div className="mt-6 flex flex-col items-center gap-3">
-            <a href={zipHref} download className="btn-frame pill-48 text-body">
-              <Download className="size-4" aria-hidden="true" />
-              <span>Download the kit</span>
-            </a>
-            <p className="m-0 text-small text-muted-foreground">
-              {fileCount} files{zipSize ? `, ${zipSize}` : ""}: the logo, social images, art and design tokens
+    <div className="pb-24 md:pb-32">
+      <header className="site-frame pt-10 md:pt-16">
+        <div className="grid gap-8 border-b border-hairline pb-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16 md:pb-12">
+          <div className="flex max-w-[680px] flex-col gap-4">
+            <span className="eyebrow">Brand guide</span>
+            <h1 className="text-balance font-display text-display font-medium md:text-display-lg">The wing, the word and the way Hermes looks.</h1>
+            <p className="text-body text-muted-foreground md:text-lead">
+              The logo was resharpened in December 2026: the same wing and the same word, drawn cleaner. This page shows how
+              to use it with the colours, type and art around it, and every file is here to download.
             </p>
           </div>
+          <a href={zipHref} download className="btn-primary pill pill-48 gap-2 self-start whitespace-nowrap text-body lg:self-end">
+            <Download className="size-4" aria-hidden="true" />
+            Brand kit{zipSize ? ` · ${zipSize}` : ""}
+          </a>
         </div>
-      </div>
+        <nav aria-label="On this page" className="mt-5">
+          <ul className="m-0 flex list-none flex-wrap gap-x-6 gap-y-2 p-0">
+            {SECTIONS.map((section) => (
+              <li key={section.id}>
+                <a href={`#${section.id}`} className="text-body font-medium text-muted-foreground transition-colors hover:text-foreground">
+                  {section.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </header>
 
-      <nav
-        aria-label="On this page"
-        className="sticky top-16 z-30 -mx-4 mt-8 border-b border-border bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/85 md:top-[76px] md:-mx-8 md:px-8"
-      >
-        <ul className="m-0 flex list-none gap-1 overflow-x-auto p-0 py-3 [scrollbar-width:none]">
-          {SECTIONS.map((section) => (
-            <li key={section.id} className="shrink-0">
-              <a
-                href={`#${section.id}`}
-                className="pill pill-32 text-small font-medium text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground"
-              >
-                {section.label}
-              </a>
+      <Section id="logo" eyebrow="Logo" title="Teal wing, ink word.">
+        <p className="max-w-[640px] text-body text-muted-foreground md:text-lead">
+          A wing in three feathers beside the word Hermes. Light grounds take the ink word, dark grounds and the oxblood field
+          the parchment word. The wing stays teal on all three.
+        </p>
+        <div className="mt-8 grid gap-4 lg:grid-cols-3">
+          <LogoTile label="Lockup on light grounds" note="The default" ground={PARCHMENT} files={filesOf("Lockup on light grounds")}>
+            <Wordmark className="h-10" tone="light" />
+          </LogoTile>
+          <LogoTile label="Lockup on dark grounds" note="Ink and the dark theme" ground={INK} files={filesOf("Lockup on dark grounds")}>
+            <Wordmark className="h-10" tone="dark" />
+          </LogoTile>
+          <LogoTile label="On the hero field" note="The same dark lockup" ground={FIELD} files={filesOf("Lockup on dark grounds")}>
+            <Wordmark className="h-10" tone="dark" />
+          </LogoTile>
+        </div>
+
+        <div className="mt-16 grid gap-10 lg:grid-cols-2 lg:gap-16">
+          <div>
+            <h3 className="text-title font-semibold">Clear space and size</h3>
+            <p className="mt-2 text-body text-muted-foreground">
+              Keep clear space on every side equal to the height of the word&apos;s capital H. Nothing else, type, edges or
+              other marks, goes inside it.
+            </p>
+            <figure className="m-0 mt-5">
+              <ClearSpace />
+              <figcaption className="mt-3 text-small text-muted-foreground">
+                The dashed box is the clear space. H is the capital&apos;s height, about 85% of the lockup&apos;s.
+              </figcaption>
+            </figure>
+            <dl className="m-0 mt-6 grid border-y border-hairline sm:grid-cols-3">
+              {[
+                ["Lockup", "96px wide or more", "20mm in print"],
+                ["Wing alone", "24px and up", "When the lockup won't fit"],
+                ["Small cut", "16 to 24px", "Favicons and tabs"],
+              ].map(([term, value, note], index) => (
+                <div key={term} className={`flex flex-col gap-1 py-4 ${index > 0 ? "border-hairline max-sm:border-t sm:border-l sm:pl-4" : "sm:pr-4"}`}>
+                  <dt className="label-caps">{term}</dt>
+                  <dd className="m-0 text-body font-semibold">{value}</dd>
+                  <dd className="m-0 text-small text-muted-foreground">{note}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="mt-6 flex flex-wrap items-end gap-6 rounded-card border border-border bg-card p-5">
+              {LADDER.map((step) => (
+                <span key={step.px} className="flex flex-col items-center gap-2">
+                  <Mark className={step.className} cut={step.px <= 24 ? "small" : undefined} />
+                  <span className="text-micro text-muted-foreground">
+                    {step.px}px{step.px <= 24 ? ", small cut" : ""}
+                  </span>
+                </span>
+              ))}
+            </div>
+          </div>
+          <div>
+            <h3 className="text-title font-semibold">What the resharpen changed</h3>
+            <p className="mt-2 text-body text-muted-foreground">
+              The founder&apos;s logo stays: the same wing, the same word, the same placement. Only the drawing changed.
+            </p>
+            <ol className="m-0 mt-5 flex list-none flex-col border-b border-hairline p-0">
+              {RETOUCH.map((line, index) => (
+                <li key={line} className="grid grid-cols-[28px_minmax(0,1fr)] gap-3 border-t border-hairline py-3.5 text-body">
+                  <span className="figure text-small font-semibold text-muted-foreground">{String(index + 1).padStart(2, "0")}</span>
+                  {line}
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+
+        <h3 className="mt-16 text-title font-semibold">Don&apos;t</h3>
+        <ul className="m-0 mt-5 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-3 lg:grid-cols-6">
+          <Misuse label="Recolour the wing">
+            <span className="flex" style={{ filter: "hue-rotate(150deg) saturate(1.6)" }}>
+              <Wordmark className="h-6" tone="light" />
+            </span>
+          </Misuse>
+          <Misuse label="Stretch or squash">
+            <span className="flex" style={{ transform: "scaleX(1.35)" }}>
+              <Wordmark className="h-6" tone="light" />
+            </span>
+          </Misuse>
+          <Misuse label="Rotate">
+            <span className="flex" style={{ transform: "rotate(-10deg)" }}>
+              <Wordmark className="h-6" tone="light" />
+            </span>
+          </Misuse>
+          <Misuse label="Add glow, gold or shadow">
+            <span className="flex" style={{ filter: "drop-shadow(0 0 5px #D4A017) drop-shadow(0 2px 2px rgb(0 0 0 / 0.4))" }}>
+              <Wordmark className="h-6" tone="light" />
+            </span>
+          </Misuse>
+          <Misuse label="Set it over the figure" ground="url(/art/hermes-hero-portrait-800.webp) 30% 30% / 220% no-repeat">
+            <Wordmark className="h-6" tone="light" />
+          </Misuse>
+          <Misuse label="Type the word">
+            <span className="flex items-center gap-1.5">
+              <Mark className="h-6" />
+              <span className="font-display text-title font-medium">Hermes</span>
+            </span>
+          </Misuse>
+        </ul>
+      </Section>
+
+      <Section id="colour" eyebrow="Colour" title="Parchment and ink, with a warm field.">
+        <p className="max-w-[640px] text-body text-muted-foreground md:text-lead">
+          Two colours carry almost everything. Ink is the main action. Teal marks what&apos;s live or picked. Green, amber
+          and red always come with words: colour alone never says good or wrong.
+        </p>
+        <ul className="m-0 mt-8 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
+          {CORE.map((colour) => (
+            <li key={colour.hex} className="overflow-hidden rounded-card border border-border bg-card">
+              <div className="flex h-32 items-end justify-between p-4" style={{ background: colour.hex, color: colour.on }}>
+                <span className="text-title font-semibold">{colour.label}</span>
+                <span className="text-small font-medium">{colour.hex}</span>
+              </div>
+              <div className="flex flex-col gap-1 p-4">
+                <span className="text-small text-foreground">{colour.role}</span>
+                <span className="text-micro text-muted-foreground">
+                  {contrast(colour.hex, PARCHMENT).toFixed(1)}:1 on parchment · {contrast(colour.hex, INK).toFixed(1)}:1 on ink
+                </span>
+              </div>
             </li>
           ))}
         </ul>
-      </nav>
-
-      <Section id="name" numeral="I" eyebrow="Name" title="One word, one capital">
-        <div className="grid gap-4 md:grid-cols-2">
-          <Card>
-            <p className="m-0 font-display text-display font-semibold">Hermes</p>
-            <p className="m-0 mt-3 text-body text-muted-foreground">
-              A guide to Solana yield. Hermes shows live rates side by side, rates every route with a Route score and builds the
-              deposit for the route you pick. You sign it in your own wallet.
-            </p>
-          </Card>
-          <Card>
-            <ul className="m-0 flex list-none flex-col gap-3 p-0 text-body">
-              <Rule>
-                Write <b className="font-semibold">Hermes</b>: one word, a capital H. Hermes Agg and HermesAgg are for handles and
-                search, where Hermes alone is taken.
-              </Rule>
-              <Rule>Hermes routes to a protocol or integrates with it. Never &ldquo;partnered with&rdquo; until a deal is signed.</Rule>
-              <Rule>Best APY means the highest APY shown right now. Never promise a return.</Rule>
-              <Rule>Never write audited, risk-free, guaranteed or safest.</Rule>
-            </ul>
-          </Card>
-        </div>
-      </Section>
-
-      <Section id="logo" numeral="II" eyebrow="Logo" title="The wing and the word">
-        <p className="m-0 max-w-[640px] text-body text-muted-foreground">
-          A teal wing in three strokes, every end a curve, beside the word. Use the files as they are: the white word on Night
-          and dark grounds, the black word on Aurora and light ones. Each comes as an SVG, sharp at any size, and a large PNG.
-        </p>
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
-          <LogoCard label="Wordmark on Night" note="The default" ground={NIGHT} files={filesOf("Wordmark on Night")}>
-            <Wordmark tone="dark" className="h-9" />
-          </LogoCard>
-          <LogoCard label="Wordmark on Aurora" note="Light grounds" ground={AURORA} files={filesOf("Wordmark on Aurora")}>
-            <Wordmark tone="light" className="h-9" />
-          </LogoCard>
-          <LogoCard label="The wing" note="Tight spaces, under 20px tall" files={filesOf("The wing")}>
-            <Mark label="Hermes wing" className="h-16" />
-          </LogoCard>
-        </div>
-
-        <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-          <Card>
-            <h3 className="m-0 font-display text-title font-bold">Room and size</h3>
-            <div className="mt-5 flex justify-center">
-              <div className="relative rounded-field border border-dashed border-gilt p-6">
-                <span className="absolute left-1/2 top-1 -translate-x-1/2 text-micro text-muted-foreground">½</span>
-                <span className="absolute left-2 top-1/2 -translate-y-1/2 text-micro text-muted-foreground">½</span>
-                <div className="outline-dashed outline-1 outline-gilt">
-                  <Wordmark className="h-12" />
-                </div>
-              </div>
-            </div>
-            <ul className="m-0 mt-5 flex list-none flex-col gap-3 p-0 text-body">
-              <Rule>Leave half the logo&apos;s height clear on every side.</Rule>
-              <Rule>Set the wordmark 20px tall or more. Smaller, use the wing alone.</Rule>
-              <Rule>One logo at a time: never the Night and Aurora files side by side.</Rule>
-            </ul>
-          </Card>
-          <Card>
-            <h3 className="m-0 font-display text-title font-bold">Never</h3>
-            <ul className="m-0 mt-5 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3">
-              <Misuse label="Don't stretch it" style={{ transform: "scaleX(1.4)" }} small />
-              <Misuse label="Don't recolour it" style={{ filter: "hue-rotate(150deg) saturate(1.8)" }} />
-              <Misuse label="Don't rotate it" style={{ transform: "rotate(-14deg)" }} />
-              <Misuse label="Don't add effects" style={{ filter: "drop-shadow(0 0 6px #1ab5b7) drop-shadow(0 0 2px #1ab5b7)" }} />
-              <li className="flex flex-col gap-2">
-                <MisuseTile>
-                  <span className="flex items-center gap-1.5">
-                    <Mark className="h-6" />
-                    <span className="font-display text-title font-bold">Hermes</span>
-                  </span>
-                </MisuseTile>
-                <MisuseLabel>Don&apos;t retype the word</MisuseLabel>
-              </li>
-              <li className="flex flex-col gap-2">
-                <MisuseTile>
-                  <Image src={aurora} alt="" fill sizes="200px" className="object-cover" />
-                  <Wordmark className="relative h-6" />
-                </MisuseTile>
-                <MisuseLabel>Don&apos;t set it on art</MisuseLabel>
-              </li>
-            </ul>
-          </Card>
-        </div>
-      </Section>
-
-      <Section id="colour" numeral="III" eyebrow="Colour" title="Umber night, parchment and a teal wing">
-        <p className="m-0 max-w-[640px] text-body text-muted-foreground">
-          From Guido Reni&apos;s Aurora fresco. Night is the default theme, Aurora the light one. Click a colour to copy it.
+        <h3 className="mt-14 text-title font-semibold">Every colour, both themes</h3>
+        <p className="mt-2 max-w-[640px] text-body text-muted-foreground">
+          Light comes first. Dark is ink-based, never brown. Click a colour to copy it.
         </p>
         <div className="mt-6">
           <BrandColors swatches={swatches} />
         </div>
-        <div className="mt-4 grid gap-4 md:grid-cols-3">
-          <Card>
-            <h3 className="m-0 font-display text-title font-bold">Teal is a signal</h3>
-            <p className="m-0 mt-2 text-body text-muted-foreground">
-              It marks three things: the main button, the best rate and the selected route. One teal button per screen.
-            </p>
-          </Card>
-          <Card>
-            <h3 className="m-0 font-display text-title font-bold">Gilt is ornament</h3>
-            <p className="m-0 mt-2 text-body text-muted-foreground">
-              Frames, rules and the diamond. Never text: it reads at 2.6 to 1 on a card.
-            </p>
-          </Card>
-          <Card>
-            <h3 className="m-0 font-display text-title font-bold">Status has words</h3>
-            <p className="m-0 mt-2 text-body text-muted-foreground">
-              Olive, ochre and vermilion always sit beside a number or a word, never colour alone.
-            </p>
-          </Card>
-        </div>
       </Section>
 
-      <Section id="type" numeral="IV" eyebrow="Type" title="Two families">
-        <div className="grid gap-4 md:grid-cols-2">
-          <Card>
-            <p className="m-0 font-display text-hero font-semibold">Aa</p>
-            <h3 className="m-0 mt-2 font-display text-title font-bold">Cormorant Garamond</h3>
-            <p className="m-0 mt-2 text-body text-muted-foreground">
-              Headlines from 20px up, Roman numerals and the capitals over a section. Weights 600 and 700, with lining figures.
+      <Section id="type" eyebrow="Type" title="Onest for the work, Source Serif for the voice.">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="rounded-card border border-border bg-card p-6 md:p-8">
+            <span className="label-caps">Onest · interface, numbers, body</span>
+            <p className="mt-6 text-display-sm font-semibold">Compare routes</p>
+            <p className="figure mt-2 text-lead text-muted-foreground">0123456789 % · Aa Bb Gg Rr</p>
+            <p className="mt-4 text-body text-muted-foreground">
+              Everything you read and press in the app. Figures are tabular, so live rates hold their width as they change.
+              Weights 400 to 700.
             </p>
-            <p className="m-0 mt-4 font-display text-heading font-semibold">Your guide to Solana yield</p>
-          </Card>
-          <Card>
-            <p className="m-0 text-hero font-semibold">Aa</p>
-            <h3 className="m-0 mt-2 font-display text-title font-bold">Inter</h3>
-            <p className="m-0 mt-2 text-body text-muted-foreground">
-              Labels, route names, sentences, buttons and every number, in tabular figures so rates hold their width. Weights 400
-              to 600.
+          </div>
+          <div className="rounded-card border border-border bg-card p-6 md:p-8">
+            <span className="label-caps">Source Serif 4 Display · editorial heads</span>
+            <p className="mt-6 font-display text-display font-medium leading-tight">Compare Solana yield before you deposit.</p>
+            <p className="mt-4 text-body text-muted-foreground">
+              The home headline and a few section heads, set at weight 500. Never for numbers, buttons or anything in a
+              money flow.
             </p>
-            <p className="m-0 mt-4 flex flex-wrap items-baseline gap-x-3 text-lead font-semibold tabular-nums">
-              <span>Kamino Lend</span>
-              <span className="label-caps">Route score</span>
-              <span>0123456789%</span>
-            </p>
-          </Card>
-        </div>
-        <div className="plaque mt-4">
-          <div className="plaque-inner overflow-hidden">
-            <table className="w-full border-collapse text-left">
-              <caption className="sr-only">The type scale</caption>
-              <thead>
-                <tr className="border-b border-hairline">
-                  <th scope="col" className="label-caps px-4 py-3 md:px-5">Step</th>
-                  <th scope="col" className="label-caps hidden px-4 py-3 md:table-cell">Used for</th>
-                  <th scope="col" className="label-caps px-4 py-3 md:px-5">Sample</th>
-                </tr>
-              </thead>
-              <tbody>
-                {tokens.type.scale.map((step) => {
-                  const display = parseInt(step.fontSize) >= 20
-                  return (
-                    <tr key={step.name} className="border-b border-row-line last:border-0">
-                      <th scope="row" className="whitespace-nowrap px-4 py-3 text-left md:px-5">
-                        <span className="block text-small font-semibold">{step.name}</span>
-                        <span className="block text-small font-normal tabular-nums text-muted-foreground">
-                          {parseInt(step.fontSize)} / {parseInt(step.lineHeight)}
-                        </span>
-                      </th>
-                      <td className="hidden px-4 py-3 text-small text-muted-foreground md:table-cell">{step.usage}</td>
-                      <td className="px-4 py-3 md:px-5">
-                        <span className={`${SCALE_CLASS[step.name]} block whitespace-nowrap ${display ? "font-display font-semibold" : ""}`}>
-                          Hermes
-                        </span>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
           </div>
         </div>
-        <p className="m-0 mt-3 text-small text-muted-foreground">
-          Both are free under the SIL Open Font License on Google Fonts. Sentence case everywhere, capitals only for labels and the
-          Roman capitals, and no italic.
-        </p>
-      </Section>
-
-      <Section id="shape" numeral="V" eyebrow="Shape and motion" title="Curves from the wing">
-        <p className="m-0 max-w-[640px] text-body text-muted-foreground">
-          Every end of the wing is a curve, so every corner is too. Six steps on 4px set them, and arches crown the cards, like
-          the fresco&apos;s frame.
-        </p>
-        <ul className="m-0 mt-6 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3 lg:grid-cols-6">
-          {CORNERS.map((corner) => (
-            <li key={corner.name} className="flex flex-col gap-3 rounded-field border border-border bg-card p-4">
-              <span className={`block size-20 border border-frame bg-secondary ${corner.className}`} aria-hidden="true" />
-              <span>
-                <span className="block text-small font-semibold">
-                  {corner.name} · <span className="tabular-nums">{corner.px}px</span>
+        <h3 className="mt-14 text-title font-semibold">The scale</h3>
+        <ul className="m-0 mt-5 flex list-none flex-col border-b border-hairline p-0">
+          {[...tokens.type.scale].reverse().map((step) => (
+            <li key={step.name} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1 border-t border-hairline py-4 sm:grid-cols-[120px_minmax(0,1fr)_auto]">
+              <span className="label-caps max-sm:hidden">{step.name}</span>
+              <span className="flex min-w-0 flex-col gap-1">
+                <span className={`${SCALE_CLASS[step.name] ?? "text-body"} truncate ${SERIF_STEPS.includes(step.name) ? "font-display font-medium" : "font-semibold"}`}>
+                  {SAMPLE[step.name] ?? step.name}
                 </span>
-                <span className="block text-micro text-muted-foreground">{corner.use}</span>
+                <span className="text-small text-muted-foreground">{step.usage}</span>
+              </span>
+              <span className="text-small tabular-nums text-muted-foreground">
+                {step.fontSize} / {step.lineHeight}
               </span>
             </li>
           ))}
         </ul>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <Card>
-            <h3 className="m-0 font-display text-title font-bold">Every button is a pill</h3>
-            <p className="m-0 mt-2 text-body text-muted-foreground">
-              Its corner is half its height. An icon circle sits in the round end with the same gap on three sides, and the text
-              side gets a little more room, since the curve eats the corners.
-            </p>
-            <div className="mt-5 flex flex-wrap items-center gap-3" aria-hidden="true">
-              <span className="btn-frame pill-44 text-body">
-                <span className="pill-icon grid place-items-center bg-secondary">
-                  <Mark className="h-5" />
-                </span>
-                <span>Hermes</span>
-              </span>
-              <span className="segmented pill-32">
-                <span className="pill bg-secondary text-small font-semibold">SOL</span>
-                <span className="pill text-small font-semibold text-muted-foreground">USDC</span>
-              </span>
-              <span className="pill pill-28 bg-teal-surface text-micro font-semibold text-teal">Best quote</span>
-            </div>
-          </Card>
-          <Card>
-            <h3 className="m-0 font-display text-title font-bold">Quick, then still</h3>
-            <p className="m-0 mt-2 text-body text-muted-foreground">
-              Every transition runs under 300ms and nothing bounces. A hover changes colour only, never size or weight.
-            </p>
-            <ul className="m-0 mt-4 flex list-none flex-col p-0">
-              {tokens.motion.tokens.map((token) => (
-                <li key={token.name} className="flex items-baseline justify-between gap-4 border-b border-row-line py-2 last:border-0">
-                  <span className="text-small font-semibold tabular-nums">{token.value.endsWith("ms") ? token.value : "Ease out"}</span>
-                  <span className="text-right text-small text-muted-foreground">
-                    {token.value.endsWith("ms") ? token.usage.split(":")[0] : "Everything that enters or moves"}
-                  </span>
+      </Section>
+
+      <Section id="shape" eyebrow="Shape and motion" title="Thin rules, quiet corners, nothing that moves for show.">
+        <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
+          <div>
+            <h3 className="text-title font-semibold">Corners</h3>
+            <ul className="m-0 mt-5 grid list-none grid-cols-3 gap-3 p-0 sm:grid-cols-5">
+              {tokens.radius.tokens
+                .filter((token) => CORNER_CLASS[token.name])
+                .map((token) => (
+                  <li key={token.name} className="flex flex-col gap-2">
+                    <span className={`block aspect-square border border-gilt bg-card ${CORNER_CLASS[token.name]}`} />
+                    <span className="text-small font-semibold">{token.value}</span>
+                    <span className="text-micro text-muted-foreground">{token.usage}</span>
+                  </li>
+                ))}
+            </ul>
+          </div>
+          <div>
+            <h3 className="text-title font-semibold">Rules</h3>
+            <ul className="m-0 mt-5 flex list-none flex-col border-b border-hairline p-0">
+              {[
+                "One ink button per view. Everything else is a frame, a fill or a link.",
+                "Controls have soft corners, 8px at most. No oversized pills.",
+                "Surfaces are flat: one fill and a hairline. No glass, no gold chrome.",
+                "Motion is a colour or a slide under 200ms. Nothing moves in a money flow unless it shows progress.",
+                "A live figure that's stale, failed or missing says so in words. It never shows as zero.",
+              ].map((line) => (
+                <li key={line} className="border-t border-hairline py-3.5 text-body">
+                  {line}
                 </li>
               ))}
             </ul>
-          </Card>
-        </div>
-      </Section>
-
-      <Section id="imagery" numeral="VI" eyebrow="Imagery" title="Classical art, in an arch">
-        <p className="m-0 max-w-[640px] text-body text-muted-foreground">
-          Public domain or open access, toned to the palette and set inside an arch or a plaque. No stock photos, renders or
-          mascots.
-        </p>
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
-          <Art
-            className="md:col-span-3"
-            image={aurora}
-            alt="Guido Reni's Aurora fresco with the Hermes wing as Apollo"
-            title="Aurora"
-            credit="Guido Reni, 1614, public domain, with the wing as Apollo. The hero and the X header."
-            fit="aspect-[3/1]"
-            sizes="(min-width: 1200px) 1136px, 100vw"
-          />
-          <Art
-            image={caduceus}
-            alt="A fresco of Hermes in flight with his caduceus raised"
-            title="Hermes in flight"
-            credit="A fresco, public domain. Every share image."
-            fit="aspect-[4/5]"
-          />
-          <Art
-            image={marble}
-            alt="A Roman marble head of Hermes"
-            title="The marble"
-            credit="Roman, 1st or 2nd century CE. The Metropolitan Museum of Art, open access, object 254925. Every email."
-            fit="aspect-[4/5]"
-          />
-          <Art
-            image={temple}
-            alt="A Greek temple with stairs and statues, cut out and toned gold"
-            title="The temple"
-            credit="From the owner&apos;s photo, printed in gold dots at the foot of the landing page. Not in the kit."
-            fit="aspect-[4/5]"
-            ground={NIGHT}
-            contain
-          />
-        </div>
-      </Section>
-
-      <Section id="voice" numeral="VII" eyebrow="Voice" title="Plain words, no hype">
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-          <Card>
-            <ul className="m-0 flex list-none flex-col gap-3 p-0 text-body">
-              <Rule>Short sentences in plain words, the way you would explain it to a friend.</Rule>
-              <Rule>Say where every number comes from, and that rates move.</Rule>
-              <Rule>Name the risk next to the reward, never in small print.</Rule>
-              <Rule>Sentence case, and no period at the end of a label or button.</Rule>
-            </ul>
-          </Card>
-          <div className="plaque">
-            <div className="plaque-inner overflow-hidden">
-              <table className="w-full border-collapse text-left">
-                <caption className="sr-only">What to write and what not to</caption>
-                <thead>
-                  <tr className="border-b border-hairline">
-                    <th scope="col" className="label-caps w-1/2 px-4 py-3 md:px-5">Write</th>
-                    <th scope="col" className="label-caps px-4 py-3 md:px-5">Not</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {VOICE.map((line) => (
-                    <tr key={line.write} className="border-b border-row-line align-top last:border-0">
-                      <td className="px-4 py-3 text-body font-medium md:px-5">{line.write}</td>
-                      <td className="px-4 py-3 text-body text-muted-foreground line-through decoration-destructive md:px-5">{line.not}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
           </div>
         </div>
       </Section>
 
-      <Section id="downloads" numeral="VIII" eyebrow="Downloads" title="Every file">
-        <div className="flex flex-wrap items-center gap-3">
-          <a href={zipHref} download className="btn-frame pill-44 text-body">
-            <Download className="size-4" aria-hidden="true" />
-            <span>Everything in one zip</span>
-          </a>
-          {zipSize && (
-            <span className="text-small text-muted-foreground">
-              {fileCount} files, {zipSize}, with a short guide
-            </span>
-          )}
+      <Section id="imagery" eyebrow="Imagery" title="One figure, one warm field.">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-16">
+          <figure className="m-0 overflow-hidden rounded-card border border-border">
+            <Image src="/brand/kit/art/hermes-hero.jpg" alt="The hero figure: a marble Hermes in a winged cap on an oxblood field" width={2048} height={1152} sizes="(min-width: 1024px) 720px, 100vw" className="h-auto w-full" />
+          </figure>
+          <div className="flex flex-col gap-4">
+            <p className="text-body text-muted-foreground md:text-lead">
+              A classical Hermes in a winged cap, lit warm from the left, on an oxblood field. Original art made for Hermes,
+              so it can be used freely with the brand.
+            </p>
+            <ul className="m-0 flex list-none flex-col border-b border-hairline p-0">
+              {[
+                "The figure sits right, the words sit left on the flat field.",
+                "Crop it, never recolour, tint or add to it.",
+                "Never behind numbers, and never in a dialog where someone connects a wallet or signs.",
+                "No other figures, coins or gold. One image is enough.",
+              ].map((line) => (
+                <li key={line} className="border-t border-hairline py-3 text-body">
+                  {line}
+                </li>
+              ))}
+            </ul>
+            <p className="text-small text-muted-foreground">
+              Made with Z-Image-Turbo (Apache-2.0) from a text prompt alone, no reference image, on 7 December 2026. The
+              prompt and settings are in design-system/assets/hero/README.md.
+            </p>
+          </div>
         </div>
-        <div className="mt-6 grid items-start gap-4 md:grid-cols-2">
-          {kit.groups.map((group) => (
-            <div key={group.id} className="plaque">
-              <div className="plaque-inner">
-                <h3 className="m-0 border-b border-hairline px-4 py-3 font-display text-title font-bold md:px-5">{group.title}</h3>
-                <ul className="m-0 list-none p-0">
-                  {group.items.map((item) => (
-                    <li
-                      key={item.label}
-                      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-row-line px-4 py-3 last:border-0 md:px-5"
-                    >
-                      <span>
-                        <span className="block text-body font-semibold">{item.label}</span>
-                        <span className="block text-small text-muted-foreground">{item.note}</span>
-                      </span>
-                      <span className="flex flex-wrap gap-2">
-                        {item.files.map((file) => (
-                          <FileLink key={file.src} file={file} />
-                        ))}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+      </Section>
+
+      <Section id="voice" eyebrow="Voice" title="Plain, exact, never a promise.">
+        <p className="max-w-[640px] text-body text-muted-foreground md:text-lead">
+          Say what a route pays, what it would leave after costs and what it takes to get out. Name the source. Leave out the
+          hype.
+        </p>
+        <div className="mt-8 overflow-hidden rounded-card border border-border bg-card">
+          <div className="grid grid-cols-2 border-b border-hairline bg-plate">
+            <span className="label-caps px-4 py-3 md:px-6">Write</span>
+            <span className="label-caps border-l border-hairline px-4 py-3 md:px-6">Not</span>
+          </div>
+          {VOICE.map((line) => (
+            <div key={line.write} className="grid grid-cols-2 border-b border-row-line last:border-b-0">
+              <span className="px-4 py-3.5 text-body md:px-6">{line.write}</span>
+              <span className="border-l border-hairline px-4 py-3.5 text-body text-muted-foreground line-through decoration-destructive/60 md:px-6">
+                {line.not}
+              </span>
             </div>
           ))}
         </div>
-        <p className="m-0 mt-3 text-small text-muted-foreground">
-          The protocol logos you see on Hermes belong to their owners and are not part of this kit.
-        </p>
       </Section>
 
-      <Section id="use" numeral="IX" eyebrow="Use" title="Using the name and logo">
-        <div className="grid gap-4 md:grid-cols-2">
-          <Card>
-            <h3 className="m-0 font-display text-title font-bold">You may</h3>
-            <ul className="m-0 mt-3 flex list-none flex-col gap-3 p-0 text-body">
-              <Rule>Use the name and logo to write about Hermes, review it or link to it.</Rule>
-              <Rule>Show Hermes&apos;s screens as they are, with the date you took them.</Rule>
-              <Rule>Use the X header and the profile photo when you post about Hermes.</Rule>
-            </ul>
-          </Card>
-          <Card>
-            <h3 className="m-0 font-display text-title font-bold">Please don&apos;t</h3>
-            <ul className="m-0 mt-3 flex list-none flex-col gap-3 p-0 text-body">
-              <Rule>Suggest that Hermes runs, endorses or partners with your product.</Rule>
-              <Rule>Use the name or the wing in your own product&apos;s name or logo.</Rule>
-              <Rule>Change the logo, or set it larger than your own mark on your pages.</Rule>
-            </ul>
-          </Card>
+      <Section id="downloads" eyebrow="Downloads" title="Every file, or all of them at once.">
+        <div className="flex flex-col gap-10">
+          {(kit.groups as { id: string; title: string; items: KitItem[] }[]).map((group) => (
+            <div key={group.id}>
+              <h3 className="text-title font-semibold">{group.title}</h3>
+              <ul className="m-0 mt-4 flex list-none flex-col overflow-hidden rounded-card border border-border bg-card p-0">
+                {group.items.map((item) => (
+                  <li key={item.label} className="flex flex-wrap items-center justify-between gap-3 border-b border-row-line px-4 py-3.5 last:border-b-0 md:px-6">
+                    <span className="flex min-w-0 flex-col">
+                      <span className="text-body font-semibold">{item.label}</span>
+                      <span className="text-small text-muted-foreground">{item.note}</span>
+                    </span>
+                    <span className="flex flex-wrap gap-2">
+                      {item.files.map((file) => (
+                        <FileLink key={file.src} file={file} />
+                      ))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+          <a href={zipHref} download className="btn-frame pill pill-48 gap-2 self-start text-body">
+            <Download className="size-4" aria-hidden="true" />
+            Everything as one zip{zipSize ? ` · ${zipSize}` : ""}
+          </a>
         </div>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <Card>
-            <h3 className="m-0 font-display text-title font-bold">A line to credit Hermes</h3>
-            <p className="m-0 mt-2 text-body text-muted-foreground">When you quote a rate or a Route score from Hermes:</p>
+      </Section>
+
+      <Section id="use" eyebrow="Use" title="Using the name and logo.">
+        <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
+          <Rules
+            title="You can"
+            lines={[
+              "Use the name and logo to write about Hermes, review it or link to it.",
+              "Show Hermes's screens as they are, with the date you took them.",
+              "Use the X header and the profile photo when you post about Hermes.",
+            ]}
+          />
+          <Rules
+            title="Please don't"
+            lines={[
+              "Suggest that Hermes runs, endorses or partners with your product.",
+              "Use the name or the wing in your own product's name or logo.",
+              "Change the logo, or set it larger than your own mark on your pages.",
+            ]}
+          />
+        </div>
+        <div className="mt-10 grid gap-6 lg:grid-cols-2 lg:gap-16">
+          <div>
+            <h3 className="text-title font-semibold">A line to credit Hermes</h3>
             <div className="mt-4">
               <CopyLine text="Rates from Hermes, hermesagg.xyz" />
             </div>
-          </Card>
-          <Card>
-            <h3 className="m-0 font-display text-title font-bold">Questions</h3>
-            <p className="m-0 mt-2 text-body text-muted-foreground">
-              Ask on X or in the Telegram group. No one from Hermes will ask for your seed phrase or private key.
+          </div>
+          <div>
+            <h3 className="text-title font-semibold">Questions</h3>
+            <p className="mt-2 text-body text-muted-foreground">
+              Ask on X or in the Telegram group, both linked in the footer. No one from Hermes will ever ask for your seed
+              phrase or private key. See also{" "}
+              <Link href="/docs/terms" className="font-medium text-teal underline underline-offset-2">
+                the terms
+              </Link>
+              .
             </p>
-            <SocialLinks className="mt-4" />
-          </Card>
+          </div>
         </div>
-        <p className="m-0 mt-6 text-small text-muted-foreground">
-          See also <Link href="/docs" className="text-teal underline-offset-4 hover:underline">Docs</Link> for how Hermes works and{" "}
-          <Link href="/routes" className="text-teal underline-offset-4 hover:underline">Routes</Link> for every live rate.
-        </p>
       </Section>
     </div>
   )
 }
 
-function Section({ id, numeral, eyebrow, title, children }: { id: string; numeral: string; eyebrow: string; title: string; children: ReactNode }) {
+function Section({ id, eyebrow, title, children }: { id: string; eyebrow: string; title: string; children: ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="reveal scroll-mt-36 pt-16 md:scroll-mt-40 md:pt-24">
-      <p className="eyebrow m-0 flex items-center gap-3">
-        <span className="tabular-nums">{numeral}</span>
-        <span className="diamond" aria-hidden="true" />
-        {eyebrow}
-      </p>
-      <h2 id={`${id}-title`} className="m-0 mb-6 mt-3 font-display text-display-sm font-semibold text-balance md:text-display">
+    <section id={id} aria-labelledby={`${id}-title`} className="site-frame scroll-mt-24 pt-20 md:pt-28">
+      <span className="eyebrow">{eyebrow}</span>
+      <h2 id={`${id}-title`} className="mt-4 max-w-[760px] text-balance font-display text-display-sm font-medium md:text-display">
         {title}
       </h2>
-      {children}
+      <div className="mt-5">{children}</div>
     </section>
   )
 }
 
-function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-card border border-border bg-card p-5 shadow-card md:p-6 ${className}`}>{children}</div>
-}
-
-function Rule({ children }: { children: ReactNode }) {
+function Rules({ title, lines }: { title: string; lines: string[] }) {
   return (
-    <li className="flex gap-3">
-      <span className="diamond mt-2 shrink-0" aria-hidden="true" />
-      <span>{children}</span>
-    </li>
+    <div>
+      <h3 className="text-title font-semibold">{title}</h3>
+      <ul className="m-0 mt-4 flex list-none flex-col border-b border-hairline p-0">
+        {lines.map((line) => (
+          <li key={line} className="border-t border-hairline py-3.5 text-body">
+            {line}
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
 function FileLink({ file }: { file: KitFile }) {
   const bytes = size(file.src)
+  const name = file.zip.split("/").pop()
   return (
     <a
       href={file.src}
-      download={file.zip.split("/").pop()}
-      className="pill pill-32 border border-border text-small font-semibold transition-colors duration-150 hover:bg-secondary"
-      aria-label={`Download ${file.zip.split("/").pop()}${bytes ? `, ${bytes}` : ""}`}
+      download={name}
+      className="pill pill-32 gap-1.5 border border-border text-small font-semibold transition-colors duration-150 hover:bg-secondary"
+      aria-label={`Download ${name}${bytes ? `, ${bytes}` : ""}`}
     >
       <Download className="size-3.5" aria-hidden="true" />
       <span>
@@ -610,13 +584,10 @@ function FileLink({ file }: { file: KitFile }) {
   )
 }
 
-function LogoCard({ label, note, ground, files, children }: { label: string; note: string; ground?: string; files: KitFile[]; children: ReactNode }) {
+function LogoTile({ label, note, ground, files, children }: { label: string; note: string; ground: string; files: KitFile[]; children: ReactNode }) {
   return (
-    <div className="flex flex-col overflow-hidden rounded-card border border-border bg-card shadow-card">
-      <div
-        className={`grid h-40 place-items-center border-b border-border ${ground ? "" : "bg-secondary"}`}
-        style={ground ? { background: ground } : undefined}
-      >
+    <div className="flex flex-col overflow-hidden rounded-card border border-border bg-card">
+      <div className="grid h-48 place-items-center border-b border-border" style={{ background: ground }}>
         {children}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 p-4">
@@ -634,69 +605,40 @@ function LogoCard({ label, note, ground, files, children }: { label: string; not
   )
 }
 
-function MisuseTile({ children }: { children: ReactNode }) {
+// The lockup inside its clear space: H is the capital's height in the word, 102.26 of the lockup's 120 units. The
+// lockup scales with the screen so the figure fits a phone.
+const CLEAR_H = "clamp(28px, 8vw, 56px)"
+const CLEAR_PAD = `calc(${CLEAR_H} * 102.26 / 120)`
+
+function ClearSpace() {
   return (
-    <div className="relative grid h-24 place-items-center overflow-hidden rounded-field border border-border bg-background">
-      {children}
-      <span className="absolute left-[-10%] top-1/2 h-0.5 w-[120%] -rotate-[18deg] bg-destructive" aria-hidden="true" />
+    <div className="grid place-items-center rounded-card border border-border bg-card px-4 py-8">
+      <div className="relative border border-dashed border-teal" style={{ padding: CLEAR_PAD }}>
+        <span aria-hidden="true" className="absolute left-0 top-0 grid place-items-center text-micro font-semibold text-teal" style={{ width: CLEAR_PAD, height: CLEAR_PAD }}>
+          H
+        </span>
+        <span aria-hidden="true" className="absolute bottom-0 right-0 grid place-items-center text-micro font-semibold text-teal" style={{ width: CLEAR_PAD, height: CLEAR_PAD }}>
+          H
+        </span>
+        <div className="outline outline-1 outline-hairline" style={{ height: CLEAR_H }}>
+          <Wordmark tone="light" className="h-full" />
+        </div>
+      </div>
     </div>
   )
 }
 
-function MisuseLabel({ children }: { children: ReactNode }) {
-  return (
-    <span className="flex items-center gap-1.5 text-small font-medium">
-      <X className="size-3.5 shrink-0 text-destructive" aria-hidden="true" />
-      {children}
-    </span>
-  )
-}
-
-function Misuse({ label, style, small = false }: { label: string; style: CSSProperties; small?: boolean }) {
+function Misuse({ label, ground, children }: { label: string; ground?: string; children: ReactNode }) {
+  const style: CSSProperties | undefined = ground ? { background: ground } : undefined
   return (
     <li className="flex flex-col gap-2">
-      <MisuseTile>
-        <div style={style}>
-          <Wordmark className={small ? "h-5" : "h-6"} />
-        </div>
-      </MisuseTile>
-      <MisuseLabel>{label}</MisuseLabel>
-    </li>
-  )
-}
-
-function Art({
-  image,
-  alt,
-  title,
-  credit,
-  fit,
-  className = "",
-  ground,
-  contain = false,
-  sizes = "(min-width: 768px) 380px, 100vw",
-}: {
-  image: Parameters<typeof Image>[0]["src"]
-  alt: string
-  title: string
-  credit: string
-  fit: string
-  className?: string
-  ground?: string
-  contain?: boolean
-  sizes?: string
-}) {
-  return (
-    <figure className={`m-0 flex flex-col ${className}`}>
-      <div className="plaque arch [--arch:72px]">
-        <div className={`plaque-inner relative ${fit}`} style={ground ? { background: ground } : undefined}>
-          <Image src={image} alt={alt} fill sizes={sizes} className={contain ? "object-contain p-4" : "object-cover"} />
-        </div>
+      <div className="relative grid h-24 place-items-center overflow-hidden rounded-field border border-border bg-card" style={style}>
+        {children}
+        <span aria-hidden="true" className="absolute right-2 top-2 grid size-5 place-items-center rounded-full bg-destructive text-card">
+          <X className="size-3" strokeWidth={3} />
+        </span>
       </div>
-      <figcaption className="mt-3 px-1">
-        <span className="block text-body font-semibold">{title}</span>
-        <span className="block text-small text-muted-foreground">{credit}</span>
-      </figcaption>
-    </figure>
+      <span className="text-small text-muted-foreground">{label}</span>
+    </li>
   )
 }

@@ -14,27 +14,40 @@ const kit = JSON.parse(readFileSync(join(FRONTEND, "lib", "brand-kit.json"), "ut
 const README = `Hermes brand kit
 https://www.hermesagg.xyz/brand
 
-Hermes is a guide to Solana yield. This kit holds the logo, the profile photo and X header, the art and the design
-tokens. The brand page shows how to use each one.
+Hermes compares Solana yield before you deposit. This kit holds the logo, the app icons, the profile photo and X
+header, the hero art and the design tokens. The brand page shows how to use each one.
 
 The logo
-- Each logo comes as an SVG, sharp at any size, and a large PNG for places that don't take SVG.
-- Use the files as they are. Never redraw, recolour, stretch, rotate or add an effect to the wing or the wordmark.
-- The wordmark on Night (white word) goes on dark grounds, the wordmark on Aurora (black word) on light ones.
-- Below 20px tall, use the wing alone.
+- The lockup is the teal wing and the word Hermes. Each comes as an SVG, sharp at any size, and a large PNG.
+- Use the files as they are. Never redraw, recolour, stretch, rotate, outline or add an effect (glow, gradient, gold,
+  shadow) to the wing or the word.
+- Light grounds take the lockup with the ink word; dark grounds and the oxblood field take the parchment word.
+  One-colour lockups are for places that can only print one colour.
+- Clear space on every side: the height of the word's capital H. Smallest lockup: 96px wide on screen, 20mm in print.
+- Below 24px use the wing alone; from 16 to 24px use the small cut, which keeps the gaps between the feathers open.
 
-Colour and type
-- tokens/hermes-tokens.json holds every colour in both themes (Night, the default, and Aurora), the type scale, the
-  corners, the shadows and the motion. tokens/hermes-tokens.css holds the same as CSS custom properties.
-- Headlines: Cormorant Garamond, with lining figures. Everything else: Inter, with tabular figures for numbers.
-  Both are free under the SIL Open Font License on Google Fonts.
+Colour
+- Parchment #F7F5F0 (ground) and ink #15171B (text and the main button) carry almost everything.
+- Oxblood #471418 and terracotta #B64C32 are the hero field and editorial accents, never buttons or data.
+- Teal #1AB5B7 is the wing, selection and live dots. Teal text is #0A6668 on light grounds.
+- Green, amber and red mean good, careful and wrong, and always come with words. Colour alone never carries meaning.
+- tokens/hermes-tokens.json holds every colour in light and dark, the type scale, the corners, the shadows and the
+  motion. tokens/hermes-tokens.css holds the same as CSS custom properties.
+
+Type
+- Onest for the interface, numbers and body text, with tabular figures for rates.
+- Source Serif 4 Display for the home headline and a few editorial heads, never for numbers or buttons.
+- Both are free under the SIL Open Font License on Google Fonts. The word in the logo is Poppins SemiBold, outlined
+  and respaced: use the logo files, never type the word.
 
 Words
+- Plain and exact: what a route pays, what it would leave after costs, what it takes to withdraw.
 - Write "Hermes routes to Kamino" or "integrates with". Never "partnered with".
-- Never write "audited", "risk-free", "guaranteed" or "safest", and never promise a return.
+- Never write "audited", "risk-free", "guaranteed", "safest" or "free forever", and never promise a return.
 
-The art is public domain or open access: Guido Reni's Aurora (1614), a fresco of Hermes in flight, and a Roman
-marble of Hermes from The Metropolitan Museum of Art (open access, object 254925).
+The hero figure is original art made for Hermes (an open-weight image model under Apache-2.0, from a text prompt
+alone). It may be used with Hermes, cropped but not recoloured, and never behind numbers or in a place where someone
+signs a transaction.
 
 The Hermes name and logo may be used to write about Hermes or link to it, not to suggest that Hermes runs, endorses
 or partners with anything else. Questions: x.com/Hermes_agg or the Telegram group linked on the site.

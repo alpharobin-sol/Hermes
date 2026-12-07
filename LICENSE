@@ -12,13 +12,15 @@ that Hermes runs, endorses or partners with anything else.
 
 Third-party parts keep their own terms:
 
-- The fonts in frontend/assets/fonts are under the SIL Open Font License 1.1
-  (the OFL files beside them).
+- The fonts in frontend/app/fonts and frontend/assets/fonts are under the SIL
+  Open Font License 1.1 (the OFL files beside them).
 - npm dependencies are under their own licenses.
-- The artworks in frontend/public/brand and frontend/assets/images are
-  reproductions of public domain or open access works, except
-  frontend/public/brand/footer-temple.webp, a cut-out of a temple photo the
-  owner supplied.
+- The hero figure (design-system/assets/hero, frontend/public/art,
+  frontend/assets/images and the brand kit's art) is original work made for
+  Hermes with Z-Image-Turbo (Apache-2.0) from a text prompt alone; its
+  provenance is in design-system/assets/hero/README.md. The other artwork in
+  frontend/public/brand is a reproduction of an open access work (The
+  Metropolitan Museum of Art).
 - The protocol logos in frontend/public/protocols belong to their owners. They
   appear only to name each protocol's routes (sources in the README there).
 
