@@ -48,6 +48,13 @@ export default function Routes() {
           Hermes builds each deposit through the protocol itself or through a Jupiter swap, whichever gives you more. The
           deposit dialog shows every path it checked.
         </p>
+        <p>
+          You can also pay with another token you hold, SOL into a USDC route or USDC into a SOL route. See{" "}
+          <Link href="/docs/pay-with" className={LINK}>
+            Paying with another token
+          </Link>
+          .
+        </p>
       </Section>
 
       <Section slug="routes" id="apy">

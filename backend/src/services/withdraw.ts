@@ -20,8 +20,8 @@ import { solanaNetwork } from '../config/runtime';
 import { depositStatus, getRoute, KAMINO_MAIN_MARKET, RouteConfig, TokenInfo, TOKENS } from '../registry/routes';
 import { connection, getRate } from './rates';
 import { createJupiterClient } from './jupiter';
+import { buildSwap, quoteSwap } from './swap';
 import { DepositError, SimulationError } from './errors';
-import { assertUserOnlySigner } from './deposit';
 import { assertKaminoOnly, loadLookupTables } from './kamino-deposit';
 import { JUPITER_LEND_PROGRAM, tokenAmount } from './jupiter-lend-deposit';
 import { depositBudgetInstructions } from './compute-budget';
@@ -91,8 +91,7 @@ const JUPITER_LEND_WITHDRAW_UNITS = 200_000;
 // Measured by simulation: a Project 0 withdrawal with its health check, or a full one with the account's close
 const PROJECT0_WITHDRAW_UNITS = 200_000;
 
-const swapApi = createJupiterClient('swap/v1', process.env.JUPITER_API_URL);
-const lendApi = createJupiterClient('lend/v1', process.env.JUPITER_LEND_API_URL);
+const lendApi = createJupiterClient('lend/v1', { override: process.env.JUPITER_LEND_API_URL });
 const kaminoApi = axios.create({ baseURL: process.env.KAMINO_API_URL || 'https://api.kamino.finance', timeout: 20000 });
 
 const raw = (amount: string | number, decimals: number) => BigInt(new Decimal(amount).mul(new Decimal(10).pow(decimals)).floor().toFixed(0));
@@ -122,10 +121,8 @@ async function quoteStaked(route: RouteConfig, request: WithdrawRequest, user: P
   if (held <= 0n) throw new DepositError(`This wallet holds no ${receipt.symbol}.`, 422);
   if (amount > held) throw new DepositError(`This wallet holds ${ui(held, receipt.decimals)} ${receipt.symbol}.`, 422);
 
-  const { data: rawQuote } = await swapApi.get('/quote', {
-    params: { inputMint: receipt.mint, outputMint: sol.mint, amount: amount.toString(), slippageBps: 50 },
-  });
-  const priceImpactPct = Number(rawQuote.priceImpactPct) * 100;
+  const swap = await quoteSwap(receipt.mint, sol.mint, amount, { taker: user.toBase58(), slippage: 'rtse' });
+  const priceImpactPct = swap.priceImpactPct;
   if (priceImpactPct > MAX_EXIT_IMPACT_PCT) {
     throw new DepositError(
       `Price impact is ${priceImpactPct.toFixed(2)}% selling ${receipt.symbol}. Try a smaller amount, or unstake at ${host(route.website)}.`,
@@ -140,38 +137,28 @@ async function quoteStaked(route: RouteConfig, request: WithdrawRequest, user: P
     inputToken: receipt,
     outputToken: sol,
     inAmount,
-    outAmount: ui(rawQuote.outAmount, sol.decimals),
-    minOutAmount: ui(rawQuote.otherAmountThreshold, sol.decimals),
+    outAmount: ui(swap.outAmount, sol.decimals),
+    minOutAmount: ui(swap.minOutAmount, sol.decimals),
     priceImpactPct,
-    slippageBps: rawQuote.slippageBps,
-    routeLabels: (rawQuote.routePlan || []).map((step: any) => step.swapInfo?.label).filter(Boolean),
+    slippageBps: swap.slippageBps,
+    routeLabels: swap.routeLabels,
     value: tokenValue ? new Decimal(inAmount).mul(tokenValue).toFixed(9) : null,
     held: ui(held, receipt.decimals),
     available: null,
     position: null,
     rentBackSol: null,
   };
-  return { quote, rawQuote };
+  return { quote, swap };
 }
 
 async function buildStaked(route: RouteConfig, request: WithdrawRequest, user: PublicKey): Promise<WithdrawTransaction> {
-  const { quote, rawQuote } = await quoteStaked(route, request, user);
-  const { data } = await swapApi.post('/swap', {
-    quoteResponse: rawQuote,
-    userPublicKey: user.toBase58(),
-    wrapAndUnwrapSol: true,
-    dynamicComputeUnitLimit: true,
-    prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: 1_000_000, priorityLevel: 'high' } },
-  });
-  if (data.simulationError) {
-    logger.warn(`Withdrawal swap failed simulation (${route.id}): ${JSON.stringify(data.simulationError)}`);
-    throw new SimulationError(`Selling ${quote.inputToken.symbol} failed in simulation. Try a smaller amount or try again shortly.`, 422);
-  }
-  // Many programs take part in a swap, so its instructions can't be allow-listed. The user is the only signer,
-  // and Jupiter's swap instruction holds the SOL received to the quote's minimum on chain.
-  assertUserOnlySigner(data.swapTransaction, user.toBase58());
+  const { quote, swap } = await quoteStaked(route, request, user);
+  // Many programs take part in a swap, so its instructions can't be allow-listed. Hermes puts the transaction
+  // together with the user paying and signing alone, simulates it, and Jupiter's swap instruction holds the SOL
+  // received to the quote's minimum on chain.
+  const built = await buildSwap(swap, connection, () => `Selling ${quote.inputToken.symbol} failed in simulation. Try a smaller amount or try again shortly.`);
   logger.info(`Built withdrawal swap: ${quote.inAmount} ${quote.inputToken.symbol} -> SOL`);
-  return { quote, transaction: data.swapTransaction, lastValidBlockHeight: data.lastValidBlockHeight };
+  return { quote, transaction: built.transaction, lastValidBlockHeight: built.lastValidBlockHeight };
 }
 
 // ---------- Lending ----------

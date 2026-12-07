@@ -78,6 +78,12 @@ export function DataPage() {
                     <div className="text-muted-foreground">
                       {num(data.jupiter.ok)} ok, {num(data.jupiter.limited)} rate-limited, {num(data.jupiter.failed)} failed
                     </div>
+                    {data.jupiter.queue.swap?.perMinute && (
+                      <div className="mt-0.5 text-muted-foreground">
+                        Swap API: {num(data.jupiter.queue.swap.lastMinute)} of {num(data.jupiter.queue.swap.perMinute)} calls this minute
+                        {data.jupiter.queue.swap.background > 0 && `, ${num(data.jupiter.queue.swap.background)} background waiting`}
+                      </div>
+                    )}
                     {data.jupiter.lastError && (
                       <div className="mt-0.5 text-muted-foreground">
                         Last error {ago(data.jupiter.lastErrorAt)}: {data.jupiter.lastError}

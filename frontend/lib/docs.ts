@@ -1,5 +1,6 @@
 import {
   ArrowDownToLine,
+  ArrowLeftRight,
   Bell,
   BookOpen,
   Cookie,
@@ -102,8 +103,9 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "how", title: "How quotes work" },
           { id: "costs", title: "Entry and exit costs" },
           { id: "best-quote", title: "Best quote" },
+          { id: "swaps", title: "Swaps and slippage" },
         ],
-        keywords: "price impact horizon 1m 6m 1y",
+        keywords: "price impact horizon 1m 6m 1y swap depth slippage jupiter",
       },
       {
         slug: "match",
@@ -129,6 +131,23 @@ export const DOC_GROUPS: DocGroup[] = [
         ],
         keywords: "spread diversify",
       },
+      {
+        slug: "pay-with",
+        title: "Paying with another token",
+        summary: "Deposit with the token you hold",
+        description:
+          "Pay for a deposit with another token you hold: SOL into a USDC route, or USDC into a SOL route. One signature or two, and why.",
+        icon: ArrowLeftRight,
+        sections: [
+          { id: "how", title: "How it works" },
+          { id: "signatures", title: "One signature or two" },
+          { id: "examples", title: "Two examples" },
+          { id: "review", title: "Before you sign" },
+          { id: "swap-route", title: "How the swap is routed" },
+          { id: "good-to-know", title: "Good to know" },
+        ],
+        keywords: "pay with another token swap usdc sol two signatures two steps rfq market maker jupiter titan route venue",
+      },
     ],
   },
   {
@@ -138,15 +157,17 @@ export const DOC_GROUPS: DocGroup[] = [
         slug: "safety-score",
         title: "Safety Score",
         summary: "How every route is scored",
-        description: "Every route gets a score from 0 to 100 from live data: size, track record, outflows and exit, less validator spread and incidents.",
+        description:
+          "Every route gets a score from 0 to 100 from live data: size, track record, outflows and exit, less a failed backing check, validator spread and incidents. Each route's market terms and their changes are shown beside it.",
         icon: ShieldCheck,
         sections: [
           { id: "parts", title: "Four parts" },
           { id: "deductions", title: "Deductions" },
+          { id: "market", title: "Market terms" },
           { id: "top-rated", title: "Top rated" },
           { id: "limits", title: "What the score leaves out" },
         ],
-        keywords: "tvl validator hack incident depeg not scored",
+        keywords: "tvl validator hack incident depeg not scored backing solvency ltv liquidation deposit limit supply cap borrow limit withdrawal cap fee parameters changes",
       },
       {
         slug: "risks",

@@ -4,10 +4,13 @@ import { ROUTES, Category, DepositStatus, InputToken, depositCap, depositStatus,
 import { getRate, refreshRates, SOURCE_LABELS } from './rates';
 import { refreshSafetyInputs, safetyScore, SafetyScore } from './safety';
 import { recordSnapshots, Snapshot } from './history';
-import { exitCost, refreshExitCosts } from './exit-cost';
-import { solReserve } from './sol-reserve';
+import { exitCost } from './exit-cost';
+import { refreshDepth, routeDepth, RouteDepth } from './depth';
+import { solReserve, swapSolReserve } from './sol-reserve';
 import { routeStamp, RouteControl, scoring, Stamped } from './controls';
 import { suspectRate, Suspect, medianFor } from './outliers';
+import { routeMarket, RouteMarket } from './market';
+import { payWithTerms } from './pay-with';
 
 export type RiskTier = 'low' | 'moderate' | 'high';
 
@@ -33,10 +36,14 @@ export interface YieldRoute {
   depositCap: number | null; // largest single deposit while in beta on mainnet, in `token`
   exitCost: number | null; // share of value lost leaving today: 0 for lending, a swap back to SOL for liquid staking
   solReserve: number | null; // SOL a deposit needs beyond the amount (fees, accounts it opens): kept back from SOL, needed beside USDC or USDT
+  // Paid with another token (Pay with): one swap into a token the route holds in the wallet, or a swap then the deposit
+  payWith: { steps: 1 | 2; solReserve: number | null } | null;
   topRated: boolean; // Safety Score at or above the Top rated line, risk low, and not kept out by the admin
   // From the admin. paused: shown, no new deposits. delisted: off the site, still in Portfolio and alerts for holders.
   status: 'live' | 'paused' | 'delisted';
   statusReason: string | null; // why, shown to users while paused or delisted
+  market: RouteMarket | null; // deposit room, borrowers' terms, fees and the backing check (services/market.ts)
+  depth: RouteDepth | null; // liquid staking: what a swap in or out costs at six sizes (services/depth.ts)
 }
 
 /**
@@ -97,9 +104,10 @@ async function buildRows(token?: InputToken, includeViewOnly = true): Promise<Ro
     (route) => (!token || route.token === token) && (includeViewOnly || depositStatus(route, network) !== null)
   );
 
-  const [rates, reserves] = await Promise.all([
+  const [rates, reserves, swapReserve] = await Promise.all([
     Promise.all(routes.map((route) => getRate(route.source))),
     Promise.all(routes.map(solReserve)),
+    swapSolReserve(),
   ]);
 
   // Scores come from cached history. If some are missing, give the refresh a moment to fill them.
@@ -140,10 +148,13 @@ async function buildRows(token?: InputToken, includeViewOnly = true): Promise<Ro
       depositCap: depositCap(route, network),
       exitCost: exitCost(route, rate),
       solReserve: reserves[i],
+      payWith: payWithTerms(route, network, swapReserve, reserves[i]),
       // Hermes leads with a route only while it takes deposits
       topRated: !!safety && safety.score >= scoring().topRatedMin && risk === 'low' && !control.excludeTopRated && control.status === 'live',
       status: control.status,
       statusReason: control.status === 'live' ? null : control.reason,
+      market: routeMarket(route.id),
+      depth: routeDepth(route, rate),
     };
     return { config: route, route: row, suspect };
   });
@@ -217,11 +228,13 @@ export function startRateRefresh(intervalMs: number = 60 * 1000): NodeJS.Timeout
   // Safety Score history goes after the rates: DefiLlama deposit history needs each route's pool id
   const refresh = () =>
     refreshRates()
-      // The score's exit quotes and the horizon exit costs both hit Jupiter, through the one queue that already
-      // paces every call, so run them together: the exit costs interleave instead of waiting behind every score
-      // quote, and the horizon figure on the site is right sooner after a restart. Snapshots after, so each carries
-      // the route's Safety Score.
-      .then(() => Promise.all([refreshSafetyInputs(), refreshExitCosts()]))
+      // The swap depth (the exit costs and the score's exit sale among it) runs on its own in Jupiter's background
+      // lane and takes minutes, so nothing here waits for it. Snapshots after the score's inputs, so each carries the
+      // route's Safety Score.
+      .then(() => {
+        void refreshDepth();
+        return refreshSafetyInputs();
+      })
       .then(() => recordSnapshots(collectSnapshots))
       .catch((error) => logger.error('Rate refresh failed:', error));
   refresh();

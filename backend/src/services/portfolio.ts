@@ -72,7 +72,7 @@ const MAX_WALLETS = 2000;
 const LAMPORTS = 1e9;
 
 const kaminoApi = process.env.KAMINO_API_URL || 'https://api.kamino.finance';
-const lendApi = createJupiterClient('lend/v1', process.env.JUPITER_LEND_API_URL);
+const lendApi = createJupiterClient('lend/v1', { override: process.env.JUPITER_LEND_API_URL });
 
 const LST_ROUTES = ROUTES.filter((route) => route.category === 'liquid-staking' && route.receipt);
 const KAMINO_ROUTES = ROUTES.filter((route) => route.source.kind === 'kamino');

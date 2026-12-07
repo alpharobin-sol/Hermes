@@ -6,7 +6,7 @@ export const metadata = docMetadata("privacy")
 
 // The date this policy last changed. If Hermes starts collecting anything new, change this page first, and bump
 // CONSENT_VERSION in lib/consent.ts when it touches the cookie banner's answer.
-const UPDATED = "6 December 2026"
+const UPDATED = "7 December 2026"
 
 export default function Privacy() {
   return (
@@ -69,7 +69,10 @@ export default function Privacy() {
             ],
           ]}
         />
-        <p>The rate history Hermes records every 10 minutes is about routes, not people.</p>
+        <p>
+          The rate history Hermes records every 10 minutes, its record of each route&apos;s market terms and their changes,
+          and the swap depth it quotes every 30 minutes are about routes, not people.
+        </p>
       </Section>
 
       <Section slug="privacy" id="passes">

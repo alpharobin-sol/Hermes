@@ -5,9 +5,9 @@ import { logger } from '../utils/logger';
 import { solanaNetwork } from '../config/runtime';
 import { depositCap, depositStatus, getRoute, RouteConfig, TokenInfo, TOKENS } from '../registry/routes';
 import { connection, getRate, http } from './rates';
-import { createJupiterClient } from './jupiter';
-import { DepositError, SimulationError } from './errors';
-import depositService, { assertUserOnlySigner, DepositQuote, DepositTransaction } from './deposit';
+import { DepositError } from './errors';
+import depositService, { DepositQuote, DepositTransaction } from './deposit';
+import { buildSwap, quoteSwap } from './swap';
 import { solReserve } from './sol-reserve';
 import { buildWithdrawal, quoteWithdrawal, WithdrawQuote } from './withdraw';
 
@@ -76,7 +76,6 @@ const MAX_MOVE_IMPACT_PCT = Number(process.env.DEPOSIT_MAX_PRICE_IMPACT_PCT || 1
 // The first step must be recent: finishing a move is not a way to deposit an old withdrawal again
 const FINISH_WINDOW_SECONDS = 30 * 60;
 
-const swapApi = createJupiterClient('swap/v1', process.env.JUPITER_API_URL);
 
 const raw = (amount: string | number, decimals: number) => BigInt(new Decimal(amount).mul(new Decimal(10).pow(decimals)).floor().toFixed(0));
 const ui = (amount: bigint | string | number, decimals: number) => new Decimal(amount.toString()).div(new Decimal(10).pow(decimals)).toFixed();
@@ -140,14 +139,12 @@ async function quoteSwapMove(from: RouteConfig, to: RouteConfig, request: MoveRe
   const valueIn = new Decimal(inAmount).mul(fromValue);
   checkCap(to, valueIn);
 
-  const { data: rawQuote } = await swapApi.get('/quote', {
-    params: { inputMint: input.mint, outputMint: output.mint, amount: amount.toString(), slippageBps: 50 },
-  });
-  const priceImpactPct = Number(rawQuote.priceImpactPct) * 100;
+  const swap = await quoteSwap(input.mint, output.mint, amount, { taker: user.toBase58(), slippage: 'rtse' });
+  const priceImpactPct = swap.priceImpactPct;
   if (priceImpactPct > MAX_MOVE_IMPACT_PCT) {
     throw new DepositError(`Price impact is ${priceImpactPct.toFixed(2)}% swapping ${input.symbol} for ${output.symbol}. Try a smaller amount.`, 422);
   }
-  const outAmount = ui(rawQuote.outAmount, output.decimals);
+  const outAmount = ui(swap.outAmount, output.decimals);
   const valueOut = new Decimal(outAmount).mul(toValue);
   const quote: MoveQuote = {
     from: from.id,
@@ -158,7 +155,7 @@ async function quoteSwapMove(from: RouteConfig, to: RouteConfig, request: MoveRe
     inAmount,
     outputToken: output,
     outAmount,
-    minOutAmount: ui(rawQuote.otherAmountThreshold, output.decimals),
+    minOutAmount: ui(swap.minOutAmount, output.decimals),
     held: ui(held, input.decimals),
     valueIn: valueIn.toFixed(9),
     valueOut: valueOut.toFixed(9),
@@ -166,32 +163,26 @@ async function quoteSwapMove(from: RouteConfig, to: RouteConfig, request: MoveRe
     toApy,
     ...economics(valueIn, valueOut, fromApy, toApy),
     priceImpactPct,
-    routeLabels: (rawQuote.routePlan || []).map((step: any) => step.swapInfo?.label).filter(Boolean),
+    routeLabels: swap.routeLabels,
     rentBackSol: null,
     available: null,
     firstKaminoDeposit: false,
   };
-  return { quote, rawQuote };
+  return { quote, swap };
 }
 
 async function buildSwapMove(from: RouteConfig, to: RouteConfig, request: MoveRequest, user: PublicKey): Promise<MoveTransaction> {
-  const { quote, rawQuote } = await quoteSwapMove(from, to, request, user);
-  const { data } = await swapApi.post('/swap', {
-    quoteResponse: rawQuote,
-    userPublicKey: user.toBase58(),
-    wrapAndUnwrapSol: true,
-    dynamicComputeUnitLimit: true,
-    prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: 1_000_000, priorityLevel: 'high' } },
-  });
-  if (data.simulationError) {
-    logger.warn(`Move swap failed simulation (${from.id} -> ${to.id}): ${JSON.stringify(data.simulationError)}`);
-    throw new SimulationError(`Swapping ${quote.inputToken.symbol} for ${quote.outputToken.symbol} failed in simulation. Try a smaller amount or try again shortly.`, 422);
-  }
-  // Many programs take part in a swap, so its instructions can't be allow-listed. The user is the only signer,
-  // and Jupiter's swap instruction holds what lands to the quote's minimum on chain.
-  assertUserOnlySigner(data.swapTransaction, user.toBase58());
+  const { quote, swap } = await quoteSwapMove(from, to, request, user);
+  // Many programs take part in a swap, so its instructions can't be allow-listed. Hermes puts the transaction
+  // together with the user paying and signing alone, simulates it, and Jupiter's swap instruction holds what lands
+  // to the quote's minimum on chain.
+  const built = await buildSwap(
+    swap,
+    connection,
+    () => `Swapping ${quote.inputToken.symbol} for ${quote.outputToken.symbol} failed in simulation. Try a smaller amount or try again shortly.`
+  );
   logger.info(`Built move swap: ${quote.inAmount} ${quote.inputToken.symbol} -> ${quote.outputToken.symbol}`);
-  return { quote, step: 1, steps: 1, transaction: data.swapTransaction, lastValidBlockHeight: data.lastValidBlockHeight };
+  return { quote, step: 1, steps: 1, transaction: built.transaction, lastValidBlockHeight: built.lastValidBlockHeight };
 }
 
 // ---------- Two steps: withdraw, then deposit what landed ----------
@@ -236,7 +227,12 @@ async function twoStepQuote(from: RouteConfig, to: RouteConfig, exit: WithdrawQu
  * change with the fee added back and the rent of any account the transaction closed taken out (a Kamino account on a
  * full exit): that rent was never part of the position. Tokens count the wallet's own balance change of that mint.
  */
-export async function landed(signature: string, user: PublicKey, token: TokenInfo): Promise<{ amount: Decimal; blockTime: number | null }> {
+export async function landed(
+  signature: string,
+  user: PublicKey,
+  token: TokenInfo,
+  failed = 'Step 1 failed on chain, so nothing left the position and there is nothing to deposit.'
+): Promise<{ amount: Decimal; blockTime: number | null }> {
   // Read raw, so a version 1 transaction (newer wallets and swaps send them) parses like any other
   const { data } = await http.post(connection.rpcEndpoint, {
     jsonrpc: '2.0',
@@ -246,7 +242,7 @@ export async function landed(signature: string, user: PublicKey, token: TokenInf
   });
   const tx = data?.result;
   if (!tx?.meta) throw new DepositError('Hermes cannot see step 1 on chain yet. Try again in a few seconds.', 409);
-  if (tx.meta.err) throw new DepositError('Step 1 failed on chain, so nothing left the position and there is nothing to deposit.', 422);
+  if (tx.meta.err) throw new DepositError(failed, 422);
   const keys: string[] = (tx.transaction?.message?.accountKeys ?? []).map((key: any) => (typeof key === 'string' ? key : key.pubkey));
   if (keys[0] !== user.toBase58()) throw new DepositError('Step 1 was not signed by this wallet.', 422);
   const blockTime: number | null = tx.blockTime ?? null;

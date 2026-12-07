@@ -1,6 +1,7 @@
 import webpush from 'web-push';
 import { logger } from '../utils/logger';
-import { ROUTES } from '../registry/routes';
+import { getRoute, ROUTES } from '../registry/routes';
+import { changesSince, MarketChange } from './market';
 import { dbReady, pool } from './db';
 import { readingNear } from './history';
 import { getYieldRoutes, isTopRated, topRatedMin, YieldRoute } from './yields';
@@ -23,13 +24,16 @@ import { sendTelegramAlert, telegramAlertsOn, telegramTargets, unlinkTelegramCha
  * - left-top-rated: the Safety Score fell below 80 since a day ago
  * - depeg: selling a staking token on Jupiter returns 1% or more less than its SOL value in its pool
  * - outflow: 15% or more of the route's deposits, counted in its token, left in a day
+ * - terms-change: the route's market changed a parameter (LTV, a limit, a fee, the rate curve, the price feed) in the
+ *   last day (services/market.ts)
+ * - backing: Hermes's backing check found less than holders are owed, or a token's or share's value fell
  * An alert about a held route says so and opens Portfolio, where Withdraw and Reroute are.
  * The VAPID keys that sign push notifications come from VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY when set, otherwise
  * they are created once and kept in the database. Email needs RESEND_API_KEY, Telegram TELEGRAM_BOT_TOKEN. Needs
  * DATABASE_URL.
  */
 
-export type AlertKind = 'apy-drop' | 'better-route' | 'exit-tight' | 'left-top-rated' | 'depeg' | 'outflow';
+export type AlertKind = 'apy-drop' | 'better-route' | 'exit-tight' | 'left-top-rated' | 'depeg' | 'outflow' | 'terms-change' | 'backing';
 
 const APY_DROP_SHARE = 0.2;
 const APY_DROP_MIN = 0.005; // half a percentage point
@@ -164,6 +168,8 @@ export interface Signals {
   leftTopRated?: { before: number };
   depeg?: number; // how far below its pool value a sale lands
   outflow?: { before: number; now: number };
+  termsChanges?: MarketChange[]; // parameter changes in the last day
+  backing?: string; // the failed backing check, in words
 }
 
 export async function signalsFor(route: YieldRoute, all: YieldRoute[]): Promise<Signals> {
@@ -196,6 +202,14 @@ export async function signalsFor(route: YieldRoute, all: YieldRoute[]): Promise<
   if (dayAgo?.deposits && latest?.deposits != null && latest.at - dayAgo.at >= DAY_MS / 2) {
     if (dayAgo.deposits - latest.deposits >= dayAgo.deposits * OUTFLOW_SHARE) signals.outflow = { before: dayAgo.deposits, now: latest.deposits };
   }
+
+  const config = getRoute(route.id);
+  if (config) {
+    const changes = await changesSince(config, new Date(Date.now() - DAY_MS));
+    if (changes.length > 0) signals.termsChanges = changes;
+  }
+  const backing = route.market?.backing;
+  if (backing && (backing.status === 'short' || backing.status === 'loss')) signals.backing = backing.detail;
   return signals;
 }
 
@@ -267,6 +281,24 @@ export function noticesFor(route: YieldRoute, signals: Signals, held: boolean): 
     notices.set('outflow', {
       title: held ? `Your ${name}: deposits are leaving` : `Deposits are leaving ${name}`,
       body: `${Math.round(((before - now) / before) * 100)}% of the ${route.token} in ${name} left in a day, from ${amount(before)} to ${amount(now)} ${route.token}.`,
+      url,
+    });
+  }
+
+  if (signals.termsChanges) {
+    const shown = signals.termsChanges.slice(0, 3).map((change) => `${change.label} went from ${change.before} to ${change.after}.`);
+    const more = signals.termsChanges.length - shown.length;
+    notices.set('terms-change', {
+      title: `${your}${name} changed its terms`,
+      body: `${shown.join(' ')}${more > 0 ? ` And ${more} more.` : ''} ${held ? 'See every change in Hermes, and withdraw or reroute from Portfolio.' : 'See every change in Hermes.'}`,
+      url,
+    });
+  }
+
+  if (signals.backing) {
+    notices.set('backing', {
+      title: `${your}${name}: backing check failed`,
+      body: `${signals.backing}${held ? ' You can withdraw or reroute from Portfolio.' : ''}`,
       url,
     });
   }

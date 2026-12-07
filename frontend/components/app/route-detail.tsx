@@ -6,11 +6,12 @@ import Link from "next/link"
 import { AlertTriangle, ArrowRight, RotateCw } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import { YieldAPI, type HistoryRange, type RouteHistory, type YieldRoute } from "@/lib/api/yield-api"
+import { YieldAPI, type HistoryRange, type RouteChanges, type RouteHistory, type YieldRoute } from "@/lib/api/yield-api"
 import { isTopRated, TOP_RATED_MIN_SCORE } from "@/lib/top-rated"
-import { apyWindowText, exitStat, exitTight, ordinal, routePath, sourceName, typeLabel, usd } from "@/lib/route-copy"
+import { apyWindowText, exitStat, exitTight, ordinal, routeLabel, routePath, sourceName, typeLabel, usd } from "@/lib/route-copy"
 import { LineChart, type Point } from "@/components/charts/chart-kit"
 import { SlidingToggle } from "@/components/ui/sliding-toggle"
+import { depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "./market"
 import { Medallion, formatApy } from "./rate-board"
 import { SafetyBreakdown, SafetyParts, riskLevel } from "./safety"
 
@@ -229,7 +230,70 @@ function Detail({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute
           <SafetyBreakdown route={route} />
         )}
       </div>
+
+      <Market route={route} />
     </>
+  )
+}
+
+// Changes to a route's terms, kept for the visit like the history
+const seenChanges = new Map<string, { at: number; value: RouteChanges | null }>()
+
+function useChanges(routeId: string) {
+  const [state, setState] = useState<{ id: string | null; changes: RouteChanges | null }>({ id: null, changes: null })
+  useEffect(() => {
+    const hit = seenChanges.get(routeId)
+    if (hit && Date.now() - hit.at < SEEN_MS) {
+      setState({ id: routeId, changes: hit.value })
+      return
+    }
+    const controller = new AbortController()
+    YieldAPI.getChanges(routeId, { signal: controller.signal })
+      .then((changes) => {
+        seenChanges.set(routeId, { at: Date.now(), value: changes })
+        setState({ id: routeId, changes })
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setState({ id: routeId, changes: null })
+      })
+    return () => controller.abort()
+  }, [routeId])
+  return { loading: state.id !== routeId, changes: state.id === routeId ? state.changes : null }
+}
+
+// The market today (deposit room, borrowers' terms, caps, the cut) and the changes to its terms
+function Market({ route }: { route: YieldRoute }) {
+  const facts = marketFacts(route)
+  const { loading, changes } = useChanges(route.id)
+  const sources = marketSources(route)
+  if (!route.market) return null
+  return (
+    <div className="px-5 pb-6 pt-3 @2xl:px-6">
+      <h3 className="text-lead font-semibold">The market today</h3>
+      {facts.length > 0 ? (
+        <MarketFacts facts={facts} className="mt-4 @lg:grid-cols-2" />
+      ) : (
+        <p className="mt-2 text-small text-muted-foreground">No deposit limit, caps or cut to show for {routeLabel(route)}.</p>
+      )}
+      {route.depth && (
+        <>
+          <h4 className="mt-6 text-body font-semibold">Swap depth</h4>
+          <p className="mt-1 text-small text-muted-foreground">{depthSummary(route)}</p>
+          <SwapDepth route={route} className="mt-3" />
+        </>
+      )}
+      <h4 className="mt-6 text-body font-semibold">Changes to its terms</h4>
+      {loading ? (
+        <span aria-hidden="true" className="mt-3 block h-12 animate-pulse rounded-field bg-hairline" />
+      ) : (
+        <MarketChanges route={route} changes={changes?.changes ?? null} since={changes?.since ?? null} className="mt-3" />
+      )}
+      <p className="mt-3 text-micro text-muted-foreground">
+        {sources ? `Read every 10 minutes from ${sources}. ` : ""}
+        {route.depth ? "Swap depth quoted on Jupiter every 30 minutes. " : ""}Hermes records each change to the limits, borrowers&apos;
+        terms, fees and price feed, and alerts anyone following the route.
+      </p>
+    </div>
   )
 }
 

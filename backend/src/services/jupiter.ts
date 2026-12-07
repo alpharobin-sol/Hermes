@@ -2,51 +2,123 @@ import axios, { AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 import axiosRetry from 'axios-retry';
 
 /**
- * Clients for Jupiter's APIs (swap quotes and transactions, Lend, prices) on lite-api.jup.ag, with JUPITER_API_KEY
- * when set (Jupiter checks it there too). The key stays server-side. JUPITER_API_URL, JUPITER_LEND_API_URL and
- * JUPITER_PRICE_API_URL override the base, for example to move to api.jup.ag on a paid plan.
+ * Clients for Jupiter's APIs.
  *
- * Jupiter limits requests per second, and ten live quotes fired at once got refused on Render. So every swap and
- * Lend call goes through one queue: at most JUPITER_MAX_CONCURRENT at once (2), started at least
- * JUPITER_MIN_GAP_MS apart (250 ms). A 429 waits 0.5, 1 and 2 seconds before retrying.
+ * - Swaps (Engine II, 7 Dec 2026): Swap API V2 on api.jup.ag (`/swap/v2/build`), with JUPITER_API_KEY when set. The key
+ *   stays server-side. Jupiter counts requests per organisation over a 60-second window: 60 a minute on the free key, 30
+ *   without one (JUPITER_REQUESTS_PER_MINUTE to change). JUPITER_SWAP_API_URL overrides the base.
+ * - Lend and prices: lite-api.jup.ag, keyless and counted per IP, so they stay off the key's budget while lite-api
+ *   answers. JUPITER_LEND_API_URL and JUPITER_PRICE_API_URL override the base.
+ *
+ * Every call goes through its host's queue. The swap queue has two lanes: a wallet's quotes and builds go first and may
+ * use the whole minute's budget, and background reads (the price impact curves) start only while less than half of it
+ * is used, so a deposit never waits behind them. A 429 waits for Jupiter's reset (at most 10 seconds) and retries.
  */
 
-export function jupiterBase(path: 'swap/v1' | 'lend/v1' | 'price/v3'): string {
+type JupiterApi = 'swap/v2' | 'lend/v1' | 'price/v3';
+export type JupiterLane = 'user' | 'background';
+
+export function jupiterBase(path: JupiterApi): string {
+  if (path === 'swap/v2') return process.env.JUPITER_SWAP_API_URL || 'https://api.jup.ag/swap/v2';
   return `https://lite-api.jup.ag/${path}`;
 }
 
-const MAX_CONCURRENT = Number(process.env.JUPITER_MAX_CONCURRENT || 2);
-const MIN_GAP_MS = Number(process.env.JUPITER_MIN_GAP_MS || 250);
-let active = 0;
-let lastStart = 0;
-const waiting: (() => void)[] = [];
+const WINDOW_MS = 60_000;
 
-function pump() {
-  if (active >= MAX_CONCURRENT || waiting.length === 0) return;
-  const wait = Math.max(0, lastStart + MIN_GAP_MS - Date.now());
-  if (wait > 0) {
-    setTimeout(pump, wait);
-    return;
+class JupiterQueue {
+  private active = 0;
+  private starts: number[] = []; // when each call in the last minute started
+  private lastStart = 0;
+  private timer: NodeJS.Timeout | null = null;
+  private lanes: Record<JupiterLane, (() => void)[]> = { user: [], background: [] };
+
+  constructor(
+    private readonly options: {
+      perMinute: () => number; // Infinity: no window, only the gap
+      concurrency: number;
+      gapMs: Record<JupiterLane, number>;
+      backgroundShare: number; // share of the minute background calls may use
+    }
+  ) {}
+
+  acquire(lane: JupiterLane): Promise<void> {
+    return new Promise((resolve) => {
+      this.lanes[lane].push(resolve);
+      this.pump();
+    });
   }
-  active += 1;
-  lastStart = Date.now();
-  waiting.shift()!();
-  pump();
+
+  release() {
+    this.active = Math.max(0, this.active - 1);
+    this.pump();
+  }
+
+  stats() {
+    const now = Date.now();
+    return {
+      active: this.active,
+      waiting: this.lanes.user.length + this.lanes.background.length,
+      background: this.lanes.background.length,
+      lastMinute: this.starts.filter((at) => at > now - WINDOW_MS).length,
+      perMinute: Number.isFinite(this.options.perMinute()) ? this.options.perMinute() : null,
+    };
+  }
+
+  private pump() {
+    // Work out the wait again: a wallet's call may start before a background call's wait is over
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+    while (this.active < this.options.concurrency) {
+      const now = Date.now();
+      this.starts = this.starts.filter((at) => at > now - WINDOW_MS);
+      const perMinute = this.options.perMinute();
+      const used = this.starts.length;
+
+      // A wallet's call first, within the minute's budget (one kept spare for a retry)
+      let lane: JupiterLane | null = null;
+      if (this.lanes.user.length && used < perMinute - 1) lane = 'user';
+      else if (!this.lanes.user.length && this.lanes.background.length && used < perMinute * this.options.backgroundShare) lane = 'background';
+      if (!lane) {
+        // Over budget: try again when the oldest call leaves the window
+        if ((this.lanes.user.length || this.lanes.background.length) && this.starts.length) this.wait(this.starts[0] + WINDOW_MS - now + 50);
+        return;
+      }
+      const gap = this.lastStart + this.options.gapMs[lane] - now;
+      if (gap > 0) {
+        this.wait(gap);
+        return;
+      }
+      this.active += 1;
+      this.lastStart = now;
+      this.starts.push(now);
+      this.lanes[lane].shift()!();
+    }
+  }
+
+  private wait(ms: number) {
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      this.pump();
+    }, Math.max(10, ms));
+  }
 }
 
-function acquire(): Promise<void> {
-  return new Promise((resolve) => {
-    waiting.push(resolve);
-    pump();
-  });
-}
+const perMinuteSetting = () => {
+  const set = Number(process.env.JUPITER_REQUESTS_PER_MINUTE);
+  if (Number.isFinite(set) && set > 0) return set;
+  return process.env.JUPITER_API_KEY ? 60 : 30;
+};
 
-function release() {
-  active = Math.max(0, active - 1);
-  pump();
-}
+const queues: Record<'swap' | 'lite', JupiterQueue> = {
+  // api.jup.ag: the organisation's minute
+  swap: new JupiterQueue({ perMinute: perMinuteSetting, concurrency: 2, gapMs: { user: 250, background: 1500 }, backgroundShare: 0.5 }),
+  // lite-api.jup.ag, counted per IP: the old pacing, at most 2 at once, 250 ms apart
+  lite: new JupiterQueue({ perMinute: () => Infinity, concurrency: 2, gapMs: { user: 250, background: 250 }, backgroundShare: 1 }),
+};
 
-type QueuedConfig = InternalAxiosRequestConfig & { _queued?: boolean };
+type QueuedConfig = InternalAxiosRequestConfig & { _queue?: JupiterQueue };
 
 // Every call to Jupiter since the API started, for the admin's data health page
 export const jupiterStats = {
@@ -56,7 +128,11 @@ export const jupiterStats = {
   lastOkAt: null as number | null,
   lastErrorAt: null as number | null,
   lastError: null as string | null,
-  queue: () => ({ active, waiting: waiting.length }),
+  queue: () => {
+    const swap = queues.swap.stats();
+    const lite = queues.lite.stats();
+    return { active: swap.active + lite.active, waiting: swap.waiting + lite.waiting, swap };
+  },
 };
 
 function noteJupiterError(error: any) {
@@ -67,32 +143,35 @@ function noteJupiterError(error: any) {
   jupiterStats.lastError = status ? `HTTP ${status}` : String(error?.message ?? error).slice(0, 120);
 }
 
+const keyHeaders = () => (process.env.JUPITER_API_KEY ? { 'x-api-key': process.env.JUPITER_API_KEY } : undefined);
+
 /**
- * A Jupiter client for one API (`swap/v1`, `lend/v1`), with the key, the queue and retries on 429
+ * A Jupiter client for one API, with the key, its host's queue and retries on 429. `lane` sets the swap queue's lane.
  */
-export function createJupiterClient(path: 'swap/v1' | 'lend/v1' = 'swap/v1', override?: string): AxiosInstance {
-  const apiKey = process.env.JUPITER_API_KEY;
+export function createJupiterClient(path: 'swap/v2' | 'lend/v1' = 'swap/v2', options?: { override?: string; lane?: JupiterLane }): AxiosInstance {
+  const queue = path === 'swap/v2' && !options?.override ? queues.swap : queues.lite;
+  const lane = options?.lane ?? 'user';
   const client = axios.create({
-    baseURL: override || jupiterBase(path),
+    baseURL: options?.override || jupiterBase(path),
     timeout: 15000,
-    headers: apiKey ? { 'x-api-key': apiKey } : undefined,
+    headers: keyHeaders(),
   });
 
   client.interceptors.request.use(async (config: QueuedConfig) => {
-    await acquire();
-    config._queued = true;
+    await queue.acquire(lane);
+    config._queue = queue;
     return config;
   });
   // Registered before axios-retry, so the slot is free again before a retry asks for one
   client.interceptors.response.use(
     (response) => {
-      if ((response.config as QueuedConfig)._queued) release();
+      (response.config as QueuedConfig)._queue?.release();
       jupiterStats.ok += 1;
       jupiterStats.lastOkAt = Date.now();
       return response;
     },
     (error) => {
-      if ((error?.config as QueuedConfig | undefined)?._queued) release();
+      (error?.config as QueuedConfig | undefined)?._queue?.release();
       noteJupiterError(error);
       throw error;
     }
@@ -100,8 +179,12 @@ export function createJupiterClient(path: 'swap/v1' | 'lend/v1' = 'swap/v1', ove
 
   axiosRetry(client, {
     retries: 3,
-    // 0.5 s, 1 s, 2 s and some jitter: Jupiter's limit is per second
-    retryDelay: (retryCount, error) => axiosRetry.exponentialDelay(retryCount, error, 500),
+    // Jupiter's reset when it gives one (at most 10 seconds), else 0.5, 1 and 2 seconds with some jitter
+    retryDelay: (retryCount, error) => {
+      const reset = Number(error.response?.headers?.['x-ratelimit-reset']) * 1000;
+      if (error.response?.status === 429 && Number.isFinite(reset) && reset > Date.now()) return Math.min(10_000, reset - Date.now() + 100);
+      return axiosRetry.exponentialDelay(retryCount, error, 500);
+    },
     retryCondition: (error) => axiosRetry.isNetworkOrIdempotentRequestError(error) || error.response?.status === 429,
   });
 
@@ -112,5 +195,5 @@ export function createJupiterClient(path: 'swap/v1' | 'lend/v1' = 'swap/v1', ove
  * Headers for one-off Jupiter calls made with another client (prices, Lend rates)
  */
 export function jupiterHeaders(): Record<string, string> | undefined {
-  return process.env.JUPITER_API_KEY ? { 'x-api-key': process.env.JUPITER_API_KEY } : undefined;
+  return keyHeaders();
 }

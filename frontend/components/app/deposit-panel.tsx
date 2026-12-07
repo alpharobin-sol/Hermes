@@ -13,6 +13,7 @@ import { TokenPicker, type TokenChoice } from "./token-picker"
 import { RouteAlertToggle } from "./alerts"
 import { RouteTypeButton, RouteTypeExplainer } from "./route-type"
 import { SplitAction, SplitCard, SplitMessages, SplitToggle, type SplitState } from "./split"
+import { PayMessages, PayWithPicker, type PayWithState } from "./pay-with"
 import { depositsClosed, useHermesStatus } from "@/components/status-banner"
 import { routePaused } from "@/lib/top-rated"
 
@@ -40,6 +41,7 @@ interface DepositPanelProps {
   onConnect: () => void
   onReview: () => void
   split?: SplitState // the Top rated split, when the token has two or more top rated routes
+  payWith?: PayWithState // pay with another token than the route's own, when the route can
   className?: string
   best?: boolean // the route is the one the board marks best, so its APY shows in teal
 }
@@ -63,10 +65,13 @@ export function DepositPanel({
   onConnect,
   onReview,
   split,
+  payWith,
   className,
   best = false,
 }: DepositPanelProps) {
   const splitting = !!split?.on
+  // Paid with another token, the balance shown is that token's
+  const balanceOf = payWith?.pay ?? token
   const overCap = splitting ? split!.overCap : isOverCap(route, numericAmount)
   const [explainType, setExplainType] = useState(false)
 
@@ -82,8 +87,8 @@ export function DepositPanel({
               title="Use the most you can deposit"
               className="text-small text-muted-foreground hover:text-foreground"
             >
-              Balance: <span className="font-medium text-foreground">{formatTokenAmount(token.balance, token.symbol)}</span>{" "}
-              {token.symbol}
+              Balance: <span className="font-medium text-foreground">{formatTokenAmount(balanceOf.balance, balanceOf.symbol)}</span>{" "}
+              {balanceOf.symbol}
             </button>
           ) : (
             <span className="text-small text-muted-foreground">
@@ -139,8 +144,18 @@ export function DepositPanel({
               </button>
             ))}
           </div>
+          {payWith && route && !splitting && (
+            <div className="mt-1.5">
+              <PayWithPicker state={payWith} token={token.symbol} route={route} />
+            </div>
+          )}
           {splitting ? (
             <SplitMessages split={split!} token={token} spendable={spendable} balanceIssue={balanceIssue} solShort={solShort} />
+          ) : payWith?.pay ? (
+            <>
+              <PayMessages state={payWith} balanceIssue={balanceIssue} solShort={solShort} />
+              <AmountMessages token={token} spendable={spendable} balanceIssue={null} solShort={null} route={route} overCap={overCap} />
+            </>
           ) : (
             <AmountMessages token={token} spendable={spendable} balanceIssue={balanceIssue} solShort={solShort} route={route} overCap={overCap} />
           )}

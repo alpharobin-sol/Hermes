@@ -22,6 +22,7 @@ import {
   whatCanGoWrong,
 } from "@/lib/route-copy"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
+import { depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "@/components/app/market"
 import { LaunchApp } from "@/components/site/launch-app"
 import { LiveDot } from "@/components/site/live-dot"
 import { RouteList, bySafety, percent } from "@/components/site/route-list"
@@ -180,6 +181,7 @@ export default async function RoutePage({ params }: { params: Promise<{ slug: st
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
       <Hero route={route} sameToken={sameToken} />
       <Score route={route} />
+      <Market route={route} />
       <InAndOut route={route} />
       <Compare route={route} sameToken={sameToken} />
       <Questions label={label} faqs={faqs} />
@@ -349,8 +351,8 @@ function Score({ route }: { route: YieldRoute }) {
           intro={route.safety ? `${route.safety.score} of 100 from live data. ${ratedSentence(route)}` : UNSCORED}
         />
         <p className="mt-4 text-body text-muted-foreground">
-          Four parts from live data, 25 points each, then deductions for validator spread and incidents. It does not cover
-          smart contract bugs or a sudden depeg.
+          Four parts from live data, 25 points each, then deductions for the backing check, validator spread and incidents.
+          It does not cover smart contract bugs or a sudden depeg.
         </p>
         <Link href="/docs/safety-score" className="mt-5 inline-flex items-center gap-1.5 text-body font-semibold hover:text-ink">
           How the score works
@@ -373,6 +375,58 @@ function Score({ route }: { route: YieldRoute }) {
           />
         </div>
       ) : null}
+    </section>
+  )
+}
+
+// The record of changes, read on the server with the page. Null when it can't be read, so the page still renders.
+async function loadChanges(route: YieldRoute) {
+  try {
+    return await YieldAPI.getChanges(route.id, { revalidate: 60, signal: AbortSignal.timeout(5_000) })
+  } catch {
+    return null
+  }
+}
+
+// The route's market today and every change to its terms, from the same live reads as the app
+async function Market({ route }: { route: YieldRoute }) {
+  if (!route.market) return null
+  const facts = marketFacts(route)
+  const record = await loadChanges(route)
+  const sources = marketSources(route)
+  const lending = route.category === "lending"
+  return (
+    <section id="market" className="site-frame grid scroll-mt-24 gap-8 pt-16 md:pt-24 lg:grid-cols-2 lg:gap-14">
+      <div>
+        <SectionTitle
+          eyebrow="Market"
+          title={`${routeLabel(route)}'s terms today`}
+          intro={
+            lending
+              ? "How much room is left, what borrowers may take against their collateral and the protocol's cut, read live."
+              : "How much room is left, the pool's cut and what a swap in or out costs, read live."
+          }
+        />
+        <p className="mt-4 text-body text-muted-foreground">
+          {sources ? `Read every 10 minutes from ${sources}. ` : ""}
+          {route.depth ? "Swap depth quoted on Jupiter every 30 minutes. " : ""}Hermes records each change to these terms below, and alerts
+          anyone following the route.
+        </p>
+      </div>
+      <div className="flex min-w-0 flex-col gap-6">
+        {facts.length > 0 && <MarketFacts facts={facts} className="sm:grid-cols-2" />}
+        {route.depth && (
+          <div>
+            <h3 className="text-lead font-semibold">Swap depth</h3>
+            <p className="mt-1 text-body text-muted-foreground">{depthSummary(route)}</p>
+            <SwapDepth route={route} className="mt-3" />
+          </div>
+        )}
+        <div>
+          <h3 className="text-lead font-semibold">Changes to its terms</h3>
+          <MarketChanges route={route} changes={record?.changes ?? null} since={record?.since ?? null} className="mt-3" />
+        </div>
+      </div>
     </section>
   )
 }

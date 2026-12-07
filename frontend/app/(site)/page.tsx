@@ -99,6 +99,7 @@ const SCORE_ROWS = [
   { label: "Track record", detail: "How long it has held deposits. Full points at four years.", points: "25" },
   { label: "Outflows", detail: "What left in the last 30 days, counted in tokens.", points: "25" },
   { label: "Exit", detail: "The borrowed share, or a 10,000-token sale against pool value.", points: "25" },
+  { label: "Backing", detail: "Less behind a token or share than holders are owed, checked on chain.", points: "−25", deduction: true },
   { label: "Validator spread", detail: "One validator holding most of a pool's stake.", points: "up to −10", deduction: true },
   { label: "Incidents", detail: "A hack of the protocol or its team.", points: "up to −25", deduction: true },
 ]
@@ -110,6 +111,8 @@ const ALERT_KINDS = [
   { title: "Score drop", body: `The route's Safety Score falls below ${TOP_RATED_MIN_SCORE}.` },
   { title: "Depeg", body: "A staking token sells for 1% or more below its SOL value." },
   { title: "Deposits leaving", body: "15% or more of a route's deposits leave in a day." },
+  { title: "Terms changed", body: "A deposit limit, what borrowers may take, a fee or the price feed changes." },
+  { title: "Backing check failed", body: "Less is behind a token or share than its holders are owed." },
 ]
 
 const AUDIENCES: { icon: LucideIcon; title: string; body: string }[] = [

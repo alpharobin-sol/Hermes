@@ -225,6 +225,40 @@ const SCHEMA = `
     primary key (day, channel, kind)
   );
 
+  -- Market risk (services/market.ts): each route's latest parameters, every change to them, and the highest value of
+  -- its token or share Hermes has seen, which only rises unless a loss is spread over holders
+  create table if not exists market_params (
+    route_id text primary key,
+    params jsonb not null,
+    since timestamptz not null default now(),
+    updated_at timestamptz not null default now()
+  );
+  create table if not exists market_changes (
+    id bigserial primary key,
+    route_id text not null,
+    changed_at timestamptz not null default now(),
+    key text not null,
+    before text,
+    after text
+  );
+  create index if not exists market_changes_route on market_changes (route_id, changed_at desc);
+  create table if not exists market_marks (
+    route_id text primary key,
+    peak double precision not null,
+    since timestamptz not null default now(),
+    loss_at timestamptz,
+    loss_share double precision
+  );
+
+  -- Swap depth (services/depth.ts): what a Jupiter swap of each size returns, for each staking token both ways
+  create table if not exists swap_depth (
+    route_id text not null,
+    direction text not null,
+    at timestamptz not null default now(),
+    points jsonb not null,
+    primary key (route_id, direction, at)
+  );
+
   create table if not exists stake_pool_epochs (
     pool text not null,
     epoch integer not null,

@@ -186,6 +186,7 @@ export interface PublicRoute {
   deposit: "live" | "beta" | null
   depositCap: number | null
   topRated: boolean
+  market?: { backing: { status: "ok" | "waiting" | "short" | "loss"; detail: string; source: string } | null } | null
 }
 
 export interface Suspect {
@@ -274,7 +275,12 @@ export interface JupiterStats {
   lastOkAt: number | null
   lastErrorAt: number | null
   lastError: string | null
-  queue: { active: number; waiting: number }
+  queue: {
+    active: number
+    waiting: number
+    // Swap API V2's queue: calls started in the last minute against the key's budget (null: no budget)
+    swap?: { lastMinute: number; perMinute: number | null; background: number }
+  }
 }
 
 export interface AuditRow {
