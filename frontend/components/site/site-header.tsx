@@ -80,7 +80,7 @@ export function SiteHeader({ wide = false }: { wide?: boolean }) {
         </ul>
       </nav>
 
-      <Link href="/app" className="glass-cta pill pill-40 relative z-10 gap-1.5 whitespace-nowrap text-body font-semibold">
+      <Link href="/app" className="glass-cta pill pill-36 relative z-10 gap-1.5 whitespace-nowrap text-body font-semibold">
         Launch app
         <ArrowRight className="size-4" aria-hidden="true" />
       </Link>

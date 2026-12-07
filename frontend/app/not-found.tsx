@@ -27,11 +27,11 @@ export function NotFoundContent() {
       title="This page isn't here."
       actions={
         <>
-          <Link href="/app" className="btn-primary pill pill-48 gap-2 text-body">
+          <Link href="/app" className="btn-primary pill pill-40 gap-2 text-body">
             Compare routes
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
-          <Link href="/routes" className="btn-frame pill pill-48 text-body">
+          <Link href="/routes" className="btn-frame pill pill-40 text-body">
             All routes
           </Link>
         </>

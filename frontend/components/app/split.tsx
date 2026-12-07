@@ -301,7 +301,7 @@ export function SplitAction({
   onConnect: () => void
   onReview: () => void
 }) {
-  const size = "pill-52 w-full text-body"
+  const size = "pill-44 w-full text-body"
   const status = useHermesStatus()
   if (depositsClosed(status)) {
     return (
@@ -629,11 +629,11 @@ export function SplitDialog({
             )}
 
             {finished ? (
-              <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-52 w-full text-body">
+              <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-44 w-full text-body">
                 Done
               </button>
             ) : (
-              <button type="button" onClick={handleConfirm} disabled={busy || !publicKey} className="btn-primary pill-52 w-full text-body">
+              <button type="button" onClick={handleConfirm} disabled={busy || !publicKey} className="btn-primary pill-44 w-full text-body">
                 {busy && <Loader2 className="size-4 animate-spin" />}
                 {status === "building"
                   ? "Building each part..."

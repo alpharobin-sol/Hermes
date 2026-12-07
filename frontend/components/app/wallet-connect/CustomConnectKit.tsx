@@ -39,7 +39,7 @@ export function ConnectWalletDialog({ open, onOpenChange }: { open: boolean; onO
                 key={w.adapter.name}
                 type="button"
                 onClick={() => handleSelectWallet(w.adapter.name)}
-                className="btn-frame pill-48 w-full justify-start text-body"
+                className="btn-frame pill-40 w-full justify-start text-body"
               >
                 {w.adapter.icon && <img src={w.adapter.icon} alt="" className="pill-icon" />}
                 <span>{w.adapter.name}</span>

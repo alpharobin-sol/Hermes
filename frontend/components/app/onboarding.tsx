@@ -284,7 +284,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                     >
                       Skip for now
                     </button>
-                    <button type="button" onClick={start} className="btn-primary pill-48 text-body">
+                    <button type="button" onClick={start} className="btn-primary pill-40 text-body">
                       Start
                       <ArrowRight className="size-4" aria-hidden="true" />
                     </button>
@@ -422,10 +422,10 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                   </DialogDescription>
                   <Journey className="mt-6 w-full" done={ONBOARDING_STEPS} seconds={seconds} />
                   <div className="mt-7 flex w-full items-center justify-between gap-3">
-                    <button type="button" onClick={close} className="btn-frame pill-48 text-body">
+                    <button type="button" onClick={close} className="btn-frame pill-40 text-body">
                       Close
                     </button>
-                    <Link href="/app/portfolio" onClick={() => setOpen(false)} className="btn-primary pill-48 text-body">
+                    <Link href="/app/portfolio" onClick={() => setOpen(false)} className="btn-primary pill-40 text-body">
                       Open Portfolio
                       <ArrowRight className="size-4" aria-hidden="true" />
                     </Link>

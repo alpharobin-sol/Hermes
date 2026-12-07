@@ -136,14 +136,14 @@ function Hero({ routes }: { routes: YieldRoute[] | null }) {
           <div className="mt-8 flex w-full max-w-[320px] flex-col gap-3 min-[480px]:w-auto min-[480px]:max-w-none min-[480px]:flex-row">
             <Link
               href="/app"
-              className="pill pill-48 gap-2 whitespace-nowrap bg-hero-ivory text-body font-semibold text-[#15171B] transition-colors hover:bg-white"
+              className="pill pill-40 gap-2 whitespace-nowrap bg-hero-ivory text-body font-semibold text-[#15171B] transition-colors hover:bg-white"
             >
               Compare routes
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
             <Link
               href="/docs/safety-score"
-              className="pill pill-48 whitespace-nowrap border border-hero-ivory/30 text-body font-semibold text-hero-ivory transition-colors hover:border-hero-ivory/60 hover:bg-hero-ivory/5"
+              className="pill pill-40 whitespace-nowrap border border-hero-ivory/30 text-body font-semibold text-hero-ivory transition-colors hover:border-hero-ivory/60 hover:bg-hero-ivory/5"
             >
               How we score routes
             </Link>

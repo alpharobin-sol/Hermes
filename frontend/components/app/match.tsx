@@ -244,7 +244,7 @@ export function MatchDialog({
             {count === 0 && (
               <p className="m-0 -mb-2 text-center text-small text-warning">No {token} route fits these answers right now.</p>
             )}
-            <button type="button" disabled={count === 0} onClick={() => onSave(prefs)} className="btn-primary pill-52 w-full text-body">
+            <button type="button" disabled={count === 0} onClick={() => onSave(prefs)} className="btn-primary pill-44 w-full text-body">
               {count === 0 ? "No match" : `Show ${count} ${token} ${count === 1 ? "match" : "matches"}`}
             </button>
           </div>

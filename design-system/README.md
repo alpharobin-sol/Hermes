@@ -130,7 +130,7 @@ the page (`.glass-bar`), with a solid fallback; every other surface is one fill 
 | `rounded-full` | half | Circles only: logos, live dots, icon buttons |
 
 - Controls (buttons, toggles, chips) are `.pill` with a size class, `pill-20` to `pill-52`, which sets the height, the
-  padding and `--control-r`: 4, 6 or 8px. Never a full pill. `npm run check:shape` fails on a corner off the scale.
+  padding and `--control-r`: 6px, 4px from 32px down. Never a full pill. Most buttons are 40px; a dialog's main action is 44px. `npm run check:shape` fails on a corner off the scale.
 - Sections are separated by a hairline, not by boxes. A list is rows with `row-line` between them.
 - Shadows are six tokens and are rare: `shadow-card` (a card's own edge), `shadow-raised` (a small card lifted off a
   panel), `shadow-plaque` (once, under the product reveal on the homepage), `shadow-menu` (menus, the cookie banner),

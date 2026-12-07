@@ -20,11 +20,11 @@ export default function PageError({ error, reset }: { error: Error & { digest?: 
         title="This page didn't load."
         actions={
           <>
-            <button type="button" onClick={reset} className="btn-primary pill pill-48 gap-2 text-body">
+            <button type="button" onClick={reset} className="btn-primary pill pill-40 gap-2 text-body">
               <RotateCw className="size-4" aria-hidden="true" />
               Try again
             </button>
-            <Link href="/" className="btn-frame pill pill-48 text-body">
+            <Link href="/" className="btn-frame pill pill-40 text-body">
               Home
             </Link>
           </>

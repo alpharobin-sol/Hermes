@@ -167,7 +167,7 @@
   --tracking-roman: 0.12em;
 
   /* Corners: quiet and consistent. Six steps, plus rounded-full for dots and avatars. Nothing sets a corner outside
-     them (scripts/check-shape.mjs). Controls take --control-r (8px), never a full pill. */
+     them (scripts/check-shape.mjs). Controls take --control-r (6px, 4px when small), never a full pill. */
   --radius-*: initial;
   --radius-tile: 0.25rem; /* 4px: keys, tags inside a row */
   --radius-row: 0.5rem; /* 8px: rows, menu items, notices, single-line inputs */
@@ -490,18 +490,18 @@
   .hero-field > * {
     --land-drop: -34cqw;
     --crest: 66cqw;
-    --show: 300px;
+    --show: 400px;
   }
   @media (width >= 48rem) {
     .hero-field > * {
       --land-drop: -15cqw;
       --crest: 33cqw;
-      --show: 300px;
+      --show: 400px;
     }
   }
   @media (width >= 80rem) {
     .hero-field > * {
-      --show: 320px;
+      --show: 440px;
     }
   }
 
@@ -692,18 +692,55 @@
     box-shadow: 0 24px 64px rgb(15 17 20 / 0.32); /* shadow-dialog */
   }
 
-  /* The product: centred, its top --show above the crest; the rest runs on behind the land */
+  /* The product: centred, its top --show above the crest. Its lower part fades out before the crest, so the land
+     never cuts across a figure: the window sinks into the glow on the horizon and the hills rise in front of it. */
   .hero-product {
     width: min(1120px, calc(100% - 24px));
     margin-top: 40px;
     height: var(--show);
     margin-bottom: calc(var(--crest) + var(--land-drop));
+    --fade: 120px;
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade)), rgb(0 0 0 / 0.35) calc(100% - var(--fade) * 0.4), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade)), rgb(0 0 0 / 0.35) calc(100% - var(--fade) * 0.4), transparent 100%);
   }
   @media (width >= 48rem) {
     .hero-product {
+      --fade: 170px;
       width: min(1120px, calc(100% - 96px));
       margin-top: 56px;
     }
+  }
+
+  /* The window's frame: a thin ivory bezel, the way a screen sits in its glass. No blur: glass is the header's alone. */
+  .hero-bezel {
+    padding: 6px;
+    border-radius: calc(var(--radius-panel) + 6px);
+    background-color: rgb(247 242 232 / 0.06);
+    box-shadow: inset 0 0 0 1px rgb(247 242 232 / 0.14);
+  }
+  .hero-window {
+    border-radius: var(--radius-panel);
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.5),
+      inset 0 1px 0 rgb(255 255 255 / 0.06);
+  }
+
+  /* Haze on the horizon: the glow thickens just above the crest, over the window's last fading rows, and thins into
+     the land, so the crest reads as distance rather than a cut */
+  .hero-scene::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: calc(var(--crest) - 48px);
+    height: 200px;
+    z-index: 15;
+    background: linear-gradient(
+      to top,
+      transparent 0,
+      rgb(228 141 91 / 0.4) 24%,
+      rgb(222 128 82 / 0.22) 52%,
+      transparent 100%
+    );
   }
 
   /* The sidebar, in Docs and the admin. Five numbers set every size (components/sidebar/sidebar.tsx). */
@@ -896,8 +933,8 @@
   }
 
   /* Controls. A size class (.pill-20 to .pill-52) sets the height, the padding and an icon's size; never h-* or px-*
-     on one (scripts/check-shape.mjs). Corners are --control-r (8px) at every size: a small chip reads near-round, a
-     button reads as a button, never an oversized pill. */
+     on one (scripts/check-shape.mjs). Corners are --control-r: 6px, 4px from 32px down, so a button reads as a button,
+     never an oversized pill. Most buttons are 40px; a dialog's main action 44px. */
   .pill-20 {
     --pill-h: 20px;
     --pill-px: 6px;
@@ -908,13 +945,13 @@
     --pill-h: 28px;
     --pill-px: 8px;
     --pill-icon: 16px;
-    --control-r: 6px;
+    --control-r: 4px;
   }
   .pill-32 {
     --pill-h: 32px;
     --pill-px: 10px;
     --pill-icon: 18px;
-    --control-r: 6px;
+    --control-r: 4px;
   }
   .pill-36 {
     --pill-h: 36px;
@@ -942,7 +979,7 @@
     --pill-icon: 28px;
   }
   :is(.pill, .btn-primary, .btn-frame, .btn-soft, .eyebrow-pill) {
-    --pill-r: min(var(--control-r, 8px), calc(var(--pill-h, 40px) / 2));
+    --pill-r: min(var(--control-r, 6px), calc(var(--pill-h, 40px) / 2));
     --pill-optical: calc(var(--pill-r) * (1 - pi / 4));
     --pill-g: calc((var(--pill-h, 40px) - var(--pill-icon, 24px)) / 2);
     display: inline-flex;
@@ -1006,7 +1043,7 @@
     padding: 2px;
     border: 1px solid var(--border);
     background: var(--plate);
-    border-radius: calc(min(var(--control-r, 8px), var(--pill-h, 40px) / 2) + 3px);
+    border-radius: calc(min(var(--control-r, 6px), var(--pill-h, 40px) / 2) + 3px);
   }
   .segmented > .pill[aria-pressed="true"],
   .segmented > .pill[aria-checked="true"] {
@@ -1026,7 +1063,7 @@
     pointer-events: none;
     clip-path: inset(
       0 calc((var(--glide-n) - 1 - var(--glide-i)) * (var(--glide-w) + 2px)) 0
-        calc(var(--glide-i) * (var(--glide-w) + 2px)) round min(var(--control-r, 8px), var(--pill-h, 40px) / 2)
+        calc(var(--glide-i) * (var(--glide-w) + 2px)) round min(var(--control-r, 6px), var(--pill-h, 40px) / 2)
     );
     transition: clip-path 200ms ease-out;
   }
@@ -1039,7 +1076,7 @@
   /* A field around a control, like the amount box around the token button: corners that share a centre */
   .pill-field {
     --field-gap: 6px;
-    --field-r: calc(min(var(--control-r, 8px), var(--pill-h, 40px) / 2) + var(--field-gap) + 1px);
+    --field-r: calc(min(var(--control-r, 6px), var(--pill-h, 40px) / 2) + var(--field-gap) + 1px);
     --field-optical: calc(var(--field-r) * (1 - pi / 4));
     border-radius: var(--field-r);
     padding: var(--field-gap);
@@ -1060,7 +1097,7 @@
   .eyebrow-pill {
     --pill-h: 28px;
     --pill-px: 10px;
-    --control-r: 6px;
+    --control-r: 4px;
     @apply border border-border bg-card font-sans text-micro font-semibold uppercase tracking-caps text-ornament;
   }
 

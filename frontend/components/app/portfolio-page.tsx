@@ -53,7 +53,7 @@ export function PortfolioPage() {
                 your keys.
               </p>
             </div>
-            <button type="button" onClick={() => setConnectOpen(true)} className="btn-primary pill-48 mt-2 w-full text-body">
+            <button type="button" onClick={() => setConnectOpen(true)} className="btn-primary pill-40 mt-2 w-full text-body">
               <Wallet className="size-4" strokeWidth={2} />
               Connect wallet
             </button>
@@ -114,7 +114,7 @@ export function PortfolioPage() {
         <button
           type="button"
           onClick={() => disconnect()}
-          className="btn-frame pill-48 w-full border-destructive-line text-body text-destructive hover:bg-destructive-surface lg:col-start-1 lg:row-start-2"
+          className="btn-frame pill-40 w-full border-destructive-line text-body text-destructive hover:bg-destructive-surface lg:col-start-1 lg:row-start-2"
         >
           Disconnect
         </button>

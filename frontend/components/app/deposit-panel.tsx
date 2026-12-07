@@ -125,7 +125,7 @@ export function PrimaryAction({
   onConnect: () => void
   onReview: () => void
 }) {
-  const size = "pill-52 w-full text-body"
+  const size = "pill-44 w-full text-body"
   const status = useHermesStatus()
 
   if (!route) {

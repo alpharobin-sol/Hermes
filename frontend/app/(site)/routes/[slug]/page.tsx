@@ -256,7 +256,7 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
           <p className="text-body text-muted-foreground md:text-lead">{intro(route)}</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Link href={`/app?route=${encodeURIComponent(route.id)}`} className="btn-primary pill pill-48 gap-2 whitespace-nowrap text-body max-sm:flex-1">
+          <Link href={`/app?route=${encodeURIComponent(route.id)}`} className="btn-primary pill pill-40 gap-2 whitespace-nowrap text-body max-sm:flex-1">
             Compare with an amount
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>

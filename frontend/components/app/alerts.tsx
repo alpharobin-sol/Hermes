@@ -593,7 +593,7 @@ export function RouteAlertToggle({ route, className, size = 44 }: { route: Yield
         aria-pressed={on}
         className={cn(
           "pill flex w-full justify-start gap-2.5 text-left text-body transition-colors disabled:opacity-60",
-          size === 48 ? "pill-48" : "pill-44",
+          size === 48 ? "pill-44" : "pill-40",
           on ? "bg-hairline text-foreground" : "bg-secondary text-muted-foreground hover:bg-hairline hover:text-foreground"
         )}
       >
@@ -1237,12 +1237,12 @@ function TelegramStep({ link, message, about, onRetry }: { link: TelegramLink | 
       <p>Herald, the Hermes bot, will message you on Telegram when {about} changes.</p>
       <Steps items={["Tap Open Telegram.", "In the chat with Herald, tap Start.", "Come back here. Hermes carries on by itself."]} />
       {link ? (
-        <a href={link.url} target="_blank" rel="noopener noreferrer" className="btn-primary pill-48 w-full text-body">
+        <a href={link.url} target="_blank" rel="noopener noreferrer" className="btn-primary pill-40 w-full text-body">
           <Send className="size-4" aria-hidden="true" />
           Open Telegram
         </a>
       ) : (
-        <span className="btn-primary pill-48 w-full text-body opacity-60" aria-busy="true">
+        <span className="btn-primary pill-40 w-full text-body opacity-60" aria-busy="true">
           <Loader2 className="size-4 animate-spin" aria-hidden="true" />
           Making your link
         </span>
@@ -1300,7 +1300,7 @@ function EmailForm({
         />
       </label>
       {message && <p className="text-small text-destructive">{message}</p>}
-      <button type="submit" disabled={!valid || sending} className="btn-primary pill-48 w-full text-body">
+      <button type="submit" disabled={!valid || sending} className="btn-primary pill-40 w-full text-body">
         {sending ? (
           <>
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -1471,7 +1471,7 @@ function Actions({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <button type="button" onClick={onPrimary} className="btn-primary pill-48 w-full text-body">
+      <button type="button" onClick={onPrimary} className="btn-primary pill-40 w-full text-body">
         {primary}
       </button>
       {secondary && onSecondary && (

@@ -190,7 +190,7 @@ export default function BrandPage() {
               to use it with the colours, type and art around it, and every file is here to download.
             </p>
           </div>
-          <a href={zipHref} download className="btn-primary pill pill-48 gap-2 self-start whitespace-nowrap text-body lg:self-end">
+          <a href={zipHref} download className="btn-primary pill pill-40 gap-2 self-start whitespace-nowrap text-body lg:self-end">
             <Download className="size-4" aria-hidden="true" />
             Brand kit{zipSize ? ` · ${zipSize}` : ""}
           </a>
@@ -490,7 +490,7 @@ export default function BrandPage() {
               </ul>
             </div>
           ))}
-          <a href={zipHref} download className="btn-frame pill pill-48 gap-2 self-start text-body">
+          <a href={zipHref} download className="btn-frame pill pill-40 gap-2 self-start text-body">
             <Download className="size-4" aria-hidden="true" />
             Everything as one zip{zipSize ? ` · ${zipSize}` : ""}
           </a>
