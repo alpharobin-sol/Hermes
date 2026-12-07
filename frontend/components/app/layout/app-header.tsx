@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils"
 // The app's pages as links beside the logo from 1024px, the way Titan's header lists Swap, Pro and Profile on a
 // laptop or desktop. Phones keep them in the menu, which every width keeps for Settings.
 const NAV = [
-  { href: "/app", label: "Routes" },
+  { href: "/app", label: "Compare" },
   { href: "/app/portfolio", label: "Portfolio" },
   { href: "/docs", label: "Docs" },
 ]
@@ -32,10 +32,10 @@ export function AppHeader() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
+      <header className="sticky top-0 z-40 bg-background">
         <div className="app-frame flex h-16 items-center justify-between gap-6 md:h-[76px]">
           <div className="flex items-center gap-10">
-            <Link href="/app" aria-label="Hermes routes" className="flex items-center">
+            <Link href="/app" aria-label="Hermes, Compare" className="flex items-center">
               <Wordmark className="h-[22px] md:h-[26px]" />
             </Link>
             <nav aria-label="App" className="hidden lg:block">

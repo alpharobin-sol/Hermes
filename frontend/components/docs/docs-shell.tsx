@@ -130,7 +130,7 @@ export function DocsMobileNav() {
   useEffect(() => setOpen(false), [pathname])
 
   return (
-    <div className="sticky top-16 z-30 -mx-4 border-b border-hairline bg-background/95 px-4 backdrop-blur md:top-[76px] md:-mx-8 md:px-8 min-[60rem]:hidden">
+    <div className="sticky top-16 z-30 -mx-4 border-b border-hairline bg-background px-4 md:top-[76px] md:-mx-8 md:px-8 min-[60rem]:hidden">
       <div className="flex h-12 items-center gap-2">
         <button
           type="button"
