@@ -238,6 +238,7 @@ export function MoveDialog({
       user: publicKey,
       lastValidBlockHeight,
       signal,
+      usageId,
       onSigned: (sig) => {
         setSignature(sig)
         setStatus(confirmingStatus)
@@ -314,7 +315,7 @@ export function MoveDialog({
         }
         // Sent through the app's connection, then followed on the chain like a wallet's send
         const raw = signed[i].serialize()
-        const sig = await sendSigned(connection, signed[i])
+        const sig = await sendSigned(connection, signed[i], i === transactions.length - 1 ? built.usageId : null)
         last = sig
         setSignature(sig)
         setStatus("next-confirming")

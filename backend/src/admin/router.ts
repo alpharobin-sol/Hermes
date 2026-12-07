@@ -39,6 +39,8 @@ import {
   startEmailSignIn,
 } from './auth';
 import { dataHealth } from './health';
+import { fillStats, MIN_FILLS } from '../services/fills';
+import { fitsLearned } from '../services/fuse';
 import { alertStats, broadcast, broadcastReach, testSend } from './alerts-admin';
 import { buildBurn, burnHistory, burnStatus, creatorFees } from './burn';
 
@@ -448,7 +450,7 @@ router.put('/controls/outliers', requireAdmin('owner'), async (req: AdminRequest
 
 router.get('/data', requireAdmin('viewer'), async (_req, res) => {
   try {
-    const [health, routes, failures, days] = await Promise.all([dataHealth(), adminRoutes(), usageFailures(7), usageDays(7)]);
+    const [health, routes, failures, days, fills] = await Promise.all([dataHealth(), adminRoutes(), usageFailures(7), usageDays(7), fillStats()]);
     return res.json({
       success: true,
       data: {
@@ -468,6 +470,9 @@ router.get('/data', requireAdmin('viewer'), async (_req, res) => {
         })),
         failures,
         builds: days,
+        // Engine IV: what swaps filled at against their quotes (30 days), and which chains fit one transaction (a day)
+        fills: { minFills: MIN_FILLS, pairs: fills },
+        fits: fitsLearned(),
       },
     });
   } catch (error) {

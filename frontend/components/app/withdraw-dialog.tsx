@@ -187,6 +187,7 @@ export function WithdrawDialog({
       user: publicKey,
       lastValidBlockHeight,
       signal,
+      usageId,
       onSigned: (sig) => {
         setSignature(sig)
         setStatus(confirming)
@@ -223,7 +224,7 @@ export function WithdrawDialog({
       if (signal.aborted) return
       setFinish(built)
       setStatus("step2-signing")
-      const sig = await sendAndConfirm(built.transaction, built.lastValidBlockHeight, "step2-confirming", signal, "the swap", "Nothing was swapped")
+      const sig = await sendAndConfirm(built.transaction, built.lastValidBlockHeight, "step2-confirming", signal, "the swap", "Nothing was swapped", built.usageId)
       if (!sig) return
       setStatus("success")
       onDone()

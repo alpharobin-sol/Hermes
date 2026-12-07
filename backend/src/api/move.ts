@@ -76,7 +76,10 @@ router.post('/finish', async (req: Request, res: Response) => {
     const request = finishSchema.parse(req.body);
     const result = await finishMove(request);
     // Counted once, on the step that lands in the new route, in its token
-    const usageId = result.final ? await recordRouteBuild('move', request.to, Number(result.value), result.transaction, request.from) : null;
+    // A step in the middle (a swap before a deposit) is kept only so its fill is measured (Engine IV)
+    const usageId = result.final
+      ? await recordRouteBuild('move', request.to, Number(result.value), result.transaction, request.from)
+      : await recordRouteBuild('step', request.to, Number(result.value), result.transaction, request.from);
     return res.json({ success: true, data: { ...result, usageId } });
   } catch (error) {
     return handleError(res, error, 'finish reroute', { kind: 'move', routeId: req.body?.to });

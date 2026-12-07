@@ -11,6 +11,7 @@ import { checkAlerts } from './services/alerts';
 import { startHerald } from './herald';
 import { loadControls } from './services/controls';
 import { sweepUsage } from './services/usage';
+import { loadFits } from './services/fuse';
 import { adminEmails, adminSetupProblems } from './admin/auth';
 import { COMMIT } from './config/runtime';
 
@@ -32,6 +33,8 @@ function main() {
 
   // The admin's controls (pauses, caps, the banner) load before the first request needs them
   void loadControls();
+  // What builds found about fitting chains in one transaction, kept through restarts (Engine III and IV)
+  void loadFits().then((count) => count && logger.info(`Read ${count} learned transaction fits`));
   const refreshTimer = startRateRefresh();
   // Phone alerts for watched routes. The check runs every 10 minutes and needs DATABASE_URL. Usage builds no one
   // reported go after two hours.

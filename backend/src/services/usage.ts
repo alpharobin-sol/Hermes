@@ -6,6 +6,7 @@ import { dbReady, pool } from './db';
 import { connection, tokenPrices } from './rates';
 import { depositCap, getRoute, InputToken } from '../registry/routes';
 import { solanaNetwork } from '../config/runtime';
+import { expectationFor, measure, recordFill, SentVia, SwapExpect } from './fills';
 
 /**
  * USAGE
@@ -19,7 +20,10 @@ import { solanaNetwork } from '../config/runtime';
  * carrying every instruction Hermes built (compute budget aside: a wallet may set its own fees and add checks).
  */
 
-export type UsageKind = 'deposit' | 'split' | 'withdraw' | 'move' | 'move-out';
+// 'step': a transaction in the middle of a flow (a Pay with swap before its deposit, a Reroute's middle swap, a
+// withdrawal's swap after it), kept only so its swap's fill is measured (services/fills.ts), never counted as usage
+export type UsageKind = 'deposit' | 'split' | 'withdraw' | 'move' | 'move-out' | 'step';
+const counts = (kind: string) => kind !== 'step';
 // Money into a protocol route: what "value routed" counts
 export const INFLOW_KINDS: UsageKind[] = ['deposit', 'split', 'move'];
 
@@ -117,13 +121,27 @@ export async function recordBuild(input: {
     if (!(await on())) return null;
     const fingerprint = fingerprintTransaction(input.transaction);
     if (fingerprint.length === 0) return null;
+    // The swap in it, if any, so what it fills at can be measured when it lands (Engine IV)
+    const expect = expectationFor(fingerprint);
+    if (!counts(input.kind) && !expect) return null;
     const price = await priceOf(input.token);
     const id = randomBytes(12).toString('base64url');
     await pool!.query(
-      `insert into usage_pending (id, kind, route_id, from_route_id, token, amount, usd, cap, fingerprint) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-      [id, input.kind, input.routeId, input.fromRouteId ?? '', input.token, input.amount, price !== null ? input.amount * price : null, input.cap, fingerprint]
+      `insert into usage_pending (id, kind, route_id, from_route_id, token, amount, usd, cap, fingerprint, expect) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [
+        id,
+        input.kind,
+        input.routeId,
+        input.fromRouteId ?? '',
+        input.token,
+        input.amount,
+        price !== null ? input.amount * price : null,
+        input.cap,
+        fingerprint,
+        expect ? JSON.stringify(expect) : null,
+      ]
     );
-    await addDaily(today(), input.kind, input.routeId, input.fromRouteId ?? '', input.token, { built: 1 });
+    if (counts(input.kind)) await addDaily(today(), input.kind, input.routeId, input.fromRouteId ?? '', input.token, { built: 1 });
     return id;
   } catch (error) {
     logger.warn(`Usage build not counted: ${error instanceof Error ? error.message : error}`);
@@ -199,27 +217,48 @@ interface Pending {
   built_at: Date;
   signed: boolean;
   fingerprint: string[];
+  expect: SwapExpect | null;
 }
 
 const checking = new Set<string>();
+// How each build's transaction was last sent, by build id. A swap sent to Jito alone first can go through the RPC too
+// after 20 seconds, so a later report updates it while the first report's check is still running.
+const lastVia = new Map<string, SentVia>();
 
 /**
  * The browser saw a signature for a build: count it signed, then look for it on chain until it lands or expires
  */
-export async function reportSignature(id: string, signature: string): Promise<'ok' | 'unknown'> {
+export async function reportSignature(id: string, signature: string, via: SentVia | null = null): Promise<'ok' | 'unknown'> {
   if (!(await on())) return 'unknown';
   if (!/^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(signature)) return 'unknown';
   const row: Pending | undefined = (await pool!.query('select * from usage_pending where id = $1', [id])).rows[0];
   if (!row) return 'unknown';
+  if (via) {
+    lastVia.delete(id);
+    lastVia.set(id, via);
+    if (lastVia.size > 2_000) lastVia.delete(lastVia.keys().next().value as string);
+  }
   if (!row.signed) {
     const updated = await pool!.query('update usage_pending set signed = true where id = $1 and signed = false', [id]);
-    if (updated.rowCount) await addDaily(dayOf(row), row.kind, row.route_id, row.from_route_id, row.token, { signed: 1 });
+    if (updated.rowCount && counts(row.kind)) await addDaily(dayOf(row), row.kind, row.route_id, row.from_route_id, row.token, { signed: 1 });
   }
   const key = `${id}:${signature}`;
   if (!checking.has(key)) {
     checking.add(key);
     void follow(id, signature).finally(() => checking.delete(key));
   }
+  return 'ok';
+}
+
+/**
+ * The network's test run refused a build before anything was sent. A refusal for slippage counts against the swap's
+ * pair and size (Engine IV): Hermes stops setting a tighter slippage there once refusals pass 2%. The build is done.
+ */
+export async function reportRefusal(id: string, reason: 'slippage' | 'other'): Promise<'ok' | 'unknown'> {
+  if (!(await on())) return 'unknown';
+  const row: Pending | undefined = (await pool!.query('delete from usage_pending where id = $1 returning *', [id])).rows[0];
+  if (!row) return 'unknown';
+  if (row.expect && reason === 'slippage') await recordFill(row.expect, { kind: 'refused' });
   return 'ok';
 }
 
@@ -260,6 +299,12 @@ async function settle(id: string, signature: string): Promise<boolean> {
   const gone = await pool!.query('delete from usage_pending where id = $1', [id]);
   if (!gone.rowCount) return true;
 
+  // What the swap in it filled at, against its quote, and how it was sent (Engine IV)
+  const via = lastVia.get(id) ?? null;
+  lastVia.delete(id);
+  if (row.expect) await recordFill(row.expect, measure(row.expect, tx), via);
+  if (!counts(row.kind)) return true;
+
   const failed = tx.meta?.err != null;
   await addDaily(
     dayOf(row),
@@ -280,12 +325,15 @@ async function settle(id: string, signature: string): Promise<boolean> {
   return true;
 }
 
-// Builds no one reported within two hours stay counted as built, and the rest goes. Seen signatures go after a week.
+// Builds no one reported within two hours stay counted as built, and the rest goes. Seen signatures go after a week,
+// swap fill counts after 90 days.
 export async function sweepUsage(): Promise<void> {
   try {
     if (!(await on())) return;
     await pool!.query(`delete from usage_pending where built_at < now() - ($1 || ' milliseconds')::interval`, [String(PENDING_MS)]);
     await pool!.query(`delete from usage_seen where seen_at < now() - interval '7 days'`);
+    // Swap fills (Engine IV): counts per day, pair and size, read 30 days back, kept 90
+    await pool!.query(`delete from swap_fills where day < current_date - 90`);
   } catch (error) {
     logger.warn(`Usage sweep failed: ${error instanceof Error ? error.message : error}`);
   }

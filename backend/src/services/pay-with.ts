@@ -12,6 +12,7 @@ import { solReserve, swapSolReserve } from './sol-reserve';
 import { tipSol } from './jito';
 import { depositRoom } from './market';
 import { landed } from './cross-token';
+import { expectDeposited } from './fills';
 import { DEPOSIT_NEVER_FITS_AFTER_SWAP, expectOne, fuseSwap, learnFit, positionDepositPart, ROUTE_TOLERANCE_BPS } from './fuse';
 
 /**
@@ -365,6 +366,8 @@ async function swapAndDeposit(
     });
     if (!result) return { built: null, fits: false };
     const { fused, swap } = result;
+    // What the deposit takes of the swap's output, so the fill counts it as landed (Engine IV)
+    expectDeposited(swap.build.swapInstruction, depositRaw);
     const { quote } = await plan(route, token, pay, 1, payRaw, new Decimal(ui(depositRaw, token.decimals)), user.toBase58());
     const swapOut = ui(swap.outAmount, token.decimals);
     const inAmount = ui(depositRaw, token.decimals);

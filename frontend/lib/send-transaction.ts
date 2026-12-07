@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { ComputeBudgetProgram, SendTransactionError, type Connection, type PublicKey, type VersionedTransaction } from "@solana/web3.js"
 import { isJitoProtected, sendToJito } from "./jito"
+import { noteSent, reportRefusal } from "./api/usage"
 
 // Send a transaction through the wallet and follow it to the chain, without depending on the wallet's answer.
 //
@@ -47,6 +48,8 @@ interface SendOptions {
   walletName?: string
   // A transaction Hermes already sent itself: sent again each round until it lands or expires
   rebroadcast?: Uint8Array
+  // The build's id (lib/api/usage.ts): a refusal in the network's test run is reported against it
+  usageId?: string | null
 }
 
 // Wallets whose own send failed this visit. Hermes sends for them until the page reloads.
@@ -92,33 +95,55 @@ function simulationReason(err: unknown): string {
  * it), then goes to Jito's block engine. Anything else, or a swap while Jito can't be reached, goes through the app's
  * RPC with its test run. Resolves with the signature.
  */
-export async function sendSigned(connection: Connection, signed: VersionedTransaction): Promise<string> {
+export async function sendSigned(connection: Connection, signed: VersionedTransaction, usageId?: string | null): Promise<string> {
   const raw = signed.serialize()
-  if (!isJitoProtected(signed) || Date.now() < jitoDownUntil) return connection.sendRawTransaction(raw)
+  if (!isJitoProtected(signed) || Date.now() < jitoDownUntil) {
+    try {
+      const signature = await connection.sendRawTransaction(raw)
+      noteSent(signature, "rpc")
+      return signature
+    } catch (err) {
+      if (err instanceof SendTransactionError) reportRefusal(usageId, slippageIn(err.logs) ? "slippage" : "other")
+      throw err
+    }
+  }
   const test = await connection.simulateTransaction(signed, { commitment: "confirmed" })
   if (test.value.err) {
     console.warn("The network's test run refused the swap", test.value.err, test.value.logs)
+    reportRefusal(usageId, slippageIn(test.value.logs) ? "slippage" : "other")
     throw new NetworkRefusal(simulationReason(test.value.err))
   }
   try {
-    return await sendToJito(raw)
+    const signature = await sendToJito(raw)
+    noteSent(signature, "jito")
+    return signature
   } catch (err) {
     console.warn("Jito couldn't take the swap, so it goes the usual way", err)
     jitoDownUntil = Date.now() + JITO_REST_MS
-    return connection.sendRawTransaction(raw, { skipPreflight: true, maxRetries: 0 })
+    const signature = await connection.sendRawTransaction(raw, { skipPreflight: true, maxRetries: 0 })
+    noteSent(signature, "rpc")
+    return signature
   }
+}
+
+// Jupiter refused the swap for slippage: its minimum out would not be met (SlippageToleranceExceeded, 0x1771)
+function slippageIn(logs: string[] | null | undefined): boolean {
+  return (logs ?? []).some((line) => /^Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 failed: custom program error: 0x1771/.test(line))
 }
 
 // Send a signed transaction again the way it went first, so a dropped copy doesn't strand it. A swap still waiting on
 // Jito after JITO_ALONE_MS goes the usual way too.
-function resend(connection: Connection, transaction: VersionedTransaction, raw: Uint8Array, sentAt: number) {
+function resend(connection: Connection, transaction: VersionedTransaction, raw: Uint8Array, sentAt: number, signature: string) {
   const usual = () => connection.sendRawTransaction(raw, { skipPreflight: true, maxRetries: 0 }).catch(() => {})
   if (!isJitoProtected(transaction) || Date.now() < jitoDownUntil) {
     void usual()
     return
   }
   sendToJito(raw).catch(() => {})
-  if (Date.now() - sentAt > JITO_ALONE_MS) void usual()
+  if (Date.now() - sentAt > JITO_ALONE_MS) {
+    noteSent(signature, "jito-rpc")
+    void usual()
+  }
 }
 
 // The short reason the network gave for refusing a transaction in its test run, without web3.js's log dump
@@ -291,6 +316,7 @@ export async function sendAndWatch({
   signTransaction,
   walletName,
   rebroadcast,
+  usageId,
 }: SendOptions): Promise<SendOutcome> {
   // The wallet opens first: a phone opens it only right after the tap
   const started = Date.now()
@@ -321,11 +347,12 @@ export async function sendAndWatch({
           raw = signed.serialize()
           sentAt = Date.now()
           // The first send keeps the network's test run, so a transaction that would fail never goes out
-          return sendSigned(connection, signed)
+          return sendSigned(connection, signed, usageId)
         }
       : async () => {
           const signature = await sendTransaction(transaction, connection)
           if (rebroadcast) raw = rebroadcast
+          else noteSent(signature, "wallet")
           return signature
         }
   send().then(
@@ -401,7 +428,7 @@ export async function sendAndWatch({
         return { kind: "expired", reason, via, hermesNext: Boolean(walletName && walletSendFailed.has(walletName)) }
       }
       // Not landed yet: Hermes sends its signed transaction again, so a dropped copy doesn't strand it
-      if (raw && walletSignature) resend(connection, transaction, raw, sentAt)
+      if (raw && walletSignature) resend(connection, transaction, raw, sentAt, walletSignature)
     } catch (err) {
       // A failed read is not an answer. Try again on the next round.
       console.warn("Could not check the transaction yet", err)
