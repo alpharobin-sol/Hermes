@@ -35,7 +35,7 @@ export const JUPITER_LEND_PROGRAM = new PublicKey('jup3YeL8QhtSx1e253b2FDvsMNC87
 // Measured on mainnet: a first deposit (token accounts plus deposit) uses 62k to 78k compute units
 const JUPITER_LEND_COMPUTE_UNITS = 150_000;
 
-const lendApi = createJupiterClient('lend/v1', process.env.JUPITER_LEND_API_URL);
+const lendApi = createJupiterClient('lend/v1', { override: process.env.JUPITER_LEND_API_URL });
 
 // Asset mint -> asset units to shares, scaled by the asset's decimals. Quotes read it, so keep it fresh.
 const shareRates = cached(

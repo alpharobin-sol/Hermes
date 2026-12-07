@@ -6,7 +6,7 @@ The engine learns from what happens on chain: every quote, build and confirmed t
 
 ## Decisions (owner, 7 Dec 2026)
 
-- Jupiter's free plan: one key (`JUPITER_API_KEY` on Render) at 1 request a second, shared by every server call. Live quotes lean on price impact curves the server refreshes in the background, and each real quote happens when the deposit is built.
+- Jupiter's free plan: one key (`JUPITER_API_KEY` on Render, set by the owner 7 Dec) at 60 requests a minute for the organisation. Swaps use it; Lend and prices stay on lite-api. Live quotes stay in the visitor's browser, and each real quote happens when the deposit is built.
 - RFQ only when the user stays the only signer. Jupiter's RFQ (JupiterZ) needs the market maker to pay the fee and sign at settlement, so it stays out. Hermes compares Jupiter's router, DFlow and OKX through Jupiter's Swap API V2 with JupiterZ excluded, and refuses any transaction with a second signer, Jupiter's gas sponsor included.
 - Still open: whether the US rule reads venue terms as well as issuer terms (Jupiter's interface terms exclude US wallets, its API licence doesn't), and which new routes go first (JupUSD Earn, Kamino's RWA USDC vault, Hastra PRIME, JLP). Until the owner decides, the rule stays as it is and no new route goes in.
 
@@ -34,13 +34,13 @@ What each route's market looks like right now, read live, so the router and the 
 - Parameter changes (built). Hermes keeps each market's parameters (LTV, thresholds, limits, rate curve, fees, oracle settings) and records every change with the date, before and after (`GET /api/yields/:id/changes`, 90 days). The route shows its changes, and anyone following it gets a Terms changed alert.
 - Depegs: already measured (a sale against the pool value, in the score's exit part and as an alert at 1%).
 
-## Engine II: swap routing
+## Engine II: swap routing (built in part, 7 Dec 2026)
 
-- Move every swap to Swap API V2 with the key: `/build` for swaps Hermes composes, `/order` with JupiterZ excluded where the swap is the whole deposit. Keep lite-api while it answers.
-- Price impact curves per route and direction (sizes on a log scale, 0.01 to 100 SOL), refreshed in the background, stored in the history: impact before an amount is typed, per-route size limits, and the live quote between refreshes.
-- Slippage from the curve and Jupiter's real-time estimate, in place of the fixed 0.5%.
-- MEV-aware sending: when Hermes sends a signed transaction itself, it goes through Helius with MEV Protect; a Jito bundle with a small tip where it pays. Measured, never claimed.
-- More venues as quote sources only where the user stays the only signer: DFlow and OKX through `/order`; Titan's free tier as an independent check.
+- Swap API V2 (built). Every swap Hermes builds (a staking token deposit, a withdrawal back to SOL, a Reroute between staking tokens) and every swap quote it takes comes from `api.jup.ag/swap/v2/build` with the key: Jupiter's router returns the instructions and Hermes assembles the transaction, the user paying and the only signer, simulated before the wallet sees it, the compute limit set from that simulation and the priority fee capped at 0.001 SOL. Code: `backend/src/services/swap.ts`. One queue paces the key's 60 calls a minute (30 without a key) in two lanes: a wallet's quotes and builds first, background reads only while less than half the minute is used (`backend/src/services/jupiter.ts`). Lend and price calls stay on lite-api, counted per IP, off the key's budget. The site's live quotes still run in the visitor's browser on lite-api.
+- `/order` (measured, not used). Jupiter's meta-aggregator (its router, JupiterZ, DFlow, OKX). With nothing excluded, 1 SOL to USDC went to JupiterZ, gasless, with a market maker signing: out by the owner's rule. With JupiterZ excluded, on 7 Dec for all ten staking tokens in and out at 1 and 10 SOL (40 quotes), it picked Jupiter's own router every time and returned between 0 and 0.02 basis points less than `/build`. Its transactions are made for Jupiter's `/execute`, which sends them itself. So Hermes builds from `/build` and measures again before adding a venue.
+- Swap depth (built). Each staking token quoted at 0.1, 1, 10, 100, 1,000 and 10,000, SOL in and tokens out, every 30 minutes in the background lane, as a cost against the pool value. Kept in `swap_depth` (90 days) and read back at start. The exit cost (10 tokens out) and the Safety Score's exit (10,000 out) read from it, so the sweep replaced their own quotes. Shown under the picked route on a laptop and on each route page. Code: `backend/src/services/depth.ts`, `SwapDepth` in `frontend/components/app/market.tsx`.
+- Slippage (built). Jupiter's real-time estimate (`slippageBps=rtse`), never above the old fixed 0.5%: on 7 Dec it gave 0.5% for staking tokens and 0.15% for SOL to USDC. Setting it from Hermes's own measured shortfalls waits on Engine IV.
+- Still to do: MEV-aware sending when Hermes sends a signed transaction itself (Helius with MEV Protect, or a Jito bundle with a small tip), measured, never claimed. Titan's free tier as an independent check.
 
 ## Engine III: capital routing
 

@@ -1,4 +1,4 @@
-import type { MarketChange, YieldRoute } from "@/lib/api/yield-api"
+import type { DepthPoint, MarketChange, YieldRoute } from "@/lib/api/yield-api"
 import { routeLabel } from "@/lib/route-copy"
 import { cn } from "@/lib/utils"
 
@@ -177,5 +177,77 @@ export function MarketChanges({
         </li>
       ))}
     </ol>
+  )
+}
+
+// ---------- Swap depth ----------
+
+// The share a swap loses against the pool value: "0.04%", "<0.01%", "−0.02%" when the market pays more
+function depthCost(point: DepthPoint | undefined): { text: string; tone?: "warning" | "critical" } {
+  if (!point || point.cost === null) return { text: "No route", tone: "critical" }
+  const cost = point.cost
+  const abs = Math.abs(cost)
+  const text = abs < 0.0001 ? "<0.01%" : `${cost < 0 ? "−" : ""}${trim((abs * 100).toFixed(2))}%`
+  return { text, tone: cost >= 0.05 ? "critical" : cost >= 0.01 ? "warning" : undefined }
+}
+
+// The largest size that costs under 1% both ways, for the line over the table
+export function depthSummary(route: YieldRoute): string | null {
+  const depth = route.depth
+  if (!depth) return null
+  let largest: number | null = null
+  for (const point of depth.in) {
+    const out = depth.out.find((other) => other.size === point.size)
+    if (point.cost !== null && out?.cost != null && point.cost < 0.01 && out.cost < 0.01) largest = point.size
+    else break
+  }
+  const token = route.receipt ?? "the token"
+  return largest === null
+    ? `Even the smallest swap of ${token} costs 1% or more one way.`
+    : `Under 1% both ways up to ${compactAmount(largest)} SOL in or ${compactAmount(largest)} ${token} out.`
+}
+
+// What a Jupiter swap costs at each size, buying the token with SOL and selling it back, against its pool value
+export function SwapDepth({ route, className }: { route: YieldRoute; className?: string }) {
+  const depth = route.depth
+  if (!depth) return null
+  const token = route.receipt ?? "the token"
+  return (
+    <div className={cn("flex flex-col gap-2", className)}>
+      <div className="rounded-field bg-plate px-4 py-3">
+        <table className="w-full border-collapse text-small tabular-nums">
+          <caption className="sr-only">
+            What a Jupiter swap of each size costs against {token}&apos;s value in its pool, buying with SOL and selling back to SOL
+          </caption>
+          <thead>
+            <tr className="label-caps text-micro text-muted-foreground">
+              <th scope="col" className="pb-1 text-left font-semibold">Size</th>
+              <th scope="col" className="pb-1 text-right font-semibold">Buying</th>
+              <th scope="col" className="pb-1 text-right font-semibold">Selling</th>
+            </tr>
+          </thead>
+          <tbody>
+            {depth.in.map((point) => {
+              const buy = depthCost(point)
+              const sell = depthCost(depth.out.find((other) => other.size === point.size))
+              const tone = (t?: "warning" | "critical") => cn(t === "critical" && "text-destructive", t === "warning" && "text-warning")
+              return (
+                <tr key={point.size}>
+                  <th scope="row" className="py-1 text-left font-medium">
+                    {compactAmount(point.size)}
+                  </th>
+                  <td className={cn("py-1 text-right", tone(buy.tone))}>{buy.text}</td>
+                  <td className={cn("py-1 text-right", tone(sell.tone))}>{sell.text}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="m-0 text-micro text-muted-foreground">
+        Size is SOL paid when buying and {token} sold when selling. Each cost is what the swap loses against {token}&apos;s value in its
+        pool, price impact and any discount together. Below zero: the market pays more than the pool.
+      </p>
+    </div>
   )
 }

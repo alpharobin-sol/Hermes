@@ -1,6 +1,5 @@
-import { AxiosInstance } from 'axios';
 import Decimal from 'decimal.js';
-import { Connection, PublicKey, VersionedTransaction } from '@solana/web3.js';
+import { Connection, PublicKey } from '@solana/web3.js';
 import { logger } from '../utils/logger';
 import { solanaNetwork, SolanaNetwork } from '../config/runtime';
 import { getRoute, depositCap, depositStatus, DirectDeposit, RouteConfig, routeDepositBlock, TokenInfo, TOKENS } from '../registry/routes';
@@ -11,7 +10,7 @@ import { buildJupiterLendDeposit, quoteJupiterLendDeposit } from './jupiter-lend
 import { buildKaminoVaultDeposit, KaminoVault, KaminoVaultDepositPlan } from './kamino-vault';
 import { buildProject0Deposit, Project0Deposit, Project0DepositPlan } from './project0';
 import { DepositError, SimulationError } from './errors';
-import { createJupiterClient } from './jupiter';
+import { buildSwap, quoteSwap, SwapQuote } from './swap';
 import { solReserve } from './sol-reserve';
 import { depositRoom } from './market';
 
@@ -75,19 +74,15 @@ export interface DepositTransaction {
 }
 
 export { DepositError };
+export { assertUserOnlySigner } from './swap';
 
 interface Candidate {
   quote: DepositQuote;
-  rawQuote?: any; // Jupiter quote, needed to build the swap
+  swap?: SwapQuote; // Jupiter's route, with the instructions to build it when quoted for the wallet
 }
 
 export class DepositService {
-  private client: AxiosInstance;
   private connections: Partial<Record<SolanaNetwork, Connection>> = {};
-
-  constructor() {
-    this.client = createJupiterClient('swap/v1', process.env.JUPITER_API_URL);
-  }
 
   /**
    * Quote a deposit without building a transaction. `swap: false` leaves out the Jupiter swap path, for callers
@@ -119,7 +114,8 @@ export class DepositService {
   async buildTransaction(request: DepositRequest, userPublicKey: string, opts?: { skipSolCheck?: boolean }): Promise<DepositTransaction> {
     const route = this.resolveRoute(request);
     if (route.token === 'SOL' && !opts?.skipSolCheck) await this.checkSolBalance(route, request.amount, new PublicKey(userPublicKey));
-    const best = await this.bestCandidate(route, request);
+    // The swap is quoted for this wallet, so its instructions can be built as they are
+    const best = await this.bestCandidate(route, { ...request, userPublicKey });
 
     if (best.quote.method === 'direct') {
       return this.buildDirectTransaction(route, best.quote, userPublicKey);
@@ -383,44 +379,32 @@ export class DepositService {
   private async quoteSwap(route: RouteConfig, request: DepositRequest): Promise<Candidate> {
     const inputToken: TokenInfo = TOKENS[route.token];
     const outputToken = route.receipt!;
-    const rawAmount = new Decimal(request.amount).mul(new Decimal(10).pow(inputToken.decimals)).floor();
-    const slippageBps = request.slippageBps ?? 50;
-
-    const response = await this.client.get('/quote', {
-      params: {
-        inputMint: inputToken.mint,
-        outputMint: outputToken.mint,
-        amount: rawAmount.toFixed(0),
-        slippageBps,
-      },
-    });
-
-    const rawQuote = response.data;
-    const toUi = (raw: string, decimals: number) => new Decimal(raw).div(new Decimal(10).pow(decimals)).toFixed();
+    const rawAmount = BigInt(new Decimal(request.amount).mul(new Decimal(10).pow(inputToken.decimals)).floor().toFixed(0));
+    const swap = await quoteSwap(inputToken.mint, outputToken.mint, rawAmount, { taker: request.userPublicKey, slippage: 'rtse' });
+    const toUi = (raw: bigint, decimals: number) => new Decimal(raw.toString()).div(new Decimal(10).pow(decimals)).toFixed();
 
     // Thin LST pools can cost more on entry than months of yield
-    const priceImpactPct = Number(rawQuote.priceImpactPct) * 100;
-    if (priceImpactPct > MAX_PRICE_IMPACT_PCT) {
+    if (swap.priceImpactPct > MAX_PRICE_IMPACT_PCT) {
       throw new DepositError(
-        `Price impact is ${priceImpactPct.toFixed(2)}% for ${outputToken.symbol}. Try a smaller amount or another route.`,
+        `Price impact is ${swap.priceImpactPct.toFixed(2)}% for ${outputToken.symbol}. Try a smaller amount or another route.`,
         422
       );
     }
 
     return {
-      rawQuote,
+      swap,
       quote: {
         network: 'mainnet-beta',
         routeId: route.id,
         method: 'jupiter-swap',
         inputToken,
         outputToken,
-        inAmount: toUi(rawQuote.inAmount, inputToken.decimals),
-        outAmount: toUi(rawQuote.outAmount, outputToken.decimals),
-        minOutAmount: toUi(rawQuote.otherAmountThreshold, outputToken.decimals),
-        priceImpactPct,
-        slippageBps: rawQuote.slippageBps,
-        routeLabels: (rawQuote.routePlan || []).map((step: any) => step.swapInfo?.label).filter(Boolean),
+        inAmount: toUi(swap.inAmount, inputToken.decimals),
+        outAmount: toUi(swap.outAmount, outputToken.decimals),
+        minOutAmount: toUi(swap.minOutAmount, outputToken.decimals),
+        priceImpactPct: swap.priceImpactPct,
+        slippageBps: swap.slippageBps,
+        routeLabels: swap.routeLabels,
         compared: [],
         position: null,
         setupCostSol: null,
@@ -429,40 +413,28 @@ export class DepositService {
   }
 
   private async buildSwapTransaction(candidate: Candidate, userPublicKey: string): Promise<DepositTransaction> {
-    const { quote, rawQuote } = candidate;
-    const response = await this.client.post('/swap', {
-      quoteResponse: rawQuote,
-      userPublicKey,
-      wrapAndUnwrapSol: true,
-      dynamicComputeUnitLimit: true,
-      prioritizationFeeLamports: {
-        priorityLevelWithMaxLamports: {
-          maxLamports: 1_000_000, // 0.001 SOL cap
-          priorityLevel: 'high',
-        },
-      },
-    });
-
-    const { swapTransaction, lastValidBlockHeight, prioritizationFeeLamports, simulationError } = response.data;
-
-    if (simulationError) {
-      logger.warn(`Deposit transaction failed simulation (${quote.routeId}): ${JSON.stringify(simulationError)}`);
-      throw new SimulationError(describeSimulationError(simulationError), 422);
-    }
-
+    const { quote } = candidate;
+    // Quoted without this wallet (it shouldn't be): quote again for it
+    const swap =
+      candidate.swap?.taker === userPublicKey
+        ? candidate.swap
+        : await quoteSwap(quote.inputToken.mint, quote.outputToken.mint, BigInt(new Decimal(quote.inAmount).mul(new Decimal(10).pow(quote.inputToken.decimals)).toFixed(0)), {
+            taker: userPublicKey,
+            slippage: 'rtse',
+          });
     // The swap routes through many programs, so its instructions can't be allow-listed the way a single-protocol
-    // deposit can. What Hermes can check: the user is the only signer, so no co-signer is slipped in, and the
-    // amount received is held to the quote's minimum on-chain by Jupiter's own swap instruction.
-    assertUserOnlySigner(swapTransaction, userPublicKey);
+    // deposit can. What Hermes can check: the user pays and is the only signer, the transaction simulates, and the
+    // amount received is held to the quote's minimum on chain by Jupiter's own swap instruction.
+    const built = await buildSwap(swap, this.getConnection('mainnet-beta'), (logs) => describeSimulationError(logs.join('\n')));
 
     logger.info(`Built swap deposit: ${quote.inAmount} ${quote.inputToken.symbol} -> ${quote.outputToken.symbol}`);
 
     return {
       quote,
-      transaction: swapTransaction,
-      transactions: [swapTransaction],
-      lastValidBlockHeight,
-      prioritizationFeeLamports,
+      transaction: built.transaction,
+      transactions: [built.transaction],
+      lastValidBlockHeight: built.lastValidBlockHeight,
+      prioritizationFeeLamports: built.prioritizationFeeLamports,
     };
   }
 
@@ -608,25 +580,6 @@ function directLabel(route: RouteConfig): string {
 
 function toLamports(amount: string | number): Decimal {
   return new Decimal(amount).mul(1e9).floor();
-}
-
-// A deposit transaction the user signs must need the user's signature and no one else's. The swap provider's
-// response is not signed by Hermes, so this check stops a transaction that asks the wallet to authorize a co-signer.
-export function assertUserOnlySigner(swapTransaction: string | undefined, userPublicKey: string): void {
-  if (!swapTransaction) {
-    throw new DepositError('The swap provider is unavailable. Try again shortly.', 503);
-  }
-  let transaction: VersionedTransaction;
-  try {
-    transaction = VersionedTransaction.deserialize(Buffer.from(swapTransaction, 'base64'));
-  } catch {
-    throw new DepositError('The swap provider returned an unreadable transaction. Try again shortly.', 502);
-  }
-  const user = new PublicKey(userPublicKey);
-  if (transaction.message.header.numRequiredSignatures !== 1 || !transaction.message.staticAccountKeys[0].equals(user)) {
-    logger.warn(`Jupiter swap for ${userPublicKey} returned a transaction with unexpected signers`);
-    throw new DepositError('The swap provider returned an unexpected transaction. Try again shortly.', 502);
-  }
 }
 
 // The amount cut to the token's decimals, in UI units

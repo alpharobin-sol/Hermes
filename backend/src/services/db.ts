@@ -250,6 +250,15 @@ const SCHEMA = `
     loss_share double precision
   );
 
+  -- Swap depth (services/depth.ts): what a Jupiter swap of each size returns, for each staking token both ways
+  create table if not exists swap_depth (
+    route_id text not null,
+    direction text not null,
+    at timestamptz not null default now(),
+    points jsonb not null,
+    primary key (route_id, direction, at)
+  );
+
   create table if not exists stake_pool_epochs (
     pool text not null,
     epoch integer not null,
