@@ -138,15 +138,17 @@ export const DOC_GROUPS: DocGroup[] = [
         slug: "safety-score",
         title: "Safety Score",
         summary: "How every route is scored",
-        description: "Every route gets a score from 0 to 100 from live data: size, track record, outflows and exit, less validator spread and incidents.",
+        description:
+          "Every route gets a score from 0 to 100 from live data: size, track record, outflows and exit, less a failed backing check, validator spread and incidents. Each route's market terms and their changes are shown beside it.",
         icon: ShieldCheck,
         sections: [
           { id: "parts", title: "Four parts" },
           { id: "deductions", title: "Deductions" },
+          { id: "market", title: "Market terms" },
           { id: "top-rated", title: "Top rated" },
           { id: "limits", title: "What the score leaves out" },
         ],
-        keywords: "tvl validator hack incident depeg not scored",
+        keywords: "tvl validator hack incident depeg not scored backing solvency ltv liquidation deposit limit supply cap borrow limit withdrawal cap fee parameters changes",
       },
       {
         slug: "risks",

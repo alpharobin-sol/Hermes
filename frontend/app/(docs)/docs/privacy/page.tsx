@@ -69,7 +69,10 @@ export default function Privacy() {
             ],
           ]}
         />
-        <p>The rate history Hermes records every 10 minutes is about routes, not people.</p>
+        <p>
+          The rate history Hermes records every 10 minutes, and its record of each route&apos;s market terms and their changes,
+          are about routes, not people.
+        </p>
       </Section>
 
       <Section slug="privacy" id="passes">

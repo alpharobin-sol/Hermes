@@ -13,6 +13,7 @@ import { buildProject0Deposit, Project0Deposit, Project0DepositPlan } from './pr
 import { DepositError, SimulationError } from './errors';
 import { createJupiterClient } from './jupiter';
 import { solReserve } from './sol-reserve';
+import { depositRoom } from './market';
 
 /**
  * HERMES DEPOSIT ROUTER
@@ -175,6 +176,17 @@ export class DepositService {
     const cap = depositCap(route, network);
     if (cap !== null && amount.gt(cap)) {
       throw new DepositError(`${route.name} is in beta: deposits are limited to ${cap} ${route.token} each for now.`, 422);
+    }
+    // A lending reserve or vault near its deposit limit refuses more. Liquid staking can still be bought on Jupiter.
+    const room = route.category === 'lending' ? depositRoom(route.id) : null;
+    if (room !== null && amount.gt(room)) {
+      const left = new Decimal(room).toDecimalPlaces(TOKENS[route.token].decimals, Decimal.ROUND_DOWN);
+      throw new DepositError(
+        left.lte(0)
+          ? `${route.name} is at its deposit limit. It takes no more deposits until some leave or ${route.protocol} raises the limit.`
+          : `${route.name} is near its deposit limit: it can take ${left.toFixed()} ${route.token} more.`,
+        422
+      );
     }
     return route;
   }

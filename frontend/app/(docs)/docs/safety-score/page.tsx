@@ -30,11 +30,48 @@ export default function SafetyScore() {
         <Table
           head={["Deduction", "What it takes off"]}
           rows={[
+            [
+              "Backing",
+              "25 points while Hermes's check of the chain finds less behind a token or share than its holders are owed, or its value fell in the last 30 days. A check between a new epoch and the pool's update waits instead of failing.",
+            ],
             ["Validator spread", "Up to 10 points when one validator holds most of the stake."],
             [
               "Incidents",
               "Up to 25 points for a hack of the protocol or its team in the last three years, less when the funds were returned.",
             ],
+          ]}
+        />
+      </Section>
+
+      <Section slug="safety-score" id="market">
+        <p>
+          Beside the score, each route shows its market today, read from the chain or the protocol every 10 minutes. It
+          sits under the picked route on a laptop or desktop, and on every route page.
+        </p>
+        <Table
+          head={["Term", "What it tells you"]}
+          rows={[
+            ["Room to deposit", "What is left under the reserve's, vault's or pool's deposit limit. A lending deposit larger than the room gets no quote."],
+            ["Borrowers' highest LTV", "The most borrowers may take against the collateral that gets the best terms, and where they are liquidated."],
+            ["Borrow limit", "The most borrowers can take from the reserve."],
+            ["Withdrawal cap", "The most that can leave the reserve in a period, and what is left in this one."],
+            ["The cut", "The share of interest or staking rewards the protocol, vault or pool keeps. The APY is already after it."],
+          ]}
+        />
+        <p>
+          Hermes records every change to these terms, and to the rate curve, fees and price feed, with its date, the value
+          before and the value after. The route lists the last 90 days, and anyone following it gets an alert.
+        </p>
+        <p>The backing check, the first deduction above, runs on the same reads:</p>
+        <Table
+          head={["Route", "What Hermes checks"]}
+          rows={[
+            ["Stake pools", "The SOL in its validators and reserve adds up to the pool's total, every validator is updated for the epoch, and no more tokens exist than the pool counts."],
+            ["Marinade", "Its stake, the SOL cooling down and its reserve, less unstake tickets, back every mSOL at its price."],
+            ["Sanctum Infinity", "The SOL value it records for each staking token it holds adds up to its total."],
+            ["Kamino Lend", "The reserve's vault holds what it reports as free to withdraw."],
+            ["Kamino vaults", "What the vault holds and has lent backs its shares at the share price."],
+            ["Every route", "The value of the token or share never falls. A fall means a loss was spread over holders."],
           ]}
         />
       </Section>

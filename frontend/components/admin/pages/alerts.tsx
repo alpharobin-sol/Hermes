@@ -14,6 +14,8 @@ const KIND_LABEL: Record<string, string> = {
   "left-top-rated": "Left Top rated",
   depeg: "Depeg",
   outflow: "Outflow",
+  "terms-change": "Terms changed",
+  backing: "Backing check failed",
   broadcast: "Broadcast",
   test: "Test",
 }

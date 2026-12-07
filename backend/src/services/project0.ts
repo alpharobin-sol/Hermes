@@ -115,6 +115,59 @@ export function readBank(owner: PublicKey, data: Buffer, group: string): Project
   };
 }
 
+// A bank's settings, for its market terms (services/market.ts). Offsets from the program's bank and config types,
+// checked on chain on 7 Dec 2026.
+const BANK_ASSET_WEIGHT_INIT = 296;
+const BANK_LIABILITY_WEIGHT_INIT = 328;
+const BANK_LIABILITY_WEIGHT_MAINT = 344;
+const BANK_DEPOSIT_LIMIT = 360; // u64 in base units, 0 for none
+const BANK_RATE_AT_ZERO = 496; // the borrow rate curve: u32 rates where u32::MAX is 1000%, utilization where it is 100%
+const BANK_RATE_AT_FULL = 500;
+const BANK_RATE_POINTS = 504; // five (utilization, rate) pairs, unused ones zero
+const BANK_CURVE_TYPE = 544; // 1: the multi-point curve, the only one the program supports
+const BANK_BORROW_LIMIT = 776; // u64 in base units, 0 for none
+const BANK_ORACLE_MAX_AGE = 800; // u16 seconds
+const U32_MAX = 0xffffffff;
+
+export const BANK_STATES = ['Paused', 'Operational', 'Reduce only', 'Closed after a bankruptcy'] as const;
+
+export interface Project0BankConfig {
+  state: number; // index into BANK_STATES
+  assetWeightInit: number; // its weight as collateral, 1 = full value
+  liabilityWeightInit: number; // collateral a borrower needs per unit borrowed, 1.1 = 110%
+  liabilityWeightMaint: number; // below this a loan is liquidated
+  depositLimit: bigint; // base units, 0 for none
+  borrowLimit: bigint;
+  oracleMaxAge: number; // seconds
+  curve: { utilization: number; rate: number }[] | null; // borrow APR by utilization, both decimal
+}
+
+/**
+ * A bank's settings. Call after readBank, which checks the account is a bank in the group.
+ */
+export function readBankConfig(data: Buffer): Project0BankConfig {
+  const share = (offset: number) => data.readUInt32LE(offset) / U32_MAX;
+  let curve: Project0BankConfig['curve'] = null;
+  if (data[BANK_CURVE_TYPE] === 1) {
+    curve = [{ utilization: 0, rate: share(BANK_RATE_AT_ZERO) * 10 }];
+    for (let i = 0; i < 5; i++) {
+      const utilization = share(BANK_RATE_POINTS + i * 8);
+      if (utilization > 0) curve.push({ utilization, rate: share(BANK_RATE_POINTS + i * 8 + 4) * 10 });
+    }
+    curve.push({ utilization: 1, rate: share(BANK_RATE_AT_FULL) * 10 });
+  }
+  return {
+    state: data[BANK_OPERATIONAL_STATE],
+    assetWeightInit: i80f48(data, BANK_ASSET_WEIGHT_INIT).toNumber(),
+    liabilityWeightInit: i80f48(data, BANK_LIABILITY_WEIGHT_INIT).toNumber(),
+    liabilityWeightMaint: i80f48(data, BANK_LIABILITY_WEIGHT_MAINT).toNumber(),
+    depositLimit: data.readBigUInt64LE(BANK_DEPOSIT_LIMIT),
+    borrowLimit: data.readBigUInt64LE(BANK_BORROW_LIMIT),
+    oracleMaxAge: data.readUInt16LE(BANK_ORACLE_MAX_AGE),
+    curve,
+  };
+}
+
 /**
  * The wallet's Hermes account for this route: a PDA of the group, the wallet and the route's account index
  */
