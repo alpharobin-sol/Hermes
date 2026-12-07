@@ -174,7 +174,7 @@ export class DepositService {
     }
     const cap = depositCap(route, network);
     if (cap !== null && amount.gt(cap)) {
-      throw new DepositError(`${route.name} is in beta: deposits are limited to ${cap} ${route.token} each for now.`, 422);
+      throw new DepositError(`${route.name} is in beta: deposits are limited to ${cap.toLocaleString('en-US')} ${route.token} each for now.`, 422);
     }
     return route;
   }

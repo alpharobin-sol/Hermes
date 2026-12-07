@@ -24,7 +24,7 @@ services:
         value: mainnet-beta
       # Largest single SOL deposit into a route that is still in beta
       - key: BETA_DEPOSIT_CAP_SOL
-        value: "10"
+        value: "50"
       # Secrets: Render asks for these when you create the blueprint
       - key: JUPITER_API_KEY
         sync: false

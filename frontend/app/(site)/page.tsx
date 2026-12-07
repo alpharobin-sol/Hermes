@@ -189,7 +189,7 @@ const FAQS = [
   {
     question: "Which routes can I use?",
     answer:
-      "Ten liquid staking tokens, including JitoSOL, mSOL and INF, Kamino Lend and Jupiter Lend for SOL and USDC, Project 0 (formerly marginfi) for USDC, and Kamino's Steakhouse USDC vault. Every route on Hermes deposits inside Hermes. They are in beta, capped at 10 SOL per deposit, or 1,000 USDC for lending.",
+      "Ten liquid staking tokens, including JitoSOL, mSOL and INF, Kamino Lend and Jupiter Lend for SOL and USDC, Project 0 (formerly marginfi) for USDC, and Kamino's Steakhouse USDC vault. Every route on Hermes deposits inside Hermes. They are in beta, capped at 50 SOL or 10,000 USDC per deposit.",
   },
   {
     question: "What can go wrong?",
