@@ -72,6 +72,21 @@ export default function Privacy() {
               "How far each swap Hermes built landed from its quote, and how your browser sent it (Jito, the network or your wallet), counted per day, pair, size and venue. They name no wallet or transaction",
               "90 days",
             ],
+            [
+              "Public API keys",
+              "For teams that use the public API: the team's name, the key's limit, a hash of the key (never the key) and when it was last used",
+              "Until the key is revoked, then kept as revoked",
+            ],
+            [
+              "Public API calls",
+              "Calls per day, key and endpoint, to see how the API is used. No IP, no query, no answer",
+              "90 days",
+            ],
+            [
+              "Webhooks",
+              "A team's webhook address, the events and routes it follows, its signing secret (encrypted), its last answer and which events it was sent",
+              "Until the team deletes it. Sent events, 30 days",
+            ],
           ]}
         />
         <p>

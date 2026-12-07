@@ -43,6 +43,8 @@ import { fillStats, MIN_FILLS } from '../services/fills';
 import { fitsLearned } from '../services/fuse';
 import { alertStats, broadcast, broadcastReach, testSend } from './alerts-admin';
 import { buildBurn, burnHistory, burnStatus, creatorFees } from './burn';
+import { apiUsageSummary, createApiKey, DEFAULT_KEYED_PER_MINUTE, envClients, listApiKeys, revokeApiKey } from '../services/api-keys';
+import { adminWebhooks, deleteWebhook, EVENT_NAMES, webhooksOn } from '../services/webhooks';
 
 /**
  * The admin API, under /api/admin, for the dashboard at admin.hermesagg.xyz. Every read needs a session; every change
@@ -51,7 +53,7 @@ import { buildBurn, burnHistory, burnStatus, creatorFees } from './burn';
  *   operator: pauses and resumes routes and deposits, maintenance, the banner, Top rated, incidents, rate checks,
  *             test sends
  *   owner:    all that, plus delisting, caps, the Safety Score's settings, the outlier check, broadcasts, sessions,
- *             authenticator resets and burns
+ *             authenticator resets, burns and the public API's keys and webhooks
  */
 
 const router = Router();
@@ -560,6 +562,70 @@ router.get('/usage', requireAdmin('viewer'), async (req, res) => {
         routes: ROUTES.map((r) => ({ id: r.id, name: r.name, protocol: r.protocol, token: r.token, category: r.category })),
       },
     });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// ---------- Public API: keys, usage, webhooks ----------
+
+router.get('/api', requireAdmin('viewer'), async (_req, res) => {
+  try {
+    const [keys, usage, webhooks] = await Promise.all([listApiKeys(), apiUsageSummary(), adminWebhooks()]);
+    return res.json({
+      success: true,
+      data: {
+        keys,
+        envKeys: envClients().map((c) => ({ id: c.id, name: c.name, perMinute: c.perMinute })),
+        usage,
+        webhooks,
+        webhooksOn: webhooksOn(),
+        events: EVENT_NAMES,
+        limits: { keyless: Number(process.env.PUBLIC_API_PER_MINUTE || 60), keyedDefault: DEFAULT_KEYED_PER_MINUTE },
+      },
+    });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// A new key: shown in this answer once, then only its first characters
+router.post('/api/keys', requireAdmin('owner'), async (req: AdminRequest, res) => {
+  try {
+    const body = z
+      .object({
+        name: z.string().trim().min(2, 'Name the team or app').max(60),
+        perMinute: z.number().int().min(60).max(6000).default(DEFAULT_KEYED_PER_MINUTE),
+      })
+      .parse(req.body);
+    const made = await change(req, 'api.key-created', body.name, null, { name: body.name, perMinute: body.perMinute }, () =>
+      createApiKey(body.name, body.perMinute, req.admin!.email)
+    );
+    return res.json({ success: true, data: made });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.post('/api/keys/:id/revoke', requireAdmin('owner'), async (req: AdminRequest, res) => {
+  try {
+    const id = String(req.params.id).slice(0, 40);
+    const key = (await listApiKeys()).find((k) => k.id === id && !k.revokedAt);
+    if (!key) throw new DepositError('No such key, or it was revoked already', 404);
+    await change(req, 'api.key-revoked', id, { name: key.name, perMinute: key.perMinute }, null, () => revokeApiKey(id));
+    return res.json({ success: true });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.delete('/api/webhooks/:id', requireAdmin('owner'), async (req: AdminRequest, res) => {
+  try {
+    const id = String(req.params.id).slice(0, 40);
+    const hook = (await adminWebhooks()).find((w) => w.id === id);
+    if (!hook) throw new DepositError('No such webhook', 404);
+    await change(req, 'api.webhook-deleted', id, { client: hook.client, url: hook.url, events: hook.events }, null, () => deleteWebhook(null, id));
+    return res.json({ success: true });
   } catch (error) {
     return fail(res, error);
   }

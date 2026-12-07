@@ -1,7 +1,8 @@
 // Offline tests: a fake fetch stands in for Hermes, so CI needs no network.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Hermes, HermesError, DEFAULT_BASE_URL } from '../dist/esm/index.js';
+import { createHmac } from 'node:crypto';
+import { Hermes, HermesError, DEFAULT_BASE_URL, verifyWebhook } from '../dist/esm/index.js';
 
 function fake(status, body, headers = {}) {
   const calls = [];
@@ -96,6 +97,47 @@ test('names a network failure and a timeout', async () => {
   const slow = (_url, init) =>
     new Promise((_resolve, reject) => init.signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))));
   await assert.rejects(new Hermes({ fetch: slow, timeoutMs: 20 }).status(), (e) => e.status === 0 && e.code === 'timeout');
+});
+
+test('manages webhooks with the key, the method and a JSON body', async () => {
+  const { fetch, calls } = fake(200, ok({}));
+  const h = new Hermes({ fetch, baseUrl: 'https://api.example', apiKey: 'hk_partner_0123456789' });
+  await h.webhooks.events();
+  await h.webhooks.list();
+  await h.webhooks.create({ url: 'https://acme.example/hermes', events: ['score.dropped', 'depeg'], routes: ['jitosol'] });
+  await h.webhooks.test('wh_1');
+  await h.webhooks.delete('wh_1');
+  assert.deepEqual(
+    calls.map((c) => `${c.init.method} ${c.url}`),
+    [
+      'GET https://api.example/v1/webhooks/events',
+      'GET https://api.example/v1/webhooks',
+      'POST https://api.example/v1/webhooks',
+      'POST https://api.example/v1/webhooks/wh_1/test',
+      'DELETE https://api.example/v1/webhooks/wh_1',
+    ]
+  );
+  assert.deepEqual(JSON.parse(calls[2].init.body), { url: 'https://acme.example/hermes', events: ['score.dropped', 'depeg'], routes: ['jitosol'] });
+  assert.equal(calls[2].init.headers['Content-Type'], 'application/json');
+  assert.equal(calls[1].init.body, undefined);
+  assert.ok(calls.every((c) => c.init.headers['x-api-key'] === 'hk_partner_0123456789'));
+});
+
+test('verifies a webhook signature, and refuses a forged or stale one', async () => {
+  const secret = 'whsec_test_secret_0123456789';
+  const body = JSON.stringify({ id: 'evt_1', type: 'depeg', data: { exitCost: 0.012 } });
+  const t = 1_800_000_000;
+  const sign = (b, at = t, s = secret) => `t=${at},v1=${createHmac('sha256', s).update(`${at}.${b}`).digest('hex')}`;
+  const now = t * 1000 + 30_000;
+
+  const event = await verifyWebhook(body, sign(body), secret, { now });
+  assert.equal(event.type, 'depeg');
+
+  await assert.rejects(verifyWebhook(body.replace('0.012', '0.5'), sign(body), secret, { now }), (e) => e instanceof HermesError && e.code === 'bad_signature');
+  await assert.rejects(verifyWebhook(body, sign(body, t, 'whsec_other'), secret, { now }), (e) => e.code === 'bad_signature');
+  await assert.rejects(verifyWebhook(body, sign(body), secret, { now: now + 10 * 60_000 }), (e) => e.code === 'stale_signature');
+  await assert.rejects(verifyWebhook(body, undefined, secret, { now }), (e) => e.code === 'bad_signature');
+  await assert.rejects(verifyWebhook(body, 't=abc,v1=zz', secret, { now }), (e) => e.code === 'bad_signature');
 });
 
 test('loads from CommonJS too', async () => {

@@ -278,10 +278,11 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "method", title: "Score method" },
           { id: "badge", title: "Safety badge" },
           { id: "limits", title: "Limits and keys" },
+          { id: "webhooks", title: "Webhooks" },
           { id: "errors", title: "Errors" },
           { id: "data", title: "Using the data" },
         ],
-        keywords: "api sdk developers typescript npm openapi rest json integrate partner key rate limit agents mint badge svg embed methodology score history",
+        keywords: "api sdk developers typescript npm openapi rest json integrate partner key rate limit agents mint badge svg embed methodology score history webhooks webhook signature hmac events push notify",
       },
       {
         slug: "terms",

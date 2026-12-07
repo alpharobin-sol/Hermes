@@ -49,9 +49,11 @@ services:
         sync: false
       # Optional: ALERTS_FROM_EMAIL (default "Hermes <alerts@hermesagg.xyz>"), EMAIL_DAILY_LIMIT (default 100,
       # Resend's free plan)
-      # Optional: PUBLIC_API_KEYS, partner keys for the public API (/v1) as name:key pairs, comma separated, each key
-      # 16 characters or more. A key raises a partner's limit from 60 to 600 requests a minute
-      # (PUBLIC_API_PER_MINUTE and PUBLIC_API_KEYED_PER_MINUTE change them). Without it the API is open at 60 a minute.
+      # Public API keys (/v1) are made on the admin's API page. Optional: PUBLIC_API_KEYS, more keys as name:key pairs,
+      # comma separated, each key 16 characters or more. A key raises a team's limit from 60 to 600 requests a minute
+      # (PUBLIC_API_PER_MINUTE and PUBLIC_API_KEYED_PER_MINUTE change them) and lets it register webhooks. Webhook
+      # secrets are encrypted with WEBHOOKS_SECRET (32 or more characters), or ADMIN_SECRET when it isn't set; without
+      # either, or without DATABASE_URL, webhooks are off. Keep the one in use: changing it breaks every webhook's secret.
       # Herald, the Telegram group's bot (backend/src/herald). Off without a token.
       # The token from @BotFather for @HermesAggHeraldBot
       - key: TELEGRAM_BOT_TOKEN

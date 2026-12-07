@@ -131,7 +131,7 @@ Base URL: `https://hermes-api-pyw9.onrender.com`
 
 ### Public API, for other apps
 
-Read only, open to any site: 60 requests a minute without a key, 600 with a partner key. Every route with its live rate, Safety Score part by part, market terms, backing check and exit cost. OpenAPI at `/v1/openapi.json`, docs at [hermesagg.xyz/docs/api](https://www.hermesagg.xyz/docs/api), and a typed client in [sdk/](sdk/README.md) (`@hermesagg/sdk`).
+Read only, open to any site: 60 requests a minute without a key, 600 with a key. A key also registers signed webhooks: Hermes posts to your server when a route you follow changes (score, APY, liquidity, depeg, outflows, terms, backing). Every route with its live rate, Safety Score part by part, market terms, backing check and exit cost. OpenAPI at `/v1/openapi.json`, docs at [hermesagg.xyz/docs/api](https://www.hermesagg.xyz/docs/api), and a typed client in [sdk/](sdk/README.md) (`@hermesagg/sdk`).
 
 | Endpoint | What it does |
 | --- | --- |
@@ -144,6 +144,7 @@ Read only, open to any site: 60 requests a minute without a key, 600 with a part
 | `GET /v1/methodology` | How the Safety Score is worked out, its live settings and every change |
 | `GET /v1/badge/:id.svg` | The route's Safety Score as a badge for any page |
 | `GET /v1/status` | Whether Hermes takes deposits right now |
+| `POST /v1/webhooks` | With a key: a webhook for a route's changes, signed with its own secret |
 
 ### The app's API
 

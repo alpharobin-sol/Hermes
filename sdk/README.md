@@ -15,7 +15,7 @@ Hermes rates every Solana yield route it routes to with a Safety Score built fro
 - the score's method version, so a stored score is only compared with one worked out the same way
 - a Safety badge for any page
 
-Read only. No wallet, no keys, no transactions. Zero dependencies. Node 18 or later, browsers, Deno, Bun and edge runtimes.
+Read only, plus signed webhooks with a key. No wallet, no transactions. Zero dependencies. Node 20 or later, browsers, Deno, Bun and edge runtimes.
 
 APY is today's rate, never a promise of returns.
 
@@ -63,6 +63,9 @@ Every answer is `{ data, meta }`. `meta.asOf` says when Hermes answered, and eac
 | `methodology()` | `GET /v1/methodology` | How the Safety Score is worked out, its live settings and every change |
 | `status()` | `GET /v1/status` | Whether Hermes takes deposits right now |
 | `badgeUrl(id)` | `GET /v1/badge/{id}.svg` | The address of the route's Safety badge (no request) |
+| `webhooks.events()` | `GET /v1/webhooks/events` | What a webhook can follow |
+| `webhooks.create({ url, events?, routes? })` | `POST /v1/webhooks` | A new webhook, with its secret (key needed) |
+| `webhooks.list()`, `.delete(id)`, `.test(id)` | `/v1/webhooks` | Your key's webhooks, delete one, send a signed ping |
 
 ```html
 <a href="https://www.hermesagg.xyz/routes/jitosol">
@@ -75,13 +78,55 @@ Rates and shares are decimals: an `apy` of `0.05` is 5%.
 ## Limits and keys
 
 - Without a key: 60 requests a minute.
-- With a partner key: 600 a minute. Ask Hermes on X (x.com/Hermes_agg) or Telegram.
+- With a key: 600 a minute, and webhooks. Ask Hermes on X (x.com/Hermes_agg) or Telegram.
 
 ```ts
 const hermes = new Hermes({ apiKey: process.env.HERMES_API_KEY });
 ```
 
 Keep a key on your server. A key sent from a browser can be read by anyone who opens the page.
+
+## Webhooks
+
+With a key, Hermes posts to your HTTPS address when something changes on a route you follow, checked every 10 minutes, each event at most once a day per webhook and route.
+
+| Event | When |
+| --- | --- |
+| `score.dropped` | The Safety Score fell below the Top rated line since a day ago |
+| `apy.dropped` | The APY fell 20% or more, and at least half a point, in a day |
+| `liquidity.low` | 5% or less of a lending reserve can be withdrawn right now |
+| `depeg` | A staking token sells 1% or more under its value in its pool |
+| `deposits.outflow` | 15% or more of the route's deposits left in a day |
+| `terms.changed` | A market parameter changed in the last day |
+| `backing.failed` | Hermes's check of the chain found less than holders are owed, or the value fell |
+
+```ts
+const hermes = new Hermes({ apiKey: process.env.HERMES_API_KEY });
+const { data: hook } = await hermes.webhooks.create({
+  url: 'https://yourapp.com/hermes',
+  events: ['score.dropped', 'backing.failed'],
+  routes: ['jitosol', 'kamino-lend-usdc'], // or leave out for every route
+});
+// hook.secret signs every post. It is shown only now: keep it.
+```
+
+Every post carries `Hermes-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`. Check it with the raw body, before parsing:
+
+```ts
+import { verifyWebhook } from '@hermesagg/sdk';
+
+app.post('/hermes', express.text({ type: 'application/json' }), async (req, res) => {
+  try {
+    const event = await verifyWebhook(req.body, req.get('Hermes-Signature'), process.env.HERMES_WEBHOOK_SECRET!);
+    console.log(event.type, event.route?.id, event.data);
+    res.sendStatus(200);
+  } catch {
+    res.sendStatus(400); // not from Hermes, or more than 5 minutes old
+  }
+});
+```
+
+Answer any 2xx within 10 seconds. A failed send is tried again at the next check while the signal holds, and 50 failures in a row turn a webhook off; `webhooks.test(id)` turns it back on when the ping lands. Up to 5 webhooks a key, HTTPS only, never a private address.
 
 ## Errors
 
@@ -97,13 +142,13 @@ try {
 }
 ```
 
-Codes: `not_found`, `bad_token`, `bad_days`, `bad_risk`, `bad_horizon`, `bad_access`, `bad_amount`, `rate_limited`, `unavailable`, `internal`, `timeout`, `network`, `bad_response`.
+Codes: `not_found`, `bad_token`, `bad_days`, `bad_risk`, `bad_horizon`, `bad_access`, `bad_amount`, `bad_url`, `bad_events`, `bad_routes`, `key_required`, `too_many`, `rate_limited`, `unavailable`, `internal`, `timeout`, `network`, `bad_response`. `verifyWebhook` throws `bad_signature` or `stale_signature`.
 
 ## Options
 
 | Option | Default | |
 | --- | --- | --- |
-| `apiKey` | none | A partner key |
+| `apiKey` | none | Your key: a higher limit, and webhooks |
 | `baseUrl` | `https://hermes-api-pyw9.onrender.com` | |
 | `fetch` | the global `fetch` | For older runtimes or tests |
 | `timeoutMs` | `20000` | |

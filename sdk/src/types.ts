@@ -309,6 +309,77 @@ export interface Status {
   topRatedMin: number;
 }
 
+// ---------- Webhooks ----------
+
+export type WebhookEventName =
+  | 'score.dropped'
+  | 'apy.dropped'
+  | 'liquidity.low'
+  | 'depeg'
+  | 'deposits.outflow'
+  | 'terms.changed'
+  | 'backing.failed';
+
+export interface WebhookEventInfo {
+  name: WebhookEventName;
+  /** When Hermes sends it */
+  when: string;
+}
+
+export interface Webhook {
+  id: string;
+  url: string;
+  events: WebhookEventName[];
+  /** Route ids followed, or null for every route */
+  routes: string[] | null;
+  createdAt: string;
+  /** false once 50 sends in a row failed, or the key was revoked. A test ping that lands turns it back on */
+  active: boolean;
+  disabledReason: string | null;
+  lastAttemptAt: string | null;
+  lastStatus: number | null;
+  /** Failed sends in a row */
+  failures: number;
+}
+
+/** A new webhook, with the secret that signs its posts. Shown in this answer only: keep it */
+export interface NewWebhook extends Webhook {
+  secret: string;
+}
+
+export interface WebhookTest {
+  delivered: boolean;
+  /** Your server's answer, or null when none came */
+  status: number | null;
+  error: string | null;
+}
+
+/** What Hermes posts to a webhook */
+export interface WebhookEvent {
+  /** evt_…: the same id on a retry, so you can drop a repeat */
+  id: string;
+  type: WebhookEventName | 'ping';
+  createdAt: string;
+  network: string;
+  /** The route it is about, or null for a ping */
+  route: {
+    id: string;
+    slug: string;
+    name: string;
+    protocol: string;
+    token: Token;
+    mint: string | null;
+    receiptMint: string | null;
+    apy: number;
+    safety: { score: number } | null;
+    topRated: boolean;
+    links: { page: string; api: string };
+  } | null;
+  /** What changed: before and now, the changes, the exit cost... (see /v1/webhooks/events) */
+  data: Record<string, unknown>;
+  scoreMethod: ScoreMethod;
+}
+
 export interface ApiErrorBody {
   error: { code: string; message: string };
 }
