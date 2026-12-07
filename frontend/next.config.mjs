@@ -3,10 +3,18 @@
 const ADMIN_HOST = [{ type: 'host', value: 'admin\\..+' }]
 const MAIN_HOST = [{ type: 'host', value: '(www\\.)?hermesagg\\.xyz' }]
 
+// Local dev and Vercel previews only: the API's CORS list allows the production site, so the browser calls /api-proxy
+// on its own origin and Next forwards it to the API. Production (VERCEL_ENV=production) never turns this on.
+const API_TARGET = (process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '')
+const API_PROXY =
+  process.env.VERCEL_ENV === 'preview' || process.env.NODE_ENV === 'development' || process.env.HERMES_API_PROXY === '1'
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: { NEXT_PUBLIC_API_PROXY: API_PROXY ? '1' : '' },
   async rewrites() {
     return {
+      afterFiles: API_PROXY ? [{ source: '/api-proxy/:path*', destination: `${API_TARGET}/:path*` }] : [],
       beforeFiles: [
         { source: '/', has: ADMIN_HOST, destination: '/admin' },
         // Everything but Next's own files, the brand images, the protocol logos and pages already under /admin

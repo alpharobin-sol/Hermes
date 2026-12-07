@@ -7,7 +7,15 @@ const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ??
   "http://localhost:3000";
 
+// Local dev and Vercel previews only (next.config.mjs sets NEXT_PUBLIC_API_PROXY): the API's CORS list allows the
+// production site, not localhost or preview hosts, so the browser calls a same-origin path that Next forwards to the
+// API. Production never sets it and calls the API directly, as before. Server-side fetches always go direct.
+const API_PROXY = process.env.NEXT_PUBLIC_API_PROXY === "1";
+
 export function getFullUrl(path: string): string {
+  if (API_PROXY && typeof window !== "undefined") {
+    return `/api-proxy${path.startsWith("/") ? path : `/${path}`}`;
+  }
   if (
     typeof window !== "undefined" &&
     API_BASE_URL.includes(window.location.origin)
