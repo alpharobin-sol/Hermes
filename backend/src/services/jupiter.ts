@@ -8,7 +8,8 @@ import axiosRetry from 'axios-retry';
  *   stays server-side. Jupiter counts requests per organisation over a 60-second window: 60 a minute on the free key, 30
  *   without one (JUPITER_REQUESTS_PER_MINUTE to change). JUPITER_SWAP_API_URL overrides the base.
  * - Lend and prices: lite-api.jup.ag, keyless and counted per IP, so they stay off the key's budget while lite-api
- *   answers. JUPITER_LEND_API_URL and JUPITER_PRICE_API_URL override the base.
+ *   answers. The key is never sent there: lite-api refuses a request that carries one (keyHeaders below).
+ *   JUPITER_LEND_API_URL and JUPITER_PRICE_API_URL override the base.
  *
  * Every call goes through its host's queue. The swap queue has two lanes: a wallet's quotes and builds go first and may
  * use the whole minute's budget, and background reads (the price impact curves) start only while less than half of it
@@ -143,7 +144,23 @@ function noteJupiterError(error: any) {
   jupiterStats.lastError = status ? `HTTP ${status}` : String(error?.message ?? error).slice(0, 120);
 }
 
-const keyHeaders = () => (process.env.JUPITER_API_KEY ? { 'x-api-key': process.env.JUPITER_API_KEY } : undefined);
+/**
+ * The key goes only to Jupiter's keyed hosts (api.jup.ag), never to lite-api.jup.ag: lite-api is keyless and answers
+ * 401 Unauthorized to any request that carries a key. On 7 Dec 2026 the key went on Render and lite-api refused the SOL
+ * price and Jupiter Lend, so every staking token and Jupiter Lend route dropped out until this.
+ */
+function keyHeaders(base: string): Record<string, string> | undefined {
+  const key = process.env.JUPITER_API_KEY;
+  if (!key) return undefined;
+  let host: string;
+  try {
+    host = new URL(base).hostname;
+  } catch {
+    return undefined;
+  }
+  const keyed = host === 'api.jup.ag' || (host.endsWith('.jup.ag') && host !== 'lite-api.jup.ag');
+  return keyed ? { 'x-api-key': key } : undefined;
+}
 
 /**
  * A Jupiter client for one API, with the key, its host's queue and retries on 429. `lane` sets the swap queue's lane.
@@ -151,10 +168,11 @@ const keyHeaders = () => (process.env.JUPITER_API_KEY ? { 'x-api-key': process.e
 export function createJupiterClient(path: 'swap/v2' | 'lend/v1' = 'swap/v2', options?: { override?: string; lane?: JupiterLane }): AxiosInstance {
   const queue = path === 'swap/v2' && !options?.override ? queues.swap : queues.lite;
   const lane = options?.lane ?? 'user';
+  const baseURL = options?.override || jupiterBase(path);
   const client = axios.create({
-    baseURL: options?.override || jupiterBase(path),
+    baseURL,
     timeout: 15000,
-    headers: keyHeaders(),
+    headers: keyHeaders(baseURL),
   });
 
   client.interceptors.request.use(async (config: QueuedConfig) => {
@@ -192,8 +210,8 @@ export function createJupiterClient(path: 'swap/v2' | 'lend/v1' = 'swap/v2', opt
 }
 
 /**
- * Headers for one-off Jupiter calls made with another client (prices, Lend rates)
+ * Headers for one-off Jupiter calls made with another client (prices, Lend rates): the key only where `url`'s host takes it
  */
-export function jupiterHeaders(): Record<string, string> | undefined {
-  return keyHeaders();
+export function jupiterHeaders(url: string): Record<string, string> | undefined {
+  return keyHeaders(url);
 }

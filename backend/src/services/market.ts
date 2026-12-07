@@ -736,7 +736,7 @@ const project0 = cached(
 // ---------- Jupiter Lend ----------
 
 const jupiterLendBase = () => process.env.JUPITER_LEND_API_URL || jupiterBase('lend/v1');
-const jupiterLendHeaders = () => (process.env.JUPITER_LEND_API_URL ? undefined : jupiterHeaders());
+const jupiterLendHeaders = () => jupiterHeaders(jupiterLendBase());
 
 // Keyed by token mint: what a jl token is worth, from Jupiter Lend's earn API
 const jupiterLendEarn = cached(
