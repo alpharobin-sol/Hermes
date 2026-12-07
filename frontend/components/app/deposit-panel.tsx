@@ -1,19 +1,16 @@
 "use client"
 
-import { useState } from "react"
+// The deposit's shared pieces: the amount's messages, the route's notes and the main button with every state that
+// blocks it. The deposit preview (compare/deposit-preview.tsx) puts them together.
+
 import { AlertTriangle, ExternalLink } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { IS_DEVNET } from "@/lib/network"
 import type { YieldRoute } from "@/lib/api/yield-api"
 import { SOL_FEE_RESERVE } from "@/hooks/use-token-balances"
-import { HIGH_UTILIZATION, Medallion, borrowedPercent, exitTight, formatApy, withdrawablePercent } from "./rate-board"
+import { HIGH_UTILIZATION, borrowedPercent, exitTight, withdrawablePercent } from "./rate-board"
 import { formatTokenAmount, type Token } from "./tokens"
-import { TokenPicker, type TokenChoice } from "./token-picker"
-import { RouteAlertToggle } from "./alerts"
-import { RouteTypeButton, RouteTypeExplainer } from "./route-type"
-import { SplitAction, SplitCard, SplitMessages, SplitToggle, type SplitState } from "./split"
-import { PayMessages, PayWithPicker, type PayWithState } from "./pay-with"
 import { depositsClosed, useHermesStatus } from "@/components/status-banner"
 import { routePaused } from "@/lib/top-rated"
 
@@ -21,210 +18,6 @@ import { routePaused } from "@/lib/top-rated"
 export type BalanceIssue = "insufficient" | "fee-reserve" | null
 
 export const QUICK_AMOUNTS = ["25%", "50%", "75%", "Max"]
-
-interface DepositPanelProps {
-  token: Token
-  tokens: TokenChoice[] // the tokens with a route, for the dropdown on the token pill
-  onToken: (symbol: string) => void
-  amount: string
-  onAmount: (value: string) => void
-  numericAmount: number
-  isConnected: boolean
-  balanceKnown: boolean
-  spendable: number
-  balanceIssue: BalanceIssue
-  solShort: number | null // the wallet's SOL, when a USDC or USDT deposit needs more for fees and rent
-  onQuickAmount: (pct: string) => void
-  isQuickActive: (pct: string) => boolean
-  route: YieldRoute | null
-  ratesStatus: "loading" | "error" | "ready"
-  onConnect: () => void
-  onReview: () => void
-  split?: SplitState // the Top rated split, when the token has two or more top rated routes
-  payWith?: PayWithState // pay with another token than the route's own, when the route can
-  className?: string
-  best?: boolean // the route is the one the board marks best, so its APY shows in teal
-}
-
-export function DepositPanel({
-  token,
-  tokens,
-  onToken,
-  amount,
-  onAmount,
-  numericAmount,
-  isConnected,
-  balanceKnown,
-  spendable,
-  balanceIssue,
-  solShort,
-  onQuickAmount,
-  isQuickActive,
-  route,
-  ratesStatus,
-  onConnect,
-  onReview,
-  split,
-  payWith,
-  className,
-  best = false,
-}: DepositPanelProps) {
-  const splitting = !!split?.on
-  // Paid with another token, the balance shown is that token's
-  const balanceOf = payWith?.pay ?? token
-  const overCap = splitting ? split!.overCap : isOverCap(route, numericAmount)
-  const [explainType, setExplainType] = useState(false)
-
-  return (
-    <aside aria-label="Deposit" className={cn("panel min-w-0", className)}>
-      <div className="flex flex-col gap-5 p-4 md:p-6">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-title font-semibold">Deposit</h2>
-          {isConnected && balanceKnown ? (
-            <button
-              type="button"
-              onClick={() => onQuickAmount("Max")}
-              title="Use the most you can deposit"
-              className="text-small text-muted-foreground hover:text-foreground"
-            >
-              Balance: <span className="font-medium text-foreground">{formatTokenAmount(balanceOf.balance, balanceOf.symbol)}</span>{" "}
-              {balanceOf.symbol}
-            </button>
-          ) : (
-            <span className="text-small text-muted-foreground">
-              {isConnected ? "Balance: loading" : "Balance: —"}
-            </span>
-          )}
-        </div>
-
-        {IS_DEVNET && (
-          <p className="rounded-row bg-secondary px-3 py-2 text-small">
-            Devnet: deposits use test SOL (get some at faucet.solana.com). APYs shown are mainnet rates for reference.
-          </p>
-        )}
-
-        <div className="flex flex-col gap-2.5">
-          <div className="flex min-h-8 items-center justify-between gap-3">
-            <label htmlFor="deposit-amount" className="label-caps">
-              Amount
-            </label>
-            {split && <SplitToggle split={split} />}
-          </div>
-          <div className="pill-field pill-40 relative flex items-center gap-3 border border-transparent bg-background has-[input:focus]:border-teal">
-            <input
-              id="deposit-amount"
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              placeholder="0.00"
-              value={amount}
-              onChange={(e) => onAmount(e.target.value)}
-              aria-invalid={!!balanceIssue || overCap}
-              className="min-w-0 flex-1 bg-transparent p-0 text-heading font-semibold text-foreground outline-none md:text-display-sm"
-            />
-            <TokenPicker tokens={tokens} token={token} onToken={onToken} showBalances={isConnected && balanceKnown} />
-          </div>
-          <div className="flex gap-1.5">
-            {QUICK_AMOUNTS.map((pct) => (
-              <button
-                key={pct}
-                type="button"
-                disabled={!balanceKnown}
-                title={balanceKnown ? undefined : "Connect a wallet to use your balance"}
-                onClick={() => onQuickAmount(pct)}
-                className={cn(
-                  // Four share the panel's width: a lighter base padding, the optical end still added
-                  "pill pill-32 flex-1 text-small font-medium transition-colors [--pill-px:8px] disabled:cursor-not-allowed disabled:text-placeholder",
-                  isQuickActive(pct)
-                    ? "bg-hairline text-foreground"
-                    : "bg-secondary text-muted-foreground enabled:hover:bg-hairline enabled:hover:text-foreground"
-                )}
-              >
-                {pct}
-              </button>
-            ))}
-          </div>
-          {payWith && route && !splitting && (
-            <div className="mt-1.5">
-              <PayWithPicker state={payWith} token={token.symbol} route={route} />
-            </div>
-          )}
-          {splitting ? (
-            <SplitMessages split={split!} token={token} spendable={spendable} balanceIssue={balanceIssue} solShort={solShort} />
-          ) : payWith?.pay ? (
-            <>
-              <PayMessages state={payWith} balanceIssue={balanceIssue} solShort={solShort} />
-              <AmountMessages token={token} spendable={spendable} balanceIssue={null} solShort={null} route={route} overCap={overCap} />
-            </>
-          ) : (
-            <AmountMessages token={token} spendable={spendable} balanceIssue={balanceIssue} solShort={solShort} route={route} overCap={overCap} />
-          )}
-        </div>
-
-        {splitting && <SplitCard split={split!} token={token.symbol} />}
-
-        {/* The route, like the phone card: what it is and its APY. Its numbers, its APY over time and its Safety Score
-            part by part sit beside the routes (route-detail.tsx); what can go wrong is in the dialog. */}
-        {route && !splitting && (
-          <div className="flex flex-col gap-3 rounded-field bg-accent p-4">
-            <div className="flex items-center gap-3">
-              <Medallion route={route} className="bg-card" />
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="text-lead font-semibold">{route.name}</span>
-                <span className="text-small text-muted-foreground">
-                  <RouteTypeButton route={route} open={explainType} onToggle={() => setExplainType((open) => !open)} />
-                </span>
-              </span>
-              <span className="flex shrink-0 flex-col items-end">
-                <span className={cn("text-title font-semibold", best ? "text-teal" : "text-foreground")}>
-                  {formatApy(route)}
-                </span>
-                <span className="text-micro text-muted-foreground">APY</span>
-              </span>
-            </div>
-            {explainType && <RouteTypeExplainer route={route} />}
-          </div>
-        )}
-
-        {route?.deposit && !splitting && <RouteAlertToggle route={route} />}
-
-        {route && !splitting && <RouteNotes route={route} />}
-
-        {splitting ? (
-          <SplitAction
-            split={split!}
-            token={token.symbol}
-            isConnected={isConnected}
-            numericAmount={numericAmount}
-            balanceIssue={balanceIssue}
-            onConnect={onConnect}
-            onReview={onReview}
-          />
-        ) : (
-          <>
-            <PrimaryAction
-              route={route}
-              ratesStatus={ratesStatus}
-              token={token.symbol}
-              isConnected={isConnected}
-              numericAmount={numericAmount}
-              balanceIssue={balanceIssue}
-              overCap={overCap}
-              onConnect={onConnect}
-              onReview={onReview}
-            />
-            {/* The header's Mainnet beta pill already says real funds. Only the cap needs saying here. */}
-            {route?.deposit === "beta" && !IS_DEVNET && route.depositCap != null && (
-              <p className="-mt-1.5 text-center text-small text-muted-foreground">
-                Max {route.depositCap.toLocaleString()} {route.token} per deposit
-              </p>
-            )}
-          </>
-        )}
-      </div>
-    </aside>
-  )
-}
 
 // Over the beta limit for one deposit into this route
 export function isOverCap(route: YieldRoute | null, amount: number): boolean {

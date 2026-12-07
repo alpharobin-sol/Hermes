@@ -451,7 +451,7 @@ export function MoveDialog({
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="truncate text-body font-semibold">{route.name}</span>
                           <span className="text-micro text-muted-foreground">
-                            {route.safety ? `Safety ${route.safety.score}` : "Not scored"}
+                            {route.safety ? `Route score ${route.safety.score}` : "Not scored"}
                             {isTopRated(route) && " · Top rated"}
                           </span>
                         </span>

@@ -68,7 +68,7 @@ export function HeroBoard({ columns, total }: { columns: BoardColumn[]; total: n
                   {route.name}
                 </span>
                 <span className="text-micro text-muted-foreground">
-                  Safety {route.score} · {route.type}
+                  Route score {route.score} · {route.type}
                 </span>
               </span>
               <span className={cn("whitespace-nowrap text-title font-semibold", route.apy === best && "text-teal")}>
@@ -80,7 +80,7 @@ export function HeroBoard({ columns, total }: { columns: BoardColumn[]; total: n
       </ul>
 
       <p className="mt-auto border-t border-row-line pt-3 text-small text-muted-foreground">
-        Top rated: a Safety Score of 80 or more, and no lending reserve nearly all borrowed. Rates from the chain and the
+        Top rated: a Route score of 80 or more, and no lending reserve nearly all borrowed. Rates from the chain and the
         protocols, refreshed every minute.
       </p>
       <Link

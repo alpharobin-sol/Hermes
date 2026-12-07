@@ -6,13 +6,13 @@ export default function SplitDocs() {
   return (
     <>
       <DocTitle slug="split">
-        <p>Spread one deposit evenly across the top rated routes with the highest Safety Scores for a token.</p>
+        <p>Spread one deposit evenly across the top rated routes with the highest Route scores for a token.</p>
       </DocTitle>
 
       <Section slug="split" id="how">
         <p>
           Turn on Split, the toggle beside the amount (over the deposit card on phones). Hermes spreads the amount evenly
-          across the two or three top rated routes with the highest Safety Scores for that token, in the order the app
+          across the two or three top rated routes with the highest Route scores for that token, in the order the app
           shows them.
         </p>
         <p>

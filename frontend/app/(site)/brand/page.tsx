@@ -57,8 +57,8 @@ const SWATCHES = [
   { name: "ornament", label: "Ornament", role: "Section capitals, Roman numerals" },
   { name: "gilt", label: "Gilt", role: "Frames and rules, never text" },
   { name: "secondary", label: "Sky gold", role: "Active tabs, hovered rows" },
-  { name: "success", label: "Olive", role: "Safety 80 and up" },
-  { name: "warning", label: "Ochre", role: "Safety 60 to 79" },
+  { name: "success", label: "Olive", role: "Route score 80 and up" },
+  { name: "warning", label: "Ochre", role: "Route score 60 to 79" },
   { name: "destructive", label: "Vermilion", role: "Under 60, errors" },
 ]
 
@@ -88,7 +88,7 @@ const CORNERS = [
 const VOICE = [
   { write: "Compare today's rates side by side", not: "Earn insane yields" },
   { write: "Hermes routes to Jito", not: "Hermes partnered with Jito" },
-  { write: "Top rated: Safety 80 or more", not: "The safest route" },
+  { write: "Top rated: Route score 80 or more", not: "The safest route" },
   { write: "Withdrawals may wait while the reserve is borrowed", not: "Withdraw any time, no risk" },
   { write: "Rates move. Nothing here is a promise", not: "Guaranteed returns" },
 ]
@@ -167,7 +167,7 @@ export default function BrandPage() {
           <Card>
             <p className="m-0 font-display text-display font-semibold">Hermes</p>
             <p className="m-0 mt-3 text-body text-muted-foreground">
-              A guide to Solana yield. Hermes shows live rates side by side, rates every route with a Safety Score and builds the
+              A guide to Solana yield. Hermes shows live rates side by side, rates every route with a Route score and builds the
               deposit for the route you pick. You sign it in your own wallet.
             </p>
           </Card>
@@ -296,7 +296,7 @@ export default function BrandPage() {
             </p>
             <p className="m-0 mt-4 flex flex-wrap items-baseline gap-x-3 text-lead font-semibold tabular-nums">
               <span>Kamino Lend</span>
-              <span className="label-caps">Safety</span>
+              <span className="label-caps">Route score</span>
               <span>0123456789%</span>
             </p>
           </Card>
@@ -541,7 +541,7 @@ export default function BrandPage() {
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <Card>
             <h3 className="m-0 font-display text-title font-bold">A line to credit Hermes</h3>
-            <p className="m-0 mt-2 text-body text-muted-foreground">When you quote a rate or a Safety Score from Hermes:</p>
+            <p className="m-0 mt-2 text-body text-muted-foreground">When you quote a rate or a Route score from Hermes:</p>
             <div className="mt-4">
               <CopyLine text="Rates from Hermes, hermesagg.xyz" />
             </div>

@@ -74,7 +74,7 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { key: "routes", href: "/routes", label: "Routes", icon: Route },
       { key: "controls", href: "/controls", label: "Controls", icon: Siren },
-      { key: "safety", href: "/safety", label: "Safety Score", icon: ShieldCheck },
+      { key: "safety", href: "/safety", label: "Route score", icon: ShieldCheck },
       { key: "burn", href: "/burn", label: "Burns", icon: Flame },
       { key: "vault", href: "/vault", label: "Vault", icon: Landmark },
     ],
@@ -491,7 +491,7 @@ function Palette({ open, onClose }: { open: boolean; onClose: () => void }) {
       .map((r) => ({
         id: `r-${r.id}`,
         label: `${r.name} ${r.token}`,
-        sub: r.status === "live" ? (r.score != null ? `Safety ${r.score}` : "Not scored") : r.status === "paused" ? "Paused" : "Delisted",
+        sub: r.status === "live" ? (r.score != null ? `Route score ${r.score}` : "Not scored") : r.status === "paused" ? "Paused" : "Delisted",
         group: "Routes",
         to: `/safety?route=${r.id}`,
       }))

@@ -15,7 +15,7 @@ export const revalidate = 60
 export const metadata: Metadata = {
   title: "Solana Yield Routes: Live Staking and Lending APYs · Hermes",
   description:
-    "Every Solana staking and lending route Hermes deposits into, for SOL and USDC, with today's APY and a Safety Score from live data.",
+    "Every Solana staking and lending route Hermes deposits into, for SOL and USDC, with today's APY and a Route score from live data.",
   alternates: { canonical: "/routes" },
 }
 
@@ -59,7 +59,7 @@ export default async function RoutesIndex() {
             Solana yield routes, live
           </h1>
           <p className="mx-auto mt-4 max-w-[560px] text-body text-muted-foreground md:text-lead">
-            Every staking and lending route Hermes deposits into, with today&apos;s APY and its Safety Score. Open one to see
+            Every staking and lending route Hermes deposits into, with today&apos;s APY and its Route score. Open one to see
             each part of its score, what can go wrong and how to get out.
           </p>
           {routes && (
@@ -103,7 +103,7 @@ export default async function RoutesIndex() {
         <p className="mt-8 flex items-center justify-center gap-2 text-center text-small text-muted-foreground">
           <LiveDot />
           Read {new Date(updated).toISOString().slice(11, 16)} UTC from the chain and the protocols, refreshed every minute. Sorted
-          by Safety Score, then APY. The diamond marks Top rated.
+          by Route score, then APY. The diamond marks Top rated.
         </p>
       )}
     </div>

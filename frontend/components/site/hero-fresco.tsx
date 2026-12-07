@@ -235,7 +235,7 @@ export function HeroFresco({
               </span>
             </span>
             <span className="hidden text-micro font-semibold uppercase tracking-caps text-muted-foreground sm:block">
-              {pin.label} · Safety {pin.score}
+              {pin.label} · Route score {pin.score}
             </span>
           </a>
         </div>

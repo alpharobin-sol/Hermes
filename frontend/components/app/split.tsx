@@ -27,7 +27,7 @@ import type { BalanceIssue } from "./deposit-panel"
 
 // TOP RATED SPLIT
 // One deposit spread evenly across the two or three highest-scoring top rated routes for the token, in the app's
-// order (Safety Score, then APY). Each part is an ordinary deposit: Hermes builds and simulates every one, the wallet
+// order (Route score, then APY). Each part is an ordinary deposit: Hermes builds and simulates every one, the wallet
 // signs them all in one approval, and the app sends them one after another. Nothing passes through Hermes, and each
 // part shows in Portfolio like any deposit, with Withdraw, Reroute and alerts. While in beta the whole split stays
 // within one deposit's cap.
@@ -202,7 +202,7 @@ export function SplitCard({ split, token, showHorizon = false }: { split: SplitS
                 <span className="text-body font-semibold">{route.name}</span>
                 {/* Wraps between the score and the APY in a narrow card, never cut short */}
                 <span className="flex flex-wrap gap-x-1 text-micro text-muted-foreground">
-                  <span className="whitespace-nowrap">Safety {route.safety?.score} ·</span>
+                  <span className="whitespace-nowrap">Route score {route.safety?.score ?? "–"} ·</span>
                   <span className="whitespace-nowrap">{formatApy(route)} APY</span>
                 </span>
               </span>
@@ -558,7 +558,7 @@ export function SplitDialog({
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="truncate text-body font-semibold">{route.name}</span>
                         <span className="text-micro text-muted-foreground">
-                          Safety {route.safety?.score} · {formatApy(route)} APY
+                          Route score {route.safety?.score ?? "–"} · {formatApy(route)} APY
                         </span>
                       </span>
                       <span className="flex shrink-0 flex-col items-end">
@@ -589,12 +589,14 @@ export function SplitDialog({
             </ol>
 
             <dl className="m-0 flex flex-col gap-2 text-small">
-              <Row label="Approvals">{signAllTransactions ? "One, for every part" : `One per part (${routes.length})`}</Row>
+              <Row label="Wallet approvals">{signAllTransactions ? `1 for all ${routes.length} parts` : `${routes.length}, one per part`}</Row>
               <Row label="Sent">One after another</Row>
               {/* Every part is signed up front and sent by Hermes, so a swap goes through Jito whatever the wallet */}
               <JitoRow tipSol={jitoTip} viaJito={Boolean(signAllTransactions)} />
               <Row label="Hermes fee">None</Row>
+              <Row label="Network costs">Paid in SOL, for each part</Row>
             </dl>
+            <p className="-mt-2 text-micro text-muted-foreground">Route scores don&apos;t count smart contract bugs or a sudden depeg.</p>
 
             {/* Kept short for signing, like the single deposit: a part's recent incident only */}
             {!finished &&

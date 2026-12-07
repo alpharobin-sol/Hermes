@@ -45,7 +45,7 @@ import { useConsent } from "@/lib/consent"
 // Getting started (owner's call, 25 Oct). Titan's welcome card and guided tour and Gloam's checklist are the
 // references. The first visit opens on a welcome card, then a checklist of four steps to a first deposit, each with
 // the time it takes on this device. A step's button starts the real action, and every step ticks itself when it's
-// done: a connected wallet, the Safety Score tour (or opening Why), a confirmed deposit or a position in Portfolio,
+// done: a connected wallet, the Route score tour (or opening Why), a confirmed deposit or a position in Portfolio,
 // a watched route. The checklist comes back after each step until it closes for the visit or all four are done.
 
 const NUMERALS = ["I", "II", "III", "IV"]
@@ -59,14 +59,14 @@ const SHORT: Record<OnboardingStep, string> = {
 
 const DOCS_LINK = { href: "/docs/safety-score", label: "More in Docs" }
 
-// The Safety Score tour: three stops on the live page, with the selected route's own score
+// The Route score tour: three stops on the live page, with the selected route's own score
 function safetyTour(route: YieldRoute | null): TourStop[] {
   const name = route?.name ?? "This route"
   return [
     {
       target: "routes",
       title: "Every route, rated",
-      text: "Each route shows a Safety Score from 0 to 100, worked out from live data. The list opens sorted by it.",
+      text: "Each route shows a Route score from 0 to 100, worked out from live data. The list opens sorted by it.",
     },
     {
       target: "view",
@@ -192,7 +192,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
     setOpen(true)
   }, [])
 
-  const tour = touring ? <Tour label="Safety Score tour" stops={stops} onFinish={finishTour} onSkip={skipTour} /> : null
+  const tour = touring ? <Tour label="Route score tour" stops={stops} onFinish={finishTour} onSkip={skipTour} /> : null
   if (!state || state.hidden || (allDone && !finishing)) return tour
 
   // How long each step takes on this device. On a computer, a wallet that isn't installed only offers its web
@@ -463,7 +463,7 @@ function stepCopy(route: YieldRoute | null, wallet: WalletReadiness, alerts: Ale
       action: wallet === "none" ? "Choose a wallet" : "Connect wallet",
     },
     safety: {
-      title: "Learn the Safety Score",
+      title: "Learn the Route score",
       text: "Every route scores 0 to 100 from live data. A short tour of the page shows where to read it.",
       action: "Start the tour",
     },
@@ -630,7 +630,7 @@ function StepPreview({ step, route, wallets, mobile }: { step: OnboardingStep; r
             <span className="truncate text-body font-semibold">{route.name}</span>
             <span className="text-micro text-muted-foreground">
               {typeLabel(route)}
-              {route.safety && ` · Safety ${route.safety.score}`}
+              {route.safety && ` · Route score ${route.safety.score}`}
             </span>
           </span>
           <span className="flex shrink-0 flex-col items-end">

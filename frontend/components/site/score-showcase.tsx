@@ -14,7 +14,7 @@ export interface ShowcaseRoute {
 // Low risk from 80, moderate from 60, the same bands the app uses
 export const scoreColor = (score: number) => (score >= 80 ? "text-success" : score >= 60 ? "text-warning" : "text-destructive")
 
-// A route's Safety Score, part by part, the way the app's Why panel shows it. The landing page shows the top scorer.
+// A route's Route score, part by part, the way the app's Why panel shows it. The landing page shows the top scorer.
 export function ScoreShowcase({
   route,
   label = "Top score right now",

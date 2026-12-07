@@ -19,7 +19,7 @@ export default function Terms() {
 
       <Section slug="terms" id="what">
         <p>
-          Hermes shows live yields from Solana protocols side by side, rates each route with a Safety Score, and builds
+          Hermes shows live yields from Solana protocols side by side, rates each route with a Route score, and builds
           the deposit for the route you pick. You sign it in your own wallet.
         </p>
         <List>
@@ -87,16 +87,16 @@ export default function Terms() {
 
       <Section slug="terms" id="information">
         <p>
-          Rates, the Safety Score, Top rated, Best quote, Match and alerts are information from live data. They are not
+          Rates, the Route score, Top rated, Best quote, Match and alerts are information from live data. They are not
           financial, investment, legal or tax advice, and not a recommendation for you.
         </p>
         <List>
           <li>An APY is today&apos;s rate, and it changes. Best APY means the highest current APY among the routes shown.</li>
           <li>Hermes doesn&apos;t promise any return.</li>
           <li>
-            The Safety Score measures what live data can show. It doesn&apos;t cover program bugs or a sudden depeg.{" "}
+            The Route score measures what live data can show. It doesn&apos;t cover program bugs or a sudden depeg.{" "}
             <Link href="/docs/safety-score" className={LINK}>
-              Safety Score
+              Route score
             </Link>{" "}
             explains each part.
           </li>

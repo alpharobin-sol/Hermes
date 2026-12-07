@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils"
 
 // A route's market today and the changes to its terms (Engine I, 7 Dec 2026): room left under a deposit limit, what
 // borrowers may take against their collateral and where they are liquidated, the borrow limit, a withdrawal cap and
-// the protocol's cut, read live by the API (services/market.ts). The backing check lives in the Safety Score's
+// the protocol's cut, read live by the API (services/market.ts). The backing check lives in the Route score's
 // deductions, so it shows here only while a route has no score. Shared by the picked route on a laptop (client) and the
 // route pages (server), so it holds no hooks.
 

@@ -1,29 +1,29 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useWallet } from "@solana/wallet-adapter-react"
 import { useWalletModal } from "@solana/wallet-adapter-react-ui"
-import { RefreshCw } from "lucide-react"
 
 import { YieldAPI, type YieldRoute } from "@/lib/api/yield-api"
 import { SOL_FEE_RESERVE, useTokenBalances } from "@/hooks/use-token-balances"
 import { useLoading } from "./layout/loading-context"
-import { NetworkPill } from "./layout/network-pill"
 import { useLiveQuotes, type Horizon } from "./live-quotes"
 import { cn } from "@/lib/utils"
 import { RouteDetail } from "./route-detail"
-import { RateBoard, boardBest } from "./rate-board"
-import { DepositPanel, type BalanceIssue } from "./deposit-panel"
+import { isOverCap, type BalanceIssue } from "./deposit-panel"
 import { DepositDialog } from "./deposit-dialog"
 import { PayDialog } from "./pay-dialog"
 import { payQuickAmount, usePayEstimate, type PayWithState } from "./pay-with"
 import { IS_DEVNET } from "@/lib/network"
-import { MobileDeposit } from "./mobile-deposit"
 import { BASE_TOKENS } from "./tokens"
 import { compareRoutes, isTopRated, type SortBy, type View } from "./safety"
 import { Onboarding } from "./onboarding"
-import { SplitDialog, SplitToggle, splitAmounts, splitCandidates, splitCap, splitReserve, type SplitSize, type SplitState } from "./split"
+import { SplitDialog, splitAmounts, splitCandidates, splitCap, splitReserve, type SplitSize, type SplitState } from "./split"
 import { MatchDialog, compareMatch, fitsMatch, readMatch, saveMatch, type MatchPrefs } from "./match"
+import { QueryBar } from "./compare/query-bar"
+import { RouteList } from "./compare/route-list"
+import { DepositPreview } from "./compare/deposit-preview"
+import { isPhoneLayout, readCompareParams, readSavedAmount, saveAmount, writeCompareParams } from "./compare/compare-url"
 
 const RATE_REFRESH_MS = 60 * 1000
 
@@ -34,7 +34,7 @@ function floorTo(value: number, decimals: number): number {
 }
 
 // The oldest update among the routes shown, so the label never claims fresher rates than it has
-function updatedLabel(routes: YieldRoute[]): string | null {
+function ratesReadAt(routes: YieldRoute[]): string | null {
   const times = routes.map((route) => Date.parse(route.updatedAt)).filter((t) => !isNaN(t))
   if (times.length === 0) return null
   const oldest = new Date(Math.min(...times))
@@ -55,11 +55,9 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
 
   const [selectedSymbol, setSelectedSymbol] = useState(BASE_TOKENS[0].symbol)
   const [amount, setAmount] = useState("")
-  // Top rated is the first screen. All routes is one tap away.
+  // Top rated is the first screen, every top rated route in it. All routes is one tap away.
   const [view, setView] = useState<View>("top-rated")
-  // Lists show the top three routes until "Show all"
-  const [expanded, setExpanded] = useState(false)
-  // Routes lead with the Safety Score. APY is one tap away.
+  // Routes lead with the Route score. APY is one tap away.
   const [sortBy, setSortBy] = useState<SortBy>("safety")
   // How long the money stays in: what the routes' figures and the best quote count over
   const [horizon, setHorizon] = useState<Horizon>("1y")
@@ -75,7 +73,12 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
   // Pay with: the token paid with, when it isn't the route's own. The last share button pressed, and what it gave.
   const [paySymbol, setPaySymbol] = useState<string | null>(null)
   const [payQuick, setPayQuick] = useState<{ pct: string; amount: number } | null>(null)
-  const mobileCardRef = useRef<HTMLElement>(null)
+  // Phones and small tablets: the list, then the picked route as its own step (and its own history entry). Wider
+  // screens show both, so the step changes nothing there and a rotation keeps whatever was on screen.
+  const [phoneStep, setPhoneStep] = useState<"list" | "route">("list")
+  const listScroll = useRef(0)
+  // The address and this tab's storage are read once, before anything is written back to them
+  const [restored, setRestored] = useState(false)
 
   // Rates refresh every minute, like a live swap quote, without the loading state. A failed refresh keeps the
   // last rates.
@@ -159,10 +162,34 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
   const visibleRoutes = match ? forToken.filter((route) => fitsMatch(route, match)) : view === "all" ? forToken : forToken.filter(isTopRated)
   const selectedRoute = visibleRoutes.find((route) => route.id === selectedId) ?? visibleRoutes[0] ?? null
 
-  // A route page's Launch app opens /app?route=jito on that route: its token, and All routes when it isn't top rated
+  // What the address says to show: a route page's Launch app opens /app?route=jito on that route (its token, and All
+  // routes when it isn't top rated); Back from a route page, a reload or a shared link restores the token, horizon,
+  // view and order; the landing page's Help me choose opens /app?sort=match with the questions.
   const linkedRoute = useRef<string | null | undefined>(undefined)
   useEffect(() => {
-    if (linkedRoute.current === undefined) linkedRoute.current = new URLSearchParams(window.location.search).get("route")
+    const params = readCompareParams()
+    linkedRoute.current = params.route
+    const token = params.token && BASE_TOKENS.some((candidate) => candidate.symbol === params.token) ? params.token : null
+    if (token) setSelectedSymbol(token)
+    setAmount(readSavedAmount(token ?? BASE_TOKENS[0].symbol))
+    if (params.horizon) setHorizon(params.horizon)
+    if (params.view) setView(params.view)
+    if (params.sort === "apy") setSortBy("apy")
+    if (params.sort === "match") {
+      const saved = readMatch()
+      if (saved) {
+        setMatchPrefs(saved)
+        setHorizon(saved.horizon)
+        setSortBy("match")
+      } else {
+        setMatchOpen(true)
+      }
+    }
+    if (params.step === "route" && params.route && isPhoneLayout()) setPhoneStep("route")
+    setRestored(true)
+  }, [])
+
+  useEffect(() => {
     const route = linkedRoute.current ? routes.find((candidate) => candidate.id === linkedRoute.current) : undefined
     if (!route) return
     linkedRoute.current = null
@@ -171,18 +198,31 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
     setSelectedId(route.id)
   }, [routes])
 
-  // The landing page's three questions open /app?sort=match&token=USDC, their answers already saved on this device
+  // Back and Forward move between the list and a route on phones, and between picked routes
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    if (params.get("sort") !== "match") return
-    const saved = readMatch()
-    if (!saved) return
-    const token = params.get("token")
-    if (token && BASE_TOKENS.some((candidate) => candidate.symbol === token)) setSelectedSymbol(token)
-    setMatchPrefs(saved)
-    setHorizon(saved.horizon)
-    setSortBy("match")
+    const onPop = () => {
+      const params = readCompareParams()
+      if (params.route) setSelectedId(params.route)
+      if (params.step === "route") {
+        setPhoneStep("route")
+        return
+      }
+      setPhoneStep("list")
+      requestAnimationFrame(() => window.scrollTo({ top: listScroll.current, behavior: "instant" }))
+    }
+    window.addEventListener("popstate", onPop)
+    return () => window.removeEventListener("popstate", onPop)
   }, [])
+
+  // What is on screen goes back into the address (replacing the entry, so Back still leaves the page) and the amount
+  // into this tab's storage
+  useEffect(() => {
+    if (!restored) return
+    writeCompareParams({ token: selectedSymbol, horizon, view, sort: sortBy })
+  }, [restored, selectedSymbol, horizon, view, sortBy])
+  useEffect(() => {
+    if (restored) saveAmount(selectedSymbol, amount)
+  }, [restored, selectedSymbol, amount])
 
   const numericAmount = useMemo(() => {
     const parsed = Number.parseFloat(amount.replace(/,/g, ""))
@@ -268,15 +308,11 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
         }
       : undefined
 
-  // Picking Match asks the questions the first time, then uses the saved answers and their time
+  // Route score or APY. Either one ends Help me choose's ranking; the answers stay saved for next time.
   const handleSort = (sort: SortBy) => {
     if (sort === "match") {
-      if (!matchPrefs) {
-        setMatchOpen(true)
-        return
-      }
-      setHorizon(matchPrefs.horizon)
-      setSelectedId(null)
+      setMatchOpen(true)
+      return
     }
     setSortBy(sort)
   }
@@ -288,7 +324,6 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
     setHorizon(prefs.horizon)
     setSortBy("match")
     setSelectedId(null)
-    setExpanded(false)
     setSplitOn(false)
     setMatchOpen(false)
   }
@@ -350,23 +385,37 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
     setPaySymbol(null)
     setPayQuick(null)
     setSelectedId(null)
-    setExpanded(false)
-    setAmount("")
+    setAmount(readSavedAmount(symbol))
+    writeCompareParams({ route: null })
   }
 
-  // On phones the list sits under the deposit card, so picking a route brings the card back into view. Picking one
-  // route means a single deposit, so it ends a split.
+  // Picking a route: beside the list on a wide screen; on a phone, its own step and history entry, so Back returns to
+  // the list where it was. Picking one route means a single deposit, so it ends a split.
   const handleSelect = (id: string) => {
     setSelectedId(id)
     setSplitOn(false)
-    if (window.matchMedia("(max-width: 1023px)").matches) {
-      mobileCardRef.current?.scrollIntoView({ behavior: "instant", block: "start" })
+    if (!isPhoneLayout()) {
+      writeCompareParams({ route: id })
+      return
     }
+    listScroll.current = window.scrollY
+    writeCompareParams({ route: id, step: "route" }, "push")
+    setPhoneStep("route")
+    requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "instant" }))
   }
 
-  // Getting started's deposit step: the amount box, the card's on phones and tablets, the panel's on desktop
+  const backToList = useCallback(() => {
+    if (readCompareParams().step === "route") {
+      window.history.back()
+      return
+    }
+    setPhoneStep("list")
+    requestAnimationFrame(() => window.scrollTo({ top: listScroll.current, behavior: "instant" }))
+  }, [])
+
+  // Getting started's deposit step: the amount box in view and focused, the preview's on a phone's route step
   const focusAmount = () => {
-    const input = document.getElementById(window.matchMedia("(max-width: 1023px)").matches ? "mobile-amount" : "deposit-amount")
+    const input = document.getElementById(isPhoneLayout() && phoneStep === "route" ? "preview-amount" : "compare-amount")
     input?.scrollIntoView({ behavior: "instant", block: "center" })
     setTimeout(() => input?.focus({ preventScroll: true }), 300)
   }
@@ -400,117 +449,69 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
     else setReviewOpen(true)
   }
 
+  const ratesStatus = loading ? "loading" : error ? "error" : "ready"
+  const shownRoute = loading || error ? null : selectedRoute
+  const overCap = splitActive ? split.overCap : isOverCap(shownRoute, numericAmount)
+
   return (
     <section
       ref={ratesRef}
       id="rates"
-      aria-label="Rates"
-      // Phones and tablets: one column, the deposit card first. From 1024px the routes with the picked route's numbers
-      // under them, the deposit on the right. From 1280px (most laptops) three columns, the way Titan lays out its
-      // token list, the picked token and the swap: routes, the picked route, the deposit, each wider as the screen
-      // grows. The frame spans the screen, up to 1920px. The side columns stay in view while the picked route's column
-      // scrolls (the design audit, 6 Dec 2026): the deposit from 1024px, the routes from 1280px (sticky-column, above).
-      className="app-frame grid scroll-mt-24 items-start gap-5 pb-6 pt-3 md:gap-6 md:pb-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:pt-8 xl:grid-cols-[360px_minmax(0,1fr)_340px] 2xl:grid-cols-[420px_minmax(0,1fr)_380px] min-[112.5rem]:grid-cols-[460px_minmax(0,1fr)_400px]"
+      aria-label="Compare routes"
+      // One column on phones and small tablets: the query and the list, then the picked route as its own step. From
+      // 1024px two columns that aren't equal: the query, the list and the picked route's numbers on the left, the
+      // deposit preview on the right, in view while the left column scrolls (sticky-column, above).
+      className="app-frame grid items-start gap-4 pb-8 pt-4 md:gap-5 md:pb-12 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6 lg:pt-8 xl:grid-cols-[minmax(0,1fr)_384px] 2xl:grid-cols-[minmax(0,1fr)_408px]"
     >
-      {/* Phones and tablets: a toolbar over the card, like a swap app's. Desktop shows the network in the header. */}
-      <div className="-mb-2 flex items-center justify-between gap-3 lg:hidden">
-        <NetworkPill />
-        <div className="flex items-center gap-2">
-          <SplitToggle split={split} />
-          <button
-            type="button"
-            onClick={() => (error ? setReloadKey((key) => key + 1) : refreshRates())}
-            disabled={loading || refreshing}
-            aria-label="Refresh rates"
-            title={updatedLabel(forToken) ? `Rates updated ${updatedLabel(forToken)}` : "Refresh rates"}
-            className="grid size-8 place-items-center rounded-full bg-secondary text-muted-foreground transition-colors hover:bg-hairline hover:text-foreground disabled:opacity-60"
-          >
-            <RefreshCw className={loading || refreshing ? "size-3.5 animate-spin" : "size-3.5"} aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-
-      <MobileDeposit
-        ref={mobileCardRef}
-        live={live}
+      <QueryBar
         tokens={tokens}
         token={selectedToken}
         onToken={handleToken}
         amount={amount}
         onAmount={setAmount}
-        numericAmount={numericAmount}
+        invalid={!!balanceIssue || overCap}
+        horizon={horizon}
+        onHorizon={handleHorizon}
         isConnected={isConnected}
         balanceKnown={balanceKnown}
-        spendable={spendableBalance}
-        balanceIssue={balanceIssue}
-        solShort={solShort}
+        balanceOf={payToken && !splitActive ? payToken : selectedToken}
         onQuickAmount={onQuickAmount}
         isQuickActive={isQuickActive}
-        routes={visibleRoutes}
-        totalForToken={forToken.length}
-        view={view}
-        onView={setView}
-        expanded={expanded}
-        onExpandedChange={setExpanded}
-        sortBy={sortBy}
-        onSort={handleSort}
-        match={match}
-        onChangeMatch={() => setMatchOpen(true)}
-        horizon={horizon}
-        onHorizon={handleHorizon}
-        route={loading || error ? null : selectedRoute}
-        onSelectRoute={(id) => {
-          setSelectedId(id)
-          setSplitOn(false)
-        }}
-        split={split}
-        payWith={payWith}
-        ratesStatus={loading ? "loading" : error ? "error" : "ready"}
-        onConnect={() => setWalletModalVisible(true)}
-        onReview={handleReview}
+        ratesAt={ratesReadAt(forToken)}
+        refreshing={refreshing}
+        loading={loading}
+        onRefresh={() => (error ? setReloadKey((key) => key + 1) : refreshRates())}
+        className={cn("lg:col-start-1 lg:row-start-1", phoneStep === "route" && "max-lg:hidden")}
       />
 
-      <RateBoard
-        live={live}
+      <RouteList
         token={selectedToken.symbol}
+        routes={visibleRoutes}
+        totalForToken={forToken.length}
         view={view}
         onView={setView}
-        expanded={expanded}
-        onExpandedChange={setExpanded}
         sortBy={sortBy}
         onSort={handleSort}
         match={match}
-        onChangeMatch={() => setMatchOpen(true)}
-        horizon={horizon}
-        onHorizon={handleHorizon}
-        routes={visibleRoutes}
-        totalForToken={forToken.length}
+        onMatch={() => setMatchOpen(true)}
+        onClearMatch={() => setSortBy("safety")}
+        split={split}
         // During a split no single route is picked. Picking one ends the split.
         selectedId={splitActive ? null : (selectedRoute?.id ?? null)}
         onSelect={handleSelect}
         amount={numericAmount}
+        horizon={horizon}
+        live={live}
         loading={loading}
         error={error}
         onRetry={() => setReloadKey((key) => key + 1)}
-        // On phones and tablets the card lists every route once an amount is typed, so this list steps aside
-        className={cn(
-          "sticky-column lg:col-start-1 lg:row-start-1 xl:sticky xl:top-24",
-          numericAmount > 0 && !loading && !error && "max-lg:hidden",
-        )}
+        className={cn("lg:col-start-1 lg:row-start-2", phoneStep === "route" && "max-lg:hidden")}
       />
 
-      <RouteDetail
-        route={loading || error ? null : selectedRoute}
-        sameToken={forToken}
-        split={splitActive ? splitRoutes : null}
-        loading={loading}
-        className={cn("max-lg:hidden lg:col-start-1 lg:row-start-2 xl:col-start-2 xl:row-start-1", !!error && "hidden")}
-      />
-
-      <DepositPanel
+      <DepositPreview
         token={selectedToken}
-        tokens={tokens}
-        onToken={handleToken}
+        route={shownRoute}
+        ratesStatus={ratesStatus}
         amount={amount}
         onAmount={setAmount}
         numericAmount={numericAmount}
@@ -521,14 +522,27 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
         solShort={solShort}
         onQuickAmount={onQuickAmount}
         isQuickActive={isQuickActive}
-        route={loading || error ? null : selectedRoute}
-        ratesStatus={loading ? "loading" : error ? "error" : "ready"}
-        onConnect={() => setWalletModalVisible(true)}
-        onReview={handleReview}
+        live={live}
+        horizon={horizon}
         split={split}
         payWith={payWith}
-        best={selectedRoute != null && boardBest(visibleRoutes, numericAmount, live, horizon, match).best?.id === selectedRoute.id}
-        className="sticky-column max-lg:hidden lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-3 xl:row-span-1"
+        onConnect={() => setWalletModalVisible(true)}
+        onReview={handleReview}
+        onBack={backToList}
+        className={cn(
+          "sticky-column lg:sticky lg:top-24 lg:col-start-2 lg:row-span-3 lg:row-start-1",
+          // A split is previewed beside the list on phones too, where it takes the place of a picked route
+          phoneStep === "list" && !splitActive && "max-lg:hidden"
+        )}
+      />
+
+      <RouteDetail
+        id="route-details"
+        route={shownRoute}
+        sameToken={forToken}
+        split={splitActive ? splitRoutes : null}
+        loading={loading}
+        className={cn("scroll-mt-24 lg:col-start-1 lg:row-start-3", phoneStep === "list" && "max-lg:hidden", !!error && "hidden")}
       />
 
       <Onboarding route={selectedRoute} onConnect={() => setWalletModalVisible(true)} onDeposit={focusAmount} />

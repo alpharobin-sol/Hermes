@@ -34,7 +34,7 @@ export type RiskTier = "low" | "moderate" | "high";
 // live: passed every integration check, including a real deposit. beta: built and simulated, not yet proven with real funds.
 export type DepositStatus = "live" | "beta";
 
-// One part of the Safety Score, worth up to `max` points
+// One part of the Route score, worth up to `max` points
 export interface SafetyPart {
   key: "size" | "track-record" | "outflows" | "exit";
   label: string;
@@ -120,7 +120,7 @@ export interface YieldRoute {
   receipt: string | null; // token the user receives, e.g. JitoSOL
   apy: number; // decimal
   tvl: number; // USD
-  risk: RiskTier; // band of the Safety Score (from TVL when unscored); lending reserves 95% or more borrowed are at least moderate
+  risk: RiskTier; // band of the Route score (from TVL when unscored); lending reserves 95% or more borrowed are at least moderate
   safety?: SafetyScore | null; // null while any part of the score is missing
   website: string;
   source: string; // where apy and tvl come from

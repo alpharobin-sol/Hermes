@@ -301,7 +301,7 @@ function Results({
                         )}
                       </span>
                       <span className="text-small text-muted-foreground">
-                        {route.safety ? `Safety ${route.safety.score}` : "Not scored yet"} · {typeLabel(route)}
+                        {route.safety ? `Route score ${route.safety.score}` : "Not scored yet"} · {typeLabel(route)}
                       </span>
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-0.5">

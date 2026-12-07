@@ -35,7 +35,7 @@ export default function AlertsDocs() {
             ["Below value", "A staking token sells on Jupiter for 1% or more below its SOL value in its pool."],
             ["Deposits leaving", "15% or more of a route's deposits leave in a day."],
             ["Reserve full", "5% or less of a lending reserve can be withdrawn."],
-            ["Score drop", "The Safety Score falls below 80."],
+            ["Score drop", "The Route score falls below 80."],
             [
               "Terms changed",
               "The protocol changes a route's terms: its deposit or borrow limit, what borrowers may take or where they are liquidated, a fee, the rate curve or the price feed.",

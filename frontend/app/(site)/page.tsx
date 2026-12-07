@@ -34,7 +34,7 @@ import { RouteFinder } from "@/components/site/route-finder"
 import banner from "@/public/brand/aurora-banner.jpg"
 import bannerDepth from "@/public/brand/aurora-banner-depth.jpg"
 
-// The landing page: what Hermes is, with the live board, rates, numbers and a real Safety Score breakdown in it.
+// The landing page: what Hermes is, with the live board, rates, numbers and a real Route score breakdown in it.
 // The app itself is at /app. Live data renders on the server, refreshed at most once a minute, so search engines
 // see real numbers. If the API is down, every live part is left out rather than filled in.
 export const revalidate = 60
@@ -80,7 +80,7 @@ const PILLARS = [
   },
   {
     eyebrow: "Rate",
-    title: "A Safety Score on every route",
+    title: "A Route score on every route",
     body: `0 to 100 from live data. Hermes opens on Top rated: only the routes that score ${TOP_RATED_MIN_SCORE} or more.`,
     href: "#safety",
     cta: "How the score works",
@@ -108,7 +108,7 @@ const ALERT_KINDS = [
   { title: "Rate drop", body: "A route you watch falls 20% or more, and at least half a point, in a day." },
   { title: "A better route", body: "A top rated route for the same token pays a point or more above it." },
   { title: "Reserve nearly all borrowed", body: "5% or less of a lending reserve can be withdrawn right now." },
-  { title: "Score drop", body: `The route's Safety Score falls below ${TOP_RATED_MIN_SCORE}.` },
+  { title: "Score drop", body: `The route's Route score falls below ${TOP_RATED_MIN_SCORE}.` },
   { title: "Depeg", body: "A staking token sells for 1% or more below its SOL value." },
   { title: "Deposits leaving", body: "15% or more of a route's deposits leave in a day." },
   { title: "Terms changed", body: "A deposit limit, what borrowers may take, a fee or the price feed changes." },
@@ -157,7 +157,7 @@ const ROADMAP = [
   {
     status: "Live",
     title: "The Index",
-    body: "Live rates and a Safety Score for every staking and lending route Hermes lists.",
+    body: "Live rates and a Route score for every staking and lending route Hermes lists.",
   },
   {
     status: "Live",
@@ -182,7 +182,7 @@ const FAQS = [
   {
     question: "What is Hermes?",
     answer:
-      "Hermes is a guide to yield on Solana. It shows live rates from staking and lending protocols side by side, rates every route with a Safety Score, and builds the deposit for the route you pick. You sign it in your own wallet.",
+      "Hermes is a guide to yield on Solana. It shows live rates from staking and lending protocols side by side, rates every route with a Route score, and builds the deposit for the route you pick. You sign it in your own wallet.",
   },
   {
     question: "Does Hermes hold my funds?",
@@ -197,10 +197,10 @@ const FAQS = [
   {
     question: "What can go wrong?",
     answer:
-      "A staking token can trade below its SOL value for a while. A bug in a protocol's program could lose funds. A lending reserve can be fully borrowed, so withdrawals wait until borrowers repay. A protocol or its team can be hacked. Rates move. The Safety Score weighs what live data can show, and alerts tell you when a route changes, but neither removes the risk. Start small.",
+      "A staking token can trade below its SOL value for a while. A bug in a protocol's program could lose funds. A lending reserve can be fully borrowed, so withdrawals wait until borrowers repay. A protocol or its team can be hacked. Rates move. The Route score weighs what live data can show, and alerts tell you when a route changes, but neither removes the risk. Start small.",
   },
   {
-    question: "How is the Safety Score worked out?",
+    question: "How is the Route score worked out?",
     answer:
       "Four parts from live data, 25 points each: size, track record, 30-day outflows and how easily you can exit. Up to 10 points come off when one validator holds most of a pool's stake, and up to 25 for a recent hack of the protocol or its team. Every part shows what it measured and where the number came from. The score does not cover smart contract bugs or a sudden depeg.",
   },
@@ -212,7 +212,7 @@ const FAQS = [
   {
     question: "Can I spread a deposit across several routes?",
     answer:
-      "Yes. Turn on Split beside the amount. Hermes splits it evenly across the two or three top rated routes with the highest Safety Scores for that token. You approve once in your wallet, each part is an ordinary deposit, and each shows in Portfolio. While in beta a whole split stays within one deposit's cap.",
+      "Yes. Turn on Split beside the amount. Hermes splits it evenly across the two or three top rated routes with the highest Route scores for that token. You approve once in your wallet, each part is an ordinary deposit, and each shows in Portfolio. While in beta a whole split stays within one deposit's cap.",
   },
   {
     question: "How do I withdraw?",
@@ -348,7 +348,7 @@ function Hero({ routes }: { routes: YieldRoute[] | null }) {
                 columns.length === 0 && "mx-auto"
               )}
             >
-              Live rates from Solana staking and lending, side by side. A Safety Score on every route. The deposit built
+              Live rates from Solana staking and lending, side by side. A Route score on every route. The deposit built
               for the one you pick.
             </p>
             <div className={cn("mt-6 flex flex-wrap items-center gap-3 md:mt-7", columns.length === 0 && "justify-center")}>
@@ -413,7 +413,7 @@ function RateTape({ routes }: { routes: YieldRoute[] }) {
                   <span className="text-body font-semibold underline-offset-4 group-hover:underline">{route.name}</span>
                   <span className="text-micro font-medium text-muted-foreground">{route.token}</span>
                   <span className={cn("text-body font-semibold", route.apy === best && "text-teal")}>{percent(route.apy)}</span>
-                  <span className="text-micro text-muted-foreground">{route.safety ? `Safety ${route.safety.score}` : "Not scored"}</span>
+                  <span className="text-micro text-muted-foreground">{route.safety ? `Route score ${route.safety.score}` : "Not scored"}</span>
                 </Link>
                 <span className="diamond ml-3.5" aria-hidden="true" />
               </li>
@@ -528,13 +528,13 @@ function HowItWorks({ routes }: { routes: YieldRoute[] | null }) {
     {
       numeral: "II",
       title: "Compare the routes",
-      body: "Hermes opens on Top rated. Each row shows the route, its Safety Score and its APY, or, once you type an amount, what it leaves after costs over a month, six months or a year.",
+      body: "Hermes opens on Top rated. Each row shows the route, its Route score and its APY, or, once you type an amount, what it leaves after costs over a month, six months or a year.",
       visual: sol.length > 0 ? <CompareVisual routes={sol.slice(0, 3)} /> : <IconVisual icon={ListOrdered} />,
     },
     {
       numeral: "III",
       title: "Open Why",
-      body: "See each part of the route's Safety Score, what it measured and where the number came from, before any money moves.",
+      body: "See each part of the route's Route score, what it measured and where the number came from, before any money moves.",
       visual: sol[0]?.safety ? <ScoreVisual route={sol[0]} /> : <IconVisual icon={ShieldCheck} />,
     },
     {
@@ -612,7 +612,7 @@ function CompareVisual({ routes }: { routes: YieldRoute[] }) {
           <RouteLogo routeId={route.id} name={route.name} className="size-7 text-small" />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="truncate text-body font-semibold">{route.name}</span>
-            <span className="text-micro text-muted-foreground">Safety {route.safety?.score}</span>
+            <span className="text-micro text-muted-foreground">Route score {route.safety?.score}</span>
           </span>
           <span className={cn("text-body font-semibold", route.apy === best && "text-teal")}>{percent(route.apy)}</span>
         </li>
@@ -715,7 +715,7 @@ function SafetyScore({ routes }: { routes: YieldRoute[] | null }) {
           <div className="plaque-inner h-full px-6 pb-6 pt-12 md:px-10 md:pb-10 md:pt-16">
             <span className="eyebrow-pill">
               <span className="diamond" aria-hidden="true" />
-              Safety Score
+              Route score
             </span>
             <h2 className="mt-4 font-display text-display-sm font-semibold md:text-display">A score on every route</h2>
             <p className="mt-3.5 max-w-[520px] text-body text-muted-foreground md:text-lead">

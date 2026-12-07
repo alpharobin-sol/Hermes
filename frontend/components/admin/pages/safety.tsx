@@ -57,7 +57,7 @@ export function SafetyPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Safety Score" note="Each route's score, part by part, with incident flags and the rules" />
+      <PageHeader title="Route score" note="Each route's score, part by part, with incident flags and the rules" />
       <ErrorNote error={routes.error} />
 
       {routes.data && (
@@ -268,8 +268,8 @@ function RouteSafety({ route, onChanged }: { route: AdminRoute; onChanged: () =>
         {history.data && history.data.series.length > 0 ? (
           <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-6 lg:grid-cols-2", history.loading && "opacity-60")}>
             <div>
-              <div className="mb-3 text-small font-medium">Safety Score</div>
-              <LineChart view={view} data={history.data.series.map((p) => ({ at: p.at, value: p.score }))} min={0} max={100} format={(v) => v.toFixed(0)} label="Safety Score over time" tableHead={["Time", "Score"]} when={when} />
+              <div className="mb-3 text-small font-medium">Route score</div>
+              <LineChart view={view} data={history.data.series.map((p) => ({ at: p.at, value: p.score }))} min={0} max={100} format={(v) => v.toFixed(0)} label="Route score over time" tableHead={["Time", "Score"]} when={when} />
             </div>
             <div>
               <div className="mb-3 text-small font-medium">APY</div>

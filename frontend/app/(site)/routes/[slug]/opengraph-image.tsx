@@ -8,11 +8,11 @@ import { asJpeg } from "@/lib/og-jpeg"
 import { isTopRated } from "@/lib/top-rated"
 import { exitTight, routeLabel, routeSlug, typeLabel } from "@/lib/route-copy"
 
-// Each route's share image, for X, Telegram and search: its live APY and Safety Score on the Aurora palette, with a
+// Each route's share image, for X, Telegram and search: its live APY and Route score on the Aurora palette, with a
 // fresco of Hermes, caduceus raised, in an arch like the site's (the owner's pick). Drawn on the server and kept for a minute, like the page. A failed read throws,
 // so the last good image stays.
 export const revalidate = 60
-export const alt = "A Hermes route with its live APY and Safety Score"
+export const alt = "A Hermes route with its live APY and Route score"
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/jpeg"
 

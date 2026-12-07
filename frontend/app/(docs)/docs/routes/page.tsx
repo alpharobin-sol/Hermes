@@ -85,7 +85,7 @@ export default function Routes() {
       <Section slug="routes" id="picked">
         <p>
           On a laptop or desktop, the route you pick opens between the list and the deposit panel. It shows four numbers
-          (today&apos;s APY and its rank, the Safety Score, what is deposited, and the exit cost or what can leave now), a
+          (today&apos;s APY and its rank, the Route score, what is deposited, and the exit cost or what can leave now), a
           chart and why the route scores what it does.
         </p>
         <p>
@@ -107,7 +107,7 @@ export default function Routes() {
           <Link href="/routes/jitosol" className={LINK}>
             JitoSOL
           </Link>
-          ) shows its live APY, its Safety Score part by part, what can go wrong, how to get out and the other routes for
+          ) shows its live APY, its Route score part by part, what can go wrong, how to get out and the other routes for
           the same token. Launch app there opens Hermes on that route.
         </p>
       </Section>

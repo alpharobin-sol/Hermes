@@ -8,7 +8,7 @@ import { LaunchApp } from "./launch-app"
 const LINKS = [
   { href: "/routes", label: "Routes" },
   { href: "/#how", label: "How it works" },
-  { href: "/#safety", label: "Safety Score" },
+  { href: "/#safety", label: "Route score" },
   { href: "/#alerts", label: "Alerts" },
   { href: "/#faq", label: "Questions" },
   { href: "/docs", label: "Docs" },

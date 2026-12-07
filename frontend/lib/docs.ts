@@ -51,7 +51,7 @@ export const DOC_GROUPS: DocGroup[] = [
         title: "Overview",
         summary: "What Hermes is and how it works",
         description:
-          "How Hermes works: live Solana yield routes side by side, a Safety Score on each, and deposits you sign in your own wallet.",
+          "How Hermes works: live Solana yield routes side by side, a Route score on each, and deposits you sign in your own wallet.",
         icon: BookOpen,
         sections: [
           { id: "what-hermes-is", title: "What Hermes is" },
@@ -152,11 +152,11 @@ export const DOC_GROUPS: DocGroup[] = [
     ],
   },
   {
-    title: "Safety",
+    title: "Route score",
     pages: [
       {
         slug: "safety-score",
-        title: "Safety Score",
+        title: "Route score",
         summary: "How every route is scored",
         description:
           "Every route gets a score from 0 to 100 from live data: size, track record, outflows and exit, less a failed backing check, validator spread and incidents. Each route's market terms and their changes are shown beside it.",

@@ -29,7 +29,7 @@ import { RouteList, bySafety, percent } from "@/components/site/route-list"
 import { ScoreShowcase, scoreColor } from "@/components/site/score-showcase"
 import { SITE_URL } from "@/lib/site"
 
-// A page per route ("JitoSOL APY today"): the live rate, the Safety Score part by part, what can go wrong, how to
+// A page per route ("JitoSOL APY today"): the live rate, the Route score part by part, what can go wrong, how to
 // get in and out, and the other routes for the same token. Hermes's own data for searches no one else answers live.
 // Rendered on the server and refreshed at most once a minute. If the API is down the last good page stays up, with
 // the time it was read. A route whose source fails drops out, like it does in the app.
@@ -116,7 +116,7 @@ function questions(route: YieldRoute): { question: string; answer: string }[] {
       answer: `${percent(route.apy)} as of ${readAt(route)}, from ${sourceName(route)}${route.apyWindow ? `, measured over ${route.apyWindow}` : ""}. ${moves} It is today's rate, not a promise of what you will earn.`,
     },
     {
-      question: `What is ${label}'s Safety Score?`,
+      question: `What is ${label}'s Route score?`,
       answer: `${scoreSentence(route)} The score does not cover smart contract bugs or a sudden depeg.`,
     },
     {
@@ -135,10 +135,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params
   const { route } = await load(slug)
   const label = routeLabel(route)
-  const score = route.safety ? `, Safety ${route.safety.score}` : ""
+  const score = route.safety ? `, Route score ${route.safety.score}` : ""
   const title = `${label} APY Today: ${percent(route.apy)}${score} · Hermes`
   const description = `${label} pays ${percent(route.apy)} APY today, read live. ${
-    route.safety ? `Safety Score ${route.safety.score}/100 from live data, part by part.` : "See how it scores as data comes in."
+    route.safety ? `Route score ${route.safety.score}/100 from live data, part by part.` : "See how it scores as data comes in."
   } What can go wrong, how to get out, and a deposit you sign in your own wallet.`
   const path = `/routes/${slug}`
   return {
@@ -201,7 +201,7 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
       note: route.apy === best ? `Highest of ${sameToken.length} ${route.token} routes` : `${ordinal(rank)} of ${sameToken.length} ${route.token} routes by APY`,
     },
     {
-      label: "Safety Score",
+      label: "Route score",
       value: route.safety ? (
         <span>
           <span className={scoreColor(route.safety.score)}>{route.safety.score}</span>
@@ -346,7 +346,7 @@ function Score({ route }: { route: YieldRoute }) {
     >
       <div>
         <SectionTitle
-          eyebrow="Safety Score"
+          eyebrow="Route score"
           title={route.safety ? `Why ${label} scores ${route.safety.score}` : `${label} isn't scored yet`}
           intro={route.safety ? `${route.safety.score} of 100 from live data. ${ratedSentence(route)}` : UNSCORED}
         />
@@ -458,7 +458,7 @@ function InAndOut({ route }: { route: YieldRoute }) {
           <h2 className="text-heading font-semibold md:text-display-sm">What can go wrong</h2>
           <p className="mt-5 border-t border-hairline pt-3 text-body">{whatCanGoWrong(route)}</p>
           <p className="mt-4 text-body text-muted-foreground">
-            The Safety Score weighs what live data can show, and alerts tell you when this route changes. Neither removes the
+            The Route score weighs what live data can show, and alerts tell you when this route changes. Neither removes the
             risk. Start small.
           </p>
           <Link href="/docs/risks" className="mt-4 inline-flex items-center gap-1.5 text-body font-semibold hover:text-teal">
@@ -482,7 +482,7 @@ function Compare({ route, sameToken }: { route: YieldRoute; sameToken: YieldRout
             title={`Every ${route.token} route, live`}
           />
           <p className="mx-auto mt-3 max-w-[520px] text-body text-muted-foreground xl:mx-0">
-            Sorted by Safety Score, then APY, the way Hermes opens. The diamond marks Top rated.
+            Sorted by Route score, then APY, the way Hermes opens. The diamond marks Top rated.
           </p>
         </div>
         <div>

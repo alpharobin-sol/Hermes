@@ -13,7 +13,7 @@ export const percent = (apy: number) => `${(apy * 100).toFixed(2)}%`
 // Safety first, then APY: the app's default sort
 export const bySafety = (a: YieldRoute, b: YieldRoute) => (b.safety?.score ?? -1) - (a.safety?.score ?? -1) || b.apy - a.apy
 
-// Routes as rows that open their own pages: the name, what you hold, the Safety Score and today's APY.
+// Routes as rows that open their own pages: the name, what you hold, the Route score and today's APY.
 // The best APY among them is teal, and the page's own route is marked.
 export function RouteList({ routes, currentId }: { routes: YieldRoute[]; currentId?: string }) {
   const best = Math.max(...routes.map((route) => route.apy))
@@ -52,7 +52,7 @@ export function RouteList({ routes, currentId }: { routes: YieldRoute[]; current
                   {isTopRated(route) && <span className="diamond" title="Top rated" />}
                   {route.safety ? (
                     <span>
-                      Safety <span className={cn("font-semibold", scoreColor(route.safety.score))}>{route.safety.score}</span>
+                      Route score <span className={cn("font-semibold", scoreColor(route.safety.score))}>{route.safety.score}</span>
                     </span>
                   ) : (
                     "Not scored"

@@ -25,12 +25,12 @@ export interface MatchPrefs {
   access: MatchAccess
 }
 
-// The risk tier's own line: moderate from a Safety Score of 60
+// The risk tier's own line: moderate from a Route score of 60
 const MODERATE_MIN_SCORE = 60
 
 export const RISKS: { value: MatchRisk; label: string; short: string; hint: string }[] = [
-  { value: "low", label: "Low", short: "Low risk", hint: "Top rated only: Safety 80 or more" },
-  { value: "moderate", label: "Moderate", short: "Up to moderate", hint: `Safety ${MODERATE_MIN_SCORE} or more` },
+  { value: "low", label: "Low", short: "Low risk", hint: "Top rated only: Route score 80 or more" },
+  { value: "moderate", label: "Moderate", short: "Up to moderate", hint: `Route score ${MODERATE_MIN_SCORE} or more` },
   { value: "any", label: "Any", short: "Any risk", hint: "Every route, scored or not" },
 ]
 
@@ -79,7 +79,7 @@ const matchValue = (route: YieldRoute, horizon: Horizon) => estimatedReturn(rout
 const scoreOf = (route: YieldRoute) => route.safety?.score ?? -1
 
 // Most left over the horizon first. A route whose exit cost hasn't loaded can't be ranked yet, so it goes last.
-// Ties go to the higher Safety Score.
+// Ties go to the higher Route score.
 export function compareMatch(horizon: Horizon) {
   return (a: YieldRoute, b: YieldRoute) => {
     const va = matchValue(a, horizon)

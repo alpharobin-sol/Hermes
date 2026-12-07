@@ -7,11 +7,11 @@ import { asJpeg } from "@/lib/og-jpeg"
 import { isTopRated } from "@/lib/top-rated"
 
 // The site's share image, for X, Telegram and search: the headline and the top rated routes right now, with their live
-// APY and Safety Score, beside the fresco of Hermes with his caduceus (the owner's pick, as on the route pages). Pages
+// APY and Route score, beside the fresco of Hermes with his caduceus (the owner's pick, as on the route pages). Pages
 // with their own image (each route) keep theirs. Drawn on the server and kept for a minute. If the API is down the
 // board is left out, like the landing page.
 export const revalidate = 60
-export const alt = "Hermes, your guide to Solana yield: today's top rated routes with their live APY and Safety Score"
+export const alt = "Hermes, your guide to Solana yield: today's top rated routes with their live APY and Route score"
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/jpeg"
 
@@ -40,7 +40,7 @@ const files = Promise.all([
 // What you hold: the staking token, or the token a lending route lends
 const held = (route: YieldRoute) => (route.category === "liquid-staking" && route.receipt ? route.receipt : route.token)
 
-// The app's order: Safety Score, then APY
+// The app's order: Route score, then APY
 const bySafety = (a: YieldRoute, b: YieldRoute) => (b.safety?.score ?? -1) - (a.safety?.score ?? -1) || b.apy - a.apy
 
 async function topRated(): Promise<YieldRoute[]> {
@@ -121,7 +121,7 @@ export default async function Image() {
                         </div>
                         <div style={{ marginLeft: 12, marginTop: 4, fontFamily: "Inter", fontSize: 17, color: C.sienna }}>{held(route)}</div>
                         <div style={{ marginLeft: "auto", fontFamily: "Inter", fontSize: 18, color: C.olive }}>
-                          {`Safety ${route.safety?.score}`}
+                          {`Route score ${route.safety?.score}`}
                         </div>
                         <div style={{ width: 190, display: "flex", alignItems: "flex-end", justifyContent: "flex-end" }}>
                           <div style={{ fontFamily: "Inter", fontWeight: 600, fontSize: 28, letterSpacing: -0.6, color: route.apy === bestApy ? C.ink : C.umber }}>
@@ -135,7 +135,7 @@ export default async function Image() {
                 </div>
               ) : (
                 <div style={{ marginTop: "auto", display: "flex", fontFamily: "Inter", fontSize: 22, color: C.sienna }}>
-                  Live rates side by side. A Safety Score on every route.
+                  Live rates side by side. A Route score on every route.
                 </div>
               )}
 

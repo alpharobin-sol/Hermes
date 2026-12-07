@@ -1127,7 +1127,7 @@ function WhatAlertsCover({ route }: { route: YieldRoute | null }) {
     ? [
         "Its rate falls 20% or more in a day",
         `A top rated ${route.token} route pays a point or more above it`,
-        "Its Safety Score falls below 80",
+        "Its Route score falls below 80",
         ...(route.category === "liquid-staking" ? [`${route.receipt ?? "Its token"} trades 1% or more below its SOL value`] : []),
         "15% or more of its deposits leave in a day",
         ...(route.category === "lending" ? ["5% or less of the reserve can be withdrawn"] : []),

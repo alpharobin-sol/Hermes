@@ -258,7 +258,7 @@ export function PortfolioSection({
           <div aria-hidden="true" className={cn(POSITION_ROW, "label-caps hidden px-3 pb-1 text-micro")}>
             <span>Route</span>
             <span className="text-right">APY</span>
-            <span className="hidden text-right @min-[50rem]:block">Safety</span>
+            <span className="hidden text-right @min-[50rem]:block">Route score</span>
             <span className="text-right">Value</span>
             <span className="text-right">Earned</span>
             <span className="sr-only">Actions</span>
@@ -293,7 +293,7 @@ export function PortfolioSection({
                       <span className="truncate text-body font-semibold">{p.name}</span>
                       <span className="truncate text-micro text-muted-foreground">
                         {holding}
-                        {p.safety !== null && <span className="@min-[50rem]:hidden"> · Safety {p.safety}</span>}
+                        {p.safety !== null && <span className="@min-[50rem]:hidden"> · Route score {p.safety}</span>}
                       </span>
                     </span>
                   </span>
@@ -347,7 +347,7 @@ export function PortfolioSection({
                       <span className="min-w-0 flex-1 text-small">
                         <span className="font-semibold">{better.name}</span> pays{" "}
                         <span className="font-semibold text-teal">{(better.apy * 100).toFixed(2)}%</span>,{" "}
-                        {((better.apy - p.apy) * 100).toFixed(2)} points more. Top rated, Safety {better.safety?.score}.
+                        {((better.apy - p.apy) * 100).toFixed(2)} points more. Top rated, Route score {better.safety?.score}.
                       </span>
                       <button type="button" onClick={() => openMove(p, better.id)} className="btn-soft pill-32 shrink-0 bg-card text-small hover:bg-hairline">
                         Reroute

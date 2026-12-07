@@ -13,12 +13,11 @@ import { LineChart, type Point } from "@/components/charts/chart-kit"
 import { SlidingToggle } from "@/components/ui/sliding-toggle"
 import { depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "./market"
 import { Medallion, formatApy } from "./rate-board"
-import { SafetyBreakdown, SafetyParts, riskLevel } from "./safety"
+import { SCORE_EXCLUDES, SafetyBreakdown, SafetyParts, riskLevel } from "./safety"
 
-// The picked route beside the list on a laptop or desktop, the way Titan shows the picked token's chart and stats
-// between its token list and its swap card (owner's ask, 6 Dec 2026: fill the screen like Titan and Gloam). Live
-// numbers only: today's APY with its rank, the Safety Score, deposits and the exit, the APY or deposits over time from
-// Hermes's own readings, and the score part by part. Explaining Hermes stays on the route pages and in Docs.
+// The picked route under the list: facts first. Today's APY with its rank, the Route score with what it leaves out,
+// deposits and the exit, the APY or deposits over time from Hermes's own readings, the score part by part, and the
+// market's terms. On phones it follows the deposit preview in the route step. Explaining Hermes stays in Docs.
 
 const RANGES: { value: `${HistoryRange}`; label: string; long: string }[] = [
   { value: "7", label: "7D", long: "7 days" },
@@ -114,12 +113,14 @@ const dateTime = (at: string, days: HistoryRange) =>
   })
 
 export function RouteDetail({
+  id,
   route,
   sameToken,
   split,
   loading,
   className,
 }: {
+  id?: string
   route: YieldRoute | null
   sameToken: YieldRoute[] // every route for the token, for the APY's rank
   split: YieldRoute[] | null // the routes a Top rated split spreads across, while it's on
@@ -127,7 +128,7 @@ export function RouteDetail({
   className?: string
 }) {
   return (
-    <section aria-label={split ? "Split routes" : "Route details"} className={cn("panel @container min-w-0 overflow-hidden", className)}>
+    <section id={id} aria-label={split ? "Split routes" : "Route details"} className={cn("panel @container min-w-0 overflow-hidden", className)}>
       <div>
         {loading ? (
           <DetailSkeleton />
@@ -150,13 +151,13 @@ function Detail({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute
   const level = riskLevel(route)
   const stats: { label: string; value: React.ReactNode; note: React.ReactNode }[] = [
     {
-      label: "APY today",
+      label: "Current APY",
       // Teal only when it is the best rate for the token, like the board
       value: <span className={cn(route.apy === best && "text-teal")}>{formatApy(route)}</span>,
       note: route.apy === best ? `Highest of ${sameToken.length} ${route.token} routes` : `${ordinal(rank)} of ${sameToken.length} by APY`,
     },
     {
-      label: "Safety Score",
+      label: "Route score",
       value: route.safety ? (
         <span>
           <span className={level.text}>{route.safety.score}</span>
@@ -165,15 +166,14 @@ function Detail({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute
       ) : (
         <span className="text-muted-foreground">–</span>
       ),
-      note: isTopRated(route) ? (
-        <span className="flex items-center gap-1.5">
-          <span className="diamond" aria-hidden="true" />
-          Top rated
-        </span>
-      ) : route.safety ? (
-        `Below Top rated (${TOP_RATED_MIN_SCORE}+)`
-      ) : (
-        "Not scored right now"
+      note: (
+        <>
+          <span className="block">
+            {route.safety ? `${level.label} risk · ` : ""}
+            {isTopRated(route) ? "Top rated" : route.safety ? `Below Top rated (${TOP_RATED_MIN_SCORE}+)` : "Not scored right now"}
+          </span>
+          <span className="block text-micro">{SCORE_EXCLUDES}.</span>
+        </>
       ),
     },
     { label: "Deposited", value: usd(route.tvl), note: `in ${route.name}` },
@@ -197,7 +197,7 @@ function Detail({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute
         </Link>
       </div>
 
-      <dl className={cn("m-0 grid grid-cols-2 bg-plate", stats.length === 4 ? "@2xl:grid-cols-4" : "@2xl:grid-cols-3")}>
+      <dl className={cn("m-0 grid grid-cols-2 border-y border-hairline bg-plate", stats.length === 4 ? "@2xl:grid-cols-4" : "@2xl:grid-cols-3")}>
         {stats.map((stat) => (
           <div key={stat.label} className="flex min-w-0 flex-col gap-1 px-5 py-4 @2xl:px-6">
             <dt className="label-caps text-micro">{stat.label}</dt>
@@ -417,7 +417,7 @@ function SplitDetail({ routes }: { routes: YieldRoute[] }) {
         <table className="w-full border-collapse text-small">
           <thead>
             <tr>
-              {["Route", "Safety", "APY", "Deposited", "Exit"].map((head) => (
+              {["Route", "Route score", "APY", "Deposited", "Exit"].map((head) => (
                 <th key={head} scope="col" className="label-caps bg-plate px-3 py-2 text-left first:rounded-l-row last:rounded-r-row">
                   {head}
                 </th>

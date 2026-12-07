@@ -42,7 +42,7 @@ export function RoutesPage() {
           <ErrorNote error={routes.error} />
           {routes.data && (
             <>
-          <Table head={["Route", "Stage", "Status", "Top rated", "Safety", "APY", "Cap", ""]}>
+          <Table head={["Route", "Stage", "Status", "Top rated", "Route score", "APY", "Cap", ""]}>
             {routes.data.routes.map((r) => (
               <Fragment key={r.id}>
                 <tr className={cn(open === r.id && "bg-plate")}>

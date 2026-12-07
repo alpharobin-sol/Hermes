@@ -9,7 +9,7 @@ export default function Match() {
     <>
       <DocTitle slug="match">
         <p>
-          Pick Match beside Safety and APY in the sort and answer three questions. Hermes shows only the routes that fit,
+          Pick Help me choose above the routes and answer three questions. Hermes shows only the routes that fit,
           best first.
         </p>
       </DocTitle>
@@ -20,7 +20,7 @@ export default function Match() {
           rows={[
             [
               "How much risk?",
-              "Low shows top rated routes only (Safety 80 or more). Moderate adds routes scoring 60 or more. Any shows every route, scored or not.",
+              "Low shows top rated routes only (Route score 80 or more). Moderate adds routes scoring 60 or more. Any shows every route, scored or not.",
             ],
             ["How long will you leave it?", "1 month, 6 months or 1 year. The same lengths as the quotes."],
             [

@@ -18,6 +18,7 @@ import { isDeclined, notSentText, sendAndWatch, sendSigned, useSlowWallet } from
 import { markPortfolioChanged } from "@/lib/portfolio-changed"
 import { markStep } from "@/lib/onboarding"
 import { reportUsage } from "@/lib/api/usage"
+import { QuoteStatus, ReviewTerms, STALE_SWAP_QUOTE_MS, useQuoteAge, type QuoteState } from "./review-terms"
 
 // A deposit paid with another token than the route's own (Pay with). One swap when Jupiter reaches the token the route
 // holds in the wallet (staking tokens, Jupiter Lend). Otherwise two steps, like Reroute: the swap, then, once it lands,
@@ -69,6 +70,9 @@ export function PayDialog({
   const [signature, setSignature] = useState<string | null>(null)
   const [step1, setStep1] = useState<string | null>(null) // the swap's signature, once it is confirmed
   const [finish, setFinish] = useState<DepositFinish | null>(null)
+  // When the quote on screen was taken, and a counter that asks for a new one
+  const [quotedAt, setQuotedAt] = useState<number | null>(null)
+  const [requote, setRequote] = useState(0)
   // The step in flight, stopped when the dialog closes
   const inFlight = useRef<AbortController | null>(null)
   const follow = () => {
@@ -93,6 +97,7 @@ export function PayDialog({
     DepositAPI.getQuote({ routeId: route.id, amount, payWith: pay }, { signal: controller.signal })
       .then((q) => {
         setQuote(q)
+        setQuotedAt(Date.now())
         setStatus("ready")
       })
       .catch((err) => {
@@ -101,7 +106,7 @@ export function PayDialog({
         setStatus("error")
       })
     return () => controller.abort()
-  }, [open, route.id, amount, pay])
+  }, [open, route.id, amount, pay, requote])
 
   const plan = quote?.pay ?? null
   const steps = plan?.steps ?? route.payWith?.steps ?? 1
@@ -243,6 +248,15 @@ export function PayDialog({
   }
 
   const busy = ["signing", "confirming", "finishing", "step2-signing", "step2-confirming"].includes(status)
+  // Every pay-with quote is a swap, so it goes stale like one
+  const quoteState: QuoteState =
+    status === "quoting"
+      ? { kind: "quoting" }
+      : quote && quotedAt
+        ? { kind: "ready", at: quotedAt, staleAfter: STALE_SWAP_QUOTE_MS }
+        : { kind: "failed", reason: error ?? "No quote right now." }
+  const { seconds: quoteSeconds, stale } = useQuoteAge(quoteState)
+  const beforeSigning = !step1 && !signature && (status === "quoting" || status === "ready" || status === "error")
   const slow = useSlowWallet(status === "signing" || status === "step2-signing")
   const position = quote?.position ?? null
   const swapLabel = plan ? `Jupiter${plan.routeLabels.length > 0 ? ` via ${plan.routeLabels.join(" → ")}` : ""}` : ""
@@ -277,10 +291,10 @@ export function PayDialog({
                   </span>
                 ) : status === "quoting" ? (
                   <span className="flex items-center gap-2 text-body text-muted-foreground">
-                    <Loader2 className="size-3.5 animate-spin" /> Fetching quote...
+                    <Loader2 className="size-3.5 animate-spin" /> Getting a quote
                   </span>
                 ) : (
-                  <span className="text-body text-muted-foreground">—</span>
+                  <span className="text-body font-medium text-destructive">No quote</span>
                 )}
               </div>
               <SeamArrow />
@@ -307,11 +321,17 @@ export function PayDialog({
                         : "Sits in your own wallet and earns yield."}
                     </span>
                   </>
+                ) : status === "quoting" ? (
+                  <span className="text-body text-muted-foreground">After the quote</span>
                 ) : (
-                  <span className="text-body text-muted-foreground">—</span>
+                  <span className="text-body font-medium text-destructive">No quote</span>
                 )}
               </div>
             </div>
+
+            {beforeSigning && (
+              <QuoteStatus state={quoteState} stale={stale} seconds={quoteSeconds} onRefresh={() => setRequote((n) => n + 1)} />
+            )}
 
             {plan && (
               <dl className="m-0 flex flex-col gap-2 text-small">
@@ -329,12 +349,24 @@ export function PayDialog({
                     {cost <= 0.0001 ? "<0.01%" : formatPercent(cost * 100)}
                   </Row>
                 )}
-                <Row label="Steps">{steps === 2 ? "Swap, then deposit: two signatures" : "One swap, one signature"}</Row>
                 {position && <Row label="Rate">Variable, set by borrowing demand</Row>}
-                {route.safety && <Row label="Safety Score">{route.safety.score}/100</Row>}
-                <Row label="Hermes fee">None</Row>
               </dl>
             )}
+
+            <ReviewTerms
+              route={route}
+              approvals={steps}
+              approvalsNote={
+                steps === 2
+                  ? "The swap first. Once it lands, Hermes builds the deposit and your wallet asks again."
+                  : `One swap into ${route.receipt ?? route.token}, one approval.`
+              }
+              networkNote={
+                plan?.jitoTipSol
+                  ? `Solana's fee and a priority fee${steps === 2 ? " for each step" : ""}, plus the Jito tip above.`
+                  : `Solana's fee and a priority fee${steps === 2 ? " for each step" : ""}, shown in your wallet.`
+              }
+            />
 
             {status !== "success" && <RouteWarnings route={route} />}
 
@@ -384,6 +416,10 @@ export function PayDialog({
               <button type="button" onClick={() => step1 && runStep2(step1, true)} className="btn-primary pill-52 w-full text-body">
                 {status === "step2-ready" ? "Sign step 2" : "Try step 2 again"}
               </button>
+            ) : stale && status === "ready" ? (
+              <button type="button" onClick={() => setRequote((n) => n + 1)} className="btn-primary pill-52 w-full text-body">
+                Get a new quote
+              </button>
             ) : (
               <button
                 type="button"
@@ -409,13 +445,15 @@ export function PayDialog({
                           ? "Confirming step 2..."
                           : status === "error" && quote
                             ? "Try again"
-                            : steps === 2
+                            : status === "error"
+                              ? "No quote to confirm"
+                              : steps === 2
                               ? "Swap and deposit"
                               : "Confirm deposit"}
               </button>
             )}
             <p className="-mt-1 text-center text-small text-muted-foreground">
-              Hermes builds each transaction. You sign it in your wallet. Funds never touch Hermes.
+              Hermes builds each transaction. You sign it in your wallet. Funds never pass through Hermes.
             </p>
           </div>
         </div>

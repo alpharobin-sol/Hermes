@@ -14,7 +14,7 @@ export default function Risks() {
       <Section slug="risks" id="risks">
         <List>
           <li>A staking token can trade below its SOL value for a while. Selling then means taking less.</li>
-          <li>A bug in a protocol&apos;s program could lose funds. The Safety Score does not measure this.</li>
+          <li>A bug in a protocol&apos;s program could lose funds. The Route score does not measure this.</li>
           <li>A lending reserve can be fully borrowed. Withdrawals then wait until borrowers repay or new deposits arrive.</li>
           <li>A protocol or its team can be hacked. Past incidents lower the score.</li>
           <li>Rates move. Today&apos;s APY can fall.</li>

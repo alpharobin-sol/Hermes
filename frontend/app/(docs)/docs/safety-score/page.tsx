@@ -78,7 +78,7 @@ export default function SafetyScore() {
 
       <Section slug="safety-score" id="top-rated">
         <p>
-          Top rated routes score 80 or more. Open Why next to any Safety Score to see each part, what it measured and where
+          Top rated routes score 80 or more. Open Why next to any Route score to see each part, what it measured and where
           the number came from.
         </p>
         <p>

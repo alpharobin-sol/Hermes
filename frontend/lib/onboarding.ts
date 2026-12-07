@@ -81,7 +81,7 @@ export function onOnboardingChange(listener: () => void): () => void {
 
 // ---------- How long each step takes ----------
 // Rough seconds, worked out from what this device has: a wallet already installed, whether the browser can show
-// alerts, and the words the Safety Score tour asks you to read.
+// alerts, and the words the Route score tour asks you to read.
 
 export type WalletReadiness = "installed" | "app" | "none" // an extension in this browser, a wallet app to open, nothing yet
 

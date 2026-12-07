@@ -20,7 +20,7 @@ const COLUMNS = [
     title: "Learn",
     links: [
       { href: "/#how", label: "How it works" },
-      { href: "/#safety", label: "Safety Score" },
+      { href: "/#safety", label: "Route score" },
       { href: "/#alerts", label: "Alerts" },
       { href: "/#faq", label: "Questions" },
       { href: "/docs/terms", label: "Terms" },

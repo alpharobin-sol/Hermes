@@ -73,7 +73,7 @@ export interface Point {
   value: number | null
 }
 
-// A line over time: a route's Safety Score or APY. Gaps where the value was missing. The ground under the line is
+// A line over time: a route's Route score or APY. Gaps where the value was missing. The ground under the line is
 // hatched only when the axis starts at zero: a fill reads as an amount from the baseline, so over a cut axis (an APY
 // between 4.6% and 5.4%) it would make a small move look large. The audit of 6 Dec 2026 caught that on the app's chart.
 export function LineChart({

@@ -18,6 +18,7 @@ import { isDeclined, notSentText, sendAndWatch, sendSigned, sendsThroughJito, us
 import { markPortfolioChanged } from "@/lib/portfolio-changed"
 import { markStep } from "@/lib/onboarding"
 import { reportUsage } from "@/lib/api/usage"
+import { QuoteStatus, ReviewTerms, STALE_DIRECT_QUOTE_MS, STALE_SWAP_QUOTE_MS, useQuoteAge, type QuoteState } from "./review-terms"
 
 type DepositStatus = "quoting" | "ready" | "signing" | "confirming" | "success" | "unconfirmed" | "error"
 
@@ -71,6 +72,9 @@ export function DepositDialog({
   const [error, setError] = useState<string | null>(null)
   const [signature, setSignature] = useState<string | null>(null)
   const [progress, setProgress] = useState<{ current: number; total: number } | null>(null)
+  // When the quote on screen was taken, and a counter that asks for a new one
+  const [quotedAt, setQuotedAt] = useState<number | null>(null)
+  const [requote, setRequote] = useState(0)
   // The deposit in flight, stopped when the dialog closes
   const inFlight = useRef<AbortController | null>(null)
 
@@ -90,6 +94,7 @@ export function DepositDialog({
     DepositAPI.getQuote({ routeId: route.id, amount, userPublicKey: wallet }, { signal: controller.signal })
       .then((q) => {
         setQuote(q)
+        setQuotedAt(Date.now())
         setStatus("ready")
       })
       .catch((err) => {
@@ -99,7 +104,7 @@ export function DepositDialog({
       })
 
     return () => controller.abort()
-  }, [open, route.id, amount, wallet])
+  }, [open, route.id, amount, wallet, requote])
 
   // Closing the dialog stops following the deposit. One that lands shows in Portfolio.
   useEffect(() => {
@@ -230,6 +235,16 @@ export function DepositDialog({
   }
 
   const isBusy = status === "quoting" || status === "signing" || status === "confirming"
+  const quoteState: QuoteState =
+    status === "quoting"
+      ? { kind: "quoting" }
+      : quote && quotedAt
+        ? { kind: "ready", at: quotedAt, staleAfter: quote.method === "jupiter-swap" ? STALE_SWAP_QUOTE_MS : STALE_DIRECT_QUOTE_MS }
+        : { kind: "failed", reason: error ?? "No quote right now." }
+  const { seconds: quoteSeconds, stale } = useQuoteAge(quoteState)
+  // Before anything is signed, a stale quote is refreshed rather than confirmed. Confirming builds a new transaction
+  // either way; this keeps the figures on screen honest.
+  const beforeSigning = status === "quoting" || status === "ready" || (status === "error" && !signature)
 
   // The path Hermes built, and the ones it quoted and passed over, so the choice can be checked
   const pickedLabel = quote
@@ -294,13 +309,17 @@ export function DepositDialog({
                   </>
                 ) : status === "quoting" ? (
                   <span className="flex items-center gap-2 text-body text-muted-foreground">
-                    <Loader2 className="size-3.5 animate-spin" /> Fetching quote...
+                    <Loader2 className="size-3.5 animate-spin" /> Getting a quote
                   </span>
                 ) : (
-                  <span className="text-body text-muted-foreground">—</span>
+                  <span className="text-body font-medium text-destructive">No quote</span>
                 )}
               </div>
             </div>
+
+            {beforeSigning && (
+              <QuoteStatus state={quoteState} stale={stale} seconds={quoteSeconds} onRefresh={() => setRequote((n) => n + 1)} />
+            )}
 
             {/* Paths Hermes compared */}
             {quote && compared.length > 0 && (
@@ -356,10 +375,21 @@ export function DepositDialog({
                   <Row label="Rate">{route.name} rate, no slippage</Row>
                 )}
                 {compared.length === 0 && quote.routeLabels.length > 0 && <Row label="Route">{pickedLabel}</Row>}
-                {route.safety && <Row label="Safety Score">{route.safety.score}/100</Row>}
-                <Row label="Hermes fee">None</Row>
               </dl>
             )}
+
+            <ReviewTerms
+              route={route}
+              approvals={1}
+              approvalsNote="One approval in your wallet signs every transaction this deposit needs."
+              networkNote={
+                quote?.setupCostSol && Number(quote.setupCostSol) > 0
+                  ? "Solana's fee and a priority fee, plus the one-time account rent above."
+                  : quote?.jitoTipSol
+                    ? "Solana's fee and a priority fee, plus the Jito tip above."
+                    : undefined
+              }
+            />
 
             {status !== "success" && <RouteWarnings route={route} />}
 
@@ -412,6 +442,10 @@ export function DepositDialog({
               <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-52 w-full text-body">
                 Done
               </button>
+            ) : stale && status === "ready" ? (
+              <button type="button" onClick={() => setRequote((n) => n + 1)} className="btn-primary pill-52 w-full text-body">
+                Get a new quote
+              </button>
             ) : (
               <button
                 type="button"
@@ -428,11 +462,13 @@ export function DepositDialog({
                       : "Confirming..."
                     : status === "error" && quote
                       ? "Try again"
-                      : "Confirm deposit"}
+                      : status === "error"
+                        ? "No quote to confirm"
+                        : "Confirm deposit"}
               </button>
             )}
             <p className="-mt-1 text-center text-small text-muted-foreground">
-              Hermes builds the transaction. You sign it in your wallet. Funds never touch Hermes.
+              Hermes builds the transaction. You sign it in your wallet. Funds never pass through Hermes.
             </p>
           </div>
         </div>

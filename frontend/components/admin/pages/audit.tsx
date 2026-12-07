@@ -9,7 +9,7 @@ const FILTERS = [
   { value: "", label: "Everything" },
   { value: "route.", label: "Routes" },
   { value: "controls.", label: "Controls" },
-  { value: "safety.", label: "Safety" },
+  { value: "safety.", label: "Route score" },
   { value: "alerts.", label: "Alerts" },
   { value: "burn.", label: "Burns" },
   { value: "access.", label: "Access" },
