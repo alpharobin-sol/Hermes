@@ -29,6 +29,7 @@ test('builds each endpoint path and query', async () => {
   await h.status();
   await h.routes({ mint: 'J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn' });
   await h.methodology();
+  await h.health();
   assert.deepEqual(
     calls.map((c) => c.url),
     [
@@ -43,6 +44,7 @@ test('builds each endpoint path and query', async () => {
       'https://api.example/v1/status',
       'https://api.example/v1/routes?mint=J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn',
       'https://api.example/v1/methodology',
+      'https://api.example/v1/health',
     ]
   );
 });

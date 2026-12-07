@@ -380,6 +380,74 @@ export const OPENAPI = {
         },
       },
     },
+    '/v1/health': {
+      get: {
+        summary: "Whether Hermes is working right now, and its uptime over 90 days from its own record",
+        description:
+          "Right now: the API, listed routes with a live rate (and which are missing), when rates were last recorded and whether deposits are open, summed up as normal, degraded or paused. Uptime: every 5 minutes the API marks the slot it ran, with how many listed routes had a live rate and whether deposits were open; a slot with no mark counts as down, with no live rate and deposits closed. Days are UTC, from the first mark, and the slot under way isn't counted. uptime is null while the record can't be read.",
+        responses: {
+          '200': envelope({
+            type: 'object',
+            required: ['status', 'api', 'rates', 'history', 'deposits', 'banner', 'uptime'],
+            properties: {
+              status: { type: 'string', enum: ['normal', 'degraded', 'paused'], description: 'degraded: a listed route has no live rate, or rate history is behind. paused: deposits are paused' },
+              api: { type: 'object', required: ['up', 'startedAt'], properties: { up: { type: 'boolean' }, startedAt: { type: 'string', format: 'date-time' } } },
+              rates: {
+                type: 'object',
+                required: ['live', 'listed', 'missing'],
+                properties: { live: num, listed: num, missing: { type: 'array', items: str, description: 'Listed routes with no live rate right now' } },
+              },
+              history: {
+                type: 'object',
+                required: ['recording', 'lastRecorded', 'behind'],
+                properties: { recording: { type: 'boolean' }, lastRecorded: { type: ['string', 'null'], format: 'date-time' }, behind: { type: 'boolean' } },
+              },
+              deposits: { type: 'object', required: ['open', 'maintenance', 'reason'], properties: { open: { type: 'boolean' }, maintenance: { type: 'boolean' }, reason: nstr } },
+              banner: {
+                oneOf: [
+                  { type: 'object', properties: { level: { type: 'string', enum: ['info', 'warning', 'critical'] }, message: str, link: nstr, linkLabel: nstr } },
+                  { type: 'null' },
+                ],
+              },
+              uptime: {
+                oneOf: [
+                  {
+                    type: 'object',
+                    required: ['since', 'slotMinutes', 'days', 'total'],
+                    properties: {
+                      since: { type: ['string', 'null'], format: 'date-time', description: 'The first mark' },
+                      slotMinutes: num,
+                      days: {
+                        type: 'array',
+                        items: {
+                          type: 'object',
+                          required: ['day', 'api', 'rates', 'deposits', 'slots', 'expected'],
+                          properties: {
+                            day: { type: 'string', format: 'date' },
+                            api: { type: ['number', 'null'], description: "Share of the day's slots the API ran" },
+                            rates: { type: ['number', 'null'], description: 'Share of listed routes with a live rate over the day, a slot the API missed counting as none' },
+                            deposits: { type: ['number', 'null'], description: 'Share of the day deposits were open, a slot the API missed counting as closed' },
+                            slots: num,
+                            expected: num,
+                          },
+                        },
+                      },
+                      total: {
+                        type: 'object',
+                        required: ['api', 'rates', 'deposits', 'days'],
+                        properties: { api: { type: ['number', 'null'] }, rates: { type: ['number', 'null'] }, deposits: { type: ['number', 'null'] }, days: num },
+                      },
+                    },
+                  },
+                  { type: 'null' },
+                ],
+              },
+            },
+          }),
+          ...errors,
+        },
+      },
+    },
     '/v1/webhooks/events': {
       get: {
         summary: 'What a webhook can follow, and how posts are signed',

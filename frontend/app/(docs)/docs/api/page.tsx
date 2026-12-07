@@ -53,6 +53,7 @@ const MCP_TOOLS: [string, string][] = [
   ["swap_fills", "What Hermes's own swaps filled at against their quotes"],
   ["safety_methodology", "How the Safety Score is worked out, and every change to it"],
   ["deposit_status", "Whether Hermes takes deposits right now"],
+  ["service_health", "Whether Hermes is working right now, and its uptime over 90 days"],
 ]
 
 // Each endpoint, the SDK method that calls it, and what it returns
@@ -70,6 +71,7 @@ const ENDPOINTS: [string, string, string][] = [
   ["GET /v1/swaps/fills", "fills()", "Hermes's swap fills against their quotes over 30 days"],
   ["GET /v1/methodology", "methodology()", "How the Safety Score is worked out today, its live settings and every change to the method"],
   ["GET /v1/status", "status()", "Whether Hermes takes deposits right now, and its banner"],
+  ["GET /v1/health", "health()", "Whether Hermes is working right now (API, live rates, history, deposits), and 90 days of uptime"],
   ["GET /v1/badge/:id.svg", "badgeUrl(id)", "The route's Safety Score as an SVG for any page"],
   ["POST /v1/webhooks", "webhooks.create()", "With a key: Hermes posts to your server when something changes on a route you follow"],
 ]
@@ -325,6 +327,15 @@ export default function ApiDocs() {
           Every answer carries <C>RateLimit-Limit</C>, <C>RateLimit-Remaining</C> and <C>RateLimit-Reset</C>. Answers say how
           long they can be cached: 30 seconds for routes and Match, 5 minutes for history, changes and fills. Any site can
           call the API from a browser.
+        </p>
+        <p>
+          <C>GET /v1/health</C> says whether Hermes is working right now (the API, live rates, rate history, deposits) and
+          gives 90 days of uptime from Hermes&apos;s own record: a check every 5 minutes. Your app can pause its own flows
+          while the status is <C>degraded</C> or <C>paused</C>. People can read the same at{" "}
+          <Link href="/status" className="font-semibold text-foreground underline underline-offset-4">
+            hermesagg.xyz/status
+          </Link>
+          .
         </p>
       </Section>
 

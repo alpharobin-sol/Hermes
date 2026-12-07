@@ -2,6 +2,7 @@ import type {
   ApiErrorBody,
   Changes,
   Fills,
+  Health,
   History,
   MatchMeta,
   MatchParams,
@@ -138,6 +139,14 @@ export class Hermes {
   /** Whether Hermes takes deposits right now, and its banner */
   status(): Promise<HermesResponse<Status>> {
     return this.get('/v1/status');
+  }
+
+  /**
+   * Whether Hermes is working right now (the API, live rates, rate history, deposits), and its uptime over 90 days
+   * from its own record: a mark every 5 minutes the API ran
+   */
+  health(): Promise<HermesResponse<Health>> {
+    return this.get('/v1/health');
   }
 
   /**

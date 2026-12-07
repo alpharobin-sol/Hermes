@@ -12,6 +12,7 @@ import {
   ApiFail,
   changesAnswer,
   fillsAnswer,
+  healthAnswer,
   historyAnswer,
   matchAnswer,
   meta,
@@ -86,6 +87,7 @@ router.get('/', (_req, res) => {
         'GET /v1/swaps/fills',
         'GET /v1/methodology',
         'GET /v1/status',
+        'GET /v1/health',
         'GET /v1/badge/{id}.svg',
         'GET /v1/webhooks/events',
         'GET /v1/webhooks (key)',
@@ -201,6 +203,19 @@ router.get('/status', (_req, res) => {
   res.set('Cache-Control', 'public, max-age=15');
   res.json(statusAnswer());
 });
+
+/**
+ * GET /v1/health: whether Hermes is working right now (the API, live rates, rate history, deposits), and its uptime
+ * over 90 days from its own record. The site's status page (/status) reads it.
+ */
+router.get(
+  '/health',
+  wrap(async (_req, res) => {
+    const answer = await healthAnswer();
+    res.set('Cache-Control', 'public, max-age=30');
+    res.json(answer);
+  })
+);
 
 /**
  * GET /v1/methodology: how the Safety Score is worked out today, the live settings, and every change to the method

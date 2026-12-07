@@ -356,6 +356,14 @@ const SCHEMA = `
     failed integer not null default 0,
     primary key (day, webhook_id)
   );
+
+  -- Hermes's own uptime record (services/uptime.ts): one mark per 5 minutes the API ran, 90 days
+  create table if not exists uptime_slots (
+    slot timestamptz primary key,
+    routes_live integer not null,
+    routes_listed integer not null,
+    deposits_open boolean not null
+  );
 `;
 
 let ready: Promise<boolean> | null = null;

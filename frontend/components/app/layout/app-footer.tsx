@@ -27,6 +27,9 @@ export function AppFooter() {
             <Link href="/brand" className="text-muted-foreground transition-colors hover:text-foreground">
               Brand
             </Link>
+            <Link href="/status" className="text-muted-foreground transition-colors hover:text-foreground">
+              Status
+            </Link>
           </div>
         </div>
 
