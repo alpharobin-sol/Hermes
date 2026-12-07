@@ -726,7 +726,7 @@ export function MoveDialog({
             )}
 
             {status === "success" || status === "unconfirmed" ? (
-              <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-52 w-full text-body">
+              <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-44 w-full text-body">
                 Done
               </button>
             ) : status === "rent-ready" || status === "count-ready" ? (
@@ -734,20 +734,20 @@ export function MoveDialog({
                 type="button"
                 // What was shown is what gets signed: a rebuild with another count or a new rent is shown again first
                 onClick={() => handleMove({ steps: quote?.steps ?? totalSteps, rent: Number(quote?.setupCostSol) > 0 })}
-                className="btn-primary pill-52 w-full text-body"
+                className="btn-primary pill-44 w-full text-body"
               >
                 Sign and reroute
               </button>
             ) : status === "next-ready" ? (
-              <button type="button" onClick={() => done && runNext(done, finish)} className="btn-primary pill-52 w-full text-body">
+              <button type="button" onClick={() => done && runNext(done, finish)} className="btn-primary pill-44 w-full text-body">
                 Sign step {next}
               </button>
             ) : status === "next-error" ? (
               <div className="flex flex-col gap-2">
-                <button type="button" onClick={() => done && runNext(done, null)} className="btn-primary pill-52 w-full text-body">
+                <button type="button" onClick={() => done && runNext(done, null)} className="btn-primary pill-44 w-full text-body">
                   Try step {next} again
                 </button>
-                <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-52 w-full text-body">
+                <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-44 w-full text-body">
                   Leave it in my wallet
                 </button>
               </div>
@@ -757,7 +757,7 @@ export function MoveDialog({
                 onClick={() => handleMove()}
                 // A failed build keeps its quote, so it can be tried again. A failed quote leaves none.
                 disabled={!quote || busy || status === "quoting" || !publicKey || !to}
-                className="btn-primary pill-52 w-full text-body"
+                className="btn-primary pill-44 w-full text-body"
               >
                 {busy && <Loader2 className="size-4 animate-spin" />}
                 {status === "signing"

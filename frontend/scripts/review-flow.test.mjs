@@ -6,7 +6,7 @@
 //
 //   node scripts/review-flow.test.mjs [--url http://localhost:3011] [--out ../review/review-flow]
 //
-// Needs the app running (npx next dev -p 3011). Uses playwright-core from PLAYWRIGHT_CORE, an absolute path, with its
+// Needs the app running (npx next dev -p 3011). Uses playwright-core (or the absolute path in PLAYWRIGHT_CORE) with its
 // browsers already installed; Hermes doesn't depend on it. The fixtures need no API: the app shell's own calls (the
 // status banner, alert channels) are answered with a refusal, so an API that isn't running logs nothing.
 import { mkdirSync } from "node:fs"
@@ -20,7 +20,7 @@ const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`)
   return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback
 }
-const PLAYWRIGHT = process.env.PLAYWRIGHT_CORE ?? "/Users/duke/Desktop/Projects/workspace/hood-dev/node_modules/playwright-core"
+const PLAYWRIGHT = process.env.PLAYWRIGHT_CORE ?? "playwright-core"
 const BASE = arg("url", process.env.REVIEW_URL ?? "http://localhost:3011")
 const OUT = resolve(arg("out", process.env.REVIEW_OUT ?? join(FRONTEND, "..", "review", "review-flow")))
 const WIDTHS = [390, 1440]

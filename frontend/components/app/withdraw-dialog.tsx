@@ -519,7 +519,7 @@ export function WithdrawDialog({
             )}
 
             {status === "success" || status === "unconfirmed" ? (
-              <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-52 w-full text-body">
+              <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-44 w-full text-body">
                 Done
               </button>
             ) : status === "count-ready" ? (
@@ -527,16 +527,16 @@ export function WithdrawDialog({
                 type="button"
                 // What was shown is what gets signed: a rebuild with another count is shown again first
                 onClick={() => handleWithdraw({ steps: quote?.steps ?? 1 })}
-                className="btn-primary pill-52 w-full text-body"
+                className="btn-primary pill-44 w-full text-body"
               >
                 Sign and withdraw
               </button>
             ) : status === "step2-error" ? (
               <div className="flex flex-col gap-2">
-                <button type="button" onClick={() => step1 && runStep2(step1)} className="btn-primary pill-52 w-full text-body">
+                <button type="button" onClick={() => step1 && runStep2(step1)} className="btn-primary pill-44 w-full text-body">
                   Try step 2 again
                 </button>
-                <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-52 w-full text-body">
+                <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-44 w-full text-body">
                   Keep it in my wallet
                 </button>
               </div>
@@ -546,7 +546,7 @@ export function WithdrawDialog({
                 onClick={() => handleWithdraw()}
                 // A failed build keeps its quote, so it can be tried again. A failed quote leaves none.
                 disabled={!quote || busy || status === "quoting" || !publicKey}
-                className="btn-primary pill-52 w-full text-body"
+                className="btn-primary pill-44 w-full text-body"
               >
                 {busy && <Loader2 className="size-4 animate-spin" />}
                 {status === "signing"

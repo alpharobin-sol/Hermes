@@ -510,7 +510,7 @@ export function PayDialog({
             )}
 
             {status === "success" ? (
-              <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-52 w-full text-body">
+              <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-44 w-full text-body">
                 Done
               </button>
             ) : status === "rent-ready" || status === "count-ready" ? (
@@ -518,25 +518,25 @@ export function PayDialog({
                 type="button"
                 // What was shown is what gets signed: a rebuild with another count or a new rent is shown again first
                 onClick={() => handleConfirm({ steps, rent: Number(quote?.setupCostSol) > 0 })}
-                className="btn-primary pill-52 w-full text-body"
+                className="btn-primary pill-44 w-full text-body"
               >
                 Sign and deposit
               </button>
             ) : status === "step2-ready" ? (
-              <button type="button" onClick={() => step1 && runStep2(step1, true)} className="btn-primary pill-52 w-full text-body">
+              <button type="button" onClick={() => step1 && runStep2(step1, true)} className="btn-primary pill-44 w-full text-body">
                 Sign step 2
               </button>
             ) : status === "step2-error" ? (
               <div className="flex flex-col gap-2">
-                <button type="button" onClick={() => step1 && runStep2(step1, true)} className="btn-primary pill-52 w-full text-body">
+                <button type="button" onClick={() => step1 && runStep2(step1, true)} className="btn-primary pill-44 w-full text-body">
                   Try step 2 again
                 </button>
-                <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-52 w-full text-body">
+                <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-44 w-full text-body">
                   Leave it in my wallet
                 </button>
               </div>
             ) : stale && status === "ready" ? (
-              <button type="button" onClick={() => setRequote((n) => n + 1)} className="btn-primary pill-52 w-full text-body">
+              <button type="button" onClick={() => setRequote((n) => n + 1)} className="btn-primary pill-44 w-full text-body">
                 Get a new quote
               </button>
             ) : (
@@ -545,7 +545,7 @@ export function PayDialog({
                 onClick={() => handleConfirm()}
                 // A failed build keeps its quote, so it can be tried again. A failed quote leaves none.
                 disabled={!quote || busy || status === "quoting" || !publicKey}
-                className="btn-primary pill-52 w-full text-body"
+                className="btn-primary pill-44 w-full text-body"
               >
                 {busy && <Loader2 className="size-4 animate-spin" />}
                 {status === "signing"

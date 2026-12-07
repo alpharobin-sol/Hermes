@@ -225,7 +225,7 @@ export function ReviewFixtures() {
             <Row label="Rate">Example Stake Pool rate, no slippage</Row>
           </dl>
           <ReviewTerms route={STAKING} approvals={1} approvalsNote="One approval in your wallet signs every transaction this deposit needs." />
-          <button type="button" className="btn-primary pill-52 w-full text-body">
+          <button type="button" className="btn-primary pill-44 w-full text-body">
             Confirm deposit
           </button>
         </Frame>
@@ -252,7 +252,7 @@ export function ReviewFixtures() {
             <Row label="Stays in your wallet">0.0001 SOL</Row>
           </dl>
           <ApprovalSteps steps={stepStates([["withdraw", "swap"]], { step: 1, phase: "ready" })} details={WITHDRAW_LEGS} />
-          <button type="button" className="btn-primary pill-52 w-full text-body">
+          <button type="button" className="btn-primary pill-44 w-full text-body">
             Withdraw
           </button>
         </Frame>
@@ -280,7 +280,7 @@ export function ReviewFixtures() {
             details={{ swap: "SOL to USDC on Jupiter", deposit: "USDC into Example Lending Reserve" }}
             note="The swap first. Once it lands, Hermes builds the deposit and your wallet asks again."
           />
-          <button type="button" className="btn-primary pill-52 w-full text-body">
+          <button type="button" className="btn-primary pill-44 w-full text-body">
             Swap and deposit
           </button>
         </Frame>
@@ -295,7 +295,7 @@ export function ReviewFixtures() {
           {CROSS_NOTE}
           <Notice tone="plain">A first Kamino deposit pays one-time account rent (about 0.03 SOL). Hermes shows it before you sign step 3.</Notice>
           <ApprovalSteps steps={stepStates(THREE, { step: 1, phase: "ready" })} details={KAMINO_LEGS} />
-          <button type="button" className="btn-primary pill-52 w-full text-body">
+          <button type="button" className="btn-primary pill-44 w-full text-body">
             Reroute to Kamino Lend USDC
           </button>
         </Frame>
@@ -310,7 +310,7 @@ export function ReviewFixtures() {
           {CROSS_NOTE}
           <ApprovalSteps steps={stepStates(TWO_FUSED, { step: 1, phase: "ready" })} details={KAMINO_LEGS} />
           <ChangeNote since="the quote" from={THREE} to={TWO_FUSED} rent="About 0.03 SOL at step 2, on a first Kamino deposit" tipSol={0.0001} />
-          <button type="button" className="btn-primary pill-52 w-full text-body">
+          <button type="button" className="btn-primary pill-44 w-full text-body">
             Sign and reroute
           </button>
         </Frame>
@@ -336,7 +336,7 @@ export function ReviewFixtures() {
             note="The swap first. Once it lands, Hermes builds the deposit and your wallet asks again."
           />
           <ChangeNote since="the quote" from={[["swap", "deposit"]]} to={[["swap"], ["deposit"]]} rent="If any, shown before step 2" tipSol={0.0001} />
-          <button type="button" className="btn-primary pill-52 w-full text-body">
+          <button type="button" className="btn-primary pill-44 w-full text-body">
             Sign and deposit
           </button>
         </Frame>
@@ -363,7 +363,7 @@ export function ReviewFixtures() {
             note="The swap and the deposit in one transaction, one approval."
           />
           <ChangeNote since="the quote" from={[["swap"], ["deposit"]]} to={[["swap", "deposit"]]} rent="0.0124 SOL" tipSol={0.0002} />
-          <button type="button" className="btn-primary pill-52 w-full text-body">
+          <button type="button" className="btn-primary pill-44 w-full text-body">
             Sign and deposit
           </button>
         </Frame>
@@ -377,7 +377,7 @@ export function ReviewFixtures() {
           <RerouteFigures />
           <ApprovalSteps steps={stepStates(THREE, { step: 1, phase: "declined" })} details={KAMINO_LEGS} />
           <Notice tone="error">You declined in your wallet. Nothing was sent.</Notice>
-          <button type="button" className="btn-primary pill-52 w-full text-body">
+          <button type="button" className="btn-primary pill-44 w-full text-body">
             Try again
           </button>
         </Frame>
@@ -399,10 +399,10 @@ export function ReviewFixtures() {
             later={<LaterText token="SOL" keep />}
           />
           <div className="flex flex-col gap-2">
-            <button type="button" className="btn-primary pill-52 w-full text-body">
+            <button type="button" className="btn-primary pill-44 w-full text-body">
               Try step 2 again
             </button>
-            <button type="button" className="btn-frame pill-52 w-full text-body">
+            <button type="button" className="btn-frame pill-44 w-full text-body">
               Keep it in my wallet
             </button>
           </div>
@@ -425,10 +425,10 @@ export function ReviewFixtures() {
             later={<LaterText token="SOL" />}
           />
           <div className="flex flex-col gap-2">
-            <button type="button" className="btn-primary pill-52 w-full text-body">
+            <button type="button" className="btn-primary pill-44 w-full text-body">
               Try step 2 again
             </button>
-            <button type="button" className="btn-frame pill-52 w-full text-body">
+            <button type="button" className="btn-frame pill-44 w-full text-body">
               Leave it in my wallet
             </button>
           </div>
@@ -454,10 +454,10 @@ export function ReviewFixtures() {
             later={<LaterText token="USDC" />}
           />
           <div className="flex flex-col gap-2">
-            <button type="button" className="btn-primary pill-52 w-full text-body">
+            <button type="button" className="btn-primary pill-44 w-full text-body">
               Try step 3 again
             </button>
-            <button type="button" className="btn-frame pill-52 w-full text-body">
+            <button type="button" className="btn-frame pill-44 w-full text-body">
               Leave it in my wallet
             </button>
           </div>
@@ -486,10 +486,10 @@ export function ReviewFixtures() {
             later={<LaterText token="USDC" />}
           />
           <div className="flex flex-col gap-2">
-            <button type="button" className="btn-primary pill-52 w-full text-body">
+            <button type="button" className="btn-primary pill-44 w-full text-body">
               Try step 2 again
             </button>
-            <button type="button" className="btn-frame pill-52 w-full text-body">
+            <button type="button" className="btn-frame pill-44 w-full text-body">
               Leave it in my wallet
             </button>
           </div>
@@ -506,7 +506,7 @@ export function ReviewFixtures() {
           <Amounts pay="10 SOL" receive="≈ 9.2481 exSOL" />
           <QuoteStatus state={ready(47, 30_000)} stale seconds={47} onRefresh={noop} />
           <ReviewTerms route={STAKING} approvals={1} />
-          <button type="button" className="btn-primary pill-52 w-full text-body">
+          <button type="button" className="btn-primary pill-44 w-full text-body">
             Get a new quote
           </button>
         </Frame>
@@ -523,7 +523,7 @@ export function ReviewFixtures() {
           <QuoteStatus state={{ kind: "failed", reason: "Price impact is 1.42% for exSOL. Try a smaller amount or another route." }} stale={false} seconds={null} onRefresh={noop} />
           <ReviewTerms route={STAKING} approvals={1} />
           <Notice tone="plain">Nothing was sent. Your wallet hasn&apos;t been asked for anything.</Notice>
-          <button type="button" disabled className="btn-primary pill-52 w-full text-body">
+          <button type="button" disabled className="btn-primary pill-44 w-full text-body">
             No quote to confirm
           </button>
         </Frame>

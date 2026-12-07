@@ -440,11 +440,11 @@ export function DepositDialog({
 
             {/* Action */}
             {status === "success" || status === "unconfirmed" ? (
-              <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-52 w-full text-body">
+              <button type="button" onClick={() => onOpenChange(false)} className="btn-frame pill-44 w-full text-body">
                 Done
               </button>
             ) : stale && status === "ready" ? (
-              <button type="button" onClick={() => setRequote((n) => n + 1)} className="btn-primary pill-52 w-full text-body">
+              <button type="button" onClick={() => setRequote((n) => n + 1)} className="btn-primary pill-44 w-full text-body">
                 Get a new quote
               </button>
             ) : (
@@ -452,7 +452,7 @@ export function DepositDialog({
                 type="button"
                 onClick={handleConfirm}
                 disabled={!quote || isBusy || !publicKey}
-                className="btn-primary pill-52 w-full text-body"
+                className="btn-primary pill-44 w-full text-body"
               >
                 {(status === "signing" || status === "confirming") && <Loader2 className="size-4 animate-spin" />}
                 {status === "signing"
