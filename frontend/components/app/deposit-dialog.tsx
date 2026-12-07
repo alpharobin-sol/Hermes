@@ -248,7 +248,7 @@ export function DepositDialog({
           <DialogHeader className="flex-row items-start gap-3 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
             <Medallion route={route} className="size-11 text-lead" />
             <div className="flex min-w-0 flex-col gap-0.5">
-              <DialogTitle className="font-display text-heading font-bold">Deposit into {route.name}</DialogTitle>
+              <DialogTitle className="text-heading font-semibold">Deposit into {route.name}</DialogTitle>
               <DialogDescription className="text-small text-muted-foreground">
                 {typeLabel(route)}
               </DialogDescription>
@@ -269,7 +269,7 @@ export function DepositDialog({
                 <span className="label-caps text-micro">You receive</span>
                 {quote?.position ? (
                   <>
-                    <span className="text-heading font-semibold text-ink">
+                    <span className="text-heading font-semibold text-teal">
                       {formatTokenAmount(quote.outAmount)} {quote.outputToken.symbol} in {quote.position}
                     </span>
                     <span className="text-small text-muted-foreground">
@@ -281,7 +281,7 @@ export function DepositDialog({
                   </>
                 ) : quote ? (
                   <>
-                    <span className="text-heading font-semibold text-ink">
+                    <span className="text-heading font-semibold text-teal">
                       ≈ {formatTokenAmount(quote.outAmount)} {quote.outputToken.symbol}
                     </span>
                     {route.category === "liquid-staking" ? (
@@ -307,10 +307,10 @@ export function DepositDialog({
               <div className="flex flex-col gap-2">
                 <p className="label-caps">Hermes checked {compared.length + 1} paths</p>
                 <div className="overflow-hidden rounded-field border border-border">
-                  <div className="flex items-center gap-2.5 bg-ink-surface px-3.5 py-2.5">
-                    <Check className="size-4 shrink-0 text-ink" strokeWidth={2.25} />
+                  <div className="flex items-center gap-2.5 bg-teal-surface px-3.5 py-2.5">
+                    <Check className="size-4 shrink-0 text-teal" strokeWidth={2.25} />
                     <span className="min-w-0 flex-1 text-small font-medium">{pickedLabel}</span>
-                    <span className="text-small font-semibold text-ink">{formatTokenAmount(quote.outAmount)}</span>
+                    <span className="text-small font-semibold text-teal">{formatTokenAmount(quote.outAmount)}</span>
                   </div>
                   {compared.map((other) => (
                     <div key={other.method} className="flex items-center gap-2.5 border-t border-border px-3.5 py-2.5">
@@ -401,7 +401,7 @@ export function DepositDialog({
                 href={explorerTxUrl(signature)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center gap-1 text-small text-muted-foreground hover:text-ink"
+                className="flex items-center justify-center gap-1 text-small text-muted-foreground hover:text-teal"
               >
                 View on Solscan <ExternalLink className="size-3" />
               </a>
@@ -417,7 +417,7 @@ export function DepositDialog({
                 type="button"
                 onClick={handleConfirm}
                 disabled={!quote || isBusy || !publicKey}
-                className="btn-teal pill-52 w-full text-body"
+                className="btn-primary pill-52 w-full text-body"
               >
                 {(status === "signing" || status === "confirming") && <Loader2 className="size-4 animate-spin" />}
                 {status === "signing"
@@ -492,7 +492,7 @@ export function Row({ label, className, children }: { label: string; className?:
 const NOTICE_TONES = {
   warning: "border-warning-line bg-warning-surface text-warning",
   error: "border-destructive-line bg-destructive-surface text-destructive",
-  success: "border-ink-line bg-ink-surface text-ink",
+  success: "border-teal-line bg-teal-surface text-teal",
   plain: "border-frame bg-secondary text-foreground",
 }
 

@@ -122,7 +122,7 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
         )}
 
         {/* What you deposit */}
-        <div className="pill-field pill-44 border border-transparent bg-background [--field-gap:12px] focus-within:border-ink">
+        <div className="pill-field pill-44 border border-transparent bg-background [--field-gap:12px] focus-within:border-teal">
           {/* The token pill holds the corner below, so this line keeps the optical end on both sides */}
           <div className="flex items-center justify-between gap-3 pe-[var(--field-optical)]">
             <label htmlFor="mobile-amount" className="label-caps">
@@ -280,7 +280,7 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
 })
 
 const BEST_TAG =
-  "pill pill-20 bg-ink-surface text-micro font-semibold text-ink"
+  "pill pill-20 bg-teal-surface text-micro font-semibold text-teal"
 
 // Before an amount: the best route, and a prompt to type one to compare them all
 function BestRoute({
@@ -322,7 +322,7 @@ function BestRoute({
               </span>
             </span>
             <span className="flex shrink-0 flex-col items-end">
-              <span className={cn("text-title font-semibold", best ? "text-ink" : "text-foreground")}>
+              <span className={cn("text-title font-semibold", best ? "text-teal" : "text-foreground")}>
                 {formatApy(route)}
               </span>
               <span className="text-micro text-muted-foreground">APY</span>
@@ -344,14 +344,14 @@ function BestRoute({
           ) : match ? (
             <>
               No {token} route fits your answers right now.{" "}
-              <button type="button" onClick={onChangeMatch} className="font-medium text-ink underline underline-offset-2">
+              <button type="button" onClick={onChangeMatch} className="font-medium text-teal underline underline-offset-2">
                 Change answers
               </button>
             </>
           ) : (
             <>
               No {token} route is top rated right now.{" "}
-              <button type="button" onClick={() => onView("all")} className="font-medium text-ink underline underline-offset-2">
+              <button type="button" onClick={() => onView("all")} className="font-medium text-teal underline underline-offset-2">
                 {showAllLabel(totalForToken, token)}
               </button>
             </>
@@ -429,14 +429,14 @@ function RouteChoices({
           {match ? (
             <>
               No {token} route fits your answers right now.{" "}
-              <button type="button" onClick={onChangeMatch} className="font-medium text-ink underline underline-offset-2">
+              <button type="button" onClick={onChangeMatch} className="font-medium text-teal underline underline-offset-2">
                 Change answers
               </button>
             </>
           ) : (
             <>
               No {token} route is top rated right now.{" "}
-              <button type="button" onClick={() => onView("all")} className="font-medium text-ink underline underline-offset-2">
+              <button type="button" onClick={() => onView("all")} className="font-medium text-teal underline underline-offset-2">
                 {showAllLabel(totalForToken, token)}
               </button>
             </>
@@ -485,7 +485,7 @@ function TokenSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent>
         <div className="px-4 pb-3 pr-14 pt-3">
-          <SheetTitle className="font-display text-heading font-bold">Choose a token</SheetTitle>
+          <SheetTitle className="text-heading font-semibold">Choose a token</SheetTitle>
           <SheetDescription className="mt-1 text-small text-muted-foreground">Tokens with at least one route.</SheetDescription>
         </div>
         <div role="radiogroup" aria-label="Token" className="overflow-y-auto border-t border-hairline">
@@ -506,7 +506,7 @@ function TokenSheet({
                 </span>
               </span>
               {showBalances && <span className="text-body font-medium">{formatTokenAmount(t.balance, t.symbol)}</span>}
-              {t.symbol === selected && <Check className="size-4 text-ink" />}
+              {t.symbol === selected && <Check className="size-4 text-teal" />}
             </button>
           ))}
         </div>

@@ -195,7 +195,7 @@ function Controller({ status, connected, onBurned }: { status: BurnStatus; conne
       {isCreator ? (
         <Notice tone="critical">
           This is the creator wallet. It never signs here. Disconnect it and connect the burn wallet.{" "}
-          <button type="button" onClick={() => disconnect()} className="font-semibold text-ink underline underline-offset-2">
+          <button type="button" onClick={() => disconnect()} className="font-semibold text-teal underline underline-offset-2">
             Disconnect
           </button>
         </Notice>
@@ -211,7 +211,7 @@ function Controller({ status, connected, onBurned }: { status: BurnStatus; conne
       ) : !isBurnWallet ? (
         <Notice tone="warning">
           Connected: {shortAddress(connected)} ({wallet?.adapter.name}). Switch to the burn wallet{status.burnWallet ? ` ${shortAddress(status.burnWallet)}` : ""} in your wallet app, or{" "}
-          <button type="button" onClick={() => disconnect()} className="font-semibold text-ink underline underline-offset-2">
+          <button type="button" onClick={() => disconnect()} className="font-semibold text-teal underline underline-offset-2">
             disconnect
           </button>
           . Your admin session stays signed in.
@@ -236,7 +236,7 @@ function Controller({ status, connected, onBurned }: { status: BurnStatus; conne
                 {
                   label: "Mint",
                   value: (
-                    <a href={solscanAccount(account.mint)} target="_blank" rel="noopener noreferrer" className="text-ink underline-offset-2 hover:underline">
+                    <a href={solscanAccount(account.mint)} target="_blank" rel="noopener noreferrer" className="text-teal underline-offset-2 hover:underline">
                       {shortAddress(account.mint)}
                     </a>
                   ),
@@ -276,12 +276,12 @@ function Controller({ status, connected, onBurned }: { status: BurnStatus; conne
           )}
           {all && (
             <label className="flex items-center gap-2.5 text-body">
-              <input type="checkbox" checked={close} onChange={(e) => setClose(e.target.checked)} className="size-4 accent-[var(--ink)]" />
+              <input type="checkbox" checked={close} onChange={(e) => setClose(e.target.checked)} className="size-4 accent-[var(--teal)]" />
               Close the empty account and get {account ? num(account.rentSol, 5) : ""} SOL rent back
             </label>
           )}
           <div className="flex flex-wrap items-center gap-3">
-            <button type="button" disabled={!owner || !valid || busy} onClick={() => void burn()} className="btn-teal text-body">
+            <button type="button" disabled={!owner || !valid || busy} onClick={() => void burn()} className="btn-primary text-body">
               {state.kind === "building" ? "Building and simulating" : state.kind === "signing" ? "Approve in your wallet" : state.kind === "confirming" ? "Confirming" : "Burn"}
             </button>
             <span className="text-small text-muted-foreground">Simulated before you sign: exactly this amount leaves, nothing else</span>
@@ -290,7 +290,7 @@ function Controller({ status, connected, onBurned }: { status: BurnStatus; conne
             <Notice tone="good">
               {state.text}{" "}
               {state.signature && (
-                <a href={solscanTx(state.signature)} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-2">
+                <a href={solscanTx(state.signature)} target="_blank" rel="noopener noreferrer" className="font-semibold text-teal underline underline-offset-2">
                   View on Solscan
                 </a>
               )}
@@ -331,7 +331,7 @@ function BurnHistory({ data, error, reload }: { data: { wallet: string | null; r
               <Td className="font-semibold tabular-nums">{r.amountUi}</Td>
               <Td>{r.closed ? "Yes" : "No"}</Td>
               <Td>
-                <a href={solscanTx(r.signature)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-ink underline-offset-2 hover:underline">
+                <a href={solscanTx(r.signature)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-teal underline-offset-2 hover:underline">
                   Solscan <ExternalLink className="size-3" aria-hidden="true" />
                 </a>
               </Td>
@@ -366,7 +366,7 @@ function CreatorFees({ data, error, reload }: { data: FeeLog | null; error: unkn
               {
                 label: "Creator wallet",
                 value: (
-                  <a href={solscanAccount(data.wallet)} target="_blank" rel="noopener noreferrer" className="text-ink underline-offset-2 hover:underline">
+                  <a href={solscanAccount(data.wallet)} target="_blank" rel="noopener noreferrer" className="text-teal underline-offset-2 hover:underline">
                     {shortAddress(data.wallet)}
                   </a>
                 ),
@@ -386,7 +386,7 @@ function CreatorFees({ data, error, reload }: { data: FeeLog | null; error: unkn
                   <Td>{dateTime(r.at)}</Td>
                   <Td className="font-semibold tabular-nums">+{num(r.sol, 4)}</Td>
                   <Td>
-                    <a href={solscanTx(r.signature)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-ink underline-offset-2 hover:underline">
+                    <a href={solscanTx(r.signature)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-teal underline-offset-2 hover:underline">
                       Solscan <ExternalLink className="size-3" aria-hidden="true" />
                     </a>
                   </Td>

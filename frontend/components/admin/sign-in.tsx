@@ -113,7 +113,7 @@ export function SignIn() {
       <section className="plaque arch [--arch:56px]">
         <div className="plaque-inner">
           <div className="border-b border-hairline px-5 pb-4 pt-8 text-center md:px-6">
-            <h1 className="font-display text-heading font-bold">Sign in to Hermes admin</h1>
+            <h1 className="text-heading font-semibold">Sign in to Hermes admin</h1>
             <p className="mt-1 text-small text-muted-foreground">A code sent to your email, then one from your authenticator app</p>
           </div>
 
@@ -127,8 +127,8 @@ export function SignIn() {
                   <div className="flex items-center gap-3">
                     <span
                       className={cn(
-                        "grid size-7 shrink-0 place-items-center rounded-full border font-display text-title font-bold leading-none",
-                        done ? "border-ink text-ink" : "border-gilt text-ornament"
+                        "grid size-7 shrink-0 place-items-center rounded-full border text-title font-semibold leading-none",
+                        done ? "border-teal text-teal" : "border-gilt text-ornament"
                       )}
                     >
                       {done ? <Check className="size-3.5" aria-hidden="true" /> : ["I", "II", "III"][i]}
@@ -137,7 +137,7 @@ export function SignIn() {
                     {n === 1 && step.kind !== "email" && (
                       <span className="ml-auto flex min-w-0 items-center gap-2 text-small text-muted-foreground">
                         <span className="truncate">{step.email}</span>
-                        <button type="button" onClick={startOver} className="shrink-0 text-ink underline-offset-2 hover:underline">
+                        <button type="button" onClick={startOver} className="shrink-0 text-teal underline-offset-2 hover:underline">
                           Change
                         </button>
                       </span>
@@ -165,7 +165,7 @@ export function SignIn() {
                         value={email}
                         onChange={(event) => setEmail(event.target.value)}
                       />
-                      <button type="submit" disabled={busy || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())} className="btn-teal mt-3 pill-44 w-full text-body">
+                      <button type="submit" disabled={busy || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())} className="btn-primary mt-3 pill-44 w-full text-body">
                         {busy ? "Sending" : "Email me a code"}
                       </button>
                     </form>
@@ -195,7 +195,7 @@ export function SignIn() {
                         value={emailCode}
                         onChange={(event) => setEmailCode(event.target.value.replace(/[^\d\s]/g, ""))}
                       />
-                      <button type="submit" disabled={busy || digits(emailCode).length < 6} className="btn-teal mt-3 pill-44 w-full text-body">
+                      <button type="submit" disabled={busy || digits(emailCode).length < 6} className="btn-primary mt-3 pill-44 w-full text-body">
                         {busy ? "Checking" : "Continue"}
                       </button>
                       <button
@@ -244,7 +244,7 @@ export function SignIn() {
                         value={code}
                         onChange={(event) => setCode(event.target.value.replace(/[^\d\s]/g, ""))}
                       />
-                      <button type="submit" disabled={busy || code.replace(/\s/g, "").length < 6} className="btn-teal mt-3 pill-44 w-full text-body">
+                      <button type="submit" disabled={busy || code.replace(/\s/g, "").length < 6} className="btn-primary mt-3 pill-44 w-full text-body">
                         {busy ? "Checking" : "Sign in"}
                       </button>
                     </form>

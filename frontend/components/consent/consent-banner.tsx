@@ -7,7 +7,7 @@ import { X } from "lucide-react"
 import { onConsentOpen, openConsentChoices, setConsent, useConsent } from "@/lib/consent"
 import { cn } from "@/lib/utils"
 
-const TEXT_LINK = "font-medium text-ink underline underline-offset-2"
+const TEXT_LINK = "font-medium text-teal underline underline-offset-2"
 // The owner's reference banner: Accept All filled, Deny All beside it in a light fill, both full width. Neither is
 // teal, so the page's own main button stays the only one.
 const ACCEPT = "pill pill-44 w-full bg-foreground text-body font-semibold text-background transition-colors hover:bg-foreground/90"
@@ -95,7 +95,7 @@ export function ConsentBanner() {
         ) : (
           <>
             <div className="flex items-start justify-between gap-4">
-              <h2 className="font-display text-title font-bold">Cookie settings</h2>
+              <h2 className="text-title font-semibold">Cookie settings</h2>
               {reopened && (
                 <button
                   type="button"

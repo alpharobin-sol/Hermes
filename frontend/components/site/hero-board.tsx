@@ -71,7 +71,7 @@ export function HeroBoard({ columns, total }: { columns: BoardColumn[]; total: n
                   Safety {route.score} · {route.type}
                 </span>
               </span>
-              <span className={cn("whitespace-nowrap text-title font-semibold", route.apy === best && "text-ink")}>
+              <span className={cn("whitespace-nowrap text-title font-semibold", route.apy === best && "text-teal")}>
                 {(route.apy * 100).toFixed(2)}% <span className="font-sans text-micro font-medium">APY</span>
               </span>
             </Link>
@@ -85,7 +85,7 @@ export function HeroBoard({ columns, total }: { columns: BoardColumn[]; total: n
       </p>
       <Link
         href="/app"
-        className="mt-3 inline-flex items-center gap-1.5 self-start text-body font-medium text-ink underline-offset-4 hover:underline"
+        className="mt-3 inline-flex items-center gap-1.5 self-start text-body font-medium text-teal underline-offset-4 hover:underline"
       >
         Compare all {total} routes
         <ArrowRight className="size-4" aria-hidden="true" />

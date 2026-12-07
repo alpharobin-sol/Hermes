@@ -32,7 +32,7 @@ export default function Cookies() {
         <Table
           head={["What", "Why"]}
           rows={[
-            ["Theme", "Night or Aurora, your pick in Settings."],
+            ["Theme", "Light or dark, your pick in Settings."],
             ["Your wallet's name", "The wallet you connected (for example Phantom), so it reconnects when you come back. Never your keys."],
             ["Match answers", "So the app opens on your matches."],
             ["Getting started", "Which steps are done, and whether you closed the checklist."],

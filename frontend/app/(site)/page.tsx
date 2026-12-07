@@ -412,7 +412,7 @@ function RateTape({ routes }: { routes: YieldRoute[] }) {
                 >
                   <span className="text-body font-semibold underline-offset-4 group-hover:underline">{route.name}</span>
                   <span className="text-micro font-medium text-muted-foreground">{route.token}</span>
-                  <span className={cn("text-body font-semibold", route.apy === best && "text-ink")}>{percent(route.apy)}</span>
+                  <span className={cn("text-body font-semibold", route.apy === best && "text-teal")}>{percent(route.apy)}</span>
                   <span className="text-micro text-muted-foreground">{route.safety ? `Safety ${route.safety.score}` : "Not scored"}</span>
                 </Link>
                 <span className="diamond ml-3.5" aria-hidden="true" />
@@ -469,7 +469,7 @@ function Why() {
             <span className="label-caps text-ornament">{pillar.eyebrow}</span>
             <h3 className="mt-2 font-display text-heading font-bold">{pillar.title}</h3>
             <p className="mt-2 text-body text-muted-foreground">{pillar.body}</p>
-            <Link href={pillar.href} className="mt-4 inline-flex items-center gap-1.5 self-start text-body font-semibold hover:text-ink">
+            <Link href={pillar.href} className="mt-4 inline-flex items-center gap-1.5 self-start text-body font-semibold hover:text-teal">
               {pillar.cta}
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
@@ -501,7 +501,7 @@ function LiveNumbers({ routes }: { routes: YieldRoute[] }) {
                 <stat.icon className="size-5" />
               </span>
               <span className="flex flex-col">
-                <span className={cn("text-heading font-semibold leading-none md:text-display-sm", stat.best && "text-ink")}>{stat.value}</span>
+                <span className={cn("text-heading font-semibold leading-none md:text-display-sm", stat.best && "text-teal")}>{stat.value}</span>
                 <span className="mt-1.5 text-small text-muted-foreground">{stat.label}</span>
               </span>
             </div>
@@ -614,7 +614,7 @@ function CompareVisual({ routes }: { routes: YieldRoute[] }) {
             <span className="truncate text-body font-semibold">{route.name}</span>
             <span className="text-micro text-muted-foreground">Safety {route.safety?.score}</span>
           </span>
-          <span className={cn("text-body font-semibold", route.apy === best && "text-ink")}>{percent(route.apy)}</span>
+          <span className={cn("text-body font-semibold", route.apy === best && "text-teal")}>{percent(route.apy)}</span>
         </li>
       ))}
     </ul>
@@ -735,7 +735,7 @@ function SafetyScore({ routes }: { routes: YieldRoute[] | null }) {
             </ul>
             <p className="mt-5 text-body text-muted-foreground">
               It does not cover smart contract bugs or a sudden depeg.{" "}
-              <Link href="/docs/safety-score" className="font-medium text-ink underline underline-offset-2">
+              <Link href="/docs/safety-score" className="font-medium text-teal underline underline-offset-2">
                 Read more in Docs
               </Link>
             </p>
@@ -846,7 +846,7 @@ function Custody() {
     >
       <div>
         <h2 className="font-display text-display font-semibold md:text-display-lg">Funds never touch Hermes</h2>
-        <Link href="/docs" className="mt-5 inline-flex items-center gap-1.5 text-body font-semibold hover:text-ink">
+        <Link href="/docs" className="mt-5 inline-flex items-center gap-1.5 text-body font-semibold hover:text-teal">
           Read the Docs
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
@@ -903,7 +903,7 @@ function Questions() {
         <h2 className="mt-4 font-display text-display-sm font-semibold md:text-display">Plain answers</h2>
         <p className="mt-3.5 text-body text-muted-foreground">
           About funds, risk and fees. More in{" "}
-          <Link href="/docs" className="font-medium text-ink underline underline-offset-2">
+          <Link href="/docs" className="font-medium text-teal underline underline-offset-2">
             Docs
           </Link>
           .

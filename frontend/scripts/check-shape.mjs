@@ -21,7 +21,7 @@ const RULES = [
 ]
 
 // A pill takes its height and padding from its size class
-const PILL = /(?<![\w-])(pill|btn-teal|btn-frame|btn-soft|eyebrow-pill)(?![\w-])/
+const PILL = /(?<![\w-])(pill|btn-primary|btn-frame|btn-soft|eyebrow-pill)(?![\w-])/
 const PILL_SIZE = /(?<![\w-])(?:[a-z0-9]+:)*(h-\S+|px-\S+|pl-\S+|pr-\S+|ps-\S+|pe-\S+|size-\S+)/g
 
 const problems = []

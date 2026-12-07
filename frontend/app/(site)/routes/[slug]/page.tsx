@@ -197,7 +197,7 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
   const stats: { label: string; value: React.ReactNode; note: React.ReactNode }[] = [
     {
       label: "APY today",
-      value: <span className={cn(route.apy === best && "text-ink")}>{percent(route.apy)}</span>,
+      value: <span className={cn(route.apy === best && "text-teal")}>{percent(route.apy)}</span>,
       note: route.apy === best ? `Highest of ${sameToken.length} ${route.token} routes` : `${ordinal(rank)} of ${sameToken.length} ${route.token} routes by APY`,
     },
     {
@@ -208,7 +208,7 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
           <span className="font-sans text-body font-medium text-muted-foreground"> / 100</span>
         </span>
       ) : (
-        <span className="font-display text-heading font-bold text-muted-foreground">Not scored yet</span>
+        <span className="text-heading font-semibold text-muted-foreground">Not scored yet</span>
       ),
       note: isTopRated(route) ? (
         <span className="flex items-center gap-1.5">
@@ -258,7 +258,7 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
               <Image src={TOKEN_ICONS[route.token] ?? TOKEN_ICONS.SOL} alt="" width={14} height={14} className="size-3.5" />
               {typeLabel(route)} · {route.token}
             </span>
-            <h1 className="mt-4 font-display text-display font-semibold sm:text-display-lg lg:text-hero">
+            <h1 className="mt-4 text-display font-semibold sm:text-display-lg lg:text-hero">
               {label} APY today
             </h1>
             <p className="mx-auto mt-4 max-w-[560px] text-body text-muted-foreground md:text-lead">{intro(route)}</p>
@@ -328,7 +328,7 @@ function SectionTitle({ eyebrow, title, intro }: { eyebrow: string; title: React
         <span className="diamond" aria-hidden="true" />
         {eyebrow}
       </span>
-      <h2 className="mt-4 font-display text-display-sm font-semibold md:text-display">{title}</h2>
+      <h2 className="mt-4 text-display-sm font-semibold md:text-display">{title}</h2>
       {intro && <p className="mt-3 max-w-[520px] text-body text-muted-foreground md:text-lead">{intro}</p>}
     </div>
   )
@@ -354,7 +354,7 @@ function Score({ route }: { route: YieldRoute }) {
           Four parts from live data, 25 points each, then deductions for the backing check, validator spread and incidents.
           It does not cover smart contract bugs or a sudden depeg.
         </p>
-        <Link href="/docs/safety-score" className="mt-5 inline-flex items-center gap-1.5 text-body font-semibold hover:text-ink">
+        <Link href="/docs/safety-score" className="mt-5 inline-flex items-center gap-1.5 text-body font-semibold hover:text-teal">
           How the score works
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
@@ -442,7 +442,7 @@ function InAndOut({ route }: { route: YieldRoute }) {
     <section className="site-frame grid gap-4 pt-16 md:pt-24 lg:grid-cols-2">
       <div className="plaque arch [--arch:72px]">
         <div className="plaque-inner h-full px-6 pb-7 pt-12 md:px-9 md:pt-14">
-          <h2 className="font-display text-heading font-bold md:text-display-sm">How it works</h2>
+          <h2 className="text-heading font-semibold md:text-display-sm">How it works</h2>
           <dl className="m-0 mt-5 flex flex-col gap-4">
             {rows.map(([term, text]) => (
               <div key={term} className="flex flex-col gap-1 border-t border-hairline pt-3">
@@ -455,13 +455,13 @@ function InAndOut({ route }: { route: YieldRoute }) {
       </div>
       <div className="plaque arch [--arch:72px]">
         <div className="plaque-inner h-full px-6 pb-7 pt-12 md:px-9 md:pt-14">
-          <h2 className="font-display text-heading font-bold md:text-display-sm">What can go wrong</h2>
+          <h2 className="text-heading font-semibold md:text-display-sm">What can go wrong</h2>
           <p className="mt-5 border-t border-hairline pt-3 text-body">{whatCanGoWrong(route)}</p>
           <p className="mt-4 text-body text-muted-foreground">
             The Safety Score weighs what live data can show, and alerts tell you when this route changes. Neither removes the
             risk. Start small.
           </p>
-          <Link href="/docs/risks" className="mt-4 inline-flex items-center gap-1.5 text-body font-semibold hover:text-ink">
+          <Link href="/docs/risks" className="mt-4 inline-flex items-center gap-1.5 text-body font-semibold hover:text-teal">
             Risks in Docs
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
@@ -492,7 +492,7 @@ function Compare({ route, sameToken }: { route: YieldRoute; sameToken: YieldRout
             </div>
           </div>
           <p className="mt-4 text-center">
-            <Link href="/routes" className="inline-flex items-center gap-1.5 text-body font-semibold hover:text-ink">
+            <Link href="/routes" className="inline-flex items-center gap-1.5 text-body font-semibold hover:text-teal">
               Routes for every token
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
@@ -510,7 +510,7 @@ function Questions({ label, faqs }: { label: string; faqs: { question: string; a
         <SectionTitle eyebrow="Questions" title={`${label}, plainly`} />
         <p className="mt-3.5 text-body text-muted-foreground">
           Every number here is live. More in{" "}
-          <Link href="/docs" className="font-medium text-ink underline underline-offset-2">
+          <Link href="/docs" className="font-medium text-teal underline underline-offset-2">
             Docs
           </Link>
           .
@@ -519,7 +519,7 @@ function Questions({ label, faqs }: { label: string; faqs: { question: string; a
       <Accordion type="single" collapsible defaultValue="item-0" className="min-w-0 flex-[999_1_560px] border-b border-frame">
         {faqs.map((faq, index) => (
           <AccordionItem key={faq.question} value={`item-${index}`} className="border-b-0 border-t border-frame">
-            <AccordionTrigger className="py-4 font-display text-title font-bold text-foreground md:py-5 md:text-heading">
+            <AccordionTrigger className="py-4 text-title font-semibold text-foreground md:py-5 md:text-heading">
               {faq.question}
             </AccordionTrigger>
             <AccordionContent className="max-w-[760px] pb-6 pr-10 text-body text-muted-foreground">

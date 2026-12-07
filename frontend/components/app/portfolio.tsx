@@ -244,7 +244,7 @@ export function PortfolioSection({
       {portfolio && positions.length === 0 && portfolio.unavailable.length === 0 && (
         <p className="rounded-field bg-background px-3 py-4 text-center text-small text-muted-foreground">
           No Hermes routes in this wallet yet.{" "}
-          <Link href="/app" className="font-medium text-ink underline underline-offset-2">
+          <Link href="/app" className="font-medium text-teal underline underline-offset-2">
             Find a route
           </Link>
         </p>
@@ -346,7 +346,7 @@ export function PortfolioSection({
                     <div className="col-span-full flex items-center gap-3 rounded-row bg-secondary px-3 py-2 contain-inline-size">
                       <span className="min-w-0 flex-1 text-small">
                         <span className="font-semibold">{better.name}</span> pays{" "}
-                        <span className="font-semibold text-ink">{(better.apy * 100).toFixed(2)}%</span>,{" "}
+                        <span className="font-semibold text-teal">{(better.apy * 100).toFixed(2)}%</span>,{" "}
                         {((better.apy - p.apy) * 100).toFixed(2)} points more. Top rated, Safety {better.safety?.score}.
                       </span>
                       <button type="button" onClick={() => openMove(p, better.id)} className="btn-soft pill-32 shrink-0 bg-card text-small hover:bg-hairline">

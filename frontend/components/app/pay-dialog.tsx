@@ -259,7 +259,7 @@ export function PayDialog({
           <DialogHeader className="flex-row items-start gap-3 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
             <Medallion route={route} className="size-11 text-lead" />
             <div className="flex min-w-0 flex-col gap-0.5">
-              <DialogTitle className="font-display text-heading font-bold">Deposit into {route.name}</DialogTitle>
+              <DialogTitle className="text-heading font-semibold">Deposit into {route.name}</DialogTitle>
               <DialogDescription className="text-small text-muted-foreground">
                 {typeLabel(route)} · paid with {pay}
               </DialogDescription>
@@ -288,7 +288,7 @@ export function PayDialog({
                 <span className="label-caps text-micro">You receive</span>
                 {quote && position ? (
                   <>
-                    <span className="text-heading font-semibold text-ink">
+                    <span className="text-heading font-semibold text-teal">
                       ≈ {amountText(quote.inAmount)} {quote.inputToken.symbol} in {position}
                     </span>
                     <span className="text-small text-muted-foreground">
@@ -298,7 +298,7 @@ export function PayDialog({
                   </>
                 ) : quote ? (
                   <>
-                    <span className="text-heading font-semibold text-ink">
+                    <span className="text-heading font-semibold text-teal">
                       ≈ {amountText(quote.outAmount)} {quote.outputToken.symbol}
                     </span>
                     <span className="text-small text-muted-foreground">
@@ -370,7 +370,7 @@ export function PayDialog({
                 href={explorerTxUrl(signature)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center gap-1 text-small text-muted-foreground hover:text-ink"
+                className="flex items-center justify-center gap-1 text-small text-muted-foreground hover:text-teal"
               >
                 View on Solscan <ExternalLink className="size-3" />
               </a>
@@ -381,7 +381,7 @@ export function PayDialog({
                 Done
               </button>
             ) : status === "step2-ready" || status === "step2-error" ? (
-              <button type="button" onClick={() => step1 && runStep2(step1, true)} className="btn-teal pill-52 w-full text-body">
+              <button type="button" onClick={() => step1 && runStep2(step1, true)} className="btn-primary pill-52 w-full text-body">
                 {status === "step2-ready" ? "Sign step 2" : "Try step 2 again"}
               </button>
             ) : (
@@ -390,7 +390,7 @@ export function PayDialog({
                 onClick={handleConfirm}
                 // A failed build keeps its quote, so it can be tried again. A failed quote leaves none.
                 disabled={!quote || busy || status === "quoting" || !publicKey}
-                className="btn-teal pill-52 w-full text-body"
+                className="btn-primary pill-52 w-full text-body"
               >
                 {busy && <Loader2 className="size-4 animate-spin" />}
                 {status === "signing"

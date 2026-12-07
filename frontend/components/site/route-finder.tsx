@@ -172,7 +172,7 @@ function QuestionStep({
         ))}
       </div>
 
-      <h3 ref={heading} tabIndex={-1} id={`finder-q${index}`} className="mt-6 font-display text-display-sm font-semibold outline-none">
+      <h3 ref={heading} tabIndex={-1} id={`finder-q${index}`} className="mt-6 text-display-sm font-semibold outline-none">
         {question.title}
       </h3>
 
@@ -248,7 +248,7 @@ function Results({
         </button>
       </div>
 
-      <h3 ref={heading} tabIndex={-1} className="mt-3 font-display text-display-sm font-semibold outline-none">
+      <h3 ref={heading} tabIndex={-1} className="mt-3 text-display-sm font-semibold outline-none">
         {matchSummary(prefs)}
       </h3>
 
@@ -295,7 +295,7 @@ function Results({
                           {route.name}
                         </span>
                         {top && (
-                          <span className="pill pill-20 bg-ink-surface text-micro font-semibold text-ink">
+                          <span className="pill pill-20 bg-teal-surface text-micro font-semibold text-teal">
                             Best match
                           </span>
                         )}
@@ -308,7 +308,7 @@ function Results({
                       {left === null ? (
                         <span className="text-lead font-semibold">{(route.apy * 100).toFixed(2)}%</span>
                       ) : (
-                        <span className={cn("whitespace-nowrap text-lead font-semibold", top && "text-ink")}>
+                        <span className={cn("whitespace-nowrap text-lead font-semibold", top && "text-teal")}>
                           {formatEarned(left, token)} <span className="font-sans text-micro font-medium">{token}</span>
                         </span>
                       )}

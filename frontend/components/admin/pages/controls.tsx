@@ -173,7 +173,7 @@ function BannerEditor({ data, onSaved }: { data: Stamped<GlobalControls>; onSave
       )}
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <button type="button" disabled={busy || !valid || !operator} onClick={() => void publish()} className="btn-teal text-body">
+        <button type="button" disabled={busy || !valid || !operator} onClick={() => void publish()} className="btn-primary text-body">
           {current ? "Update banner" : "Publish banner"}
         </button>
         {current && (

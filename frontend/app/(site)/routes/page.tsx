@@ -55,7 +55,7 @@ export default async function RoutesIndex() {
             <span className="diamond" aria-hidden="true" />
             Routes
           </span>
-          <h1 className="mt-4 font-display text-display font-semibold sm:text-display-lg lg:text-hero">
+          <h1 className="mt-4 text-display font-semibold sm:text-display-lg lg:text-hero">
             Solana yield routes, live
           </h1>
           <p className="mx-auto mt-4 max-w-[560px] text-body text-muted-foreground md:text-lead">
@@ -116,7 +116,7 @@ function TokenGroup({ group }: { group: { symbol: string; icon: string; routes: 
       <div className="mb-4 flex items-center gap-3 px-1">
         <Image src={group.icon} alt="" width={32} height={32} className="size-8" />
         <div>
-          <h2 id={`${group.symbol}-title`} className="font-display text-display-sm font-bold leading-none">
+          <h2 id={`${group.symbol}-title`} className="text-display-sm font-semibold leading-none">
             {group.symbol}
           </h2>
           <p className="mt-1 text-small text-muted-foreground">{kinds(group.routes)}</p>

@@ -291,7 +291,7 @@ export function WithdrawDialog({
           <DialogHeader className="flex-row items-start gap-3 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
             <RouteLogo routeId={position.routeId} name={position.name} className="size-11 text-lead" />
             <div className="flex min-w-0 flex-col gap-0.5">
-              <DialogTitle className="font-display text-heading font-bold">Withdraw from {position.name}</DialogTitle>
+              <DialogTitle className="text-heading font-semibold">Withdraw from {position.name}</DialogTitle>
               <DialogDescription className="text-small text-muted-foreground">
                 {lending
                   ? `${amountText(held, 6)} ${position.token} in ${position.name}`
@@ -302,7 +302,7 @@ export function WithdrawDialog({
 
           <div className="flex flex-col gap-4 p-5">
             <div className="flex flex-col">
-              <div className="flex flex-col gap-1.5 rounded-field border border-border bg-background px-4 py-3.5 focus-within:border-ink">
+              <div className="flex flex-col gap-1.5 rounded-field border border-border bg-background px-4 py-3.5 focus-within:border-teal">
                 <div className="flex items-center justify-between gap-3">
                   <label htmlFor="withdraw-amount" className="label-caps text-micro">
                     You withdraw
@@ -311,7 +311,7 @@ export function WithdrawDialog({
                     type="button"
                     onClick={useMax}
                     disabled={locked}
-                    className="text-small font-medium text-ink underline underline-offset-2 disabled:opacity-50"
+                    className="text-small font-medium text-teal underline underline-offset-2 disabled:opacity-50"
                   >
                     Max
                   </button>
@@ -336,7 +336,7 @@ export function WithdrawDialog({
                 {/* The token to land, like a swap's output token: the route's own, or another the app holds */}
                 <TokenToggle id="withdraw-receive" label="You get" options={receiveOptions} value={receive} onChange={onReceive} disabled={locked} />
                 {quote ? (
-                  <span className="text-heading font-semibold text-ink">
+                  <span className="text-heading font-semibold text-teal">
                     {swapped ? "≈ " : ""}
                     {amountText(quote.outAmount)} {quote.outputToken.symbol}
                   </span>
@@ -437,7 +437,7 @@ export function WithdrawDialog({
                 href={explorerTxUrl(signature)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center gap-1 text-small text-muted-foreground hover:text-ink"
+                className="flex items-center justify-center gap-1 text-small text-muted-foreground hover:text-teal"
               >
                 View on Solscan <ExternalLink className="size-3" />
               </a>
@@ -448,7 +448,7 @@ export function WithdrawDialog({
                 Done
               </button>
             ) : status === "step2-error" ? (
-              <button type="button" onClick={() => step1 && runStep2(step1)} className="btn-teal pill-52 w-full text-body">
+              <button type="button" onClick={() => step1 && runStep2(step1)} className="btn-primary pill-52 w-full text-body">
                 Try step 2 again
               </button>
             ) : (
@@ -457,7 +457,7 @@ export function WithdrawDialog({
                 onClick={handleWithdraw}
                 // A failed build keeps its quote, so it can be tried again. A failed quote leaves none.
                 disabled={!quote || busy || status === "quoting" || !publicKey}
-                className="btn-teal pill-52 w-full text-body"
+                className="btn-primary pill-52 w-full text-body"
               >
                 {busy && <Loader2 className="size-4 animate-spin" />}
                 {status === "signing"

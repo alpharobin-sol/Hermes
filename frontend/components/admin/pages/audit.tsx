@@ -111,7 +111,7 @@ export function AuditPage() {
                       {changes.length === 0 ? (
                         <span className="text-muted-foreground">–</span>
                       ) : (
-                        <button type="button" aria-expanded={open === row.id} onClick={() => setOpen(open === row.id ? null : row.id)} className="text-left text-ink underline-offset-2 hover:underline">
+                        <button type="button" aria-expanded={open === row.id} onClick={() => setOpen(open === row.id ? null : row.id)} className="text-left text-teal underline-offset-2 hover:underline">
                           {changes.length === 1 && changes[0].key ? `${changes[0].key}: ${changes[0].from} → ${changes[0].to}`.slice(0, 80) : `${changes.length} changes`}
                         </button>
                       )}

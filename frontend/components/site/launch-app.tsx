@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
 // should see the way into the app at once), so the landing page's first screen carries two teal Launch app buttons.
 export function LaunchApp({ className, href = "/app" }: { className?: string; href?: string }) {
   return (
-    <Link href={href} className={cn("btn-teal whitespace-nowrap", className)}>
+    <Link href={href} className={cn("btn-primary whitespace-nowrap", className)}>
       Launch app
       <ArrowUpRight className="size-4" aria-hidden="true" />
     </Link>

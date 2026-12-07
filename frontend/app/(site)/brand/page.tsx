@@ -555,8 +555,8 @@ export default function BrandPage() {
           </Card>
         </div>
         <p className="m-0 mt-6 text-small text-muted-foreground">
-          See also <Link href="/docs" className="text-ink underline-offset-4 hover:underline">Docs</Link> for how Hermes works and{" "}
-          <Link href="/routes" className="text-ink underline-offset-4 hover:underline">Routes</Link> for every live rate.
+          See also <Link href="/docs" className="text-teal underline-offset-4 hover:underline">Docs</Link> for how Hermes works and{" "}
+          <Link href="/routes" className="text-teal underline-offset-4 hover:underline">Routes</Link> for every live rate.
         </p>
       </Section>
     </div>

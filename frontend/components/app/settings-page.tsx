@@ -15,11 +15,11 @@ export function SettingsPage() {
     <div className="app-frame py-6 md:py-10">
       <section className="panel mx-auto max-w-[640px] lg:max-w-[1200px]">
         <div className="lg:grid lg:grid-cols-2">
-          <h1 className="p-5 pb-1 font-display text-heading font-bold md:px-6 lg:col-span-2">Settings</h1>
+          <h1 className="p-5 pb-1 text-heading font-semibold md:px-6 lg:col-span-2">Settings</h1>
           <div className="flex items-center justify-between gap-4 p-5 md:px-6 lg:col-start-1 lg:row-start-2">
             <div>
               <div className="label-caps">Theme</div>
-              <div className="mt-1 text-small text-muted-foreground">Night is the default.</div>
+              <div className="mt-1 text-small text-muted-foreground">Light is the default.</div>
             </div>
             <ThemeToggle />
           </div>

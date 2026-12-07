@@ -938,7 +938,7 @@ function GuideBody({
   return (
     <>
       <div className="border-b border-hairline px-5 pb-3.5 pr-14 pt-5">
-        <SheetTitle className="font-display text-heading font-bold">{TITLES[step]}</SheetTitle>
+        <SheetTitle className="text-heading font-semibold">{TITLES[step]}</SheetTitle>
         <SheetDescription className="mt-1 text-small text-muted-foreground">{subtitle}</SheetDescription>
       </div>
 
@@ -1178,7 +1178,7 @@ function ChannelChoice({
         <span className="block font-semibold leading-snug">{title}</span>
         <span className="block text-small text-muted-foreground">{text}</span>
       </span>
-      <button type="button" onClick={onClick} className={cn(main ? "btn-teal" : "btn-frame", "pill-40 shrink-0 text-small")}>
+      <button type="button" onClick={onClick} className={cn(main ? "btn-primary" : "btn-frame", "pill-40 shrink-0 text-small")}>
         {action}
       </button>
     </div>
@@ -1237,12 +1237,12 @@ function TelegramStep({ link, message, about, onRetry }: { link: TelegramLink | 
       <p>Herald, the Hermes bot, will message you on Telegram when {about} changes.</p>
       <Steps items={["Tap Open Telegram.", "In the chat with Herald, tap Start.", "Come back here. Hermes carries on by itself."]} />
       {link ? (
-        <a href={link.url} target="_blank" rel="noopener noreferrer" className="btn-teal pill-48 w-full text-body">
+        <a href={link.url} target="_blank" rel="noopener noreferrer" className="btn-primary pill-48 w-full text-body">
           <Send className="size-4" aria-hidden="true" />
           Open Telegram
         </a>
       ) : (
-        <span className="btn-teal pill-48 w-full text-body opacity-60" aria-busy="true">
+        <span className="btn-primary pill-48 w-full text-body opacity-60" aria-busy="true">
           <Loader2 className="size-4 animate-spin" aria-hidden="true" />
           Making your link
         </span>
@@ -1296,11 +1296,11 @@ function EmailForm({
           value={value}
           onChange={(event) => setValue(event.target.value)}
           placeholder="you@example.com"
-          className="h-12 rounded-row border border-input bg-background px-3.5 text-body text-foreground outline-none focus:border-ink"
+          className="h-12 rounded-row border border-input bg-background px-3.5 text-body text-foreground outline-none focus:border-teal"
         />
       </label>
       {message && <p className="text-small text-destructive">{message}</p>}
-      <button type="submit" disabled={!valid || sending} className="btn-teal pill-48 w-full text-body">
+      <button type="submit" disabled={!valid || sending} className="btn-primary pill-48 w-full text-body">
         {sending ? (
           <>
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -1471,7 +1471,7 @@ function Actions({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <button type="button" onClick={onPrimary} className="btn-teal pill-48 w-full text-body">
+      <button type="button" onClick={onPrimary} className="btn-primary pill-48 w-full text-body">
         {primary}
       </button>
       {secondary && onSecondary && (

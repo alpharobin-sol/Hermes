@@ -9,7 +9,7 @@ import { docHref, docPage } from "@/lib/docs"
 // The parts every Docs page is made of: its title, sections with headings from lib/docs.ts, notes, tables, steps and
 // cards. Server components, so the words are in the HTML for search engines and Herald.
 
-export const LINK = "font-medium text-ink underline underline-offset-2"
+export const LINK = "font-medium text-teal underline underline-offset-2"
 
 export function docMetadata(slug: string): Metadata {
   const page = docPage(slug)
@@ -26,7 +26,7 @@ export function DocTitle({ slug, children }: { slug: string; children: ReactNode
   return (
     <header className="border-b border-hairline pb-6">
       <p className="eyebrow">{page.group}</p>
-      <h1 className="mt-2 font-display text-display-sm font-bold md:text-display">{slug ? page.title : "Hermes Docs"}</h1>
+      <h1 className="mt-2 text-display-sm font-semibold md:text-display">{slug ? page.title : "Hermes Docs"}</h1>
       <div className="mt-3 text-lead text-muted-foreground">{children}</div>
     </header>
   )
@@ -38,7 +38,7 @@ export function Section({ slug, id, children }: { slug: string; id: string; chil
   if (!section) throw new Error(`No section "${id}" on docs page "${slug}"`)
   return (
     <section id={id} data-docs-section className="mt-12 scroll-mt-28 first:mt-10">
-      <h2 className="font-display text-heading font-bold">{section.title}</h2>
+      <h2 className="text-heading font-semibold">{section.title}</h2>
       <div className="mt-3 flex flex-col gap-4 text-body text-foreground">{children}</div>
     </section>
   )
@@ -59,10 +59,10 @@ export function Callout({ tone = "note", children }: { tone?: "note" | "warning"
     <div
       className={cn(
         "flex gap-3 rounded-row border px-4 py-3 text-body",
-        tone === "warning" ? "border-warning-line bg-warning-surface" : "border-ink-line bg-ink-surface"
+        tone === "warning" ? "border-warning-line bg-warning-surface" : "border-teal-line bg-teal-surface"
       )}
     >
-      <Icon className={cn("mt-1 size-4 shrink-0", tone === "warning" ? "text-warning" : "text-ink")} aria-hidden="true" />
+      <Icon className={cn("mt-1 size-4 shrink-0", tone === "warning" ? "text-warning" : "text-teal")} aria-hidden="true" />
       <div className="flex min-w-0 flex-col gap-2">{children}</div>
     </div>
   )
@@ -106,7 +106,7 @@ export function Steps({ items }: { items: ReactNode[] }) {
     <ol className="m-0 flex list-none flex-col p-0">
       {items.map((item, i) => (
         <li key={i} className="flex gap-4 border-t border-hairline py-4 first:border-t-0 first:pt-1">
-          <span className="w-8 shrink-0 font-display text-title font-bold text-ornament">{NUMERALS[i]}</span>
+          <span className="w-8 shrink-0 text-title font-semibold text-ornament">{NUMERALS[i]}</span>
           <div className="min-w-0 pt-0.5">{item}</div>
         </li>
       ))}

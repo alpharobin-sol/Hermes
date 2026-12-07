@@ -60,7 +60,7 @@ export function depositsClosed(status: HermesStatus): string | null {
 }
 
 const LEVELS = {
-  info: { icon: Info, className: "border-ink-line bg-ink-surface" },
+  info: { icon: Info, className: "border-teal-line bg-teal-surface" },
   warning: { icon: AlertTriangle, className: "border-warning-line bg-warning-surface" },
   critical: { icon: OctagonAlert, className: "border-destructive-line bg-destructive-surface" },
 } as const
@@ -72,18 +72,18 @@ export function BannerView({ level, children, link, linkLabel, className, frame 
   return (
     <div role={level === "critical" ? "alert" : "status"} className={cn("border-b", tone, className)}>
       <div className={cn(frame, "flex items-start gap-2.5 py-2.5 text-small")}>
-        <Icon className={cn("mt-0.5 size-4 shrink-0", level === "critical" ? "text-destructive" : level === "warning" ? "text-warning" : "text-ink")} aria-hidden="true" />
+        <Icon className={cn("mt-0.5 size-4 shrink-0", level === "critical" ? "text-destructive" : level === "warning" ? "text-warning" : "text-teal")} aria-hidden="true" />
         <p className="min-w-0 text-foreground">
           {children}
           {link && (
             <>
               {" "}
               {external ? (
-                <a href={link} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-2">
+                <a href={link} target="_blank" rel="noopener noreferrer" className="font-semibold text-teal underline underline-offset-2">
                   {linkLabel || "Read more"}
                 </a>
               ) : (
-                <Link href={link} className="font-semibold text-ink underline underline-offset-2">
+                <Link href={link} className="font-semibold text-teal underline underline-offset-2">
                   {linkLabel || "Read more"}
                 </Link>
               )}

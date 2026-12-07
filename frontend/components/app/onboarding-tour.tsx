@@ -187,7 +187,7 @@ export function Tour({ label, stops: initialStops, onFinish, onSkip }: TourProps
       >
         <div key={index} className="plaque-inner animate-in fade-in-0 p-4 duration-200 motion-reduce:animate-none">
           <div className="flex items-start justify-between gap-3">
-            <h2 className="font-display text-title font-bold">{stop.title}</h2>
+            <h2 className="text-title font-semibold">{stop.title}</h2>
             <button
               type="button"
               onClick={() => skip.current()}
@@ -201,7 +201,7 @@ export function Tour({ label, stops: initialStops, onFinish, onSkip }: TourProps
             {stop.text}
           </p>
           {stop.link && (
-            <Link href={stop.link.href} className="mt-2 inline-block text-small font-medium text-ink underline underline-offset-2">
+            <Link href={stop.link.href} className="mt-2 inline-block text-small font-medium text-teal underline underline-offset-2">
               {stop.link.label}
             </Link>
           )}
@@ -229,7 +229,7 @@ export function Tour({ label, stops: initialStops, onFinish, onSkip }: TourProps
               ref={nextRef}
               type="button"
               onClick={() => (last ? finish.current() : setIndex((i) => i + 1))}
-              className="btn-teal pill-36 text-small"
+              className="btn-primary pill-36 text-small"
             >
               {last ? "Done" : "Next"}
               {!last && <ArrowRight className="size-3.5" aria-hidden="true" />}

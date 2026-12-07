@@ -256,7 +256,7 @@ function OutlierSettings() {
         </Field>
       </div>
       {error && <Notice tone="critical" className="mt-3">{error}</Notice>}
-      <button type="button" disabled={busy || !owner} onClick={() => void save()} className="btn-teal mt-5 text-body">
+      <button type="button" disabled={busy || !owner} onClick={() => void save()} className="btn-primary mt-5 text-body">
         Save check
       </button>
       <RoleNote min="owner" />

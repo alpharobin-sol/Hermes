@@ -124,7 +124,7 @@ export function MatchNote({ horizon, className }: { horizon: Horizon; className?
   return (
     <p className={cn("flex flex-wrap items-center gap-x-2 gap-y-0.5 text-small text-muted-foreground", className)}>
       <span>Ranked by what&apos;s left after {horizonLong(horizon)}, exit costs taken off.</span>
-      <Link href="/docs/match" className="inline-flex items-center gap-1 font-medium text-ink underline-offset-2 hover:underline">
+      <Link href="/docs/match" className="inline-flex items-center gap-1 font-medium text-teal underline-offset-2 hover:underline">
         <Info className="size-3" aria-hidden="true" />
         How it works
       </Link>
@@ -198,7 +198,7 @@ export function MatchDialog({
       <DialogContent className="max-w-[452px] gap-0 rounded-card border-gilt bg-card p-1 shadow-dialog sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
           <DialogHeader className="gap-0.5 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
-            <DialogTitle className="font-display text-heading font-bold">Match routes to you</DialogTitle>
+            <DialogTitle className="text-heading font-semibold">Match routes to you</DialogTitle>
             <DialogDescription className="text-small text-muted-foreground">
               Three questions. Your answers stay on this device.
             </DialogDescription>
@@ -244,7 +244,7 @@ export function MatchDialog({
             {count === 0 && (
               <p className="m-0 -mb-2 text-center text-small text-warning">No {token} route fits these answers right now.</p>
             )}
-            <button type="button" disabled={count === 0} onClick={() => onSave(prefs)} className="btn-teal pill-52 w-full text-body">
+            <button type="button" disabled={count === 0} onClick={() => onSave(prefs)} className="btn-primary pill-52 w-full text-body">
               {count === 0 ? "No match" : `Show ${count} ${token} ${count === 1 ? "match" : "matches"}`}
             </button>
           </div>

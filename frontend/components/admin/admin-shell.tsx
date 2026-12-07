@@ -413,8 +413,8 @@ function ThemeButton() {
     <button
       type="button"
       onClick={() => setTheme(night ? "light" : "dark")}
-      aria-label={night ? "Switch to Aurora" : "Switch to Night"}
-      title={night ? "Aurora" : "Night"}
+      aria-label={night ? "Switch to light" : "Switch to dark"}
+      title={night ? "Light" : "Dark"}
       className="grid size-9 place-items-center rounded-full border border-hairline bg-card text-muted-foreground transition-colors duration-150 hover:text-foreground"
     >
       {night ? <Sun className="size-4" aria-hidden="true" /> : <Moon className="size-4" aria-hidden="true" />}

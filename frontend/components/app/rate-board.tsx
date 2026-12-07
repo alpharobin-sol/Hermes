@@ -108,7 +108,7 @@ export function RateBoard({
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 md:py-3.5">
           {/* The token is picked in the deposit panel (a dropdown) or the phone card (a sheet) and shows there, so the
               title stays short (owner's call, 6 Dec 2026) */}
-          <h2 className="font-display text-title font-semibold">Compare routes</h2>
+          <h2 className="text-title font-semibold">Compare routes</h2>
           <div className="flex w-full flex-wrap items-center justify-between gap-3 sm:w-auto">
             {amount > 0 && (
               <span className="flex items-center gap-3">
@@ -155,14 +155,14 @@ export function RateBoard({
             ) : match ? (
               <>
                 No {token} route fits your answers right now.{" "}
-                <button type="button" onClick={onChangeMatch} className="font-medium text-ink underline underline-offset-2">
+                <button type="button" onClick={onChangeMatch} className="font-medium text-teal underline underline-offset-2">
                   Change answers
                 </button>
               </>
             ) : (
               <>
                 No {token} route is top rated right now.{" "}
-                <button type="button" onClick={() => onView("all")} className="font-medium text-ink underline underline-offset-2">
+                <button type="button" onClick={() => onView("all")} className="font-medium text-teal underline underline-offset-2">
                   {showAllLabel(totalForToken, token)}
                 </button>
               </>
@@ -252,7 +252,7 @@ export function RouteRows({
           type="button"
           onClick={() => onExpandedChange(!expanded)}
           aria-expanded={expanded}
-          className="flex w-full items-center justify-center rounded-row px-3 py-3 text-body font-medium text-ink transition-colors duration-150 hover:bg-plate"
+          className="flex w-full items-center justify-center rounded-row px-3 py-3 text-body font-medium text-teal transition-colors duration-150 hover:bg-plate"
         >
           {expanded ? `Show top ${TOP_ROUTES}` : `Show all ${routes.length} routes`}
         </button>
@@ -262,14 +262,14 @@ export function RouteRows({
           {match ? (
             <>
               {hidden} more {hidden === 1 ? "route doesn't" : "routes don't"} fit your answers.{" "}
-              <button type="button" onClick={onChangeMatch} className="font-medium text-ink underline underline-offset-2">
+              <button type="button" onClick={onChangeMatch} className="font-medium text-teal underline underline-offset-2">
                 Change answers
               </button>
             </>
           ) : (
             <>
               {hidden} more {hidden === 1 ? "route isn't" : "routes aren't"} top rated.{" "}
-              <button type="button" onClick={() => onView("all")} className="font-medium text-ink underline underline-offset-2">
+              <button type="button" onClick={() => onView("all")} className="font-medium text-teal underline underline-offset-2">
                 Switch to All routes
               </button>
             </>
@@ -323,7 +323,7 @@ function RouteRow({
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="text-body font-semibold">{route.name}</span>
-          {best && <span className="pill pill-20 bg-ink-surface text-micro font-semibold text-ink">{bestLabel}</span>}
+          {best && <span className="pill pill-20 bg-teal-surface text-micro font-semibold text-teal">{bestLabel}</span>}
         </span>
         <span className="text-small text-muted-foreground">{safetyText(route)}</span>
       </span>
@@ -349,7 +349,7 @@ function RouteRow({
 function RouteFigure({ value, unit, best }: { value: string; unit: string; best: boolean }) {
   return (
     <span className="flex shrink-0 flex-col items-end">
-      <span className={cn("whitespace-nowrap text-lead font-semibold", best ? "text-ink" : "text-foreground")}>{value}</span>
+      <span className={cn("whitespace-nowrap text-lead font-semibold", best ? "text-teal" : "text-foreground")}>{value}</span>
       <span className="whitespace-nowrap text-micro text-muted-foreground">{unit}</span>
     </span>
   )

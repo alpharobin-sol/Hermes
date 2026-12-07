@@ -28,7 +28,7 @@ export function RouteList({ routes, currentId }: { routes: YieldRoute[]; current
               aria-current={current ? "page" : undefined}
               className={cn(
                 "flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-secondary/60 md:px-5",
-                current && "bg-ink-surface hover:bg-ink-surface"
+                current && "bg-teal-surface hover:bg-teal-surface"
               )}
             >
               <RouteLogo routeId={route.id} name={route.name} className="size-9 text-body" />
@@ -36,7 +36,7 @@ export function RouteList({ routes, currentId }: { routes: YieldRoute[]; current
                 <span className="flex min-w-0 items-center gap-2">
                   <span className="truncate text-body font-semibold">{route.name}</span>
                   {current && (
-                    <span className="shrink-0 rounded-full border border-ink-line px-2 py-px text-micro font-semibold text-ink">This route</span>
+                    <span className="shrink-0 rounded-full border border-teal-line px-2 py-px text-micro font-semibold text-teal">This route</span>
                   )}
                 </span>
                 <span className="truncate text-small text-muted-foreground">
@@ -45,7 +45,7 @@ export function RouteList({ routes, currentId }: { routes: YieldRoute[]; current
                 </span>
               </span>
               <span className="flex shrink-0 flex-col items-end gap-0.5">
-                <span className={cn("text-lead font-semibold", route.apy === best && "text-ink")}>
+                <span className={cn("text-lead font-semibold", route.apy === best && "text-teal")}>
                   {percent(route.apy)} <span className="font-sans text-micro font-medium text-muted-foreground">APY</span>
                 </span>
                 <span className="flex items-center gap-1.5 text-small text-muted-foreground">

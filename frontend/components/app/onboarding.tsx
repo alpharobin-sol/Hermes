@@ -268,7 +268,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                 <Fresco />
                 <div className="relative -mt-5 px-5 pb-5 text-center sm:px-7 sm:pb-6">
                   <NetworkPill size={28} className="bg-card" />
-                  <DialogTitle className="mt-3 text-balance font-display text-display-sm font-bold sm:text-display">
+                  <DialogTitle className="mt-3 text-balance text-display-sm font-semibold sm:text-display">
                     Your first deposit in four steps
                   </DialogTitle>
                   <DialogDescription className="mx-auto mt-2.5 max-w-[330px] text-balance text-body text-muted-foreground">
@@ -286,7 +286,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                     >
                       Skip for now
                     </button>
-                    <button type="button" onClick={start} className="btn-teal pill-48 text-body">
+                    <button type="button" onClick={start} className="btn-primary pill-48 text-body">
                       Start
                       <ArrowRight className="size-4" aria-hidden="true" />
                     </button>
@@ -305,7 +305,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                   <span className="grid size-[60px] place-items-center rounded-full border border-gilt bg-card shadow-raised">
                     <Mark className="h-8" />
                   </span>
-                  <DialogTitle className="mt-3 font-display text-display-sm font-bold leading-none">Getting started</DialogTitle>
+                  <DialogTitle className="mt-3 text-display-sm font-semibold leading-none">Getting started</DialogTitle>
                   <DialogDescription className="mt-2 text-small text-muted-foreground">
                     {doneCount} of {ONBOARDING_STEPS.length} done · {formatTimeLeft(left)}
                   </DialogDescription>
@@ -330,7 +330,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                         <span
                           aria-hidden="true"
                           className={cn(
-                            "relative grid size-10 place-items-center rounded-full font-display text-title font-semibold transition-colors duration-200",
+                            "relative grid size-10 place-items-center rounded-full text-title font-semibold transition-colors duration-200",
                             done
                               ? "bg-success text-card"
                               : active
@@ -375,7 +375,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                                 <Link
                                   href={DOCS_LINK.href}
                                   onClick={() => markStep("safety")}
-                                  className="btn-teal pill-44 mt-3 w-full text-body"
+                                  className="btn-primary pill-44 mt-3 w-full text-body"
                                 >
                                   Read it in Docs
                                   <ArrowRight className="size-4" aria-hidden="true" />
@@ -385,7 +385,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                                   type="button"
                                   onClick={() => act(step)}
                                   disabled={step === "alerts" && !route}
-                                  className="btn-teal pill-44 mt-3 w-full text-body"
+                                  className="btn-primary pill-44 mt-3 w-full text-body"
                                 >
                                   {copy[step].action}
                                   <ArrowRight className="size-4" aria-hidden="true" />
@@ -424,7 +424,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                   <span className="grid size-16 place-items-center rounded-full bg-success text-card ring-[5px] ring-card animate-in zoom-in-50 duration-250 motion-reduce:animate-none">
                     <Check className="size-7" strokeWidth={2.75} aria-hidden="true" />
                   </span>
-                  <DialogTitle className="mt-4 font-display text-display-sm font-bold leading-none sm:text-display">You&apos;re set</DialogTitle>
+                  <DialogTitle className="mt-4 text-display-sm font-semibold leading-none sm:text-display">You&apos;re set</DialogTitle>
                   <DialogDescription className="mx-auto mt-3 max-w-[330px] text-body text-muted-foreground">
                     Your deposit is in Portfolio, where you can withdraw it or move it. Alerts reach this device when
                     something changes.
@@ -434,7 +434,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                     <button type="button" onClick={close} className="btn-frame pill-48 text-body">
                       Close
                     </button>
-                    <Link href="/app/portfolio" onClick={() => setOpen(false)} className="btn-teal pill-48 text-body">
+                    <Link href="/app/portfolio" onClick={() => setOpen(false)} className="btn-primary pill-48 text-body">
                       Open Portfolio
                       <ArrowRight className="size-4" aria-hidden="true" />
                     </Link>
@@ -509,7 +509,7 @@ function Journey({ done, seconds, className }: { done: OnboardingStep[]; seconds
             <span
               aria-hidden="true"
               className={cn(
-                "grid size-[38px] place-items-center rounded-full border font-display text-lead font-semibold",
+                "grid size-[38px] place-items-center rounded-full border text-lead font-semibold",
                 isDone ? "border-success bg-success text-card" : "border-gilt bg-card text-ornament"
               )}
             >
@@ -634,7 +634,7 @@ function StepPreview({ step, route, wallets, mobile }: { step: OnboardingStep; r
             </span>
           </span>
           <span className="flex shrink-0 flex-col items-end">
-            <span className="text-lead font-semibold text-ink">{formatApy(route)}</span>
+            <span className="text-lead font-semibold text-teal">{formatApy(route)}</span>
             <span className="text-micro text-muted-foreground">APY</span>
           </span>
         </div>

@@ -1,29 +1,33 @@
 import type React from "react"
 import type { Metadata } from "next"
-import { Cormorant_Garamond, Inter } from "next/font/google"
+import localFont from "next/font/local"
 import "./globals.css"
 import "./styles/wallet-adapter.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { SITE_URL } from "@/lib/site"
 
-// Two families, one job each. Cormorant Garamond sets headlines and the Roman capitals over sections. Inter sets
-// everything else: labels, route names, sentences and every number, in tabular figures so live rates hold their width.
-// Inter's optical size axis keeps small labels open and large numbers tight.
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
-  variable: "--font-cormorant",
-  weight: ["600", "700"],
+// Two families, one job each, both self-hosted (app/fonts, SIL Open Font License). Onest sets the interface, docs,
+// labels and every number, with tabular lining figures so live rates hold their width. Source Serif 4, cut at its
+// display optical size, sets the homepage headline and a few editorial headings (.font-display).
+const onest = localFont({
+  src: "./fonts/Onest-Variable.woff2",
+  variable: "--font-onest",
+  weight: "400 700",
+  display: "swap",
+  adjustFontFallback: "Arial",
 })
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  axes: ["opsz"],
+const serif = localFont({
+  src: "./fonts/SourceSerif4Display-Variable.woff2",
+  variable: "--font-serif",
+  weight: "400 600",
+  display: "swap",
+  adjustFontFallback: "Times New Roman",
 })
 
 const TITLE = "Hermes: Compare Live Solana Staking and Lending APYs"
 const DESCRIPTION =
-  "Compare live Solana staking and lending APYs, from JitoSOL and mSOL to Kamino and Jupiter Lend. Safety Score on every route. Deposit from your own wallet."
+  "Compare live Solana staking and lending rates, what you could earn after costs, and what it takes to withdraw. A route score on every route. Deposit from your own wallet."
 const X_HANDLE = "@Hermes_agg"
 
 // The share image (opengraph-image.tsx, twitter-image.tsx: live top rated routes) sits next to this file, and Next adds its tags.
@@ -47,7 +51,7 @@ export const metadata: Metadata = {
     "marginfi",
     "USDC yield Solana",
     "Solana yield aggregator",
-    "Safety Score",
+    "route score",
   ],
   openGraph: { type: "website", url: "/", siteName: "Hermes", title: TITLE, description: DESCRIPTION, locale: "en_US" },
   twitter: { card: "summary_large_image", site: X_HANDLE, creator: X_HANDLE, title: TITLE, description: DESCRIPTION },
@@ -61,6 +65,7 @@ export const metadata: Metadata = {
       { url: "/brand/favicon.svg", type: "image/svg+xml" },
       { url: "/brand/favicon-32.png", type: "image/png", sizes: "32x32" },
       { url: "/brand/icon-192.png", type: "image/png", sizes: "192x192" },
+      { url: "/brand/icon-512.png", type: "image/png", sizes: "512x512" },
     ],
     apple: "/brand/apple-icon.png",
   },
@@ -110,10 +115,11 @@ export default function RootLayout({
   return (
     // next-themes sets the theme class on <html> before hydration
     <html lang="en" suppressHydrationWarning>
-      <body className={`${cormorant.variable} ${inter.variable}`}>
+      <body className={`${onest.variable} ${serif.variable} font-sans`}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }} />
-        {/* Night is the default (owner's call, 4 Dec 2026). Aurora is a choice in Settings, not taken from the system setting. */}
-        <ThemeProvider defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
+        {/* Light is the default. Dark is a choice in Settings, not taken from the system setting, so a page never
+            switches under someone mid-flow. */}
+        <ThemeProvider defaultTheme="light" enableSystem={false} disableTransitionOnChange>
           {/* The landing page (site) and the app (app) each bring their own header, footer and the cookie banner. The
               admin (admin.hermesagg.xyz) sets no cookie and loads no analytics, so it has no banner. */}
           {children}

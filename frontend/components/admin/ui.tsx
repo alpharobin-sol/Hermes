@@ -20,7 +20,7 @@ export function PageHeader({ title, note, children }: { title: string; note?: Re
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div className="min-w-0">
-        <h1 className="font-display text-display-sm font-bold">{title}</h1>
+        <h1 className="text-display-sm font-semibold">{title}</h1>
         {note && <p className="mt-1 text-body text-muted-foreground">{note}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
@@ -203,7 +203,7 @@ export function Field({ label, hint, children, className }: { label: string; hin
 }
 
 export const inputClass =
-  "h-10 w-full rounded-row border border-input bg-background/40 px-3 text-body text-foreground outline-none transition-colors duration-150 focus:border-ink disabled:opacity-60"
+  "h-10 w-full rounded-row border border-input bg-background/40 px-3 text-body text-foreground outline-none transition-colors duration-150 focus:border-teal disabled:opacity-60"
 
 // A tray of options, the chosen one raised on a card
 export function Segmented<T extends string>({

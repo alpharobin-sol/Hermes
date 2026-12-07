@@ -196,7 +196,7 @@ function RouteSafety({ route, onChanged }: { route: AdminRoute; onChanged: () =>
                       {d.link && (
                         <>
                           {" "}
-                          <a href={d.link} target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-2">
+                          <a href={d.link} target="_blank" rel="noopener noreferrer" className="text-teal underline underline-offset-2">
                             Link
                           </a>
                         </>
@@ -218,7 +218,7 @@ function RouteSafety({ route, onChanged }: { route: AdminRoute; onChanged: () =>
                 <div className="font-semibold">Flagged {dateTime(incident.at)}</div>
                 <div>{incident.note}</div>
                 {incident.link && (
-                  <a href={incident.link} target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-2">
+                  <a href={incident.link} target="_blank" rel="noopener noreferrer" className="text-teal underline underline-offset-2">
                     {incident.link}
                   </a>
                 )}
@@ -395,7 +395,7 @@ function ScoringSettings() {
       {!valid && <Notice tone="warning" className="mt-4">{weights !== 100 ? "The four weights must add up to 100." : "Moderate must start below Top rated."}</Notice>}
       {error && <Notice tone="critical" className="mt-3">{error}</Notice>}
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <button type="button" disabled={busy || !valid || !owner} onClick={() => void save()} className="btn-teal text-body">
+        <button type="button" disabled={busy || !valid || !owner} onClick={() => void save()} className="btn-primary text-body">
           Save settings
         </button>
         <span className="text-small text-muted-foreground">Docs and the landing page describe 25 points a part and Top rated from 80. Update them if you change these</span>

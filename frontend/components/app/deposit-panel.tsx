@@ -110,7 +110,7 @@ export function DepositPanel({
             </label>
             {split && <SplitToggle split={split} />}
           </div>
-          <div className="pill-field pill-40 relative flex items-center gap-3 border border-transparent bg-background has-[input:focus]:border-ink">
+          <div className="pill-field pill-40 relative flex items-center gap-3 border border-transparent bg-background has-[input:focus]:border-teal">
             <input
               id="deposit-amount"
               type="text"
@@ -176,7 +176,7 @@ export function DepositPanel({
                 </span>
               </span>
               <span className="flex shrink-0 flex-col items-end">
-                <span className={cn("text-title font-semibold", best ? "text-ink" : "text-foreground")}>
+                <span className={cn("text-title font-semibold", best ? "text-teal" : "text-foreground")}>
                   {formatApy(route)}
                 </span>
                 <span className="text-micro text-muted-foreground">APY</span>
@@ -337,7 +337,7 @@ export function PrimaryAction({
 
   if (!route) {
     return (
-      <button type="button" disabled className={cn("btn-teal", size)}>
+      <button type="button" disabled className={cn("btn-primary", size)}>
         {ratesStatus === "loading" ? "Checking live rates" : ratesStatus === "error" ? "Rates unavailable" : "Pick a route"}
       </button>
     )
@@ -363,7 +363,7 @@ export function PrimaryAction({
   // Paused in the admin, for this route or for every route: the banner and the note say why
   if (depositsClosed(status) || routePaused(route)) {
     return (
-      <button type="button" disabled className={cn("btn-teal", size)}>
+      <button type="button" disabled className={cn("btn-primary", size)}>
         {status.maintenance.on ? "Under maintenance" : "Deposits paused"}
       </button>
     )
@@ -371,7 +371,7 @@ export function PrimaryAction({
 
   if (!isConnected) {
     return (
-      <button type="button" onClick={onConnect} className={cn("btn-teal", size)}>
+      <button type="button" onClick={onConnect} className={cn("btn-primary", size)}>
         Connect wallet to deposit
       </button>
     )
@@ -389,7 +389,7 @@ export function PrimaryAction({
             : null
 
   return (
-    <button type="button" disabled={!!blocked} onClick={onReview} className={cn("btn-teal", size)}>
+    <button type="button" disabled={!!blocked} onClick={onReview} className={cn("btn-primary", size)}>
       {blocked ?? `Review deposit${route.deposit === "beta" && !IS_DEVNET ? " · beta" : ""}`}
     </button>
   )

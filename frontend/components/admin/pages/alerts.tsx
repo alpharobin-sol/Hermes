@@ -299,7 +299,7 @@ function Broadcast({ routes, on }: { routes: AdminRoute[]; on: AlertStats["on"] 
       <div className="mt-5 flex flex-wrap items-center gap-3">
         {confirm ? (
           <>
-            <button type="button" disabled={busy || !valid || !owner} onClick={() => void send()} className="btn-teal text-body">
+            <button type="button" disabled={busy || !valid || !owner} onClick={() => void send()} className="btn-primary text-body">
               {busy ? "Sending" : `Send to ${num(total)}`}
             </button>
             <button type="button" onClick={() => setConfirm(false)} className="text-small text-muted-foreground transition-colors duration-150 hover:text-foreground">

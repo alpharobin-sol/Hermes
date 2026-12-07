@@ -27,7 +27,7 @@ export function ConnectWalletDialog({ open, onOpenChange }: { open: boolean; onO
       <DialogContent className="max-w-sm gap-0 rounded-card border-gilt bg-card p-1 sm:max-w-sm [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner">
           <DialogHeader className="border-b border-hairline p-5 pb-3.5 pr-12 text-left">
-            <DialogTitle className="font-display text-heading font-bold">Connect your wallet</DialogTitle>
+            <DialogTitle className="text-heading font-semibold">Connect your wallet</DialogTitle>
             <DialogDescription className="text-small text-muted-foreground">
               Hermes never sees your keys. You sign every deposit in your wallet.
             </DialogDescription>

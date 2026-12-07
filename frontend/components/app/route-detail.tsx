@@ -127,7 +127,7 @@ export function RouteDetail({
   className?: string
 }) {
   return (
-    <section aria-label={split ? "Split routes" : "Route details"} className={cn("panel @container min-w-0 overflow-hidden [--chart-1:#b5651d] dark:[--chart-1:#c98a3a]", className)}>
+    <section aria-label={split ? "Split routes" : "Route details"} className={cn("panel @container min-w-0 overflow-hidden", className)}>
       <div>
         {loading ? (
           <DetailSkeleton />
@@ -152,7 +152,7 @@ function Detail({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute
     {
       label: "APY today",
       // Teal only when it is the best rate for the token, like the board
-      value: <span className={cn(route.apy === best && "text-ink")}>{formatApy(route)}</span>,
+      value: <span className={cn(route.apy === best && "text-teal")}>{formatApy(route)}</span>,
       note: route.apy === best ? `Highest of ${sameToken.length} ${route.token} routes` : `${ordinal(rank)} of ${sameToken.length} by APY`,
     },
     {

@@ -412,7 +412,7 @@ export function MoveDialog({
           <DialogHeader className="flex-row items-start gap-3 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
             <RouteLogo routeId={position.routeId} name={position.name} className="size-11 text-lead" />
             <div className="flex min-w-0 flex-col gap-0.5">
-              <DialogTitle className="font-display text-heading font-bold">Reroute from {position.name}</DialogTitle>
+              <DialogTitle className="text-heading font-semibold">Reroute from {position.name}</DialogTitle>
               <DialogDescription className="text-small text-muted-foreground">
                 {amountText(held, 6)} {unit} {lending ? `in ${position.name}` : "in your wallet"}
                 {position.apy !== null && ` · ${apyText(position.apy)} APY`}
@@ -444,7 +444,7 @@ export function MoveDialog({
                         onClick={() => setTo(route.id)}
                         className={cn(
                           "flex items-center gap-2.5 rounded-row border px-3 py-2 text-left transition-colors disabled:opacity-60",
-                          selected ? "border-ink-line bg-accent" : "border-hairline hover:bg-secondary"
+                          selected ? "border-teal-line bg-accent" : "border-hairline hover:bg-secondary"
                         )}
                       >
                         <RouteLogo routeId={route.id} name={route.name} className="size-8 text-small" />
@@ -455,7 +455,7 @@ export function MoveDialog({
                             {isTopRated(route) && " · Top rated"}
                           </span>
                         </span>
-                        <span className={cn("text-body font-semibold", selected && "text-ink")}>{apyText(route.apy)}</span>
+                        <span className={cn("text-body font-semibold", selected && "text-teal")}>{apyText(route.apy)}</span>
                       </button>
                     )
                   })}
@@ -465,7 +465,7 @@ export function MoveDialog({
                     type="button"
                     onClick={() => setShowAll((value) => !value)}
                     disabled={locked}
-                    className="self-start text-small font-medium text-ink underline underline-offset-2 disabled:opacity-50"
+                    className="self-start text-small font-medium text-teal underline underline-offset-2 disabled:opacity-50"
                   >
                     {showAll ? "Top rated only" : `Show all ${targets.length} routes`}
                   </button>
@@ -473,7 +473,7 @@ export function MoveDialog({
               </div>
             )}
 
-            <div className="flex flex-col gap-1.5 rounded-field border border-border bg-background px-4 py-3.5 focus-within:border-ink">
+            <div className="flex flex-col gap-1.5 rounded-field border border-border bg-background px-4 py-3.5 focus-within:border-teal">
               <div className="flex items-center justify-between gap-3">
                 <label htmlFor="move-amount" className="label-caps text-micro">
                   Amount
@@ -482,7 +482,7 @@ export function MoveDialog({
                   type="button"
                   onClick={useMax}
                   disabled={locked}
-                  className="text-small font-medium text-ink underline underline-offset-2 disabled:opacity-50"
+                  className="text-small font-medium text-teal underline underline-offset-2 disabled:opacity-50"
                 >
                   Max
                 </button>
@@ -511,7 +511,7 @@ export function MoveDialog({
                   {target && quote.outputToken.symbol === quote.toToken && ` in ${targetName}`}
                 </Row>
                 <Row label="APY">
-                  {apyText(quote.fromApy)} → <span className={cn(quote.toApy > quote.fromApy && "text-ink")}>{apyText(quote.toApy)}</span>
+                  {apyText(quote.fromApy)} → <span className={cn(quote.toApy > quote.fromApy && "text-teal")}>{apyText(quote.toApy)}</span>
                 </Row>
                 <Row label="Cost to reroute" className={cn(costShare > 0.005 && "text-warning")}>
                   {cost <= 0
@@ -552,7 +552,7 @@ export function MoveDialog({
             {cross && quote && status !== "success" && (
               <Notice tone="plain">
                 This swaps your {quote.token} for {quote.toToken}. From then on, what you hold moves with {quote.toToken}&apos;s price.{" "}
-                <Link href="/docs/rerouting#other-token" className="whitespace-nowrap underline underline-offset-2 transition-colors duration-150 hover:text-ink">
+                <Link href="/docs/rerouting#other-token" className="whitespace-nowrap underline underline-offset-2 transition-colors duration-150 hover:text-teal">
                   How it works
                 </Link>
               </Notice>
@@ -598,7 +598,7 @@ export function MoveDialog({
                 href={explorerTxUrl(signature)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center gap-1 text-small text-muted-foreground hover:text-ink"
+                className="flex items-center justify-center gap-1 text-small text-muted-foreground hover:text-teal"
               >
                 View on Solscan <ExternalLink className="size-3" />
               </a>
@@ -609,7 +609,7 @@ export function MoveDialog({
                 Done
               </button>
             ) : status === "next-ready" || status === "next-error" ? (
-              <button type="button" onClick={() => done && runNext(done, status === "next-ready" ? finish : null)} className="btn-teal pill-52 w-full text-body">
+              <button type="button" onClick={() => done && runNext(done, status === "next-ready" ? finish : null)} className="btn-primary pill-52 w-full text-body">
                 {status === "next-ready" ? `Sign step ${next}` : `Try step ${next} again`}
               </button>
             ) : (
@@ -618,7 +618,7 @@ export function MoveDialog({
                 onClick={handleMove}
                 // A failed build keeps its quote, so it can be tried again. A failed quote leaves none.
                 disabled={!quote || busy || status === "quoting" || !publicKey || !to}
-                className="btn-teal pill-52 w-full text-body"
+                className="btn-primary pill-52 w-full text-body"
               >
                 {busy && <Loader2 className="size-4 animate-spin" />}
                 {status === "signing"

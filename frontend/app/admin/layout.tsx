@@ -14,10 +14,6 @@ export const metadata: Metadata = {
 }
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  // The chart hue: bronze on Aurora, amber on Night, each checked for contrast and lightness on its own surface
-  return (
-    <div className="[--chart-1:#b5651d] dark:[--chart-1:#c98a3a]">
-      <AdminShell>{children}</AdminShell>
-    </div>
-  )
+  // Charts take the shared teal (--chart-1), checked for contrast on card in both themes
+  return <AdminShell>{children}</AdminShell>
 }

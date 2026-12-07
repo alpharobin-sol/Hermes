@@ -4,180 +4,190 @@
 @custom-variant dark (&:is(.dark *));
 
 /* ============================================= */
-/* AURORA: the light theme. Plaster and gold from Reni's Aurora fresco, teal from the logo. */
-/* Every text pair below passes 4.5:1. Gilt, frame and hairline are for ornament only, never text. */
+/* LIGHT: the default. Parchment ground, ink text, white product panels with thin dividers. */
+/* Teal is the one product accent: selection and live data. Warnings and errors have their own colours and always a  */
+/* text label. Every text pair below passes 4.5:1 on background, card, secondary, accent and plate. */
+/* Oxblood and terracotta belong to the hero field (--hero-*), not to controls. */
 /* ============================================= */
 :root {
-  --background: #f6ead0; /* plaster */
-  --foreground: #2b140e; /* umber */
+  --background: #f7f5f0; /* parchment */
+  --foreground: #15171b; /* ink */
 
-  --card: #fcf5e6; /* vellum */
-  --card-foreground: #2b140e;
-  --popover: #fcf5e6;
-  --popover-foreground: #2b140e;
+  --card: #ffffff;
+  --card-foreground: #15171b;
+  --popover: #ffffff;
+  --popover-foreground: #15171b;
 
-  --primary: #1ab5b7; /* logo teal: fills only */
-  --primary-foreground: #2b140e; /* 6.9:1 on teal */
+  --primary: #15171b; /* ink: the primary action on light surfaces */
+  --primary-foreground: #f7f5f0;
 
-  --secondary: #efddb8; /* sky gold: active tabs, medallions */
-  --secondary-foreground: #2b140e;
+  --secondary: #eeebe4; /* fills: chips, the selected segment, secondary buttons */
+  --secondary-foreground: #15171b;
 
-  --muted: #f2e0ba;
-  --muted-foreground: #6b4a36; /* sienna: labels, sources. 7.3:1 on vellum */
+  --muted: #f1eee8;
+  --muted-foreground: #5a5e66; /* labels, sources. 5.5:1 or more on every ground */
 
-  --accent: #f2e0ba; /* selected route */
-  --accent-foreground: #2b140e;
+  --accent: #e7f2f1; /* the selected route: a teal tint */
+  --accent-foreground: #15171b;
 
-  --ink: #086668; /* teal text: best rate, links. 6.2:1 on vellum */
-  --ornament: #8e3b1f; /* terracotta: eyebrows, numerals */
+  --teal: #0a6668; /* teal text: live data, links, the best figure. 5.7:1 or more */
+  --teal-fill: #1ab5b7; /* Hermes teal: selection bars, live dots, chart lines. Never text */
+  --ornament: #471418; /* oxblood: editorial labels on parchment */
 
-  --success: #456028; /* olive: low risk */
-  --warning: #865408; /* ochre: moderate risk, beta */
-  --destructive: #a33a22; /* vermilion: high risk, errors */
-  --warning-surface: #f7e3b8;
-  --warning-line: #d9b26a;
-  --destructive-surface: #f6dccf;
-  --destructive-line: #e3a898;
-  --ink-surface: #ddefe9;
-  --ink-line: #8ccfc8;
+  --success: #2b6539;
+  --warning: #865000;
+  --destructive: #ae2a1f;
+  --warning-surface: #faf0db;
+  --warning-line: #e6c68a;
+  --destructive-surface: #fbeae7;
+  --destructive-line: #ebb3ab;
+  --teal-surface: #e5f1f0;
+  --teal-line: #9ccfcd;
 
-  --gilt: #b99467; /* frames, rules, ornament */
-  --frame: #cdb185;
-  --hairline: #e3cfa8;
-  --row-line: #eadbbe;
-  --plate: #f8eeda;
+  --gilt: #cdc8bd; /* a strong hairline: control outlines */
+  --frame: #d8d4ca;
+  --hairline: #e5e1d9;
+  --row-line: #ece8e1;
+  --plate: #f3f1ec; /* an inset surface inside a card */
   --beta-dot: #c27a1a;
-  --placeholder: #9c7b61;
+  --placeholder: #6e727a;
 
-  --border: #dcc59c;
-  --input: #cdb185;
-  --ring: #086668;
+  --border: #e2ded6;
+  --input: #cdc8bd;
+  --ring: #0a6668;
 
-  /* A card's lift on the plate: a soft shadow by day */
-  --card-shadow: 0 1px 2px rgb(43 20 14 / 0.05);
+  /* The hero field and its type: original art on a deep oxblood to terracotta field */
+  --hero-oxblood: #471418;
+  --hero-terracotta: #b64c32;
+  --hero-ivory: #f7f2e8;
+  --hero-ivory-muted: #e8d6c8;
+
+  --card-shadow: 0 1px 2px rgb(21 23 27 / 0.04);
+  --chart-1: #0a8a8c;
 }
 
 /* ============================================= */
-/* NIGHT: the default theme (.dark, set by next-themes). Umber night, gold and parchment. */
+/* DARK: ink-based, never brown. Set by next-themes; a choice in Settings. */
 /* ============================================= */
 .dark {
-  --background: #160b08;
-  --foreground: #f7e6c4; /* parchment */
+  --background: #0f1114;
+  --foreground: #f2f0eb;
 
-  --card: #21130e;
-  --card-foreground: #f7e6c4;
-  --popover: #21130e;
-  --popover-foreground: #f7e6c4;
+  --card: #171a1e;
+  --card-foreground: #f2f0eb;
+  --popover: #1b1e23;
+  --popover-foreground: #f2f0eb;
 
-  --primary: #1ab5b7;
-  --primary-foreground: #2b140e;
+  --primary: #f2f0eb;
+  --primary-foreground: #15171b;
 
-  --secondary: #2c1a13;
-  --secondary-foreground: #f7e6c4;
+  --secondary: #22262c;
+  --secondary-foreground: #f2f0eb;
 
-  --muted: #2c1a13;
-  --muted-foreground: #c7a988; /* sand. 8.1:1 on surface */
+  --muted: #1e2126;
+  --muted-foreground: #a0a4ab;
 
-  --accent: #2e2310;
-  --accent-foreground: #f7e6c4;
+  --accent: #112b2b;
+  --accent-foreground: #f2f0eb;
 
-  --ink: #3fd0d2;
-  --ornament: #f2c585; /* gold */
+  --teal: #5ed0d2;
+  --teal-fill: #1ab5b7;
+  --ornament: #e8a18e;
 
-  --success: #a9c08a;
-  --warning: #e9a84e;
-  --destructive: #f08a6b;
-  --warning-surface: #2e2310;
-  --warning-line: #5a4416;
-  --destructive-surface: #2e1712;
-  --destructive-line: #6b2e22;
-  --ink-surface: #14282a;
-  --ink-line: #1d5557;
+  --success: #8ccb9b;
+  --warning: #e5b25b;
+  --destructive: #f28b7d;
+  --warning-surface: #2a2212;
+  --warning-line: #5a4518;
+  --destructive-surface: #2e1816;
+  --destructive-line: #6a2b25;
+  --teal-surface: #10292a;
+  --teal-line: #1e5354;
 
-  --gilt: #6b4a36; /* bronze */
-  --frame: #6b4a36;
-  --hairline: #45291e;
-  --row-line: #3a2318;
-  --plate: #1c100b;
-  --beta-dot: #e9a84e;
-  --placeholder: #8e755e;
+  --gilt: #3a3f46;
+  --frame: #30343a;
+  --hairline: #262a30;
+  --row-line: #22262b;
+  --plate: #13161a;
+  --beta-dot: #e5b25b;
+  --placeholder: #8a8f97;
 
-  --border: #45291e;
-  --input: #6b4a36;
-  --ring: #3fd0d2;
-  /* By night, light on the card's top edge instead of a shadow */
-  --card-shadow: inset 0 1px 0 rgb(247 230 196 / 0.04);
+  --border: #2a2e34;
+  --input: #3a3f46;
+  --ring: #5ed0d2;
+  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03);
+  --chart-1: #5ed0d2;
+
+  /* The hero field is the same art in both themes */
+  --hero-oxblood: #471418;
+  --hero-terracotta: #b64c32;
+  --hero-ivory: #f7f2e8;
+  --hero-ivory-muted: #e8d6c8;
 }
 
 /* Not inline, so the steps stay CSS variables that plain CSS can read (the wallet modal's title uses one) */
 @theme {
   /* The type scale: ten steps, each with its line height and letter spacing. Nothing sets a size outside it
-     (scripts/check-type.mjs). Steps up to title set interface text in Inter, with Inter's own spacing per size
-     (rsms.me/inter/dynmetrics). Heading and up carry headlines in Cormorant and big numbers in Inter; .font-display
-     loosens the spacing back for the serif. */
+     (scripts/check-type.mjs). Onest sets the interface, docs, labels and every number, with tabular lining figures.
+     Source Serif 4, cut at its display optical size, sets the homepage headline and a few editorial headings only
+     (.font-display). */
   --text-*: initial;
   --text-micro: 0.6875rem; /* 11px: badges, labels in capitals */
   --text-micro--line-height: 1rem;
-  --text-micro--letter-spacing: 0.005em;
+  --text-micro--letter-spacing: 0.01em;
   --text-small: 0.8125rem; /* 13px: secondary lines, sources, notes */
   --text-small--line-height: 1.25rem;
-  --text-small--letter-spacing: -0.003em;
+  --text-small--letter-spacing: 0em;
   --text-body: 0.9375rem; /* 15px: sentences, buttons, route names in lists */
   --text-body--line-height: 1.5rem;
-  --text-body--letter-spacing: -0.009em;
-  --text-lead: 1.0625rem; /* 17px: intros, a route's name on a card, rates in a row */
+  --text-body--letter-spacing: -0.005em;
+  --text-lead: 1.0625rem; /* 17px: intros, rates in a row */
   --text-lead--line-height: 1.625rem;
-  --text-lead--letter-spacing: -0.013em;
-  --text-title: 1.25rem; /* 20px: card titles, panel titles */
-  --text-title--line-height: 1.625rem;
-  --text-title--letter-spacing: -0.017em;
-  --text-heading: 1.625rem; /* 26px: dialog titles, sub-heads, amounts */
+  --text-lead--letter-spacing: -0.01em;
+  --text-title: 1.25rem; /* 20px: panel titles */
+  --text-title--line-height: 1.75rem;
+  --text-title--letter-spacing: -0.015em;
+  --text-heading: 1.625rem; /* 26px: dialog titles, amounts */
   --text-heading--line-height: 2rem;
   --text-heading--letter-spacing: -0.02em;
   --text-display-sm: 2.125rem; /* 34px: section heads on phones, live numbers */
   --text-display-sm--line-height: 2.5rem;
-  --text-display-sm--letter-spacing: -0.022em;
-  --text-display: 2.75rem; /* 44px: section heads, page titles on phones */
-  --text-display--line-height: 3rem;
-  --text-display--letter-spacing: -0.022em;
-  --text-display-lg: 3.5rem; /* 56px: page titles on tablets, closing heads */
-  --text-display-lg--line-height: 3.75rem;
-  --text-display-lg--letter-spacing: -0.022em;
-  --text-hero: 4.5rem; /* 72px: page titles on desktop */
-  --text-hero--line-height: 4.5rem;
-  --text-hero--letter-spacing: -0.022em;
+  --text-display-sm--letter-spacing: -0.025em;
+  --text-display: 2.75rem; /* 44px: section heads */
+  --text-display--line-height: 3.125rem;
+  --text-display--letter-spacing: -0.025em;
+  --text-display-lg: 3.5rem; /* 56px: page titles on tablets */
+  --text-display-lg--line-height: 3.875rem;
+  --text-display-lg--letter-spacing: -0.03em;
+  --text-hero: 4.75rem; /* 76px: the homepage headline on desktop */
+  --text-hero--line-height: 4.875rem;
+  --text-hero--letter-spacing: -0.03em;
 
-  /* Letter spacing for capitals: short labels and the Roman eyebrows */
   --tracking-caps: 0.06em;
-  --tracking-roman: 0.14em;
+  --tracking-roman: 0.12em;
 
-  /* Corners, from the wing mark, where every end is round. Six steps on 4px, plus rounded-full for circles and
-     pills (a pill's own radius is half its height: .pill below). Nothing sets a corner outside them
-     (scripts/check-shape.mjs). Arches keep their own curve (.arch). */
+  /* Corners: quiet and consistent. Six steps, plus rounded-full for dots and avatars. Nothing sets a corner outside
+     them (scripts/check-shape.mjs). Controls take --control-r (8px), never a full pill. */
   --radius-*: initial;
-  --radius-tile: 0.5rem; /* 8px: keys, tooltips, a tile inside a row */
-  --radius-row: 0.75rem; /* 12px: rows, menu items, notices, single-line inputs */
-  --radius-field: 1rem; /* 16px: boxes inside a card: an amount, what lands, a list */
-  --radius-inset: 1.25rem; /* 20px: a card's inner frame, 4px inside a card */
-  --radius-card: 1.5rem; /* 24px: cards, dialogs, plaques */
-  --radius-panel: 2rem; /* 32px: wide panels and plates that hold cards */
+  --radius-tile: 0.25rem; /* 4px: keys, tags inside a row */
+  --radius-row: 0.5rem; /* 8px: rows, menu items, notices, single-line inputs */
+  --radius-field: 0.75rem; /* 12px: boxes inside a card */
+  --radius-inset: 0.75rem; /* 12px: an inner frame */
+  --radius-card: 1rem; /* 16px: cards, dialogs */
+  --radius-panel: 1.25rem; /* 20px: wide panels that hold cards */
 
-  /* Elevation: five shadows, long and low, umber on the plaster and black on night. Nothing sets a shadow outside
-     them but a ring (0 0 0 Npx), which draws a line, not a lift (scripts/tokens.mjs). shadow-card, a card's own
-     hairline, follows the theme below. */
-  --shadow-plaque: 0 30px 70px -45px rgb(43 20 14 / 0.6); /* the hero and route page plaques, on the ground */
-  --shadow-raised: 0 14px 30px -24px rgb(43 20 14 / 0.7); /* a small card lifted off a plaque */
-  --shadow-menu: 0 12px 40px rgb(0 0 0 / 0.25); /* the menu card and the cookie banner, floating */
-  --shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.45); /* dialogs, the welcome card and the tour */
-  --shadow-sheet: 0 -12px 40px rgb(0 0 0 / 0.3); /* a bottom sheet, lit from below */
+  /* Elevation: little of it. Lines part layers; shadows only for what floats. */
+  --shadow-plaque: 0 30px 60px -40px rgb(21 23 27 / 0.45);
+  --shadow-raised: 0 10px 24px -18px rgb(21 23 27 / 0.45);
+  --shadow-menu: 0 12px 32px rgb(15 17 20 / 0.16);
+  --shadow-dialog: 0 24px 64px rgb(15 17 20 / 0.32);
+  --shadow-sheet: 0 -12px 40px rgb(15 17 20 / 0.24);
 }
 
 @theme inline {
   --shadow-card: var(--card-shadow);
-  /* Two families. Cormorant Garamond for headlines and Roman capitals, Inter for everything else. */
-  --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
-  --font-sans: var(--font-inter), Inter, system-ui, sans-serif;
-
+  --font-display: var(--font-serif), "Source Serif 4", Georgia, serif;
+  --font-sans: var(--font-onest), Onest, ui-sans-serif, system-ui, sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -193,7 +203,8 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
-  --color-ink: var(--ink);
+  --color-teal: var(--teal);
+  --color-teal-fill: var(--teal-fill);
   --color-ornament: var(--ornament);
   --color-success: var(--success);
   --color-warning: var(--warning);
@@ -202,8 +213,8 @@
   --color-warning-line: var(--warning-line);
   --color-destructive-surface: var(--destructive-surface);
   --color-destructive-line: var(--destructive-line);
-  --color-ink-surface: var(--ink-surface);
-  --color-ink-line: var(--ink-line);
+  --color-teal-surface: var(--teal-surface);
+  --color-teal-line: var(--teal-line);
   --color-gilt: var(--gilt);
   --color-frame: var(--frame);
   --color-hairline: var(--hairline);
@@ -214,6 +225,10 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-hero-oxblood: var(--hero-oxblood);
+  --color-hero-terracotta: var(--hero-terracotta);
+  --color-hero-ivory: var(--hero-ivory);
+  --color-hero-ivory-muted: var(--hero-ivory-muted);
 }
 
 @layer base {
@@ -222,10 +237,20 @@
   }
   html {
     scroll-behavior: smooth;
+    /* Text zoom and 200% text keep their size: nothing shrinks to fit */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-variant-numeric: tabular-nums;
+    /* Onest's tabular lining figures: every rate, amount and fee holds its width as it refreshes, and decimals line
+       up in a column. The minus and plus share a width too. */
+    font-variant-numeric: tabular-nums lining-nums;
   }
   button:not(:disabled),
   [role="button"],
@@ -243,15 +268,12 @@
   [role="option"],
   summary,
   .pill:is(button, a),
-  .btn-teal,
+  .btn-primary,
   .btn-frame,
   .btn-soft {
     -webkit-user-select: none;
     user-select: none;
   }
-  /* The app, its dialogs and sheets don't select on a click (select-none on the app shell, DialogContent and
-     SheetContent), but a field always does, so typing, selecting and pasting an amount or an address work everywhere,
-     Safari included */
   input,
   textarea,
   [contenteditable="true"] {
@@ -265,68 +287,48 @@
   ::placeholder {
     color: var(--placeholder);
   }
-  /* Cormorant's default figures are old-style, so its 0 reads as an o ("Project 0"). The scale's letter spacing is
-     Inter's; the serif is drawn for display and keeps its own, a touch tight. */
+  /* Source Serif 4 at its display cut, lining figures, a touch tight */
   .font-display {
-    font-variant-numeric: lining-nums;
-    --tw-tracking: -0.005em;
+    font-variant-numeric: lining-nums proportional-nums;
+    font-weight: 500;
+    --tw-tracking: -0.02em;
   }
-  /* Capitals sit centred on the cap height (Inter's case feature lifts dashes, brackets and dots to match) */
   .uppercase {
     font-feature-settings: "case";
   }
 }
 
 @layer components {
-  /* The app's frame (owner's ask, 6 Dec 2026: fill a laptop or desktop screen the way Titan and Gloam do): the full
-     width less a gutter, capped at 1920px so a wide monitor keeps rows readable. The app's header, footer, banner and
-     every app page share it, so their edges line up. */
+  /* The app's frame: the full width less a gutter, capped at 1440px so rows stay readable */
   .app-frame {
-    @apply mx-auto w-full max-w-[1920px] px-4 md:px-8;
+    @apply mx-auto w-full max-w-[1440px] px-4 md:px-8;
   }
 
-  /* The landing page's and route pages' frame (owner's ask, 6 Dec 2026: the laptop pass for the landing page too): the
-     full width less the same gutter up to 1440px, so a laptop at 1280, 1366 or 1440 fills edge to edge like the app,
-     then 1600px from 1800px wide. A landing page reads as one column of sections, so it stops short of the app's 1920. */
+  /* The site's frame: the landing page and route pages */
   .site-frame {
-    @apply mx-auto w-full max-w-[1440px] px-4 md:px-8 min-[112.5rem]:max-w-[1600px];
+    @apply mx-auto w-full max-w-[1280px] px-4 md:px-8;
   }
 
-  /* Double-rule frame, like an inscription plaque: an outer frame, a 4px mat, an inner hairline. The inner corner is
-     the outer one less the mat, so both curves share a centre. The landing page, the route pages and the dialogs wear
-     it; the app's columns are panels (below). */
+  /* A card: one fill and one hairline. Kept under the old name so every surface follows. */
   .plaque {
-    @apply rounded-card border border-frame bg-card p-1;
+    @apply rounded-card border border-border bg-card;
   }
   .plaque-inner {
-    @apply rounded-inset border border-hairline;
+    border-radius: inherit;
   }
 
-  /* The app's surfaces (owner's call after the design audit, 6 Dec 2026: fewer outlines): one fill a step above the
-     ground and one hairline, the way Titan and Jupiter tell layers apart by fill. Inside a panel, fields, chips and
-     secondary buttons are fills too, so the routes, the picked route and the deposit read as three calm columns. */
-  /* Night drops the edge: its hairline stood 15 apart from the page (OKLab ΔE) against the fill's 4, so it read as a
-     line around every column, while Titan's and Jupiter's dark apps part cards by fill alone. Aurora keeps it: vellum
-     barely parts from the plaster (ΔE 3.5) and its hairline sits soft at 8. The 1px stays, clear, so sizes match. */
+  /* The product's surface: one fill a step above the ground and one hairline */
   .panel {
-    @apply rounded-card border border-hairline bg-card dark:border-transparent;
+    @apply rounded-card border border-border bg-card shadow-card;
   }
 
-  /* The sidebar, in Docs and the admin (owner's ask, 6 Dec 2026, after craftUI's flat and collapsible sidebars: "fix
-     your alignment, fix your spacing, use one knob value to control everything"). Five numbers set every size, and
-     every line is worked out from them, so changing one keeps each row on its lines:
-       left spine    P + h/2              every icon's centre, full or folded to the rail
-       text edge     P + (h + i)/2 + g    every label
-       right spine   W − (P + h/2)        every chevron, count and arrow (a wider one, like a key, ends on its edge)
-       rail          h + 2P               the folded width: the left spine sits in its middle, so no icon moves
-     A section's heading starts on the icons' left edge, P + (h − i)/2. Set only the five, on .sb itself, never a
-     derived one. Code: components/sidebar/sidebar.tsx. */
+  /* The sidebar, in Docs and the admin. Five numbers set every size (components/sidebar/sidebar.tsx). */
   .sb {
-    --sb-pad: 0.5rem; /* P: around the rows */
-    --sb-icon: 1rem; /* i: the icon, and the icon column's width */
-    --sb-gap: 0.5rem; /* g: from the icon to the text */
-    --sb-row: 2rem; /* h: a row's height */
-    --sb-width: 15rem; /* W: the full width */
+    --sb-pad: 0.5rem;
+    --sb-icon: 1rem;
+    --sb-gap: 0.5rem;
+    --sb-row: 2rem;
+    --sb-width: 15rem;
     --sb-inset: calc((var(--sb-row) - var(--sb-icon)) / 2);
     --sb-rail: calc(var(--sb-row) + 2 * var(--sb-pad));
     --sb-heading: calc(var(--sb-row) - var(--sb-pad));
@@ -350,16 +352,15 @@
       background-color 150ms ease-out,
       color 150ms ease-out;
   }
-  /* The focus ring sits inside the row, so the rail's narrow list never clips it */
   .sb-row:focus-visible,
   .sb-heading:focus-visible {
     outline-offset: -2px;
   }
   .sb-row:hover {
-    @apply bg-card text-foreground;
+    @apply bg-secondary text-foreground;
   }
   .sb-row[aria-current="page"] {
-    @apply bg-secondary text-foreground;
+    @apply bg-card text-foreground shadow-[inset_2px_0_0_var(--teal-fill)];
   }
   .sb-icon {
     @apply relative grid shrink-0 place-items-center;
@@ -372,22 +373,15 @@
   }
   .sb-text {
     @apply min-w-0 flex-1 truncate text-left;
-  }
-  /* The end slot is one icon wide and centred on the right spine; something wider grows to the left */
-  .sb-end {
-    @apply flex shrink-0 items-center justify-center tabular-nums;
-    min-width: var(--sb-icon);
-  }
-  .sb-text {
     transition: opacity 150ms ease-out;
   }
   .sb-end {
+    @apply flex shrink-0 items-center justify-center tabular-nums;
+    min-width: var(--sb-icon);
     transition:
       opacity 150ms ease-out,
       visibility 0s;
   }
-  /* On the rail a name fades but stays the row's name for screen readers; what sits on the right spine (a count, a
-     key, the sign-out button) fades and then leaves, so the keyboard never lands on something hidden */
   .sb[data-rail] .sb-text {
     opacity: 0;
   }
@@ -407,7 +401,6 @@
   .sb[data-rail] .sb-flip {
     rotate: 180deg;
   }
-  /* The list that scrolls: no bar, and its edge fades where more rows wait (SidebarScroll marks which) */
   .sb-scroll {
     @apply min-h-0 flex-1 overflow-y-auto overflow-x-hidden;
     scrollbar-width: none;
@@ -424,16 +417,13 @@
   .sb-scroll[data-more-below] {
     --sb-fade-bottom: var(--sb-row);
   }
-  /* A piece with one form for the full sidebar and one for the rail (the admin's status card and its dot) */
   .sb[data-rail] .sb-wide,
   .sb:not([data-rail]) .sb-narrow {
     display: none;
   }
-  /* Search is a field: a fill at rest */
   .sb-row.sb-search {
     @apply bg-card hover:bg-secondary;
   }
-  /* Folded to the rail, a count becomes a dot on its icon and a name becomes a tooltip */
   .sb-dot {
     @apply absolute -right-0.5 -top-0.5 size-1.5 rounded-full opacity-0;
     transition: opacity 150ms ease-out;
@@ -450,8 +440,6 @@
   .sb-section + .sb-section {
     margin-top: var(--sb-section);
   }
-  /* A section folds by height and fade: closing in 150ms, since leaving is quicker, opening in 200ms. On the rail every
-     section shows, so every page stays a tap away. */
   .sb-fold {
     display: grid;
     grid-template-rows: 1fr;
@@ -485,36 +473,29 @@
     }
   }
 
-  /* An arched top, like the fresco's frame. --arch sets the curve; a plaque's inner frame follows it 4px in and
-     clips what it holds. Comes after .plaque so it wins the top corners. */
+  /* Retired: the fresco's arched tops. Kept as plain corners so nothing old breaks. */
   .arch {
-    border-top-left-radius: var(--arch, 80px);
-    border-top-right-radius: var(--arch, 80px);
-  }
-  .arch > .plaque-inner {
-    border-top-left-radius: calc(var(--arch, 80px) - 4px);
-    border-top-right-radius: calc(var(--arch, 80px) - 4px);
-    overflow: hidden;
+    border-top-left-radius: var(--radius-card);
+    border-top-right-radius: var(--radius-card);
   }
 
-  /* Roman capitals over a section, in the headline serif. The only capitals in Cormorant: 15px, bold, spaced 0.14em */
+  /* A label over a section: short capitals in Onest, oxblood on parchment */
   .eyebrow {
-    @apply font-display text-body font-bold uppercase tracking-roman text-ornament;
+    @apply font-sans text-micro font-semibold uppercase tracking-caps text-ornament;
+    font-feature-settings: "case";
   }
 
-  /* Column heads, field labels: short capitals in Inter */
+  /* Column heads, field labels: short capitals in Onest */
   .label-caps {
     @apply text-micro font-semibold uppercase tracking-caps text-muted-foreground;
     font-feature-settings: "case";
   }
 
-  /* Round mark for a protocol, like the medallions on the banner */
+  /* A protocol's mark when it has no logo file */
   .medallion {
-    @apply grid size-10 shrink-0 place-items-center rounded-full border border-gilt bg-secondary text-lead font-semibold text-foreground;
+    @apply grid size-10 shrink-0 place-items-center rounded-full border border-border bg-secondary text-small font-semibold text-foreground;
   }
 
-  /* A protocol's own logo in a circle, with a hairline ring drawn over its edge so a dark or light logo still reads
-     on either theme */
   .route-logo {
     @apply relative block shrink-0 overflow-hidden rounded-full bg-secondary;
   }
@@ -523,138 +504,133 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    box-shadow: inset 0 0 0 1px rgb(43 20 14 / 0.12);
+    box-shadow: inset 0 0 0 1px rgb(21 23 27 / 0.1);
     pointer-events: none;
   }
   .dark .route-logo::after {
-    box-shadow: inset 0 0 0 1px rgb(247 230 196 / 0.14);
+    box-shadow: inset 0 0 0 1px rgb(242 240 235 / 0.12);
   }
 
-  /* Pills. Every button is one, after Diego Haz's pill rules, the way Aave, Titan and Gloam round theirs:
-     I.   Concentric icon: an icon in a circle (.pill-icon) sits in the round end, the same gap on top, bottom and
-          side. A negative margin pulls it in: the gap less the padding.
-     II.  Optical end: the curve eats the corners, so text beside it looks tighter. That side gets the radius times
-          (1 - pi/4) more padding, from the real radius, half the height, never 999px.
-     III. Either side, or none: the edges sit on :first-child and :last-child, so the rules hold when the icon moves
-          to the end or leaves. Wrap the label in a span when an icon circle sits beside it: :first-child skips text.
-     A size class (.pill-20 to .pill-52) sets the height, the padding before the optical add and the icon circle;
-     never h-* or px-* on a pill (scripts/check-shape.mjs). A size class on a container passes it to the pills in it
-     (.segmented). */
+  /* Controls. A size class (.pill-20 to .pill-52) sets the height, the padding and an icon's size; never h-* or px-*
+     on one (scripts/check-shape.mjs). Corners are --control-r (8px) at every size: a small chip reads near-round, a
+     button reads as a button, never an oversized pill. */
   .pill-20 {
     --pill-h: 20px;
-    --pill-px: 8px;
+    --pill-px: 6px;
     --pill-icon: 12px;
+    --control-r: 4px;
   }
   .pill-28 {
     --pill-h: 28px;
     --pill-px: 8px;
-    --pill-icon: 20px;
+    --pill-icon: 16px;
+    --control-r: 6px;
   }
   .pill-32 {
     --pill-h: 32px;
-    --pill-px: 12px;
-    --pill-icon: 20px;
+    --pill-px: 10px;
+    --pill-icon: 18px;
+    --control-r: 6px;
   }
   .pill-36 {
     --pill-h: 36px;
     --pill-px: 12px;
-    --pill-icon: 24px;
+    --pill-icon: 20px;
   }
   .pill-40 {
     --pill-h: 40px;
-    --pill-px: 16px;
-    --pill-icon: 24px;
+    --pill-px: 14px;
+    --pill-icon: 22px;
   }
   .pill-44 {
     --pill-h: 44px;
     --pill-px: 16px;
-    --pill-icon: 28px;
+    --pill-icon: 24px;
   }
   .pill-48 {
     --pill-h: 48px;
-    --pill-px: 20px;
-    --pill-icon: 32px;
+    --pill-px: 18px;
+    --pill-icon: 26px;
   }
   .pill-52 {
     --pill-h: 52px;
     --pill-px: 20px;
-    --pill-icon: 36px;
+    --pill-icon: 28px;
   }
-  :is(.pill, .btn-teal, .btn-frame, .btn-soft, .eyebrow-pill) {
-    --pill-r: calc(var(--pill-h, 40px) / 2);
+  :is(.pill, .btn-primary, .btn-frame, .btn-soft, .eyebrow-pill) {
+    --pill-r: min(var(--control-r, 8px), calc(var(--pill-h, 40px) / 2));
     --pill-optical: calc(var(--pill-r) * (1 - pi / 4));
-    /* The icon circle's gap to the edge, on top, bottom and side */
     --pill-g: calc((var(--pill-h, 40px) - var(--pill-icon, 24px)) / 2);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    height: var(--pill-h, 40px);
+    min-height: var(--pill-h, 40px);
     border-radius: var(--pill-r);
     padding-block: 0;
     padding-inline: calc(var(--pill-px, 16px) + var(--pill-optical));
   }
-  :is(.pill, .btn-teal, .btn-frame, .btn-soft, .eyebrow-pill) > * {
+  /* A pill whose label wraps at 200% text grows taller instead of clipping */
+  :is(.btn-primary, .btn-frame, .btn-soft) {
+    padding-block: 0.25rem;
+    text-align: center;
+  }
+  :is(.pill, .btn-primary, .btn-frame, .btn-soft, .eyebrow-pill) > * {
     --pill-edge: 0px;
   }
-  :is(.pill, .btn-teal, .btn-frame, .btn-soft, .eyebrow-pill) > :first-child {
+  :is(.pill, .btn-primary, .btn-frame, .btn-soft, .eyebrow-pill) > :first-child {
     margin-inline-start: var(--pill-edge);
   }
-  :is(.pill, .btn-teal, .btn-frame, .btn-soft, .eyebrow-pill) > :last-child {
+  :is(.pill, .btn-primary, .btn-frame, .btn-soft, .eyebrow-pill) > :last-child {
     margin-inline-end: var(--pill-edge);
   }
-  :is(.pill, .btn-teal, .btn-frame, .btn-soft, .eyebrow-pill) > .pill-icon {
+  :is(.pill, .btn-primary, .btn-frame, .btn-soft, .eyebrow-pill) > .pill-icon {
     --pill-edge: calc(var(--pill-g) - var(--pill-px, 16px) - var(--pill-optical) - var(--pill-bw, 0px));
     width: var(--pill-icon, 24px);
     height: var(--pill-icon, 24px);
     flex-shrink: 0;
     border-radius: 50%;
   }
-  /* Anything else with round ends sits in the pill's end the same way, like a switch's track: its height is
-     --pill-icon, its width its own */
-  :is(.pill, .btn-teal, .btn-frame, .btn-soft, .eyebrow-pill) > .pill-end {
+  :is(.pill, .btn-primary, .btn-frame, .btn-soft, .eyebrow-pill) > .pill-end {
     --pill-edge: calc(var(--pill-g) - var(--pill-px, 16px) - var(--pill-optical) - var(--pill-bw, 0px));
     height: var(--pill-icon, 24px);
     flex-shrink: 0;
     border-radius: calc(var(--pill-icon, 24px) / 2);
   }
-  /* A frame takes room at the side as well, so the icon's pull counts it: the gap stays even all round */
-  :is(.pill, .btn-teal, .btn-frame, .btn-soft, .eyebrow-pill):is(.border, .btn-frame, .eyebrow-pill) {
+  :is(.pill, .btn-primary, .btn-frame, .btn-soft, .eyebrow-pill):is(.border, .btn-frame, .eyebrow-pill) {
     --pill-bw: 1px;
   }
-  /* Beside an icon circle the label keeps the padding's distance from it, less the space over the capitals, and
-     never less than the circle's own gap */
-  :is(.pill, .btn-teal, .btn-frame, .btn-soft, .eyebrow-pill):has(> .pill-icon) {
+  :is(.pill, .btn-primary, .btn-frame, .btn-soft, .eyebrow-pill):has(> .pill-icon) {
     gap: max(var(--pill-g), var(--pill-px, 16px) - (1lh - 1cap) / 2);
   }
 
-  .btn-teal {
-    @apply bg-primary font-sans font-semibold text-primary-foreground transition-[filter] hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50;
+  /* The primary action: ink on light, parchment on dark */
+  .btn-primary {
+    @apply bg-primary font-sans font-semibold text-primary-foreground transition-[background-color,opacity] hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-45;
   }
   .btn-frame {
-    @apply border border-frame bg-transparent font-sans font-semibold text-foreground transition-colors hover:border-gilt hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50;
+    @apply border border-gilt bg-transparent font-sans font-semibold text-foreground transition-colors hover:border-foreground/40 hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50;
   }
-  /* A secondary button inside a panel: a fill where .btn-frame draws a line */
   .btn-soft {
     @apply bg-secondary font-sans font-semibold text-foreground transition-colors hover:bg-hairline disabled:cursor-not-allowed disabled:opacity-50;
   }
 
-  /* Pills in a pill: a track sunk into the card (the ground's colour, no line since the design audit of 6 Dec 2026)
-     with a 2px mat, the selected pill a step lighter. Its curve is the pills' plus the mat and a 1px clear edge, so
-     every curve shares a centre and nothing moved when the frame went. Put the size class on the track. */
+  /* Segments in a track: a sunk track, the selected segment a card. Put the size class on the track. */
   .segmented {
     display: inline-flex;
     gap: 2px;
     padding: 2px;
-    border: 1px solid transparent;
-    background: var(--background);
-    border-radius: calc(var(--pill-h, 40px) / 2 + 3px);
+    border: 1px solid var(--border);
+    background: var(--plate);
+    border-radius: calc(min(var(--control-r, 8px), var(--pill-h, 40px) / 2) + 3px);
+  }
+  .segmented > .pill[aria-pressed="true"],
+  .segmented > .pill[aria-checked="true"] {
+    box-shadow: 0 1px 1px rgb(21 23 27 / 0.06), 0 0 0 1px var(--border);
   }
 
-  /* A sliding toggle's moving pill (components/ui/sliding-toggle.tsx), after Andreas Kruszaki's tip: a copy of the
-     labels on the selected fill, laid over the segments and cut to the selected pill's shape. --glide-n segments,
-     --glide-i the selected one, equal and 2px apart like .segmented's. The cut travels, so a label turns colour
-     where the pill's edge passes it. */
+  /* A sliding toggle's moving segment (components/ui/sliding-toggle.tsx): a copy of the labels on the selected fill,
+     cut to the selected segment's shape */
   .glide {
     --glide-w: calc((100% - (var(--glide-n) - 1) * 2px) / var(--glide-n));
     position: absolute;
@@ -666,9 +642,9 @@
     pointer-events: none;
     clip-path: inset(
       0 calc((var(--glide-n) - 1 - var(--glide-i)) * (var(--glide-w) + 2px)) 0
-        calc(var(--glide-i) * (var(--glide-w) + 2px)) round calc(var(--pill-h, 40px) / 2)
+        calc(var(--glide-i) * (var(--glide-w) + 2px)) round min(var(--control-r, 8px), var(--pill-h, 40px) / 2)
     );
-    transition: clip-path 250ms ease-out;
+    transition: clip-path 200ms ease-out;
   }
   @media (prefers-reduced-motion: reduce) {
     .glide {
@@ -676,78 +652,42 @@
     }
   }
 
-  /* A field around a pill, like the amount box around the token pill: the same gap on top, bottom and the pill's
-     side, and a corner that is the pill's radius plus that gap and the 1px frame, so both curves share a centre.
-     The other side holds text, so it takes the optical end like a pill. Put the pill's size class on the field too
-     (pill-field pill-40) and the frame as border utilities; --field-gap sets the gap. */
+  /* A field around a control, like the amount box around the token button: corners that share a centre */
   .pill-field {
-    --field-gap: 10px;
-    --field-r: calc(var(--pill-h, 40px) / 2 + var(--field-gap) + 1px);
+    --field-gap: 6px;
+    --field-r: calc(min(var(--control-r, 8px), var(--pill-h, 40px) / 2) + var(--field-gap) + 1px);
     --field-optical: calc(var(--field-r) * (1 - pi / 4));
     border-radius: var(--field-r);
     padding: var(--field-gap);
-    padding-inline-start: calc(var(--field-px, 16px) + var(--field-optical));
+    padding-inline-start: calc(var(--field-px, 14px) + var(--field-optical));
   }
 
-  /* A button holding only an icon is a circle, so the icon is concentric by construction. Size it with size-*. */
+  /* A button holding only an icon. Size it with size-*. */
   .btn-round {
-    @apply grid shrink-0 place-items-center rounded-full;
+    @apply grid shrink-0 place-items-center rounded-row;
   }
 
-  /* Rotated square used as a bullet and divider ornament */
+  /* A small dot used as a bullet and divider */
   .diamond {
-    @apply inline-block size-1.5 rotate-45 bg-gilt;
+    @apply inline-block size-1 shrink-0 rounded-full bg-muted-foreground/60;
   }
 
-  /* A section label in a pill, with a diamond: the landing page's section heads, in the same Roman capitals */
+  /* A section label in a chip */
   .eyebrow-pill {
-    --pill-h: 32px;
-    --pill-px: 12px;
-    @apply border border-frame bg-card font-display text-body font-bold uppercase tracking-roman text-ornament;
+    --pill-h: 28px;
+    --pill-px: 10px;
+    --control-r: 6px;
+    @apply border border-border bg-card font-sans text-micro font-semibold uppercase tracking-caps text-ornament;
   }
 
-  /* The live rates strip on the landing page: the list runs twice, so moving it half its width loops cleanly */
-  @keyframes marquee {
-    from {
-      transform: translateX(0);
-    }
-    to {
-      transform: translateX(-50%);
-    }
-  }
-  .animate-marquee {
-    animation: marquee var(--marquee-duration, 60s) linear infinite;
-  }
-  .animate-marquee:hover {
-    animation-play-state: paused;
+  /* Numbers that must line up in a column: tabular figures with a fixed decimal edge */
+  .figure {
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings: "tnum", "case";
+    white-space: nowrap;
   }
 
-  /* Sections rise in as they scroll into view, where the browser supports scroll-driven animations. No JavaScript,
-     and the content is there either way. */
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(28px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-  @supports (animation-timeline: view()) {
-    .reveal {
-      animation: rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 220px;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .animate-marquee,
-    .reveal {
-      animation: none;
-    }
-  }
-
+  /* A loading bar under the header while rates load: a single slow sweep, off when motion is reduced */
   @keyframes scan {
     0% {
       left: -10%;
@@ -763,5 +703,10 @@
   }
   .animate-scan {
     animation: scan 1.6s infinite linear;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .animate-scan {
+      animation: none;
+    }
   }
 }

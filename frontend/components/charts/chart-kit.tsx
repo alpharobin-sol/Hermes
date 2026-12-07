@@ -3,7 +3,7 @@
 import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from "react"
 
 // Chart parts shared by the app and the admin: one series in one hue (--chart-1, set by the page that holds the
-// chart: bronze on Aurora, amber on Night, both checked for contrast and lightness on their surface). Hairline grid,
+// chart: the shared teal, checked for contrast on card in both themes). Hairline grid,
 // a dark tooltip on hover and on the arrow keys, and a table of every value, so no value needs the pointer.
 
 export type ChartView = "chart" | "table"

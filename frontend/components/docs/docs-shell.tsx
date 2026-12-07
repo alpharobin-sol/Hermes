@@ -240,7 +240,7 @@ export function DocsToc() {
               className={cn(
                 "block border-l py-1.5 pl-3 text-small",
                 active === section.id
-                  ? "border-ink text-ink"
+                  ? "border-teal text-teal"
                   : "border-hairline text-muted-foreground hover:border-frame hover:text-foreground"
               )}
             >

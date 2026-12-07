@@ -230,7 +230,7 @@ export function SplitCard({ split, token, showHorizon = false }: { split: SplitS
           {hasAmount ? `In all, after costs` : `${(averageApy * 100).toFixed(2)}% APY on average`}
         </span>
         {hasAmount && (
-          <span className="text-body font-semibold text-ink">
+          <span className="text-body font-semibold text-teal">
             {combined === null ? (
               <span className="text-small font-medium text-muted-foreground">Pending</span>
             ) : (
@@ -305,14 +305,14 @@ export function SplitAction({
   const status = useHermesStatus()
   if (depositsClosed(status)) {
     return (
-      <button type="button" disabled className={cn("btn-teal", size)}>
+      <button type="button" disabled className={cn("btn-primary", size)}>
         {status.maintenance.on ? "Under maintenance" : "Deposits paused"}
       </button>
     )
   }
   if (!isConnected) {
     return (
-      <button type="button" onClick={onConnect} className={cn("btn-teal", size)}>
+      <button type="button" onClick={onConnect} className={cn("btn-primary", size)}>
         Connect wallet to deposit
       </button>
     )
@@ -336,7 +336,7 @@ export function SplitAction({
   const beta = split.routes.some((route) => route.deposit === "beta") && !IS_DEVNET
   return (
     <>
-      <button type="button" disabled={!!blocked} onClick={onReview} className={cn("btn-teal", size)}>
+      <button type="button" disabled={!!blocked} onClick={onReview} className={cn("btn-primary", size)}>
         {blocked ?? `Review split${beta ? " · beta" : ""}`}
       </button>
       {beta && split.cap != null && (
@@ -531,7 +531,7 @@ export function SplitDialog({
       <DialogContent className="max-w-[452px] gap-0 rounded-card border-gilt bg-card p-1 shadow-dialog sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
           <DialogHeader className="gap-0.5 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
-            <DialogTitle className="font-display text-heading font-bold">Split across Top rated</DialogTitle>
+            <DialogTitle className="text-heading font-semibold">Split across Top rated</DialogTitle>
             <DialogDescription className="text-small text-muted-foreground">
               {routes.length} routes · even parts · one approval
             </DialogDescription>
@@ -551,7 +551,7 @@ export function SplitDialog({
                 const part = parts[i]
                 const quote = part.quote ?? quotes[i]?.quote ?? null
                 return (
-                  <li key={route.id} className={cn("flex flex-col gap-1 border-t border-row-line px-3.5 py-3 first:border-t-0", part.status === "landed" ? "bg-ink-surface" : "bg-accent")}>
+                  <li key={route.id} className={cn("flex flex-col gap-1 border-t border-row-line px-3.5 py-3 first:border-t-0", part.status === "landed" ? "bg-teal-surface" : "bg-accent")}>
                     <div className="flex items-center gap-3">
                       <PartIcon status={part.status} />
                       <Medallion route={route} className="size-8 bg-card text-small" />
@@ -578,7 +578,7 @@ export function SplitDialog({
                         href={explorerTxUrl(part.signature)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 self-start pl-[52px] text-micro text-muted-foreground hover:text-ink"
+                        className="inline-flex items-center gap-1 self-start pl-[52px] text-micro text-muted-foreground hover:text-teal"
                       >
                         View on Solscan <ExternalLink className="size-3" />
                       </a>
@@ -630,7 +630,7 @@ export function SplitDialog({
                 Done
               </button>
             ) : (
-              <button type="button" onClick={handleConfirm} disabled={busy || !publicKey} className="btn-teal pill-52 w-full text-body">
+              <button type="button" onClick={handleConfirm} disabled={busy || !publicKey} className="btn-primary pill-52 w-full text-body">
                 {busy && <Loader2 className="size-4 animate-spin" />}
                 {status === "building"
                   ? "Building each part..."
@@ -656,7 +656,7 @@ export function SplitDialog({
 }
 
 function PartIcon({ status }: { status: PartStatus }) {
-  if (status === "landed") return <Check className="size-4 shrink-0 text-ink" strokeWidth={2.5} aria-label="Landed" />
+  if (status === "landed") return <Check className="size-4 shrink-0 text-teal" strokeWidth={2.5} aria-label="Landed" />
   if (status === "failed") return <AlertCircle className="size-4 shrink-0 text-destructive" aria-label="Didn't land" />
   if (status === "sending") return <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" aria-label="Sending" />
   return <span aria-hidden="true" className="size-4 shrink-0 rounded-full border-2 border-gilt" />

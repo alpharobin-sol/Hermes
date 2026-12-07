@@ -47,13 +47,13 @@ export function PortfolioPage() {
               <Wallet className="size-6 text-muted-foreground" />
             </span>
             <div className="flex flex-col gap-2">
-              <h2 className="font-display text-heading font-bold">Your portfolio</h2>
+              <h2 className="text-heading font-semibold">Your portfolio</h2>
               <p className="text-small text-muted-foreground">
                 Connect a wallet to see each route it holds, what it is worth and what it has earned. Hermes never sees
                 your keys.
               </p>
             </div>
-            <button type="button" onClick={() => setConnectOpen(true)} className="btn-teal pill-48 mt-2 w-full text-body">
+            <button type="button" onClick={() => setConnectOpen(true)} className="btn-primary pill-48 mt-2 w-full text-body">
               <Wallet className="size-4" strokeWidth={2} />
               Connect wallet
             </button>
@@ -81,7 +81,7 @@ export function PortfolioPage() {
                   )}
                 </span>
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate font-display text-heading font-bold">{name ?? short}</span>
+                  <span className="truncate text-heading font-semibold">{name ?? short}</span>
                   <button
                     type="button"
                     onClick={copy}
