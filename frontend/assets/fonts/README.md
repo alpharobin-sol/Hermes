@@ -1,12 +1,14 @@
 # Fonts for share images
 
-The share images are drawn on the server with `next/og`, which can't load the site's web fonts or turn on OpenType
-features, so the fonts it needs are kept here as files. All are under the SIL Open Font License 1.1 (the `OFL-*.txt`
-files), with no Reserved Font Name.
+The share images are drawn on the server with `next/og`, which can't load the site's web fonts or variable fonts, so
+the fonts it needs are kept here as static files, cut from the same families the site uses. All are under the SIL
+Open Font License 1.1 (the `OFL-*.txt` files), with no Reserved Font Name.
 
-- `HermesCormorant-SemiBold.ttf`: Cormorant Garamond with lining figures made the default (each digit points at its
-  `.lf` glyph) and renamed, since "Project 0" would read as "Project o".
-- `HermesInter-SemiBold.ttf`: Inter 4.001 at weight 600 and optical size 28, cut from the variable font, with tabular
-  figures made the default (digits and number punctuation point at their `.tf` glyphs, so rates line up), subset to
-  Latin and renamed. Used for rates, scores and labels in capitals.
-- `Inter-Medium.ttf`: unchanged, from Google Fonts. Used for sentences.
+- `SourceSerif4Display-500.ttf`: Source Serif 4, Display optical size, instanced at weight 500 from the variable font
+  in `app/fonts`. The headline in each share image.
+- `Onest-400.ttf` and `Onest-600.ttf`: Onest instanced at weights 400 and 600 from the variable font in `app/fonts`.
+  Labels, rates and scores.
+
+`OFL-Poppins.txt` covers the lockup's word, which is Poppins SemiBold outlined into the logo's paths (see /brand).
+The hero art the images use is `assets/images/hermes-hero-og.jpg`, a crop of
+`design-system/assets/hero/hermes-hero-master.webp` (provenance in that folder's README).
