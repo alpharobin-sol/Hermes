@@ -158,5 +158,7 @@ Codes: `not_found`, `bad_token`, `bad_days`, `bad_risk`, `bad_horizon`, `bad_acc
 - Docs: https://www.hermesagg.xyz/docs/api
 - OpenAPI: https://hermes-api-pyw9.onrender.com/v1/openapi.json
 - How the Safety Score works: https://www.hermesagg.xyz/docs/safety-score
+- For AI agents: the same data as MCP tools at https://hermes-api-pyw9.onrender.com/mcp
+- Python: `pip install hermesagg`
 
 MIT licensed. Hermes routes to these protocols; it is not partnered with them.

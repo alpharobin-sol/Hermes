@@ -79,7 +79,7 @@ export default function Privacy() {
             ],
             [
               "Public API calls",
-              "Calls per day, key and endpoint, to see how the API is used. No IP, no query, no answer",
+              "Calls per day, key and endpoint (or MCP tool), to see how the API is used. No IP, no query or tool arguments, no answer",
               "90 days",
             ],
             [
