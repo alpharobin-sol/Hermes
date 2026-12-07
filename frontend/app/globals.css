@@ -743,6 +743,60 @@
     );
   }
 
+  /* The landing page's ink field (components/site/home-trust.tsx): inset like the hero, ink instead of oxblood, the
+     seated Hermes faint on the right. A hairline keeps it apart from the page in dark mode. */
+  .trust-inset {
+    padding-inline: 6px;
+  }
+  @media (width >= 48rem) {
+    .trust-inset {
+      padding-inline: 12px;
+    }
+  }
+  .trust-field {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: var(--radius-card);
+    background-color: #15171b;
+    box-shadow: inset 0 0 0 1px rgb(247 242 232 / 0.08);
+  }
+  @media (width >= 48rem) {
+    .trust-field {
+      border-radius: var(--radius-panel);
+    }
+  }
+  .trust-art {
+    position: absolute;
+    right: -8%;
+    bottom: -6%;
+    width: min(70%, 620px);
+    aspect-ratio: 1040 / 1152;
+    opacity: 0.1;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 96%);
+    mask-image: linear-gradient(to bottom, #000 40%, transparent 96%);
+  }
+  .trust-art img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  @media (width >= 64rem) {
+    .trust-art {
+      right: auto;
+      left: -4%;
+      bottom: -14%;
+      width: 560px;
+      opacity: 0.12;
+    }
+  }
+  @media (forced-colors: active) {
+    .trust-art {
+      display: none;
+    }
+  }
+
   /* The sidebar, in Docs and the admin. Five numbers set every size (components/sidebar/sidebar.tsx). */
   .sb {
     --sb-pad: 0.5rem;

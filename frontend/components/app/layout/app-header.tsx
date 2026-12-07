@@ -72,7 +72,7 @@ export function AppHeader() {
               onClick={() => setMenuOpen((open) => !open)}
               aria-label={menuOpen ? "Close menu" : "Menu"}
               aria-expanded={menuOpen}
-              className="grid size-11 place-items-center rounded-full bg-secondary text-muted-foreground transition-colors hover:bg-hairline hover:text-foreground"
+              className="grid size-10 place-items-center rounded-full bg-secondary text-muted-foreground transition-colors hover:bg-hairline hover:text-foreground"
             >
               {menuOpen ? <X className="size-[18px]" strokeWidth={1.75} /> : <Menu className="size-[18px]" strokeWidth={1.75} />}
             </button>

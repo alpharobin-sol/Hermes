@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils"
 
 const SOCIAL_LINK =
-  "grid size-11 place-items-center rounded-full bg-secondary text-muted-foreground transition-colors hover:bg-hairline hover:text-foreground"
+  "grid size-10 place-items-center rounded-full bg-secondary text-muted-foreground transition-colors hover:bg-hairline hover:text-foreground"
 
 // Telegram's and X's marks, for these buttons and the Docs sidebar
 export function TelegramGlyph({ className }: { className?: string }) {
@@ -22,7 +22,7 @@ export function XGlyph({ className }: { className?: string }) {
 
 // On the oxblood field of the site's footer
 const SOCIAL_LINK_FIELD =
-  "grid size-11 place-items-center rounded-full bg-hero-ivory/8 text-hero-ivory-muted transition-colors hover:bg-hero-ivory/15 hover:text-hero-ivory"
+  "grid size-10 place-items-center rounded-full bg-hero-ivory/8 text-hero-ivory-muted transition-colors hover:bg-hero-ivory/15 hover:text-hero-ivory"
 
 // Hermes on Telegram and X. The app's footer and the site's footer both show them.
 export function SocialLinks({ className, tone }: { className?: string; tone?: "field" }) {

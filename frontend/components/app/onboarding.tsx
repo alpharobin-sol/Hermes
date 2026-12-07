@@ -46,7 +46,7 @@ import { useConsent } from "@/lib/consent"
 // done: a connected wallet, the Route score tour (or opening Why), a confirmed deposit or a position in Portfolio,
 // a watched route. The checklist comes back after each step until it closes for the visit or all four are done.
 
-const NUMERALS = ["I", "II", "III", "IV"]
+const NUMERALS = ["1", "2", "3", "4"]
 
 const SHORT: Record<OnboardingStep, string> = {
   wallet: "Connect",
@@ -270,7 +270,7 @@ export function Onboarding({ route, onConnect, onDeposit }: OnboardingProps) {
                     Your first deposit in four steps
                   </DialogTitle>
                   <DialogDescription className="mx-auto mt-2.5 max-w-[330px] text-balance text-body text-muted-foreground">
-                    Comparing needs no wallet. Depositing takes about {aboutMinutes(total)}.
+                    Comparing needs no wallet. Depositing takes {aboutMinutes(total)}.
                   </DialogDescription>
                   <Journey className="mt-6" done={state.done} seconds={seconds} />
                   <div className="mt-7 flex items-center justify-between gap-3">

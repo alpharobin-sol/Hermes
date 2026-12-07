@@ -20,7 +20,7 @@ export function docMetadata(slug: string): Metadata {
   }
 }
 
-// The group in Roman capitals, the page title and its lead, over a rule
+// The group in small capitals, the page title and its lead, over a rule
 export function DocTitle({ slug, children }: { slug: string; children: ReactNode }) {
   const page = docPage(slug)
   return (
@@ -115,15 +115,15 @@ export function C({ children }: { children: ReactNode }) {
   return <code className="rounded-tile bg-card px-1.5 py-0.5 font-mono text-small">{children}</code>
 }
 
-const NUMERALS = ["I", "II", "III", "IV", "V", "VI"]
+const NUMERALS = ["1", "2", "3", "4", "5", "6"]
 
-// Steps numbered in Roman numerals, as everywhere in Hermes
+// Numbered steps
 export function Steps({ items }: { items: ReactNode[] }) {
   return (
     <ol className="m-0 flex list-none flex-col p-0">
       {items.map((item, i) => (
         <li key={i} className="flex gap-4 border-t border-hairline py-4 first:border-t-0 first:pt-1">
-          <span className="w-8 shrink-0 text-title font-semibold text-ornament">{NUMERALS[i]}</span>
+          <span className="figure w-8 shrink-0 text-title font-semibold text-muted-foreground">{NUMERALS[i]}</span>
           <div className="min-w-0 pt-0.5">{item}</div>
         </li>
       ))}

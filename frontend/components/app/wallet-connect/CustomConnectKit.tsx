@@ -76,7 +76,7 @@ export function CustomConnectButton({ className, onOpenPortfolio }: { className?
         type="button"
         onClick={() => (connected ? onOpenPortfolio() : setOpen(true))}
         title={connected ? publicKey?.toBase58() : undefined}
-        className={cn("btn-frame pill-44 whitespace-nowrap text-body", className)}
+        className={cn("btn-frame pill-40 whitespace-nowrap text-body", className)}
       >
         {connected && wallet?.adapter.icon ? (
           <img src={wallet.adapter.icon} alt="" className="pill-icon object-cover" />

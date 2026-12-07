@@ -9,9 +9,11 @@ import { HeroPanel } from "@/components/site/hero-panel"
 import { HeroStatues } from "@/components/site/hero-statues"
 import { ScoreExample } from "@/components/site/home-sections"
 import { HomeFeatures } from "@/components/site/home-features"
+import { DevelopersSection, StatsBand, TrustSection } from "@/components/site/home-trust"
 import { proofRoutes, scoreExampleRoute } from "@/components/site/home-picks"
 import { RouteLogo } from "@/components/route-logo"
 import { protocolLabel } from "@/lib/protocol-logos"
+import { isTopRated, routePaused } from "@/lib/top-rated"
 
 // The landing page: the question Hermes answers, a comparison that needs no wallet, one route's score with its
 // sources, two routes side by side as the review shows them, and short answers. The app itself is at /app.
@@ -87,8 +89,19 @@ export default async function Landing() {
       {routes && <Features routes={routes} scoreRoute={scoreRoute} pair={pair} />}
       <CompareSection routes={routes} />
       {scoreRoute && <ScoreSection route={scoreRoute} />}
+      <TrustSection />
+      <DevelopersSection route={routes ? apiExampleRoute(routes) : null} />
       <Questions />
     </div>
+  )
+}
+
+// The route the API lists first for SOL, top rated: Route score first, then APY
+function apiExampleRoute(routes: YieldRoute[]): YieldRoute | null {
+  return (
+    routes
+      .filter((route) => route.token === "SOL" && isTopRated(route) && !routePaused(route))
+      .sort((a, b) => (b.safety?.score ?? -1) - (a.safety?.score ?? -1) || b.apy - a.apy)[0] ?? null
   )
 }
 
@@ -189,6 +202,7 @@ function RoutesTo({ routes }: { routes: YieldRoute[] }) {
           </li>
         ))}
       </ul>
+      <StatsBand routes={routes} />
     </section>
   )
 }

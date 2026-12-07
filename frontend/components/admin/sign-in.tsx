@@ -131,7 +131,7 @@ export function SignIn() {
                         done ? "border-teal text-teal" : "border-gilt text-ornament"
                       )}
                     >
-                      {done ? <Check className="size-3.5" aria-hidden="true" /> : ["I", "II", "III"][i]}
+                      {done ? <Check className="size-3.5" aria-hidden="true" /> : i + 1}
                     </span>
                     <span className="shrink-0 text-body font-semibold">{label}</span>
                     {n === 1 && step.kind !== "email" && (
