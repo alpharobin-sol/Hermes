@@ -11,7 +11,7 @@ import { useAdminSession } from "./session"
 
 // The admin's building blocks. A bento of flat cards on a plate: one hairline per card, 20px inside every card so
 // titles, tables and figures share one keyline, one 16px gutter between cards, and cards in a row stretched to the
-// same height. Cormorant only for the page title; Inter for everything else, every number in tabular figures.
+// same height. Onest throughout, every number in tabular figures.
 // Motion stays under 300ms: hovers change colour only, at Tailwind's 150ms.
 
 export const GUTTER = "gap-4" // the one gap between cards, across and down

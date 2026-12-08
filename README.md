@@ -221,7 +221,7 @@ Copyright © 2026 Hermes. All rights reserved. The code is public to read, not t
 
 The SDK in [sdk/](sdk/) is MIT licensed, so other apps can use it.
 
-Third-party parts keep their own terms. The fonts (Cormorant Garamond, Inter) are free under the [SIL Open Font License](frontend/assets/fonts), the artworks are public domain or open access, and each protocol's logo belongs to that protocol.
+Third-party parts keep their own terms. The fonts (Onest, Source Serif 4) are free under the [SIL Open Font License](frontend/assets/fonts), the ASCII art is drawn from original sources (see [design-system/assets/ascii](design-system/assets/ascii)), and each protocol's logo belongs to that protocol.
 
 ---
 
