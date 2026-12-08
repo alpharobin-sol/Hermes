@@ -127,7 +127,7 @@ hermes/
 
 ## API
 
-Base URL: `https://hermes-api-pyw9.onrender.com`
+Base URL: `https://api.hermesagg.xyz` (on Render: `hermes-api-pyw9.onrender.com` answers too, but use the address that stays the same if Hermes moves)
 
 ### Public API, for other apps
 

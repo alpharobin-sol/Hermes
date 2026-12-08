@@ -15,7 +15,7 @@ from typing import Any, Dict, Iterable, Mapping, Optional, Union
 __all__ = ["DEFAULT_BASE_URL", "Hermes", "HermesError", "verify_webhook", "__version__"]
 
 __version__ = "1.1.0"
-DEFAULT_BASE_URL = "https://hermes-api-pyw9.onrender.com"
+DEFAULT_BASE_URL = "https://api.hermesagg.xyz"
 
 Answer = Dict[str, Any]
 

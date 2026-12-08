@@ -70,7 +70,7 @@ Every answer is `{ data, meta }`. `meta.asOf` says when Hermes answered, and eac
 
 ```html
 <a href="https://www.hermesagg.xyz/routes/jitosol">
-  <img src="https://hermes-api-pyw9.onrender.com/v1/badge/jitosol.svg" alt="Hermes Safety Score for JitoSOL" height="20">
+  <img src="https://api.hermesagg.xyz/v1/badge/jitosol.svg" alt="Hermes Safety Score for JitoSOL" height="20">
 </a>
 ```
 
@@ -150,16 +150,16 @@ Codes: `not_found`, `bad_token`, `bad_days`, `bad_risk`, `bad_horizon`, `bad_acc
 | Option | Default | |
 | --- | --- | --- |
 | `apiKey` | none | Your key: a higher limit, and webhooks |
-| `baseUrl` | `https://hermes-api-pyw9.onrender.com` | |
+| `baseUrl` | `https://api.hermesagg.xyz` | |
 | `fetch` | the global `fetch` | For older runtimes or tests |
 | `timeoutMs` | `20000` | |
 
 ## More
 
 - Docs: https://www.hermesagg.xyz/docs/api
-- OpenAPI: https://hermes-api-pyw9.onrender.com/v1/openapi.json
+- OpenAPI: https://api.hermesagg.xyz/v1/openapi.json
 - How the Safety Score works: https://www.hermesagg.xyz/docs/safety-score
-- For AI agents: the same data as MCP tools at https://hermes-api-pyw9.onrender.com/mcp
+- For AI agents: the same data as MCP tools at https://api.hermesagg.xyz/mcp
 - Python: `pip install hermesagg`
 
 MIT licensed. Hermes routes to these protocols; it is not partnered with them.
