@@ -14,7 +14,7 @@ export const ACCESS_MAX_AGE = 60 * 60 * 24 * 30
 const CODE = /^[2-9ABCDEFGHJKMNPQRSTUVWXYZ]{12}$/
 
 const CODE_HASHES = new Set([
-  "6a842869ea3a0db2a668c6ace094b19f3bf74be3f878e591703cfd5a3c2cd47d",
+  "ef3e096fa907511490f37ce9a1c487570b6185c6d2403402c02fe5691ef66cd2",
   "a829d51fbd6c074fe3f62372d8a93148cfb10c3d0f25b54238b4de85a6de1f7c",
   "d690e6714a246f8ae2ced038caf812d82d555d301f2b53f1e6f4e07644439833",
   "845f4d40f9eaa1f87298adec6b4763323a18115ed1dfd1d4dad411662c0be895",
@@ -40,7 +40,7 @@ export function gateOn(): boolean {
   return process.env.APP_ACCESS_GATE?.trim().toLowerCase() !== "off"
 }
 
-// "hermes-7bk4 j7xu u2rj" and "HERMES-7BK4-J7XU-U2RJ" both read as 7BK4J7XUU2RJ
+// "hermes-aaaa bbbb cccc" and "HERMES-AAAA-BBBB-CCCC" both read as AAAABBBBCCCC (an example, not a code)
 export function normalizeCode(input: string): string | null {
   let code = input.toUpperCase().replace(/[^A-Z0-9]/g, "")
   if (code.length === 18 && code.startsWith("HERMES")) code = code.slice(6)
