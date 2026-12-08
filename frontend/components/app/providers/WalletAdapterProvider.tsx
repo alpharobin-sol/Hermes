@@ -10,7 +10,8 @@ import { BackpackWalletAdapter } from "@solana/wallet-adapter-backpack"
 import { clusterApiUrl } from "@solana/web3.js"
 import { IS_DEVNET } from "@/lib/network"
 
-import "@solana/wallet-adapter-react-ui/styles.css"
+// The adapter's modal styles, kept here without its Google Fonts import (see the file's header)
+import "@/vendor/wallet-adapter-react-ui.css"
 
 // api.mainnet-beta.solana.com rejects browser requests (403), so default to an RPC that allows them.
 // Set NEXT_PUBLIC_SOLANA_RPC_URL to a Helius/Triton URL in production.
