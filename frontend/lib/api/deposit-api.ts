@@ -128,6 +128,9 @@ export interface SwapToQuote {
   outputSymbol: string;
   outputDecimals: number;
   rawAmount: string;
+  // What Hermes's own swaps of this pair and size fell short of their quotes on average, in basis points, null while
+  // there are too few: taken off the swap's quote, so routes rank on what lands (Engine IV)
+  shortfallBps?: number | null;
 }
 
 // What the API answers for one route: the direct deposit quote, and a swap to quote in the browser

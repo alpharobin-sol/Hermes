@@ -13,7 +13,7 @@ import { logger } from '../utils/logger';
 import { DepositError, SimulationError } from './errors';
 import { DONT_FRONT, mevProtection, tipInstruction, tipLamports } from './jito';
 import { createJupiterClient, JupiterLane } from './jupiter';
-import { expectSwap, inputSize, learnedSlippageBps, swapSize } from './fills';
+import { expectSwap, feeLevels, inputSize, learnedSlippageBps, SwapFee, swapSize } from './fills';
 
 /**
  * SWAP ROUTER (Engine II, 7 Dec 2026)
@@ -24,7 +24,8 @@ import { expectSwap, inputSize, learnedSlippageBps, swapSize } from './fills';
  * together itself, so Hermes:
  * - makes the user the fee payer and the only signer, and checks it on the finished transaction
  * - simulates it before the wallet sees it, and sets the compute limit from that simulation
- * - caps the priority fee at 0.001 SOL (the SOL hold-back counts on that cap)
+ * - caps the priority fee at 0.001 SOL (the SOL hold-back counts on that cap), at Jupiter's `high` level, or its
+ *   `veryHigh` level while Hermes's own swaps sent the usual way land slowly or not at all (Engine IV, fills.ts)
  * - takes Jupiter's real-time slippage estimate, never looser than 0.5% (the fixed figure Hermes used before)
  * - adds a small Jito tip carrying Jito's DontFront marker, so the browser can send it through Jito's block engine,
  *   where no one may bundle a trade in front of it (services/jito.ts)
@@ -81,6 +82,7 @@ export interface SwapQuote {
   priceImpactPct: number; // in percent
   routeLabels: string[];
   tipLamports: number; // the Jito tip a build adds, 0 for a quote no wallet will sign (swap depth)
+  fee: SwapFee | null; // the fee levels it was quoted at, null for a background quote
   build: BuildResponse;
 }
 
@@ -102,14 +104,18 @@ export async function quoteSwap(
   options: { taker?: string; lane?: JupiterLane; slippage?: 'rtse' | 'fixed'; maxAccounts?: number } = {}
 ): Promise<SwapQuote> {
   const lane = options.lane ?? 'user';
+  // The fee levels from how Hermes's own swaps landed (Engine IV): Jupiter's priority fee level and Jito's tip percentile
+  const levels = lane === 'user' ? await feeLevels() : null;
+  const protect = lane === 'user' && mevProtection();
   // A swap a wallet may sign carries a Jito tip. Read now, so the quote shows the tip its build will pay.
-  const tip = lane === 'user' && mevProtection() ? tipLamports() : Promise.resolve(0);
+  const tip = protect ? tipLamports(levels?.tip) : Promise.resolve(0);
+  const fee: SwapFee | null = levels ? { cu: levels.cu, tip: protect ? levels.tip : null } : null;
   const params = {
     inputMint,
     outputMint,
     amount: amount.toString(),
     taker: options.taker ?? QUOTE_TAKER,
-    computeUnitPricePercentile: 'high',
+    computeUnitPricePercentile: levels?.cu ?? 'high',
     // A swap that shares its transaction with a deposit or a withdrawal (Engine III) asks for a route with fewer
     // accounts, so both fit in Solana's 1,232 bytes
     ...(options.maxAccounts ? { maxAccounts: options.maxAccounts } : {}),
@@ -148,11 +154,18 @@ export async function quoteSwap(
     priceImpactPct: Math.abs(Number(data.priceImpactPct)) * 100,
     routeLabels: (data.routePlan || []).map((step) => step.swapInfo?.label).filter((label): label is string => !!label),
     tipLamports: await tip,
+    fee,
     build: data,
   };
-  // Kept a few minutes, so what this swap really fills at can be measured once its transaction lands
+  // Kept a few minutes, so what this swap really fills at, and how it lands, can be measured once its transaction does
   if (signed) {
-    expectSwap(data.swapInstruction, quote, size ?? (await swapSize(inputMint, outputMint, quote.inAmount, quote.outAmount)), learned !== null);
+    expectSwap(
+      data.swapInstruction,
+      quote,
+      size ?? (await swapSize(inputMint, outputMint, quote.inAmount, quote.outAmount)),
+      learned !== null,
+      fee
+    );
   }
   return quote;
 }
