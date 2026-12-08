@@ -87,11 +87,11 @@ export default function Terms() {
 
       <Section slug="terms" id="information">
         <p>
-          Rates, the Route score, Top rated, Best quote, Match and alerts are information from live data. They are not
+          Rates, the Route score, Top rated, Best after costs, Match and alerts are information from live data. They are not
           financial, investment, legal or tax advice, and not a recommendation for you.
         </p>
         <List>
-          <li>An APY is today&apos;s rate, and it changes. Best APY means the highest current APY among the routes shown.</li>
+          <li>An APY is today&apos;s rate, and it changes. Highest APY means the highest current APY among the routes shown.</li>
           <li>Hermes doesn&apos;t promise any return.</li>
           <li>
             The Route score measures what live data can show. It doesn&apos;t cover program bugs or a sudden depeg.{" "}

@@ -4,7 +4,7 @@ The backend for Hermes, a non-custodial yield router on Solana.
 
 It does two things:
 
-- Serves live yield routes: APY, TVL, Safety Score and risk tier for each route in the registry.
+- Serves live yield routes: APY, TVL, Route score and risk tier for each route in the registry.
 - Builds unsigned deposit transactions. The user's wallet signs and sends them. Hermes never holds funds.
 
 ## Layout
@@ -25,8 +25,8 @@ src/
 ├── registry/routes.ts          # every route: protocol, token, rate source, deposit status
 ├── services/
 │   ├── rates.ts                # live rates from the chain and the protocols
-│   ├── yields.ts               # joins the registry with live rates and Safety Scores
-│   ├── safety.ts               # Safety Score: size, track record, outflows, exit, deductions
+│   ├── yields.ts               # joins the registry with live rates and Route scores
+│   ├── safety.ts               # Route score: size, track record, outflows, exit, deductions
 │   ├── exit-cost.ts            # what selling a staking token back to SOL loses against its pool value
 │   ├── route-quotes.ts         # live quotes on every route at once
 │   ├── deposit.ts              # quotes every path for a deposit and builds the best one
@@ -72,7 +72,7 @@ Live rates come from the chain or from the protocol itself, never from an aggreg
 
 If a source fails, its last good rates serve for up to 15 minutes (an hour for DefiLlama), then its routes drop out. The API never shows an estimate in place of a live number.
 
-## Safety Score
+## Route score
 
 Every route gets a score from 0 to 100: four parts from live data, up to 25 points each. Each part comes back with its points, what it measured and its source.
 
@@ -90,13 +90,13 @@ The risk tier follows the score: low at 80 and above, moderate from 60, high bel
 
 ## History
 
-With `DATABASE_URL` set (Supabase Postgres in production, Session pooler string), Hermes records every route's APY, TVL, deposits in its own token, token value and withdrawable share every 10 minutes in `rate_snapshots`, and keeps 90 days. It feeds the Safety Score's outflows and INF's APY. It is never in the quote path, and if the database is down everything else keeps working. `GET /health` shows whether history is on and when it last recorded.
+With `DATABASE_URL` set (Supabase Postgres in production, Session pooler string), Hermes records every route's APY, TVL, deposits in its own token, token value and withdrawable share every 10 minutes in `rate_snapshots`, and keeps 90 days. It feeds the Route score's outflows and INF's APY. It is never in the quote path, and if the database is down everything else keeps working. `GET /health` shows whether history is on and when it last recorded.
 
 ## Alerts
 
 Three ways, the user's pick: web push on the device, email (Resend, confirmed by a link) or Telegram (through Herald). Each is offered only while it is set up (`GET /api/alerts/channels`). A sign-up stores the watched route ids and, for Portfolio's positions bell, the held route ids. Never the wallet.
 
-Every 10 minutes the API checks watched and held routes against its history and sends at most one alert per device or address, route and kind a day: `apy-drop` (down 20% or more and at least half a point in a day), `better-route` (a top rated route for the same token paying a point more than a watched route, or half a point more than a held one), `depeg` (a staking token selling on Jupiter 1% or more below its pool value), `outflow` (15% or more of a route's deposits gone in a day), `exit-tight` (5% or less of a lending reserve withdrawable) and `left-top-rated` (Safety Score below 80). Email and Telegram bundle each check's changes into one message. Needs `DATABASE_URL`.
+Every 10 minutes the API checks watched and held routes against its history and sends at most one alert per device or address, route and kind a day: `apy-drop` (down 20% or more and at least half a point in a day), `better-route` (a top rated route for the same token paying a point more than a watched route, or half a point more than a held one), `depeg` (a staking token selling on Jupiter 1% or more below its pool value), `outflow` (15% or more of a route's deposits gone in a day), `exit-tight` (5% or less of a lending reserve withdrawable) and `left-top-rated` (Route score below 80). Email and Telegram bundle each check's changes into one message. Needs `DATABASE_URL`.
 
 ## Endpoints
 

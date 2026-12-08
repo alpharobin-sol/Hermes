@@ -57,7 +57,7 @@ export async function buildSplit(token: InputToken, parts: SplitPartRequest[], u
     if (!row) throw new DepositError(`${route.name} has no live rate right now, so it can't be part of a split.`, 503);
     if (!row.deposit || !isTopRated(row)) {
       throw new DepositError(
-        `${route.name} isn't top rated right now (a Safety Score of ${topRatedMin()} or more), so it can't be part of a split.`,
+        `${route.name} isn't top rated right now (a Route score of ${topRatedMin()} or more), so it can't be part of a split.`,
         422
       );
     }

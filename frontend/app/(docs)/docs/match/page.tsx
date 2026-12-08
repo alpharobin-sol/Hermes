@@ -45,7 +45,7 @@ export default function Match() {
           a year, the higher APY usually wins.
         </p>
         <p>
-          Best match marks the top route. Once you type an amount, Best quote marks the route that leaves you the most for
+          Best match marks the top route. Once you type an amount, Best after costs marks the route that leaves you the most for
           that amount, the entry cost counted too.
         </p>
         <Callout tone="warning">

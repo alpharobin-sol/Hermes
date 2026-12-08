@@ -262,7 +262,7 @@ export function noticesFor(route: YieldRoute, signals: Signals, held: boolean): 
   if (signals.leftTopRated && route.safety) {
     notices.set('left-top-rated', {
       title: `${your}${name} left Top rated`,
-      body: `Its Safety Score fell to ${route.safety.score} from ${signals.leftTopRated.before}. ${held ? 'See why in Hermes, and withdraw or reroute from Portfolio.' : 'Open Hermes to see why.'}`,
+      body: `Its Route score fell to ${route.safety.score} from ${signals.leftTopRated.before}. ${held ? 'See why in Hermes, and withdraw or reroute from Portfolio.' : 'Open Hermes to see why.'}`,
       url,
     });
   }

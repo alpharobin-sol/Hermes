@@ -104,7 +104,7 @@ export const DOC_GROUPS: DocGroup[] = [
         sections: [
           { id: "how", title: "How quotes work" },
           { id: "costs", title: "Entry and exit costs" },
-          { id: "best-quote", title: "Best quote" },
+          { id: "best-quote", title: "Best after costs" },
           { id: "swaps", title: "Swaps and slippage" },
           { id: "learning", title: "Learning from every swap" },
           { id: "mev", title: "MEV protection" },
@@ -269,7 +269,7 @@ export const DOC_GROUPS: DocGroup[] = [
         title: "Public API",
         summary: "Hermes's routes and scores for your app",
         description:
-          "The Hermes public API and TypeScript SDK: every Solana yield route Hermes routes to with its live rate, Safety Score, market terms, backing check and exit cost. Read only.",
+          "The Hermes public API and TypeScript SDK: every Solana yield route Hermes routes to with its live rate, Route score, market terms, backing check and exit cost. Read only.",
         icon: Braces,
         sections: [
           { id: "what", title: "What it gives you" },

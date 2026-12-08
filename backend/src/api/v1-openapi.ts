@@ -29,7 +29,7 @@ export const OPENAPI = {
     title: 'Hermes public API',
     version: '1.0.0',
     description:
-      "Hermes rates every Solana yield route it routes to with a Safety Score built from live data. This API gives that judgement to other apps: each route's rate, score part by part with sources, market terms, backing check, exit cost and swap depth, the Match ranking, and what Hermes's own swaps really filled at. Read only. Without a key: 60 requests a minute. A partner key in x-api-key: 600 a minute. APY is today's rate, never a promise of returns.",
+      "Hermes rates every Solana yield route it routes to with a Route score built from live data. This API gives that judgement to other apps: each route's rate, score part by part with sources, market terms, backing check, exit cost and swap depth, the Match ranking, and what Hermes's own swaps really filled at. Read only. Without a key: 60 requests a minute. A partner key in x-api-key: 600 a minute. APY is today's rate, never a promise of returns.",
     contact: { name: 'Hermes', url: 'https://www.hermesagg.xyz/docs/api' },
   },
   servers: [{ url: 'https://hermes-api-pyw9.onrender.com' }],
@@ -140,7 +140,7 @@ export const OPENAPI = {
   paths: {
     '/v1/routes': {
       get: {
-        summary: 'Every live route, Safety Score first, then APY',
+        summary: 'Every live route, Route score first, then APY',
         parameters: [tokenParam, { name: 'topRated', in: 'query', schema: { type: 'boolean' } }],
         responses: { '200': envelope({ type: 'array', items: ref('Route') }), ...errors },
       },
@@ -255,7 +255,7 @@ export const OPENAPI = {
                   { type: 'null' },
                 ],
               },
-              topRatedMin: { type: 'number', description: 'The Safety Score a route needs to be Top rated' },
+              topRatedMin: { type: 'number', description: 'The Route score a route needs to be Top rated' },
             },
           }),
           ...errors,

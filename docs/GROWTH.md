@@ -12,7 +12,7 @@ These are hypotheses to test with real people (Research, below), not facts about
 
 | Barrier | What Hermes does today | Gap |
 | --- | --- | --- |
-| Fear of losing money | Safety Score part by part with sources, What can go wrong on every route page, live warnings (95% borrowed, 5% withdrawable, a recent incident), non-custodial deposits, the exit on every route | People can't check where a deposit goes: no program addresses or explorer links. How Hermes checks each transaction before you sign (simulation, allow-lists, you the only signer) isn't written down for users. |
+| Fear of losing money | Route score part by part with sources, What can go wrong on every route page, live warnings (95% borrowed, 5% withdrawable, a recent incident), non-custodial deposits, the exit on every route | People can't check where a deposit goes: no program addresses or explorer links. How Hermes checks each transaction before you sign (simulation, allow-lists, you the only signer) isn't written down for users. |
 | Complexity aversion | Getting started checklist, Match (three questions), plain route type explainers, Docs | None found |
 | Distrust of an unfamiliar brand | Methodology in Docs, every number's source, Terms and Privacy | Who operates Hermes (a legal name, waiting on the owner), a Security page, transparent public numbers |
 | Decision paralysis | Top rated first, the top 3 per token, Match, Safety as the default sort (the highest APY is never shown first by default) | None found |
@@ -21,7 +21,7 @@ These are hypotheses to test with real people (Research, below), not facts about
 
 ## Principles, applied
 
-- Trust transfer. Give evidence, not requests. Answer in public: which protocols Hermes rates (Routes), how (Safety Score), what happens when a protocol's risk changes (alerts, the score, Top rated, Reroute; the engine's change log, `docs/ENGINE.md`), where a deposit sits (program addresses, to add), what limits withdrawals (the exit part). Hermes never calls anything "audited".
+- Trust transfer. Give evidence, not requests. Answer in public: which protocols Hermes rates (Routes), how (Route score), what happens when a protocol's risk changes (alerts, the score, Top rated, Reroute; the engine's change log, `docs/ENGINE.md`), where a deposit sits (program addresses, to add), what limits withdrawals (the exit part). Hermes never calls anything "audited".
 - Cognitive fluency. Plain words without hiding risk. The writing rules in `AGENTS.md` already ask for this.
 - Social proof, real only. Never invent TVL, users, testimonials or returns. What Hermes can show truthfully: value routed and deposits confirmed (the admin's usage counts, if the owner chooses to publish them), how its rates matched each protocol's app on each check, the owner's own deposits and exits (`docs/INTEGRATIONS.md`). Testimonials only from real users, with their consent.
 - Choice architecture. Narrow by token, risk, time and liquidity (Match), never by hiding material differences.

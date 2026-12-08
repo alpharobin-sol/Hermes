@@ -5,7 +5,7 @@
   <img src="frontend/public/brand/hermes-wordmark-light.svg" alt="Hermes" width="260">
 </picture>
 
-### Your guide to Solana yield. Live rates side by side, a Safety Score on every route, and a deposit you sign in your own wallet.
+### Your guide to Solana yield. Live rates side by side, a Route score on every route, and a deposit you sign in your own wallet.
 
 [hermesagg.xyz](https://www.hermesagg.xyz) · [App](https://www.hermesagg.xyz/app) · [Routes](https://www.hermesagg.xyz/routes) · [Docs](https://www.hermesagg.xyz/docs) · [@Hermes_agg](https://x.com/Hermes_agg) · [Telegram](https://t.me/+I2pSaIdIykgwMDQ0)
 
@@ -17,7 +17,7 @@
 
 ---
 
-Solana yield is spread across dozens of protocols, each with its own app and its own rate. Hermes reads the live rates from the chain and from each protocol, shows them side by side, and rates every route with a Safety Score built from live data. Pick a route and Hermes builds the deposit. Your wallet signs it, and the money goes straight to the protocol. It never passes through Hermes.
+Solana yield is spread across dozens of protocols, each with its own app and its own rate. Hermes reads the live rates from the chain and from each protocol, shows them side by side, and rates every route with a Route score built from live data. Pick a route and Hermes builds the deposit. Your wallet signs it, and the money goes straight to the protocol. It never passes through Hermes.
 
 A swap aggregator finds the best route for a trade. Hermes does the same for yield, across liquid staking and lending, and tells you how far to trust each route.
 
@@ -25,22 +25,22 @@ A swap aggregator finds the best route for a trade. Hermes does the same for yie
 
 | Step | What happens |
 | --- | --- |
-| **1. Compare** | Every route for your token, with its live APY, side by side. The app opens on Top rated: routes with a Safety Score of 80 or more. |
-| **2. Rate** | Each route's Safety Score, part by part, with what it measured and where the data came from. |
+| **1. Compare** | Every route for your token, with its live APY, side by side. The app opens on Top rated: routes with a Route score of 80 or more. |
+| **2. Rate** | Each route's Route score, part by part, with what it measured and where the data came from. |
 | **3. Quote** | Type an amount and every route quotes it live, entry and exit costs taken off, over a month, six months or a year. |
 | **4. Deposit** | Hermes builds the transaction, checks it and simulates it. Your wallet signs. |
 | **5. Watch** | Portfolio tracks what you hold and earn. Alerts tell you when a rate drops or a better route appears, and Reroute moves you in signed steps. |
 
-![The app: every SOL route with its live APY and Safety Score, and one route's score part by part](.github/assets/readme-app.jpg)
+![The app: every SOL route with its live APY and Route score, and one route's score part by part](.github/assets/readme-app.jpg)
 
 ## What works today
 
 | Feature | Status | What it does |
 | --- | --- | --- |
 | **Live rates** | Live | APY and deposits for every route, read from the chain or the protocol every minute. A route whose source fails drops out. Nothing is estimated. |
-| **Safety Score** | Live | 0 to 100 from size, track record, 30-day outflows and exit, less deductions for validator concentration and recent hacks. Every part names its source. |
+| **Route score** | Live | 0 to 100 from size, track record, 30-day outflows and exit, less deductions for validator concentration and recent hacks. Every part names its source. |
 | **Top rated** | Live | The first screen: routes scoring 80 or more, with no lending reserve nearly all borrowed. A toggle shows every route. |
-| **Live quotes** | Live | Every route quotes your amount at once, after entry and exit costs, over 1 month, 6 months or 1 year. Best quote marks the one that leaves the most. |
+| **Live quotes** | Live | Every route quotes your amount at once, after entry and exit costs, over 1 month, 6 months or 1 year. Best after costs marks the one that leaves the most. |
 | **Match** | Live | Three questions (risk, time, how fast you need the money back) rank the routes that fit. |
 | **Deposits** | Beta | Staking tokens through the protocol directly or Jupiter, whichever gives more. Lending through Kamino, Jupiter Lend and Project 0. Capped per deposit. |
 | **Split** | Beta | One deposit spread across two or three top rated routes, signed in one approval. |
@@ -68,9 +68,9 @@ Hermes routes to these protocols. A route shows only while its live rate loads, 
 
 Live APYs, scores and deposits: [hermesagg.xyz/routes](https://www.hermesagg.xyz/routes).
 
-![A route page: JitoSOL APY today, with its Safety Score, deposits and exit cost](.github/assets/readme-route.jpg)
+![A route page: JitoSOL APY today, with its Route score, deposits and exit cost](.github/assets/readme-route.jpg)
 
-## Safety Score
+## Route score
 
 | Part | Points | Measures |
 | --- | --- | --- |
@@ -116,7 +116,7 @@ hermes/
 ├── backend/            Express API → Render (root: backend)
 │   ├── src/api/        endpoints and rate limits
 │   ├── src/registry/   every route, its rate source and deposit status
-│   ├── src/services/   rates, Safety Score, quotes, deposits, withdrawals, Reroute, Portfolio, alerts
+│   ├── src/services/   rates, Route score, quotes, deposits, withdrawals, Reroute, Portfolio, alerts
 │   └── src/herald/     Herald, the Telegram bot
 ├── docs/               vision and the integration gate
 ├── design-system/      the brand book, tokens and component cards
@@ -131,11 +131,11 @@ Base URL: `https://hermes-api-pyw9.onrender.com`
 
 ### Public API, for other apps
 
-Read only, open to any site: 60 requests a minute without a key, 600 with a partner key. Every route with its live rate, Safety Score part by part, market terms, backing check and exit cost. OpenAPI at `/v1/openapi.json`, docs at [hermesagg.xyz/docs/api](https://www.hermesagg.xyz/docs/api), and a typed client in [sdk/](sdk/README.md) (`@hermesagg/sdk`).
+Read only, open to any site: 60 requests a minute without a key, 600 with a partner key. Every route with its live rate, Route score part by part, market terms, backing check and exit cost. OpenAPI at `/v1/openapi.json`, docs at [hermesagg.xyz/docs/api](https://www.hermesagg.xyz/docs/api), and a typed client in [sdk/](sdk/README.md) (`@hermesagg/sdk`).
 
 | Endpoint | What it does |
 | --- | --- |
-| `GET /v1/routes?token=SOL&topRated=true` | Every live route, Safety Score first, then APY |
+| `GET /v1/routes?token=SOL&topRated=true` | Every live route, Route score first, then APY |
 | `GET /v1/routes/:id` | One route by id or page slug, with its swap depth |
 | `GET /v1/routes/:id/history`, `/changes` | Its APY and TVL over time, and changes to its terms |
 | `GET /v1/protocols` | Each protocol's routes, score range, backing and incidents |
@@ -147,7 +147,7 @@ Read only, open to any site: 60 requests a minute without a key, 600 with a part
 
 | Endpoint | What it does |
 | --- | --- |
-| `GET /api/yields?token=SOL` | Live routes for a token: APY, TVL, Safety Score, risk, exit cost and deposit status |
+| `GET /api/yields?token=SOL` | Live routes for a token: APY, TVL, Route score, risk, exit cost and deposit status |
 | `POST /api/deposit/quotes` | Quotes one amount on every route at once |
 | `POST /api/deposit/quote`, `/build` | Quotes one route and builds its unsigned transactions |
 | `POST /api/deposit/split` | Builds a split across top rated routes |
@@ -198,14 +198,14 @@ Set `SOLANA_NETWORK=devnet` (API) and `NEXT_PUBLIC_SOLANA_NETWORK=devnet` (app) 
 | [docs/VISION.md](docs/VISION.md) | What Hermes is for and where it's going |
 | [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) | The checks every route passes before it takes deposits |
 | [design-system/](design-system/README.md) | The brand book: voice, colour, type, the plaque and arch, tokens and components |
-| [backend/README.md](backend/README.md) | The API: rate sources, Safety Score, endpoints |
+| [backend/README.md](backend/README.md) | The API: rate sources, Route score, endpoints |
 | [frontend/README.md](frontend/README.md) | The app: layout, settings, design |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How changes are made |
 | [SECURITY.md](SECURITY.md) | How deposits are checked, and how to report a vulnerability |
 
 ## Roadmap
 
-- [x] **Index:** live rates and a Safety Score on every route
+- [x] **Index:** live rates and a Route score on every route
 - [x] **Router:** live quotes after costs, and deposits from your own wallet
 - [x] **Signals and Reroute:** alerts on the routes you watch or hold, and moves you sign
 - [ ] More stablecoin routes

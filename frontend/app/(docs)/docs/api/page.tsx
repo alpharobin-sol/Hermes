@@ -10,7 +10,7 @@ const SDK_EXAMPLE = `import { Hermes } from "@hermesagg/sdk"
 
 const hermes = new Hermes()
 
-// Top rated SOL routes, Safety Score first
+// Top rated SOL routes, Route score first
 const { data: routes } = await hermes.routes({ token: "SOL", topRated: true })
 for (const r of routes) console.log(r.name, r.safety?.score, r.apy)
 
@@ -26,7 +26,7 @@ console.log(matches[0].route.name, matches[0].leaves)`
 
 // Each endpoint, the SDK method that calls it, and what it returns
 const ENDPOINTS: [string, string, string][] = [
-  ["GET /v1/routes", "routes()", "Every live route, Safety Score first, then APY. token and topRated=true narrow it."],
+  ["GET /v1/routes", "routes()", "Every live route, Route score first, then APY. token and topRated=true narrow it."],
   ["GET /v1/routes/:id", "route(id)", "One route, with its swap depth"],
   ["GET /v1/routes/:id/history", "history(id)", "APY, TVL and deposits over 7, 30 or 90 days (days=), each point the median of an hour, 6 hours or a day"],
   ["GET /v1/routes/:id/changes", "changes(id)", "Every change to its terms in the last 90 days"],
@@ -53,7 +53,7 @@ export default function ApiDocs() {
     <>
       <DocTitle slug="api">
         <p>
-          The judgement behind Hermes, for your app: every route Hermes routes to, with its live rate, Safety Score part by
+          The judgement behind Hermes, for your app: every route Hermes routes to, with its live rate, Route score part by
           part, market terms, backing check and exit cost. Read only, free, no sign-up.
         </p>
       </DocTitle>
@@ -61,7 +61,7 @@ export default function ApiDocs() {
       <Section slug="api" id="what">
         <List>
           <li>Every live route: today&apos;s APY, TVL and where they come from.</li>
-          <li>The Safety Score part by part, each with what it measured and its source, and every deduction.</li>
+          <li>The Route score part by part, each with what it measured and its source, and every deduction.</li>
           <li>
             Market terms: the room left under a deposit limit, borrowers&apos; highest LTV and where they are liquidated,
             withdrawal caps and the protocol&apos;s cut.
@@ -205,7 +205,7 @@ export default function ApiDocs() {
           out. Hermes keeps counts only, never a wallet or a transaction.
         </p>
         <p>
-          When you show a Safety Score or a rate from Hermes, name Hermes and link the route&apos;s page (
+          When you show a Route score or a rate from Hermes, name Hermes and link the route&apos;s page (
           <C>links.page</C>), so your users can see how it was worked out. The score doesn&apos;t cover contract bugs or a
           sudden depeg: see{" "}
           <Link href="/docs/risks" className={LINK}>

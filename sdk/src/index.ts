@@ -55,7 +55,7 @@ export class HermesError extends Error {
 type Query = Record<string, string | number | boolean | undefined>;
 
 /**
- * The Hermes public API: every Solana yield route Hermes routes to, with its live rate, Safety Score part by part,
+ * The Hermes public API: every Solana yield route Hermes routes to, with its live rate, Route score part by part,
  * market terms, backing check, exit cost and swap depth. Read only.
  *
  *   const hermes = new Hermes();
@@ -77,7 +77,7 @@ export class Hermes {
     this.timeoutMs = options.timeoutMs ?? 20_000;
   }
 
-  /** Every live route, Safety Score first, then APY */
+  /** Every live route, Route score first, then APY */
   routes(params: { token?: Token; topRated?: boolean } = {}): Promise<HermesResponse<Route[], RoutesMeta>> {
     return this.get('/v1/routes', { token: params.token, topRated: params.topRated ? true : undefined });
   }

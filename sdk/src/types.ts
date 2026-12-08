@@ -125,7 +125,7 @@ export interface Route {
   /** Share of value lost leaving today: 0 for lending, a swap back to SOL for liquid staking. null: not read yet */
   exitCost: number | null;
   risk: RiskTier;
-  /** Safety Score at or above the Top rated line (80 by default) and risk low */
+  /** Route score at or above the Top rated line (80 by default) and risk low */
   topRated: boolean;
   /** null while any part of the score is missing */
   safety: Safety | null;
@@ -264,7 +264,7 @@ export interface Status {
   deposits: { open: boolean; reason: string | null };
   maintenance: boolean;
   banner: { level: 'info' | 'warning' | 'critical'; message: string; link: string | null; linkLabel: string | null } | null;
-  /** The Safety Score a route needs to be Top rated */
+  /** The Route score a route needs to be Top rated */
   topRatedMin: number;
 }
 

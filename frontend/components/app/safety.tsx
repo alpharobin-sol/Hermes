@@ -77,7 +77,7 @@ export function compareRoutes(sortBy: "safety" | "apy") {
   return (a: YieldRoute, b: YieldRoute) => (sortBy === "safety" ? scoreOf(b) - scoreOf(a) || b.apy - a.apy : b.apy - a.apy)
 }
 
-// The highest APY among the routes shown: the one "Best APY" marks, wherever the sort puts it
+// The highest APY among the routes shown: the one "Highest APY" marks, wherever the sort puts it
 export function bestApyRoute(routes: YieldRoute[]): YieldRoute | null {
   return routes.reduce<YieldRoute | null>((best, route) => (!best || route.apy > best.apy ? route : best), null)
 }

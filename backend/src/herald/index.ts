@@ -83,7 +83,7 @@ function welcomeText(user: User, answering: boolean): string {
   return [
     `Welcome, ${name(user)}.`,
     '',
-    'Hermes compares live Solana yields, rates every route with a Safety Score and builds the deposit for you to sign in your own wallet. Funds never touch Hermes.',
+    'Hermes compares live Solana yields, rates every route with a Route score and builds the deposit for you to sign in your own wallet. Funds never touch Hermes.',
     '',
     'App: hermesagg.xyz/app',
     'Docs: hermesagg.xyz/docs',
@@ -470,7 +470,7 @@ export function createHeraldBot(options: HeraldOptions): Bot {
     if (!inGroup(ctx.chat.id) || !ctx.from) return;
     const text = ctx.match.trim();
     if (!text) {
-      await ctx.reply('Ask after the command, for example: /ask How does the Safety Score work?');
+      await ctx.reply('Ask after the command, for example: /ask How does the Route score work?');
       return;
     }
     reply(ctx, ctx.msg, ctx.from, text, true);

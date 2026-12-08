@@ -2,10 +2,10 @@
 
 A typed client for the Hermes public API.
 
-Hermes rates every Solana yield route it routes to with a Safety Score built from live data. This SDK gives your app the same judgement:
+Hermes rates every Solana yield route it routes to with a Route score built from live data. This SDK gives your app the same judgement:
 
 - each route's live APY, TVL and where they come from
-- the Safety Score part by part (size, track record, outflows, exit), with deductions and sources
+- the Route score part by part (size, track record, outflows, exit), with deductions and sources
 - market terms: deposit room, borrowers' LTV and liquidation threshold, withdrawal caps, the protocol's cut
 - a backing check read from the chain
 - exit cost and swap depth for staking tokens
@@ -30,7 +30,7 @@ import { Hermes } from '@hermesagg/sdk';
 
 const hermes = new Hermes();
 
-// Top rated SOL routes, Safety Score first
+// Top rated SOL routes, Route score first
 const { data: routes, meta } = await hermes.routes({ token: 'SOL', topRated: true });
 for (const r of routes) console.log(r.name, r.safety?.score, `${(r.apy * 100).toFixed(2)}%`);
 
@@ -49,7 +49,7 @@ Every answer is `{ data, meta }`. `meta.asOf` says when Hermes answered, and eac
 
 | Method | Endpoint | What it returns |
 | --- | --- | --- |
-| `routes({ token?, topRated? })` | `GET /v1/routes` | Every live route, Safety Score first, then APY |
+| `routes({ token?, topRated? })` | `GET /v1/routes` | Every live route, Route score first, then APY |
 | `route(id)` | `GET /v1/routes/{id}` | One route by id (`jito`) or slug (`jitosol`), with swap depth |
 | `history(id, { days? })` | `GET /v1/routes/{id}/history` | APY, TVL and deposits over 7, 30 or 90 days |
 | `changes(id)` | `GET /v1/routes/{id}/changes` | Changes to the route's terms in the last 90 days |
@@ -100,6 +100,6 @@ Codes: `not_found`, `bad_token`, `bad_days`, `bad_risk`, `bad_horizon`, `bad_acc
 
 - Docs: https://www.hermesagg.xyz/docs/api
 - OpenAPI: https://hermes-api-pyw9.onrender.com/v1/openapi.json
-- How the Safety Score works: https://www.hermesagg.xyz/docs/safety-score
+- How the Route score works: https://www.hermesagg.xyz/docs/safety-score
 
 MIT licensed. Hermes routes to these protocols; it is not partnered with them.

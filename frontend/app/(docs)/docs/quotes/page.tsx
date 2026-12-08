@@ -37,7 +37,7 @@ export default function Quotes() {
 
       <Section slug="quotes" id="best-quote">
         <p>
-          Best quote marks the route that leaves you the most over the length you picked. Switch 1M, 6M or 1Y over the
+          Best after costs marks the route that leaves you the most over the length you picked. Switch 1M, 6M or 1Y over the
           routes to see another length.
         </p>
         <Callout tone="warning">

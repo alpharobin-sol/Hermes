@@ -1,7 +1,7 @@
 {
   "name": "@hermesagg/sdk",
   "version": "1.0.0",
-  "description": "Typed client for the Hermes public API: Solana yield routes with live rates, Safety Scores, market risk, swap depth and Match rankings.",
+  "description": "Typed client for the Hermes public API: Solana yield routes with live rates, Route scores, market risk, swap depth and Match rankings.",
   "license": "MIT",
   "homepage": "https://www.hermesagg.xyz/docs/api",
   "repository": {
