@@ -268,7 +268,7 @@ export const DOC_GROUPS: DocGroup[] = [
         title: "Public API",
         summary: "Hermes's routes and scores for your app",
         description:
-          "The Hermes public API and TypeScript SDK: every Solana yield route Hermes routes to with its live rate, Safety Score, market terms, backing check and exit cost. Read only.",
+          "The Hermes public API, its TypeScript and Python clients and its MCP server for AI agents: every Solana yield route Hermes routes to with its live rate, Safety Score, market terms, backing check and exit cost. Read only.",
         icon: Braces,
         sections: [
           { id: "what", title: "What it gives you" },
@@ -279,10 +279,11 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "badge", title: "Safety badge" },
           { id: "limits", title: "Limits and keys" },
           { id: "webhooks", title: "Webhooks" },
+          { id: "mcp", title: "For AI agents (MCP)" },
           { id: "errors", title: "Errors" },
           { id: "data", title: "Using the data" },
         ],
-        keywords: "api sdk developers typescript npm openapi rest json integrate partner key rate limit agents mint badge svg embed methodology score history webhooks webhook signature hmac events push notify",
+        keywords: "api sdk developers typescript npm openapi rest json integrate partner key rate limit agents mint badge svg embed methodology score history webhooks webhook signature hmac events push notify python pip mcp model context protocol ai agent claude cursor tools",
       },
       {
         slug: "terms",

@@ -15,6 +15,7 @@ import { historyEnabled, lastSnapshot } from '../services/history';
 import { heraldWebhook } from '../herald';
 import statusRouter from './status';
 import v1Router from './v1';
+import mcpRouter, { mcpParseError } from './mcp';
 import adminRouter from '../admin/router';
 import { COMMIT } from '../config/runtime';
 
@@ -36,8 +37,23 @@ export function createApp(): Express {
   });
   // The public API (/v1) is read only and keyless by default, so any site may call it, never with credentials
   const openCors = cors({ origin: '*', methods: ['GET', 'OPTIONS'], allowedHeaders: ['Content-Type', 'x-api-key'], maxAge: 86_400 });
+  // The MCP server (/mcp) is as open, with the headers MCP clients send and POST for its JSON-RPC
+  const mcpCors = cors({
+    origin: '*',
+    methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Accept', 'x-api-key', 'Mcp-Session-Id', 'MCP-Protocol-Version', 'Last-Event-ID'],
+    exposedHeaders: ['Mcp-Session-Id'],
+    maxAge: 86_400,
+  });
+  const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
   app.use((req: Request, res: Response, next: NextFunction) =>
-    req.path.startsWith('/api/admin') ? next() : req.path === '/v1' || req.path.startsWith('/v1/') ? openCors(req, res, next) : publicCors(req, res, next)
+    req.path.startsWith('/api/admin')
+      ? next()
+      : under(req.path, '/v1')
+        ? openCors(req, res, next)
+        : under(req.path, '/mcp')
+          ? mcpCors(req, res, next)
+          : publicCors(req, res, next)
   );
   
   // Compression
@@ -77,8 +93,10 @@ export function createApp(): Express {
   app.use('/api', apiLimiter);
   app.use(EXPENSIVE_PATHS, expensiveGlobalLimiter, expensivePerClientLimiter);
 
-  // The public API, with its own limits (api/v1.ts)
+  // The public API, with its own limits (api/v1.ts), and the same answers as MCP tools for AI agents (api/mcp.ts)
   app.use('/v1', v1Router);
+  app.use('/mcp', mcpRouter);
+  app.use('/mcp', mcpParseError);
 
   // API routes
   app.use('/api/yields', yieldsRouter);

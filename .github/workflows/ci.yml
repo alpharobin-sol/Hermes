@@ -95,3 +95,24 @@ jobs:
 
       - name: Test
         run: npm test
+
+  sdk-python:
+    name: Python client tests (${{ matrix.python }})
+    runs-on: ubuntu-latest
+    # Python's official images: setup-python has no 3.9 for the newest runner (Ubuntu 26.04)
+    container: python:${{ matrix.python }}-slim
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.9', '3.13']
+    defaults:
+      run:
+        working-directory: sdk-python
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Test
+        run: python -m unittest discover -s tests -v

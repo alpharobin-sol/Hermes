@@ -131,7 +131,7 @@ Base URL: `https://hermes-api-pyw9.onrender.com`
 
 ### Public API, for other apps
 
-Read only, open to any site: 60 requests a minute without a key, 600 with a key. A key also registers signed webhooks: Hermes posts to your server when a route you follow changes (score, APY, liquidity, depeg, outflows, terms, backing). Every route with its live rate, Safety Score part by part, market terms, backing check and exit cost. OpenAPI at `/v1/openapi.json`, docs at [hermesagg.xyz/docs/api](https://www.hermesagg.xyz/docs/api), and a typed client in [sdk/](sdk/README.md) (`@hermesagg/sdk`).
+Read only, open to any site: 60 requests a minute without a key, 600 with a key. A key also registers signed webhooks: Hermes posts to your server when a route you follow changes (score, APY, liquidity, depeg, outflows, terms, backing). Every route with its live rate, Safety Score part by part, market terms, backing check and exit cost. OpenAPI at `/v1/openapi.json`, docs at [hermesagg.xyz/docs/api](https://www.hermesagg.xyz/docs/api), a typed client in [sdk/](sdk/README.md) (`@hermesagg/sdk`), a Python client in [sdk-python/](sdk-python/README.md) (`hermesagg`, standard library only), and an MCP server at `/mcp` so AI agents (Claude, Cursor) can call the same data as tools.
 
 | Endpoint | What it does |
 | --- | --- |
@@ -196,7 +196,7 @@ Set `SOLANA_NETWORK=devnet` (API) and `NEXT_PUBLIC_SOLANA_NETWORK=devnet` (app) 
 | Doc | For |
 | --- | --- |
 | [hermesagg.xyz/docs](https://www.hermesagg.xyz/docs) | Users: how Hermes works, in plain words |
-| [hermesagg.xyz/docs/api](https://www.hermesagg.xyz/docs/api) | Developers: the public API and the SDK |
+| [hermesagg.xyz/docs/api](https://www.hermesagg.xyz/docs/api) | Developers: the public API, the TypeScript and Python clients and the MCP server |
 | [AGENTS.md](AGENTS.md) | What is live, every decision and the rules |
 | [docs/VISION.md](docs/VISION.md) | What Hermes is for and where it's going |
 | [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) | The checks every route passes before it takes deposits |
@@ -222,7 +222,7 @@ X [@Hermes_agg](https://x.com/Hermes_agg) · Telegram [group](https://t.me/+I2pS
 
 Copyright © 2026 Hermes. All rights reserved. The code is public to read, not to reuse: see [LICENSE](LICENSE).
 
-The SDK in [sdk/](sdk/) is MIT licensed, so other apps can use it.
+The SDKs in [sdk/](sdk/) and [sdk-python/](sdk-python/) are MIT licensed, so other apps can use them.
 
 Third-party parts keep their own terms. The fonts (Cormorant Garamond, Inter) are free under the [SIL Open Font License](frontend/assets/fonts), the artworks are public domain or open access, and each protocol's logo belongs to that protocol.
 

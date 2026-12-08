@@ -1,0 +1,55 @@
+import { Request, Response, NextFunction } from 'express';
+import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
+import { ApiClient, clientForKey } from '../services/api-keys';
+
+/**
+ * Who is calling the public API, and how fast they may. Shared by the REST endpoints (/v1) and the MCP server (/mcp),
+ * so a client has one budget across both: 60 requests a minute without a key, a key's own limit with one.
+ */
+
+export const KEYLESS_PER_MINUTE = Number(process.env.PUBLIC_API_PER_MINUTE || 60);
+
+export function clientKey(req: Request): string {
+  const forwarded = req.headers['cf-connecting-ip'];
+  const cfip = Array.isArray(forwarded) ? forwarded[0] : forwarded;
+  return ipKeyGenerator(cfip || req.ip || 'unknown');
+}
+
+export const fail = (res: Response, status: number, code: string, message: string): void => {
+  res.status(status).json({ error: { code, message } });
+};
+
+// The key's client, read once per request: an admin key (services/api-keys.ts) or a PUBLIC_API_KEYS pair
+export const clientOf = (res: Response): ApiClient | null => res.locals.apiClient ?? null;
+
+export function identify(req: Request, res: Response, next: NextFunction) {
+  res.locals.apiClient = clientForKey(req.headers['x-api-key']);
+  return next();
+}
+
+const limitMessage = (res: Response) =>
+  clientOf(res)
+    ? `Too many requests. This key's limit is ${clientOf(res)!.perMinute} a minute.`
+    : `Too many requests. Without a key the limit is ${KEYLESS_PER_MINUTE} a minute.`;
+
+export const limiter = rateLimit({
+  windowMs: 60_000,
+  standardHeaders: true,
+  legacyHeaders: false,
+  limit: (_req: Request, res: Response) => clientOf(res)?.perMinute ?? KEYLESS_PER_MINUTE,
+  keyGenerator: (req: Request, res: Response) => {
+    const client = clientOf(res);
+    return client ? `key:${client.id}` : clientKey(req);
+  },
+  skip: (req: Request) => req.method === 'OPTIONS',
+  handler: (req: Request, res: Response) => {
+    // An MCP client reads a JSON-RPC error, with the request's id when there was one
+    if (req.baseUrl === '/mcp') {
+      const id = req.body && typeof req.body === 'object' && !Array.isArray(req.body) && 'id' in req.body ? req.body.id : null;
+      res.status(429).json({ jsonrpc: '2.0', id: id ?? null, error: { code: -32000, message: limitMessage(res) } });
+      return;
+    }
+    fail(res, 429, 'rate_limited', limitMessage(res));
+  },
+  validate: { keyGeneratorIpFallback: false },
+});

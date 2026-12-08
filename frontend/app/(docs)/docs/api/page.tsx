@@ -24,6 +24,37 @@ const { data: matches } = await hermes.match({
 })
 console.log(matches[0].route.name, matches[0].leaves)`
 
+const PY_EXAMPLE = `from hermesagg import Hermes
+
+hermes = Hermes()
+
+# Top rated SOL routes, Safety Score first
+for r in hermes.routes(token="SOL", top_rated=True)["data"]:
+    print(r["name"], r["safety"]["score"], r["apy"])
+
+# What 5 SOL leaves after a month, the exit cost taken off
+best = hermes.match("SOL", risk="any", horizon="1m", amount=5)["data"][0]
+print(best["route"]["name"], best["leaves"])`
+
+const MCP_CURSOR = `{
+  "mcpServers": {
+    "hermes": { "url": "${API}/mcp" }
+  }
+}`
+
+// Each MCP tool and what it answers
+const MCP_TOOLS: [string, string][] = [
+  ["list_routes", "Every live route in one line each: APY, Safety Score, risk, exit, backing, deposits open, page"],
+  ["get_route", "One route in full: the score part by part, market terms, backing, swap depth"],
+  ["route_history", "APY, TVL, deposits and the lowest score over 7, 30 or 90 days"],
+  ["route_changes", "Changes to a route's terms in the last 90 days"],
+  ["list_protocols", "Each protocol's routes, score range, backing and incidents"],
+  ["match_routes", "The routes that fit a risk, time and access need, ranked by what they leave"],
+  ["swap_fills", "What Hermes's own swaps filled at against their quotes"],
+  ["safety_methodology", "How the Safety Score is worked out, and every change to it"],
+  ["deposit_status", "Whether Hermes takes deposits right now"],
+]
+
 // Each endpoint, the SDK method that calls it, and what it returns
 const ENDPOINTS: [string, string, string][] = [
   ["GET /v1/routes", "routes()", "Every live route, Safety Score first, then APY. token, topRated=true and mint narrow it."],
@@ -167,11 +198,18 @@ export default function ApiDocs() {
         </p>
         <Code label="Shell">npm install @hermesagg/sdk</Code>
         <Code label="TypeScript">{SDK_EXAMPLE}</Code>
+        <p>Or the Python client: standard library only, for Python 3.9 and later.</p>
+        <Code label="Shell">pip install hermesagg</Code>
+        <Code label="Python">{PY_EXAMPLE}</Code>
+        <p>
+          AI agents can read the same data with no code, through the MCP server (For AI agents, below).
+        </p>
         <p>
           Every answer is <C>{"{ data, meta }"}</C>. <C>meta.asOf</C> says when Hermes answered, and <C>meta.network</C>{" "}
           is <C>mainnet-beta</C>. The full description is in OpenAPI 3.1 at{" "}
-          <Out href={`${API}/v1/openapi.json`}>/v1/openapi.json</Out>, and the SDK&apos;s code is{" "}
-          <Out href="https://github.com/alpharobin-sol/Hermes/tree/main/sdk">on GitHub</Out>.
+          <Out href={`${API}/v1/openapi.json`}>/v1/openapi.json</Out>, and both clients&apos; code is on GitHub (
+          <Out href="https://github.com/alpharobin-sol/Hermes/tree/main/sdk">TypeScript</Out>,{" "}
+          <Out href="https://github.com/alpharobin-sol/Hermes/tree/main/sdk-python">Python</Out>).
         </p>
       </Section>
 
@@ -340,6 +378,38 @@ export default function ApiDocs() {
         </Callout>
       </Section>
 
+      <Section slug="api" id="mcp">
+        <p>
+          The same data is a Model Context Protocol server, so an AI agent such as Claude or Cursor can look up routes,
+          scores and Match on its own, with no code. Add this address to the agent:
+        </p>
+        <Code label="Address">{`${API}/mcp`}</Code>
+        <p>In Claude Code:</p>
+        <Code label="Shell">{`claude mcp add --transport http hermes ${API}/mcp`}</Code>
+        <p>
+          In Claude&apos;s apps, add it as a custom connector with the address above. In Cursor, put it in{" "}
+          <C>.cursor/mcp.json</C>:
+        </p>
+        <Code label="JSON">{MCP_CURSOR}</Code>
+        <Table head={["Tool", "What it answers"]} rows={MCP_TOOLS.map(([name, what]) => [<C key={name}>{name}</C>, what])} />
+        <List>
+          <li>Read only, like the API: no tool moves funds, builds a transaction or reads a wallet.</li>
+          <li>
+            Each tool answers with the endpoint&apos;s own <C>{"{ data, meta }"}</C> as JSON. <C>list_routes</C> and{" "}
+            <C>match_routes</C> give each route in one line, and <C>get_route</C> gives it in full.
+          </li>
+          <li>
+            The server tells the agent how to read the numbers: APY is today&apos;s rate, a high score means less risk found
+            in the data, not none, and every answer names its source and links the route&apos;s page.
+          </li>
+          <li>
+            The same limits as the API, one budget across both: 60 requests a minute without a key. With a key, send it as{" "}
+            <C>x-api-key</C> (in Claude Code, add <C>{'--header "x-api-key: <your key>"'}</C>).
+          </li>
+          <li>Streamable HTTP, protocol versions 2024-11-05 to 2025-11-25, with no sessions.</li>
+        </List>
+      </Section>
+
       <Section slug="api" id="errors">
         <p>A failed request answers with a status and a code:</p>
         <Code label="JSON">{ERROR_SHAPE}</Code>
@@ -359,7 +429,8 @@ export default function ApiDocs() {
         />
         <p>
           The SDK throws a <C>HermesError</C> with <C>status</C>, <C>code</C> and <C>message</C>, and <C>retryAfter</C> on a
-          429. When no answer comes, <C>status</C> is 0 and <C>code</C> is <C>timeout</C> or <C>network</C>.
+          429. The Python client raises the same <C>HermesError</C>, with <C>retry_after</C>. When no answer comes,{" "}
+          <C>status</C> is 0 and <C>code</C> is <C>timeout</C> or <C>network</C>.
         </p>
       </Section>
 

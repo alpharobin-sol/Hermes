@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hermesagg"
+version = "1.1.0"
+description = "Client for the Hermes public API: Solana yield routes with live rates, Safety Scores, market risk, swap depth, Match rankings and signed webhooks."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+dependencies = []
+keywords = ["solana", "yield", "staking", "lending", "risk", "defi", "hermes"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://www.hermesagg.xyz/docs/api"
+Source = "https://github.com/alpharobin-sol/Hermes/tree/main/sdk-python"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+hermesagg = ["py.typed"]
