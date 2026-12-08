@@ -10,6 +10,16 @@ export function noteSent(signature: string, via: SentVia): void {
   if (sentVia.size > 50) sentVia.delete(sentVia.keys().next().value as string)
 }
 
+// How long a signed transaction took from going out to this browser seeing it land, by signature. Reported with the
+// signature, so Hermes sets its swaps' fees from how they land (Engine IV). Nothing about the wallet.
+const landedIn = new Map<string, number>()
+
+export function noteLanded(signature: string, ms: number): void {
+  if (!Number.isFinite(ms) || ms < 0) return
+  landedIn.set(signature, Math.round(ms))
+  if (landedIn.size > 50) landedIn.delete(landedIn.keys().next().value as string)
+}
+
 function post(body: unknown): void {
   void fetch(getFullUrl("/api/usage/report"), {
     method: "POST",
@@ -19,12 +29,18 @@ function post(body: unknown): void {
   }).catch(() => undefined)
 }
 
-// Tells Hermes that a transaction it built was signed: the build's id, the signature and how it was sent, nothing about
-// the wallet. The API checks the chain and adds it to counts per day and route for the admin, and measures what its
-// swap filled at. It never holds up or fails a send.
+// Tells Hermes that a transaction it built was signed: the build's id, the signature, how it was sent and, once it
+// landed, how long that took, nothing about the wallet. The API checks the chain and adds it to counts per day and
+// route for the admin, and measures what its swap filled at and how it landed. It never holds up or fails a send.
 export function reportUsage(id: string | null | undefined, signature: string | null | undefined): void {
   if (!id || !signature) return
-  post({ id, signature, ...(sentVia.has(signature) ? { via: sentVia.get(signature) } : {}) })
+  const landedMs = landedIn.get(signature)
+  post({
+    id,
+    signature,
+    ...(sentVia.has(signature) ? { via: sentVia.get(signature) } : {}),
+    ...(landedMs !== undefined && landedMs <= 600_000 ? { landedMs } : {}),
+  })
 }
 
 // The network's test run refused a build before it was sent: for slippage, Hermes counts it against the swap's pair

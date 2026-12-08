@@ -13,6 +13,7 @@ import { DepositError, SimulationError } from './errors';
 import { buildSwap, quoteSwap, SwapQuote } from './swap';
 import { solReserve } from './sol-reserve';
 import { tipSol } from './jito';
+import { expectedShortfall, swapSize } from './fills';
 import { depositRoom } from './market';
 
 /**
@@ -220,11 +221,25 @@ export class DepositService {
       if (result.status === 'rejected') logger.info(`Deposit path skipped for ${route.id}: ${result.reason?.message ?? result.reason}`);
     }
 
-    candidates.sort((a, b) => new Decimal(b.quote.outAmount).cmp(a.quote.outAmount));
+    // What each path is expected to land: a direct deposit what it quotes, a swap its quote less what Hermes's own
+    // swaps of this pair and size (or this path of venues) fell short on average, once there are enough (Engine IV)
+    const expected = new Map<Candidate, Decimal>();
+    for (const candidate of candidates) {
+      let out = new Decimal(candidate.quote.outAmount);
+      const swap = candidate.swap;
+      if (swap) {
+        const size = await swapSize(swap.inputMint, swap.outputMint, swap.inAmount, swap.outAmount).catch(() => 'unpriced' as const);
+        const shortfall = await expectedShortfall(swap.inputMint, swap.outputMint, size, swap.routeLabels).catch(() => null);
+        if (shortfall) out = out.mul(1 - shortfall.bps / 10_000);
+      }
+      expected.set(candidate, out);
+    }
+    const landing = (candidate: Candidate) => expected.get(candidate)!;
+    candidates.sort((a, b) => landing(b).cmp(landing(a)));
     // A direct deposit has no slippage. Keep it when a swap leads by less than DIRECT_TIE_SHARE.
     const direct = candidates.find((candidate) => candidate.quote.method === 'direct');
     if (direct && direct !== candidates[0]) {
-      const lead = new Decimal(candidates[0].quote.outAmount).minus(direct.quote.outAmount).div(candidates[0].quote.outAmount);
+      const lead = landing(candidates[0]).minus(landing(direct)).div(landing(candidates[0]));
       if (lead.lt(DIRECT_TIE_SHARE)) candidates.splice(0, 0, ...candidates.splice(candidates.indexOf(direct), 1));
     }
     const [best, ...others] = candidates;

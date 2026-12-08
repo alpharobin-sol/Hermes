@@ -106,6 +106,38 @@ export default function Quotes() {
           trade ahead of yours, and one set too tight gets swaps refused. Hermes watches both and shows its reasons as
           plain counts, never a model it can&apos;t explain.
         </p>
+        <p>
+          The same counts rank routes on what lands. Once a pair and size has 20 landed swaps, a swap counts at its
+          quote less what those swaps fell short on average. That decides two things: whether your deposit goes straight
+          into the protocol or through a Jupiter swap, and which route is Best quote. Say a Jupiter swap into JitoSOL quotes
+          0.02% more than Jito&apos;s stake pool, but Hermes&apos;s last 20 or more such swaps landed 0.04% short. Hermes
+          builds the stake pool deposit. When the venues the swap goes through have 20 landed swaps of their own, their
+          average is used.
+        </p>
+        <p>
+          How swaps land sets their fees. Your browser tells Hermes how each swap went out and how many seconds it took
+          to land, and Hermes counts whether each one landed. Both fees stay under their caps: 0.0001 SOL for the tip and
+          0.001 SOL for the priority fee.
+        </p>
+        <Table
+          head={["The fee", "Normally", "Raised when, over the last 7 days"]}
+          rows={[
+            [
+              "Jito tip",
+              "The 75th percentile of tips that landed lately",
+              "More than 1 in 10 of at least 20 swaps sent through Jito at that tip needed the network after 20 seconds, or never landed. Then the 95th percentile",
+            ],
+            [
+              "Priority fee",
+              "Jupiter's high level",
+              "More than 1 in 20 of at least 20 swaps sent through the network or your wallet never landed, or 9 in 10 took over 30 seconds. Then Jupiter's very high level",
+            ],
+          ]}
+        />
+        <p>
+          Hermes judges a fee only on swaps sent at the lower level. Once they age out of the 7 days, it tries the lower
+          level again. That way it pays more only while the lower level keeps failing.
+        </p>
       </Section>
 
       <Section slug="quotes" id="mev">

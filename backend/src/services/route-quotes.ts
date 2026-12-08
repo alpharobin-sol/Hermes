@@ -5,6 +5,7 @@ import { logger } from '../utils/logger';
 import depositService, { DepositError, DepositQuote } from './deposit';
 import { getRate } from './rates';
 import { noteQuote, recordFailure } from './usage';
+import { expectedShortfall, inputSize } from './fills';
 
 /**
  * LIVE ROUTE QUOTES
@@ -28,6 +29,7 @@ export interface SwapToQuote {
   outputSymbol: string;
   outputDecimals: number;
   rawAmount: string; // input in base units
+  shortfallBps: number | null; // what Hermes's swaps of this pair and size fell short of their quotes on average, null: too few yet
 }
 
 export interface RouteQuote {
@@ -52,16 +54,22 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   ]);
 }
 
-function swapToQuote(route: RouteConfig, amount: string): SwapToQuote | null {
+async function swapToQuote(route: RouteConfig, amount: string): Promise<SwapToQuote | null> {
   if (solanaNetwork() !== 'mainnet-beta' || !route.receipt) return null;
   const input = TOKENS[route.token];
+  const rawAmount = new Decimal(amount).mul(new Decimal(10).pow(input.decimals)).floor().toFixed(0);
+  // What Hermes's own swaps of this pair and size fell short of their quotes on average, once there are enough of them
+  // (Engine IV): the browser takes it off the swap's quote, so routes are ranked on what lands
+  const size = await inputSize(input.mint, BigInt(rawAmount)).catch(() => null);
+  const shortfall = size ? await expectedShortfall(input.mint, route.receipt.mint, size).catch(() => null) : null;
   return {
     inputMint: input.mint,
     inputDecimals: input.decimals,
     outputMint: route.receipt.mint,
     outputSymbol: route.receipt.symbol,
     outputDecimals: route.receipt.decimals,
-    rawAmount: new Decimal(amount).mul(new Decimal(10).pow(input.decimals)).floor().toFixed(0),
+    rawAmount,
+    shortfallBps: shortfall ? Math.round(shortfall.bps * 100) / 100 : null,
   };
 }
 
@@ -72,7 +80,7 @@ async function quoteRoute(route: RouteConfig, amount: string): Promise<RouteQuot
     depositService.checkRoute({ routeId: route.id, amount });
 
     const tokenValue = route.category === 'liquid-staking' ? (await getRate(route.source))?.tokenValue ?? null : null;
-    const swap = swapToQuote(route, amount);
+    const swap = await swapToQuote(route, amount);
 
     let quote: DepositQuote | null = null;
     let directError: unknown = null;

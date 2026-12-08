@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { ComputeBudgetProgram, SendTransactionError, type Connection, type PublicKey, type VersionedTransaction } from "@solana/web3.js"
 import { isJitoProtected, sendToJito } from "./jito"
-import { noteSent, reportRefusal } from "./api/usage"
+import { noteLanded, noteSent, reportRefusal } from "./api/usage"
 
 // Send a transaction through the wallet and follow it to the chain, without depending on the wallet's answer.
 //
@@ -355,8 +355,16 @@ export async function sendAndWatch({
           else noteSent(signature, "wallet")
           return signature
         }
+  // When the transaction went out: Hermes's send or the wallet's answer. The time from here to seeing it land is
+  // reported with the signature, so Hermes can set its fees from how its swaps land (Engine IV).
+  let wentOutAt: number | null = null
+  const landedNow = (signature: string, failed: boolean): SendOutcome => {
+    if (wentOutAt !== null && signature === walletSignature) noteLanded(signature, Date.now() - wentOutAt)
+    return { kind: "landed", signature, failed }
+  }
   send().then(
     (signature) => {
+      wentOutAt = Date.now()
       walletSignature = signature
       onSigned?.(signature)
       answered = true
@@ -389,7 +397,7 @@ export async function sendAndWatch({
       if (walletSignature) {
         const status = await statusOf(walletSignature)
         if (status?.confirmationStatus === "confirmed" || status?.confirmationStatus === "finalized") {
-          return { kind: "landed", signature: walletSignature, failed: status.err !== null }
+          return landedNow(walletSignature, status.err !== null)
         }
       } else {
         // No answer: look for it among the wallet's transactions since the wallet opened
@@ -417,7 +425,7 @@ export async function sendAndWatch({
         if (walletSignature) {
           const status = await statusOf(walletSignature)
           if (status?.confirmationStatus === "confirmed" || status?.confirmationStatus === "finalized") {
-            return { kind: "landed", signature: walletSignature, failed: status.err !== null }
+            return landedNow(walletSignature, status.err !== null)
           }
         }
         const reason = walletReason(walletError)

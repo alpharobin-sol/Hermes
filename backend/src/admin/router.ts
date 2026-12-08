@@ -39,7 +39,7 @@ import {
   startEmailSignIn,
 } from './auth';
 import { dataHealth } from './health';
-import { fillStats, MIN_FILLS } from '../services/fills';
+import { feeLevels, fillStats, MIN_FILLS, MIN_SENDS, sendStats } from '../services/fills';
 import { fitsLearned } from '../services/fuse';
 import { alertStats, broadcast, broadcastReach, testSend } from './alerts-admin';
 import { buildBurn, burnHistory, burnStatus, creatorFees } from './burn';
@@ -452,7 +452,15 @@ router.put('/controls/outliers', requireAdmin('owner'), async (req: AdminRequest
 
 router.get('/data', requireAdmin('viewer'), async (_req, res) => {
   try {
-    const [health, routes, failures, days, fills] = await Promise.all([dataHealth(), adminRoutes(), usageFailures(7), usageDays(7), fillStats()]);
+    const [health, routes, failures, days, fills, sends, fees] = await Promise.all([
+      dataHealth(),
+      adminRoutes(),
+      usageFailures(7),
+      usageDays(7),
+      fillStats(),
+      sendStats(),
+      feeLevels(),
+    ]);
     return res.json({
       success: true,
       data: {
@@ -475,6 +483,8 @@ router.get('/data', requireAdmin('viewer'), async (_req, res) => {
         // Engine IV: what swaps filled at against their quotes (30 days), and which chains fit one transaction (a day)
         fills: { minFills: MIN_FILLS, pairs: fills },
         fits: fitsLearned(),
+        // How swaps went out and landed (7 days), and the fee levels Hermes builds at now from them
+        sends: { minSends: MIN_SENDS, rows: sends, fees },
       },
     });
   } catch (error) {

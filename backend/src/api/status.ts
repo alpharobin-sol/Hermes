@@ -32,6 +32,8 @@ const reportSchema = z.union([
     id: z.string().min(8).max(64),
     signature: z.string().min(64).max(100),
     via: z.enum(SENT_VIA as [string, ...string[]]).optional(),
+    // How long it took from the send to the browser seeing it land, in milliseconds (Engine IV: fees from what landed)
+    landedMs: z.number().int().min(0).max(600_000).optional(),
   }),
   z.object({
     id: z.string().min(8).max(64),
@@ -41,8 +43,8 @@ const reportSchema = z.union([
 
 /**
  * POST /api/usage/report
- * The browser saw the signature of a transaction Hermes built (the build's usageId), and how it sent it, or the
- * network's test run refused the build. Hermes checks the chain and counts it: no wallet is sent or kept.
+ * The browser saw the signature of a transaction Hermes built (the build's usageId), how it sent it and, once it
+ * landed, how long that took, or the network's test run refused the build. Hermes checks the chain and counts it: no wallet is sent or kept.
  */
 router.post('/usage/report', async (req: Request, res: Response) => {
   const parsed = reportSchema.safeParse(req.body);
@@ -50,7 +52,9 @@ router.post('/usage/report', async (req: Request, res: Response) => {
   const report = parsed.data;
   const result =
     'signature' in report
-      ? await reportSignature(report.id, report.signature, (report.via as SentVia | undefined) ?? null).catch(() => 'unknown' as const)
+      ? await reportSignature(report.id, report.signature, (report.via as SentVia | undefined) ?? null, report.landedMs ?? null).catch(
+          () => 'unknown' as const
+        )
       : await reportRefusal(report.id, report.refused).catch(() => 'unknown' as const);
   return res.json({ success: true, data: { result } });
 });
