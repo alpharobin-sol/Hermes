@@ -284,7 +284,7 @@ function Market({ route }: { route: YieldRoute }) {
       )}
       <h4 className="mt-6 text-body font-semibold">Changes to its terms</h4>
       {loading ? (
-        <span aria-hidden="true" className="mt-3 block h-12 animate-pulse rounded-field bg-hairline" />
+        <span aria-hidden="true" className="mt-3 block h-12 animate-pulse motion-reduce:animate-none rounded-field bg-hairline" />
       ) : (
         <MarketChanges route={route} changes={changes?.changes ?? null} since={changes?.since ?? null} className="mt-3" />
       )}
@@ -351,7 +351,7 @@ function History({ route }: { route: YieldRoute }) {
             </div>
           </div>
         ) : loading ? (
-          <span aria-hidden="true" className="block h-[240px] animate-pulse rounded-field bg-hairline" />
+          <span aria-hidden="true" className="block h-[240px] animate-pulse motion-reduce:animate-none rounded-field bg-hairline" />
         ) : !enough ? (
           <p className="grid h-[240px] place-items-center rounded-field bg-plate px-4 text-center text-small text-muted-foreground">
             Not enough readings yet. Hermes reads every route every 10 minutes, so the line fills in.
@@ -455,11 +455,11 @@ function DetailSkeleton() {
   return (
     <div aria-hidden="true" className="flex flex-col gap-5 px-5 py-5 @2xl:px-6">
       <div className="flex items-center gap-4">
-        <span className="size-12 animate-pulse rounded-full bg-secondary" />
-        <span className="h-5 w-40 animate-pulse rounded-full bg-secondary" />
+        <span className="size-12 animate-pulse motion-reduce:animate-none rounded-full bg-secondary" />
+        <span className="h-5 w-40 animate-pulse motion-reduce:animate-none rounded-full bg-secondary" />
       </div>
-      <span className="h-20 animate-pulse rounded-field bg-hairline" />
-      <span className="h-[240px] animate-pulse rounded-field bg-hairline" />
+      <span className="h-20 animate-pulse motion-reduce:animate-none rounded-field bg-hairline" />
+      <span className="h-[240px] animate-pulse motion-reduce:animate-none rounded-field bg-hairline" />
     </div>
   )
 }

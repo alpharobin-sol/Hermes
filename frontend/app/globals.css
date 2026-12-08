@@ -173,7 +173,7 @@
   --radius-row: 0.5rem; /* 8px: rows, menu items, notices, single-line inputs */
   --radius-field: 0.75rem; /* 12px: boxes inside a card */
   --radius-inset: 0.75rem; /* 12px: an inner frame */
-  --radius-card: 1rem; /* 16px: cards, dialogs */
+  --radius-card: 1rem; /* 16px: cards, .panel, dialogs */
   --radius-panel: 1.25rem; /* 20px: wide panels that hold cards */
 
   /* Elevation: little of it. Lines part layers; shadows only for what floats. */
@@ -317,7 +317,8 @@
     border-radius: inherit;
   }
 
-  /* The product's surface: one fill a step above the ground and one hairline */
+  /* The product's surface: one fill a step above the ground and one hairline. It takes the card's 16px corner;
+     --radius-panel (20px) is only for a wide surface that holds cards. */
   .panel {
     @apply rounded-card border border-border bg-card shadow-card;
   }
@@ -399,7 +400,8 @@
     background-color: var(--glass-cta-hover);
   }
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .glass-bar {
+    .glass-bar,
+    .dark .glass-bar {
       --glass-fill: var(--background);
     }
     .glass-bar[data-tone="field"] {
@@ -407,7 +409,8 @@
     }
   }
   @media (prefers-reduced-transparency: reduce) {
-    .glass-bar {
+    .glass-bar,
+    .dark .glass-bar {
       --glass-fill: var(--background);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
@@ -1135,11 +1138,6 @@
     border-radius: var(--field-r);
     padding: var(--field-gap);
     padding-inline-start: calc(var(--field-px, 14px) + var(--field-optical));
-  }
-
-  /* A button holding only an icon. Size it with size-*. */
-  .btn-round {
-    @apply grid shrink-0 place-items-center rounded-row;
   }
 
   /* A small dot used as a bullet and divider */

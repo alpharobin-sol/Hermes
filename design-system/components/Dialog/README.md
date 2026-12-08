@@ -8,8 +8,9 @@ page and says exactly what will happen, how many times your wallet will ask, and
 - `DialogContent` with `max-w-[452px] rounded-card border-gilt bg-card p-1 shadow-dialog`, holding a `.plaque-inner`
   that scrolls when the dialog is taller than the screen (100dvh less 4rem). See Card, Framed.
 - Overlay: black at 50%, no blur. The dialog fades and grows from 95% over 200ms; the overlay fades over 150ms.
-- Close: a 16px X, 20px in from the top right, at 70% opacity and full on hover, "Close" for screen readers. Escape and
-  a click on the overlay close it too; focus stays inside while it's open and goes back to the button that opened it.
+- Close: a 16px X, 20px in from the top right, inside a 36px round target: muted, and on hover the foreground on
+  the secondary fill. "Close" for screen readers. Escape and a click on the overlay close it too; focus stays inside
+  while it's open and goes back to the button that opened it.
 - Header: `border-b border-hairline p-5 pb-3.5`, the route's logo at 44px, the title in Onest semibold at `heading`
   (26px) and one line under it in `small` `muted-foreground`: "Deposit into Jito" over "Liquid staking". Split and
   Match have no logo. Never the serif in a money flow.
@@ -60,8 +61,8 @@ Kamino Lend USDC is a withdraw, a swap and a deposit. The count is the built tra
 ## Bottom sheet
 
 On phones the Alerts guide rises from the bottom instead: `rounded-t-card`, a `gilt` line on top, `card` fill,
-`shadow-sheet`, at most 85% of the screen and padded for the home bar. A 40 by 4px handle in `frame`, a 44px close
-button 12px in from the top right. It slides up over 200ms.
+`shadow-sheet`, at most 85% of the screen and padded for the home bar, over the same black 50% overlay. A 40 by 4px
+handle in `frame`, a 44px close button 12px in from the top right. It slides up over 200ms.
 
 ## Rules
 

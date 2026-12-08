@@ -546,7 +546,7 @@
   }
 
   @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-    .glass-bar {
+    .glass-bar, .dark .glass-bar {
       --glass-fill: var(--background);
     }
 
@@ -556,7 +556,7 @@
   }
 
   @media (prefers-reduced-transparency: reduce) {
-    .glass-bar {
+    .glass-bar, .dark .glass-bar {
       --glass-fill: var(--background);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
@@ -1489,13 +1489,6 @@
     padding-inline-start: calc(var(--field-px, 14px) + var(--field-optical));
   }
 
-  .btn-round {
-    border-radius: var(--radius-row);
-    flex-shrink: 0;
-    place-items: center;
-    display: grid;
-  }
-
   .diamond {
     width: var(--spacing);
     height: var(--spacing);
@@ -1627,6 +1620,10 @@
 
   .\[grid-column\:logo-start\/name-end\] {
     grid-column: logo-start / name-end;
+  }
+
+  .-m-2\.5 {
+    margin: calc(var(--spacing) * -2.5);
   }
 
   .m-0 {
@@ -2361,10 +2358,6 @@
     text-underline-offset: 2px;
   }
 
-  .opacity-70 {
-    opacity: .7;
-  }
-
   .shadow-dialog {
     --tw-shadow: 0 24px 64px var(--tw-shadow-color, #0f111452);
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
@@ -2470,12 +2463,12 @@
       background-color: var(--plate);
     }
 
-    .hover\:text-foreground:hover {
-      color: var(--foreground);
+    .hover\:bg-secondary:hover {
+      background-color: var(--secondary);
     }
 
-    .hover\:opacity-100:hover {
-      opacity: 1;
+    .hover\:text-foreground:hover {
+      color: var(--foreground);
     }
   }
 

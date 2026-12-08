@@ -10,9 +10,9 @@ import { formatTokenAmount, type Token } from "./tokens"
 export type TokenChoice = Token
 
 // The deposit panel's token pill opens a dropdown of the tokens with a route (owner's ask, 6 Dec 2026: "chose tokens
-// with a drawdown in the deposit section"), in place of the token tabs over the routes. Phones keep the bottom sheet
-// (the phone card, since replaced by the query bar). The menu spans the amount field under it, a menu card like the header's: the plaque frame,
-// one fill per row, the picked token on the secondary fill. Escape or a click outside closes it and focus returns to
+// with a drawdown in the deposit section"), in place of the token tabs over the routes. Phones get the same menu; there
+// is no bottom sheet for tokens. The menu spans the amount field under it, a menu card like the header's: the framed
+// card, one fill per row, the picked token on the secondary fill. Escape or a click outside closes it and focus returns to
 // the pill; the arrow keys, Home and End move between tokens.
 export function TokenPicker({
   tokens,

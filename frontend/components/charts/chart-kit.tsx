@@ -49,7 +49,7 @@ export function Tooltip({ x, y, width, children }: { x: number; y: number; width
   return (
     <div
       role="status"
-      className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-tile bg-foreground px-2.5 py-1.5 text-background shadow-lg"
+      className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-tile bg-foreground px-2.5 py-1.5 text-background shadow-menu"
       style={{ left, top: y - 10 }}
     >
       {children}

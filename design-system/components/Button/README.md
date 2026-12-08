@@ -43,8 +43,8 @@ Corners come from `--control-r`: 4px at 32px and below, 6px from 36px up. Never 
 - `.pill-icon` is a round image at the size's icon step: a wallet's logo, a token's logo. It sits in the end of the
   button with the same gap on top, bottom and side, whichever end it's on. Wrap the label in a span beside it.
 - `.pill-end` is a non-round end piece at the icon's height (the Split switch's track).
-- An icon-only button is a circle (`rounded-full` with `size-*`: 36 to 44) with a label for screen readers. `.btn-round`
-  (8px corners) is the older square version, used once in the route list's toolbar.
+- An icon-only button is a circle (`rounded-full` with `size-*`: 32 to 44) with a label for screen readers, muted
+  until hovered, when it takes the secondary fill. A dialog's close is one at 36, around a 16px icon.
 
 ## Words
 
@@ -60,6 +60,6 @@ Corners come from `--control-r`: 4px at 32px and below, 6px from 36px up. Never 
 - A label that wraps at large text sizes makes the button taller (`min-height` with 4px top and bottom), never clipped.
 - A double click never selects a button's label.
 
-Code: `.pill-20` to `.pill-52`, `.btn-primary`, `.btn-frame`, `.btn-soft`, `.btn-round` in `frontend/app/globals.css`.
+Code: `.pill-20` to `.pill-52`, `.btn-primary`, `.btn-frame`, `.btn-soft` in `frontend/app/globals.css`.
 Used across `frontend/components/app` (deposit, withdraw, move, pay and split dialogs; `deposit-panel.tsx`;
 `portfolio.tsx`; `alerts.tsx`) and `frontend/components/site`.

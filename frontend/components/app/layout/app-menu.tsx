@@ -32,7 +32,7 @@ export function AppMenu({
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange} modal={false}>
       <DialogPrimitive.Portal>
         {/* A shade below the header. Tapping it counts as outside, which closes the menu. */}
-        {open && <div aria-hidden="true" className="animate-in fade-in-0 fixed inset-x-0 bottom-0 top-16 z-40 bg-[rgba(43,20,14,0.35)] md:top-[76px]" />}
+        {open && <div aria-hidden="true" className="animate-in fade-in-0 fixed inset-x-0 bottom-0 top-16 z-40 bg-black/30 md:top-[76px]" />}
         <DialogPrimitive.Content
           // The menu button opens and closes the menu itself, so a tap or focus there doesn't count as outside
           onInteractOutside={(event) => {

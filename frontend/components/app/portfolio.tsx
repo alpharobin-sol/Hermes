@@ -221,7 +221,7 @@ export function PortfolioSection({
           </div>
         </dl>
       ) : status === "error" ? null : (
-        <span aria-hidden="true" className="h-[88px] w-full animate-pulse rounded-field bg-plate" />
+        <span aria-hidden="true" className="h-[88px] w-full animate-pulse motion-reduce:animate-none rounded-field bg-plate" />
       )}
 
       {status === "error" && (

@@ -104,7 +104,7 @@ export function RouteList({
                 type="button"
                 onClick={onClearMatch}
                 aria-label="Stop matching and show every top rated route"
-                className="btn-round size-8 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
@@ -131,9 +131,9 @@ export function RouteList({
         <div aria-label={`Checking live ${token} rates`} aria-busy="true" className="flex flex-col">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="flex items-center gap-3 border-b border-row-line px-4 py-4 last:border-b-0 md:px-5">
-              <span className="size-10 shrink-0 animate-pulse rounded-full bg-secondary" />
-              <span className="h-4 w-40 animate-pulse rounded-full bg-secondary" />
-              <span className="ml-auto h-5 w-16 animate-pulse rounded-full bg-secondary" />
+              <span className="size-10 shrink-0 animate-pulse motion-reduce:animate-none rounded-full bg-secondary" />
+              <span className="h-4 w-40 animate-pulse motion-reduce:animate-none rounded-full bg-secondary" />
+              <span className="ml-auto h-5 w-16 animate-pulse motion-reduce:animate-none rounded-full bg-secondary" />
             </div>
           ))}
         </div>

@@ -58,8 +58,9 @@ export function ConnectWalletDialog({ open, onOpenChange }: { open: boolean; onO
   )
 }
 
-// The header's wallet button: connects a wallet, or once connected shows its name and opens the portfolio. Framed,
-// not teal: the page's own main button (Connect wallet to deposit, on the routes and in Portfolio) carries the teal.
+// The header's wallet button: connects a wallet, or once connected shows its name and opens the portfolio. Framed
+// (btn-frame), so the page's own main button (Connect wallet to deposit, on the routes and in Portfolio) stays the one
+// primary on screen.
 // Connected, the wallet's own icon (Phantom, Solflare, Backpack) sits in the pill's round end beside its name, the way
 // Titan shows it, so you see at a glance which wallet signs.
 export function CustomConnectButton({ className, onOpenPortfolio }: { className?: string; onOpenPortfolio: () => void }) {

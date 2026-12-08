@@ -82,7 +82,7 @@ function List({ shown, nets, bestIndex }: { shown: YieldRoute[]; nets: NetFigure
           <span className="text-small text-muted-foreground">Held a year, after entry and exit costs</span>
         </div>
         <span className="segmented pill-28 hidden shrink-0 @lg:inline-flex" aria-hidden="true">
-          <span className="pill pill-28 text-small font-medium" aria-pressed="true">
+          <span className="pill pill-28 bg-card text-small font-medium text-foreground" aria-pressed="true">
             SOL
           </span>
           <span className="pill pill-28 text-small font-medium text-muted-foreground">USDC</span>

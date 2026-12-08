@@ -6,8 +6,8 @@ import { ConsentBanner } from "@/components/consent/consent-banner"
 import { StatusBanner, StatusProvider } from "@/components/status-banner"
 
 // The pages outside the app: the site header (sections, Docs, Launch app), the status line and the site footer.
-// wide: the app's frame, up to 1920px, for Docs, whose pages sit at the screen's left edge like the app's columns.
-// Otherwise the landing page's frame, up to 1440px (1600 from 1800).
+// wide: the app's frame (app-frame, up to 1440px), for Docs, whose columns sit like the app's.
+// Otherwise the site's frame (site-frame, up to 1280px).
 export function SiteShell({ wide = false, children }: { wide?: boolean; children: React.ReactNode }) {
   return (
     <StatusProvider>

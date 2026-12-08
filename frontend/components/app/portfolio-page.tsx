@@ -141,7 +141,7 @@ function WalletBalances({ prices }: { prices: Portfolio["prices"] | null }) {
         {totalUsd !== null && known.length > 0 && <span className="text-small font-medium">{formatUsd(totalUsd)}</span>}
       </div>
       {known.length === 0 ? (
-        <span aria-hidden="true" className="h-[52px] animate-pulse rounded-row bg-hairline" />
+        <span aria-hidden="true" className="h-[52px] animate-pulse motion-reduce:animate-none rounded-row bg-hairline" />
       ) : (
         // One cell per token, sharing the card's width
         <ul className="m-0 grid list-none gap-2 p-0" style={{ gridTemplateColumns: `repeat(${known.length}, minmax(0, 1fr))` }}>
