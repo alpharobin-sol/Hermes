@@ -668,8 +668,9 @@ export function OnboardingSettings() {
   const allDone = doneCount === ONBOARDING_STEPS.length
 
   return (
-    <div className="flex items-center justify-between gap-4 p-5 md:px-6">
-      <div>
+    // Wraps at large text sizes, so the button drops under its label instead of running off a phone
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 p-5 md:px-6">
+      <div className="min-w-0 flex-[1_1_9rem]">
         <div className="label-caps">Getting started</div>
         <div className="mt-1 text-small text-muted-foreground">
           {allDone ? "All four steps done." : `${doneCount} of ${ONBOARDING_STEPS.length} steps done.`}

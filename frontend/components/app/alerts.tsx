@@ -745,8 +745,8 @@ export function AlertsSettings() {
       )}
 
       <div className="flex flex-col gap-1.5 [&>div]:rounded-field [&>div]:bg-background">
-        <div className="flex items-center justify-between gap-3 px-3.5 py-3">
-          <span className="flex min-w-0 items-start gap-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3.5 py-3">
+          <span className="flex min-w-0 flex-[1_1_9rem] items-start gap-2.5">
             <Bell className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span className="min-w-0">
               <span className="block text-body font-medium">This device</span>
@@ -768,12 +768,12 @@ export function AlertsSettings() {
           )}
         </div>
         {(emailOffered || email) && (
-          <div className="flex items-center justify-between gap-3 px-3.5 py-3">
-            <span className="flex min-w-0 items-start gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3.5 py-3">
+            <span className="flex min-w-0 flex-[1_1_9rem] items-start gap-2.5">
               <Mail className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span className="min-w-0">
                 <span className="block text-body font-medium">Email</span>
-                <span className="block break-all text-small text-muted-foreground">
+                <span className="block text-small text-muted-foreground wrap-anywhere">
                   {email
                     ? email.confirmed
                       ? email.address
@@ -794,8 +794,8 @@ export function AlertsSettings() {
           </div>
         )}
         {(telegramOffered || telegram) && (
-          <div className="flex items-center justify-between gap-3 px-3.5 py-3">
-            <span className="flex min-w-0 items-start gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3.5 py-3">
+            <span className="flex min-w-0 flex-[1_1_9rem] items-start gap-2.5">
               <Send className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span className="min-w-0">
                 <span className="block text-body font-medium">Telegram</span>

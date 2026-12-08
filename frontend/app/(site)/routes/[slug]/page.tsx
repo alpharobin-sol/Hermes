@@ -256,7 +256,7 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
           <p className="text-body text-muted-foreground md:text-lead">{intro(route)}</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Link href={`/app?route=${encodeURIComponent(route.id)}`} className="btn-primary pill pill-40 gap-2 whitespace-nowrap text-body max-sm:flex-1">
+          <Link href={`/app?route=${encodeURIComponent(route.id)}`} className="btn-primary pill pill-40 max-w-full gap-2 text-body max-sm:flex-1 sm:whitespace-nowrap">
             Compare with an amount
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
@@ -268,14 +268,17 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
           <div
             key={stat.label}
             className={cn(
-              "flex flex-col gap-1.5 border-hairline py-5 pr-4 md:py-6",
+              "@container flex min-w-0 flex-col gap-1.5 border-hairline py-5 pr-4 md:py-6",
               index % 2 === 1 && "border-l pl-4 md:pl-6",
               index < 2 && "border-b lg:border-b-0",
               index > 0 && "lg:border-l lg:pl-6"
             )}
           >
             <dt className="label-caps">{stat.label}</dt>
-            <dd className="figure m-0 text-heading font-semibold">{stat.value}</dd>
+            {/* The figure shrinks to its cell only when large text would push it past the edge of a phone */}
+            <dd className="figure m-0 text-heading font-semibold" style={{ fontSize: "min(var(--text-heading), 24cqi)" }}>
+              {stat.value}
+            </dd>
             <dd className="m-0 text-small text-muted-foreground">{stat.note}</dd>
           </div>
         ))}

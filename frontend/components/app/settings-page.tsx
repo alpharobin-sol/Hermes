@@ -16,8 +16,8 @@ export function SettingsPage() {
       <section className="panel mx-auto max-w-[640px] lg:max-w-[1200px]">
         <div className="lg:grid lg:grid-cols-2">
           <h1 className="p-5 pb-1 text-heading font-semibold md:px-6 lg:col-span-2">Settings</h1>
-          <div className="flex items-center justify-between gap-4 p-5 md:px-6 lg:col-start-1 lg:row-start-2">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 p-5 md:px-6 lg:col-start-1 lg:row-start-2">
+            <div className="min-w-0 flex-[1_1_9rem]">
               <div className="label-caps">Theme</div>
               <div className="mt-1 text-small text-muted-foreground">Light is the default.</div>
             </div>
