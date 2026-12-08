@@ -11,6 +11,7 @@ import { checkAlerts } from './services/alerts';
 import { startHerald } from './herald';
 import { loadControls } from './services/controls';
 import { sweepUsage } from './services/usage';
+import { flushWalletCounts } from './services/wallets';
 import { loadFits } from './services/fuse';
 import { flushApiUsage, loadApiKeys } from './services/api-keys';
 import { checkWebhooks } from './services/webhooks';
@@ -49,6 +50,8 @@ function main() {
     void checkWebhooks();
     void sweepUsage();
     void flushApiUsage();
+    // Distinct wallets per day, for the admin's Users page
+    void flushWalletCounts();
     // Hermes's own uptime record, a mark every 5 minutes (the status page)
     void markUptime();
   }, 60 * 1000);
@@ -58,6 +61,7 @@ function main() {
     clearInterval(refreshTimer);
     clearInterval(alertsTimer);
     void flushApiUsage();
+    void flushWalletCounts();
     server.close(() => {
       logger.info('HTTP server closed');
       process.exit(0);

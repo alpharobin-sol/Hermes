@@ -35,7 +35,7 @@ export function OverviewPage() {
       </div>
     )
 
-  const { routes, usage, controls, health } = data
+  const { routes, usage, controls, health, wallets } = data
   const listed = routes.filter((r) => r.stage && r.status !== "delisted")
   const live = listed.filter((r) => r.status === "live" && r.hasRate && !r.suspect)
   const topRated = routes.filter((r) => r.topRated).length
@@ -51,12 +51,16 @@ export function OverviewPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Overview" note={NOTE} />
 
-      <StatStrip label="Hermes at a glance" className="xl:grid-cols-5">
+      <StatStrip label="Hermes at a glance" className="lg:grid-cols-3 xl:grid-cols-6">
         <Stat
-          className="col-span-2 xl:col-span-1"
           label="Value routed"
           value={usd(usage.totals.volumeUsd)}
           sub={usage.totals.since ? `${num(usage.totals.confirmed)} confirmed since ${shortDay(usage.totals.since)}` : "Counting starts with the first build"}
+        />
+        <Stat
+          label="Active wallets"
+          value={wallets?.on ? num(wallets.today) : "–"}
+          sub={wallets?.on ? `Today. ${num(wallets.week)} in 7 days` : "Not counted"}
         />
         <Stat label="Routes live" value={`${live.length} of ${listed.length}`} meter={{ value: live.length, of: listed.length }} sub="Rate in, deposits open" />
         <Stat label="Top rated" value={`${topRated} of ${listed.length}`} meter={{ value: topRated, of: listed.length }} sub={`Safety ${controls.value.scoring.topRatedMin} or more`} />

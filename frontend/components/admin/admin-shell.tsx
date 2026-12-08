@@ -25,6 +25,7 @@ import {
   ShieldCheck,
   Siren,
   Sun,
+  Users,
   type LucideIcon,
 } from "lucide-react"
 
@@ -52,7 +53,7 @@ import { Dot, toneDot, toneText, type Tone } from "./ui"
 // on the page's own ground (folding to a rail of icons), the pages on a raised plate, one keyline for the top bar and
 // the page (24px in), and the state users see always in the sidebar's foot. Every motion here is 150 to 200ms.
 
-type Key = "overview" | "data" | "usage" | "alerts" | "routes" | "controls" | "safety" | "api" | "burn" | "vault" | "audit" | "access"
+type Key = "overview" | "data" | "users" | "usage" | "alerts" | "routes" | "controls" | "safety" | "api" | "burn" | "vault" | "audit" | "access"
 interface NavItem {
   key: Key
   href: string
@@ -66,6 +67,7 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { key: "overview", href: "/", label: "Overview", icon: LayoutDashboard },
       { key: "data", href: "/data", label: "Data health", icon: Activity },
+      { key: "users", href: "/users", label: "Users", icon: Users },
       { key: "usage", href: "/usage", label: "Usage", icon: BarChart3 },
       { key: "alerts", href: "/alerts", label: "Alerts", icon: Bell },
     ],

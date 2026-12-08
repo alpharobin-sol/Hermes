@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { PublicKey } from '@solana/web3.js';
 import { logger } from '../utils/logger';
 import { getPortfolio } from '../services/portfolio';
+import { markWallet } from '../services/wallets';
 
 const router = Router();
 
@@ -17,6 +18,8 @@ router.get('/:address', async (req: Request, res: Response) => {
   } catch {
     return res.status(400).json({ success: false, error: 'Invalid wallet address' });
   }
+  // Counted for the admin's Users page as a sketch, never kept
+  markWallet(address, 'portfolio');
   try {
     const portfolio = await getPortfolio(address, req.query.fresh === '1');
     // Never kept by the browser: a refresh must reach the API

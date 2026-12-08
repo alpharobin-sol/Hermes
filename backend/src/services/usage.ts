@@ -7,6 +7,7 @@ import { connection, tokenPrices } from './rates';
 import { depositCap, getRoute, InputToken } from '../registry/routes';
 import { solanaNetwork } from '../config/runtime';
 import { expectationFor, measure, recordFill, SentVia, SwapExpect } from './fills';
+import { markWallet, WalletAction } from './wallets';
 
 /**
  * USAGE
@@ -14,7 +15,9 @@ import { expectationFor, measure, recordFill, SentVia, SwapExpect } from './fill
  * (built, signed, confirmed), the value routed into each protocol, how close deposits come to their cap, and why
  * builds fail. Never the wallet, never per-user rows: a build waits in usage_pending only until its transaction is
  * matched on chain or two hours pass, and then it is a count in usage_daily. Failure reasons lose their numbers and
- * addresses before they are counted. Starts counting the day it ships: there is nothing to count before.
+ * addresses before they are counted. Starts counting the day it ships: there is nothing to count before. The wallet
+ * that asked for a build, and the one that paid for a transaction that landed, go into the Users page's distinct
+ * wallet count (services/wallets.ts), a sketch that keeps no wallet.
  *
  * A build is confirmed when the browser reports a signature and Hermes finds that transaction on chain, succeeded,
  * carrying every instruction Hermes built (compute budget aside: a wallet may set its own fees and add checks).
@@ -45,12 +48,24 @@ function fingerprintOf(programs: string[], instructions: { programIdIndex: numbe
 }
 
 export function fingerprintTransaction(base64: string): string[] {
-  const tx = VersionedTransaction.deserialize(Buffer.from(base64, 'base64'));
-  return fingerprintOf(
-    tx.message.staticAccountKeys.map((key) => key.toBase58()),
-    tx.message.compiledInstructions.map((ix) => ({ programIdIndex: ix.programIdIndex, data: ix.data }))
-  );
+  return readTransaction(base64).fingerprint;
 }
+
+// Its instructions' fingerprint, and its fee payer: the user's wallet, since Hermes makes the user the fee payer
+function readTransaction(base64: string): { fingerprint: string[]; feePayer: string | null } {
+  const tx = VersionedTransaction.deserialize(Buffer.from(base64, 'base64'));
+  const keys = tx.message.staticAccountKeys.map((key) => key.toBase58());
+  return {
+    fingerprint: fingerprintOf(
+      keys,
+      tx.message.compiledInstructions.map((ix) => ({ programIdIndex: ix.programIdIndex, data: ix.data }))
+    ),
+    feePayer: keys[0] ?? null,
+  };
+}
+
+// What a landed transaction counts as for the Users page: a deposit, a withdrawal or a finished Reroute
+const LANDED_AS: Partial<Record<string, WalletAction>> = { deposit: 'deposited', split: 'deposited', withdraw: 'withdrew', move: 'rerouted' };
 
 async function priceOf(token: InputToken): Promise<number | null> {
   try {
@@ -118,8 +133,10 @@ export async function recordBuild(input: {
   transaction: string; // base64, the one whose landing settles the build
 }): Promise<string | null> {
   try {
+    const { fingerprint, feePayer } = readTransaction(input.transaction);
+    // A wallet that asked for a transaction, for the Users page: counted as a keyed sketch, never kept
+    markWallet(feePayer, 'built');
     if (!(await on())) return null;
-    const fingerprint = fingerprintTransaction(input.transaction);
     if (fingerprint.length === 0) return null;
     // The swap in it, if any, so what it fills at can be measured when it lands (Engine IV)
     const expect = expectationFor(fingerprint);
@@ -306,6 +323,8 @@ async function settle(id: string, signature: string): Promise<boolean> {
   if (!counts(row.kind)) return true;
 
   const failed = tx.meta?.err != null;
+  const landedAs = LANDED_AS[row.kind];
+  if (!failed && landedAs) markWallet(message.staticAccountKeys[0]?.toBase58(), landedAs);
   await addDaily(
     dayOf(row),
     row.kind,

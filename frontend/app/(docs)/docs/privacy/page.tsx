@@ -6,7 +6,7 @@ export const metadata = docMetadata("privacy")
 
 // The date this policy last changed. If Hermes starts collecting anything new, change this page first, and bump
 // CONSENT_VERSION in lib/consent.ts when it touches the cookie banner's answer.
-const UPDATED = "7 December 2026"
+const UPDATED = "8 December 2026"
 
 export default function Privacy() {
   return (
@@ -22,7 +22,10 @@ export default function Privacy() {
         <List>
           <li>Hermes has no accounts. It never asks for your name, your keys or your seed phrase.</li>
           <li>Hermes doesn&apos;t keep your wallet address in its database.</li>
-          <li>What it keeps is for the alerts you turn on, and counts of deposits per route, never per wallet.</li>
+          <li>
+            What it keeps is for the alerts you turn on, counts of deposits per route, and a count of how many different
+            wallets use Hermes. None of it is per wallet.
+          </li>
           <li>Hermes doesn&apos;t sell data, show ads or follow you across other sites.</li>
         </List>
       </Section>
@@ -63,6 +66,11 @@ export default function Privacy() {
               "Kept",
             ],
             [
+              "Wallet counts",
+              "How many different wallets used Hermes each day, and how many connected, built, deposited, withdrew or rerouted, with how often. Each wallet goes through a keyed hash into a count that keeps no wallet or hash and can't give one back",
+              "400 days. A running total since counting began is kept",
+            ],
+            [
               "Transaction fingerprints",
               "A hash of each transaction Hermes builds (its programs and instructions) and the quote of the swap in it, then a hash of its signature, to count it once when it lands on chain",
               "2 hours if it never lands. The signature hash, a week",
@@ -100,7 +108,7 @@ export default function Privacy() {
       <Section slug="privacy" id="passes">
         <p>
           Some requests carry your wallet address, because the answer depends on it. Hermes uses it for that request and
-          doesn&apos;t store it.
+          doesn&apos;t store it. It also adds it to the day&apos;s wallet count above, which keeps no wallet.
         </p>
         <Table
           head={["Request", "What happens", "Held"]}
