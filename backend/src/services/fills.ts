@@ -5,7 +5,7 @@ import { logger } from '../utils/logger';
 import { dbReady, pool } from './db';
 import { tokenPrices } from './rates';
 import { InputToken, ROUTES, TOKENS } from '../registry/routes';
-import { DONT_FRONT } from './jito';
+import { DONT_FRONT, TipLevel } from './jito';
 
 /**
  * FILLS (Engine IV)
@@ -17,6 +17,11 @@ import { DONT_FRONT } from './jito';
  * From the counts Hermes sets slippage (learnedSlippageBps): once a pair and size has enough landed swaps and almost
  * none refused, the limit is the 95th percentile of what they really fell short, plus a margin, never above 0.5%.
  * Until then it is Jupiter's live estimate. Plain counts Hermes can show, never a model it can't explain.
+ *
+ * The same counts rank paths (expectedShortfall): a swap's quote less what that pair and size (or that path of venues)
+ * really fell short on average, once it has enough landed swaps, so a direct deposit and a swap, or two routes, are
+ * compared on what lands. And how the swaps landed sets their fees (feeLevels): how each was sent, whether it landed,
+ * and how long it took from the send to landing, per day, path and fee level, never the wallet or the signature.
  */
 
 export const JUPITER_PROGRAM = 'JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4';
@@ -48,9 +53,22 @@ export interface SwapExpect {
   learned: boolean; // slippage set from Hermes's own fills
   tipLamports: number; // the tip quoted; what landed is read from the transaction (a swap too large for it has none)
   deposited?: string; // what a deposit in the same transaction took of the output, base units
+  fee?: SwapFee; // the fee levels it was built at, so its landing counts toward them
+}
+
+// Jupiter's priority fee level and Jito's tip percentile a swap was built at. tip null: no tip (MEV protection off).
+export type CuLevel = 'high' | 'veryHigh';
+export interface SwapFee {
+  cu: CuLevel;
+  tip: TipLevel | null;
 }
 
 const kept = new Map<string, { expect: SwapExpect; at: number }>();
+
+// A path of venues as fills count it: the first three of Jupiter's route labels
+export function pathOf(labels: string[]): string {
+  return labels.slice(0, 3).join(' > ') || 'Jupiter';
+}
 
 // The same hash usage.ts keeps of each instruction: its program and data
 export function instructionHash(program: string, data: Uint8Array): string {
@@ -105,7 +123,8 @@ export function expectSwap(
   swap: { programId: string; data: string },
   quote: { inputMint: string; outputMint: string; outAmount: bigint; minOutAmount: bigint; slippageBps: number; routeLabels: string[]; tipLamports: number },
   size: SwapExpect['size'],
-  learned: boolean
+  learned: boolean,
+  fee: SwapFee | null = null
 ): void {
   const now = Date.now();
   if (kept.size >= MAX_KEPT) for (const [key, entry] of kept) if (now - entry.at > KEEP_MS || kept.size >= MAX_KEPT) kept.delete(key);
@@ -116,12 +135,13 @@ export function expectSwap(
       output: quote.outputMint,
       pair: `${symbolOf(quote.inputMint)}>${symbolOf(quote.outputMint)}`,
       size,
-      path: quote.routeLabels.slice(0, 3).join(' > ') || 'Jupiter',
+      path: pathOf(quote.routeLabels),
       quoted: quote.outAmount.toString(),
       min: quote.minOutAmount.toString(),
       slippageBps: quote.slippageBps,
       learned,
       tipLamports: quote.tipLamports,
+      ...(fee ? { fee } : {}),
     },
   });
 }
@@ -448,4 +468,213 @@ export async function learnedSlippageBps(input: string, output: string, size: Sw
   const order = SIZES.indexOf(size);
   const sameOrLarger = read.filter((r) => r.pair === pair && r.size !== 'unpriced' && SIZES.indexOf(r.size as SwapExpect['size']) >= order);
   return sameOrLarger.length && size !== 'unpriced' ? slippageFrom(combine(pair, 'all', sameOrLarger), cap) : null;
+}
+
+/**
+ * What a swap of this pair and size can be expected to fall short of its quote, in basis points (below zero: more than
+ * quoted), from Hermes's own landed swaps over the last 30 days. The path's own mean when that path of venues has
+ * enough landed swaps, else the pair and size across paths, else null: rank on the quote alone.
+ */
+export async function expectedShortfall(
+  input: string,
+  output: string,
+  size: SwapExpect['size'],
+  labels?: string[]
+): Promise<{ bps: number; landed: number; scope: 'path' | 'pair' } | null> {
+  if (size === 'unpriced') return null;
+  const read = await load();
+  if (!read.length) return null;
+  const pair = `${symbolOf(input)}>${symbolOf(output)}`;
+  const own = read.filter((r) => r.pair === pair && r.size === size);
+  const mean = (group: Row[]) => {
+    const landed = group.reduce((s, r) => s + r.landed, 0);
+    return { landed, bps: landed ? group.reduce((s, r) => s + r.sum_bps, 0) / landed : 0 };
+  };
+  if (labels?.length) {
+    const path = pathOf(labels);
+    const onPath = mean(own.filter((r) => r.path === path));
+    if (onPath.landed >= MIN_FILLS) return { ...onPath, scope: 'path' };
+  }
+  const all = mean(own);
+  return all.landed >= MIN_FILLS ? { ...all, scope: 'pair' } : null;
+}
+
+// ---------- How swaps land: fees from what landed ----------
+
+// Time from the send to the browser seeing it land, in milliseconds: each bin's upper edge
+export const LAND_EDGES = [2_000, 5_000, 10_000, 20_000, 30_000, 60_000, Infinity];
+const FEE_WINDOW_DAYS = 7;
+export const MIN_SENDS = 20; // sends a fee level needs before Hermes judges it
+const SLOW_JITO_SHARE = 0.1; // more Jito sends than this needing the RPC after 20 s: the tip goes up
+const DROPPED_SHARE = 0.05; // more RPC or wallet sends than this never landing: the priority fee goes up
+const SLOW_LAND_MS = 30_000; // or their 90th percentile taking longer than this
+
+const UPSERT_SEND = `insert into swap_sends (day, via, cu, tip, landed, dropped, timed, sum_ms, hist)
+  values (current_date, $1, $2, $3, $4, $5, $6, $7, $8)
+  on conflict (day, via, cu, tip) do update set
+    landed = swap_sends.landed + excluded.landed,
+    dropped = swap_sends.dropped + excluded.dropped,
+    timed = swap_sends.timed + excluded.timed,
+    sum_ms = swap_sends.sum_ms + excluded.sum_ms,
+    hist = (select array_agg(a + b order by i) from unnest(swap_sends.hist, excluded.hist) with ordinality as t(a, b, i))`;
+
+/**
+ * Count how one swap Hermes built went out and whether it landed: the day, how it was sent, the fee levels it was
+ * built at, and the time from the send to landing when the browser saw it. A send nobody can attribute is skipped.
+ */
+export async function recordSend(expect: SwapExpect, via: SentVia | null, outcome: 'landed' | 'dropped', ms: number | null): Promise<void> {
+  if (!via) return;
+  try {
+    if (!pool || !(await dbReady())) return;
+    const fee: SwapFee = expect.fee ?? { cu: 'high', tip: expect.tipLamports > 0 ? 'p75' : null };
+    const timed = outcome === 'landed' && ms !== null && ms >= 0 && ms <= 600_000;
+    const hist = LAND_EDGES.map(() => 0);
+    if (timed) hist[LAND_EDGES.findIndex((edge) => ms! <= edge)] = 1;
+    await pool.query(UPSERT_SEND, [
+      via,
+      fee.cu,
+      fee.tip ?? 'none',
+      outcome === 'landed' ? 1 : 0,
+      outcome === 'dropped' ? 1 : 0,
+      timed ? 1 : 0,
+      timed ? ms : 0,
+      hist,
+    ]);
+    sendsStamp = 0;
+  } catch (error) {
+    logger.warn(`Send not counted: ${error instanceof Error ? error.message : error}`);
+  }
+}
+
+interface SendRow {
+  via: SentVia;
+  cu: CuLevel;
+  tip: TipLevel | 'none';
+  landed: number;
+  dropped: number;
+  timed: number;
+  sum_ms: number;
+  hist: number[];
+}
+
+let sendsStamp = 0;
+let sendRows: SendRow[] = [];
+
+async function loadSends(): Promise<SendRow[]> {
+  if (Date.now() - sendsStamp < READ_MS) return sendRows;
+  sendsStamp = Date.now();
+  try {
+    if (!pool || !(await dbReady())) return (sendRows = []);
+    const { rows: read } = await pool.query(
+      `select via, cu, tip, sum(landed)::int landed, sum(dropped)::int dropped, sum(timed)::int timed, sum(sum_ms) sum_ms,
+              (select array_agg(v order by i) from (select i, sum(h)::int v from swap_sends s2, unnest(s2.hist) with ordinality as t(h, i)
+                 where s2.via = s.via and s2.cu = s.cu and s2.tip = s.tip and s2.day > current_date - $1::int group by i) x) hist
+         from swap_sends s where day > current_date - $1::int group by via, cu, tip`,
+      [FEE_WINDOW_DAYS]
+    );
+    sendRows = read.map((r) => ({ ...r, sum_ms: Number(r.sum_ms), hist: (r.hist ?? []).map(Number) }));
+  } catch (error) {
+    logger.warn(`Sends not read: ${error instanceof Error ? error.message : error}`);
+  }
+  return sendRows;
+}
+
+// The upper edge of the bin `share` of the timed landings fall within, null when none were timed
+function landedWithin(hist: number[], timed: number, share: number): number | null {
+  if (!timed) return null;
+  let seen = 0;
+  for (let i = 0; i < hist.length; i++) {
+    seen += hist[i] ?? 0;
+    if (seen >= timed * share) return LAND_EDGES[i];
+  }
+  return null;
+}
+
+export interface SendStats {
+  via: SentVia;
+  cu: CuLevel;
+  tip: TipLevel | 'none';
+  landed: number;
+  dropped: number;
+  timed: number;
+  meanMs: number | null;
+  p50Ms: number | null; // upper edge of the bin the median falls in
+  p90Ms: number | null;
+}
+
+/** How Hermes's swaps went out and landed over the last 7 days, per send path and fee level */
+export async function sendStats(): Promise<SendStats[]> {
+  return (await loadSends())
+    .map((r) => {
+      const p50 = landedWithin(r.hist, r.timed, 0.5);
+      const p90 = landedWithin(r.hist, r.timed, 0.9);
+      return {
+        via: r.via,
+        cu: r.cu,
+        tip: r.tip,
+        landed: r.landed,
+        dropped: r.dropped,
+        timed: r.timed,
+        meanMs: r.timed ? r.sum_ms / r.timed : null,
+        p50Ms: p50 !== null && Number.isFinite(p50) ? p50 : null,
+        p90Ms: p90 !== null && Number.isFinite(p90) ? p90 : null,
+      };
+    })
+    .sort((a, b) => b.landed + b.dropped - (a.landed + a.dropped));
+}
+
+export interface FeeLevels {
+  cu: CuLevel;
+  tip: TipLevel;
+  why: { cu: string; tip: string };
+}
+
+let levelsAt = 0;
+let levels: FeeLevels | null = null;
+
+/**
+ * The fee levels a swap is built at now, from how Hermes's own swaps landed over the last 7 days:
+ * - Jito's tip: the 75th percentile of recent landed tips, unless more than 1 in 10 of at least 20 swaps sent through
+ *   Jito at that tip needed the RPC after 20 seconds or never landed. Then the 95th, under the same 0.0001 SOL cap.
+ * - Jupiter's priority fee: its `high` level, unless more than 1 in 20 of at least 20 swaps sent through the RPC or
+ *   the wallet at that level never landed, or 9 in 10 of them took over 30 seconds. Then `veryHigh`, under the same
+ *   0.001 SOL cap.
+ * Each level is judged on sends at the lower one, so once the lower one's sends age out of the 7 days Hermes tries it
+ * again. Plain counts, explained in a line each.
+ */
+export async function feeLevels(): Promise<FeeLevels> {
+  if (levels && Date.now() - levelsAt < READ_MS && sendsStamp !== 0) return levels;
+  const read = await loadSends();
+  levelsAt = Date.now();
+
+  const jito = read.filter((r) => r.tip === 'p75' && (r.via === 'jito' || r.via === 'jito-rpc'));
+  const jitoSent = jito.reduce((s, r) => s + r.landed + r.dropped, 0);
+  const jitoSlow = jito.reduce((s, r) => s + (r.via === 'jito-rpc' ? r.landed : 0) + r.dropped, 0);
+  const share = (part: number, whole: number) => `${part} of ${whole} (${Math.round((part / whole) * 100)}%)`;
+  let tip: TipLevel = 'p75';
+  let tipWhy = `Jito's 75th percentile: ${jitoSent} of ${MIN_SENDS} sends through Jito at that tip in 7 days, too few to judge yet`;
+  if (jitoSent >= MIN_SENDS) {
+    tip = jitoSlow / jitoSent > SLOW_JITO_SHARE ? 'p95' : 'p75';
+    tipWhy =
+      tip === 'p95'
+        ? `Jito's 95th percentile: ${share(jitoSlow, jitoSent)} swaps sent through Jito at the 75th needed the RPC after 20 seconds or never landed`
+        : `Jito's 75th percentile: ${share(jitoSlow, jitoSent)} swaps sent through Jito at that tip needed the RPC after 20 seconds or never landed`;
+  }
+
+  const plain = read.filter((r) => r.cu === 'high' && (r.via === 'rpc' || r.via === 'wallet'));
+  const sent = plain.reduce((s, r) => s + r.landed + r.dropped, 0);
+  const dropped = plain.reduce((s, r) => s + r.dropped, 0);
+  const timed = plain.reduce((s, r) => s + r.timed, 0);
+  const hist = LAND_EDGES.map((_, i) => plain.reduce((s, r) => s + (r.hist[i] ?? 0), 0));
+  const p90 = landedWithin(hist, timed, 0.9);
+  let cu: CuLevel = 'high';
+  let cuWhy = `Jupiter's high level: ${sent} of ${MIN_SENDS} sends through the RPC or a wallet at that level in 7 days, too few to judge yet`;
+  if (sent >= MIN_SENDS) {
+    const slow = timed >= MIN_SENDS && p90 !== null && p90 > SLOW_LAND_MS;
+    cu = dropped / sent > DROPPED_SHARE || slow ? 'veryHigh' : 'high';
+    const landedIn = p90 === null ? 'landing time not measured' : Number.isFinite(p90) ? `9 in 10 landed within ${p90 / 1000} s` : '9 in 10 took over a minute';
+    cuWhy = `${cu === 'veryHigh' ? "Jupiter's very high level" : "Jupiter's high level"}: ${share(dropped, sent)} swaps sent through the RPC or a wallet at the high level never landed, ${landedIn}`;
+  }
+  levels = { cu, tip, why: { cu: cuWhy, tip: tipWhy } };
+  return levels;
 }

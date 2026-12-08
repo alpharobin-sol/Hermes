@@ -81,6 +81,11 @@ export default function Privacy() {
               "90 days",
             ],
             [
+              "Swap landings",
+              "Whether each swap Hermes built landed, how it was sent, the fee levels it was built at, and how many seconds it took from the send to your browser seeing it land, counted per day. Your browser reports the seconds with the signature. They name no wallet or transaction",
+              "90 days",
+            ],
+            [
               "Public API keys",
               "For teams that use the public API: the team's name, the key's limit, a hash of the key (never the key) and when it was last used",
               "Until the key is revoked, then kept as revoked",
@@ -136,7 +141,9 @@ export default function Privacy() {
       <Section slug="privacy" id="device">
         <p>
           Hermes keeps your settings in your browser: the theme, your wallet&apos;s name, Match answers, Getting started,
-          how the sidebar is folded and alerts. With your OK, Vercel Web Analytics counts visits. The{" "}
+          how the sidebar is folded and alerts. While the app is in private beta, a cookie keeps the access code you
+          entered, and Hermes checks it on each visit to the app without storing it anywhere else. With your OK, Vercel
+          Web Analytics counts visits. The{" "}
           <Link href="/docs/cookies" className={LINK}>
             Cookie policy
           </Link>{" "}

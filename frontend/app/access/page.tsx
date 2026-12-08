@@ -1,0 +1,51 @@
+import type { Metadata } from "next"
+import Link from "next/link"
+import { cookies } from "next/headers"
+import { redirect } from "next/navigation"
+
+import { Wordmark } from "@/components/app/layout/wordmark"
+import { ACCESS_COOKIE, codeWorks, gateOn, safeNext } from "@/lib/access"
+import { AccessForm } from "./access-form"
+
+// Private beta gate (owner's call, 8 Dec 2026; remove before launch with proxy.ts and lib/access.ts)
+export const metadata: Metadata = {
+  title: "Private beta · Hermes",
+  robots: { index: false, follow: false },
+  alternates: { canonical: null },
+}
+
+export const dynamic = "force-dynamic"
+
+export default async function AccessPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
+  const { next: asked } = await searchParams
+  const next = safeNext(typeof asked === "string" ? asked : undefined)
+  // A code already in this browser, or the gate off: straight on
+  const jar = await cookies()
+  if (!gateOn() || (await codeWorks(jar.get(ACCESS_COOKIE)?.value))) redirect(next)
+
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-[460px] select-none flex-col justify-center px-4 py-10">
+      <Link href="/" aria-label="Hermes home" className="mx-auto mb-6 block w-fit">
+        <Wordmark className="h-7 w-auto" />
+      </Link>
+      <section className="plaque arch [--arch:56px]">
+        <div className="plaque-inner px-5 pb-6 pt-10 text-center md:px-6">
+          <p className="eyebrow">Private beta</p>
+          <h1 className="mt-2 font-display text-heading font-bold">Enter your access code</h1>
+          <p className="mt-2 text-balance text-small text-muted-foreground">Hermes is in private beta. The app opens with a code until launch.</p>
+          <AccessForm next={next} />
+        </div>
+      </section>
+      <p className="mt-6 text-balance text-center text-small text-muted-foreground">
+        No code yet? Follow{" "}
+        <a href="https://x.com/Hermes_agg" target="_blank" rel="noopener noreferrer" className="text-foreground underline-offset-2 hover:underline">
+          @Hermes_agg
+        </a>{" "}
+        for the launch, or read the{" "}
+        <Link href="/docs" className="text-foreground underline-offset-2 hover:underline">
+          Docs
+        </Link>
+      </p>
+    </main>
+  )
+}

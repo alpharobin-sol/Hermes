@@ -12,7 +12,8 @@ import { DepositAPI, type DepositQuote, type RouteQuote, type ServerRouteQuote, 
 // The API quotes the direct deposits (Jito's stake pool, Marinade, Kamino Lend, Jupiter Lend) and hands back
 // the Jupiter swaps, which this browser quotes itself: Jupiter limits requests per IP, and the API's IP is shared.
 // Each route keeps whichever path gives more of the token, the way the deposit does. Quotes refresh every 15
-// seconds while the page is in view. The best one is the route that leaves the most over the chosen horizon (a month,
+// seconds while the page is in view. A swap counts at its quote less what Hermes's own swaps of that pair and size fell
+// short on average, once there are enough. The best one is the route that leaves the most over the chosen horizon (a month,
 // six months or a year) at today's APY, once the entry cost (price impact, trading under value) and the exit cost
 // (selling back to SOL at today's price) are taken off. The shorter the horizon, the more those costs weigh.
 
@@ -83,6 +84,11 @@ async function settle(server: ServerRouteQuote, inputSymbol: string, signal: Abo
       swapError = RETRY_LATER
     }
   }
+
+  // A swap counts at what it is expected to land: its quote less what Hermes's own swaps of this pair and size fell
+  // short on average, once there are enough of them (Engine IV). A direct deposit lands what it quotes.
+  const shortfall = server.swap?.shortfallBps ?? null
+  if (swap && shortfall !== null) swap = { ...swap, outAmount: String(Number(swap.outAmount) * (1 - shortfall / 10_000)) }
 
   const direct = server.quote
   let chosen = direct ?? swap

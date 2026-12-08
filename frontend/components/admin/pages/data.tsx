@@ -17,6 +17,27 @@ interface DataHealth {
   builds: UsageDay[]
   fills?: { minFills: number; pairs: FillStats[] }
   fits?: { key: string; fits: boolean; at: string }[]
+  sends?: { minSends: number; rows: SendStats[]; fees: FeeLevels }
+}
+
+// How swaps Hermes built went out and landed over 7 days, per send path and fee level (Engine IV)
+interface SendStats {
+  via: SentVia
+  cu: "high" | "veryHigh"
+  tip: "p75" | "p95" | "none"
+  landed: number
+  dropped: number
+  timed: number
+  meanMs: number | null
+  p50Ms: number | null
+  p90Ms: number | null
+}
+
+// The fee levels swaps are built at now, each with the counts behind it
+interface FeeLevels {
+  cu: "high" | "veryHigh"
+  tip: "p75" | "p95"
+  why: { cu: string; tip: string }
 }
 
 type SentVia = "jito" | "jito-rpc" | "rpc" | "wallet"
@@ -183,6 +204,7 @@ export function DataPage() {
             </Panel>
             <BuildFailures failures={data.failures} builds={data.builds} routeCell={routeCell} nameOf={new Map([...routeOf].map(([id, r]) => [id, `${r.name} ${r.token}`]))} />
             {data.fills && <FillsPanel minFills={data.fills.minFills} pairs={data.fills.pairs} fits={data.fits ?? []} />}
+            {data.sends && <SendsPanel minSends={data.sends.minSends} rows={data.sends.rows} fees={data.sends.fees} />}
           </div>
         </>
       )}
@@ -317,6 +339,57 @@ function FillsPanel({ minFills, pairs, fits }: { minFills: number; pairs: FillSt
           <EmptyNote>No chain built in the last day</EmptyNote>
         )}
       </div>
+    </Panel>
+  )
+}
+
+const CU_LABEL = { high: "High", veryHigh: "Very high" } as const
+const TIP_LABEL = { p75: "75th percentile", p95: "95th percentile", none: "No tip" } as const
+const seconds = (ms: number | null) => (ms == null ? "–" : `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)} s`)
+
+// Engine IV: how each swap went out and whether it landed, and the fee levels Hermes picked from that
+function SendsPanel({ minSends, rows, fees }: { minSends: number; rows: SendStats[]; fees: FeeLevels }) {
+  const landed = rows.reduce((s, r) => s + r.landed, 0)
+  const dropped = rows.reduce((s, r) => s + r.dropped, 0)
+  return (
+    <Panel
+      title="How swaps land"
+      note={`Last 7 days. Time: from the send to the browser seeing it land, the median and 9 in 10 as the upper edge of their bin. Each fee level is judged after ${minSends} sends at the lower one`}
+    >
+      <div className="mb-4 grid gap-3 text-small sm:grid-cols-2">
+        <div className="rounded-field bg-plate p-4">
+          <div className="label-caps text-muted-foreground">Jito tip now</div>
+          <div className="mt-1 font-medium">{TIP_LABEL[fees.tip]}</div>
+          <div className="mt-1 text-muted-foreground">{fees.why.tip}</div>
+        </div>
+        <div className="rounded-field bg-plate p-4">
+          <div className="label-caps text-muted-foreground">Priority fee now</div>
+          <div className="mt-1 font-medium">Jupiter&apos;s {CU_LABEL[fees.cu].toLowerCase()} level</div>
+          <div className="mt-1 text-muted-foreground">{fees.why.cu}</div>
+        </div>
+      </div>
+      {rows.length ? (
+        <>
+          <div className="mb-4 text-small text-muted-foreground">
+            {num(landed)} landed, {num(dropped)} never landed.
+          </div>
+          <Table head={["Sent", "Tip", "Priority fee", "Landed", "Never landed", "Median", "9 in 10"]}>
+            {rows.map((r) => (
+              <tr key={`${r.via}|${r.cu}|${r.tip}`}>
+                <Td className="font-medium">{VIA_LABEL[r.via] ?? r.via}</Td>
+                <Td>{TIP_LABEL[r.tip] ?? r.tip}</Td>
+                <Td>{CU_LABEL[r.cu] ?? r.cu}</Td>
+                <Td className="tabular-nums">{num(r.landed)}</Td>
+                <Td className="tabular-nums">{num(r.dropped)}</Td>
+                <Td className="tabular-nums">{r.p50Ms == null ? "–" : `Within ${seconds(r.p50Ms)}`}</Td>
+                <Td className="tabular-nums">{r.p90Ms == null ? (r.timed ? "Over a minute" : "–") : `Within ${seconds(r.p90Ms)}`}</Td>
+              </tr>
+            ))}
+          </Table>
+        </>
+      ) : (
+        <EmptyNote>No swap has gone out since sends started counting</EmptyNote>
+      )}
     </Panel>
   )
 }

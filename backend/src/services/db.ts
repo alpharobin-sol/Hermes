@@ -283,6 +283,21 @@ const SCHEMA = `
     via_wallet integer not null default 0,
     primary key (day, pair, size, path)
   );
+  -- Engine IV (services/fills.ts feeLevels): how each swap Hermes built went out and whether it landed, per day, send
+  -- path (Jito, Jito then the RPC, the RPC, the wallet) and the fee levels it was built at. hist counts landings by the
+  -- time from the send to the browser seeing them land (fills.ts LAND_EDGES). Never the wallet or the signature.
+  create table if not exists swap_sends (
+    day date not null,
+    via text not null,
+    cu text not null,
+    tip text not null,
+    landed integer not null default 0,
+    dropped integer not null default 0,
+    timed integer not null default 0,
+    sum_ms double precision not null default 0,
+    hist integer[] not null,
+    primary key (day, via, cu, tip)
+  );
   -- Which chains of legs fit one transaction (services/fuse.ts), kept a day, so a restart keeps what builds found
   create table if not exists engine_fits (
     key text primary key,
