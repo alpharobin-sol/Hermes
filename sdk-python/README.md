@@ -133,14 +133,14 @@ Codes: `not_found`, `bad_token`, `bad_mint`, `bad_days`, `bad_risk`, `bad_horizo
 | Option | Default | |
 | --- | --- | --- |
 | `api_key` | none | Your key: a higher limit, and webhooks |
-| `base_url` | `https://hermes-api-pyw9.onrender.com` | |
+| `base_url` | `https://api.hermesagg.xyz` | |
 | `timeout` | `20.0` | Seconds |
 
 ## More
 
 - Docs: https://www.hermesagg.xyz/docs/api
-- OpenAPI: https://hermes-api-pyw9.onrender.com/v1/openapi.json
-- For AI agents: the same data as MCP tools at https://hermes-api-pyw9.onrender.com/mcp
+- OpenAPI: https://api.hermesagg.xyz/v1/openapi.json
+- For AI agents: the same data as MCP tools at https://api.hermesagg.xyz/mcp
 - TypeScript: `@hermesagg/sdk`
 
 MIT licensed. Hermes routes to these protocols; it is not partnered with them.

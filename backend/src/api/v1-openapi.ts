@@ -38,7 +38,7 @@ export const OPENAPI = {
       "Hermes rates every Solana yield route it routes to with a Safety Score built from live data. This API gives that judgement to other apps: each route's rate, score part by part with sources, market terms, backing check, exit cost and swap depth, the Match ranking, and what Hermes's own swaps really filled at. Read only, but for a key's own webhooks. Without a key: 60 requests a minute. A key in x-api-key: 600 a minute, and webhooks: Hermes posts to your HTTPS address, signed, when something changes on a route you follow. The same answers are tools for AI agents on the MCP server at /mcp (Streamable HTTP). APY is today's rate, never a promise of returns.",
     contact: { name: 'Hermes', url: 'https://www.hermesagg.xyz/docs/api' },
   },
-  servers: [{ url: 'https://hermes-api-pyw9.onrender.com' }],
+  servers: [{ url: 'https://api.hermesagg.xyz' }],
   components: {
     securitySchemes: {
       partnerKey: { type: 'apiKey', in: 'header', name: 'x-api-key', description: 'Optional for reads: raises the limit to 600 a minute. Needed for webhooks.' },

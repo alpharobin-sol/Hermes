@@ -26,7 +26,7 @@ import type {
 
 export * from './types.js';
 
-export const DEFAULT_BASE_URL = 'https://hermes-api-pyw9.onrender.com';
+export const DEFAULT_BASE_URL = 'https://api.hermesagg.xyz';
 
 export interface HermesOptions {
   /**
@@ -34,7 +34,7 @@ export interface HermesOptions {
    * Keep it on your server: anyone who can read your page can read a key sent from a browser.
    */
   apiKey?: string;
-  /** Default https://hermes-api-pyw9.onrender.com */
+  /** Default https://api.hermesagg.xyz */
   baseUrl?: string;
   /** A fetch to use in place of the global one (Node 20 and later have one) */
   fetch?: typeof fetch;

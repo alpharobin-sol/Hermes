@@ -4,7 +4,7 @@ import { C, Callout, Code, DocTitle, LINK, List, Out, Section, Table, docMetadat
 
 export const metadata = docMetadata("api")
 
-const API = "https://hermes-api-pyw9.onrender.com"
+const API = "https://api.hermesagg.xyz"
 
 const SDK_EXAMPLE = `import { Hermes } from "@hermesagg/sdk"
 
@@ -217,7 +217,8 @@ export default function ApiDocs() {
 
       <Section slug="api" id="endpoints">
         <p>
-          The API is at <C>{API}</C>. A route&apos;s <C>id</C> is Hermes&apos;s id (<C>jito</C>), its page&apos;s slug (
+          The API is at <C>{API}</C>, an address that stays the same wherever Hermes runs. The host behind it (
+          <C>hermes-api-pyw9.onrender.com</C> today) answers too, but changes if Hermes moves. A route&apos;s <C>id</C> is Hermes&apos;s id (<C>jito</C>), its page&apos;s slug (
           <C>jitosol</C>) or the mint of the token it gives (JitoSOL&apos;s mint). <C>token</C> is <C>SOL</C> or{" "}
           <C>USDC</C>. <C>mint</C> on <C>/v1/routes</C> takes a deposit token&apos;s mint (every USDC route) or a staking or
           jl token&apos;s (the one route that gives it).
