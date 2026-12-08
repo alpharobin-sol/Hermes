@@ -133,7 +133,9 @@ export default function Privacy() {
       <Section slug="privacy" id="device">
         <p>
           Hermes keeps your settings in your browser: the theme, your wallet&apos;s name, Match answers, Getting started,
-          how the sidebar is folded and alerts. With your OK, Vercel Web Analytics counts visits. The{" "}
+          how the sidebar is folded and alerts. While the app is in private beta, a cookie keeps the access code you
+          entered, and Hermes checks it on each visit to the app without storing it anywhere else. With your OK, Vercel
+          Web Analytics counts visits. The{" "}
           <Link href="/docs/cookies" className={LINK}>
             Cookie policy
           </Link>{" "}
