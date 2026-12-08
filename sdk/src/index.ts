@@ -15,6 +15,12 @@ import type {
   RoutesMeta,
   Status,
   Token,
+  NewWebhook,
+  Webhook,
+  WebhookEvent,
+  WebhookEventInfo,
+  WebhookEventName,
+  WebhookTest,
 } from './types.js';
 
 export * from './types.js';
@@ -23,13 +29,13 @@ export const DEFAULT_BASE_URL = 'https://hermes-api-pyw9.onrender.com';
 
 export interface HermesOptions {
   /**
-   * A partner key from Hermes. Raises the limit from 60 to 600 requests a minute.
+   * A key from Hermes. Raises the limit from 60 to 600 requests a minute and lets you register webhooks.
    * Keep it on your server: anyone who can read your page can read a key sent from a browser.
    */
   apiKey?: string;
   /** Default https://hermes-api-pyw9.onrender.com */
   baseUrl?: string;
-  /** A fetch to use in place of the global one (Node 18 and later have one) */
+  /** A fetch to use in place of the global one (Node 20 and later have one) */
   fetch?: typeof fetch;
   /** Give up after this long. Default 20 seconds: the API may take a few seconds to wake */
   timeoutMs?: number;
@@ -72,7 +78,7 @@ export class Hermes {
     this.baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, '');
     this.apiKey = options.apiKey;
     const fetcher = options.fetch ?? (typeof fetch === 'function' ? fetch : undefined);
-    if (!fetcher) throw new Error('No fetch here. Use Node 18 or later, or pass options.fetch.');
+    if (!fetcher) throw new Error('No fetch here. Use Node 20 or later, or pass options.fetch.');
     // Called unbound, a browser's fetch throws "Illegal invocation"
     this.fetcher = options.fetch ? options.fetch : (input, init) => fetcher(input, init);
     this.timeoutMs = options.timeoutMs ?? 20_000;
@@ -134,18 +140,49 @@ export class Hermes {
     return this.get('/v1/status');
   }
 
-  private async get<T>(path: string, query: Query = {}): Promise<T> {
+  /**
+   * Webhooks: Hermes posts to your HTTPS address when something changes on a route you follow, so you never poll.
+   * Every method but events() needs an API key. Check each post with verifyWebhook().
+   */
+  readonly webhooks = {
+    /** What a webhook can follow. No key needed */
+    events: (): Promise<HermesResponse<WebhookEventInfo[]>> => this.get('/v1/webhooks/events'),
+    /** Your key's webhooks */
+    list: (): Promise<HermesResponse<Webhook[]>> => this.get('/v1/webhooks'),
+    /**
+     * A new webhook. events: every event when left out. routes: ids, page slugs or a staking or jl token's mint, every
+     * route when left out. The answer carries the secret that signs its posts, once: keep it.
+     */
+    create: (params: { url: string; events?: WebhookEventName[]; routes?: string[] }): Promise<HermesResponse<NewWebhook>> =>
+      this.request('POST', '/v1/webhooks', {}, params),
+    /** Stop and delete a webhook */
+    delete: (id: string): Promise<HermesResponse<{ deleted: boolean }>> => this.request('DELETE', `/v1/webhooks/${encodeURIComponent(id)}`),
+    /** A signed ping now. A webhook turned off after failures comes back on when it lands */
+    test: (id: string): Promise<HermesResponse<WebhookTest>> => this.request('POST', `/v1/webhooks/${encodeURIComponent(id)}/test`),
+  };
+
+  private get<T>(path: string, query: Query = {}): Promise<T> {
+    return this.request('GET', path, query);
+  }
+
+  private async request<T>(method: 'GET' | 'POST' | 'DELETE', path: string, query: Query = {}, json?: unknown): Promise<T> {
     const url = new URL(this.baseUrl + path);
     for (const [key, value] of Object.entries(query)) if (value !== undefined) url.searchParams.set(key, String(value));
 
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (this.apiKey) headers['x-api-key'] = this.apiKey;
+    if (json !== undefined) headers['Content-Type'] = 'application/json';
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
     let res: Response;
     try {
-      res = await this.fetcher(url.toString(), { headers, signal: controller.signal });
+      res = await this.fetcher(url.toString(), {
+        method,
+        headers,
+        body: json === undefined ? undefined : JSON.stringify(json),
+        signal: controller.signal,
+      });
     } catch (error) {
       if (controller.signal.aborted) throw new HermesError(0, 'timeout', `Hermes didn't answer within ${this.timeoutMs} ms.`);
       throw new HermesError(0, 'network', `Couldn't reach Hermes: ${error instanceof Error ? error.message : String(error)}`);
@@ -172,6 +209,43 @@ export class Hermes {
     if (!body || typeof body !== 'object' || !('data' in body)) throw new HermesError(res.status, 'bad_response', 'Hermes sent an answer this client cannot read.');
     return body as T;
   }
+}
+
+/**
+ * Check a webhook post came from Hermes and is fresh, then read it. Pass the body exactly as it arrived (the raw
+ * string, before any JSON parsing), the Hermes-Signature header and the webhook's secret. Throws HermesError with
+ * code bad_signature or stale_signature when it doesn't check out.
+ *
+ *   const event = await verifyWebhook(rawBody, req.headers['hermes-signature'], process.env.HERMES_WEBHOOK_SECRET);
+ */
+export async function verifyWebhook(
+  rawBody: string,
+  signatureHeader: string | null | undefined,
+  secret: string,
+  options: { toleranceSeconds?: number; now?: number } = {}
+): Promise<WebhookEvent> {
+  const parts = Object.fromEntries(
+    String(signatureHeader ?? '')
+      .split(',')
+      .map((part) => part.trim().split('='))
+      .filter((pair) => pair.length === 2)
+  ) as Record<string, string>;
+  const timestamp = Number(parts.t);
+  if (!Number.isFinite(timestamp) || !/^[0-9a-f]{64}$/.test(parts.v1 ?? '')) throw new HermesError(0, 'bad_signature', 'No Hermes signature on this post.');
+  const now = Math.floor((options.now ?? Date.now()) / 1000);
+  if (Math.abs(now - timestamp) > (options.toleranceSeconds ?? 300)) throw new HermesError(0, 'stale_signature', 'This post was signed too long ago.');
+
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) throw new Error('No WebCrypto here. Use Node 20 or later.');
+  const encoder = new TextEncoder();
+  const key = await subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const expected = new Uint8Array(await subtle.sign('HMAC', key, encoder.encode(`${timestamp}.${rawBody}`)));
+  const given = parts.v1.match(/../g)!.map((hex) => parseInt(hex, 16));
+  // Compare every byte, so the time taken says nothing about where a forged signature first differs
+  let diff = expected.length ^ given.length;
+  for (let i = 0; i < expected.length; i++) diff |= expected[i] ^ (given[i] ?? 0);
+  if (diff !== 0) throw new HermesError(0, 'bad_signature', "This post's signature doesn't match the secret.");
+  return JSON.parse(rawBody) as WebhookEvent;
 }
 
 export default Hermes;

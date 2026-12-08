@@ -1,5 +1,4 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { timingSafeEqual } from 'crypto';
 import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
 import { logger } from '../utils/logger';
 import { solanaNetwork } from '../config/runtime';
@@ -13,6 +12,9 @@ import { fitsLearned } from '../services/fuse';
 import { OPENAPI } from './v1-openapi';
 import { methodology, scoreMethodMeta } from './v1-method';
 import { badgeSvg, BadgeTone } from './v1-badge';
+import { BASE58, SITE, exitTight, mintsOf, publicRoute, routeLabel, routeSlug } from './v1-shape';
+import { ApiClient, clientForKey, countCall, DEFAULT_KEYED_PER_MINUTE, KEYLESS } from '../services/api-keys';
+import { createWebhook, deleteWebhook, EVENT_NAMES, listWebhooks, testWebhook, WEBHOOK_EVENTS, WebhookError, webhooksOn } from '../services/webhooks';
 
 /**
  * PUBLIC API v1
@@ -21,36 +23,15 @@ import { badgeSvg, BadgeTone } from './v1-badge';
  * Hermes's own swaps really filled at, and the Match ranking. Read only: nothing here builds a transaction or reads a
  * wallet. Every number carries its source and when it was read.
  *
- * Open to any site (CORS *, no credentials). Without a key: 60 requests a minute per client. A partner key
- * (`x-api-key`, listed in PUBLIC_API_KEYS as name:key pairs on Render) gets 600 a minute of its own.
+ * Open to any site (CORS *, no credentials, GET only). Without a key: 60 requests a minute per client. A key
+ * (`x-api-key`: made in the admin's API page, or a PUBLIC_API_KEYS name:key pair on Render) gets 600 a minute of its
+ * own, or the limit the admin set, and may register webhooks (POST and DELETE under /v1/webhooks, from a server).
  */
 
-const SITE = 'https://www.hermesagg.xyz';
 const KEYLESS_PER_MINUTE = Number(process.env.PUBLIC_API_PER_MINUTE || 60);
-const KEYED_PER_MINUTE = Number(process.env.PUBLIC_API_KEYED_PER_MINUTE || 600);
 // Fills are published only for a pair and size with at least this many landed swaps, so no one trade can be picked out
 const MIN_PUBLISHED_FILLS = 5;
-const HIGH_UTILIZATION = 0.95;
 const MODERATE_MIN_SCORE = 60;
-
-// "partner-a:<key>,partner-b:<key>", each key 16 characters or more: the names tell partners apart in the limiter, keys stay on the server
-const KEYS: { name: string; key: Buffer }[] = (process.env.PUBLIC_API_KEYS || '')
-  .split(',')
-  .map((entry) => entry.trim())
-  .filter(Boolean)
-  .map((entry) => {
-    const at = entry.indexOf(':');
-    return { name: entry.slice(0, at), key: Buffer.from(entry.slice(at + 1)) };
-  })
-  .filter((k) => k.name && k.key.length >= 16);
-
-function partnerOf(req: Request): string | null {
-  const given = req.headers['x-api-key'];
-  if (typeof given !== 'string' || !given) return null;
-  const buf = Buffer.from(given);
-  for (const k of KEYS) if (k.key.length === buf.length && timingSafeEqual(k.key, buf)) return k.name;
-  return null;
-}
 
 function clientKey(req: Request): string {
   const forwarded = req.headers['cf-connecting-ip'];
@@ -62,26 +43,49 @@ const fail = (res: Response, status: number, code: string, message: string): voi
   res.status(status).json({ error: { code, message } });
 };
 
+// The key's client, read once per request: an admin key (services/api-keys.ts) or a PUBLIC_API_KEYS pair
+const clientOf = (res: Response): ApiClient | null => res.locals.apiClient ?? null;
+
 const limiter = rateLimit({
   windowMs: 60_000,
   standardHeaders: true,
   legacyHeaders: false,
-  limit: (req: Request) => (partnerOf(req) ? KEYED_PER_MINUTE : KEYLESS_PER_MINUTE),
-  keyGenerator: (req: Request) => {
-    const partner = partnerOf(req);
-    return partner ? `key:${partner}` : clientKey(req);
+  limit: (_req: Request, res: Response) => clientOf(res)?.perMinute ?? KEYLESS_PER_MINUTE,
+  keyGenerator: (req: Request, res: Response) => {
+    const client = clientOf(res);
+    return client ? `key:${client.id}` : clientKey(req);
   },
   skip: (req: Request) => req.method === 'OPTIONS',
   handler: (_req: Request, res: Response) =>
-    fail(res, 429, 'rate_limited', `Too many requests. Without a key the limit is ${KEYLESS_PER_MINUTE} a minute.`),
+    fail(
+      res,
+      429,
+      'rate_limited',
+      clientOf(res)
+        ? `Too many requests. This key's limit is ${clientOf(res)!.perMinute} a minute.`
+        : `Too many requests. Without a key the limit is ${KEYLESS_PER_MINUTE} a minute.`
+    ),
   validate: { keyGeneratorIpFallback: false },
 });
 
 const router = Router();
+router.use((req: Request, res: Response, next: NextFunction) => {
+  res.locals.apiClient = clientForKey(req.headers['x-api-key']);
+  return next();
+});
 router.use(limiter);
 router.use((req: Request, res: Response, next: NextFunction) => {
-  if (req.method !== 'GET' && req.method !== 'OPTIONS') return fail(res, 405, 'method_not_allowed', 'The public API is read only.');
+  // Read only, but for a key's own webhooks
+  const writable = req.path === '/webhooks' || req.path.startsWith('/webhooks/');
+  if (req.method !== 'GET' && req.method !== 'OPTIONS' && !(writable && (req.method === 'POST' || req.method === 'DELETE')))
+    return fail(res, 405, 'method_not_allowed', 'The public API is read only, but for a key\'s webhooks.');
   res.set('X-Hermes-Api', 'v1');
+  // Counted per day, client and endpoint once the answer goes: never an IP, a query or the answer
+  res.on('finish', () => {
+    if (req.method === 'OPTIONS') return;
+    const endpoint = req.route?.path ? `${req.method} /v1${req.route.path}` : 'other';
+    countCall(clientOf(res)?.id ?? KEYLESS, endpoint);
+  });
   return next();
 });
 
@@ -92,83 +96,6 @@ const meta = (extra: Record<string, unknown> = {}) => ({
   scoreMethod: scoreMethodMeta(),
   ...extra,
 });
-
-// ---------- The public shape of a route ----------
-
-function routeSlug(route: YieldRoute): string {
-  const label =
-    route.category === 'liquid-staking' && route.receipt
-      ? route.receipt
-      : route.name.toLowerCase().includes(route.token.toLowerCase())
-        ? route.name
-        : `${route.name} ${route.token}`;
-  return label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-}
-
-const typeOf = (route: YieldRoute) => (route.category === 'liquid-staking' ? 'liquid-staking' : route.curator ? 'lending-vault' : 'lending');
-
-function exitTight(route: YieldRoute): boolean {
-  if (typeof route.utilization === 'number') return route.utilization >= HIGH_UTILIZATION;
-  return typeof route.withdrawable === 'number' && route.withdrawable <= 1 - HIGH_UTILIZATION;
-}
-
-function depositOpen(route: YieldRoute): boolean {
-  const controls = globalControls();
-  return !!route.deposit && route.status === 'live' && !controls.depositsPaused && !controls.maintenance;
-}
-
-// The deposit token's mint, and the mint of the token that lands in the wallet (a staking token or a jl token)
-function mintsOf(route: YieldRoute): { mint: string; receiptMint: string | null } {
-  return { mint: TOKENS[route.token as InputToken]?.mint ?? '', receiptMint: getRoute(route.id)?.receipt?.mint ?? null };
-}
-
-function publicRoute(route: YieldRoute, detail = false) {
-  const { mint, receiptMint } = mintsOf(route);
-  return {
-    id: route.id,
-    slug: routeSlug(route),
-    name: route.name,
-    protocol: route.protocol,
-    type: typeOf(route),
-    token: route.token,
-    mint,
-    receipt: route.receipt,
-    receiptMint,
-    curator: route.curator,
-    apy: route.apy,
-    apyWindow: route.apyWindow ?? 'today',
-    tvlUsd: route.tvl,
-    utilization: route.utilization,
-    withdrawable: route.withdrawable,
-    exitCost: route.exitCost,
-    risk: route.risk,
-    topRated: route.topRated,
-    safety: route.safety
-      ? {
-          score: route.safety.score,
-          parts: route.safety.parts.map(({ key, label, points, max, detail: what, source }) => ({ key, label, points, max, detail: what, source })),
-          deductions: route.safety.deductions.map(({ key, label, points, detail: what, source, link }) => ({ key, label, points, detail: what, source, link: link ?? null })),
-        }
-      : null,
-    backing: route.market?.backing ?? null,
-    market: route.market ? { terms: route.market.terms, sources: route.market.sources } : null,
-    ...(detail ? { depth: route.depth } : {}),
-    deposit: {
-      status: route.deposit,
-      open: depositOpen(route),
-      cap: route.depositCap,
-      routeStatus: route.status,
-      reason: route.statusReason,
-    },
-    source: route.source,
-    updatedAt: route.updatedAt,
-    links: {
-      app: `${SITE}/app?route=${encodeURIComponent(route.id)}`,
-      page: `${SITE}/routes/${routeSlug(route)}`,
-      protocol: route.website,
-    },
-  };
-}
 
 function tokenParam(req: Request, res: Response): InputToken | undefined | false {
   if (req.query.token === undefined) return undefined;
@@ -181,8 +108,6 @@ function tokenParam(req: Request, res: Response): InputToken | undefined | false
 }
 
 const byScore = (a: YieldRoute, b: YieldRoute) => (b.safety?.score ?? -1) - (a.safety?.score ?? -1) || b.apy - a.apy;
-
-const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 // A route by its id (jito), its page's slug (jitosol) or the mint of the token it gives (JitoSOL's mint)
 const routeMatches = (r: YieldRoute, id: string) => r.id === id || routeSlug(r) === id || (BASE58.test(id) && mintsOf(r).receiptMint === id);
@@ -227,8 +152,13 @@ router.get('/', (_req, res) => {
         'GET /v1/methodology',
         'GET /v1/status',
         'GET /v1/badge/{id}.svg',
+        'GET /v1/webhooks/events',
+        'GET /v1/webhooks (key)',
+        'POST /v1/webhooks (key)',
+        'DELETE /v1/webhooks/{id} (key)',
+        'POST /v1/webhooks/{id}/test (key)',
       ],
-      limits: { keyless: `${KEYLESS_PER_MINUTE} a minute`, withKey: `${KEYED_PER_MINUTE} a minute` },
+      limits: { keyless: `${KEYLESS_PER_MINUTE} a minute`, withKey: `${DEFAULT_KEYED_PER_MINUTE} a minute` },
     },
     meta: meta(),
   });
@@ -451,7 +381,7 @@ router.get(
     let tone: BadgeTone = 'none';
     let title = 'Hermes Safety Score: unknown route';
     if (route) {
-      const name = route.receipt && route.category === 'liquid-staking' ? route.receipt : `${route.name}${route.name.includes(route.token) ? '' : ` ${route.token}`}`;
+      const name = routeLabel(route);
       if (route.safety) {
         value = String(route.safety.score);
         tone = route.risk;
@@ -470,6 +400,86 @@ router.get(
       'Cross-Origin-Resource-Policy': 'cross-origin',
     });
     res.send(badgeSvg(value, tone, title));
+  })
+);
+
+// ---------- Webhooks, for a key ----------
+
+/** GET /v1/webhooks/events: what a webhook can follow (no key needed) */
+router.get('/webhooks/events', (_req, res) => {
+  res.set('Cache-Control', 'public, max-age=3600');
+  res.json({
+    data: EVENT_NAMES.map((name) => ({ name, when: WEBHOOK_EVENTS[name] })),
+    meta: meta({
+      signature:
+        'Hermes-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>" with the webhook\'s secret>. Refuse a t more than 5 minutes old.',
+      cadence: 'Checked every 10 minutes. Each event goes at most once a day per webhook and route.',
+    }),
+  });
+});
+
+// Webhooks belong to a key: without one they are refused
+function keyed(res: Response): ApiClient | null {
+  const client = clientOf(res);
+  if (!client) {
+    fail(res, 401, 'key_required', 'Webhooks need an API key in x-api-key. Ask Hermes for one: see /docs/api.');
+    return null;
+  }
+  if (!webhooksOn()) {
+    fail(res, 503, 'unavailable', 'Webhooks are off on this server right now.');
+    return null;
+  }
+  return client;
+}
+
+const webhookWrap =
+  (handler: (req: Request, res: Response, client: ApiClient) => Promise<unknown>) =>
+  (req: Request, res: Response) => {
+    const client = keyed(res);
+    if (!client) return;
+    res.set('Cache-Control', 'no-store');
+    handler(req, res, client).catch((error) => {
+      if (error instanceof WebhookError) return fail(res, error.status, error.code, error.message);
+      logger.error(`Public API ${req.path} failed: ${error instanceof Error ? error.message : error}`);
+      if (!res.headersSent) fail(res, 500, 'internal', 'Something failed on Hermes. Try again shortly.');
+    });
+  };
+
+/** GET /v1/webhooks: this key's webhooks */
+router.get(
+  '/webhooks',
+  webhookWrap(async (_req, res, client) => {
+    res.json({ data: await listWebhooks(client.id), meta: meta() });
+  })
+);
+
+/**
+ * POST /v1/webhooks {url, events?, routes?}: a new webhook. events defaults to every event, routes to every route
+ * (ids, page slugs or a staking or jl token's mint). The secret is in this answer only: keep it.
+ */
+router.post(
+  '/webhooks',
+  webhookWrap(async (req, res, client) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const hook = await createWebhook(client.id, { url: body.url, events: body.events, routes: body.routes });
+    res.status(201).json({ data: hook, meta: meta() });
+  })
+);
+
+/** DELETE /v1/webhooks/{id} */
+router.delete(
+  '/webhooks/:id',
+  webhookWrap(async (req, res, client) => {
+    if (!(await deleteWebhook(client.id, String(req.params.id)))) return fail(res, 404, 'not_found', 'No such webhook for this key.');
+    res.json({ data: { deleted: true }, meta: meta() });
+  })
+);
+
+/** POST /v1/webhooks/{id}/test: a signed ping now. A webhook turned off after failures comes back when it lands. */
+router.post(
+  '/webhooks/:id/test',
+  webhookWrap(async (req, res, client) => {
+    res.json({ data: await testWebhook(client.id, String(req.params.id)), meta: meta() });
   })
 );
 

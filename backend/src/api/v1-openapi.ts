@@ -33,14 +33,16 @@ export const OPENAPI = {
   openapi: '3.1.0',
   info: {
     title: 'Hermes public API',
-    version: '1.0.0',
+    version: '1.1.0',
     description:
-      "Hermes rates every Solana yield route it routes to with a Safety Score built from live data. This API gives that judgement to other apps: each route's rate, score part by part with sources, market terms, backing check, exit cost and swap depth, the Match ranking, and what Hermes's own swaps really filled at. Read only. Without a key: 60 requests a minute. A partner key in x-api-key: 600 a minute. APY is today's rate, never a promise of returns.",
+      "Hermes rates every Solana yield route it routes to with a Safety Score built from live data. This API gives that judgement to other apps: each route's rate, score part by part with sources, market terms, backing check, exit cost and swap depth, the Match ranking, and what Hermes's own swaps really filled at. Read only, but for a key's own webhooks. Without a key: 60 requests a minute. A key in x-api-key: 600 a minute, and webhooks: Hermes posts to your HTTPS address, signed, when something changes on a route you follow. APY is today's rate, never a promise of returns.",
     contact: { name: 'Hermes', url: 'https://www.hermesagg.xyz/docs/api' },
   },
   servers: [{ url: 'https://hermes-api-pyw9.onrender.com' }],
   components: {
-    securitySchemes: { partnerKey: { type: 'apiKey', in: 'header', name: 'x-api-key', description: 'Optional. Raises the limit to 600 a minute.' } },
+    securitySchemes: {
+      partnerKey: { type: 'apiKey', in: 'header', name: 'x-api-key', description: 'Optional for reads: raises the limit to 600 a minute. Needed for webhooks.' },
+    },
     schemas: {
       Meta: {
         type: 'object',
@@ -152,6 +154,53 @@ export const OPENAPI = {
           p95Bps: nnum,
           slippageBps: { ...nnum, description: "What Hermes sets now. Null: Jupiter's live estimate" },
           via: { type: 'object', properties: { jito: num, 'jito-rpc': num, rpc: num, wallet: num } },
+        },
+      },
+      WebhookEventName: { type: 'string', enum: ['score.dropped', 'apy.dropped', 'liquidity.low', 'depeg', 'deposits.outflow', 'terms.changed', 'backing.failed'] },
+      Webhook: {
+        type: 'object',
+        required: ['id', 'url', 'events', 'routes', 'createdAt', 'active', 'disabledReason', 'lastAttemptAt', 'lastStatus', 'failures'],
+        properties: {
+          id: str,
+          url: str,
+          events: { type: 'array', items: ref('WebhookEventName') },
+          routes: { type: ['array', 'null'], items: str, description: 'Route ids followed, or null for every route' },
+          createdAt: { type: 'string', format: 'date-time' },
+          active: { type: 'boolean', description: 'False once 50 sends in a row failed or the key was revoked. A test ping that lands turns it back on' },
+          disabledReason: nstr,
+          lastAttemptAt: { type: ['string', 'null'], format: 'date-time' },
+          lastStatus: { type: ['number', 'null'], description: "Your server's last answer" },
+          failures: { type: 'number', description: 'Failed sends in a row' },
+        },
+      },
+      WebhookEvent: {
+        type: 'object',
+        description:
+          'What Hermes posts to a webhook, with the headers Hermes-Signature (t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>" with the secret>), Hermes-Event-Id and Hermes-Event-Type',
+        required: ['id', 'type', 'createdAt', 'network', 'route', 'data', 'scoreMethod'],
+        properties: {
+          id: { type: 'string', description: 'evt_…' },
+          type: { oneOf: [ref('WebhookEventName'), { type: 'string', enum: ['ping'] }] },
+          createdAt: { type: 'string', format: 'date-time' },
+          network: str,
+          route: {
+            type: ['object', 'null'],
+            properties: {
+              id: str,
+              slug: str,
+              name: str,
+              protocol: str,
+              token: str,
+              mint: nstr,
+              receiptMint: nstr,
+              apy: num,
+              safety: { type: ['object', 'null'], properties: { score: num } },
+              topRated: { type: 'boolean' },
+              links: { type: 'object', properties: { page: str, api: str } },
+            },
+          },
+          data: { type: 'object', additionalProperties: true, description: 'What changed: before and now, the changes, the exit cost' },
+          scoreMethod: { type: 'object', properties: { version: str, settings: str } },
         },
       },
     },
@@ -329,6 +378,108 @@ export const OPENAPI = {
           }),
           ...errors,
         },
+      },
+    },
+    '/v1/webhooks/events': {
+      get: {
+        summary: 'What a webhook can follow, and how posts are signed',
+        security: [{}],
+        responses: {
+          '200': envelope({
+            type: 'array',
+            items: { type: 'object', required: ['name', 'when'], properties: { name: ref('WebhookEventName'), when: str } },
+          }),
+          '429': errors['429'],
+        },
+      },
+    },
+    '/v1/webhooks': {
+      get: {
+        summary: "Your key's webhooks",
+        security: [{ partnerKey: [] }],
+        responses: { '200': envelope({ type: 'array', items: ref('Webhook') }), ...{
+          '401': { description: 'No API key, or not a valid one', content: { 'application/json': { schema: ref('Error') } } },
+          '429': errors['429'],
+          '503': { description: 'Webhooks are off on this server', content: { 'application/json': { schema: ref('Error') } } },
+        } },
+      },
+      post: {
+        summary: 'A new webhook, up to 5 a key',
+        description:
+          'Checked every 10 minutes; each event goes at most once a day per webhook and route. HTTPS only, never to a private address, no redirects, 10 seconds to answer with a 2xx. 50 failures in a row turn it off. The answer carries the secret, once.',
+        security: [{ partnerKey: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['url'],
+                properties: {
+                  url: { type: 'string', description: 'Your HTTPS address' },
+                  events: { type: 'array', items: ref('WebhookEventName'), description: 'Every event when left out' },
+                  routes: { type: 'array', items: str, maxItems: 50, description: "Route ids, page slugs or a staking or jl token's mint. Every route when left out" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          '201': envelope({ allOf: [ref('Webhook'), { type: 'object', required: ['secret'], properties: { secret: { type: 'string', description: 'whsec_…: signs every post. Shown once' } } }] }),
+          '400': errors['400'],
+          '409': { description: 'This key has 5 webhooks already', content: { 'application/json': { schema: ref('Error') } } },
+          ...{
+          '401': { description: 'No API key, or not a valid one', content: { 'application/json': { schema: ref('Error') } } },
+          '429': errors['429'],
+          '503': { description: 'Webhooks are off on this server', content: { 'application/json': { schema: ref('Error') } } },
+        },
+        },
+      },
+    },
+    '/v1/webhooks/{id}': {
+      delete: {
+        summary: 'Stop and delete a webhook',
+        security: [{ partnerKey: [] }],
+        parameters: [{ name: 'id', in: 'path', required: true, schema: str }],
+        responses: {
+          '200': envelope({ type: 'object', required: ['deleted'], properties: { deleted: { type: 'boolean' } } }),
+          '404': { description: 'No such webhook for this key', content: { 'application/json': { schema: ref('Error') } } },
+          ...{
+          '401': { description: 'No API key, or not a valid one', content: { 'application/json': { schema: ref('Error') } } },
+          '429': errors['429'],
+          '503': { description: 'Webhooks are off on this server', content: { 'application/json': { schema: ref('Error') } } },
+        },
+        },
+      },
+    },
+    '/v1/webhooks/{id}/test': {
+      post: {
+        summary: 'Send a signed ping now',
+        description: 'A webhook turned off after failures comes back on when the ping lands.',
+        security: [{ partnerKey: [] }],
+        parameters: [{ name: 'id', in: 'path', required: true, schema: str }],
+        responses: {
+          '200': envelope({
+            type: 'object',
+            required: ['delivered', 'status', 'error'],
+            properties: { delivered: { type: 'boolean' }, status: { type: ['number', 'null'] }, error: nstr },
+          }),
+          '404': { description: 'No such webhook for this key', content: { 'application/json': { schema: ref('Error') } } },
+          ...{
+          '401': { description: 'No API key, or not a valid one', content: { 'application/json': { schema: ref('Error') } } },
+          '429': errors['429'],
+          '503': { description: 'Webhooks are off on this server', content: { 'application/json': { schema: ref('Error') } } },
+        },
+        },
+      },
+    },
+  },
+  webhooks: {
+    routeEvent: {
+      post: {
+        summary: 'Hermes posts this to your webhook',
+        requestBody: { content: { 'application/json': { schema: ref('WebhookEvent') } } },
+        responses: { '200': { description: 'Answer any 2xx within 10 seconds' } },
       },
     },
   },

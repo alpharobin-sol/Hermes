@@ -12,6 +12,8 @@ import { startHerald } from './herald';
 import { loadControls } from './services/controls';
 import { sweepUsage } from './services/usage';
 import { loadFits } from './services/fuse';
+import { flushApiUsage, loadApiKeys } from './services/api-keys';
+import { checkWebhooks } from './services/webhooks';
 import { adminEmails, adminSetupProblems } from './admin/auth';
 import { COMMIT } from './config/runtime';
 
@@ -35,18 +37,23 @@ function main() {
   void loadControls();
   // What builds found about fitting chains in one transaction, kept through restarts (Engine III and IV)
   void loadFits().then((count) => count && logger.info(`Read ${count} learned transaction fits`));
+  // Public API keys made in the admin (PUBLIC_API_KEYS on Render need no load)
+  void loadApiKeys();
   const refreshTimer = startRateRefresh();
-  // Phone alerts for watched routes. The check runs every 10 minutes and needs DATABASE_URL. Usage builds no one
-  // reported go after two hours.
+  // Phone alerts for watched routes and the public API's webhooks. Both checks run every 10 minutes and need
+  // DATABASE_URL. Usage builds no one reported go after two hours, and the public API's call counts are written.
   const alertsTimer = setInterval(() => {
     void checkAlerts();
+    void checkWebhooks();
     void sweepUsage();
+    void flushApiUsage();
   }, 60 * 1000);
 
   const shutdown = (signal: string) => {
     logger.info(`${signal} received: closing HTTP server`);
     clearInterval(refreshTimer);
     clearInterval(alertsTimer);
+    void flushApiUsage();
     server.close(() => {
       logger.info('HTTP server closed');
       process.exit(0);

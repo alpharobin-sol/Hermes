@@ -40,6 +40,7 @@ const ENDPOINTS: [string, string, string][] = [
   ["GET /v1/methodology", "methodology()", "How the Safety Score is worked out today, its live settings and every change to the method"],
   ["GET /v1/status", "status()", "Whether Hermes takes deposits right now, and its banner"],
   ["GET /v1/badge/:id.svg", "badgeUrl(id)", "The route's Safety Score as an SVG for any page"],
+  ["POST /v1/webhooks", "webhooks.create()", "With a key: Hermes posts to your server when something changes on a route you follow"],
 ]
 
 // The endpoint over the SDK method, so the table keeps two columns on a phone
@@ -55,6 +56,68 @@ function Endpoint({ path, sdk }: { path: string; sdk: string }) {
 const ERROR_SHAPE = `{ "error": { "code": "not_found", "message": "Unknown route." } }`
 
 const METHOD_EXAMPLE = `"meta": {
+  "scoreMethod": {
+    "version": "2026-12-07",
+    "settings": "52a157ca"
+  }
+}`
+
+const WEBHOOK_CREATE = `const hermes = new Hermes({
+  apiKey: process.env.HERMES_API_KEY,
+})
+
+const { data: hook } = await hermes.webhooks.create({
+  url: "https://yourapp.com/hermes",
+  events: [
+    "score.dropped",
+    "backing.failed",
+    "liquidity.low",
+  ],
+  // Leave routes out to follow every route
+  routes: ["jitosol", "kamino-lend-usdc"],
+})
+// Keep hook.secret: it signs every post, shown only now`
+
+const WEBHOOK_RECEIVE = `import { verifyWebhook } from "@hermesagg/sdk"
+
+// Express: read the body raw, so the signature
+// checks the exact bytes Hermes sent
+app.post(
+  "/hermes",
+  express.text({ type: "application/json" }),
+  async (req, res) => {
+    try {
+      const event = await verifyWebhook(
+        req.body,
+        req.get("Hermes-Signature"),
+        process.env.HERMES_WEBHOOK_SECRET,
+      )
+      if (event.type === "score.dropped") {
+        pauseDeposits(event.route.id)
+      }
+      res.sendStatus(200)
+    } catch {
+      // Not from Hermes, or too old
+      res.sendStatus(400)
+    }
+  },
+)`
+
+const WEBHOOK_EVENT = `{
+  "id": "evt_6Rk2…",
+  "type": "liquidity.low",
+  "createdAt": "2026-12-07T21:40:00.000Z",
+  "network": "mainnet-beta",
+  "route": {
+    "id": "kamino-usdc",
+    "slug": "kamino-lend-usdc",
+    "name": "Kamino Lend",
+    "apy": 0.0712,
+    "safety": { "score": 81 },
+    "topRated": true,
+    …
+  },
+  "data": { "withdrawable": 0.041 },
   "scoreMethod": {
     "version": "2026-12-07",
     "settings": "52a157ca"
@@ -91,8 +154,8 @@ export default function ApiDocs() {
           <li>What Hermes&apos;s own swaps really filled at against their quotes.</li>
         </List>
         <p>
-          It never reads a wallet, builds a transaction or asks for a key. APY is today&apos;s rate, never a promise of
-          returns.
+          It never reads a wallet, builds a transaction or asks for a key. With a key, it can also tell your server when a
+          route you follow changes (Webhooks, below). APY is today&apos;s rate, never a promise of returns.
         </p>
       </Section>
 
@@ -100,7 +163,7 @@ export default function ApiDocs() {
         <p>One request, no key:</p>
         <Code label="Shell">{`curl "${API}/v1/routes?token=SOL&topRated=true"`}</Code>
         <p>
-          Or the TypeScript SDK: typed, no dependencies, for Node 18 and later, browsers, Deno, Bun and edge runtimes.
+          Or the TypeScript SDK: typed, no dependencies, for Node 20 and later, browsers, Deno, Bun and edge runtimes.
         </p>
         <Code label="Shell">npm install @hermesagg/sdk</Code>
         <Code label="TypeScript">{SDK_EXAMPLE}</Code>
@@ -208,13 +271,14 @@ export default function ApiDocs() {
           head={["", "Requests a minute"]}
           rows={[
             ["Without a key", "60, per client"],
-            ["With a partner key", "600, per key"],
+            ["With a key", "600, per key, or more for a team that needs it"],
           ]}
         />
         <p>
-          Send a key in the <C>x-api-key</C> header, or pass <C>apiKey</C> to the SDK. Ask for one on{" "}
-          <Out href="https://x.com/Hermes_agg">X</Out> or in the{" "}
-          <Out href="https://t.me/+I2pSaIdIykgwMDQ0">Telegram group</Out>.
+          Send a key in the <C>x-api-key</C> header, or pass <C>apiKey</C> to the SDK. A key also lets you register webhooks.
+          Ask for one on <Out href="https://x.com/Hermes_agg">X</Out> or in the{" "}
+          <Out href="https://t.me/+I2pSaIdIykgwMDQ0">Telegram group</Out>. Hermes keeps only a hash of each key, so a lost key
+          is replaced, never sent again.
         </p>
         <Callout tone="warning">
           <p>Keep a key on your server. A key sent from a browser can be read by anyone who opens the page.</p>
@@ -226,6 +290,56 @@ export default function ApiDocs() {
         </p>
       </Section>
 
+      <Section slug="api" id="webhooks">
+        <p>
+          With a key, Hermes posts to your server when something changes on a route you follow, so you never poll. The
+          signals are the ones Hermes&apos;s own alerts watch, checked every 10 minutes.
+        </p>
+        <Table
+          head={["Event", "When"]}
+          rows={[
+            [<C key="a">score.dropped</C>, "The Safety Score fell below the Top rated line since a day ago"],
+            [<C key="b">apy.dropped</C>, "The APY fell 20% or more, and at least half a point, in a day"],
+            [<C key="c">liquidity.low</C>, "5% or less of a lending reserve can be withdrawn right now"],
+            [<C key="d">depeg</C>, "A staking token sells 1% or more under its value in its pool"],
+            [<C key="e">deposits.outflow</C>, "15% or more of the route's deposits, in its token, left in a day"],
+            [<C key="f">terms.changed</C>, "A market parameter changed in the last day: limits, LTVs, fees, the rate curve, the price feed"],
+            [<C key="g">backing.failed</C>, "Hermes's check of the chain found less behind the token than holders are owed, or its value fell"],
+          ]}
+        />
+        <Code label="TypeScript">{WEBHOOK_CREATE}</Code>
+        <p>Each post is JSON, with the route as the API describes it and what changed:</p>
+        <Code label="JSON">{WEBHOOK_EVENT}</Code>
+        <p>
+          Every post carries <C>Hermes-Signature: t=…,v1=…</C>, an HMAC-SHA256 of the time, a dot and the raw body, keyed
+          with your webhook&apos;s secret. Check it before you act, and refuse a post more than 5 minutes old.{" "}
+          <C>verifyWebhook</C> does both:
+        </p>
+        <Code label="TypeScript">{WEBHOOK_RECEIVE}</Code>
+        <List>
+          <li>Answer with any 2xx within 10 seconds. Hermes doesn&apos;t follow redirects.</li>
+          <li>
+            Each event goes once a day per webhook and route. A send that fails is tried again at the next check while the
+            signal holds, with the same event type, so key your handling on <C>route.id</C> and <C>type</C>.
+          </li>
+          <li>
+            50 failures in a row turn a webhook off. <C>webhooks.test(id)</C> sends a signed ping, and turns it back on when
+            it lands.
+          </li>
+          <li>Up to 5 webhooks a key, HTTPS only, never to a private or local address.</li>
+          <li>
+            List and delete them with <C>webhooks.list()</C> and <C>webhooks.delete(id)</C>. Revoking a key stops its webhooks
+            at once.
+          </li>
+        </List>
+        <Callout tone="warning">
+          <p>
+            Register and receive webhooks on your server: both need the key or the secret. A browser can&apos;t call these
+            endpoints.
+          </p>
+        </Callout>
+      </Section>
+
       <Section slug="api" id="errors">
         <p>A failed request answers with a status and a code:</p>
         <Code label="JSON">{ERROR_SHAPE}</Code>
@@ -233,11 +347,14 @@ export default function ApiDocs() {
           head={["Status", "Code", "When"]}
           rows={[
             ["400", "bad_token, bad_days, bad_risk, bad_horizon, bad_access, bad_amount", "A parameter Hermes can't take"],
+            ["400", "bad_url, bad_events, bad_routes", "A webhook Hermes can't take"],
+            ["401", "key_required", "A webhook call without a valid key"],
             ["404", "not_found", "An unknown route, or one with no live rate right now"],
-            ["405", "method_not_allowed", "Anything but GET: the API is read only"],
+            ["405", "method_not_allowed", "Anything but GET, outside your webhooks: the API is read only"],
+            ["409", "too_many", "A key's sixth webhook"],
             ["429", "rate_limited", "Over the limit. Wait for RateLimit-Reset"],
             ["500", "internal", "Something failed on Hermes. Try again shortly"],
-            ["503", "unavailable", "History or changes can't be read right now"],
+            ["503", "unavailable", "History, changes or webhooks can't be reached right now"],
           ]}
         />
         <p>

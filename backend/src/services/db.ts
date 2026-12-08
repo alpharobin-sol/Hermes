@@ -297,6 +297,65 @@ const SCHEMA = `
     token_value double precision not null,
     primary key (pool, epoch)
   );
+
+  -- Public API keys made in the admin (services/api-keys.ts): only a hash of each key, never the key
+  create table if not exists api_keys (
+    id text primary key,
+    name text not null,
+    hash text not null unique,
+    prefix text not null,
+    per_minute integer not null,
+    created_at timestamptz not null default now(),
+    created_by text,
+    revoked_at timestamptz,
+    last_used_at timestamptz
+  );
+
+  -- Public API calls per day, client (a key's id, or keyless for everyone without one) and endpoint. Counts only:
+  -- no IP, no query, no answer. Kept 90 days.
+  create table if not exists api_usage (
+    day date not null,
+    client text not null,
+    endpoint text not null,
+    calls integer not null default 0,
+    primary key (day, client, endpoint)
+  );
+
+  -- Webhooks a key registered (services/webhooks.ts). The signing secret is kept encrypted.
+  create table if not exists api_webhooks (
+    id text primary key,
+    client text not null,
+    url text not null,
+    events text[] not null,
+    routes text[],
+    secret text not null,
+    created_at timestamptz not null default now(),
+    disabled_at timestamptz,
+    disabled_reason text,
+    failures integer not null default 0,
+    last_attempt_at timestamptz,
+    last_status integer,
+    last_error text
+  );
+  create index if not exists api_webhooks_client on api_webhooks (client);
+
+  -- Which events each webhook was sent, so a route's signal goes once a day. Kept 30 days.
+  create table if not exists api_webhook_log (
+    webhook_id text not null,
+    route_id text not null,
+    kind text not null,
+    sent_at timestamptz not null default now()
+  );
+  create index if not exists api_webhook_log_lookup on api_webhook_log (webhook_id, route_id, kind, sent_at);
+
+  -- Deliveries per day and webhook, for the admin
+  create table if not exists api_webhook_daily (
+    day date not null,
+    webhook_id text not null,
+    sent integer not null default 0,
+    failed integer not null default 0,
+    primary key (day, webhook_id)
+  );
 `;
 
 let ready: Promise<boolean> | null = null;
