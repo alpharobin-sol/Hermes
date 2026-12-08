@@ -1,0 +1,38 @@
+<!-- @dsCard group="Surfaces" height=330 subtitle="The site's header bar: frosted glass over the page, over the hero field, and solid in dark" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8">
+<link rel="stylesheet" href="../bundle.css">
+<title>Glass header</title>
+<style>
+.under{background-image:repeating-linear-gradient(135deg,var(--hairline) 0 1px,transparent 1px 14px)}
+.field{background:linear-gradient(to top,#da7b4c 0,#ad4a2e 30%,#712c23 60%,#331317 100%)}
+</style>
+</head>
+<body>
+<template id="bar">
+  <div class="glass-bar mx-auto flex min-h-[52px] max-w-[880px] items-center justify-between gap-3 rounded-field py-1.5 ps-4 pe-1.5 md:min-h-[60px] md:ps-5 md:pe-2.5">
+    <img class="logo h-[23px] w-auto" alt="Hermes">
+    <nav class="flex items-center gap-1" aria-label="Site">
+      <a class="glass-link pill pill-36 text-body font-medium" href="#">Routes</a>
+      <a class="glass-link pill pill-36 text-body font-medium" href="#" aria-current="page">How it works</a>
+      <a class="glass-link pill pill-36 text-body font-medium" href="#">Docs</a>
+    </nav>
+    <a class="glass-cta pill pill-36 gap-1.5 whitespace-nowrap text-body font-semibold" href="#">Launch app<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+  </div>
+</template>
+<div class="flex flex-col">
+  <div class="under bg-background p-6" data-logo="../../assets/Logos/hermes-wordmark-light.svg"><div class="slot" data-tone="page"></div></div>
+  <div class="field p-6" data-logo="../../assets/Logos/hermes-wordmark-dark.svg"><div class="slot" data-tone="field"></div></div>
+  <div class="dark under bg-background p-6" data-logo="../../assets/Logos/hermes-wordmark-dark.svg"><div class="slot" data-tone="page"></div></div>
+</div>
+<script>
+for (const slot of document.querySelectorAll(".slot")) {
+  const bar = document.getElementById("bar").content.cloneNode(true)
+  bar.querySelector(".glass-bar").dataset.tone = slot.dataset.tone
+  bar.querySelector(".logo").src = slot.parentElement.dataset.logo
+  slot.append(bar)
+}
+</script>
+</body>
+</html>

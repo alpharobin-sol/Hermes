@@ -1,0 +1,70 @@
+<!-- @dsCard group="Inputs" height=460 subtitle="The amount field with its token button, quick amounts and the token menu, light and dark" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8">
+<link rel="stylesheet" href="../bundle.css">
+<title>Amount field</title>
+</head>
+<body>
+<template id="set">
+  <div class="flex flex-col gap-2">
+    <div class="flex min-h-6 items-baseline justify-between gap-3">
+      <label class="label-caps">You deposit</label>
+      <button type="button" class="text-small text-muted-foreground transition-colors hover:text-foreground">Balance <span class="figure font-medium text-foreground">4.20</span> SOL</button>
+    </div>
+    <div class="pill-field pill-40 relative flex items-center gap-3 border border-border bg-background transition-colors has-[input:focus]:border-teal">
+      <input type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" value="2.5" aria-label="You deposit" class="figure min-w-0 flex-1 bg-transparent p-0 text-heading font-semibold text-foreground outline-none placeholder:font-medium">
+      <button type="button" aria-haspopup="menu" aria-expanded="true" aria-label="SOL. Change token" class="pill pill-40 shrink-0 bg-secondary text-body font-semibold">
+        <img class="pill-icon" src="../../../frontend/public/brand-logos/solanaTokenMark.svg" alt="">
+        <span>SOL</span>
+        <svg class="size-4 rotate-180 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div role="menu" aria-label="Token" class="absolute -inset-x-px top-[calc(100%+1px)] z-30 mt-2 rounded-card border border-gilt bg-card p-1 shadow-menu">
+        <div class="plaque-inner flex flex-col gap-0.5 p-1.5">
+          <button type="button" role="menuitemradio" aria-checked="true" class="flex w-full items-center gap-3 rounded-row bg-secondary px-2.5 py-2 text-left">
+            <img class="size-8 shrink-0 rounded-full" src="../../../frontend/public/brand-logos/solanaTokenMark.svg" alt="">
+            <span class="flex min-w-0 flex-1 flex-col"><span class="text-body font-semibold">SOL</span><span class="truncate text-small text-muted-foreground">Solana</span></span>
+            <span class="shrink-0 text-small font-medium text-muted-foreground">4.20</span>
+            <svg class="size-4 shrink-0 text-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          </button>
+          <button type="button" role="menuitemradio" aria-checked="false" class="flex w-full items-center gap-3 rounded-row px-2.5 py-2 text-left hover:bg-plate">
+            <img class="size-8 shrink-0 rounded-full" src="../../../frontend/public/brand-logos/usdcLogoMark.svg" alt="">
+            <span class="flex min-w-0 flex-1 flex-col"><span class="text-body font-semibold">USDC</span><span class="truncate text-small text-muted-foreground">USD Coin</span></span>
+            <span class="shrink-0 text-small font-medium text-muted-foreground">120.00</span>
+            <svg class="invisible size-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true"></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="flex gap-1.5">
+      <button type="button" class="pill pill-28 flex-1 bg-secondary text-small font-medium text-muted-foreground [--pill-px:6px] hover:bg-hairline hover:text-foreground">25%</button>
+      <button type="button" class="pill pill-28 flex-1 bg-hairline text-small font-medium text-foreground [--pill-px:6px]">50%</button>
+      <button type="button" class="pill pill-28 flex-1 bg-secondary text-small font-medium text-muted-foreground [--pill-px:6px] hover:bg-hairline hover:text-foreground">75%</button>
+      <button type="button" class="pill pill-28 flex-1 bg-secondary text-small font-medium text-muted-foreground [--pill-px:6px] hover:bg-hairline hover:text-foreground">Max</button>
+    </div>
+  </div>
+</template>
+<div class="grid grid-cols-2">
+  <div class="set bg-card p-6 text-foreground" data-open="false"></div>
+  <div class="set dark bg-card p-6 text-foreground" data-open="false"></div>
+  <div class="set bg-card p-6 pb-44 text-foreground" data-open="true"></div>
+  <div class="set dark bg-card p-6 pb-44 text-foreground" data-open="true"></div>
+</div>
+<script>
+for (const el of document.querySelectorAll(".set")) {
+  const set = document.getElementById("set").content.cloneNode(true)
+  const open = el.dataset.open === "true"
+  const button = set.querySelector("[aria-haspopup]")
+  button.setAttribute("aria-expanded", String(open))
+  if (!open) {
+    set.querySelector("[role=menu]").remove()
+    button.classList.replace("bg-secondary", "bg-card")
+    button.querySelector("svg").classList.remove("rotate-180")
+  } else {
+    set.querySelector(".gap-1\\.5").remove()
+  }
+  el.append(set)
+}
+</script>
+</body>
+</html>

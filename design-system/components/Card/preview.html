@@ -1,0 +1,42 @@
+<!-- @dsCard group="Surfaces" height=620 subtitle="A panel with a head and rows, an inset plate, and the framed card dialogs and menus use, light and dark" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8">
+<link rel="stylesheet" href="../bundle.css">
+<title>Card</title>
+</head>
+<body>
+<template id="set">
+  <div class="grid grid-cols-[minmax(0,420px)_220px] items-start gap-6">
+    <section class="panel overflow-hidden">
+      <div class="flex items-center justify-between gap-3 border-b border-hairline px-4 py-4">
+        <h3 class="text-title font-semibold">Deposit preview</h3>
+        <span class="text-small text-muted-foreground">1 year</span>
+      </div>
+      <div class="flex flex-col gap-4 p-4">
+        <div class="flex flex-col gap-1 rounded-field bg-plate px-4 py-3">
+          <span class="label-caps">After costs</span>
+          <span class="figure text-heading font-semibold text-teal">+0.1295 SOL</span>
+        </div>
+        <dl class="m-0 flex flex-col divide-y divide-row-line text-small">
+          <div class="flex justify-between py-2"><dt class="text-muted-foreground">Route score</dt><dd class="m-0 font-medium">89</dd></div>
+          <div class="flex justify-between py-2"><dt class="text-muted-foreground">Exit</dt><dd class="m-0 font-medium">Swap back now</dd></div>
+        </dl>
+      </div>
+    </section>
+    <div class="rounded-card border border-gilt bg-card p-1 shadow-menu">
+      <div class="plaque-inner flex flex-col gap-0.5 p-1.5">
+        <a class="rounded-row bg-secondary px-2.5 py-2 text-body font-medium" href="#">Compare</a>
+        <a class="rounded-row px-2.5 py-2 text-body font-medium hover:bg-plate" href="#">Portfolio</a>
+        <a class="rounded-row px-2.5 py-2 text-body font-medium hover:bg-plate" href="#">Settings</a>
+      </div>
+    </div>
+  </div>
+</template>
+<div class="grid grid-cols-1">
+  <div class="set bg-background p-6 text-foreground"></div>
+  <div class="set dark bg-background p-6 text-foreground"></div>
+</div>
+<script>for (const el of document.querySelectorAll(".set")) el.append(document.getElementById("set").content.cloneNode(true))</script>
+</body>
+</html>

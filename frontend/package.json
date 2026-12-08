@@ -13,7 +13,8 @@
     "check:type": "node scripts/check-type.mjs",
     "check:shape": "node scripts/check-shape.mjs",
     "check:tokens": "node scripts/tokens.mjs",
-    "tokens": "node scripts/tokens.mjs --write"
+    "tokens": "node scripts/tokens.mjs --write",
+    "design:bundle": "node scripts/design-bundle.mjs"
   },
   "dependencies": {
     "@radix-ui/react-accordion": "1.2.2",

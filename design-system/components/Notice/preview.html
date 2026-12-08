@@ -1,99 +1,42 @@
-<!-- @dsCard group="Status" height=680 subtitle="Banners, callouts and notices: an icon and plain words, never colour alone" -->
+<!-- @dsCard group="Status" height=610 subtitle="Banners, dialog notices, Docs callouts and inline notes: an icon and plain words, never colour alone" -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8">
-<link rel="stylesheet" href="../../tokens.css">
 <link rel="stylesheet" href="../bundle.css">
 <title>Notice</title>
-<style>
-body{padding:20px}
-.themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
-.theme{display:flex;flex-direction:column;gap:16px;padding:20px;border:1px solid var(--hairline);border-radius:var(--radius-card);background:var(--background);color:var(--foreground)}
-/* Banners run edge to edge under the header. Here a frame stands in for the page's width. */
-.page-top{overflow:hidden;border:1px solid var(--hairline);border-radius:var(--radius-field)}
-.page-top .header{height:44px;border-bottom:1px solid var(--hairline);background:var(--background)}
-.banner p{margin:0;min-width:0;color:var(--foreground)}
-.stack{display:flex;flex-direction:column;gap:12px}
-.panel{display:flex;flex-direction:column;gap:12px;padding:20px;border:1px solid var(--frame);border-radius:var(--radius-card);background:var(--card)}
-.notice p{margin:0}
-.strong{font-weight:500;color:var(--foreground)}
-</style>
 </head>
 <body>
-<div class="themes">
-<section class="theme" data-theme="dark" aria-label="Night">
-  <span class="label-caps">Night · banner under the header</span>
-  <div class="page-top">
-    <div class="header" aria-hidden="true"></div>
-    <div class="banner notice-critical" role="alert">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16h.01"/><path d="M12 8v4"/><path d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/></svg>
-      <p>Deposits paused: a rate source is being checked. You can still withdraw from Portfolio.</p>
+<template id="set">
+  <div class="flex flex-col">
+    <div role="alert" class="border-b border-destructive-line bg-destructive-surface">
+      <div class="flex items-start gap-2.5 px-6 py-2.5 text-small">
+        <svg class="mt-0.5 size-4 shrink-0 text-destructive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16h.01"/><path d="M12 8v4"/><path d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/></svg>
+        <p class="min-w-0 text-foreground">Deposits are paused while a protocol is checked. You can still withdraw from Portfolio. <a class="font-semibold text-teal underline underline-offset-2" href="#">Read more</a></p>
+      </div>
     </div>
-    <div class="banner notice-warning" role="status">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-      <p>Kamino's API is slow right now, so Kamino deposits may take longer to build.</p>
+    <div role="status" class="border-b border-teal-line bg-teal-surface">
+      <div class="flex items-start gap-2.5 px-6 py-2.5 text-small">
+        <svg class="mt-0.5 size-4 shrink-0 text-teal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+        <p class="min-w-0 text-foreground">Kamino Lend USDC is back on the list.</p>
+      </div>
     </div>
-    <div class="banner notice-info" role="status">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
-      <p>Project 0 USDC is live in beta. <a href="#">Read more</a></p>
-    </div>
-  </div>
-
-  <span class="label-caps">In a dialog · the words take the tone</span>
-  <div class="panel">
-    <div class="notice notice-warning tone-text">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-      <span>98% of this USDC reserve is borrowed. Withdrawals may have to wait until borrowers repay or new deposits arrive.</span>
-    </div>
-    <div class="notice notice-critical tone-text">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
-      <span>You declined in your wallet. Nothing was sent.</span>
-    </div>
-    <div class="notice notice-info tone-text">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
-      <span>Deposit confirmed. Your JitoSOL is in your wallet and earning yield.</span>
-    </div>
-    <div class="notice notice-plain">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-      <span><span class="strong">What can go wrong:</span> Your USDC is lent to borrowers. A withdrawal waits when most of the reserve is borrowed. A bug or bad debt in Kamino Lend could lose funds.</span>
+    <div class="flex flex-col gap-3 p-6">
+      <span class="label-caps">In a dialog</span>
+      <div class="flex items-start gap-2.5 rounded-row border border-warning-line bg-warning-surface px-3.5 py-3 text-small text-warning"><svg class="mt-0.5 size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span>96% of this reserve is borrowed. A withdrawal may wait until borrowers repay.</span></div>
+      <div class="flex items-start gap-2.5 rounded-row border border-destructive-line bg-destructive-surface px-3.5 py-3 text-small text-destructive select-text"><svg class="mt-0.5 size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg><span>Your wallet declined. Nothing was sent.</span></div>
+      <div class="flex items-start gap-2.5 rounded-row border border-teal-line bg-teal-surface px-3.5 py-3 text-small text-teal"><svg class="mt-0.5 size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span>Deposit confirmed.</span></div>
+      <div class="flex items-start gap-2.5 rounded-row border border-frame bg-secondary px-3.5 py-3 text-small text-foreground"><svg class="mt-0.5 size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span>A first deposit opens an account. Its rent, about 0.002 SOL, comes back when you close it.</span></div>
+      <span class="label-caps mt-2">In Docs</span>
+      <div class="flex gap-3 rounded-row border border-teal-line bg-teal-surface px-4 py-3 text-body"><svg class="mt-1 size-4 shrink-0 text-teal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><div class="min-w-0">Rates refresh every minute.</div></div>
+      <span class="label-caps mt-2">Inline, in a panel</span>
+      <p class="flex items-start gap-2.5 text-small text-warning"><svg class="mt-0.5 size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span>Only 4% of this reserve can leave right now.</span></p>
     </div>
   </div>
-</section>
-
-<section class="theme" data-theme="light" aria-label="Aurora">
-  <span class="label-caps">Aurora · callouts in Docs</span>
-  <div class="stack">
-    <div class="notice notice-info lg">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
-      <p>The shorter the time, the more the costs weigh. A staking token with a high exit cost can leave you with less after a month than you put in, and still come out ahead after a year.</p>
-    </div>
-    <div class="notice notice-warning lg">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-      <p>Almost all of this reserve is borrowed right now, so a withdrawal may wait until borrowers repay. The rate is high because the reserve is scarce.</p>
-    </div>
-  </div>
-
-  <span class="label-caps">Live note in a card · no box</span>
-  <div class="panel">
-    <p class="note-warning">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-      <span>98% of this USDC reserve is borrowed. Withdrawals may have to wait until borrowers repay or new deposits arrive.</span>
-    </p>
-  </div>
-
-  <span class="label-caps">Aurora · banner under the header</span>
-  <div class="page-top">
-    <div class="header" aria-hidden="true"></div>
-    <div class="banner notice-critical" role="alert">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16h.01"/><path d="M12 8v4"/><path d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/></svg>
-      <p>Maintenance: Hermes is down for maintenance. You can still withdraw from Portfolio.</p>
-    </div>
-    <div class="banner notice-info" role="status">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
-      <p>Project 0 USDC is live in beta. <a href="#">Read more</a></p>
-    </div>
-  </div>
-</section>
+</template>
+<div class="grid grid-cols-2">
+  <div class="set bg-background text-foreground"></div>
+  <div class="set dark bg-background text-foreground"></div>
 </div>
+<script>for (const el of document.querySelectorAll(".set")) el.append(document.getElementById("set").content.cloneNode(true))</script>
 </body>
 </html>

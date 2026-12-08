@@ -11,8 +11,8 @@ Light is the default theme. Dark is ink-based, never brown (December 2026 overha
 | --- | --- |
 | `tokens.json` | Every token: colours in both themes, type, spacing, corners, shadows, motion. Each has a usage note |
 | `tokens.css` | The same tokens as CSS custom properties. The part between `tokens:start` and `tokens:end` is generated from `tokens.json` (`npm run tokens` in `frontend`); the role classes and fonts after it are written by hand |
-| `components/bundle.css` | The component classes, built on the tokens |
-| `components/<Name>/` | One card per component: `preview.html` (open it in a browser) and `README.md`. The previews load `tokens.css`, so they show the current colours; some of the notes still describe the old Night and Aurora themes and need rewriting |
+| `components/bundle.css` | Generated: `frontend/app/globals.css` run through Tailwind against the previews (`npm run design:bundle` in `frontend`), so every card uses the app's own classes. Don't edit it by hand |
+| `components/<Name>/` | One card per component: `preview.html` (open it in a browser, light and dark side by side) and `README.md`, what it is, its sizes and states, its rules and where its code lives |
 | `assets/Logos` | The logo's SVG masters, copied to `frontend/public/brand` by `npm run tokens` |
 | `assets/ascii` | Every picture, drawn in characters: the sources, the scripts that redraw them, and provenance |
 | `assets/Art` | Notes on every other piece of art and where it's used |

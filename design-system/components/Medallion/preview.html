@@ -1,22 +1,28 @@
-<!-- @dsCard group="Marks" height=90 subtitle="A route's protocol logo, or two letters while it has none" -->
+<!-- @dsCard group="Marks" height=100 subtitle="A route's protocol logo, or two letters while it has none, light and dark" -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8">
-<link rel="stylesheet" href="../../tokens.css">
 <link rel="stylesheet" href="../bundle.css">
 <title>Medallion</title>
-<style>
-body{padding:20px}
-.row{display:flex;gap:12px;align-items:center}
-</style>
 </head>
 <body>
-<div class="row">
-  <span class="route-logo"><img src="../../../frontend/public/protocols/jito.svg" alt=""></span>
-  <span class="route-logo"><img src="../../../frontend/public/protocols/marinade.svg" alt=""></span>
-  <span class="route-logo"><img src="../../../frontend/public/protocols/kamino.svg" alt=""></span>
-  <span class="route-logo sm"><img src="../../../frontend/public/protocols/sanctum.svg" alt=""></span>
-  <span class="medallion">Ne</span>
+<div class="grid grid-cols-2">
+  <div class="flex items-center gap-3 bg-background p-6 text-foreground">
+    <span class="route-logo size-12"><img class="size-full object-cover" src="../../../frontend/public/protocols/jito.svg" alt=""></span>
+    <span class="route-logo size-10"><img class="size-full object-cover" src="../../../frontend/public/protocols/marinade.svg" alt=""></span>
+    <span class="route-logo size-10"><img class="size-full object-cover" src="../../../frontend/public/protocols/kamino.svg" alt=""></span>
+    <span class="route-logo size-9"><img class="size-full object-cover" src="../../../frontend/public/protocols/jpool.svg" alt=""></span>
+    <span class="route-logo size-8"><img class="size-full object-cover" src="../../../frontend/public/protocols/sanctum.svg" alt=""></span>
+    <span class="medallion size-10">Ne</span>
+  </div>
+  <div class="dark flex items-center gap-3 bg-background p-6 text-foreground">
+    <span class="route-logo size-12"><img class="size-full object-cover" src="../../../frontend/public/protocols/jito.svg" alt=""></span>
+    <span class="route-logo size-10"><img class="size-full object-cover" src="../../../frontend/public/protocols/marinade.svg" alt=""></span>
+    <span class="route-logo size-10"><img class="size-full object-cover" src="../../../frontend/public/protocols/kamino.svg" alt=""></span>
+    <span class="route-logo size-9"><img class="size-full object-cover" src="../../../frontend/public/protocols/jpool.svg" alt=""></span>
+    <span class="route-logo size-8"><img class="size-full object-cover" src="../../../frontend/public/protocols/sanctum.svg" alt=""></span>
+    <span class="medallion size-10">Ne</span>
+  </div>
 </div>
 </body>
 </html>

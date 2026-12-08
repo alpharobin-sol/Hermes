@@ -1,29 +1,75 @@
 # Dialog
 
-The last step before you sign: deposit, withdraw, Reroute, split. A plaque that floats over the page. On phones a choice from a short list (the token) rises as a bottom sheet instead. From 1024px that choice is a dropdown under the deposit panel's token pill, framed like the menu card (`frontend/components/app/token-picker.tsx`).
+The last step before you sign: deposit, withdraw, Reroute, Pay with and split. A framed card that floats over the
+page and says exactly what will happen, how many times your wallet will ask, and what to do if you stop half way.
 
-## Dialog
+## Frame
 
-- Markup: `.dialog` holding a `.plaque-inner`, then `.dialog-header`, `.dialog-body` and a `.dialog-close` button. The overlay under it is `.dialog-overlay`.
-- The frame is a plaque: a 1px `gilt` line, the `card` fill, a 4px mat (`mat`) and the inner hairline. The corner is `radius-card` (24px) outside and `radius-inset` (20px) inside, so both curves share a centre. The shadow is `shadow-dialog`.
-- It is at most 452px wide and scrolls inside when it is taller than the screen (100dvh less 4rem).
-- The header: the route's logo at 44px, the title in Cormorant bold at `heading` (26px), and one line under it in `small` muted, the route's type only ("Liquid staking"). A hairline sits under the header.
-- The body pads 20px with a 16px gap. In order: what you put in and what you get (boxes at `radius-field`, the second framed in `gilt` on `accent`, a 36px circle on the seam between them with an arrow, its 4px ring in the dialog's fill: never a diamond), the details as label and value rows, live notices only, then the one main button.
-- Keep it short (owner's call, 6 Dec 2026): nothing a reader doesn't need to sign. No horizons, no standing risk line, no beta notice. A notice shows only what is true now: a reserve nearly all borrowed, little that can leave, a recent incident, a first deposit's rent, an error.
-- One teal button per dialog: `btn-teal pill-52` at full width ("Confirm deposit"). Once a deposit lands it turns into a framed Done. A line under it says Hermes builds and you sign.
-- The close button sits 20px in from the top right corner, a 16px X at 70% opacity that goes full on hover, with "Close" for screen readers. Escape closes it too, and focus goes back to the button that opened it.
-- The overlay is black at 50% with an 8px blur. Both fade in over 200ms, and the dialog grows from 95%, under the 300ms motion rule.
-- Never put two teal buttons, a second dialog, or a step that needs scrolling back up inside one.
+- `DialogContent` with `max-w-[452px] rounded-card border-gilt bg-card p-1 shadow-dialog`, holding a `.plaque-inner`
+  that scrolls when the dialog is taller than the screen (100dvh less 4rem). See Card, Framed.
+- Overlay: black at 50%, no blur. The dialog fades and grows from 95% over 200ms; the overlay fades over 150ms.
+- Close: a 16px X, 20px in from the top right, at 70% opacity and full on hover, "Close" for screen readers. Escape and
+  a click on the overlay close it too; focus stays inside while it's open and goes back to the button that opened it.
+- Header: `border-b border-hairline p-5 pb-3.5`, the route's logo at 44px, the title in Onest semibold at `heading`
+  (26px) and one line under it in `small` `muted-foreground`: "Deposit into Jito" over "Liquid staking". Split and
+  Match have no logo. Never the serif in a money flow.
+- Body: `p-5` with a 16px gap.
+
+## The deposit review
+
+In order: what you put in and what you get, the quote's age, the paths Hermes compared, the terms, live notices, then
+one button.
+
+- "You deposit" on `background` with a `border` line, "You receive" on `accent` with a `gilt` line and the amount in
+  `teal`; both `rounded-field`, the label in `label-caps`, the amount at `heading`. A 36px circle sits on the seam
+  between them with a down arrow, its 4px ring in the dialog's fill.
+- The quote's age: "Live quote, 4 s ago." with Refresh; "Stale quote" in `warning` after 30s for a swap (120s for a
+  direct deposit), when the button becomes "Get a new quote"; a destructive notice with "Try again" when it fails.
+- The terms (`ReviewTerms`): a `dl` under a hairline, label left in `muted-foreground`, value right in medium, a
+  `micro` note under some. Route score with what it leaves out, Exit, Limit while in beta, Hermes fee "None", Network
+  costs "Paid in SOL", and Wallet approvals.
+- Notices only for what is true now: a reserve nearly all borrowed, little that can leave, a first deposit's rent, an
+  error. See Notice.
+- One `btn-primary pill-44` at full width: "Confirm deposit", then "Approve in wallet...", "Confirming...". Once it
+  lands it turns into a framed Done. A line under it: "Hermes builds the transaction. Your wallet signs it."
+
+## Wallet approvals: one, two or three
+
+A withdrawal into another token, a Pay with deposit and a Reroute can take more than one signature: Kamino Lend SOL to
+Kamino Lend USDC is a withdraw, a swap and a deposit. The count is the built transaction's, never a fixed number.
+
+- The list (`ApprovalSteps`): "Wallet approvals" and the count, then one `rounded-row` per signature on `background`
+  with a `hairline` line. A 24px marker (the number while waiting, a spinner while building, in the wallet or
+  confirming, a teal check once confirmed, a red X when declined or failed), what it carries ("Withdraw", "Swap and
+  deposit"), its state in words on the right (Waiting, Building, In your wallet, Confirming, Confirmed, Declined,
+  Failed; "Not started" after a stop), a `micro` line per leg and a Solscan link once confirmed. The list is
+  `aria-live="polite"`, and each row says "Signature 2:" to screen readers.
+- A count that changed (`ChangeNote`): if the build needs a different number of signatures from the quote, or from
+  the plan after step 1, the wallet stays shut and a `role="status"` box on `secondary` with a `frame` line says so:
+  "Changed since the quote", "From 3 signatures to 2." and why, then any one-time account rent and Jito tip, then
+  "Nothing is signed yet. Your wallet opens when you sign." The button becomes "Sign and reroute" (or withdraw, or
+  deposit).
+- Stopped part way (`PartWay`): a later step declined or failed. The same box, with a red alert icon and "You declined
+  step 2 of 3 in your wallet. Nothing from step 2 was sent." (or "Step 2 of 3 didn't go through." and the reason).
+  Then three parts under `label-caps` heads: Done (each confirmed step, with its transaction), In your wallet now
+  (the token and amount, "About" when it's an estimate), and What you can do (try the step again, or leave the token
+  in your wallet), ending "Nothing happens until you choose." Two buttons: "Try step 2 again" and a framed "Leave it
+  in my wallet". Funds are never described as lost, and nothing retries on its own.
+- Every state is in the review fixtures (`/app/review-fixtures`), tested without a wallet or funds.
 
 ## Bottom sheet
 
-- Markup: `.sheet` with a `.sheet-handle`, a `.sheet-close`, a `.sheet-head` (`.sheet-title`, `.sheet-desc`) and its rows. The overlay is `.sheet-overlay`.
-- It rises from the bottom edge over 200ms: a `gilt` line on top, `radius-card` on the top corners only, the `card` fill and `shadow-sheet`. It never covers more than 85% of the screen, and it pads for the phone's home bar.
-- The handle is 40 by 4px in `frame`, 10px under the top edge. The close is a 44px circle 12px in from the top right, its X 18px in `muted-foreground`, so a thumb can reach it.
-- The title is Cormorant bold at `heading`, the line under it `small` muted, 4px apart.
-- Rows are a `radiogroup` of `role="radio"` buttons, 14px by 16px in, a `row-line` between them. The picked row takes the `accent` fill and a check in `ink`. The 36px token logo leads, then the symbol in `body` semibold and its name in `small` muted.
-- Its overlay is umber (`rgb(43 20 14 / 0.6)`), with no blur.
+On phones the Alerts guide rises from the bottom instead: `rounded-t-card`, a `gilt` line on top, `card` fill,
+`shadow-sheet`, at most 85% of the screen and padded for the home bar. A 40 by 4px handle in `frame`, a 44px close
+button 12px in from the top right. It slides up over 200ms.
 
-## Code
+## Rules
 
-`frontend/components/ui/dialog.tsx`, `frontend/components/ui/sheet.tsx`, `frontend/components/app/deposit-dialog.tsx`, `withdraw-dialog.tsx`, `move-dialog.tsx`, `split.tsx`, and the token sheet in `mobile-deposit.tsx`.
+- One primary button per dialog. Never a second dialog on top, and never a step that needs scrolling back up.
+- Keep it short: nothing a reader doesn't need to sign. No standing risk line, no beta banner.
+- The wallet opens only from a button the person pressed, after they've seen the count and any rent or tip.
+
+Code: `frontend/components/ui/dialog.tsx`, `ui/sheet.tsx`; `frontend/components/app/deposit-dialog.tsx` (`SeamArrow`,
+`Notice`), `withdraw-dialog.tsx`, `move-dialog.tsx`, `pay-dialog.tsx`, `split.tsx`, `review-terms.tsx`
+(`QuoteStatus`, `ReviewTerms`), `approval-steps.tsx` (`ApprovalSteps`, `ChangeNote`, `PartWay`);
+`frontend/app/(app)/app/review-fixtures/page.tsx`.

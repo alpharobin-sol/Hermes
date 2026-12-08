@@ -1,0 +1,49 @@
+<!-- @dsCard group="Data" height=460 subtitle="The Route score in a row by risk level, and the Why breakdown, light and dark" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8">
+<link rel="stylesheet" href="../bundle.css">
+<title>RouteScore</title>
+</head>
+<body>
+<template id="set">
+  <div class="flex flex-col gap-5">
+    <div class="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+      <span class="inline-flex items-baseline gap-2"><span class="figure text-body font-semibold text-foreground">93</span><span class="inline-flex items-center gap-1.5 text-small text-muted-foreground"><span aria-hidden="true" class="size-1.5 translate-y-[-1px] rounded-full bg-success"></span>Low risk</span></span>
+      <span class="inline-flex items-baseline gap-2"><span class="figure text-body font-semibold text-foreground">71</span><span class="inline-flex items-center gap-1.5 text-small text-muted-foreground"><span aria-hidden="true" class="size-1.5 translate-y-[-1px] rounded-full bg-warning"></span>Moderate risk</span></span>
+      <span class="inline-flex items-baseline gap-2"><span class="figure text-body font-semibold text-foreground">54</span><span class="inline-flex items-center gap-1.5 text-small text-muted-foreground"><span aria-hidden="true" class="size-1.5 translate-y-[-1px] rounded-full bg-destructive"></span>High risk</span></span>
+      <span class="text-small text-muted-foreground">Not scored</span>
+    </div>
+    <details open class="group rounded-field bg-card">
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-2.5 [&::-webkit-details-marker]:hidden">
+        <span class="flex items-baseline gap-2"><span class="label-caps text-micro">Route score</span><span class="text-lead font-semibold text-success">89</span><span class="whitespace-nowrap text-small text-muted-foreground">/ 100</span></span>
+        <span class="flex items-center gap-1 text-small text-muted-foreground">Why<svg class="size-3.5 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+      </summary>
+      <div class="parts flex flex-col gap-3 px-3.5 pb-3 pt-1"></div>
+    </details>
+  </div>
+</template>
+<div class="grid grid-cols-2">
+  <div class="set bg-plate p-6 text-foreground"></div>
+  <div class="set dark bg-plate p-6 text-foreground"></div>
+</div>
+<script>
+// Example values. A live score and its parts come from the API.
+const PARTS = [
+  ["Size", 24, 25, "Over $1B staked."],
+  ["Track record", 25, 25, "Live for more than three years."],
+  ["Outflows", 21, 25, "Little left in the last week."],
+  ["Exit", 19, 25, "0.04% lost selling back to SOL today."],
+]
+const part = ([label, points, max, detail]) => `<div class="flex flex-col gap-1">
+  <span class="flex items-baseline justify-between gap-3 text-small"><span class="font-medium text-foreground">${label}</span><span class="text-muted-foreground">${points}/${max}</span></span>
+  <span class="h-1 rounded-full bg-hairline" aria-hidden="true"><span class="block h-1 rounded-full bg-foreground/60" style="width:${(points / max) * 100}%"></span></span>
+  <span class="text-micro text-muted-foreground">${detail} Source: DefiLlama.</span>
+</div>`
+for (const el of document.querySelectorAll(".set")) {
+  el.append(document.getElementById("set").content.cloneNode(true))
+  el.querySelector(".parts").innerHTML = PARTS.map(part).join("") + '<p class="text-micro text-muted-foreground">Not counted: smart contract bugs or a sudden depeg. APY over 7 days and TVL from DefiLlama.</p>'
+}
+</script>
+</body>
+</html>

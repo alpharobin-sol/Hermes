@@ -1,22 +1,52 @@
-<!-- @dsCard group="Data" height=250 subtitle="A route in a list" -->
+<!-- @dsCard group="Data" height=910 subtitle="Compare's route list: column heads and rows on a wide list, folded to two lines on a phone, light and dark" -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8">
-<link rel="stylesheet" href="../../tokens.css">
 <link rel="stylesheet" href="../bundle.css">
-<title>Route row</title>
-<style>
-body{padding:20px}
-.plaque{max-width:520px}
-</style>
+<title>RouteRow</title>
 </head>
 <body>
-<div class="plaque"><div class="plaque-inner">
-<ul class="route-list">
-  <li><a class="route-row" href="#"><span class="route-logo sm" aria-hidden="true"><img src="../../../frontend/public/protocols/jito.svg" alt=""></span><span class="main"><span class="name">Jito</span><span class="meta">Liquid staking · JitoSOL</span></span><span class="side"><span class="rate">4.83% <span class="unit">APY</span></span><span class="safety"><span class="diamond" title="Top rated"></span>Safety <b class="tier-low">99</b></span></span></a></li>
-  <li><a class="route-row current" href="#"><span class="route-logo sm" aria-hidden="true"><img src="../../../frontend/public/protocols/kamino.svg" alt=""></span><span class="main"><span class="name">Kamino Lend SOL <span class="chip chip-ink">This route</span></span><span class="meta">Lending · SOL</span></span><span class="side"><span class="rate best">5.23% <span class="unit">APY</span></span><span class="safety"><span class="diamond" title="Top rated"></span>Safety <b class="tier-low">86</b></span></span></a></li>
-  <li><a class="route-row" href="#"><span class="route-logo sm" aria-hidden="true"><img src="../../../frontend/public/protocols/drift.svg" alt=""></span><span class="main"><span class="name">Drift</span><span class="meta">Liquid staking · dSOL</span></span><span class="side"><span class="rate">4.61% <span class="unit">APY</span></span><span class="safety">Safety <b class="tier-high">47</b></span></span></a></li>
-</ul>
-</div></div>
+<div class="flex flex-col">
+  <div class="bg-background p-6 text-foreground"><div class="wide panel @container min-w-0 overflow-hidden" role="radiogroup" aria-label="Routes"></div></div>
+  <div class="grid grid-cols-2">
+    <div class="bg-background p-6 pt-0 text-foreground"><div class="narrow panel @container mx-auto min-w-0 max-w-[380px] overflow-hidden" role="radiogroup" aria-label="Routes"></div></div>
+    <div class="dark bg-background p-6 text-foreground"><div class="narrow panel @container mx-auto min-w-0 max-w-[380px] overflow-hidden" role="radiogroup" aria-label="Routes"></div></div>
+  </div>
+</div>
+<script>
+// The grid and cells are copied from frontend/components/app/compare/route-list.tsx (ROUTE_GRID, RouteCells). Values are examples.
+const GRID = "grid items-center gap-x-3 gap-y-0.5 [grid-template-areas:'logo_name_apy''logo_name_net'] grid-cols-[40px_minmax(0,1fr)_auto] " +
+  "@xl:gap-x-4 @xl:[grid-template-areas:'logo_name_apy_net_score'] @xl:grid-cols-[40px_minmax(0,1.5fr)_84px_minmax(118px,1fr)_minmax(118px,0.9fr)] " +
+  "@3xl:[grid-template-areas:'logo_name_apy_net_score_exit_age'] @3xl:grid-cols-[40px_minmax(0,1.5fr)_84px_minmax(124px,1fr)_minmax(116px,0.9fr)_minmax(92px,0.8fr)_72px]"
+const ROWS = [
+  { logo: "marinade", name: "Marinade", type: "Liquid staking", apy: "5.18%", net: "+0.1295 SOL", share: "5.18%", score: 89, risk: ["Low", "bg-success"], exit: "0.04%", exitWord: "to sell back now", age: "Just now", tag: "Best after costs", selected: true },
+  { logo: "jito", name: "Jito", type: "Liquid staking", apy: "5.00%", net: "+0.1248 SOL", share: "4.99%", score: 93, risk: ["Low", "bg-success"], exit: "0.03%", exitWord: "to sell back now", age: "2 min ago" },
+  { logo: "kamino", name: "Kamino Lend", type: "Lending", apy: "3.35%", net: "+0.0838 SOL", share: "3.35%", score: 85, risk: ["Low", "bg-success"], exit: "41%", exitWord: "withdrawable now", age: "1 min ago", paused: true },
+  { logo: "jpool", name: "JPool", type: "Liquid staking", apy: "4.90%", net: "+0.1222 SOL", share: "4.89%", score: 71, risk: ["Moderate", "bg-warning"], exit: "0.06%", exitWord: "to sell back now", age: "42 min ago", stale: true },
+]
+const heads = `<div aria-hidden="true" class="${GRID} hidden border-b border-hairline bg-plate px-4 py-2.5 pe-9 @xl:grid md:px-5 md:pe-9 lg:pe-5">
+  <span class="label-caps [grid-column:logo-start/name-end]">Route</span>
+  <span class="label-caps text-right [grid-area:apy]">Current APY</span>
+  <span class="flex flex-col items-end text-right [grid-area:net]"><span class="label-caps">Projected net</span><span class="text-micro text-muted-foreground">1 year, after costs</span></span>
+  <span class="flex flex-col [grid-area:score]"><span class="label-caps">Route score</span><span class="text-micro text-muted-foreground">Excl. contract bugs, depegs</span></span>
+  <span class="label-caps hidden [grid-area:exit] @3xl:block">Exit</span>
+  <span class="label-caps hidden text-right [grid-area:age] @3xl:block">Updated</span>
+</div>`
+const row = (r) => `<button type="button" role="radio" aria-checked="${!!r.selected}" class="${GRID} relative w-full border-b border-row-line px-4 py-3.5 pe-9 text-left transition-colors duration-150 last:border-b-0 md:px-5 md:pe-9 lg:pe-5 ${r.selected ? "bg-accent" : "hover:bg-plate"}">
+  ${r.selected ? '<span aria-hidden="true" class="absolute inset-y-0 left-0 w-[3px] bg-teal-fill"></span>' : ""}
+  <span class="route-logo size-10 [grid-area:logo]"><img class="size-full object-cover" src="../../../frontend/public/protocols/${r.logo}.svg" alt=""></span>
+  <span class="flex min-w-0 flex-col gap-0.5 [grid-area:name]">
+    <span class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="text-body font-semibold">${r.name}</span>${r.tag ? `<span class="pill pill-20 bg-teal-surface text-micro font-semibold text-teal">${r.tag}</span>` : ""}${r.paused ? '<span class="pill pill-20 bg-warning-surface text-micro font-semibold text-warning">Paused</span>' : ""}</span>
+    <span class="text-small text-muted-foreground">${r.type}<span class="@xl:hidden"> · Route score ${r.score}</span></span>
+  </span>
+  <span class="flex flex-col items-end [grid-area:apy]"><span class="figure text-lead font-semibold">${r.apy}</span><span class="text-micro text-muted-foreground @xl:sr-only">current APY</span></span>
+  <span class="flex flex-col items-end [grid-area:net]"><span class="figure text-small font-medium @xl:text-body ${r.tag ? "text-teal" : ""}">${r.net}</span><span class="text-micro text-muted-foreground @xl:hidden">net / yr</span><span class="hidden text-micro text-muted-foreground @xl:block">${r.share}</span></span>
+  <span class="hidden [grid-area:score] @xl:block"><span class="inline-flex items-baseline gap-2"><span class="figure text-body font-semibold text-foreground">${r.score}</span><span class="inline-flex items-center gap-1.5 text-small text-muted-foreground"><span aria-hidden="true" class="size-1.5 translate-y-[-1px] rounded-full ${r.risk[1]}"></span>${r.risk[0]} risk</span></span></span>
+  <span class="hidden min-w-0 flex-col [grid-area:exit] @3xl:flex"><span class="figure text-body font-medium">${r.exit}</span><span class="truncate text-micro text-muted-foreground">${r.exitWord}</span></span>
+  <span class="hidden flex-col items-end text-right [grid-area:age] @3xl:flex">${r.stale ? '<span class="text-micro font-semibold text-warning">Stale</span>' : ""}<span class="text-small ${r.stale ? "text-warning" : "text-muted-foreground"}">${r.age}</span></span>
+  <svg class="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-placeholder lg:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+</button>`
+for (const el of document.querySelectorAll(".wide, .narrow")) el.innerHTML = heads + ROWS.map(row).join("")
+</script>
 </body>
 </html>

@@ -1,34 +1,36 @@
-<!-- @dsCard group="Actions" height=210 subtitle="Pills: teal and framed, an icon circle, a segmented track" -->
+<!-- @dsCard group="Actions" height=370 subtitle="Ink primary, frame and soft buttons at their sizes, light and dark" -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8">
-<link rel="stylesheet" href="../../tokens.css">
 <link rel="stylesheet" href="../bundle.css">
 <title>Button</title>
-<style>
-body{padding:20px}
-.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:14px}
-.logo{background:var(--secondary);display:block}
-.seg-on{background:var(--secondary);color:var(--foreground)}
-.seg-off{background:transparent;border:0;color:var(--muted-foreground)}
-</style>
 </head>
 <body>
-<div class="row">
-  <a class="btn-teal pill-48" href="#">Launch app ↗</a>
-  <a class="btn-frame pill-48" href="#">How it works</a>
+<div class="grid grid-cols-2">
+  <template id="set">
+    <div class="flex flex-col gap-4">
+      <span class="label-caps">Dialog · 44</span>
+      <div class="flex flex-col gap-2">
+        <button class="btn-primary pill-44 w-full text-body">Review deposit</button>
+        <button class="btn-frame pill-44 w-full text-body">Leave it in my wallet</button>
+      </div>
+      <span class="label-caps">Page · 40, panel · 36, toolbar · 32</span>
+      <div class="flex flex-wrap items-center gap-2">
+        <a class="btn-primary pill-40 text-body" href="#">Compare routes<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+        <button class="btn-frame pill-40 text-body"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg><span>Connect wallet</span></button>
+        <button class="btn-soft pill-36 text-small">Withdraw</button>
+        <button class="btn-soft pill-36 text-small">Reroute</button>
+        <button class="btn-soft pill-32 text-small">Help me choose</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button class="btn-primary pill-40 text-body" disabled>Enter an amount</button>
+        <button class="btn-frame pill-40 border-destructive-line text-body text-destructive hover:bg-destructive-surface">Disconnect</button>
+      </div>
+    </div>
+  </template>
+  <div class="set bg-background p-6 text-foreground"></div>
+  <div class="set dark bg-background p-6 text-foreground"></div>
 </div>
-<div class="row">
-  <button class="btn-frame pill-48"><img class="pill-icon logo" src="../../../frontend/public/protocols/jito.svg" alt=""><span>Jito</span></button>
-  <button class="btn-teal pill-36">Review split</button>
-  <button class="btn-frame pill-36">Withdraw</button>
-  <button class="btn-teal pill-36" disabled>Enter an amount</button>
-</div>
-<div class="row">
-  <div class="segmented pill-32" role="group" aria-label="Routes to show">
-    <button class="pill seg-on" aria-pressed="true">Top rated</button>
-    <button class="pill seg-off" aria-pressed="false">All routes</button>
-  </div>
-</div>
+<script>for (const el of document.querySelectorAll(".set")) el.append(document.getElementById("set").content.cloneNode(true))</script>
 </body>
 </html>

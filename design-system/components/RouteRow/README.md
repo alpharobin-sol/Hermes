@@ -1,13 +1,51 @@
 # RouteRow
 
-One route in a list: its medallion, its name, what you hold, its Safety Score and one number.
+One route in a list: its logo, its name and type, what it pays today, what a deposit would leave after costs, its
+Route score with the risk in words, how easily money leaves, and how old the reading is. One component draws every
+route list: Compare, `/routes`, a route page's other routes and the homepage's comparison.
 
-- Name in `route-name` (Cormorant, 19px bold). Below it, what you hold and the route type in `meta`.
-- On the right: the APY in the `rate` style with "APY" in 11px `muted-foreground`, and "Safety 98" under it with the diamond when Top rated.
-- The best APY among the rows shown is `ink`. Only one row is teal.
-- The current route takes `ink-surface` and a "This route" chip (`chip-ink`). The selected route in the app takes `accent`.
-- On the landing page and the route pages, rows sit in a `.route-list` inside a plaque, divided by `hairline`. Padding is `row-y` by `row-x` (`row-x-wide` from 768px).
-- In the app (6 Dec 2026, fewer outlines) rows sit in a `.panel` with no rule between them: each row is a rounded fill (`rounded-row`), `accent` when picked and `plate` on hover.
-- The app's board and the phone card share one row (`RouteRows` in `frontend/components/app/rate-board.tsx`, 6 Dec 2026): the protocol's logo (40px), the name in `body` semibold with its tag, "Safety 89" under it in `small` `muted-foreground`, and on the right one number over its unit, as in the deposit panel: the number in `lead` semibold, the unit in `micro` `muted-foreground` ("5.15%" over "APY"). No radio: the picked route is the `accent` row.
-- After an amount is typed, the number becomes what the route leaves over the chosen horizon ("+0.0493" over "SOL / yr"), entry and exit costs taken off.
-- Sort by Safety, then APY. The consumer supplies routes from the API. Values in the preview are examples.
+## Columns
+
+The row is a grid that changes with the list's own width (a container query), not the screen's:
+
+| List width | Columns |
+| --- | --- |
+| Under 576px | Logo, name, and on the right the APY over the projected net. The score joins the type line: "Liquid staking · Route score 89" |
+| 576px and up | Logo, name, Current APY, Projected net, Route score |
+| 768px and up | Adds Exit and Updated |
+
+- Logo: the protocol's mark at 40px (see Medallion).
+- Name: `body` semibold, with a tag after it when one applies (see Tag). Under it the type in `small`
+  `muted-foreground`.
+- Current APY: `lead` semibold in tabular figures. On a phone a `micro` "current APY" sits under it.
+- Projected net: with no amount, the share one token earns over the horizon ("+5.18%"); with an amount, what it
+  leaves after entry and exit costs ("+0.1295 SOL") with the share under it in `micro`. On the best row it's `teal`.
+  "Pending" while a quote loads, "No quote" in `warning` when one fails.
+- Route score: the number in `body` semibold, then a 6px dot in the risk colour and "Low risk" in `small` muted. See
+  RouteScore.
+- Exit: the figure in `body` medium and a few words in `micro`: "to sell back now" for a staking token's swap cost,
+  "withdrawable now" or "borrowed" for a lending reserve. "Not read" without data.
+- Updated: "Just now", "2 min ago". Past 30 minutes it turns `warning` with "Stale" above it.
+
+## Rows and heads
+
+- Row: `px-4 py-3.5` (`md:px-5`), a `row-line` under each but the last, `plate` on hover, colour over 150ms.
+- Picked (Compare): `accent` fill and a 3px `teal-fill` bar down the leading edge. Only one row is picked.
+- Below 1024px each row ends in a chevron in `placeholder`, since a tap opens the route; the row keeps 36px on its
+  right for it. Rows that link to a page (`/routes`, the homepage) always show it.
+- Column heads: on `plate` with a hairline under them, all `label-caps`: Route, Current APY, Projected net ("1 year,
+  after costs"), Route score ("Excl. contract bugs, depegs"), Exit, Updated. Hidden on phones; screen readers skip
+  them, since each cell says what it is.
+- The list's head: "Top rated SOL routes" in `title` semibold, then "4 of 16 routes" and the live badge.
+- Loading: four pulsing rows. Failed: "Live rates are unavailable" with Try again, as an alert.
+
+## Behaviour
+
+- Compare's rows are a `radiogroup` of `role="radio"` buttons; the other lists are links.
+- Sort by Route score, then APY, with unscored routes last; or by APY. Help me choose ranks by your answers instead.
+- Never colour a whole row by risk. The risk is a dot and a word in its own column.
+- Values in the preview are examples. A live list only shows what the API returned.
+
+Code: `frontend/components/app/compare/route-list.tsx` (`ROUTE_GRID`, `RouteRow`, `RouteCells`, `RouteColumnHeads`,
+`RouteLinkRow`), `compare/figures.tsx` (`ScoreFigure`, `NetText`, `dataAge`), `frontend/components/site/routes-table.tsx`,
+`home-compare.tsx`.

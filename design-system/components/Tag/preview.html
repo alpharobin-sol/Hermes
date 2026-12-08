@@ -1,79 +1,44 @@
-<!-- @dsCard group="Status" height=420 subtitle="Best, This route, Top rated, live and roadmap tags" -->
+<!-- @dsCard group="Status" height=260 subtitle="Row tags, the live badge, figure states and the network pill, light and dark" -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8">
-<link rel="stylesheet" href="../../tokens.css">
 <link rel="stylesheet" href="../bundle.css">
 <title>Tag</title>
-<style>
-body{padding:20px}
-.themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
-.theme{display:flex;flex-direction:column;gap:16px;padding:20px;border:1px solid var(--hairline);border-radius:var(--radius-card);background:var(--background);color:var(--foreground)}
-.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.word{font-size:var(--text-small);line-height:var(--text-small--line-height)}
-.muted{color:var(--muted-foreground)}
-.name-line{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}
-.name-line .name{font-size:var(--text-body);line-height:var(--text-body--line-height);font-weight:600}
-</style>
 </head>
 <body>
-<div class="themes">
-<section class="theme" data-theme="dark" aria-label="Night">
-  <span class="label-caps">Night · the best route</span>
-  <div class="row">
-    <span class="pill pill-20 tag-best">Best quote</span>
-    <span class="pill pill-20 tag-best">Best APY</span>
-    <span class="pill pill-20 tag-best">Best match</span>
-    <span class="chip chip-ink">This route</span>
+<template id="set">
+  <div class="flex flex-col gap-5">
+    <div class="flex flex-col gap-2">
+      <span class="label-caps">Beside a route's name</span>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="pill pill-20 bg-teal-surface text-micro font-semibold text-teal">Best after costs</span>
+        <span class="pill pill-20 bg-teal-surface text-micro font-semibold text-teal">Highest APY</span>
+        <span class="pill pill-20 bg-teal-surface text-micro font-semibold text-teal">Best match</span>
+        <span class="pill pill-20 bg-teal-surface text-micro font-semibold text-teal">This route</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="pill pill-20 bg-warning-surface text-micro font-semibold text-warning">Paused</span>
+        <span class="pill pill-20 bg-secondary text-micro font-medium text-muted-foreground">In its app</span>
+      </div>
+    </div>
+    <div class="flex flex-col gap-2">
+      <span class="label-caps">Live and pending</span>
+      <div class="flex flex-wrap items-center gap-4">
+        <span class="inline-flex items-center gap-1.5 text-micro font-medium text-muted-foreground" aria-live="polite"><span class="relative flex size-2" aria-hidden="true"><span class="relative inline-flex size-2 rounded-full bg-success"></span></span>Live · 12s</span>
+        <span class="text-small text-muted-foreground">Pending</span>
+        <span class="text-small font-medium text-warning" title="The swap had no route at this size">No quote</span>
+      </div>
+    </div>
+    <div class="flex flex-col gap-2">
+      <span class="label-caps">Network</span>
+      <span class="pill pill-28 gap-2 self-start whitespace-nowrap bg-secondary text-micro font-medium text-muted-foreground"><span class="size-2 rounded-full bg-beta-dot" aria-hidden="true"></span>Mainnet beta</span>
+    </div>
   </div>
-  <span class="label-caps">In a row</span>
-  <div class="plaque"><div class="plaque-inner">
-    <ul class="route-list">
-      <li><a class="route-row" href="#"><span class="route-logo sm" aria-hidden="true"><img src="../../../frontend/public/protocols/marinade.svg" alt=""></span><span class="main"><span class="name-line"><span class="name">Marinade</span><span class="pill pill-20 tag-best">Best quote</span></span><span class="meta">Liquid staking · mSOL</span></span><span class="side"><span class="rate best">+0.1288 SOL <span class="unit">/ yr</span></span><span class="safety"><span class="diamond" title="Top rated"></span>Safety <b class="tier-low">92</b></span></span></a></li>
-    </ul>
-  </div></div>
-  <span class="label-caps">Status</span>
-  <div class="row">
-    <span class="word top-rated"><span class="diamond" aria-hidden="true"></span>Top rated</span>
-    <span class="word muted">Pending</span>
-    <span class="live-badge" aria-live="polite">Live · 12s</span>
-    <span class="network-pill sm">Mainnet beta</span>
-  </div>
-  <span class="label-caps">Roadmap</span>
-  <div class="row">
-    <span class="tag-status"><span class="dot dot-live" aria-hidden="true"></span>Live</span>
-    <span class="tag-status"><span class="dot dot-next" aria-hidden="true"></span>Next</span>
-    <span class="tag-status"><span class="dot dot-later" aria-hidden="true"></span>Later</span>
-  </div>
-</section>
-<section class="theme" data-theme="light" aria-label="Aurora">
-  <span class="label-caps">Aurora · the best route</span>
-  <div class="row">
-    <span class="pill pill-20 tag-best">Best quote</span>
-    <span class="pill pill-20 tag-best">Best APY</span>
-    <span class="pill pill-20 tag-best">Best match</span>
-    <span class="chip chip-ink">This route</span>
-  </div>
-  <span class="label-caps">In a row</span>
-  <div class="plaque"><div class="plaque-inner">
-    <ul class="route-list">
-      <li><a class="route-row" href="#"><span class="route-logo sm" aria-hidden="true"><img src="../../../frontend/public/protocols/kamino.svg" alt=""></span><span class="main"><span class="name-line"><span class="name">Kamino Lend SOL</span><span class="chip chip-ink">This route</span></span><span class="meta">Lending · SOL</span></span><span class="side"><span class="rate">5.23% <span class="unit">APY</span></span><span class="safety"><span class="diamond" title="Top rated"></span>Safety <b class="tier-low">86</b></span></span></a></li>
-    </ul>
-  </div></div>
-  <span class="label-caps">Status</span>
-  <div class="row">
-    <span class="word top-rated"><span class="diamond" aria-hidden="true"></span>Top rated</span>
-    <span class="word muted">Pending</span>
-    <span class="live-badge" aria-live="polite">Live · 12s</span>
-    <span class="network-pill sm">Mainnet beta</span>
-  </div>
-  <span class="label-caps">Roadmap</span>
-  <div class="row">
-    <span class="tag-status"><span class="dot dot-live" aria-hidden="true"></span>Live</span>
-    <span class="tag-status"><span class="dot dot-next" aria-hidden="true"></span>Next</span>
-    <span class="tag-status"><span class="dot dot-later" aria-hidden="true"></span>Later</span>
-  </div>
-</section>
+</template>
+<div class="grid grid-cols-2">
+  <div class="set bg-card p-6 text-foreground"></div>
+  <div class="set dark bg-card p-6 text-foreground"></div>
 </div>
+<script>for (const el of document.querySelectorAll(".set")) el.append(document.getElementById("set").content.cloneNode(true))</script>
 </body>
 </html>
