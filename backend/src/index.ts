@@ -14,6 +14,7 @@ import { sweepUsage } from './services/usage';
 import { loadFits } from './services/fuse';
 import { flushApiUsage, loadApiKeys } from './services/api-keys';
 import { checkWebhooks } from './services/webhooks';
+import { markUptime } from './services/uptime';
 import { adminEmails, adminSetupProblems } from './admin/auth';
 import { COMMIT } from './config/runtime';
 
@@ -41,12 +42,15 @@ function main() {
   void loadApiKeys();
   const refreshTimer = startRateRefresh();
   // Phone alerts for watched routes and the public API's webhooks. Both checks run every 10 minutes and need
-  // DATABASE_URL. Usage builds no one reported go after two hours, and the public API's call counts are written.
+  // DATABASE_URL. Usage builds no one reported go after two hours, the public API's call counts are written, and the
+  // uptime record is marked.
   const alertsTimer = setInterval(() => {
     void checkAlerts();
     void checkWebhooks();
     void sweepUsage();
     void flushApiUsage();
+    // Hermes's own uptime record, a mark every 5 minutes (the status page)
+    void markUptime();
   }, 60 * 1000);
 
   const shutdown = (signal: string) => {

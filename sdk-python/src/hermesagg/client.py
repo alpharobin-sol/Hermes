@@ -143,6 +143,11 @@ class Hermes:
         """Whether Hermes takes deposits right now, and its banner."""
         return self._request("GET", "/v1/status")
 
+    def health(self) -> Answer:
+        """Whether Hermes is working right now (the API, live rates, rate history, deposits), and its uptime over 90
+        days from its own record: a mark every 5 minutes the API ran."""
+        return self._request("GET", "/v1/health")
+
     def badge_url(self, route_id: str) -> str:
         """The address of a route's Safety badge, an SVG to show with <img>. Builds the URL only, no request. Link
         the image to the route's page (links.page), so readers can see how the score was worked out."""

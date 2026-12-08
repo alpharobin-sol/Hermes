@@ -91,8 +91,9 @@ export default function Privacy() {
         />
         <p>
           The rate history Hermes records every 10 minutes, its record of each route&apos;s market terms and their changes,
-          the swap depth it quotes every 30 minutes and which chains of steps fit one transaction are about routes, not
-          people.
+          the swap depth it quotes every 30 minutes, which chains of steps fit one transaction and its uptime record (a
+          mark every 5 minutes the API runs, with how many routes had a live rate, kept 90 days) are about routes and
+          Hermes itself, not people.
         </p>
       </Section>
 

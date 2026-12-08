@@ -131,7 +131,7 @@ Base URL: `https://hermes-api-pyw9.onrender.com`
 
 ### Public API, for other apps
 
-Read only, open to any site: 60 requests a minute without a key, 600 with a key. A key also registers signed webhooks: Hermes posts to your server when a route you follow changes (score, APY, liquidity, depeg, outflows, terms, backing). Every route with its live rate, Safety Score part by part, market terms, backing check and exit cost. OpenAPI at `/v1/openapi.json`, docs at [hermesagg.xyz/docs/api](https://www.hermesagg.xyz/docs/api), a typed client in [sdk/](sdk/README.md) (`@hermesagg/sdk`), a Python client in [sdk-python/](sdk-python/README.md) (`hermesagg`, standard library only), and an MCP server at `/mcp` so AI agents (Claude, Cursor) can call the same data as tools.
+Read only, open to any site: 60 requests a minute without a key, 600 with a key. A key also registers signed webhooks: Hermes posts to your server when a route you follow changes (score, APY, liquidity, depeg, outflows, terms, backing). Every route with its live rate, Safety Score part by part, market terms, backing check and exit cost. OpenAPI at `/v1/openapi.json`, docs at [hermesagg.xyz/docs/api](https://www.hermesagg.xyz/docs/api), a typed client in [sdk/](sdk/README.md) (`@hermesagg/sdk`), a Python client in [sdk-python/](sdk-python/README.md) (`hermesagg`, standard library only), and an MCP server at `/mcp` so AI agents (Claude, Cursor) can call the same data as tools. `GET /v1/health` and [hermesagg.xyz/status](https://www.hermesagg.xyz/status) say whether Hermes is working right now, with 90 days of uptime from its own record.
 
 | Endpoint | What it does |
 | --- | --- |
@@ -197,6 +197,7 @@ Set `SOLANA_NETWORK=devnet` (API) and `NEXT_PUBLIC_SOLANA_NETWORK=devnet` (app) 
 | --- | --- |
 | [hermesagg.xyz/docs](https://www.hermesagg.xyz/docs) | Users: how Hermes works, in plain words |
 | [hermesagg.xyz/docs/api](https://www.hermesagg.xyz/docs/api) | Developers: the public API, the TypeScript and Python clients and the MCP server |
+| [hermesagg.xyz/status](https://www.hermesagg.xyz/status) | Whether Hermes is working right now, and 90 days of uptime |
 | [AGENTS.md](AGENTS.md) | What is live, every decision and the rules |
 | [docs/VISION.md](docs/VISION.md) | What Hermes is for and where it's going |
 | [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) | The checks every route passes before it takes deposits |

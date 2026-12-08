@@ -77,6 +77,7 @@ class ClientTest(unittest.TestCase):
         h.status()
         h.routes(mint="J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn")
         h.methodology()
+        h.health()
         self.assertEqual(
             [c["path"] for c in self.stub.calls],
             [
@@ -92,6 +93,7 @@ class ClientTest(unittest.TestCase):
                 "/v1/status",
                 "/v1/routes?mint=J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
                 "/v1/methodology",
+                "/v1/health",
             ],
         )
         self.assertTrue(all(c["method"] == "GET" for c in self.stub.calls))

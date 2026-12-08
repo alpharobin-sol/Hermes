@@ -309,6 +309,38 @@ export interface Status {
   topRatedMin: number;
 }
 
+export interface UptimeDay {
+  /** YYYY-MM-DD, UTC */
+  day: string;
+  /** Share of the day's 5-minute slots the API ran */
+  api: number | null;
+  /** Share of listed routes with a live rate over the day, a slot the API missed counting as none */
+  rates: number | null;
+  /** Share of the day deposits were open, a slot the API missed counting as closed */
+  deposits: number | null;
+  slots: number;
+  expected: number;
+}
+
+/** Whether Hermes is working right now, and its uptime from its own record */
+export interface Health {
+  /** degraded: a listed route has no live rate, or rate history is behind. paused: deposits are paused */
+  status: 'normal' | 'degraded' | 'paused';
+  api: { up: boolean; startedAt: string };
+  /** missing: listed routes with no live rate right now */
+  rates: { live: number; listed: number; missing: string[] };
+  history: { recording: boolean; lastRecorded: string | null; behind: boolean };
+  deposits: { open: boolean; maintenance: boolean; reason: string | null };
+  banner: Status['banner'];
+  /** A mark every 5 minutes the API ran, 90 days. null while the record can't be read */
+  uptime: {
+    since: string | null;
+    slotMinutes: number;
+    days: UptimeDay[];
+    total: { api: number | null; rates: number | null; deposits: number | null; days: number };
+  } | null;
+}
+
 // ---------- Webhooks ----------
 
 export type WebhookEventName =

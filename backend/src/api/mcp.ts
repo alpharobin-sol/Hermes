@@ -9,6 +9,7 @@ import {
   ApiFail,
   changesAnswer,
   fillsAnswer,
+  healthAnswer,
   historyAnswer,
   matchAnswer,
   methodologyAnswer,
@@ -200,6 +201,18 @@ const TOOLS: Tool[] = [
     description: 'Whether Hermes takes deposits right now, why not when paused, and any notice shown on the site.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     run: () => statusAnswer(),
+  },
+  {
+    name: 'service_health',
+    title: 'Service health',
+    description:
+      "Whether Hermes is working right now: listed routes with a live rate (and which are missing), when rates were last recorded, whether deposits are open, and uptime from Hermes's own record (a mark every 5 minutes) over the last 90 days, with the last 7 days one by one.",
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    run: async () => {
+      const { data, meta } = await healthAnswer();
+      const uptime = data.uptime && { since: data.uptime.since, slotMinutes: data.uptime.slotMinutes, total: data.uptime.total, last7Days: data.uptime.days.slice(-7) };
+      return { data: { ...data, uptime }, meta };
+    },
   },
 ];
 

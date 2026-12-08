@@ -62,6 +62,7 @@ Every answer is `{ data, meta }`. `meta.asOf` says when Hermes answered, and eac
 | `fills()` | `GET /v1/swaps/fills` | Hermes's swap fills against quotes, 30 days |
 | `methodology()` | `GET /v1/methodology` | How the Safety Score is worked out, its live settings and every change |
 | `status()` | `GET /v1/status` | Whether Hermes takes deposits right now |
+| `health()` | `GET /v1/health` | Whether Hermes is working right now, and its uptime over 90 days |
 | `badgeUrl(id)` | `GET /v1/badge/{id}.svg` | The address of the route's Safety badge (no request) |
 | `webhooks.events()` | `GET /v1/webhooks/events` | What a webhook can follow |
 | `webhooks.create({ url, events?, routes? })` | `POST /v1/webhooks` | A new webhook, with its secret (key needed) |
