@@ -175,7 +175,7 @@ export function RouteList({
       ) : (
         <>
           {/* Column heads, once the list is wide enough for columns */}
-          <RouteColumnHeads amount={amount} horizonLong={horizonLong} className="max-lg:pe-9" />
+          <RouteColumnHeads amount={amount} horizonLong={horizonLong} className="pe-9 md:pe-9 lg:pe-5" />
 
           <div role="radiogroup" aria-label={`${token} routes`} data-tour="routes" className="flex flex-col">
             {routes.map((route) => (
@@ -242,7 +242,8 @@ function RouteRow({
       onClick={onSelect}
       className={cn(
         GRID,
-        "relative w-full border-b border-row-line px-4 py-3.5 text-left transition-colors duration-150 last:border-b-0 md:px-5 max-lg:pe-9",
+        // Room for the phone chevron up to 1024px. md:pe-9 restates it: max-lg sorts before md, so md:px-5 would take it back
+        "relative w-full border-b border-row-line px-4 py-3.5 pe-9 text-left transition-colors duration-150 last:border-b-0 md:px-5 md:pe-9 lg:pe-5",
         selected ? "bg-accent" : "hover:bg-plate"
       )}
     >

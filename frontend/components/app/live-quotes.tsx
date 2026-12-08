@@ -277,7 +277,7 @@ export function LiveBadge({ live, className }: { live: LiveQuotes; className?: s
   return (
     <span className={cn("inline-flex items-center gap-1.5 text-micro font-medium text-muted-foreground", className)} aria-live="polite">
       <span className="relative flex size-2" aria-hidden="true">
-        {loading && <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-75" />}
+        {loading && <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-75 motion-reduce:hidden" />}
         <span className="relative inline-flex size-2 rounded-full bg-success" />
       </span>
       {loading ? "Fetching quotes" : seconds !== null ? `Live · ${seconds}s` : "Live"}

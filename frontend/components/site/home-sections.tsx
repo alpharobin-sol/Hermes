@@ -29,7 +29,8 @@ export function ScoreExample({ route }: { route: YieldRoute }) {
   const level = riskLevel(route)
   const exit = exitStat(route)
   const read = readAt(route.updatedAt)
-  const deductions = (safety.deductions ?? []).filter((deduction) => deduction.points > 0)
+  // Deductions arrive as 0 or less: show the ones that took points off, so the parts add up to the score
+  const deductions = (safety.deductions ?? []).filter((deduction) => deduction.points < 0)
 
   return (
     <article aria-labelledby="score-example-title" className="panel overflow-hidden">
@@ -76,7 +77,7 @@ export function ScoreExample({ route }: { route: YieldRoute }) {
           <div key={deduction.key} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1 border-b border-row-line px-4 py-3.5 md:px-6">
             <dt className="text-body font-semibold">{deduction.label}</dt>
             <dd className="m-0 text-right text-body font-semibold text-destructive">
-              <span className="figure">−{deduction.points}</span> points
+              <span className="figure">−{-deduction.points}</span> points
             </dd>
             <dd className="col-span-2 m-0 flex flex-col gap-0.5">
               <span className="text-small text-muted-foreground">{deduction.detail}</span>
