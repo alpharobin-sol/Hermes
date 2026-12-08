@@ -26,6 +26,8 @@ test('builds each endpoint path and query', async () => {
   await h.match({ token: 'USDC', risk: 'moderate', horizon: '6m', access: 'can-wait', amount: 100 });
   await h.fills();
   await h.status();
+  await h.routes({ mint: 'J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn' });
+  await h.methodology();
   assert.deepEqual(
     calls.map((c) => c.url),
     [
@@ -38,8 +40,18 @@ test('builds each endpoint path and query', async () => {
       'https://api.example/v1/match?token=USDC&risk=moderate&horizon=6m&access=can-wait&amount=100',
       'https://api.example/v1/swaps/fills',
       'https://api.example/v1/status',
+      'https://api.example/v1/routes?mint=J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn',
+      'https://api.example/v1/methodology',
     ]
   );
+});
+
+test('builds a badge address without a request', () => {
+  const { fetch, calls } = fake(200, ok({}));
+  const h = new Hermes({ fetch, baseUrl: 'https://api.example/' });
+  assert.equal(h.badgeUrl('jitosol'), 'https://api.example/v1/badge/jitosol.svg');
+  assert.equal(h.badgeUrl('kamino lend'), 'https://api.example/v1/badge/kamino%20lend.svg');
+  assert.equal(calls.length, 0);
 });
 
 test('defaults to the Hermes API and sends the key only when given', async () => {

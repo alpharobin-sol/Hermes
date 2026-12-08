@@ -11,6 +11,8 @@ import { globalControls } from '../services/controls';
 import { fillStats } from '../services/fills';
 import { fitsLearned } from '../services/fuse';
 import { OPENAPI } from './v1-openapi';
+import { methodology, scoreMethodMeta } from './v1-method';
+import { badgeSvg, BadgeTone } from './v1-badge';
 
 /**
  * PUBLIC API v1
@@ -83,7 +85,13 @@ router.use((req: Request, res: Response, next: NextFunction) => {
   return next();
 });
 
-const meta = (extra: Record<string, unknown> = {}) => ({ network: solanaNetwork(), asOf: new Date().toISOString(), ...extra });
+// scoreMethod: the score's method version and a hash of its live settings. Two scores compare only while both match.
+const meta = (extra: Record<string, unknown> = {}) => ({
+  network: solanaNetwork(),
+  asOf: new Date().toISOString(),
+  scoreMethod: scoreMethodMeta(),
+  ...extra,
+});
 
 // ---------- The public shape of a route ----------
 
@@ -109,7 +117,13 @@ function depositOpen(route: YieldRoute): boolean {
   return !!route.deposit && route.status === 'live' && !controls.depositsPaused && !controls.maintenance;
 }
 
+// The deposit token's mint, and the mint of the token that lands in the wallet (a staking token or a jl token)
+function mintsOf(route: YieldRoute): { mint: string; receiptMint: string | null } {
+  return { mint: TOKENS[route.token as InputToken]?.mint ?? '', receiptMint: getRoute(route.id)?.receipt?.mint ?? null };
+}
+
 function publicRoute(route: YieldRoute, detail = false) {
+  const { mint, receiptMint } = mintsOf(route);
   return {
     id: route.id,
     slug: routeSlug(route),
@@ -117,7 +131,9 @@ function publicRoute(route: YieldRoute, detail = false) {
     protocol: route.protocol,
     type: typeOf(route),
     token: route.token,
+    mint,
     receipt: route.receipt,
+    receiptMint,
     curator: route.curator,
     apy: route.apy,
     apyWindow: route.apyWindow ?? 'today',
@@ -166,10 +182,15 @@ function tokenParam(req: Request, res: Response): InputToken | undefined | false
 
 const byScore = (a: YieldRoute, b: YieldRoute) => (b.safety?.score ?? -1) - (a.safety?.score ?? -1) || b.apy - a.apy;
 
+const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+// A route by its id (jito), its page's slug (jitosol) or the mint of the token it gives (JitoSOL's mint)
+const routeMatches = (r: YieldRoute, id: string) => r.id === id || routeSlug(r) === id || (BASE58.test(id) && mintsOf(r).receiptMint === id);
+
 async function liveRoute(req: Request, res: Response): Promise<YieldRoute | null> {
   const id = String(req.params.id);
   const routes = await getYieldRoutes();
-  const route = routes.find((r) => r.id === id || routeSlug(r) === id);
+  const route = routes.find((r) => routeMatches(r, id));
   if (!route) {
     fail(res, 404, 'not_found', getRoute(id) ? 'This route has no live rate right now, or is off Hermes.' : 'Unknown route.');
     return null;
@@ -203,7 +224,9 @@ router.get('/', (_req, res) => {
         'GET /v1/protocols',
         'GET /v1/match',
         'GET /v1/swaps/fills',
+        'GET /v1/methodology',
         'GET /v1/status',
+        'GET /v1/badge/{id}.svg',
       ],
       limits: { keyless: `${KEYLESS_PER_MINUTE} a minute`, withKey: `${KEYED_PER_MINUTE} a minute` },
     },
@@ -217,7 +240,7 @@ router.get('/openapi.json', (_req, res) => {
 });
 
 /**
- * GET /v1/routes?token=SOL&topRated=true
+ * GET /v1/routes?token=SOL&topRated=true&mint=<address>
  * Every live route, Safety Score first, then APY
  */
 router.get(
@@ -225,15 +248,19 @@ router.get(
   wrap(async (req, res) => {
     const token = tokenParam(req, res);
     if (token === false) return;
+    const mint = req.query.mint === undefined ? undefined : String(req.query.mint);
+    if (mint !== undefined && !BASE58.test(mint)) return fail(res, 400, 'bad_mint', 'mint must be a Solana token address');
     let routes = (await getYieldRoutes(token)).sort(byScore);
     if (req.query.topRated === 'true') routes = routes.filter((r) => r.topRated);
+    // A deposit token's mint (USDC) lists every route for it; a staking or jl token's mint, the one route that gives it
+    if (mint) routes = routes.filter((r) => mintsOf(r).mint === mint || mintsOf(r).receiptMint === mint);
     res.set('Cache-Control', 'public, max-age=30');
     res.json({ data: routes.map((r) => publicRoute(r)), meta: meta({ count: routes.length, topRatedMin: globalControls().scoring.topRatedMin }) });
   })
 );
 
 /**
- * GET /v1/routes/{id}: one route by id (jito) or page slug (jitosol), with its swap depth
+ * GET /v1/routes/{id}: one route by id (jito), page slug (jitosol) or the mint of the token it gives, with its swap depth
  */
 router.get(
   '/routes/:id',
@@ -246,7 +273,8 @@ router.get(
 );
 
 /**
- * GET /v1/routes/{id}/history?days=7|30|90: Hermes's own readings, every 10 minutes, as medians
+ * GET /v1/routes/{id}/history?days=7|30|90: Hermes's own readings, every 10 minutes: APY, TVL and deposits as each
+ * bin's median, the Safety Score as its lowest
  */
 router.get(
   '/routes/:id/history',
@@ -398,6 +426,52 @@ router.get('/status', (_req, res) => {
     meta: meta(),
   });
 });
+
+/**
+ * GET /v1/methodology: how the Safety Score is worked out today, the live settings, and every change to the method
+ */
+router.get('/methodology', (_req, res) => {
+  res.set('Cache-Control', 'public, max-age=300');
+  res.json({ data: methodology(), meta: meta() });
+});
+
+/**
+ * GET /v1/badge/{id}.svg: the route's Safety Score as an SVG for any site, by id, slug or the mint of its token.
+ * Always answers with an image (a grey one for an unknown route), the way badge services do, so a page never shows a
+ * broken image. Cross-origin, since other sites load it with <img>.
+ */
+router.get(
+  '/badge/:file',
+  wrap(async (req, res) => {
+    const file = String(req.params.file);
+    if (!file.endsWith('.svg')) return fail(res, 404, 'not_found', 'A badge ends in .svg, e.g. /v1/badge/jitosol.svg');
+    const id = file.slice(0, -4);
+    const route = (await getYieldRoutes()).find((r) => routeMatches(r, id));
+    let value = 'unknown route';
+    let tone: BadgeTone = 'none';
+    let title = 'Hermes Safety Score: unknown route';
+    if (route) {
+      const name = route.receipt && route.category === 'liquid-staking' ? route.receipt : `${route.name}${route.name.includes(route.token) ? '' : ` ${route.token}`}`;
+      if (route.safety) {
+        value = String(route.safety.score);
+        tone = route.risk;
+        title = `Hermes Safety Score for ${name}: ${route.safety.score} out of 100${route.topRated ? ', Top rated' : ''}`;
+      } else {
+        value = 'not scored';
+        title = `Hermes Safety Score for ${name}: not scored yet`;
+      }
+    } else if (getRoute(id)) {
+      value = 'no live rate';
+      title = 'Hermes Safety Score: this route has no live rate right now';
+    }
+    res.set({
+      'Content-Type': 'image/svg+xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+    });
+    res.send(badgeSvg(value, tone, title));
+  })
+);
 
 router.use((_req: Request, res: Response) => fail(res, 404, 'not_found', 'No such endpoint. See /v1 for the list.'));
 

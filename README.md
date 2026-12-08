@@ -135,12 +135,14 @@ Read only, open to any site: 60 requests a minute without a key, 600 with a part
 
 | Endpoint | What it does |
 | --- | --- |
-| `GET /v1/routes?token=SOL&topRated=true` | Every live route, Safety Score first, then APY |
-| `GET /v1/routes/:id` | One route by id or page slug, with its swap depth |
-| `GET /v1/routes/:id/history`, `/changes` | Its APY and TVL over time, and changes to its terms |
+| `GET /v1/routes?token=SOL&topRated=true&mint=…` | Every live route, Safety Score first, then APY |
+| `GET /v1/routes/:id` | One route by id, page slug or the mint of its token, with its swap depth |
+| `GET /v1/routes/:id/history`, `/changes` | Its APY, TVL and Safety Score over time, and changes to its terms |
 | `GET /v1/protocols` | Each protocol's routes, score range, backing and incidents |
 | `GET /v1/match?token=SOL&horizon=6m` | The routes that fit a risk, horizon and liquidity need |
 | `GET /v1/swaps/fills` | What Hermes's swaps filled at against their quotes |
+| `GET /v1/methodology` | How the Safety Score is worked out, its live settings and every change |
+| `GET /v1/badge/:id.svg` | The route's Safety Score as a badge for any page |
 | `GET /v1/status` | Whether Hermes takes deposits right now |
 
 ### The app's API

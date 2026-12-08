@@ -14,7 +14,7 @@ const hermes = new Hermes()
 const { data: routes } = await hermes.routes({ token: "SOL", topRated: true })
 for (const r of routes) console.log(r.name, r.safety?.score, r.apy)
 
-// One route by id or page slug, with its swap depth
+// One route by id, page slug or the mint of its token, with its swap depth
 const { data: jito } = await hermes.route("jitosol")
 console.log(jito.backing?.status, jito.exitCost, jito.market?.terms)
 
@@ -26,14 +26,20 @@ console.log(matches[0].route.name, matches[0].leaves)`
 
 // Each endpoint, the SDK method that calls it, and what it returns
 const ENDPOINTS: [string, string, string][] = [
-  ["GET /v1/routes", "routes()", "Every live route, Safety Score first, then APY. token and topRated=true narrow it."],
+  ["GET /v1/routes", "routes()", "Every live route, Safety Score first, then APY. token, topRated=true and mint narrow it."],
   ["GET /v1/routes/:id", "route(id)", "One route, with its swap depth"],
-  ["GET /v1/routes/:id/history", "history(id)", "APY, TVL and deposits over 7, 30 or 90 days (days=), each point the median of an hour, 6 hours or a day"],
+  [
+    "GET /v1/routes/:id/history",
+    "history(id)",
+    "APY, TVL, deposits and the Safety Score over 7, 30 or 90 days (days=), one point an hour, 6 hours or a day",
+  ],
   ["GET /v1/routes/:id/changes", "changes(id)", "Every change to its terms in the last 90 days"],
   ["GET /v1/protocols", "protocols()", "Each protocol's routes, score range, worst backing check and incidents"],
   ["GET /v1/match", "match()", "The routes that fit, ranked by what they leave"],
   ["GET /v1/swaps/fills", "fills()", "Hermes's swap fills against their quotes over 30 days"],
+  ["GET /v1/methodology", "methodology()", "How the Safety Score is worked out today, its live settings and every change to the method"],
   ["GET /v1/status", "status()", "Whether Hermes takes deposits right now, and its banner"],
+  ["GET /v1/badge/:id.svg", "badgeUrl(id)", "The route's Safety Score as an SVG for any page"],
 ]
 
 // The endpoint over the SDK method, so the table keeps two columns on a phone
@@ -47,6 +53,18 @@ function Endpoint({ path, sdk }: { path: string; sdk: string }) {
 }
 
 const ERROR_SHAPE = `{ "error": { "code": "not_found", "message": "Unknown route." } }`
+
+const METHOD_EXAMPLE = `"meta": {
+  "scoreMethod": {
+    "version": "2026-12-07",
+    "settings": "52a157ca"
+  }
+}`
+
+const BADGE_HTML = `<a href="https://www.hermesagg.xyz/routes/jitosol">
+  <img src="${API}/v1/badge/jitosol.svg"
+       alt="Hermes Safety Score for JitoSOL" height="20">
+</a>`
 
 export default function ApiDocs() {
   return (
@@ -96,8 +114,10 @@ export default function ApiDocs() {
 
       <Section slug="api" id="endpoints">
         <p>
-          The API is at <C>{API}</C>. A route&apos;s <C>id</C> is Hermes&apos;s id (<C>jito</C>) or its page&apos;s slug (
-          <C>jitosol</C>). <C>token</C> is <C>SOL</C> or <C>USDC</C>.
+          The API is at <C>{API}</C>. A route&apos;s <C>id</C> is Hermes&apos;s id (<C>jito</C>), its page&apos;s slug (
+          <C>jitosol</C>) or the mint of the token it gives (JitoSOL&apos;s mint). <C>token</C> is <C>SOL</C> or{" "}
+          <C>USDC</C>. <C>mint</C> on <C>/v1/routes</C> takes a deposit token&apos;s mint (every USDC route) or a staking or
+          jl token&apos;s (the one route that gives it).
         </p>
         <Table
           head={["Endpoint", "What it returns"]}
@@ -143,6 +163,7 @@ export default function ApiDocs() {
             ["backing", "ok, waiting (a stake pool between epochs), short (less behind it than holders are owed) or loss (its value fell in 30 days)"],
             ["market.terms", "Deposit limit and room, borrow limit, borrowers' LTV and liquidation threshold, the withdrawal cap, the protocol's cut"],
             ["utilization, withdrawable", "Lending: the share borrowed, and the share that can leave now"],
+            ["mint, receiptMint", "The deposit token's mint, and the mint of the token you receive. receiptMint is null when the deposit is a position in the protocol's accounts"],
             ["exitCost", "The share lost leaving today: a swap back to SOL for staking tokens, 0 for lending"],
             ["depth", "In route(id) only: what buying and selling a staking token costs at 0.1 to 10,000"],
             ["deposit", "Whether Hermes takes deposits into it now, and the beta cap per deposit"],
@@ -150,6 +171,36 @@ export default function ApiDocs() {
             ["links", "The route in the Hermes app, its page, and the protocol's site"],
           ]}
         />
+      </Section>
+
+      <Section slug="api" id="method">
+        <p>
+          Every answer says which method worked out its scores: a version that changes when what the score measures
+          changes, and a hash of the live settings (the Top rated line, each part&apos;s weight, the deductions).
+        </p>
+        <Code label="JSON">{METHOD_EXAMPLE}</Code>
+        <p>
+          Store both with any score you keep. Two scores compare only while both match. <C>/v1/methodology</C> lists the
+          parts and deductions with today&apos;s points, and every change to the method with its date. History gives each
+          point&apos;s lowest score, so you can see how long a route has held its score.
+        </p>
+      </Section>
+
+      <Section slug="api" id="badge">
+        <p>A route&apos;s Safety Score as a small image for your page, live, with no code:</p>
+        <p className="flex flex-wrap items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`${API}/v1/badge/jitosol.svg`} alt="Hermes Safety Score for JitoSOL" height={20} className="h-5 w-auto" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`${API}/v1/badge/kamino-lend-usdc.svg`} alt="Hermes Safety Score for Kamino Lend USDC" height={20} className="h-5 w-auto" />
+        </p>
+        <Code label="HTML">{BADGE_HTML}</Code>
+        <List>
+          <li>Teal for the low tier (a score of 80 or more), ochre for moderate, vermilion for high and sand while a route has no score.</li>
+          <li>It takes a route&apos;s id, slug or the mint of its token, and refreshes every 5 minutes.</li>
+          <li>An unknown route still answers with a grey badge, so your page never shows a broken image.</li>
+          <li>Link it to the route&apos;s page, as above, so your readers can see how the score was worked out.</li>
+        </List>
       </Section>
 
       <Section slug="api" id="limits">
