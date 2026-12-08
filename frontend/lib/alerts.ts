@@ -144,9 +144,11 @@ export async function registration(): Promise<ServiceWorkerRegistration> {
   return navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" })
 }
 
-// This device's push subscription, if alerts are on
+// This device's push subscription, if alerts are on. A subscription needs notifications allowed, so without that
+// there is none to read. Don't ask anyway: WebKit can freeze the whole page on getSubscription() before notifications
+// are allowed, and every app page reads this on load once the worker is registered.
 export async function currentSubscription(): Promise<PushSubscription | null> {
-  if (alertsSupport() !== "supported") return null
+  if (alertsSupport() !== "supported" || Notification.permission !== "granted") return null
   const reg = await navigator.serviceWorker.getRegistration("/")
   return (await reg?.pushManager.getSubscription()) ?? null
 }
