@@ -7,6 +7,7 @@ import { answer, answersEnabled, mayAnswer, Question } from './answers';
 import { groupLink, impersonates, inspect, setGroupUsername, Strikes } from './spam';
 import { linkTelegramChat, routeNames, setBotUsername, telegramWatching, unlinkTelegramChat } from '../services/telegram-alerts';
 import { BuyFeed, defaultMint, jupiterQuote, shortAddress, validMint } from './buys';
+import { Cooldown, Filters, LINK_COMMANDS, linkRequest, linkText } from './keywords';
 
 /**
  * TALA (named Tala until 9 Dec 2026, the owner's call; the code, its folder and its settings keep the old name)
@@ -25,6 +26,8 @@ import { BuyFeed, defaultMint, jupiterQuote, shortAddress, validMint } from './b
  * - Answers: Tala answers when mentioned, replied to or asked with /ask, and unasked when a member asks a
  *   question about Hermes. Answers come from Claude (answers.ts).
  * - Buys: once an admin sends /buys in a topic, Tala posts each buy of the Hermes token there (buys.ts).
+ * - Links: /links, /app, /docs, /sdk, /routes, /x and /ca, and the same from a member's short request ("link?",
+ *   "where are the docs"). Admins add their own keyword replies with /filter (keywords.ts).
  *
  * Telegram delivers updates to a webhook on the API (POST /telegram/webhook), checked by a secret header, so a
  * redeploy hands over cleanly. Tala works only in the group TELEGRAM_GROUP_ID names and stays quiet anywhere else.
@@ -173,7 +176,9 @@ function helpText(answering: boolean): string {
     'I am Tala, the Hermes group\'s moderator. I welcome new members and keep scams out.',
     '',
     answering ? 'Ask me about Hermes: mention me, reply to me or use /ask followed by your question.' : 'For questions about Hermes, start with the Docs.',
-    '/rules shows the group rules. Admins: /status checks my setup, /buys posts token buys in a topic.',
+    '/links has every Hermes link. /app, /docs, /sdk, /routes and /x send one.',
+    '/rules shows the group rules.',
+    'Admins: /status checks my setup, /buys posts token buys in a topic, /filter <word> <reply> adds a keyword reply (/filters lists them, /unfilter <word> removes one).',
     '',
     'Docs: hermesagg.xyz/docs',
   ].join('\n');
@@ -202,6 +207,7 @@ export interface HeraldOptions {
   ask?: (question: Question) => Promise<string | null>; // given in tests in place of Claude
   autoAnswer?: boolean;
   buyFeed?: BuyFeed | null; // the token's buys, posted in a topic
+  filters?: Filters; // admins' keyword replies (in tests, one that keeps nothing)
 }
 
 /**
@@ -223,6 +229,10 @@ export function createHeraldBot(options: HeraldOptions): Bot {
   const inGroup = (chatId: number) => options.groupId !== null && (chatId === options.groupId || chatId === migratedTo);
   const buys = options.buyFeed ?? null;
   buys?.attach(bot.api);
+  const filters = options.filters ?? new Filters();
+  const cooldown = new Cooldown();
+  // The token's mint for /ca: the one the buys feed follows, else the one Render names
+  const mintNow = () => buys?.current()?.mint ?? defaultMint();
 
   async function adminsOf(ctx: Context, chatId: number) {
     const known = admins.get(chatId);
@@ -417,6 +427,12 @@ export function createHeraldBot(options: HeraldOptions): Bot {
       await quietly(ctx.reply('Hermes alerts are unavailable right now. Try again shortly.'));
       return;
     }
+    const asked = /^\/([a-z]+)(?:@\w+)?$/i.exec(text)?.[1]?.toLowerCase();
+    const said = asked && Object.prototype.hasOwnProperty.call(LINK_COMMANDS, asked) ? linkText(LINK_COMMANDS[asked], mintNow()) : null;
+    if (said) {
+      await ctx.reply(said, noPreview);
+      return;
+    }
     await ctx.reply(`${helpText(answering())}\n\nAlerts in this chat: in Hermes, open Settings and link Telegram.\n\nThe Hermes group: ${groupLink()}`, noPreview);
   });
 
@@ -524,6 +540,7 @@ export function createHeraldBot(options: HeraldOptions): Bot {
       );
     }
     lines.push(answersEnabled() ? 'Answers: on' : 'Answers: off until ANTHROPIC_API_KEY is set');
+    lines.push(`Keyword replies: ${filters.list().length} set by admins (/filters), plus /links and the link requests`);
     if (buys) lines.push(buysStatus(buys));
     await ctx.reply(lines.join('\n'));
   });
@@ -600,6 +617,58 @@ export function createHeraldBot(options: HeraldOptions): Bot {
     );
   });
 
+  // Links on request: /links, /app, /docs, /sdk (/api), /routes, /x (/twitter), /ca
+  bot.command(Object.keys(LINK_COMMANDS), async (ctx) => {
+    if (!inGroup(ctx.chat.id)) return;
+    const said = linkText(LINK_COMMANDS[ctx.message!.text.slice(1).split(/[@\s]/)[0].toLowerCase()], mintNow());
+    if (said) await ctx.reply(said, { link_preview_options: { is_disabled: true }, reply_parameters: { message_id: ctx.msg.message_id } });
+  });
+
+  // An admin's own keyword replies, Rose style: /filter <word> <reply>, or /filter <word> as a reply to a message
+  // whose text becomes the reply. A phrase goes in quotes: /filter "buy hermes" <reply>.
+  bot.command('filter', async (ctx) => {
+    if (!inGroup(ctx.chat.id) || !ctx.from || !(await isAdmin(ctx, ctx.chat.id, ctx.from))) return;
+    const args = ctx.match.trim();
+    const quoted = /^["“]([^"”]+)["”]\s*([\s\S]*)$/.exec(args);
+    const [word, rest] = quoted ? [quoted[1], quoted[2]] : [args.split(/\s+/)[0] ?? '', args.slice((args.split(/\s+/)[0] ?? '').length)];
+    const replyText = rest.trim() || ctx.msg.reply_to_message?.text || ctx.msg.reply_to_message?.caption || '';
+    if (!word) {
+      await ctx.reply('Send /filter followed by the keyword and the reply, for example: /filter roadmap The roadmap is on the landing page: hermesagg.xyz', { link_preview_options: { is_disabled: true } });
+      return;
+    }
+    const result = await filters.set(word, replyText);
+    if (!result.ok) {
+      await ctx.reply(result.why);
+      return;
+    }
+    await ctx.reply(
+      [
+        `${result.replaced ? 'Updated' : 'Added'}: when a member writes "${word.replace(/^["“]|["”]$/g, '').trim().toLowerCase()}", I reply with your text.`,
+        result.saved ? '' : 'The database is off, so a restart forgets this.',
+      ].filter(Boolean).join('\n')
+    );
+  });
+
+  bot.command('filters', async (ctx) => {
+    if (!inGroup(ctx.chat.id) || !ctx.from || !(await isAdmin(ctx, ctx.chat.id, ctx.from))) return;
+    const list = filters.list();
+    await ctx.reply(
+      list.length
+        ? `Keyword replies (${list.length}):\n${list.map((word) => `- ${word}`).join('\n')}\n\nRemove one with /unfilter <word>.`
+        : 'No keyword replies yet. Add one with /filter <word> <reply>.'
+    );
+  });
+
+  bot.command('unfilter', async (ctx) => {
+    if (!inGroup(ctx.chat.id) || !ctx.from || !(await isAdmin(ctx, ctx.chat.id, ctx.from))) return;
+    const word = ctx.match.trim();
+    if (!word) {
+      await ctx.reply('Send /unfilter followed by the keyword. /filters lists them.');
+      return;
+    }
+    await ctx.reply((await filters.remove(word)) ? `Removed the reply for "${word.toLowerCase()}".` : `No reply is set for "${word.toLowerCase()}". /filters lists them.`);
+  });
+
   bot.command('rules', (ctx) => (inGroup(ctx.chat.id) ? ctx.reply(RULES_TEXT) : undefined));
   bot.command(['help', 'start'], (ctx) =>
     inGroup(ctx.chat.id) ? ctx.reply(helpText(answering()), { link_preview_options: { is_disabled: true } }) : undefined
@@ -624,11 +693,27 @@ export function createHeraldBot(options: HeraldOptions): Bot {
     const mention = `@${ctx.me.username}`.toLowerCase();
     const mentioned = text.toLowerCase().includes(mention) || CALLED.test(text);
     const repliedToHerald = ctx.msg.reply_to_message?.from?.id === ctx.me.id;
+    const admin = await isAdmin(ctx, ctx.chat.id, ctx.from);
+    // A keyword an admin set, then a request for a link. Admins' own posts never set one off (an announcement with
+    // its links would). One reply per keyword a minute in each topic.
+    if (!admin && !ctx.from.is_bot) {
+      const bare = text.replace(new RegExp(mention, 'ig'), '').replace(CALLED, '').trim();
+      const custom = filters.match(bare);
+      const key = custom ? null : linkRequest(bare);
+      const said = custom ? custom.reply : key ? linkText(key, mintNow()) : null;
+      if (said) {
+        const where = `${ctx.chat.id}:${ctx.msg.message_thread_id ?? 0}:${custom ? `f:${custom.keyword}` : key}`;
+        if (cooldown.take(where)) {
+          await quietly(ctx.reply(said, { link_preview_options: { is_disabled: true }, reply_parameters: { message_id: ctx.msg.message_id } }));
+        }
+        return;
+      }
+    }
     if (mentioned || repliedToHerald) {
       return reply(ctx, ctx.msg, ctx.from, text.replace(new RegExp(mention, 'ig'), '').replace(CALLED, '').trim() || text, true);
     }
     // Members talking to each other in replies, and admins, are left alone
-    if (!autoAnswer || ctx.msg.reply_to_message || (await isAdmin(ctx, ctx.chat.id, ctx.from))) return;
+    if (!autoAnswer || ctx.msg.reply_to_message || admin) return;
     if (QUESTION.test(text) && TOPIC.test(text) && text.length >= 12) reply(ctx, ctx.msg, ctx.from, text, false);
   });
 
@@ -692,7 +777,8 @@ function linksIn(message: Message): string[] {
 // ---------- Wiring to Telegram ----------
 
 const buyFeed = TOKEN && GROUP_ID !== null && !Number.isNaN(GROUP_ID) ? new BuyFeed() : null;
-const bot = TOKEN ? createHeraldBot({ token: TOKEN, groupId: GROUP_ID, buyFeed }) : null;
+const filterStore = new Filters();
+const bot = TOKEN ? createHeraldBot({ token: TOKEN, groupId: GROUP_ID, buyFeed, filters: filterStore }) : null;
 // Telegram sends this with every update, so only Telegram can call the webhook
 const secretToken = TOKEN ? createHash('sha256').update(TOKEN).digest('hex') : '';
 
@@ -737,6 +823,33 @@ async function readGroupLink(): Promise<void> {
   }
 }
 
+const GROUP_MENU = [
+  { command: 'links', description: 'Every Hermes link' },
+  { command: 'app', description: 'The Hermes app' },
+  { command: 'docs', description: 'Hermes Docs' },
+  { command: 'sdk', description: 'The API and SDK' },
+  { command: 'routes', description: 'Live rates and Safety Scores' },
+  { command: 'x', description: 'Hermes on X' },
+  { command: 'rules', description: 'The group rules' },
+  { command: 'help', description: 'What Tala does' },
+];
+const PRIVATE_MENU = [
+  { command: 'alerts', description: 'The routes your alerts follow' },
+  { command: 'stop', description: 'Turn your alerts off' },
+  { command: 'links', description: 'Every Hermes link' },
+  { command: 'help', description: 'What Tala does' },
+];
+
+// A failed menu only means members type the commands themselves
+async function setMenus(target: Bot): Promise<void> {
+  try {
+    await target.api.setMyCommands(PRIVATE_MENU, { scope: { type: 'all_private_chats' } });
+    if (GROUP_ID !== null && !Number.isNaN(GROUP_ID)) await target.api.setMyCommands(GROUP_MENU, { scope: { type: 'chat', chat_id: GROUP_ID } });
+  } catch (error) {
+    logger.debug(`Tala could not set its command menu: ${error instanceof Error ? error.message : error}`);
+  }
+}
+
 /**
  * Point Telegram at this server's webhook. Render gives the service its public address in RENDER_EXTERNAL_URL.
  */
@@ -757,6 +870,10 @@ export async function startHerald(): Promise<void> {
     });
     // The buys an admin set up before the restart
     await buyFeed?.load();
+    // The keyword replies admins set before the restart
+    await filterStore.load();
+    // The menu members see when they type "/": the link commands in the group, alerts in private
+    await setMenus(bot);
     // The group's public link, if it has one, read now and every 10 minutes
     await readGroupLink();
     setInterval(() => void readGroupLink(), GROUP_LINK_EVERY_MS).unref();
