@@ -17,6 +17,7 @@ import { isDeclined, notSentText, sendAndWatch, useSlowWallet } from "@/lib/send
 import { RouteLogo } from "@/components/route-logo"
 import { reportUsage } from "@/lib/api/usage"
 import { TokenToggle, tokenChoices } from "./token-toggle"
+import { PriceCheck } from "./price-check"
 
 // Withdraw from a position in the wallet, the way a deposit works in reverse: Hermes builds the transaction and the
 // wallet signs it. Staking tokens swap back to SOL on Jupiter. Kamino Lend and Jupiter Lend pay the token back.
@@ -393,6 +394,13 @@ export function WithdrawDialog({
                   <Row label="Minimum received">
                     {amountText(quote.minOutAmount)} {quote.outputToken.symbol}
                   </Row>
+                )}
+                {/* What lands against what leaves, at CoinGecko's prices */}
+                {swapped && (
+                  <PriceCheck
+                    from={{ mint: quote.inputToken.mint, symbol: quote.inputToken.symbol, amount: Number(quote.inAmount) }}
+                    to={{ mint: quote.outputToken.mint, symbol: quote.outputToken.symbol, amount: Number(quote.outAmount) }}
+                  />
                 )}
                 {/* Back to SOL Jupiter's own figure reads true. Into another token the cost above is the measure: Jupiter
                     reads a jl token against a price that lags its share rate. */}

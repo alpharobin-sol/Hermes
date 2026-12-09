@@ -18,6 +18,7 @@ import { isDeclined, notSentText, sendAndWatch, sendSigned, useSlowWallet } from
 import { markPortfolioChanged } from "@/lib/portfolio-changed"
 import { markStep } from "@/lib/onboarding"
 import { reportUsage } from "@/lib/api/usage"
+import { PriceCheck } from "./price-check"
 
 // A deposit paid with another token than the route's own (Pay with). One swap when Jupiter reaches the token the route
 // holds in the wallet (staking tokens, Jupiter Lend). Into a position, the swap and the deposit share one transaction
@@ -332,6 +333,10 @@ export function PayDialog({
                   {plan.priceImpactPct < 0.01 ? "<0.01%" : formatPercent(plan.priceImpactPct)}
                 </Row>
                 <Row label="Slippage">{formatPercent(plan.slippageBps / 100)}</Row>
+                <PriceCheck
+                  from={{ mint: plan.token.mint, symbol: plan.token.symbol, amount: Number(plan.amount) }}
+                  to={{ mint: plan.swapTo.mint, symbol: plan.swapTo.symbol, amount: Number(plan.swapOut) }}
+                />
                 <JitoRow tipSol={plan.jitoTipSol} />
                 {cost !== null && (
                   <Row label="Cost to swap" className={cn(cost > 0.005 && "text-warning")}>
