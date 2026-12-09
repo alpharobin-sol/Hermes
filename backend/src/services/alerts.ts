@@ -1,3 +1,4 @@
+import { exitLiquidity, LiquidityDrain } from './market-check';
 import webpush from 'web-push';
 import { logger } from '../utils/logger';
 import { getRoute, ROUTES } from '../registry/routes';
@@ -33,7 +34,16 @@ import { sendTelegramAlert, telegramAlertsOn, telegramTargets, unlinkTelegramCha
  * DATABASE_URL.
  */
 
-export type AlertKind = 'apy-drop' | 'better-route' | 'exit-tight' | 'left-top-rated' | 'depeg' | 'outflow' | 'terms-change' | 'backing';
+export type AlertKind =
+  | 'apy-drop'
+  | 'better-route'
+  | 'exit-tight'
+  | 'left-top-rated'
+  | 'depeg'
+  | 'outflow'
+  | 'terms-change'
+  | 'backing'
+  | 'liquidity-drain';
 
 const APY_DROP_SHARE = 0.2;
 const APY_DROP_MIN = 0.005; // half a percentage point
@@ -170,6 +180,9 @@ export interface Signals {
   outflow?: { before: number; now: number };
   termsChanges?: MarketChange[]; // parameter changes in the last day
   backing?: string; // the failed backing check, in words
+  // A staking token's DEX liquidity fell 35% or more from its high in the last day (CoinGecko's pools, Hermes's record
+  // in memory). CoinGecko's terms keep it to Hermes's own alerts: the public API's webhooks never send it.
+  liquidityDrain?: LiquidityDrain;
 }
 
 export async function signalsFor(route: YieldRoute, all: YieldRoute[]): Promise<Signals> {
@@ -210,6 +223,10 @@ export async function signalsFor(route: YieldRoute, all: YieldRoute[]): Promise<
   }
   const backing = route.market?.backing;
   if (backing && (backing.status === 'short' || backing.status === 'loss')) signals.backing = backing.detail;
+  if (route.category === 'liquid-staking' && config?.receipt) {
+    const drain = exitLiquidity(config.receipt.mint)?.drain;
+    if (drain) signals.liquidityDrain = drain;
+  }
   return signals;
 }
 
@@ -291,6 +308,17 @@ export function noticesFor(route: YieldRoute, signals: Signals, held: boolean): 
     notices.set('terms-change', {
       title: `${your}${name} changed its terms`,
       body: `${shown.join(' ')}${more > 0 ? ` And ${more} more.` : ''} ${held ? 'See every change in Hermes, and withdraw or reroute from Portfolio.' : 'See every change in Hermes.'}`,
+      url,
+    });
+  }
+
+  if (signals.liquidityDrain) {
+    const token = route.receipt ?? `${name}'s token`;
+    const drain = signals.liquidityDrain;
+    const hours = Math.max(1, Math.round((Date.now() - Date.parse(drain.highAt)) / 3_600_000));
+    notices.set('liquidity-drain', {
+      title: `${your}${token}: its trading pools are emptying`,
+      body: `${token}'s pools against SOL and dollars hold ${Math.round(drain.drop * 100)}% less than ${hours} ${hours === 1 ? 'hour' : 'hours'} ago, about ${amount(drain.nowSol)} SOL down from ${amount(drain.highSol)} (GeckoTerminal). Selling ${token} costs more until it comes back.${held ? ' You can withdraw or reroute from Portfolio.' : ''}`,
       url,
     });
   }

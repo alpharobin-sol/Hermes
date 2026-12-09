@@ -25,6 +25,8 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "@/components/app/market"
 import { CoinGeckoCredits, coingeckoFacts } from "@/components/app/coingecko-market"
 import { routeMarketData } from "@/lib/api/market-data-api"
+import { MarketCheckAPI } from "@/lib/api/market-check-api"
+import { checkedSymbols, MarketCheckCredits, tokenControlFacts, venuesSummary, VenuesTable } from "@/components/app/market-check"
 import { LaunchApp } from "@/components/site/launch-app"
 import { LiveDot } from "@/components/site/live-dot"
 import { RouteList, bySafety, percent } from "@/components/site/route-list"
@@ -184,6 +186,7 @@ export default async function RoutePage({ params }: { params: Promise<{ slug: st
       <Hero route={route} sameToken={sameToken} />
       <Score route={route} />
       <OnTheMarket route={route} />
+      <MarketCheckSection route={route} />
       <Market route={route} />
       <InAndOut route={route} />
       <Compare route={route} sameToken={sameToken} />
@@ -411,6 +414,43 @@ async function OnTheMarket({ route }: { route: YieldRoute }) {
         <CoinGeckoCredits data={data} className="mt-4 text-small text-muted-foreground" />
       </div>
       <MarketFacts facts={facts} className="content-start sm:grid-cols-2" />
+    </section>
+  )
+}
+
+// The Market check: who controls the route's tokens (GeckoTerminal's flags and Hermes's read of each mint account) and,
+// for a staking token, where it trades and how deep (CoinGecko). Left out when the API can't read it.
+async function MarketCheckSection({ route }: { route: YieldRoute }) {
+  const check = await MarketCheckAPI.check(route.id, { revalidate: 60, signal: AbortSignal.timeout(5_000) }).catch(() => null)
+  if (!check) return null
+  const facts = tokenControlFacts(check, route.name)
+  if (facts.length === 0 && !check.venues) return null
+  const symbol = route.receipt ?? route.token
+  const staking = route.category === "liquid-staking"
+  return (
+    <section id="market-check" className="site-frame grid scroll-mt-24 gap-8 pt-16 md:pt-24 lg:grid-cols-2 lg:gap-14">
+      <div>
+        <SectionTitle
+          eyebrow="Market check"
+          title={staking ? `Who controls ${symbol}, and where it trades` : `Who controls ${checkedSymbols(check)}`}
+          intro={
+            staking
+              ? `Whether anyone can mint more ${symbol} or freeze yours, and how much selling each market takes before its price falls 2%.`
+              : `Whether anyone can mint more ${checkedSymbols(check)} or freeze yours.`
+          }
+        />
+        <p className="mt-4 text-body text-muted-foreground">
+          Hermes reads each token&apos;s mint account on chain beside GeckoTerminal&apos;s flags. Before you sign any swap, Hermes also checks what
+          you get against CoinGecko&apos;s prices.
+        </p>
+        {check.venues && <p className="mt-4 text-body text-muted-foreground">{venuesSummary(check.venues, symbol)}</p>}
+        {!check.venues && check.venuesNote && staking && <p className="mt-4 text-body text-muted-foreground">{check.venuesNote}</p>}
+        <MarketCheckCredits check={check} className="mt-4 text-small text-muted-foreground" />
+      </div>
+      <div className="flex min-w-0 flex-col gap-4">
+        {facts.length > 0 && <MarketFacts facts={facts} className="content-start sm:grid-cols-2" />}
+        {check.venues && <VenuesTable venues={check.venues} symbol={symbol} />}
+      </div>
     </section>
   )
 }

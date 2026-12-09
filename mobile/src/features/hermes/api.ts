@@ -260,6 +260,67 @@ export interface StableList {
   checkedAt: string
 }
 
+// The Market check (the API's services/market-check.ts): who controls a route's tokens, where a staking token trades
+// and how deep, and CoinGecko's prices for checking a swap. CoinGecko's data stays on Hermes's own apps.
+export interface MarketAuthority {
+  coingecko: 'yes' | 'no' | null // GeckoTerminal's flag
+  chain: 'none' | 'program' | 'key' | null // Hermes's read of the mint account
+  address: string | null
+  stakePool: boolean
+}
+
+export interface TokenControl {
+  mint: string
+  symbol: string
+  role: 'deposit' | 'hold'
+  issuer: string | null
+  mintAuthority: MarketAuthority
+  freezeAuthority: MarketAuthority
+  honeypot: boolean | null
+}
+
+export interface Venue {
+  name: string
+  onchain: boolean
+  pairs: string[]
+  volume24hUsd: number
+  sellTo2pctUsd: number | null
+}
+
+export interface LiquidityDrain {
+  nowSol: number
+  highSol: number
+  highAt: string
+  drop: number
+}
+
+export interface MarketCheck {
+  routeId: string
+  tokens: TokenControl[]
+  venues: {
+    list: Venue[]
+    more: number
+    total: { volume24hUsd: number; sellTo2pctUsd: number; exchanges: number; onchain: number }
+  } | null
+  venuesNote: string | null
+  liquidity: {
+    nowSol: number
+    highSol: number
+    pools: number
+    trackedHours: number
+    drain: LiquidityDrain | null
+  } | null
+  attribution: Attribution
+  onchainAttribution: Attribution
+}
+
+export interface MarketPrice {
+  symbol: string
+  usd: number
+  updatedAt: string | null
+  stale: boolean
+}
+
 export class HermesError extends Error {}
 
 async function get<T>(path: string, pick: (json: any) => T): Promise<T> {
@@ -307,6 +368,14 @@ export const Hermes = {
     post<DepositTransaction>('/api/deposit/build', params),
   record: (id: string) => get<MarketRecord>(`/api/peg/${encodeURIComponent(id)}/record`, (json) => json.record),
   stable: () => get<StableList>('/api/peg/stable', (json) => json.stable),
+  marketCheck: (id: string) => get<MarketCheck>(`/api/market-check/${encodeURIComponent(id)}`, (json) => json.check),
+  marketPrices: (mints: string[]) =>
+    get<Record<string, MarketPrice>>(`/api/market-check/prices?mints=${mints.join(',')}`, (json) => json.prices ?? {}),
+  drains: () =>
+    get<{ routeId: string; symbol: string; drain: LiquidityDrain }[]>(
+      '/api/market-check/drains',
+      (json) => json.drains ?? [],
+    ),
   pegList: () => get<PegList>('/api/peg', (json) => json.peg),
   pegDetail: (id: string, days: 7 | 30 | 90) =>
     get<{ peg: PegDetail; attribution: Attribution }>(`/api/peg/${encodeURIComponent(id)}?days=${days}`, (json) => ({

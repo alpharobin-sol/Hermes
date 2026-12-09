@@ -20,6 +20,7 @@ import { markStep } from "@/lib/onboarding"
 import { reportUsage } from "@/lib/api/usage"
 import { MarketDataAPI, type StablePeg } from "@/lib/api/market-data-api"
 import { stableWarningText } from "./coingecko-market"
+import { PriceCheck } from "./price-check"
 
 type DepositStatus = "quoting" | "ready" | "signing" | "confirming" | "success" | "unconfirmed" | "error"
 
@@ -357,6 +358,13 @@ export function DepositDialog({
                 ) : (
                   // Direct deposits mint at the protocol's rate. It can shift slightly if an epoch update runs first.
                   <Row label="Rate">{route.name} rate, no slippage</Row>
+                )}
+                {/* What lands against what leaves, at CoinGecko's prices. A lending position is no token to price */}
+                {!quote.position && (
+                  <PriceCheck
+                    from={{ mint: quote.inputToken.mint, symbol: quote.inputToken.symbol, amount: Number(quote.inAmount) }}
+                    to={{ mint: quote.outputToken.mint, symbol: quote.outputToken.symbol, amount: Number(quote.outAmount) }}
+                  />
                 )}
                 {compared.length === 0 && quote.routeLabels.length > 0 && <Row label="Route">{pickedLabel}</Row>}
                 {route.safety && <Row label="Safety Score">{route.safety.score}/100</Row>}
