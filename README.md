@@ -49,7 +49,7 @@ A swap aggregator finds the best route for a trade. Hermes does the same for yie
 | **Reroute** | Beta | When a top rated route pays more, Hermes proposes the move with its cost and the days to earn it back. You sign each step. |
 | **Alerts** | Live | On your device, by email or on Telegram: a rate drop, a better route, a depeg, deposits leaving, a reserve nearly all borrowed, a score below 80. |
 | **Route pages** | Live | A page per route, such as [JitoSOL APY today](https://www.hermesagg.xyz/routes/jitosol), with its live APY, score and what can go wrong. |
-| **Tala** | Live | The Telegram group's bot: its moderator, the buys feed and the alerts sender (linked from Settings in the app). |
+| **Tala** | Live | [@TalaisHermesbot](https://t.me/TalaisHermesbot), the Telegram group's moderator, the buys feed and the alerts sender. |
 
 ## Routes
 
