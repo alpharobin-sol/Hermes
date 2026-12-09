@@ -793,7 +793,7 @@ function Alerts() {
         </p>
         <ul className="m-0 mt-6 flex max-w-[600px] list-none flex-col gap-2.5 p-0 text-body">
           {[
-            "Notifications on your phone or computer, email, or Telegram through Herald. You pick when you tap the bell.",
+            "Notifications on your phone or computer, email, or Telegram through Tala. You pick when you tap the bell.",
             "Android in Chrome. iPhone from the Home Screen, iOS 16.4 or later, or email or Telegram.",
             "Alerts for your positions follow your wallet: a route joins when you deposit and leaves when you withdraw.",
             "Hermes keeps your notification address, email or Telegram chat and the routes you watch or hold. Never your wallet.",

@@ -14,7 +14,7 @@ export default function Privacy() {
       <DocTitle slug="privacy">
         <p>
           What Hermes keeps about you, why, and for how long. It covers hermesagg.xyz, the Hermes app on the web and on
-          phones, its API, alerts and Herald. Last updated {UPDATED}.
+          phones, its API, alerts and Tala. Last updated {UPDATED}.
         </p>
       </DocTitle>
 
@@ -47,8 +47,8 @@ export default function Privacy() {
             ],
             [
               "Telegram chat id",
-              "So Herald can send your alerts",
-              "You send /stop, press Unlink in Settings, or block Herald. A link never opened goes after a day",
+              "So Tala can send your alerts",
+              "You send /stop, press Unlink in Settings, or block Tala. A link never opened goes after a day",
             ],
             [
               "Routes you watch or hold",
@@ -160,17 +160,17 @@ export default function Privacy() {
 
       <Section slug="privacy" id="telegram">
         <p>
-          Herald reads messages in the Hermes group to remove scams and spam. Each removal counts as a strike, held in
-          memory for a week. When Herald removes, mutes or bans someone, the log notes their Telegram id and name, kept 7
+          Tala reads messages in the Hermes group to remove scams and spam. Each removal counts as a strike, held in
+          memory for a week. When Tala removes, mutes or bans someone, the log notes their Telegram id and name, kept 7
           days.
         </p>
         <p>
-          When Herald&apos;s answers are on, a question you ask him goes to Anthropic&apos;s Claude to write the reply.
+          When Tala&apos;s answers are on, a question you ask Tala goes to Anthropic&apos;s Claude to write the reply.
           Telegram&apos;s own privacy policy covers the group.
         </p>
         <p>
-          In the group&apos;s buys topic, Herald posts each buy of the token the admins set up: the amount, about what it
-          cost, the buyer&apos;s wallet address shortened, and the transaction, all public on the chain. He reads them
+          In the group&apos;s buys topic, Tala posts every buy of the token the admins set up: the amount, about what it
+          cost, the buyer&apos;s wallet address shortened, and the transaction, all public on the chain. Tala reads them
           from the chain and keeps nothing about the buyer.
         </p>
       </Section>
@@ -184,7 +184,7 @@ export default function Privacy() {
             ["Render", "Runs the API"],
             ["Supabase", "Holds the database, in the United States (Oregon)"],
             ["Resend", "Sends alert emails: your address and the alert"],
-            ["Telegram", "Carries Herald's messages"],
+            ["Telegram", "Carries Tala's messages"],
             ["Push services", "Google, Apple or Mozilla, whichever your browser uses: carry notifications to this device"],
             [
               "Solana RPCs",
@@ -192,9 +192,9 @@ export default function Privacy() {
             ],
             [
               "Jupiter",
-              "Your browser asks it for swap quotes and prices. The API asks it to build swaps for your wallet and reads Jupiter Lend positions, and the price of the token whose buys Herald posts",
+              "Your browser asks it for swap quotes and prices. The API asks it to build swaps for your wallet and reads Jupiter Lend positions, and the price of the token whose buys Tala posts",
             ],
-            ["DexScreener", "Lists the pools of the token whose buys Herald posts. No wallet or other data about you goes to it"],
+            ["DexScreener", "Lists the pools of the token whose buys Tala posts. No wallet or other data about you goes to it"],
             [
               "Jito",
               "Your browser sends it the swaps you sign, to land them away from front-running. The API reads Jito's recent tips to price each swap's tip",
@@ -207,7 +207,7 @@ export default function Privacy() {
               "CoinGecko",
               "The API reads market prices and price history, DEX pools and holder counts for the route pages, Portfolio and the Android app. No wallet or other data about you goes to it",
             ],
-            ["Anthropic", "Writes Herald's answers, when they are on"],
+            ["Anthropic", "Writes Tala's answers, when they are on"],
           ]}
         />
         <p>
@@ -233,7 +233,7 @@ export default function Privacy() {
               "Delete your alert data",
               "Turn off all alerts in Settings. It deletes this device's notification address, your email address and your Telegram link. The record of alerts already sent goes after 30 days.",
             ],
-            ["Stop one channel", "Use the link in any alert email, or send /stop to Herald."],
+            ["Stop one channel", "Use the link in any alert email, or send /stop to Tala."],
             ["Stop analytics", "Turn Analytics off in Settings or in Cookie settings at the foot of any page."],
             ["Clear this device", "Clear this site's data in your browser."],
             [

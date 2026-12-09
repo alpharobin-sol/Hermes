@@ -7,12 +7,12 @@ import type { Notice } from './alerts';
 
 /**
  * TELEGRAM ALERTS
- * The third way alerts arrive, beside the phone's notifications and email: Herald messages the user on Telegram.
- * Hermes makes a link token, the user opens t.me/HermesAggHeraldBot?start=<token>, and Herald ties their chat to it
- * (/start in his private chat). /alerts lists what he watches there, /stop ends it. Herald only messages people who
- * started a chat with him. Each check's changes come in one message.
+ * The third way alerts arrive, beside the phone's notifications and email: Tala messages the user on Telegram.
+ * Hermes makes a link token, the user opens t.me/HermesAggHeraldBot?start=<token>, and Tala ties their chat to it
+ * (/start in its private chat). /alerts lists what Tala watches there, /stop ends it. Tala only messages people who
+ * started a chat with it. Each check's changes come in one message.
  * Hermes keeps the chat id, the token and the routes the device watches and holds. Never the wallet.
- * Needs TELEGRAM_BOT_TOKEN (Herald's) and DATABASE_URL. TELEGRAM_BOT_USERNAME if the bot is ever renamed.
+ * Needs TELEGRAM_BOT_TOKEN (Tala's) and DATABASE_URL. TELEGRAM_BOT_USERNAME if the bot is ever renamed.
  */
 
 const BOT_USERNAME = process.env.TELEGRAM_BOT_USERNAME || 'HermesAggHeraldBot';
@@ -51,7 +51,7 @@ export interface TelegramAlerts {
 
 /**
  * Save what a device wants on Telegram. Without a token, or with one Hermes no longer has, it starts a new link,
- * which Herald completes when the user opens it in Telegram.
+ * which Tala completes when the user opens it in Telegram.
  */
 export async function saveTelegram(token: string | null, routes: string[], held: string[]): Promise<TelegramAlerts | null> {
   if (!telegramAlertsOn() || !(await dbReady())) return null;
@@ -93,7 +93,7 @@ export async function telegramLinked(token: string): Promise<boolean | null> {
 }
 
 /**
- * Turn Telegram alerts off from Hermes. Herald says so in the chat.
+ * Turn Telegram alerts off from Hermes. Tala says so in the chat.
  */
 export async function unlinkTelegram(token: string): Promise<void> {
   if (!(await dbReady())) return;
@@ -107,7 +107,7 @@ export async function unlinkTelegram(token: string): Promise<void> {
 }
 
 /**
- * Herald, when someone opens a link from Hermes: tie the chat to it. A chat belongs to one link at a time, so
+ * Tala, when someone opens a link from Hermes: tie the chat to it. A chat belongs to one link at a time, so
  * linking from a second device moves it there. Null when the link is unknown.
  */
 export async function linkTelegramChat(token: string, chatId: number): Promise<{ routes: string[]; held: string[] } | null> {
@@ -125,13 +125,13 @@ export async function linkTelegramChat(token: string, chatId: number): Promise<{
   return result.rowCount ? { routes: result.rows[0].routes, held: result.rows[0].held } : null;
 }
 
-// Herald's /stop. True when the chat had alerts.
+// Tala's /stop. True when the chat had alerts.
 export async function unlinkTelegramChat(chatId: number): Promise<boolean> {
   if (!(await dbReady())) return false;
   return !!(await pool!.query(`delete from telegram_alerts where chat_id = $1`, [chatId])).rowCount;
 }
 
-// Herald's /alerts
+// Tala's /alerts
 export async function telegramWatching(chatId: number): Promise<{ routes: string[]; held: string[] } | null> {
   if (!(await dbReady())) return null;
   const result = await pool!.query(`select routes, held from telegram_alerts where chat_id = $1`, [chatId]);
@@ -155,7 +155,7 @@ export async function telegramTargets(): Promise<TelegramTarget[]> {
 }
 
 /**
- * One message with everything that changed for this chat in a check. Gone when the user blocked Herald or deleted
+ * One message with everything that changed for this chat in a check. Gone when the user blocked Tala or deleted
  * the chat: Hermes forgets it.
  */
 export async function sendTelegramAlert(chatId: number, notices: Notice[]): Promise<'sent' | 'gone' | 'failed'> {

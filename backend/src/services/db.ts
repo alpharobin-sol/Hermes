@@ -78,7 +78,7 @@ const SCHEMA = `
   );
   create index if not exists email_alerts_email on email_alerts (email);
 
-  -- Alerts on Telegram: a link token made in Hermes, the chat that opened it with Herald, and the same two lists
+  -- Alerts on Telegram: a link token made in Hermes, the chat that opened it with Tala, and the same two lists
   create table if not exists telegram_alerts (
     token text primary key,
     chat_id bigint unique,

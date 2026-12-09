@@ -5,33 +5,36 @@ import { dbReady, pool } from '../services/db';
 import { logger } from '../utils/logger';
 
 /**
- * HERALD'S BUYS (9 Dec 2026, the owner's ask: a buys topic like Gloam's)
- * Herald posts each buy of the Hermes token in one topic of the group: the amount, about what it cost, the buyer,
- * the price, the market cap, the transaction and the chart, under the Hermes wing.
+ * TALA'S BUYS (9 Dec 2026, the owner's ask: a buys topic like Gloam's, every buy shown)
+ * Tala (the bot was named Tala until 9 Dec) posts every buy of the Hermes token in one topic of the group, or in a
+ * group of its own: the amount, about what it cost, the buyer, the price, the market cap, the transaction and the
+ * chart, under the Hermes wing.
  *
  * - Where: an admin sends /buys in the topic (with the token's mint address unless BURN_MINT or HERALD_BUYS_MINT
- *   names it). /buys min 25 sets the smallest buy posted, in USD (10 by default). /buys off stops. The setup is kept
- *   in the database (app_settings, herald_buys), so a restart carries on.
+ *   names it). In a group of its own, the sender must be an admin there and of the Hermes group. /buys off stops.
+ *   The setup is kept in the database (app_settings, herald_buys), so a restart carries on.
  * - What counts as a buy, read from the chain: a successful transaction in which a signer's balance of the token
  *   grows, and the tokens came out of program accounts (a pool or a bonding curve, owned by an address off the
- *   ed25519 curve), not from another wallet. A transfer, a sale or an arbitrage that ends flat is never posted.
+ *   ed25519 curve), not from another wallet. A transfer, a sale or an arbitrage that ends flat is never posted. Every
+ *   buy counts, however small (the owner's call: no minimum). Checked on Bags tokens: Meteora's bonding curve and
+ *   the DAMM v2 pool a token moves to.
  * - Watching: the token's pools from DexScreener's public list (the two deepest, refreshed every 30 minutes), or the
- *   mint itself when none is listed. Every 15 seconds Herald reads the new signatures of each, then each new
+ *   mint itself when none is listed. Every 15 seconds Tala reads the new signatures of each, then each new
  *   transaction, through HERALD_BUYS_RPC_URL (the free public RPC by default, so the main RPC's budget is untouched).
  *   Buys made while the API was down are not posted afterwards.
  * - Price and market cap: Jupiter's token API (usdPrice, mcap), read when a buy posts. "About $" is the amount at
- *   that price. A buy waits up to 2 minutes for a price, then is dropped: Herald never posts a made-up number.
- * - Pace: one post every 3.5 seconds at most (Telegram allows about 20 a minute in a group), 20 waiting at most.
+ *   that price. A buy waits up to 45 seconds for a price, then posts without one: Tala never posts a made-up number.
+ * - Pace: one post every 3.5 seconds at most (Telegram allows about 20 a minute in a group). When Telegram asks to
+ *   slow down, the same buy posts again after the wait it names. In a burst, buys wait their turn, 200 at most.
  * Nothing about a buyer is stored: the post shows the short address the chain shows everyone.
  */
 
 const POLL_MS = 15_000;
 const POOLS_MS = 30 * 60_000;
 const POST_GAP_MS = 3_500;
-const QUEUE_MAX = 20;
-const PRICE_WAIT_MS = 2 * 60_000;
+const QUEUE_MAX = 200;
+const PRICE_WAIT_MS = 45_000;
 const SEEN_MAX = 5_000;
-export const DEFAULT_MIN_USD = 10;
 const PUBLIC_RPC = 'https://solana-rpc.publicnode.com';
 const DEFAULT_IMAGE = 'https://www.hermesagg.xyz/brand/email-avatar.png';
 const SETTING = 'herald_buys';
@@ -40,7 +43,6 @@ export interface BuysSetup {
   chatId: number;
   threadId: number | null; // the topic; null for a group without topics, or General
   mint: string;
-  minUsd: number;
 }
 
 export interface Buy {
@@ -53,7 +55,7 @@ export interface Buy {
 
 export interface TokenQuote {
   symbol: string;
-  usdPrice: number;
+  usdPrice: number | null; // null while Jupiter lists the token without a price
   marketCap: number | null;
 }
 
@@ -69,7 +71,7 @@ export function validMint(value: string | undefined | null): string | null {
   }
 }
 
-// The mint Herald uses when /buys names none: the Hermes token Hermes burns
+// The mint Tala uses when /buys names none: the Hermes token Hermes burns
 export function defaultMint(): string | null {
   return validMint(process.env.HERALD_BUYS_MINT) ?? validMint(process.env.BURN_MINT);
 }
@@ -156,9 +158,11 @@ export function usdPrice(value: number): string {
   return `$${Number(value.toPrecision(4)).toLocaleString('en-US', { maximumSignificantDigits: 4 })}`;
 }
 
-// about $557, about $4.20
+// about $557, about $4.20, under $0.01 (every buy posts, so some are that small)
 export function usdAmount(value: number): string {
-  return value >= 10 ? `$${plain(value, 0)}` : `$${value.toFixed(2)}`;
+  if (value >= 10) return `about $${plain(value, 0)}`;
+  if (value >= 0.01) return `about $${value.toFixed(2)}`;
+  return 'under $0.01';
 }
 
 // $157.6K, $4.62M, $1.20B
@@ -175,18 +179,19 @@ export function tokenAmount(value: number): string {
 
 export const shortAddress = (address: string) => `${address.slice(0, 4)}...${address.slice(-4)}`;
 
-// The post, laid out like Gloam's: plain lines Telegram links by itself
-export function buyText(buy: Buy, token: TokenQuote, mint: string): string {
+// The post, laid out like Gloam's: plain lines Telegram links by itself. Without a price, the lines that need one
+// are left out.
+export function buyText(buy: Buy, token: TokenQuote | null, mint: string): string {
   const amount = amountOf(buy);
-  const symbol = token.symbol.replace(/\s+/g, '');
+  const symbol = (token?.symbol ?? '').replace(/\s+/g, '');
+  const price = token?.usdPrice ?? null;
+  const market = [...(price ? [`Price ${usdPrice(price)}`] : []), ...(price && token?.marketCap ? [`Market cap ${usdCompact(token.marketCap)}`] : [])];
   return [
-    `New $${symbol} buy`,
+    symbol ? `New $${symbol} buy` : 'New buy',
     '',
-    `${tokenAmount(amount)} ${symbol}, about ${usdAmount(amount * token.usdPrice)}`,
+    `${tokenAmount(amount)} ${symbol || 'tokens'}${price ? `, ${usdAmount(amount * price)}` : ''}`,
     `Buyer ${shortAddress(buy.buyer)}`,
-    '',
-    `Price ${usdPrice(token.usdPrice)}`,
-    ...(token.marketCap ? [`Market cap ${usdCompact(token.marketCap)}`] : []),
+    ...(market.length ? ['', ...market] : []),
     '',
     `Tx: solscan.io/tx/${buy.signature}`,
     `Chart: dexscreener.com/solana/${mint}`,
@@ -217,6 +222,7 @@ export class BuyFeed {
   private photo: string; // the image's URL, then Telegram's file id once sent
   private photoFailedAt = 0; // the image couldn't be sent: text only for an hour
   private quoteCache: { mint: string; at: number; value: TokenQuote } | null = null;
+  private symbol: { mint: string; value: string } | null = null; // the token's symbol, kept when a price isn't
   readonly connection: Connection;
   // What /status reports
   lastPostAt: number | null = null;
@@ -242,9 +248,9 @@ export class BuyFeed {
     try {
       const result = await pool!.query(`select value from app_settings where key = $1`, [SETTING]);
       const saved = result.rows[0]?.value ? (JSON.parse(result.rows[0].value) as BuysSetup) : null;
-      if (saved && validMint(saved.mint)) this.start(saved);
+      if (saved && validMint(saved.mint)) this.start({ chatId: saved.chatId, threadId: saved.threadId ?? null, mint: saved.mint });
     } catch (error) {
-      logger.warn(`Herald buys: could not read the setup: ${error instanceof Error ? error.message : error}`);
+      logger.warn(`Tala buys: could not read the setup: ${error instanceof Error ? error.message : error}`);
     }
   }
 
@@ -264,7 +270,7 @@ export class BuyFeed {
       }
       return true;
     } catch (error) {
-      logger.warn(`Herald buys: could not save the setup: ${error instanceof Error ? error.message : error}`);
+      logger.warn(`Tala buys: could not save the setup: ${error instanceof Error ? error.message : error}`);
       return false;
     }
   }
@@ -284,7 +290,7 @@ export class BuyFeed {
       this.timer.unref?.();
     }
     void this.poll();
-    logger.info(`Herald buys: watching ${setup.mint} for ${setup.chatId}${setup.threadId ? ` topic ${setup.threadId}` : ''}, from $${setup.minUsd}`);
+    logger.info(`Tala buys: watching ${setup.mint} for ${setup.chatId}${setup.threadId ? ` topic ${setup.threadId}` : ''}`);
   }
 
   stop() {
@@ -303,7 +309,7 @@ export class BuyFeed {
     try {
       addresses = await (this.options.pools ?? dexScreenerPools)(mint);
     } catch (error) {
-      logger.debug(`Herald buys: no pool list: ${error instanceof Error ? error.message : error}`);
+      logger.debug(`Tala buys: no pool list: ${error instanceof Error ? error.message : error}`);
     }
     if (addresses.length === 0) addresses = [mint];
     // A pool dropped from the list keeps no cursor; a new one starts from now
@@ -355,7 +361,7 @@ export class BuyFeed {
       this.readError = null;
     } catch (error) {
       this.readError = error instanceof Error ? error.message : String(error);
-      logger.debug(`Herald buys: ${this.readError}`);
+      logger.debug(`Tala buys: ${this.readError}`);
     } finally {
       this.polling = false;
     }
@@ -372,18 +378,22 @@ export class BuyFeed {
     void this.drain();
   }
 
+  // The token's price, kept 20 seconds. A price older than that is never used; the symbol is kept for good.
   private async quote(mint: string): Promise<TokenQuote | null> {
     if (this.quoteCache && this.quoteCache.mint === mint && Date.now() - this.quoteCache.at < 20_000) return this.quoteCache.value;
     const value = await (this.options.quote ?? jupiterQuote)(mint).catch(() => null);
-    if (value) this.quoteCache = { mint, at: Date.now(), value };
-    return value;
+    if (value?.symbol) this.symbol = { mint, value: value.symbol };
+    if (value?.usdPrice) this.quoteCache = { mint, at: Date.now(), value };
+    if (value) return value;
+    return this.symbol?.mint === mint ? { symbol: this.symbol.value, usdPrice: null, marketCap: null } : null;
   }
 
-  // Posts one buy at a time, POST_GAP_MS apart
+  // Posts one buy at a time, POST_GAP_MS apart. A buy waits a little for a price, then posts without one.
   private async drain(): Promise<void> {
     if (this.posting) return;
     this.posting = true;
     try {
+      let slowed = 0;
       while (this.queue.length > 0) {
         const setup = this.setup;
         if (!setup || !this.api) {
@@ -392,14 +402,19 @@ export class BuyFeed {
         }
         const buy = this.queue[0];
         const token = await this.quote(setup.mint);
-        if (!token) {
-          if (Date.now() - buy.at > PRICE_WAIT_MS) this.queue.shift();
-          await sleep(10_000);
+        if (!token?.usdPrice && Date.now() - buy.at < PRICE_WAIT_MS) {
+          await sleep(5_000);
           continue;
         }
-        this.queue.shift();
-        if (amountOf(buy) * token.usdPrice < setup.minUsd) continue;
-        await this.post(setup, buy, token);
+        const wait = await this.post(setup, buy, token);
+        // Telegram asked to slow down: the same buy again after the wait it named, five times at most
+        if (wait !== null && slowed < 5 && this.queue[0] === buy) {
+          slowed += 1;
+          await sleep(wait * 1000);
+          continue;
+        }
+        slowed = 0;
+        if (this.queue[0] === buy) this.queue.shift();
         await sleep(POST_GAP_MS);
       }
     } finally {
@@ -412,7 +427,8 @@ export class BuyFeed {
     this.postError = null;
   }
 
-  private async post(setup: BuysSetup, buy: Buy, token: TokenQuote) {
+  // Null once done (posted, or failed for good); the seconds to wait when Telegram asks to slow down
+  private async post(setup: BuysSetup, buy: Buy, token: TokenQuote | null): Promise<number | null> {
     const api = this.api!;
     const where = setup.threadId ? { message_thread_id: setup.threadId } : {};
     const caption = buyText(buy, token, setup.mint);
@@ -421,35 +437,49 @@ export class BuyFeed {
       if (Date.now() - this.photoFailedAt < 60 * 60_000) {
         await text();
         this.posted();
-        return;
+        return null;
       }
       const sent = await api.sendPhoto(setup.chatId, this.photo, { ...where, caption });
       // Telegram keeps the image: later posts send its id, not the URL
       const sizes = sent.photo ?? [];
       if (sizes.length > 0) this.photo = sizes[sizes.length - 1].file_id;
       this.posted();
+      return null;
     } catch (error) {
+      const retryAfter = slowDown(error);
+      if (retryAfter !== null) return retryAfter;
       const why = error instanceof Error ? error.message : String(error);
       // The image failed (it moved, or Telegram couldn't fetch it): the same words without it
       if (/photo|image|file|url|web ?page/i.test(why)) {
         this.photoFailedAt = Date.now();
-        logger.warn(`Herald buys: the image failed (${why}), posting text for an hour`);
+        logger.warn(`Tala buys: the image failed (${why}), posting text for an hour`);
         try {
           await text();
           this.posted();
-          return;
+          return null;
         } catch (second) {
+          const retry = slowDown(second);
+          if (retry !== null) return retry;
           this.postError = second instanceof Error ? second.message : String(second);
         }
       } else {
         this.postError = why;
       }
-      logger.warn(`Herald buys: could not post: ${this.postError}`);
+      logger.warn(`Tala buys: could not post: ${this.postError}`);
+      return null;
     }
   }
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Telegram's "Too Many Requests: retry after N": the seconds it names, or null for any other error
+function slowDown(error: unknown): number | null {
+  const found = error as { error_code?: number; parameters?: { retry_after?: number } };
+  if (found?.error_code !== 429) return null;
+  const seconds = Number(found.parameters?.retry_after);
+  return seconds > 0 && seconds <= 300 ? seconds : 5;
+}
 
 // The token's pools on Solana from DexScreener's public list, deepest first: the two deepest, and any other over a
 // tenth of the deepest's liquidity (up to three in all)
@@ -470,12 +500,17 @@ export async function dexScreenerPools(mint: string): Promise<string[]> {
   return pools.filter((pool, index) => index < 2 || (index < 3 && pool.liquidity >= deepest / 10)).map((pool) => pool.address);
 }
 
-// The token's symbol, USD price and market cap from Jupiter's token API (keyless lite-api)
+// The token's symbol, USD price and market cap from Jupiter's token API (keyless lite-api). Null when Jupiter doesn't
+// know the token; a token it lists without a price comes back with usdPrice null.
 export async function jupiterQuote(mint: string): Promise<TokenQuote | null> {
   const response = await http.get('https://lite-api.jup.ag/tokens/v2/search', { params: { query: mint } });
   const token = (Array.isArray(response.data) ? response.data : []).find((entry: { id?: string }) => entry.id === mint);
-  const price = Number(token?.usdPrice);
-  if (!token || !(price > 0)) return null;
+  if (!token) return null;
+  const price = Number(token.usdPrice);
   const marketCap = Number(token.mcap ?? token.fdv);
-  return { symbol: String(token.symbol || 'TOKEN'), usdPrice: price, marketCap: marketCap > 0 ? marketCap : null };
+  return {
+    symbol: String(token.symbol || '').trim(),
+    usdPrice: price > 0 ? price : null,
+    marketCap: price > 0 && marketCap > 0 ? marketCap : null,
+  };
 }

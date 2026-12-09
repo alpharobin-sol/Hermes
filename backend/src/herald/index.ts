@@ -6,14 +6,14 @@ import { logger } from '../utils/logger';
 import { answer, answersEnabled, mayAnswer, Question } from './answers';
 import { GROUP_INVITE, impersonates, inspect, Strikes } from './spam';
 import { linkTelegramChat, routeNames, telegramWatching, unlinkTelegramChat } from '../services/telegram-alerts';
-import { BuyFeed, DEFAULT_MIN_USD, defaultMint, jupiterQuote, shortAddress, validMint } from './buys';
+import { BuyFeed, defaultMint, jupiterQuote, shortAddress, validMint } from './buys';
 
 /**
- * HERALD
- * The Hermes Telegram group's moderator bot (@HermesAggHeraldBot). He welcomes members, keeps scams out and answers
- * questions about Hermes.
+ * TALA (named Tala until 9 Dec 2026, the owner's call; the code, its folder and its settings keep the old name)
+ * The Hermes Telegram group's moderator bot (@HermesAggHeraldBot: a bot's handle can't change, its name can). Tala
+ * welcomes members, keeps scams out, answers questions about Hermes and posts the token's buys.
  *
- * - Welcome: a new member can't post until they tap "I'm human" under Herald's welcome, within 5 minutes. Spam
+ * - Welcome: a new member can't post until they tap "I'm human" under Tala's welcome, within 5 minutes. Spam
  *   accounts don't, and are removed. A bot added by anyone but an admin is removed at once.
  * - Anti-spam: scam patterns are deleted (seed phrases, "validate your wallet", fake airdrops, "DM me", promised
  *   profits), as are links to other Telegram groups, posts made as a channel, and, for a member's first day, links
@@ -21,12 +21,12 @@ import { BuyFeed, DEFAULT_MIN_USD, defaultMint, jupiterQuote, shortAddress, vali
  *   day's mute, then a ban. A newcomer posting a scam is banned at once. Flooding (more than 6 messages in 10
  *   seconds) mutes for 10 minutes. Admins are never touched, nor are bots an admin added (a buy bot posts links
  *   by design), since a bot anyone else adds is banned on arrival.
- * - Answers: Herald answers when mentioned, replied to or asked with /ask, and on his own when a member asks a
+ * - Answers: Tala answers when mentioned, replied to or asked with /ask, and unasked when a member asks a
  *   question about Hermes. Answers come from Claude (answers.ts).
- * - Buys: once an admin sends /buys in a topic, Herald posts each buy of the Hermes token there (buys.ts).
+ * - Buys: once an admin sends /buys in a topic, Tala posts each buy of the Hermes token there (buys.ts).
  *
  * Telegram delivers updates to a webhook on the API (POST /telegram/webhook), checked by a secret header, so a
- * redeploy hands over cleanly. Herald works only in the group TELEGRAM_GROUP_ID names and stays quiet anywhere else.
+ * redeploy hands over cleanly. Tala works only in the group TELEGRAM_GROUP_ID names and stays quiet anywhere else.
  * Needs TELEGRAM_BOT_TOKEN, and admin rights in the group to delete messages and ban users.
  */
 
@@ -77,11 +77,11 @@ const SILENT: ChatPermissions = {
 // A question about Hermes, for answering unasked: a question mark or question word, and a Hermes topic
 const QUESTION = /\?|^(how|what|why|when|where|which|who|is|are|can|could|does|do|should|will|would)\b/i;
 const TOPIC =
-  /\b(hermes|herald|deposit|withdraw|reroute|portfolio|apy|yield|rate|stake|staking|lend|lending|vault|safety|score|top rated|route|jito|marinade|kamino|jupiter|project ?0|marginfi|steakhouse|sanctum|blaze|jpool|bybit|binance|helius|drift|lst|jitosol|msol|usdc|usdt|sol|wallet|fee|cap|beta|alert|safe|risk)\b/i;
+  /\b(hermes|herald|tala|deposit|withdraw|reroute|portfolio|apy|yield|rate|stake|staking|lend|lending|vault|safety|score|top rated|route|jito|marinade|kamino|jupiter|project ?0|marginfi|steakhouse|sanctum|blaze|jpool|bybit|binance|helius|drift|lst|jitosol|msol|usdc|usdt|sol|wallet|fee|cap|beta|alert|safe|risk)\b/i;
 
 const name = (user: User) => [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || 'there';
 
-// answering: whether Herald answers questions (an ANTHROPIC_API_KEY is set). Without it he points to the Docs.
+// answering: whether Tala answers questions (an ANTHROPIC_API_KEY is set). Without it Tala points to the Docs.
 function welcomeText(user: User, answering: boolean): string {
   return [
     `Welcome, ${name(user)}.`,
@@ -119,7 +119,7 @@ const RULES_TEXT = [
 
 function helpText(answering: boolean): string {
   return [
-    'I am Herald, the Hermes group\'s moderator. I welcome new members and keep scams out.',
+    'I am Tala, the Hermes group\'s moderator. I welcome new members and keep scams out.',
     '',
     answering ? 'Ask me about Hermes: mention me, reply to me or use /ask followed by your question.' : 'For questions about Hermes, start with the Docs.',
     '/rules shows the group rules. Admins: /status checks my setup, /buys posts token buys in a topic.',
@@ -137,7 +137,7 @@ function alertsText(lists: { routes: string[]; held: string[] }, lead: string): 
   if (lists.held.length === 0 && watched.length === 0) lines.push('No routes yet. Tap the bell under a route in Hermes, or turn on alerts for your positions in Portfolio.');
   lines.push(
     '',
-    'Herald messages you here when a rate falls, a better top rated route opens, a token trades below its value, deposits leave, a reserve is nearly all borrowed, or a route leaves Top rated. At most one alert of each kind per route a day.',
+    'Tala messages you here when a rate falls, a better top rated route opens, a token trades below its value, deposits leave, a reserve is nearly all borrowed, or a route leaves Top rated. At most one alert of each kind per route a day.',
     '',
     '/alerts lists them, /stop turns them off.'
   );
@@ -154,7 +154,7 @@ export interface HeraldOptions {
 }
 
 /**
- * Herald's bot with every handler. The webhook and startup below wire it to Telegram.
+ * Tala's bot with every handler. The webhook and startup below wire it to Telegram.
  */
 export function createHeraldBot(options: HeraldOptions): Bot {
   const bot = new Bot(options.token, options.botInfo ? { botInfo: options.botInfo } : undefined);
@@ -198,7 +198,7 @@ export function createHeraldBot(options: HeraldOptions): Bot {
     return (await adminsOf(ctx, chatId)).names.has(display.toLowerCase());
   }
 
-  const quietly = (task: Promise<unknown>) => task.catch((error) => logger.debug(`Herald: ${error instanceof Error ? error.message : error}`));
+  const quietly = (task: Promise<unknown>) => task.catch((error) => logger.debug(`Tala: ${error instanceof Error ? error.message : error}`));
 
   async function warn(ctx: Context, chatId: number, text: string) {
     const sent = await ctx.api.sendMessage(chatId, text);
@@ -206,12 +206,12 @@ export function createHeraldBot(options: HeraldOptions): Bot {
   }
 
   async function ban(ctx: Context, chatId: number, user: User, why: string) {
-    logger.info(`Herald banned ${user.id} (${name(user)}): ${why}`);
+    logger.info(`Tala banned ${user.id} (${name(user)}): ${why}`);
     await ctx.api.banChatMember(chatId, user.id);
   }
 
   async function mute(ctx: Context, chatId: number, user: User, ms: number, why: string) {
-    logger.info(`Herald muted ${user.id} (${name(user)}) for ${ms / 60_000} min: ${why}`);
+    logger.info(`Tala muted ${user.id} (${name(user)}) for ${ms / 60_000} min: ${why}`);
     await ctx.api.restrictChatMember(chatId, user.id, SILENT, { until_date: Math.floor((Date.now() + ms) / 1000) });
   }
 
@@ -236,10 +236,10 @@ export function createHeraldBot(options: HeraldOptions): Bot {
     try {
       await ctx.api.restrictChatMember(chatId, user.id, SILENT);
     } catch (error) {
-      // A basic group can't hold members back, nor can Herald without admin rights. Welcome them anyway, and tell
+      // A basic group can't hold members back, nor can Tala without admin rights. Welcome them anyway, and tell
       // the admins once what to change.
       const why = error instanceof Error ? error.message : String(error);
-      logger.warn(`Herald could not hold back ${user.id} in ${chatId}: ${why}`);
+      logger.warn(`Tala could not hold back ${user.id} in ${chatId}: ${why}`);
       await quietly(ctx.api.sendMessage(chatId, welcomeText(user, answering()), { link_preview_options: { is_disabled: true } }));
       const note = /supergroup/i.test(why) ? SUPERGROUP_NOTE : /rights|admin/i.test(why) ? RIGHTS_NOTE : null;
       if (note && !toldAdmins.has(note)) {
@@ -259,7 +259,7 @@ export function createHeraldBot(options: HeraldOptions): Bot {
       key,
       setTimeout(async () => {
         pending.delete(key);
-        logger.info(`Herald removed ${user.id} (${name(user)}): no tap on the welcome check`);
+        logger.info(`Tala removed ${user.id} (${name(user)}): no tap on the welcome check`);
         // A ban then an unban removes them and lets them join again later
         await quietly(ctx.api.banChatMember(chatId, user.id));
         await quietly(ctx.api.unbanChatMember(chatId, user.id, { only_if_banned: true }));
@@ -312,31 +312,31 @@ export function createHeraldBot(options: HeraldOptions): Bot {
       await quietly(ctx.api.editMessageText(chatId, messageId, welcomeText(ctx.from, answering()), { link_preview_options: { is_disabled: true } }));
       setTimeout(() => quietly(ctx.api.deleteMessage(chatId, messageId)), WELCOME_LIFE_MS);
     }
-    logger.info(`Herald let in ${memberId} (${name(ctx.from)})`);
+    logger.info(`Tala let in ${memberId} (${name(ctx.from)})`);
   });
 
-  // ---------- Groups Herald doesn't belong to ----------
+  // ---------- Groups Tala doesn't belong to ----------
 
-  // He stays, but does nothing there. Leaving could lose the Hermes group itself: its id changes when it becomes a
-  // supergroup.
+  // Tala stays, but does nothing there beyond the buys an admin of the Hermes group sets up. Leaving could lose the
+  // Hermes group itself: its id changes when it becomes a supergroup.
   bot.on('my_chat_member', (ctx) => {
     const chat = ctx.myChatMember.chat;
     if (chat.type !== 'private' && !inGroup(chat.id)) {
-      logger.info(`Herald is in ${chat.id} (${'title' in chat ? chat.title : ''}), not the Hermes group: he stays quiet there`);
+      logger.info(`Tala is in ${chat.id} (${'title' in chat ? chat.title : ''}), not the Hermes group: Tala stays quiet there but for buys`);
     }
   });
 
-  // The Hermes group became a supergroup, with a new id. Herald follows it until a restart, and says what to set.
+  // The Hermes group became a supergroup, with a new id. Tala follows it until a restart, and says what to set.
   bot.on('message:migrate_from_chat_id', async (ctx) => {
     if (options.groupId === null || ctx.msg.migrate_from_chat_id !== options.groupId) return;
     migratedTo = ctx.chat.id;
-    logger.warn(`Herald: the Hermes group is now ${ctx.chat.id}. Set TELEGRAM_GROUP_ID to it.`);
+    logger.warn(`Tala: the Hermes group is now ${ctx.chat.id}. Set TELEGRAM_GROUP_ID to it.`);
     await quietly(ctx.reply(`Admins: this group is now a supergroup, with the id ${ctx.chat.id}. Set TELEGRAM_GROUP_ID to it on Render.`));
   });
 
   // ---------- Private chats ----------
 
-  // Alerts by Telegram: Hermes's Settings open Herald with a link token (/start <token>), which ties this chat to
+  // Alerts by Telegram: Hermes's Settings open Tala with a link token (/start <token>), which ties this chat to
   // the routes that device watches and holds. /stop ends it, /alerts lists it. Anything else gets the help.
   const noPreview = { link_preview_options: { is_disabled: true } };
   bot.chatType('private').on('message', async (ctx) => {
@@ -365,7 +365,7 @@ export function createHeraldBot(options: HeraldOptions): Bot {
         return;
       }
     } catch (error) {
-      logger.warn(`Herald alerts: ${error instanceof Error ? error.message : error}`);
+      logger.warn(`Tala alerts: ${error instanceof Error ? error.message : error}`);
       await quietly(ctx.reply('Hermes alerts are unavailable right now. Try again shortly.'));
       return;
     }
@@ -378,7 +378,7 @@ export function createHeraldBot(options: HeraldOptions): Bot {
   bot.on(['message', 'edited_message'], async (ctx, next) => {
     const message = ctx.msg;
     const chatId = message.chat.id;
-    // Other chats only reach /groupid, which an admin uses to set Herald up
+    // Other chats only reach /groupid, which an admin uses to set Tala up
     if (!inGroup(chatId)) return next();
     // A join notice: check each new member who isn't already held back (a member who left while muted), then
     // remove the notice, as with leave notices, which clutter the chat
@@ -422,7 +422,7 @@ export function createHeraldBot(options: HeraldOptions): Bot {
     await quietly(ctx.api.deleteMessage(chatId, message.message_id));
     const newcomer = Date.now() - (verifiedAt.get(user.id) ?? 0) < NEWCOMER_MS;
     const penalty = finding.scam && newcomer ? 'ban' : strikes.add(user.id);
-    logger.info(`Herald removed a message from ${user.id} (${name(user)}): ${finding.reason}`);
+    logger.info(`Tala removed a message from ${user.id} (${name(user)}): ${finding.reason}`);
     if (penalty === 'ban') return ban(ctx, chatId, user, finding.reason);
     if (penalty === 'mute') {
       await mute(ctx, chatId, user, 24 * 60 * 60_000, finding.reason);
@@ -431,11 +431,16 @@ export function createHeraldBot(options: HeraldOptions): Bot {
     return warn(ctx, chatId, `I removed a message from ${name(user)}: ${finding.reason}. Next time is a day's mute.`);
   });
 
-  // An admin checks Herald's setup here: each line says what is wrong and what to change
+  // An admin checks Tala's setup here: each line says what is wrong and what to change
   bot.command('status', async (ctx) => {
     if (ctx.chat.type === 'private' || !ctx.from || !(await isAdmin(ctx, ctx.chat.id, ctx.from))) return;
     const here = ctx.chat.id;
-    const lines = ['Herald status'];
+    // The buys' own group: only the buys line belongs here
+    if (!inGroup(here) && buys?.current()?.chatId === here) {
+      await ctx.reply(['Tala status (the buys group)', buysStatus(buys)].join('\n'), { link_preview_options: { is_disabled: true } });
+      return;
+    }
+    const lines = ['Tala status'];
     lines.push(
       ctx.chat.type === 'supergroup'
         ? 'Group: supergroup, ok'
@@ -471,15 +476,29 @@ export function createHeraldBot(options: HeraldOptions): Bot {
     await ctx.reply(`This group's id is ${ctx.chat.id}. Set TELEGRAM_GROUP_ID to it on Render.`);
   });
 
-  // An admin sets up the token's buys in the topic they should post in: /buys [mint], /buys min 25, /buys off
+  // Who may set up buys here: an admin of the Hermes group, in its topics; in a group of the buys' own, someone who
+  // is an admin there and, by their own account (not anonymously), of the Hermes group. Anyone can add a bot to a
+  // group of theirs, so admin rights there alone never move the feed.
+  async function mayRunBuys(ctx: Context, chatId: number, user: User): Promise<boolean> {
+    if (inGroup(chatId)) return isAdmin(ctx, chatId, user);
+    const hermes = migratedTo ?? options.groupId;
+    if (hermes === null || Number.isNaN(hermes) || user.id === ANONYMOUS_ADMIN || user.id === TELEGRAM_SERVICE) return false;
+    try {
+      return (await adminsOf(ctx, hermes)).ids.has(user.id) && (await isAdmin(ctx, chatId, user));
+    } catch {
+      return false;
+    }
+  }
+
+  // An admin sets up the token's buys in the topic (or group) they should post in: /buys [mint], /buys off
   bot.command('buys', async (ctx) => {
-    if (!inGroup(ctx.chat.id) || !ctx.from || !(await isAdmin(ctx, ctx.chat.id, ctx.from))) return;
+    if (ctx.chat.type === 'private' || ctx.chat.type === 'channel' || !ctx.from || !(await mayRunBuys(ctx, ctx.chat.id, ctx.from))) return;
     const say = async (text: string) => {
       try {
         await ctx.reply(text, { link_preview_options: { is_disabled: true } });
       } catch (error) {
-        // Herald can't post in the topic (a closed topic, or rights): say so in General. The setup stays, so buys
-        // start there once he can.
+        // Tala can't post in the topic (a closed topic, or rights): say so in General. The setup stays, so buys
+        // start there once Tala can.
         const why = (error as { description?: string }).description ?? (error instanceof Error ? error.message : String(error));
         await quietly(
           ctx.api.sendMessage(
@@ -496,13 +515,8 @@ export function createHeraldBot(options: HeraldOptions): Bot {
       await buys.configure(null);
       return say('Buys are off. Send /buys in a topic to start them again.');
     }
-    if (words[0]?.toLowerCase() === 'min') {
-      const min = Number((words[1] ?? '').replace(/[$,]/g, ''));
-      if (!current) return say('Set up buys first: send /buys in the topic where they should post.');
-      if (!words[1] || !(min >= 0) || min > 1_000_000) return say('Send the smallest buy to post in USD, for example: /buys min 25');
-      const saved = await buys.configure({ ...current, minUsd: min });
-      return say(`Buys from $${min.toLocaleString('en-US')} post now.${saved ? '' : ' The database is off, so a restart forgets this.'}`);
-    }
+    // /buys min was a smallest buy in USD; every buy posts now (the owner's call, 9 Dec 2026)
+    if (words[0]?.toLowerCase() === 'min') return say('Every buy posts, however small. To stop them, send /buys off.');
     const mint = words[0] ? validMint(words[0]) : current?.mint ?? defaultMint();
     if (!mint) {
       return say(
@@ -512,16 +526,15 @@ export function createHeraldBot(options: HeraldOptions): Bot {
       );
     }
     const threadId = ctx.msg.is_topic_message ? ctx.msg.message_thread_id ?? null : null;
-    const minUsd = current?.minUsd ?? DEFAULT_MIN_USD;
-    const saved = await buys.configure({ chatId: ctx.chat.id, threadId, mint, minUsd });
+    const saved = await buys.configure({ chatId: ctx.chat.id, threadId, mint });
     const token = await jupiterQuote(mint).catch(() => null);
-    const label = token ? `$${token.symbol.replace(/\s+/g, '')}` : shortAddress(mint);
+    const label = token?.symbol ? `$${token.symbol.replace(/\s+/g, '')}` : shortAddress(mint);
     await say(
       [
-        `Buys of ${label} post ${threadId ? 'in this topic' : 'here'}, from $${minUsd.toLocaleString('en-US')}.`,
+        `Every buy of ${label} posts ${threadId ? 'in this topic' : 'here'}.`,
         `Mint: ${mint}`,
-        token ? '' : 'Jupiter has no price for it yet, so buys wait for one.',
-        'Change the smallest buy with /buys min 25, or stop with /buys off.',
+        token?.usdPrice ? '' : 'Jupiter has no price for it yet, so buys post without one until it does.',
+        'Stop them with /buys off.',
         saved ? '' : 'The database is off, so a restart forgets this: send /buys again after one.',
       ]
         .filter(Boolean)
@@ -544,15 +557,17 @@ export function createHeraldBot(options: HeraldOptions): Bot {
     reply(ctx, ctx.msg, ctx.from, text, true);
   });
 
-  // Questions: a mention, a reply to Herald, or on his own a member's question about Hermes
+  // Questions: a mention (the handle, or "Tala, ..." at the start), a reply to Tala, or unasked a member's question
+  // about Hermes
+  const CALLED = /^\s*tala\b[\s,:!.-]*/i;
   bot.on('message:text', async (ctx) => {
     if (!inGroup(ctx.chat.id) || !ctx.from || ctx.msg.text.startsWith('/')) return;
     const text = ctx.msg.text;
     const mention = `@${ctx.me.username}`.toLowerCase();
-    const mentioned = text.toLowerCase().includes(mention);
+    const mentioned = text.toLowerCase().includes(mention) || CALLED.test(text);
     const repliedToHerald = ctx.msg.reply_to_message?.from?.id === ctx.me.id;
     if (mentioned || repliedToHerald) {
-      return reply(ctx, ctx.msg, ctx.from, text.replace(new RegExp(mention, 'ig'), '').trim() || text, true);
+      return reply(ctx, ctx.msg, ctx.from, text.replace(new RegExp(mention, 'ig'), '').replace(CALLED, '').trim() || text, true);
     }
     // Members talking to each other in replies, and admins, are left alone
     if (!autoAnswer || ctx.msg.reply_to_message || (await isAdmin(ctx, ctx.chat.id, ctx.from))) return;
@@ -586,7 +601,7 @@ export function createHeraldBot(options: HeraldOptions): Bot {
     })();
   }
 
-  bot.catch((error) => logger.warn(`Herald: ${error.error instanceof Error ? error.error.message : error.error}`));
+  bot.catch((error) => logger.warn(`Tala: ${error.error instanceof Error ? error.error.message : error.error}`));
   return bot;
 }
 
@@ -596,7 +611,7 @@ function buysStatus(buys: BuyFeed): string {
   if (!setup) return 'Buys: off. In the buys topic, send /buys with the token\'s mint address.';
   const last = buys.lastPostAt ? `${new Date(buys.lastPostAt).toISOString().slice(0, 16).replace('T', ' ')} UTC` : 'none yet';
   return [
-    `Buys: ${shortAddress(setup.mint)} from $${setup.minUsd.toLocaleString('en-US')}${setup.threadId ? ` in topic ${setup.threadId}` : ''}, last post ${last}`,
+    `Buys: every buy of ${shortAddress(setup.mint)}${setup.threadId ? ` in topic ${setup.threadId}` : ''}, last post ${last}`,
     buys.postError ? `Buys: the last post failed: ${buys.postError}` : '',
     buys.readError ? `Buys: the last read of the chain failed: ${buys.readError}` : '',
   ]
@@ -643,7 +658,7 @@ export function heraldWebhook(): { path: string; handler: RequestHandler } | nul
       return;
     }
     handle(req, res).catch((error: unknown) => {
-      logger.warn(`Herald webhook: ${error instanceof Error ? error.message : error}`);
+      logger.warn(`Tala webhook: ${error instanceof Error ? error.message : error}`);
       // Telegram sends the update again later
       if (!res.headersSent) res.sendStatus(500);
     });
@@ -658,7 +673,7 @@ export async function startHerald(): Promise<void> {
   if (!bot) return;
   const base = process.env.TELEGRAM_WEBHOOK_BASE || process.env.RENDER_EXTERNAL_URL;
   if (!base) {
-    logger.warn('Herald is off: no public address for the webhook (RENDER_EXTERNAL_URL or TELEGRAM_WEBHOOK_BASE)');
+    logger.warn('Tala is off: no public address for the webhook (RENDER_EXTERNAL_URL or TELEGRAM_WEBHOOK_BASE)');
     return;
   }
   try {
@@ -670,9 +685,9 @@ export async function startHerald(): Promise<void> {
     // The buys an admin set up before the restart
     await buyFeed?.load();
     logger.info(
-      `Herald is on as @${bot.botInfo.username}${GROUP_ID === null ? ': set TELEGRAM_GROUP_ID (send /groupid in the group)' : ` in ${GROUP_ID}`}${answersEnabled() ? '' : ', answers off (no ANTHROPIC_API_KEY)'}`
+      `Tala is on as @${bot.botInfo.username}${GROUP_ID === null ? ': set TELEGRAM_GROUP_ID (send /groupid in the group)' : ` in ${GROUP_ID}`}${answersEnabled() ? '' : ', answers off (no ANTHROPIC_API_KEY)'}`
     );
   } catch (error) {
-    logger.warn(`Herald could not start: ${error instanceof Error ? error.message : error}`);
+    logger.warn(`Tala could not start: ${error instanceof Error ? error.message : error}`);
   }
 }

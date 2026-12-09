@@ -7,9 +7,9 @@ import { ROUTES } from '../registry/routes';
 import { hostOf } from './spam';
 
 /**
- * HERALD'S ANSWERS
- * Herald answers members' questions with Claude, from what the site says and the routes' live data. The Docs page
- * and the landing page's FAQ are read from the live site, so his answers change when the site does, and the routes
+ * TALA'S ANSWERS
+ * Tala answers members' questions with Claude, from what the site says and the routes' live data. The Docs page
+ * and the landing page's FAQ are read from the live site, so the answers change when the site does, and the routes
  * come from the API itself, the same numbers the app shows.
  *
  * The Docs and FAQ sit in the system prompt behind a cache breakpoint: they change only when the site does, so
@@ -24,7 +24,7 @@ const SITE = process.env.HERALD_SITE_URL || 'https://www.hermesagg.xyz';
 const DAILY_ANSWERS = Number(process.env.HERALD_DAILY_ANSWERS || 300);
 const MEMBER_PAUSE_MS = 20_000;
 const MAX_QUESTION_CHARS = 1500;
-// The model can say nothing when a message isn't a question for Herald
+// The model can say nothing when a message isn't a question for Tala
 const NO_REPLY = 'NO_REPLY';
 
 const client = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
@@ -33,7 +33,7 @@ export function answersEnabled(): boolean {
   return client !== null;
 }
 
-// ---------- What Herald knows ----------
+// ---------- What Tala knows ----------
 
 function textOf(html: string): string {
   return html
@@ -74,7 +74,7 @@ function docsTextOf(html: string): string {
 }
 
 const knowledge = cached(
-  'Herald knowledge',
+  'Tala knowledge',
   async () => {
     const [overview, landing] = await Promise.all([http.get<string>(`${SITE}/docs`), http.get<string>(`${SITE}/`)]);
     // The Docs are a page per topic. The overview's menu links every one of them.
@@ -90,7 +90,7 @@ const knowledge = cached(
   { ttlMs: 60 * 60 * 1000, maxStaleMs: 7 * 24 * 60 * 60 * 1000 }
 );
 
-const RULES = `You are Herald, the moderator of the Hermes Telegram group. You answer members' questions about Hermes.
+const RULES = `You are Tala, the moderator of the Hermes Telegram group. You answer members' questions about Hermes.
 
 How you answer:
 - Answer only from the Hermes Docs, the FAQ and the live routes you are given. If they don't cover the question, say you don't know and point to hermesagg.xyz/docs or the group's admins.
@@ -134,7 +134,7 @@ let answeredToday = 0;
 const lastAsked = new Map<number, number>();
 
 /**
- * Whether Herald may answer this member now: within the day's cap and not too soon after their last question
+ * Whether Tala may answer this member now: within the day's cap and not too soon after their last question
  */
 export function mayAnswer(memberId: number, now = Date.now()): boolean {
   const today = new Date(now).toISOString().slice(0, 10);
@@ -198,7 +198,7 @@ export async function promptFor(question: Question): Promise<{ system: Anthropic
 }
 
 /**
- * Herald's answer, or null when there is nothing to say: not a question for him, a declined request, or no
+ * Tala's answer, or null when there is nothing to say: not a question for Tala, a declined request, or no
  * answer service. Errors are logged and come back as null, so the group never sees a stack trace.
  */
 export async function answer(question: Question): Promise<string | null> {
@@ -216,7 +216,7 @@ export async function answer(question: Question): Promise<string | null> {
       messages: [{ role: 'user', content: turn }],
     });
     if (response.stop_reason === 'refusal') {
-      logger.info(`Herald declined a question (${response.stop_details?.category ?? 'no category'})`);
+      logger.info(`Tala declined a question (${response.stop_details?.category ?? 'no category'})`);
       return null;
     }
     const text = response.content
@@ -225,15 +225,15 @@ export async function answer(question: Question): Promise<string | null> {
       .join('\n')
       .trim();
     logger.info(
-      `Herald answered (${response.usage.input_tokens} in, ${response.usage.cache_read_input_tokens ?? 0} cached, ${response.usage.output_tokens} out)`
+      `Tala answered (${response.usage.input_tokens} in, ${response.usage.cache_read_input_tokens ?? 0} cached, ${response.usage.output_tokens} out)`
     );
     if (!text || text === NO_REPLY || text.startsWith(NO_REPLY)) return null;
     return cleanAnswer(text);
   } catch (error) {
-    if (error instanceof Anthropic.RateLimitError) logger.warn('Herald was rate limited by the Claude API');
-    else if (error instanceof Anthropic.AuthenticationError) logger.warn('Herald: ANTHROPIC_API_KEY was refused');
-    else if (error instanceof Anthropic.APIError) logger.warn(`Herald: Claude API error ${error.status}: ${error.message}`);
-    else logger.warn(`Herald could not answer: ${error instanceof Error ? error.message : error}`);
+    if (error instanceof Anthropic.RateLimitError) logger.warn('Tala was rate limited by the Claude API');
+    else if (error instanceof Anthropic.AuthenticationError) logger.warn('Tala: ANTHROPIC_API_KEY was refused');
+    else if (error instanceof Anthropic.APIError) logger.warn(`Tala: Claude API error ${error.status}: ${error.message}`);
+    else logger.warn(`Tala could not answer: ${error instanceof Error ? error.message : error}`);
     return null;
   }
 }

@@ -12,7 +12,7 @@ export default function Terms() {
     <>
       <DocTitle slug="terms">
         <p>
-          These terms cover hermesagg.xyz, the Hermes app on the web and on phones, its API, alerts and Herald. By using
+          These terms cover hermesagg.xyz, the Hermes app on the web and on phones, its API, alerts and Tala. By using
           Hermes you agree to them. Last updated {UPDATED}.
         </p>
       </DocTitle>
@@ -140,8 +140,8 @@ export default function Terms() {
         <List>
           <li>Don&apos;t attack, overload or probe Hermes, or try to get around its limits.</li>
           <li>Don&apos;t use Hermes to break the law, move stolen funds or evade sanctions.</li>
-          <li>Don&apos;t pretend to be Hermes, its team or Herald.</li>
-          <li>In the Telegram group, Herald removes scams and spam, and may mute or ban.</li>
+          <li>Don&apos;t pretend to be Hermes, its team or Tala.</li>
+          <li>In the Telegram group, Tala removes scams and spam, and may mute or ban.</li>
         </List>
       </Section>
 

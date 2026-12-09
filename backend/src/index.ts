@@ -31,7 +31,7 @@ function main() {
     const problems = adminSetupProblems();
     if (problems.length) logger.info(`Admin off: ${problems.join('; ')}`);
     else logger.info(`Admin on: ${adminEmails().size} admin${adminEmails().size === 1 ? '' : 's'}`);
-    // Herald, the Telegram group's bot, when TELEGRAM_BOT_TOKEN is set
+    // Tala, the Telegram group's bot, when TELEGRAM_BOT_TOKEN is set
     void startHerald();
   });
 

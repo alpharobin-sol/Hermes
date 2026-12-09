@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 import { docHref, docPage } from "@/lib/docs"
 
 // The parts every Docs page is made of: its title, sections with headings from lib/docs.ts, notes, tables, steps and
-// cards. Server components, so the words are in the HTML for search engines and Herald.
+// cards. Server components, so the words are in the HTML for search engines and Tala.
 
 export const LINK = "font-medium text-ink underline underline-offset-2"
 
