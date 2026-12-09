@@ -23,8 +23,9 @@ import { Cooldown, Filters, LINK_COMMANDS, linkRequest, linkText } from './keywo
  *   day's mute, then a ban. A newcomer posting a scam is banned at once. Flooding (more than 6 messages in 10
  *   seconds) mutes for 10 minutes. Admins are never touched, nor are bots an admin added (a buy bot posts links
  *   by design), since a bot anyone else adds is banned on arrival.
- * - Answers: Tala answers when mentioned, replied to or asked with /ask, and unasked when a member asks a
- *   question about Hermes. Answers come from Claude (answers.ts).
+ * - Answers: Tala answers when mentioned, replied to or asked with /ask, and without a tag when a member asks a
+ *   question or is stuck. Claude stays quiet when an untagged question isn't for Tala. Answers come from Claude
+ *   (answers.ts).
  * - Buys: once an admin sends /buys in a topic, Tala posts each buy of the Hermes token there (buys.ts).
  * - Links: /links, /app, /docs, /sdk, /routes, /x and /ca, and the same from a member's short request ("link?",
  *   "where are the docs"). Admins add their own keyword replies with /filter (keywords.ts).
@@ -106,10 +107,24 @@ const inChat = (member: ChatMember) =>
 // left from before, so whoever joins with it gets a fresh check.
 const mutedUntilLater = (member: ChatMember) => member.status === 'restricted' && member.until_date > Math.floor(Date.now() / 1000);
 
-// A question about Hermes, for answering unasked: a question mark or question word, and a Hermes topic
-const QUESTION = /\?|^(how|what|why|when|where|which|who|is|are|can|could|does|do|should|will|would)\b/i;
-const TOPIC =
-  /\b(hermes|herald|tala|deposit|withdraw|reroute|portfolio|apy|yield|rate|stake|staking|lend|lending|vault|safety|score|top rated|route|jito|marinade|kamino|jupiter|project ?0|marginfi|steakhouse|sanctum|blaze|jpool|bybit|binance|helius|drift|lst|jitosol|msol|usdc|usdt|sol|wallet|fee|cap|beta|alert|safe|risk)\b/i;
+// A question or a call for help, for answering without a tag: a question mark, a question word to start, or a
+// member who is stuck. In the Hermes group nearly every question is about Hermes, so no topic word is needed:
+// Claude reads each one and stays quiet when it isn't for Tala (NO_REPLY in answers.ts).
+const QUESTION =
+  /\?|^(how|hows|how's|what|whats|what's|why|when|wen|where|which|who|whom|whose|is|are|am|was|were|can|could|does|do|did|has|have|should|will|would|may|anyone|any|pls|please|help)\b|\b(help|how (do|can|to)|can'?t|cannot|unable|stuck|not working|doesn'?t work|isn'?t working|didn'?t work|error|failed|fails|issue|problem|confused|explain)\b/i;
+
+// In a group with topics, a message in a topic arrives as a "reply" to the topic's first message even when the
+// member replied to no one. Only a reply to a member's own message counts.
+const realReply = (message: Message) =>
+  !!message.reply_to_message && !message.reply_to_message.forum_topic_created && message.reply_to_message.message_id !== message.message_thread_id;
+
+// A message that tags someone else is for them, not for Tala
+const tagsSomeoneElse = (message: Message, me: string) =>
+  (message.entities ?? []).some(
+    (entity) =>
+      entity.type === 'text_mention' ||
+      (entity.type === 'mention' && message.text!.slice(entity.offset, entity.offset + entity.length).toLowerCase() !== me)
+  );
 
 const name = (user: User) => [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || 'there';
 
@@ -140,7 +155,7 @@ function welcomeText(user: User, answering: boolean): { text: string; entities: 
       '',
       'App: hermesagg.xyz/app',
       '',
-      answering ? 'Questions? Ask in the Support topic, or mention me.' : 'Questions? Ask in the Support topic.',
+      answering ? 'Questions? Ask in the Support topic and I\'ll answer.' : 'Questions? Ask in the Support topic.',
       '',
       'Admins never DM first. Never share your seed phrase or private key.',
     ].join('\n')
@@ -175,7 +190,9 @@ function helpText(answering: boolean): string {
   return [
     'I am Tala, the Hermes group\'s moderator. I welcome new members and keep scams out.',
     '',
-    answering ? 'Ask me about Hermes: mention me, reply to me or use /ask followed by your question.' : 'For questions about Hermes, start with the Docs.',
+    answering
+      ? 'Ask anything about Hermes in the group and I\'ll answer. No need to tag me. To be sure I see it, mention me, reply to me or use /ask.'
+      : 'For questions about Hermes, start with the Docs.',
     '/links has every Hermes link. /app, /docs, /sdk, /routes and /x send one.',
     '/rules shows the group rules.',
     'Admins: /status checks my setup, /buys posts token buys in a topic, /filter <word> <reply> adds a keyword reply (/filters lists them, /unfilter <word> removes one).',
@@ -712,9 +729,10 @@ export function createHeraldBot(options: HeraldOptions): Bot {
     if (mentioned || repliedToHerald) {
       return reply(ctx, ctx.msg, ctx.from, text.replace(new RegExp(mention, 'ig'), '').replace(CALLED, '').trim() || text, true);
     }
-    // Members talking to each other in replies, and admins, are left alone
-    if (!autoAnswer || ctx.msg.reply_to_message || admin) return;
-    if (QUESTION.test(text) && TOPIC.test(text) && text.length >= 12) reply(ctx, ctx.msg, ctx.from, text, false);
+    // Without a tag: any member's question or call for help. Members replying to or tagging each other, admins,
+    // bots and forwards are left alone. Claude stays quiet when a question isn't for Tala.
+    if (!autoAnswer || admin || ctx.from.is_bot || ctx.msg.forward_origin || realReply(ctx.msg) || tagsSomeoneElse(ctx.msg, mention)) return;
+    if (QUESTION.test(text) && text.replace(/[^\p{L}\p{N}]/gu, '').length >= 4) reply(ctx, ctx.msg, ctx.from, text, false);
   });
 
   // Runs after the webhook has answered Telegram: an answer can take a few seconds
@@ -727,9 +745,10 @@ export function createHeraldBot(options: HeraldOptions): Bot {
       if (!mayAnswer(from.id)) return;
       // In a group with topics, answer in the topic the question was asked in
       const topic = message.is_topic_message ? { message_thread_id: message.message_thread_id } : {};
-      await quietly(ctx.api.sendChatAction(message.chat.id, 'typing', topic));
-      const replyingTo = message.reply_to_message?.text ?? message.reply_to_message?.caption;
-      const said = await ask({ name: from.first_name, text, replyingTo });
+      // Typing shows only when Tala was called: an untagged question may get no answer
+      if (asked) await quietly(ctx.api.sendChatAction(message.chat.id, 'typing', topic));
+      const replyingTo = realReply(message) ? message.reply_to_message?.text ?? message.reply_to_message?.caption : undefined;
+      const said = await ask({ name: from.first_name, text, replyingTo, addressed: asked });
       if (!said) {
         if (asked) await quietly(ctx.reply('I don\'t have a good answer for that. The Docs may: hermesagg.xyz/docs', { reply_parameters: { message_id: message.message_id } }));
         return;
