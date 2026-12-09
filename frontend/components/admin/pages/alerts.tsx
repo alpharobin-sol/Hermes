@@ -155,7 +155,7 @@ function Deliveries({ deliveries, sent }: { deliveries: AlertStats["deliveries"]
   )
 
   return (
-    <Panel title="Deliveries" note="Last 30 days. Gone: the browser dropped its subscription or the chat blocked Herald, so Hermes forgot it">
+    <Panel title="Deliveries" note="Last 30 days. Gone: the browser dropped its subscription or the chat blocked Tala, so Hermes forgot it">
       <div className="mb-5 flex flex-wrap gap-2">
         {[...byKind.entries()]
           .sort((a, b) => b[1] - a[1])
@@ -211,7 +211,7 @@ function TestSend({ on }: { on: AlertStats["on"] }) {
           { value: "telegram", label: "Telegram" },
         ]}
       />
-      <Field label={channel === "email" ? "Email address" : "Telegram chat id"} className="mt-4" hint={channel === "telegram" ? "Send /start to Herald in a private chat. Your chat id is your Telegram user id." : undefined}>
+      <Field label={channel === "email" ? "Email address" : "Telegram chat id"} className="mt-4" hint={channel === "telegram" ? "Send /start to Tala in a private chat. Your chat id is your Telegram user id." : undefined}>
         <input className={inputClass} value={to} onChange={(e) => setTo(e.target.value)} placeholder={channel === "email" ? "you@example.com" : "123456789"} disabled={!operator || !ready} />
       </Field>
       {!ready && <Notice tone="warning" className="mt-3">{channel === "email" ? "Email is off: set RESEND_API_KEY on the API." : "Telegram is off: set TELEGRAM_BOT_TOKEN on the API."}</Notice>}

@@ -84,7 +84,7 @@ export function createApp(): Express {
     });
   });
   
-  // Herald, the Telegram group's bot: Telegram posts updates here, checked by a secret header. It sits outside /api,
+  // Tala, the Telegram group's bot: Telegram posts updates here, checked by a secret header. It sits outside /api,
   // so the API's rate limits never hold Telegram back.
   const herald = heraldWebhook();
   if (herald) app.post(herald.path, herald.handler);

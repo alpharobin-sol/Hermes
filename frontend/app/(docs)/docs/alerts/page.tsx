@@ -60,7 +60,7 @@ export default function AlertsDocs() {
             ],
             [
               "Telegram",
-              "Tap Open Telegram, then Start in the chat with Herald, the Hermes bot. Send him /alerts to see what he watches and /stop to end it.",
+              "Tap Open Telegram, then Start in the chat with Tala, the Hermes bot. Send /alerts there to see what Tala watches and /stop to end it.",
             ],
           ]}
         />
