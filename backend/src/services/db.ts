@@ -372,6 +372,23 @@ const SCHEMA = `
     primary key (day, webhook_id)
   );
 
+  -- Distinct wallets per day and action (services/wallets.ts): a HyperLogLog sketch of keyed hashes, never a wallet or
+  -- a hash, how many times the action happened, and how many wallets did it for the first time. Kept 400 days. The
+  -- all-time sketch per action counts every wallet since counting began.
+  create table if not exists wallet_sketches (
+    day date not null,
+    action text not null,
+    registers bytea not null,
+    events integer not null default 0,
+    new_wallets double precision not null default 0,
+    primary key (day, action)
+  );
+  create table if not exists wallet_sketch_total (
+    action text primary key,
+    registers bytea not null,
+    since date not null
+  );
+
   -- Hermes's own uptime record (services/uptime.ts): one mark per 5 minutes the API ran, 90 days
   create table if not exists uptime_slots (
     slot timestamptz primary key,

@@ -22,7 +22,10 @@ export default function Privacy() {
         <List>
           <li>Hermes has no accounts. It never asks for your name, your keys or your seed phrase.</li>
           <li>Hermes doesn&apos;t keep your wallet address in its database.</li>
-          <li>What it keeps is for the alerts you turn on, and counts of deposits per route, never per wallet.</li>
+          <li>
+            What it keeps is for the alerts you turn on, counts of deposits per route, and a count of how many different
+            wallets use Hermes. None of it is per wallet.
+          </li>
           <li>Hermes doesn&apos;t sell data, show ads or follow you across other sites.</li>
         </List>
       </Section>
@@ -61,6 +64,11 @@ export default function Privacy() {
               "Usage counts",
               "Deposits, withdrawals and Reroutes per day, route and token, with amounts, to see how Hermes is used. They name no wallet",
               "Kept",
+            ],
+            [
+              "Wallet counts",
+              "How many different wallets used Hermes each day, and how many connected, built, deposited, withdrew or rerouted, with how often. Each wallet goes through a keyed hash into a count that keeps no wallet or hash and can't give one back",
+              "400 days. A running total since counting began is kept",
             ],
             [
               "Transaction fingerprints",
@@ -105,7 +113,7 @@ export default function Privacy() {
       <Section slug="privacy" id="passes">
         <p>
           Some requests carry your wallet address, because the answer depends on it. Hermes uses it for that request and
-          doesn&apos;t store it.
+          doesn&apos;t store it. It also adds it to the day&apos;s wallet count above, which keeps no wallet.
         </p>
         <Table
           head={["Request", "What happens", "Held"]}

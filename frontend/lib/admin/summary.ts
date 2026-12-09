@@ -24,6 +24,8 @@ export interface Overview {
   controls: Stamped<GlobalControls>
   routes: OverviewRoute[]
   usage: { totals: UsageTotals; days: UsageDay[] }
+  // Distinct wallets (the Users page). Null when the count couldn't be read.
+  wallets: { on: boolean; today: number; week: number; month: number; allTime: number; since: string | null } | null
   health: { failing: string[]; rpc: RpcProbe[]; jupiter: JupiterStats; history: { enabled: boolean; lastSnapshot: string | null } }
 }
 
