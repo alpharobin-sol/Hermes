@@ -5,12 +5,13 @@ import type { RequestHandler } from 'express';
 import { logger } from '../utils/logger';
 import { answer, answersEnabled, mayAnswer, Question } from './answers';
 import { GROUP_INVITE, impersonates, inspect, Strikes } from './spam';
-import { linkTelegramChat, routeNames, telegramWatching, unlinkTelegramChat } from '../services/telegram-alerts';
+import { linkTelegramChat, routeNames, setBotUsername, telegramWatching, unlinkTelegramChat } from '../services/telegram-alerts';
 import { BuyFeed, defaultMint, jupiterQuote, shortAddress, validMint } from './buys';
 
 /**
  * TALA (named Tala until 9 Dec 2026, the owner's call; the code, its folder and its settings keep the old name)
- * The Hermes Telegram group's moderator bot (@HermesAggHeraldBot: a bot's handle can't change, its name can). Tala
+ * The Hermes Telegram group's moderator bot. Its handle is whatever bot TELEGRAM_BOT_TOKEN belongs to: the alert
+ * links read it from Telegram at start, so a new bot needs only its token. Tala
  * welcomes members, keeps scams out, answers questions about Hermes and posts the token's buys.
  *
  * - Welcome: a new member can't post until they tap "I'm human" under Tala's welcome, within 5 minutes. Spam
@@ -678,6 +679,8 @@ export async function startHerald(): Promise<void> {
   }
   try {
     await bot.init();
+    // Alert links name this bot, whatever its handle
+    setBotUsername(bot.botInfo.username);
     await bot.api.setWebhook(`${base.replace(/\/$/, '')}${WEBHOOK_PATH}`, {
       secret_token: secretToken,
       allowed_updates: ['message', 'edited_message', 'callback_query', 'chat_member', 'my_chat_member'],

@@ -8,14 +8,20 @@ import type { Notice } from './alerts';
 /**
  * TELEGRAM ALERTS
  * The third way alerts arrive, beside the phone's notifications and email: Tala messages the user on Telegram.
- * Hermes makes a link token, the user opens t.me/HermesAggHeraldBot?start=<token>, and Tala ties their chat to it
+ * Hermes makes a link token, the user opens t.me/<the bot>?start=<token>, and Tala ties their chat to it
  * (/start in its private chat). /alerts lists what Tala watches there, /stop ends it. Tala only messages people who
  * started a chat with it. Each check's changes come in one message.
  * Hermes keeps the chat id, the token and the routes the device watches and holds. Never the wallet.
- * Needs TELEGRAM_BOT_TOKEN (Tala's) and DATABASE_URL. TELEGRAM_BOT_USERNAME if the bot is ever renamed.
+ * Needs TELEGRAM_BOT_TOKEN (Tala's) and DATABASE_URL. The link names the bot Telegram says the token belongs to, so a
+ * new bot needs only its token; TELEGRAM_BOT_USERNAME stands in until the bot has started.
  */
 
-const BOT_USERNAME = process.env.TELEGRAM_BOT_USERNAME || 'HermesAggHeraldBot';
+let botUsername = process.env.TELEGRAM_BOT_USERNAME || 'HermesAggHeraldBot';
+
+// Called once the bot starts, with the handle Telegram gives for the token
+export function setBotUsername(username: string | undefined) {
+  if (username) botUsername = username;
+}
 
 let client: Api | null | undefined;
 
@@ -39,7 +45,7 @@ export function routeNames(ids: string[]): string[] {
 }
 
 export function telegramLink(token: string): string {
-  return `https://t.me/${BOT_USERNAME}?start=${token}`;
+  return `https://t.me/${botUsername}?start=${token}`;
 }
 
 export interface TelegramAlerts {
