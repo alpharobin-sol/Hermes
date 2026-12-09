@@ -199,7 +199,7 @@ export default function Privacy() {
             ],
             [
               "CoinGecko",
-              "The API reads market prices and price history, DEX pools and holder counts for the route pages and the Android app. No wallet or other data about you goes to it",
+              "The API reads market prices and price history, DEX pools and holder counts for the route pages, Portfolio and the Android app. No wallet or other data about you goes to it",
             ],
             ["Anthropic", "Writes Herald's answers, when they are on"],
           ]}

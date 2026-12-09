@@ -248,19 +248,32 @@ export async function tokenHolders(mint: string): Promise<TokenHolders | null> {
   };
 }
 
+export interface UsdPrice {
+  usd: number;
+  change24h: number | null; // the move over the last 24 hours, a share: -0.021 is 2.1% down
+  updatedAt: number | null; // ms
+}
+
 /**
- * Prices in USD by CoinGecko coin id, with when each was last updated
+ * Prices in USD by CoinGecko coin id, with their 24-hour move and when each was last updated
  */
-export async function usdPrices(ids: string[]): Promise<Map<string, { usd: number; updatedAt: number | null }>> {
-  const data = await coingecko<Record<string, { usd?: number; last_updated_at?: number }>>(
+export async function usdPrices(ids: string[]): Promise<Map<string, UsdPrice>> {
+  const data = await coingecko<Record<string, { usd?: number; usd_24h_change?: number; last_updated_at?: number }>>(
     '/simple/price',
-    { ids: ids.join(','), vs_currencies: 'usd', include_last_updated_at: true, precision: 6 },
+    { ids: ids.join(','), vs_currencies: 'usd', include_24hr_change: true, include_last_updated_at: true, precision: 6 },
     'simple/price'
   );
-  const found = new Map<string, { usd: number; updatedAt: number | null }>();
+  const found = new Map<string, UsdPrice>();
   for (const id of ids) {
     const row = data?.[id];
-    if (Number(row?.usd) > 0) found.set(id, { usd: Number(row!.usd), updatedAt: row!.last_updated_at ? row!.last_updated_at * 1000 : null });
+    if (!(Number(row?.usd) > 0)) continue;
+    const change = Number(row!.usd_24h_change);
+    found.set(id, {
+      usd: Number(row!.usd),
+      // CoinGecko gives it in percent
+      change24h: row!.usd_24h_change !== undefined && row!.usd_24h_change !== null && Number.isFinite(change) && change > -100 ? change / 100 : null,
+      updatedAt: row!.last_updated_at ? row!.last_updated_at * 1000 : null,
+    });
   }
   return found;
 }

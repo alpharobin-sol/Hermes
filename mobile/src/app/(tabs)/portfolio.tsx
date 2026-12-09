@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native'
 
 import { setWatched, watched } from '@/features/hermes/alerts'
-import { Hermes, type PegToken, type Position } from '@/features/hermes/api'
+import { Hermes, type Attribution, type PegToken, type Portfolio, type Position } from '@/features/hermes/api'
 import { useBalance, usePeg } from '@/features/hermes/data'
 import { amountText, gapText, pctText, shortAddress, usdText } from '@/features/hermes/format'
 import { errorText, isDeclined } from '@/features/hermes/solana'
@@ -119,9 +119,18 @@ export default function PortfolioScreen() {
           ) : null}
 
           <View style={styles.stats}>
-            <Stat label="Value" value={usdText(portfolio.data.totalUsd)} />
+            <Stat
+              label="Value"
+              value={usdText(portfolio.data.totalUsd)}
+              note={
+                portfolio.data.totalChange24h && (portfolio.data.totalUsd ?? 0) > 0
+                  ? `${gapText(portfolio.data.totalChange24h.share)} in 24h`
+                  : undefined
+              }
+            />
             <Stat label="Routes" value={String(held.length)} />
           </View>
+          <PriceCredit sources={portfolio.data.priceSources} attribution={peg.data?.attribution} />
 
           {held.length === 0 ? (
             <Card>
@@ -151,14 +160,35 @@ export default function PortfolioScreen() {
   )
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <View style={styles.stat}>
       <Num style={{ ...type.title, fontFamily: fonts.semibold }}>{value}</Num>
       <Txt muted style={type.micro}>
-        {label}
+        {note ? `${label} · ${note}` : label}
       </Txt>
     </View>
+  )
+}
+
+// Where the dollar values come from: CoinGecko, with Jupiter's price for any token CoinGecko didn't answer for. The 24h
+// move counts prices only, on what the wallet holds now.
+function PriceCredit({ sources, attribution }: { sources: Portfolio['priceSources']; attribution?: Attribution }) {
+  const entries = Object.entries(sources ?? {})
+  if (!entries.length) return null
+  const jupiter = entries.filter(([, source]) => source === 'Jupiter').map(([symbol]) => symbol)
+  if (jupiter.length === entries.length) {
+    return (
+      <Txt muted style={type.micro}>
+        Prices from Jupiter
+      </Txt>
+    )
+  }
+  return (
+    <CoinGeckoCredit
+      attribution={attribution}
+      extra={jupiter.length ? `Jupiter's price for ${jupiter.join(' and ')}` : 'value in USD'}
+    />
   )
 }
 

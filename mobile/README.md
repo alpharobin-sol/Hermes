@@ -49,6 +49,7 @@ hold actually trades at, and how it has traded. Each use answers a question a de
 | Can I get out, and where?                      | The DEX pools it trades in, their depth and today's volume                                                                       | `/onchain/networks/solana/tokens/{mint}/pools`                              |
 | Who holds it?                                  | The holder count and the share the largest 10 keep                                                                               | `/onchain/networks/solana/tokens/{mint}/info`                               |
 | My USDC route pays in USDC: is USDC at $1?     | USDC against $1 now and its worst hour in 90 days, and a warning before a deposit at 0.5% under                                  | `/simple/price`, `/coins/usd-coin/market_chart`                             |
+| What is my portfolio worth?                    | Each position and the total in US dollars, and the total's move over 24 hours from prices alone                                  | `/simple/price` (SOL, USDC, USDT, `include_24hr_change`)                    |
 
 A staking token's value in SOL only rises, so a close under an earlier high is a fall under its value. The worst close
 is a floor on how far it fell. A price over 6 hours old is shown but not judged, so a token nobody trades never reads as
@@ -56,7 +57,9 @@ a crash.
 
 The app never calls CoinGecko itself. Hermes's API holds the key on its server, calls CoinGecko, keeps the answers in
 memory (prices a minute, history and pools up to an hour, the year's record and holders 6 hours) and serves them with
-their credit: `GET /api/peg`, `GET /api/peg/:id`, `GET /api/peg/:id/record` and `GET /api/peg/stable`. No key ships in
+their credit: `GET /api/peg`, `GET /api/peg/:id`, `GET /api/peg/:id/record` and `GET /api/peg/stable`. Portfolio's
+dollar values come with `GET /api/portfolio/:address`, which names each price's source: CoinGecko, or Jupiter for a token
+CoinGecko doesn't answer for. No key ships in
 the APK. Every screen with CoinGecko data says "Price data by CoinGecko", and "On-chain data provided by GeckoTerminal"
 beside onchain data, each linked. The website's route pages and app show the same data.
 
@@ -86,6 +89,8 @@ for it, from 1 December:
 - CoinGecko in Hermes's API: the client, the peg check, the year on the market, holders and USDC against $1
   (`backend/src/services/coingecko.ts`, `peg.ts`, `market-record.ts`, `backend/src/api/peg.ts`, and the pool value
   series in `backend/src/services/history.ts`).
+- Portfolio's dollar values from CoinGecko, with the 24-hour move, in the API (`backend/src/services/portfolio.ts`),
+  this app and the website.
 - The same CoinGecko data on the website: each route page's On the market section, the app's picked route and the
   deposit dialog's USDC warning (`frontend/components/app/coingecko-market.tsx`, `frontend/lib/api/market-data-api.ts`).
 

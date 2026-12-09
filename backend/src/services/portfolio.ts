@@ -5,6 +5,7 @@ import { logger } from '../utils/logger';
 import { Category, InputToken, KAMINO_MAIN_MARKET, ROUTES, RouteConfig, TokenInfo, TOKENS } from '../registry/routes';
 import { cached, Cached } from './cache';
 import { connection, getRate, http, solPrice, tokenPrices } from './rates';
+import { coingeckoPlan, usdPrices, UsdPrice } from './coingecko';
 import { createJupiterClient } from './jupiter';
 import { getYieldRoutes } from './yields';
 import { Project0Deposit, project0Account, PROJECT0_PROGRAM, readBank, readPosition } from './project0';
@@ -59,9 +60,82 @@ export interface Portfolio {
   totalUsd: number | null; // null when a position's value can't be priced right now, never a short total
   earnedUsd: number | null; // positions with a known earned, null when none
   prices: Partial<Record<InputToken, number>>; // USD, for the wallet's own SOL, USDC and USDT too
+  priceSources: Partial<Record<InputToken, PriceSource>>; // where each price came from
+  change24h: Partial<Record<InputToken, number>>; // each price's move over 24 hours, a share, CoinGecko's only
+  totalChange24h: { usd: number; share: number } | null; // what the positions' value moved in 24 hours from prices alone
   unavailable: string[]; // sources that didn't answer, so their positions are missing
   history: boolean; // whether Hermes can read wallet history, which liquid staking's earned needs
   updatedAt: string;
+}
+
+export type PriceSource = 'CoinGecko' | 'Jupiter';
+
+// CoinGecko's coin ids for the tokens routes take
+const COINGECKO_IDS: Record<InputToken, string> = { SOL: 'solana', USDC: 'usd-coin', USDT: 'tether' };
+// A CoinGecko price older than this gives way to Jupiter's
+const PRICE_STALE_MS = 15 * 60_000;
+
+/**
+ * USD prices for Portfolio from CoinGecko, with their 24-hour move. Jupiter's price stands in for any token CoinGecko
+ * doesn't answer for, or answers with an old price. Keyless, CoinGecko allows a few calls a minute from a shared address,
+ * so it asks less often.
+ */
+const coingeckoPrices: Cached<Map<string, UsdPrice>> = cached(
+  'Portfolio prices from CoinGecko',
+  () => usdPrices(Object.values(COINGECKO_IDS)),
+  { ttlMs: coingeckoPlan() === 'keyless' ? 5 * 60_000 : 60_000, maxStaleMs: PRICE_STALE_MS, retryAfterMs: 60_000 }
+);
+
+interface Prices {
+  usd: Map<InputToken, number>;
+  sources: Map<InputToken, PriceSource>;
+  change24h: Map<InputToken, number>;
+}
+
+async function portfolioPrices(): Promise<Prices> {
+  const [gecko, jupiter] = await Promise.all([coingeckoPrices.get(), tokenPrices.get()]);
+  const prices: Prices = { usd: new Map(), sources: new Map(), change24h: new Map() };
+  const now = Date.now();
+  for (const symbol of Object.keys(COINGECKO_IDS) as InputToken[]) {
+    const row = gecko?.get(COINGECKO_IDS[symbol]);
+    if (row && (row.updatedAt === null || now - row.updatedAt < PRICE_STALE_MS)) {
+      prices.usd.set(symbol, row.usd);
+      prices.sources.set(symbol, 'CoinGecko');
+      if (row.change24h !== null) prices.change24h.set(symbol, row.change24h);
+      continue;
+    }
+    const fallback = jupiter?.get(symbol);
+    if (fallback) {
+      prices.usd.set(symbol, fallback);
+      prices.sources.set(symbol, 'Jupiter');
+    }
+  }
+  // Jupiter refuses some price calls from a shared IP. SOL falls back to the price the rates already use.
+  if (!prices.usd.has('SOL')) {
+    const sol = await solPrice.get();
+    if (sol) {
+      prices.usd.set('SOL', sol);
+      prices.sources.set('SOL', 'Jupiter');
+    }
+  }
+  return prices;
+}
+
+/**
+ * What the positions' value moved in 24 hours from prices alone, holding today's amounts: a position worth V now, whose
+ * price moved by c, was worth V / (1 + c) a day ago. Null unless every priced position has its price's move.
+ */
+function change24hOf(positions: Position[], change24h: Map<InputToken, number>): Portfolio['totalChange24h'] {
+  const priced = positions.filter((p) => p.valueUsd !== null);
+  if (!priced.length || priced.some((p) => !change24h.has(p.token))) return null;
+  let before = 0;
+  let now = 0;
+  for (const p of priced) {
+    now += p.valueUsd!;
+    before += p.valueUsd! / (1 + change24h.get(p.token)!);
+  }
+  if (!(before > 0)) return null;
+  return { usd: now - before, share: (now - before) / before };
 }
 
 const CACHE_MS = 60_000;
@@ -632,18 +706,13 @@ async function readPortfolio(address: string): Promise<Portfolio> {
     ['Project 0', project0(owner)],
     ['Jupiter Lend', jupiterLend(address)],
   ];
-  const [settled, routes, fetched] = await Promise.all([
+  const [settled, routes, priced] = await Promise.all([
     Promise.allSettled(sources.map(([, promise]) => promise)),
     // Delisted routes too: a position there still needs its rate, and Withdraw
     getYieldRoutes(undefined, true, { includeDelisted: true }),
-    tokenPrices.get(),
+    portfolioPrices(),
   ]);
-  // Jupiter refuses some price calls from a shared IP. SOL falls back to the price the rates already use.
-  const prices = new Map(fetched ?? []);
-  if (!prices.has('SOL')) {
-    const sol = await solPrice.get();
-    if (sol) prices.set('SOL', sol);
-  }
+  const prices = priced.usd;
 
   const unavailable: string[] = [];
   const found: Found[] = [];
@@ -692,6 +761,9 @@ async function readPortfolio(address: string): Promise<Portfolio> {
     totalUsd: unpriced ? null : positions.reduce((sum, p) => sum + (p.valueUsd ?? 0), 0),
     earnedUsd: known.length ? known.reduce((sum, p) => sum + p.earnedUsd!, 0) : null,
     prices: Object.fromEntries(prices),
+    priceSources: Object.fromEntries(priced.sources),
+    change24h: Object.fromEntries(priced.change24h),
+    totalChange24h: change24hOf(positions, priced.change24h),
     unavailable,
     history: historyRpc !== null,
     updatedAt: new Date().toISOString(),

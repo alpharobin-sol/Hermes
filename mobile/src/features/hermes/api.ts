@@ -77,6 +77,8 @@ export interface Position {
 export interface Portfolio {
   positions: Position[]
   totalUsd: number | null
+  priceSources?: Partial<Record<'SOL' | 'USDC' | 'USDT', 'CoinGecko' | 'Jupiter'>> // where each price came from
+  totalChange24h?: { usd: number; share: number } | null // the positions' move in 24 hours from prices alone
   unavailable: string[]
   updatedAt: string
 }
