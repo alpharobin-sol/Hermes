@@ -277,3 +277,27 @@ export async function routeHistory(routeId: string, days: HistoryRange): Promise
     return null;
   }
 }
+
+export const HISTORY_BINS = BINS;
+
+/**
+ * A staking token's value in its pool (SOL per token) over the last 7, 30 or 90 days, one median per bin (an hour, 6
+ * hours or a day), for a staking token's market price against its value. Null when history is off or unreachable.
+ */
+export async function tokenValueSeries(routeId: string, days: HistoryRange): Promise<{ at: number; value: number }[] | null> {
+  if (!(await dbReady())) return null;
+  try {
+    const result = await pool!.query(
+      `select date_bin($3::interval, taken_at, timestamptz '2020-01-01') as at,
+              percentile_cont(0.5) within group (order by token_value) as value
+       from rate_snapshots
+       where route_id = $1 and token_value is not null and taken_at > now() - ($2::int * interval '1 day')
+       group by 1 order by 1`,
+      [routeId, days, BINS[days]]
+    );
+    return result.rows.map((row) => ({ at: new Date(row.at).getTime(), value: Number(row.value) }));
+  } catch (error) {
+    logger.warn(`Could not read the value history of ${routeId}: ${error instanceof Error ? error.message : error}`);
+    return null;
+  }
+}

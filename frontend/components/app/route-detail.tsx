@@ -12,6 +12,8 @@ import { apyWindowText, exitStat, exitTight, ordinal, routeLabel, routePath, sou
 import { LineChart, type Point } from "@/components/charts/chart-kit"
 import { SlidingToggle } from "@/components/ui/sliding-toggle"
 import { depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "./market"
+import { CoinGeckoCredits, coingeckoFacts } from "./coingecko-market"
+import { routeMarketData, type RouteMarketData } from "@/lib/api/market-data-api"
 import { Medallion, formatApy } from "./rate-board"
 import { SafetyBreakdown, SafetyParts, riskLevel } from "./safety"
 
@@ -231,8 +233,54 @@ function Detail({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute
         )}
       </div>
 
+      <OnTheMarket route={route} />
+
       <Market route={route} />
     </>
+  )
+}
+
+// CoinGecko's market data, kept for the visit like the history: the API keeps the record 6 hours and prices a minute
+const seenMarketData = new Map<string, { at: number; value: RouteMarketData | null }>()
+const MARKET_DATA_MS = 60 * 1000
+
+function useMarketData(route: YieldRoute) {
+  const [state, setState] = useState<{ id: string | null; data: RouteMarketData | null }>({ id: null, data: null })
+  const { id, category, token } = route
+  useEffect(() => {
+    const hit = seenMarketData.get(id)
+    if (hit && Date.now() - hit.at < MARKET_DATA_MS) {
+      setState({ id, data: hit.value })
+      return
+    }
+    const controller = new AbortController()
+    routeMarketData({ id, category, token }, { signal: controller.signal }).then((data) => {
+      if (controller.signal.aborted) return
+      seenMarketData.set(id, { at: Date.now(), value: data })
+      setState({ id, data })
+    })
+    return () => controller.abort()
+  }, [id, category, token])
+  return { loading: state.id !== id, data: state.id === id ? state.data : null }
+}
+
+// A staking token's price against its value and its year on the market, or a stablecoin route's token against $1
+function OnTheMarket({ route }: { route: YieldRoute }) {
+  const { loading, data } = useMarketData(route)
+  const symbol = route.receipt ?? route.token
+  const facts = data ? coingeckoFacts(data, symbol) : []
+  if (!loading && facts.length === 0) return null
+  const staking = route.category === "liquid-staking"
+  return (
+    <div className="px-5 pb-6 pt-3 @2xl:px-6">
+      <h3 className="text-lead font-semibold">{staking ? `${symbol} on the market` : `${route.token} against $1`}</h3>
+      {loading ? (
+        <span aria-hidden="true" className="mt-4 block h-24 animate-pulse rounded-field bg-hairline" />
+      ) : (
+        <MarketFacts facts={facts} className="mt-4 @lg:grid-cols-2" />
+      )}
+      {data && <CoinGeckoCredits data={data} className="mt-3 text-micro text-muted-foreground" />}
+    </div>
   )
 }
 

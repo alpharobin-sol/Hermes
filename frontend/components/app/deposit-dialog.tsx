@@ -18,6 +18,8 @@ import { isDeclined, notSentText, sendAndWatch, sendSigned, sendsThroughJito, us
 import { markPortfolioChanged } from "@/lib/portfolio-changed"
 import { markStep } from "@/lib/onboarding"
 import { reportUsage } from "@/lib/api/usage"
+import { MarketDataAPI, type StablePeg } from "@/lib/api/market-data-api"
+import { stableWarningText } from "./coingecko-market"
 
 type DepositStatus = "quoting" | "ready" | "signing" | "confirming" | "success" | "unconfirmed" | "error"
 
@@ -460,8 +462,34 @@ export function RouteWarnings({ route }: { route: YieldRoute }) {
         </Notice>
       )}
       {incidentNote(route) && <Notice tone="warning">{incidentNote(route)}</Notice>}
+      <StableWarning route={route} />
     </>
   )
+}
+
+// A route that pays back in a stablecoin trading 0.5% or more under $1 (CoinGecko, read by the API every minute)
+let stableRead: { at: number; stables: StablePeg[] } | null = null
+
+function StableWarning({ route }: { route: YieldRoute }) {
+  const stablecoin = route.category !== "liquid-staking" && (route.token === "USDC" || route.token === "USDT")
+  const [stables, setStables] = useState<StablePeg[] | null>(() => stableRead?.stables ?? null)
+  useEffect(() => {
+    if (!stablecoin) return
+    if (stableRead && Date.now() - stableRead.at < 60_000) {
+      setStables(stableRead.stables)
+      return
+    }
+    const controller = new AbortController()
+    MarketDataAPI.stable({ signal: controller.signal })
+      .then((list) => {
+        stableRead = { at: Date.now(), stables: list.stables }
+        setStables(list.stables)
+      })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [stablecoin])
+  const text = stablecoin ? stableWarningText(stables?.find((s) => s.symbol === route.token) ?? null) : null
+  return text ? <Notice tone="warning">{text}</Notice> : null
 }
 
 /**

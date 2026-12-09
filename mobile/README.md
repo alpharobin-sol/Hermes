@@ -1,0 +1,137 @@
+# Hermes for Android
+
+Hermes on Solana Seeker: your guide to Solana yield, as a native Android app. It shows live rates for staking and
+lending routes side by side, rates each one with a Safety Score built from live data, and builds the deposit for the
+route you pick. Your wallet signs it. Routed deposits never touch Hermes.
+
+The same Hermes as [hermesagg.xyz](https://www.hermesagg.xyz), on the same API, with CoinGecko's market data woven into
+every route. Built for the Long Tail hackathon (Superteam Earn x CoinGecko), Seeker Mobile Apps track.
+
+- Download the APK: [GitHub releases](https://github.com/alpharobin-sol/Hermes/releases)
+- Real funds: the app runs on Solana mainnet, in beta, capped at 50 SOL or 10,000 USDC per deposit. Start small.
+
+## What it does
+
+- Routes: every route Hermes deposits into, for SOL (ten staking tokens, Kamino Lend, Jupiter Lend) and USDC (Kamino
+  Lend, Jupiter Lend, Project 0, Kamino's Steakhouse vault). Top rated first: routes with a Safety Score of 80 or more.
+  Best APY marks the highest rate shown.
+- A route's page: today's APY and its rank, the Safety Score part by part with each source, the market today (deposit
+  room, borrowers' terms, withdrawal caps, the protocol's cut, the backing check), APY and deposits over 7, 30 or 90 days
+  from Hermes's own record, and the route on the market from CoinGecko (below).
+- Deposit: type an amount and Hermes quotes it live, shows what you get, the path, the least you get, price impact,
+  slippage, any one-time rent and the MEV protection tip. Hermes builds and simulates the transaction, your wallet signs
+  and sends it with Mobile Wallet Adapter.
+- Portfolio: what your wallet holds in each route, its value, what it has earned and, for staking tokens, the market
+  gap. Withdraw from any position in one screen.
+- Alerts: follow a route, or every route you hold. About every 15 minutes the phone checks and tells you when a route
+  leaves Top rated, its APY drops sharply, a lending reserve runs nearly dry, a staking token sells under its value, or
+  USDC trades under $1. At most once a day per route and kind, and the list never leaves the phone.
+- Seeker: your `.skr` name and a Seeker Genesis badge on the wallet card.
+
+Hermes never holds your funds or your keys, and charges no fee.
+
+## Screenshots
+
+| Routes                     | A route                    | On the market                            | Deposit                      |
+| -------------------------- | -------------------------- | ---------------------------------------- | ---------------------------- |
+| ![Routes](docs/routes.png) | ![JitoSOL](docs/route.png) | ![A year on the market](docs/market.png) | ![Deposit](docs/deposit.png) |
+
+## How Coingecko API is used
+
+Hermes reads rates and safety from the chain and the protocols. CoinGecko adds the market side: what the token you
+hold actually trades at, and how it has traded. Each use answers a question a depositor has before signing:
+
+| Question                                       | What Hermes shows                                                                                                                | CoinGecko endpoint                                                          |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Does my staking token sell at what it's worth? | Market price against the SOL behind it in its pool (read on chain by Hermes), with a state: at value, watch, below               | `/simple/price` (SOL and USD), `/coins/list?include_platform=true`          |
+| Has it slipped lately?                         | The gap over 7, 30 or 90 days, against Hermes's own record of the pool value                                                     | `/coins/{id}/market_chart`                                                  |
+| How far under its value has it ever traded?    | A year on the market: its worst daily close under its own earlier high, days 1% or more under, and what holding it earned in SOL | `/onchain/networks/solana/pools/{pool}/ohlcv/day` from its deepest SOL pool |
+| Can I get out, and where?                      | The DEX pools it trades in, their depth and today's volume                                                                       | `/onchain/networks/solana/tokens/{mint}/pools`                              |
+| Who holds it?                                  | The holder count and the share the largest 10 keep                                                                               | `/onchain/networks/solana/tokens/{mint}/info`                               |
+| My USDC route pays in USDC: is USDC at $1?     | USDC against $1 now and its worst hour in 90 days, and a warning before a deposit at 0.5% under                                  | `/simple/price`, `/coins/usd-coin/market_chart`                             |
+| What is my portfolio worth?                    | Each position and the total in US dollars, and the total's move over 24 hours from prices alone                                  | `/simple/price` (SOL, USDC, USDT, `include_24hr_change`)                    |
+
+A staking token's value in SOL only rises, so a close under an earlier high is a fall under its value. The worst close
+is a floor on how far it fell. A price over 6 hours old is shown but not judged, so a token nobody trades never reads as
+a crash.
+
+The app never calls CoinGecko itself. Hermes's API holds the key on its server, calls CoinGecko, keeps the answers in
+memory (prices a minute, history and pools up to an hour, the year's record and holders 6 hours) and serves them with
+their credit: `GET /api/peg`, `GET /api/peg/:id`, `GET /api/peg/:id/record` and `GET /api/peg/stable`. Portfolio's
+dollar values come with `GET /api/portfolio/:address`, which names each price's source: CoinGecko, or Jupiter for a token
+CoinGecko doesn't answer for. No key ships in
+the APK. Every screen with CoinGecko data says "Price data by CoinGecko", and "On-chain data provided by GeckoTerminal"
+beside onchain data, each linked. The website's route pages and app show the same data.
+
+Code: [`backend/src/services/coingecko.ts`](../backend/src/services/coingecko.ts),
+[`peg.ts`](../backend/src/services/peg.ts), [`market-record.ts`](../backend/src/services/market-record.ts),
+[`backend/src/api/peg.ts`](../backend/src/api/peg.ts), and in the app
+[`market-cards.tsx`](src/features/hermes/market-cards.tsx) and [`route/[id].tsx`](src/app/route/[id].tsx).
+
+## How Solana Mobile is used
+
+- Built from Solana Mobile's official template (`npx solana-mobile create`, expo-kit-wallet): a native Android app with
+  Expo and React Native, not a web wrapper.
+- Mobile Wallet Adapter through `@wallet-ui/react-native-kit`: `connect` to authorise, and `signAndSendTransaction` to
+  sign every deposit and withdrawal. On Seeker that is Seed Vault; Phantom, Solflare and Backpack work too. The wallet
+  sees the app as Hermes from hermesagg.xyz.
+- `.skr` names with `@solana-mobile/skr-domain` and the Seeker Genesis Token with `@solana-mobile/skr-genesis-token`,
+  read on mainnet.
+- Alerts run on the phone with `expo-background-task` and local notifications from `expo-notifications`. What you
+  follow stays on the device in MMKV storage.
+
+## Built from 1 December 2026
+
+Hermes (the yield router at hermesagg.xyz, its API, Safety Score and swap engine) existed before the hackathon. Built
+for it, from 1 December:
+
+- This app, `mobile/`, all of it.
+- CoinGecko in Hermes's API: the client, the peg check, the year on the market, holders and USDC against $1
+  (`backend/src/services/coingecko.ts`, `peg.ts`, `market-record.ts`, `backend/src/api/peg.ts`, and the pool value
+  series in `backend/src/services/history.ts`).
+- Portfolio's dollar values from CoinGecko, with the 24-hour move, in the API (`backend/src/services/portfolio.ts`),
+  this app and the website.
+- The same CoinGecko data on the website: each route page's On the market section, the app's picked route and the
+  deposit dialog's USDC warning (`frontend/components/app/coingecko-market.tsx`, `frontend/lib/api/market-data-api.ts`).
+
+Deposits and withdrawals reuse Hermes's existing API (`POST /api/deposit/quote` and `/build`, `POST /api/withdraw/quote`
+and `/build`), which builds each transaction with the user as the only signer, simulates it, and adds a Jito tip
+against front-running on swaps.
+
+## Run it
+
+You need Node 22, JDK 17 or 21, and the Android SDK (platform 36, build tools, NDK) with `ANDROID_HOME` set.
+
+```bash
+cd mobile
+npm install
+cp .env.example .env          # optional: point the app at another API or RPC
+npx expo prebuild -p android  # generates android/
+npx expo run:android          # a debug build on a phone or emulator over USB
+```
+
+A release APK:
+
+```bash
+cd mobile/android
+./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+# app/build/outputs/apk/release/app-release.apk
+```
+
+This APK is signed with the template's debug key, which is fine for sideloading. The dApp Store build is signed with the
+publisher's own release key, kept off this repo.
+
+The app talks to Hermes's live API at `https://api.hermesagg.xyz` by default. To run the API yourself, see the
+[main README](../README.md), set `COINGECKO_API_KEY` for it, and set `EXPO_PUBLIC_HERMES_API_URL` to its address.
+
+## Privacy
+
+What you follow stays on the phone. Connecting a wallet sends its address to Hermes to read what it holds and to build
+the transactions you ask for, and Hermes doesn't keep it. Every transaction you sign is public on Solana. Full policy:
+[hermesagg.xyz/docs/privacy](https://www.hermesagg.xyz/docs/privacy). Terms:
+[hermesagg.xyz/docs/terms](https://www.hermesagg.xyz/docs/terms).
+
+Price data by [CoinGecko](https://www.coingecko.com/en/api/?utm_source=hermes&utm_medium=referral). On-chain data
+provided by [GeckoTerminal](https://www.geckoterminal.com/?utm_source=hermes&utm_medium=referral).
+
+Scaffolded from Solana Mobile's expo-kit-wallet template: see `TEMPLATE-LICENSE`.

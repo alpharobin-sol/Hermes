@@ -10,6 +10,7 @@ import namesRouter from './names';
 import portfolioRouter from './portfolio';
 import withdrawRouter from './withdraw';
 import moveRouter from './move';
+import pegRouter from './peg';
 import { apiLimiter, expensiveGlobalLimiter, expensivePerClientLimiter, EXPENSIVE_PATHS } from './rate-limit';
 import { historyEnabled, lastSnapshot } from '../services/history';
 import { heraldWebhook } from '../herald';
@@ -106,6 +107,7 @@ export function createApp(): Express {
   app.use('/api/portfolio', portfolioRouter);
   app.use('/api/withdraw', withdrawRouter);
   app.use('/api/move', moveRouter);
+  app.use('/api/peg', pegRouter);
   app.use('/api', statusRouter);
   // The admin dashboard (admin.hermesagg.xyz): off unless ADMIN_EMAILS, ADMIN_SECRET, RESEND_API_KEY and DATABASE_URL are set
   app.use('/api/admin', adminRouter);

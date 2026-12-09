@@ -23,6 +23,8 @@ import {
 } from "@/lib/route-copy"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "@/components/app/market"
+import { CoinGeckoCredits, coingeckoFacts } from "@/components/app/coingecko-market"
+import { routeMarketData } from "@/lib/api/market-data-api"
 import { LaunchApp } from "@/components/site/launch-app"
 import { LiveDot } from "@/components/site/live-dot"
 import { RouteList, bySafety, percent } from "@/components/site/route-list"
@@ -181,6 +183,7 @@ export default async function RoutePage({ params }: { params: Promise<{ slug: st
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
       <Hero route={route} sameToken={sameToken} />
       <Score route={route} />
+      <OnTheMarket route={route} />
       <Market route={route} />
       <InAndOut route={route} />
       <Compare route={route} sameToken={sameToken} />
@@ -375,6 +378,39 @@ function Score({ route }: { route: YieldRoute }) {
           />
         </div>
       ) : null}
+    </section>
+  )
+}
+
+// CoinGecko's market data for the route: a staking token's price against its value and its year on the market, or the
+// stablecoin a route pays in against $1. Left out when the API can't read it, so the page still renders.
+async function OnTheMarket({ route }: { route: YieldRoute }) {
+  const data = await routeMarketData(route, { revalidate: 60, signal: AbortSignal.timeout(5_000) })
+  if (!data) return null
+  const symbol = route.receipt ?? route.token
+  const facts = coingeckoFacts(data, symbol)
+  if (facts.length === 0) return null
+  const staking = route.category === "liquid-staking"
+  return (
+    <section id="on-the-market" className="site-frame grid scroll-mt-24 gap-8 pt-16 md:pt-24 lg:grid-cols-2 lg:gap-14">
+      <div>
+        <SectionTitle
+          eyebrow="On the market"
+          title={staking ? `${symbol} against its value` : `${route.token} against $1`}
+          intro={
+            staking
+              ? `What ${symbol} sells for against the SOL behind it in its pool, and how far under its value it has traded in a year.`
+              : `This route pays you back in ${route.token}, so Hermes watches what ${route.token} trades at.`
+          }
+        />
+        <p className="mt-4 text-body text-muted-foreground">
+          {staking
+            ? `Its value only rises, so a close under an earlier high is a fall under its value: the worst close is a floor on how far it fell. Hermes reads the pool value on chain and the market price from CoinGecko, and warns from 0.5% under.`
+            : `Prices from CoinGecko every minute. Hermes warns before a deposit when ${route.token} trades 0.5% or more under $1.`}
+        </p>
+        <CoinGeckoCredits data={data} className="mt-4 text-small text-muted-foreground" />
+      </div>
+      <MarketFacts facts={facts} className="content-start sm:grid-cols-2" />
     </section>
   )
 }
