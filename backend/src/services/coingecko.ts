@@ -185,3 +185,84 @@ export async function tokenPools(mint: string): Promise<OnchainPool[]> {
   }
   return pools.sort((x, y) => y.liquidityUsd - x.liquidityUsd);
 }
+
+// ---- Endpoints for Hermes's market record (services/market-record.ts) ----
+
+export const WSOL_MINT = 'So11111111111111111111111111111111111111112';
+
+export interface DailyCandle {
+  at: number; // ms, the day's start (UTC)
+  close: number; // the token's price at the day's close, in the paired token
+  volume: number; // USD traded that day
+}
+
+/**
+ * A pool's daily candles for one of its tokens, priced in the other token (currency=token): a staking token's price in
+ * SOL as people actually traded it. Up to 1,000 days a call, newest first from CoinGecko, returned oldest first.
+ */
+export async function poolDailyCandles(pool: string, mint: string, limit = 400): Promise<DailyCandle[]> {
+  const data = await coingecko<{ data?: { attributes?: { ohlcv_list?: number[][] } } }>(
+    `/onchain/networks/solana/pools/${pool}/ohlcv/day`,
+    { aggregate: 1, limit, currency: 'token', token: mint },
+    'onchain/pools/ohlcv'
+  );
+  return (data?.data?.attributes?.ohlcv_list ?? [])
+    .filter((row) => Array.isArray(row) && row[0] > 0 && row[4] > 0)
+    .map((row) => ({ at: row[0] * 1000, close: Number(row[4]), volume: Number(row[5]) || 0 }))
+    .sort((a, b) => a.at - b.at);
+}
+
+export interface TokenHolders {
+  count: number;
+  top10: number | null; // share of the supply the 10 largest holders keep, 0.37 = 37%
+  updatedAt: string | null;
+}
+
+/**
+ * How many wallets hold a token and how much the largest ten keep, from CoinGecko's onchain token info
+ */
+export async function tokenHolders(mint: string): Promise<TokenHolders | null> {
+  const data = await coingecko<{ data?: { attributes?: { holders?: any } } }>(
+    `/onchain/networks/solana/tokens/${mint}/info`,
+    {},
+    'onchain/tokens/info'
+  );
+  const holders = data?.data?.attributes?.holders;
+  const count = Number(holders?.count);
+  if (!(count > 0)) return null;
+  const top10 = Number(holders?.distribution_percentage?.top_10);
+  return {
+    count,
+    top10: top10 > 0 ? top10 / 100 : null,
+    updatedAt: typeof holders?.last_updated === 'string' ? holders.last_updated : null,
+  };
+}
+
+/**
+ * Prices in USD by CoinGecko coin id, with when each was last updated
+ */
+export async function usdPrices(ids: string[]): Promise<Map<string, { usd: number; updatedAt: number | null }>> {
+  const data = await coingecko<Record<string, { usd?: number; last_updated_at?: number }>>(
+    '/simple/price',
+    { ids: ids.join(','), vs_currencies: 'usd', include_last_updated_at: true, precision: 6 },
+    'simple/price'
+  );
+  const found = new Map<string, { usd: number; updatedAt: number | null }>();
+  for (const id of ids) {
+    const row = data?.[id];
+    if (Number(row?.usd) > 0) found.set(id, { usd: Number(row!.usd), updatedAt: row!.last_updated_at ? row!.last_updated_at * 1000 : null });
+  }
+  return found;
+}
+
+/**
+ * A coin's price in USD over the last `days` days (hourly from 2 to 90 days), by CoinGecko coin id
+ */
+export async function usdHistory(id: string, days: number): Promise<{ at: number; price: number }[]> {
+  const data = await coingecko<{ prices?: [number, number][] }>(
+    `/coins/${encodeURIComponent(id)}/market_chart`,
+    { vs_currency: 'usd', days },
+    'coins/market_chart'
+  );
+  return (data?.prices ?? []).filter(([at, price]) => at > 0 && price > 0).map(([at, price]) => ({ at, price }));
+}

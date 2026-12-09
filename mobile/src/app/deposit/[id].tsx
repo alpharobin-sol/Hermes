@@ -5,7 +5,8 @@ import { useEffect, useState } from 'react'
 import { Linking, Pressable, StyleSheet, TextInput, View } from 'react-native'
 
 import { Hermes } from '@/features/hermes/api'
-import { useBalance, useRoutes, useStatus } from '@/features/hermes/data'
+import { useBalance, useRoutes, useStable, useStatus } from '@/features/hermes/data'
+import { stableWarning } from '@/features/hermes/market-cards'
 import { amountText, pctText } from '@/features/hermes/format'
 import {
   incidentNote,
@@ -48,6 +49,7 @@ export default function DepositScreen() {
   const queryClient = useQueryClient()
   const routes = useRoutes()
   const status = useStatus()
+  const stable = useStable()
   const route = routes.data?.routes.find((r) => r.id === id)
   const token = (route?.token ?? 'SOL') as DepositToken
   const balance = useBalance(account?.address, token)
@@ -275,6 +277,7 @@ export default function DepositScreen() {
       ) : null}
 
       {liveWarning(route) ? <Notice>{liveWarning(route)}</Notice> : null}
+      {stableWarning(stable.data, route.token) ? <Notice>{stableWarning(stable.data, route.token)}</Notice> : null}
       {incidentNote(route) ? <Notice tone="destructive">{incidentNote(route)}</Notice> : null}
 
       {!account ? (

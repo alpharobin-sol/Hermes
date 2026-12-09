@@ -217,6 +217,47 @@ export interface DepositTransaction {
   usageId?: string | null
 }
 
+// A staking token's year on the market, from its deepest SOL pool's daily trades (GeckoTerminal through CoinGecko)
+export interface StakingRecord {
+  routeId: string
+  symbol: string
+  pool: { address: string; name: string; dex: string; liquidityUsd: number; volume24hUsd: number; thin: boolean }
+  from: string
+  days: number
+  worstDip: number // the furthest a close fell under the token's own earlier high
+  worstAt: string | null
+  daysUnder1pct: number
+  dipNow: number
+  earned: { days: number; change: number; yearly: number } | null // what holding it earned in SOL
+  points: { at: string; close: number; dip: number }[]
+}
+
+export interface MarketRecord {
+  routeId: string
+  record: StakingRecord | null
+  recordNote: string | null
+  holders: { count: number; top10: number | null; updatedAt: string | null } | null
+  holdersNote: string | null
+  attribution: Attribution
+  onchainAttribution: Attribution
+}
+
+export interface StablePeg {
+  symbol: 'USDC' | 'USDT'
+  price: number | null
+  gap: number | null
+  state: PegState
+  updatedAt: string | null
+  worst90d: { gap: number; at: string } | null
+}
+
+export interface StableList {
+  stables: StablePeg[]
+  note: string | null
+  attribution: Attribution
+  checkedAt: string
+}
+
 export class HermesError extends Error {}
 
 async function get<T>(path: string, pick: (json: any) => T): Promise<T> {
@@ -262,6 +303,8 @@ export const Hermes = {
     post<DepositQuote>('/api/deposit/quote', params),
   depositBuild: (params: { routeId: string; amount: string; userPublicKey: string }) =>
     post<DepositTransaction>('/api/deposit/build', params),
+  record: (id: string) => get<MarketRecord>(`/api/peg/${encodeURIComponent(id)}/record`, (json) => json.record),
+  stable: () => get<StableList>('/api/peg/stable', (json) => json.stable),
   pegList: () => get<PegList>('/api/peg', (json) => json.peg),
   pegDetail: (id: string, days: 7 | 30 | 90) =>
     get<{ peg: PegDetail; attribution: Attribution }>(`/api/peg/${encodeURIComponent(id)}?days=${days}`, (json) => ({

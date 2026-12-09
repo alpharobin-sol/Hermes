@@ -15,6 +15,11 @@ export function useStatus() {
   return useQuery({ queryKey: ['status'], queryFn: Hermes.status, refetchInterval: 60_000, staleTime: 30_000 })
 }
 
+// USDC and USDT against $1, from CoinGecko through Hermes
+export function useStable() {
+  return useQuery({ queryKey: ['stable'], queryFn: Hermes.stable, refetchInterval: 60_000, staleTime: 30_000 })
+}
+
 export function usePeg() {
   return useQuery({ queryKey: ['peg'], queryFn: Hermes.pegList, refetchInterval: 60_000, staleTime: 30_000 })
 }

@@ -8,6 +8,7 @@ import { Hermes, HERMES_SITE, type PegPool, type Route } from '@/features/hermes
 import { usePeg, useRoutes, useStatus } from '@/features/hermes/data'
 import { agoText, amountText, gapText, pctText, solText, stateLine, usdText } from '@/features/hermes/format'
 import { LineChart } from '@/features/hermes/line-chart'
+import { MarketRecordCard, StableCard } from '@/features/hermes/market-cards'
 import { PegChart } from '@/features/hermes/peg-chart'
 import {
   explainRoute,
@@ -138,6 +139,8 @@ export default function RouteScreen() {
       </Card>
 
       {route.category === 'liquid-staking' ? <MarketPrice route={route} /> : null}
+
+      {route.category === 'liquid-staking' ? <MarketRecordCard route={route} /> : <StableCard route={route} />}
 
       <ApyChart route={route} />
 

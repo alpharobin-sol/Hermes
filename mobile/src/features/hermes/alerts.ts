@@ -5,7 +5,7 @@ import * as TaskManager from 'expo-task-manager'
 import { Platform } from 'react-native'
 import { createMMKV } from 'react-native-mmkv'
 
-import { Hermes, type PegToken, type Route } from './api'
+import { Hermes, type PegToken, type Route, type StablePeg } from './api'
 import { gapText, pctText } from './format'
 import { exitTight, isTopRated } from './routes'
 
@@ -81,7 +81,7 @@ async function ensureChannel() {
 
 export interface Alert {
   routeId: string
-  kind: 'top' | 'apy' | 'exit' | 'peg'
+  kind: 'top' | 'apy' | 'exit' | 'peg' | 'stable'
   title: string
   body: string
 }
@@ -104,7 +104,14 @@ function pegAlert(route: Route, token: PegToken): Alert {
 }
 
 // What fires now for the routes followed, from live data and the last reading kept on the phone
-export function signals(routes: Route[], peg: PegToken[], ids: string[], seen: Seen, now = Date.now()): Alert[] {
+export function signals(
+  routes: Route[],
+  peg: PegToken[],
+  ids: string[],
+  seen: Seen,
+  now = Date.now(),
+  stables: StablePeg[] = [],
+): Alert[] {
   const out: Alert[] = []
   for (const route of routes) {
     if (!ids.includes(route.id)) continue
@@ -140,6 +147,16 @@ export function signals(routes: Route[], peg: PegToken[], ids: string[], seen: S
     }
     const token = peg.find((t) => t.id === route.id)
     if (token && (token.state === 'watch' || token.state === 'below')) out.push(pegAlert(route, token))
+    // A route that pays in a stablecoin trading under $1 (CoinGecko)
+    const stable = stables.find((s) => s.symbol === route.token)
+    if (stable && stable.gap !== null && (stable.state === 'watch' || stable.state === 'below')) {
+      out.push({
+        routeId: route.id,
+        kind: 'stable',
+        title: `${stable.symbol} trades ${gapText(Math.abs(stable.gap)).replace(/^[+−]/, '')} under $1`,
+        body: `Your ${route.name} deposit is paid in ${stable.symbol}. Price data by CoinGecko.`,
+      })
+    }
   }
   return out
 }
@@ -165,12 +182,16 @@ export async function checkRoutes(): Promise<number> {
   if (!alertsOn()) return 0
   const ids = watched()
   if (ids.length === 0) return 0
-  const [{ routes }, peg] = await Promise.all([Hermes.routes(), Hermes.pegList().catch(() => null)])
+  const [{ routes }, peg, stable] = await Promise.all([
+    Hermes.routes(),
+    Hermes.pegList().catch(() => null),
+    Hermes.stable().catch(() => null),
+  ])
   const seen = readJson<Seen>(KEY_SEEN, {})
   const today = new Date().toISOString().slice(0, 10)
   const sent = readJson<Record<string, string>>(KEY_SENT, {})
   let count = 0
-  for (const alert of signals(routes, peg?.tokens ?? [], ids, seen)) {
+  for (const alert of signals(routes, peg?.tokens ?? [], ids, seen, Date.now(), stable?.stables ?? [])) {
     const key = `${alert.routeId}:${alert.kind}`
     if (sent[key] === today) continue
     await notify(alert)
