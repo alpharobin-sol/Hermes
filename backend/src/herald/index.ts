@@ -4,7 +4,7 @@ import type { ChatMember, ChatPermissions, Message, MessageEntity, User, UserFro
 import type { RequestHandler } from 'express';
 import { logger } from '../utils/logger';
 import { answer, answersEnabled, mayAnswer, Question } from './answers';
-import { GROUP_INVITE, impersonates, inspect, Strikes } from './spam';
+import { groupLink, impersonates, inspect, setGroupUsername, Strikes } from './spam';
 import { linkTelegramChat, routeNames, setBotUsername, telegramWatching, unlinkTelegramChat } from '../services/telegram-alerts';
 import { BuyFeed, defaultMint, jupiterQuote, shortAddress, validMint } from './buys';
 
@@ -417,7 +417,7 @@ export function createHeraldBot(options: HeraldOptions): Bot {
       await quietly(ctx.reply('Hermes alerts are unavailable right now. Try again shortly.'));
       return;
     }
-    await ctx.reply(`${helpText(answering())}\n\nAlerts in this chat: in Hermes, open Settings and link Telegram.\n\nThe Hermes group: ${GROUP_INVITE}`, noPreview);
+    await ctx.reply(`${helpText(answering())}\n\nAlerts in this chat: in Hermes, open Settings and link Telegram.\n\nThe Hermes group: ${groupLink()}`, noPreview);
   });
 
   // ---------- The group ----------
@@ -512,6 +512,16 @@ export function createHeraldBot(options: HeraldOptions): Bot {
     if (hook) {
       lines.push(hook.allowed_updates?.includes('chat_member') ? 'Join updates: on' : 'Join updates: off. Restart the API on Render.');
       if (hook.last_error_message) lines.push(`Last delivery error: ${hook.last_error_message}`);
+    }
+    if (inGroup(here)) {
+      // Read the public link again, so a username set a moment ago counts at once
+      const full = await ctx.api.getChat(here).catch(() => null);
+      if (full) setGroupUsername(full.username);
+      lines.push(
+        full?.username
+          ? `Public link: t.me/${full.username}. Members may post it.`
+          : 'Public link: none. The group joins by invite.'
+      );
     }
     lines.push(answersEnabled() ? 'Answers: on' : 'Answers: off until ANTHROPIC_API_KEY is set');
     if (buys) lines.push(buysStatus(buys));
@@ -714,6 +724,19 @@ export function heraldWebhook(): { path: string; handler: RequestHandler } | nul
   return { path: WEBHOOK_PATH, handler };
 }
 
+const GROUP_LINK_EVERY_MS = 10 * 60_000;
+
+// The Hermes group's public username, so members may post t.me/<username>. A failed read keeps the last one.
+async function readGroupLink(): Promise<void> {
+  if (!bot || GROUP_ID === null || Number.isNaN(GROUP_ID)) return;
+  try {
+    const chat = await bot.api.getChat(GROUP_ID);
+    setGroupUsername(chat.username);
+  } catch (error) {
+    logger.debug(`Tala could not read the group's link: ${error instanceof Error ? error.message : error}`);
+  }
+}
+
 /**
  * Point Telegram at this server's webhook. Render gives the service its public address in RENDER_EXTERNAL_URL.
  */
@@ -734,6 +757,9 @@ export async function startHerald(): Promise<void> {
     });
     // The buys an admin set up before the restart
     await buyFeed?.load();
+    // The group's public link, if it has one, read now and every 10 minutes
+    await readGroupLink();
+    setInterval(() => void readGroupLink(), GROUP_LINK_EVERY_MS).unref();
     logger.info(
       `Tala is on as @${bot.botInfo.username}${GROUP_ID === null ? ': set TELEGRAM_GROUP_ID (send /groupid in the group)' : ` in ${GROUP_ID}`}${answersEnabled() ? '' : ', answers off (no ANTHROPIC_API_KEY)'}`
     );

@@ -13,6 +13,19 @@ const ALWAYS_ALLOWED_HOSTS = ['hermesagg.xyz', 'solscan.io', 'explorer.solana.co
 // Hermes's own group, the one invite link that stays
 export const GROUP_INVITE = 't.me/+I2pSaIdIykgwMDQ0';
 
+// The group's public username (t.me/<username>), read from Telegram, so its public link stays too. Null while the
+// group joins by invite only.
+let groupUsername: string | null = null;
+
+export function setGroupUsername(username: string | null | undefined): void {
+  groupUsername = username ? username.toLowerCase() : null;
+}
+
+// The link to share for the Hermes group: the public one when it has a username, the invite otherwise
+export function groupLink(): string {
+  return groupUsername ? `t.me/${groupUsername}` : GROUP_INVITE;
+}
+
 // Each pattern is the scammer's ask, aimed at "your" wallet or keys, so a member asking about their own doesn't match
 const SCAM_PATTERNS: { pattern: RegExp; reason: string }[] = [
   {
@@ -73,11 +86,20 @@ function allowedHost(host: string): boolean {
   return ALWAYS_ALLOWED_HOSTS.some((allowed) => host === allowed || host.endsWith(`.${allowed}`));
 }
 
+// A path on t.me that leads to Hermes's own group: its invite, or its public username and its messages
+function ownGroupPath(path: string): boolean {
+  if (path.startsWith(GROUP_INVITE.slice('t.me/'.length).toLowerCase())) return true;
+  if (!groupUsername || !path.startsWith(groupUsername)) return false;
+  const next = path.charAt(groupUsername.length);
+  return next === '' || next === '/' || next === '?' || next === '#';
+}
+
 // A link to another Telegram group, channel or bot: anything on t.me or telegram.me but Hermes's own group
 function telegramInvite(url: string): boolean {
   const host = hostOf(url);
   if (host !== 't.me' && host !== 'telegram.me' && host !== 'telegram.dog') return false;
-  return !url.toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').startsWith(GROUP_INVITE.toLowerCase());
+  const path = url.toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').slice(host.length + 1);
+  return !ownGroupPath(path);
 }
 
 /**

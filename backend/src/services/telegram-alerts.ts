@@ -16,7 +16,7 @@ import type { Notice } from './alerts';
  * new bot needs only its token; TELEGRAM_BOT_USERNAME stands in until the bot has started.
  */
 
-let botUsername = process.env.TELEGRAM_BOT_USERNAME || 'HermesAggHeraldBot';
+let botUsername = process.env.TELEGRAM_BOT_USERNAME || 'TalaisHermesbot';
 
 // Called once the bot starts, with the handle Telegram gives for the token
 export function setBotUsername(username: string | undefined) {

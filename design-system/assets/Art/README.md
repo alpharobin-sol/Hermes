@@ -2,7 +2,7 @@
 
 Files: `frontend/public/brand/` (`hermes-caduceus.jpg`: `frontend/assets/images/`).
 
-Classical art only, public domain or open access. No stock photos, renders or mascots.
+Classical art only, public domain or open access. No stock photos, renders or mascots, except Tala, the one mascot (`../Mascot`).
 
 - `aurora-banner.jpg` (1500 × 500): Guido Reni's Aurora fresco (1614, public domain) with the Hermes mark as Apollo. The landing page hero and the X banner. No protocol marks on it.
 - `hermes-caduceus.jpg` (862 × 1040): a fresco of Hermes in flight with his caduceus raised. Share images for the site and every route page, cropped into an arch so his head, hand and caduceus sit inside the curve.

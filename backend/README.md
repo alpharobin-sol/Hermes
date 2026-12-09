@@ -13,7 +13,7 @@ It does two things:
 src/
 ├── index.ts                    # starts the server, the rate refresh, history and alerts
 ├── api/
-│   ├── index.ts                # express app, CORS, health check, Herald's webhook
+│   ├── index.ts                # express app, CORS, health check, Tala's webhook
 │   ├── rate-limit.ts           # per-client and global rate limits
 │   ├── yields.ts               # GET /api/yields
 │   ├── deposit.ts              # quotes, builds and splits
@@ -47,11 +47,11 @@ src/
 │   ├── history.ts              # Hermes's own rate history
 │   ├── alerts.ts               # the alert checks and web push
 │   ├── email.ts                # alert and confirmation emails (Resend)
-│   ├── telegram-alerts.ts      # alerts through Herald
+│   ├── telegram-alerts.ts      # alerts through Tala
 │   ├── cache.ts                # TTL cache with a stale fallback
 │   ├── compute-budget.ts       # priority fee for direct deposits
 │   └── errors.ts               # errors written for users
-├── herald/                     # Herald, the Telegram group's moderator: welcome check, anti-spam, answers
+├── herald/                     # Tala, the Telegram group's bot: welcome check, anti-spam, answers, buys
 ├── config/runtime.ts           # SOLANA_NETWORK switch
 └── utils/logger.ts
 ```
@@ -94,7 +94,7 @@ With `DATABASE_URL` set (Supabase Postgres in production, Session pooler string)
 
 ## Alerts
 
-Three ways, the user's pick: web push on the device, email (Resend, confirmed by a link) or Telegram (through Herald). Each is offered only while it is set up (`GET /api/alerts/channels`). A sign-up stores the watched route ids and, for Portfolio's positions bell, the held route ids. Never the wallet.
+Three ways, the user's pick: web push on the device, email (Resend, confirmed by a link) or Telegram (through Tala). Each is offered only while it is set up (`GET /api/alerts/channels`). A sign-up stores the watched route ids and, for Portfolio's positions bell, the held route ids. Never the wallet.
 
 Every 10 minutes the API checks watched and held routes against its history and sends at most one alert per device or address, route and kind a day: `apy-drop` (down 20% or more and at least half a point in a day), `better-route` (a top rated route for the same token paying a point more than a watched route, or half a point more than a held one), `depeg` (a staking token selling on Jupiter 1% or more below its pool value), `outflow` (15% or more of a route's deposits gone in a day), `exit-tight` (5% or less of a lending reserve withdrawable) and `left-top-rated` (Safety Score below 80). Email and Telegram bundle each check's changes into one message. Needs `DATABASE_URL`.
 
@@ -114,7 +114,7 @@ Every 10 minutes the API checks watched and held routes against its history and 
 | `GET /api/alerts/channels` | Which alert channels are set up |
 | `GET /api/alerts/key`, `POST /api/alerts/subscribe`, `/unsubscribe` | Web push |
 | `POST /api/alerts/email/*` | Email sign-up, confirm and unsubscribe |
-| `POST /api/alerts/telegram`, `GET /api/alerts/telegram/:token` | Telegram link through Herald |
+| `POST /api/alerts/telegram`, `GET /api/alerts/telegram/:token` | Telegram link through Tala |
 | `GET /health` | Status, whether history records and when it last did |
 
 Amounts are in UI units, such as `"1.5"` SOL.
