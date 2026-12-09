@@ -42,10 +42,10 @@ import {
 } from "@/lib/alerts"
 
 // Alerts: the routes this device watches and the routes its wallet holds, and the three ways they arrive: this
-// browser's notifications, email, or Telegram through Herald. Shared by the route bells, Portfolio and Settings.
+// browser's notifications, email, or Telegram through Tala. Shared by the route bells, Portfolio and Settings.
 // Turning alerts on for the first time goes through a guide: phone, email or Telegram, then the browser's prompt and
 // the steps to allow notifications when the browser hides or blocks it, an address and the link Hermes emails it, or
-// the link that opens Herald.
+// the link that opens Tala.
 
 type GuideStep =
   | "ask" // what alerts cover, before the browser's prompt
@@ -61,7 +61,7 @@ type GuideStep =
   | "email" // type an address
   | "email-sent" // waiting for the link in the email to be opened
   | "email-on"
-  | "telegram" // open Herald in Telegram with this device's link
+  | "telegram" // open Tala in Telegram with this device's link
   | "telegram-on"
 
 interface Guide {
@@ -77,7 +77,7 @@ interface AlertsState {
   push: boolean // this browser's notifications are on
   emailOffered: boolean // Hermes can send email right now
   email: { address: string; confirmed: boolean } | null // this device's address
-  telegramOffered: boolean // Herald can send alerts right now
+  telegramOffered: boolean // Tala can send alerts right now
   telegram: boolean // a Telegram chat is linked
   watched: string[]
   held: string[]
@@ -375,7 +375,7 @@ export function AlertsProvider({ children }: { children: React.ReactNode }) {
     startTelegram(id, guide.route, guide.positions)
   }, [guide, show, startTelegram])
 
-  // Wait for Herald: the guide carries on once the link is opened in Telegram
+  // Wait for Tala: the guide carries on once the link is opened in Telegram
   const linkToken = guideStep === "telegram" ? telegramLink?.token : undefined
   useEffect(() => {
     if (!linkToken) return
@@ -800,7 +800,7 @@ export function AlertsSettings() {
               <span className="min-w-0">
                 <span className="block text-body font-medium">Telegram</span>
                 <span className="block text-small text-muted-foreground">
-                  {telegram ? "Linked. Herald messages you there." : "Herald, the Hermes bot, messages you there."}
+                  {telegram ? "Linked. Tala messages you there." : "Tala, the Hermes bot, messages you there."}
                 </span>
               </span>
             </span>
@@ -830,7 +830,7 @@ export function AlertsSettings() {
 // The guide: a bottom sheet on phones and tablets, a dialog on desktop
 interface GuideActions {
   emailOffered: boolean // Hermes can send email right now
-  telegramOffered: boolean // Herald can send alerts right now
+  telegramOffered: boolean // Tala can send alerts right now
   address: string // this device's email address, if any
   telegramLink: TelegramLink | null
   onClose: () => void
@@ -955,7 +955,7 @@ function GuideBody({
                     <ChannelChoice icon={Mail} title="By email" text="Hermes emails a link to confirm." action="Use email" onClick={onEmail} />
                   )}
                   {telegramOffered && (
-                    <ChannelChoice icon={Send} title="On Telegram" text="Herald, the Hermes bot, messages you." action="Use Telegram" onClick={onTelegram} />
+                    <ChannelChoice icon={Send} title="On Telegram" text="Tala, the Hermes bot, messages you." action="Use Telegram" onClick={onTelegram} />
                   )}
                 </div>
                 <button type="button" onClick={onClose} className="pill w-full text-body text-muted-foreground hover:text-foreground">
@@ -1094,9 +1094,9 @@ function GuideBody({
             <p className="flex items-start gap-2.5">
               <Send className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <span>
-                Herald will message you on Telegram when {about} changes.
-                {positions && " He follows your wallet: routes join and leave as your positions do."} He sent the list to your
-                chat. Send him /stop there, or unlink in Settings, to turn it off.
+                Tala will message you on Telegram when {about} changes.
+                {positions && " Tala follows your wallet: routes join and leave as your positions do."} The list is in your
+                chat. Send /stop there, or unlink in Settings, to turn it off.
               </span>
             </p>
             <Actions primary="Done" onPrimary={onClose} />
@@ -1222,7 +1222,7 @@ function OtherWays({
   )
 }
 
-// The link to Herald, then a wait until it's opened. Hermes checks every few seconds and when the page comes back.
+// The link to Tala, then a wait until it's opened. Hermes checks every few seconds and when the page comes back.
 function TelegramStep({ link, message, about, onRetry }: { link: TelegramLink | null; message?: string; about: string; onRetry: () => void }) {
   if (message) {
     return (
@@ -1234,8 +1234,8 @@ function TelegramStep({ link, message, about, onRetry }: { link: TelegramLink | 
   }
   return (
     <>
-      <p>Herald, the Hermes bot, will message you on Telegram when {about} changes.</p>
-      <Steps items={["Tap Open Telegram.", "In the chat with Herald, tap Start.", "Come back here. Hermes carries on by itself."]} />
+      <p>Tala, the Hermes bot, will message you on Telegram when {about} changes.</p>
+      <Steps items={["Tap Open Telegram.", "In the chat with Tala, tap Start.", "Come back here. Hermes carries on by itself."]} />
       {link ? (
         <a href={link.url} target="_blank" rel="noopener noreferrer" className="btn-teal pill-48 w-full text-body">
           <Send className="size-4" aria-hidden="true" />
@@ -1254,7 +1254,7 @@ function TelegramStep({ link, message, about, onRetry }: { link: TelegramLink | 
         </p>
       )}
       <p className="text-small text-muted-foreground">
-        Hermes keeps your Telegram chat and the routes you watch or hold. No wallet. Send /stop to Herald to end it.
+        Hermes keeps your Telegram chat and the routes you watch or hold. No wallet. Send /stop to Tala to end it.
       </p>
     </>
   )

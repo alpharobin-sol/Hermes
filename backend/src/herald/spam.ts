@@ -1,5 +1,5 @@
 /**
- * What Herald removes from the group, as plain checks on a message so they can be tested without Telegram.
+ * What Tala removes from the group, as plain checks on a message so they can be tested without Telegram.
  *
  * Scams in crypto groups follow a few patterns: asking for a seed phrase or private key, "validate your wallet",
  * fake airdrops, "DM me" and fake support, promised profits, and links to other groups or phishing sites. A member
@@ -97,12 +97,15 @@ export function inspect(facts: MessageFacts): Finding | null {
 }
 
 /**
- * A name made to look like Hermes staff: "Hermes Support", "hermes_admin", "Official Hermes Team".
+ * A name made to look like Hermes staff: "Hermes Support", "hermes_admin", "Official Hermes Team", or like the bot:
+ * "Hermes Tala", "Tala Support", "tala_bot". A member simply named Tala is left alone: it is a person's name too.
  * Real admins are checked before this runs.
  */
 export function impersonates(name: string): boolean {
   const plain = name.toLowerCase().replace(/[^a-z0-9]+/g, ' ');
-  return /\bhermes/.test(plain) && /\b(admin|support|mod|moderator|team|official|help|helpdesk|care)\b/.test(plain);
+  const staff = /\b(admin|support|mod|moderator|team|official|help|helpdesk|care)\b/.test(plain);
+  const tala = /\btala\b/.test(plain);
+  return (/\bhermes/.test(plain) && (staff || tala)) || (tala && (staff || /\bbot\b/.test(plain)));
 }
 
 // ---------- Strikes and flooding ----------

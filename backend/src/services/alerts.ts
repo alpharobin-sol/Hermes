@@ -12,7 +12,7 @@ import { sendTelegramAlert, telegramAlertsOn, telegramTargets, unlinkTelegramCha
 /**
  * ALERTS
  * Notifications about the routes a device watches and the routes its wallet holds, three ways: web push to the phone
- * or computer, email (services/email.ts), or Telegram through Herald (services/telegram-alerts.ts). Hermes keeps the
+ * or computer, email (services/email.ts), or Telegram through Tala (services/telegram-alerts.ts). Hermes keeps the
  * device's push subscription, confirmed email address or Telegram chat, the route ids it watches and the route ids
  * its wallet holds. Never the wallet: the browser reads the
  * positions and sends only their route ids. Every 10 minutes Hermes checks those routes against its own history and
@@ -420,7 +420,7 @@ async function deliver(targets: Target[]): Promise<void> {
           : 'failed'
         : await sendTelegramAlert(target.chatId!, notices);
       for (const item of fresh) await recordDelivery(target.email ? 'email' : 'telegram', item.kind, outcome);
-      // The user blocked Herald or deleted the chat
+      // The user blocked Tala or deleted the chat
       if (outcome === 'gone') await unlinkTelegramChat(target.chatId!);
       if (outcome === 'sent') {
         sent += fresh.length;

@@ -1,4 +1,4 @@
-// lib/alerts.ts: alerts three ways: the browser's push notifications, email, and Telegram through Herald
+// lib/alerts.ts: alerts three ways: the browser's push notifications, email, and Telegram through Tala
 
 import { getFullUrl } from "./api/yield-api"
 
@@ -6,7 +6,7 @@ const WATCHED_KEY = "hermes.alerts.routes"
 const HELD_KEY = "hermes.alerts.held" // the routes the wallet holds, from Portfolio
 const FOLLOW_KEY = "hermes.alerts.positions" // "1" while this device follows the wallet's positions
 const EMAIL_KEY = "hermes.alerts.email" // this device's address and the token Hermes knows it by
-const TELEGRAM_KEY = "hermes.alerts.telegram" // the link token Herald knows this device's chat by
+const TELEGRAM_KEY = "hermes.alerts.telegram" // the link token Tala knows this device's chat by
 
 export type AlertsSupport = "supported" | "needs-home-screen" | "unsupported"
 
@@ -180,7 +180,7 @@ export async function saveAlerts(lists: AlertLists): Promise<AlertLists> {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token: telegram, ...lists }),
     })
-    // Stopped from Herald's chat (/stop), or the link was never opened
+    // Stopped from Tala's chat (/stop), or the link was never opened
     if (res.status === 404) write(TELEGRAM_KEY, null)
     else if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || "Hermes could not update alerts. Try again shortly.")
   }
@@ -273,12 +273,12 @@ export function forgetEmail() {
 
 export interface TelegramLink {
   token: string
-  url: string // opens Herald in Telegram with the token
+  url: string // opens Tala in Telegram with the token
   linked: boolean
 }
 
 /**
- * Start (or refresh) this device's Telegram link with these lists. The user opens the link in Telegram and Herald
+ * Start (or refresh) this device's Telegram link with these lists. The user opens the link in Telegram and Tala
  * ties their chat to it.
  */
 export async function startTelegramLink(lists: AlertLists): Promise<TelegramLink> {
