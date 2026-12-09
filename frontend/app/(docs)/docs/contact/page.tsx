@@ -20,7 +20,7 @@ export default function Contact() {
 
       <Section slug="contact" id="herald">
         <p>
-          In the Telegram group, Tala, Hermes&apos;s bot, welcomes new members, removes scams and posts the token&apos;s buys. Tala also sends{" "}
+          In the Telegram group, Tala, Hermes&apos;s bot, welcomes new members, removes scams, posts the token&apos;s buys and answers requests for links: send /links for every Hermes link, or /app, /docs, /sdk, /routes or /x for one. Tala also sends{" "}
           <Link href="/docs/alerts" className={LINK}>
             alerts
           </Link>{" "}
