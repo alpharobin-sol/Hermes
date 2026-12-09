@@ -121,8 +121,8 @@ export function VenuesTable({ venues, symbol, className }: { venues: Venues; sym
           <thead>
             <tr className="label-caps text-micro text-muted-foreground">
               <th scope="col" className="pb-1 text-left font-semibold">Market</th>
-              <th scope="col" className="pb-1 pl-3 text-right font-semibold">24h</th>
-              <th scope="col" className="pb-1 pl-3 text-right font-semibold">To −2%</th>
+              <th scope="col" className="whitespace-nowrap pb-1 pl-3 text-right font-semibold">24h</th>
+              <th scope="col" className="whitespace-nowrap pb-1 pl-3 text-right font-semibold">To −2%</th>
             </tr>
           </thead>
           <tbody>
