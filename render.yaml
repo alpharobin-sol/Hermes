@@ -28,7 +28,7 @@ services:
       # Secrets: Render asks for these when you create the blueprint
       - key: JUPITER_API_KEY
         sync: false
-      # CoinGecko key for Peg watch (market prices, history, DEX pools). Keyless works with tight limits and no pools.
+      # CoinGecko key for market prices, history, DEX pools and holders (route pages and the Android app). Keyless works with tight limits and no pools.
       # A Demo key also needs COINGECKO_API_PLAN=demo.
       - key: COINGECKO_API_KEY
         sync: false

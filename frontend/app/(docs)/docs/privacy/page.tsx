@@ -150,10 +150,11 @@ export default function Privacy() {
           lists each one and how to change your answer.
         </p>
         <p>
-          Hermes Peg Watch, the Android app, keeps the tokens you watch and today&apos;s alerts on the phone. About every
-          15 minutes it reads Hermes&apos;s public peg data and notifies you from the phone itself, so no push service
-          and no server holds your list. When you connect a wallet, the app sends its address to Hermes to read what it
-          holds, the same read Portfolio makes, and Hermes doesn&apos;t keep it.
+          The Hermes app for Android keeps the routes you follow and today&apos;s alerts on the phone. About every 15
+          minutes it reads Hermes&apos;s public route data and notifies you from the phone itself, so no push service and
+          no server holds your list. When you connect a wallet, the app sends its address to Hermes to read what it
+          holds and to build the deposits and withdrawals you ask for, the same reads and builds as the site, and Hermes
+          doesn&apos;t keep it.
         </p>
       </Section>
 
@@ -198,7 +199,7 @@ export default function Privacy() {
             ],
             [
               "CoinGecko",
-              "The API reads staking tokens' market prices, price history and DEX pools for Peg watch. No wallet or other data about you goes to it",
+              "The API reads market prices and price history, DEX pools and holder counts for the route pages and the Android app. No wallet or other data about you goes to it",
             ],
             ["Anthropic", "Writes Herald's answers, when they are on"],
           ]}

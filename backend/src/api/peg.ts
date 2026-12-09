@@ -8,7 +8,7 @@ const router = Router();
 
 /**
  * GET /api/peg
- * Peg watch: every listed staking token's value in its pool (Hermes, on chain) beside its market price (CoinGecko),
+ * The peg check: every listed staking token's value in its pool (Hermes, on chain) beside its market price (CoinGecko),
  * and the gap between them. Public data only, no wallet. The phone app reads it; so can anyone.
  */
 router.get('/', async (_req: Request, res: Response) => {
@@ -17,8 +17,8 @@ router.get('/', async (_req: Request, res: Response) => {
     res.set('Cache-Control', 'public, max-age=30');
     return res.json({ success: true, peg: list });
   } catch (error) {
-    logger.warn(`Peg watch failed: ${error instanceof Error ? error.message : error}`);
-    return res.status(502).json({ success: false, error: "Peg watch didn't load. Try again." });
+    logger.warn(`Peg check failed: ${error instanceof Error ? error.message : error}`);
+    return res.status(502).json({ success: false, error: "Market prices didn't load. Try again." });
   }
 });
 
@@ -71,8 +71,8 @@ router.get('/:id', async (req: Request, res: Response) => {
     res.set('Cache-Control', 'public, max-age=60');
     return res.json({ success: true, peg: detail, attribution: (await pegList()).attribution });
   } catch (error) {
-    logger.warn(`Peg watch failed for ${req.params.id}: ${error instanceof Error ? error.message : error}`);
-    return res.status(502).json({ success: false, error: "Peg watch didn't load. Try again." });
+    logger.warn(`Peg check failed for ${req.params.id}: ${error instanceof Error ? error.message : error}`);
+    return res.status(502).json({ success: false, error: "Market prices didn't load. Try again." });
   }
 });
 

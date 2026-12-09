@@ -282,7 +282,7 @@ export const HISTORY_BINS = BINS;
 
 /**
  * A staking token's value in its pool (SOL per token) over the last 7, 30 or 90 days, one median per bin (an hour, 6
- * hours or a day), for Peg watch. Null when history is off or unreachable.
+ * hours or a day), for a staking token's market price against its value. Null when history is off or unreachable.
  */
 export async function tokenValueSeries(routeId: string, days: HistoryRange): Promise<{ at: number; value: number }[] | null> {
   if (!(await dbReady())) return null;

@@ -2,7 +2,7 @@ import { http } from './rates';
 
 /**
  * COINGECKO API
- * Market data for Peg watch (services/peg.ts): what a staking token trades at, in SOL, now and over time, and the DEX
+ * Market data for the peg check (services/peg.ts) and the market record (services/market-record.ts): what a staking token trades at, in SOL, now and over time, and the DEX
  * pools a holder would exit through. The key stays on the server (`COINGECKO_API_KEY` on Render) and never reaches an
  * app: the phone app and the site ask Hermes, and Hermes asks CoinGecko.
  *
@@ -67,7 +67,7 @@ export async function coingecko<T>(path: string, params: Record<string, string |
   }
 }
 
-// ---- Endpoints Peg watch uses ----
+// ---- Endpoints the peg check uses ----
 
 export interface TokenPrice {
   sol: number;
@@ -153,6 +153,16 @@ export interface OnchainPool {
 
 const SOLANA_PREFIX = 'solana_';
 
+// GeckoTerminal names a DEX by an id ("orca", "raydium-clmm", "meteora-dlmm"): shown as "Orca", "Raydium CLMM"
+const DEX_WORDS: Record<string, string> = { amm: 'AMM', clmm: 'CLMM', dlmm: 'DLMM', cpmm: 'CPMM', damm: 'DAMM', cp: 'CP' };
+export function dexName(id: string): string {
+  return id
+    .split('-')
+    .filter(Boolean)
+    .map((word) => DEX_WORDS[word] ?? (/^v\d+$/.test(word) ? word.toUpperCase() : word.charAt(0).toUpperCase() + word.slice(1)))
+    .join(' ');
+}
+
 /**
  * The DEX pools that trade a token, most liquid first, from CoinGecko's onchain data (a key is required)
  */
@@ -176,7 +186,7 @@ export async function tokenPools(mint: string): Promise<OnchainPool[]> {
     pools.push({
       address: String(a.address ?? ''),
       name: String(a.name ?? ''),
-      dex: String(r.dex?.data?.id ?? ''),
+      dex: dexName(String(r.dex?.data?.id ?? '')),
       liquidityUsd: Number(a.reserve_in_usd) || 0,
       volume24hUsd: Number(a.volume_usd?.h24) || 0,
       priceSol: native > 0 ? native : null,

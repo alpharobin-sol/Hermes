@@ -5,7 +5,7 @@ import { Callout, DocTitle, LINK, List, Section, docMetadata } from "@/component
 export const metadata = docMetadata("terms")
 
 // The date these terms last changed. Change it with the words, and say so on X and in Telegram when a change matters.
-const UPDATED = "5 December 2026"
+const UPDATED = "9 December 2026"
 
 export default function Terms() {
   return (
@@ -101,6 +101,10 @@ export default function Terms() {
             explains each part.
           </li>
           <li>Sources can be wrong or late. Hermes shows where each number comes from so you can check it.</li>
+          <li>
+            Market prices, price history, pools and holder counts come from the CoinGecko API, which is CoinGecko&apos;s
+            property. CoinGecko bears no responsibility for any financial decision you make with them.
+          </li>
         </List>
       </Section>
 

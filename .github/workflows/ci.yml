@@ -97,7 +97,7 @@ jobs:
         run: npm test
 
   mobile:
-    name: Peg Watch app checks
+    name: Android app checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:

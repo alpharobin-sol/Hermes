@@ -6,11 +6,11 @@ import { getRate } from './rates';
 import { getYieldRoutes, YieldRoute } from './yields';
 
 /**
- * PEG WATCH
+ * THE PEG CHECK
  * Does a staking token trade at what it is worth? Each token has a value Hermes reads on chain (SOL per token in its
  * stake pool) and a market price (what people pay for it, from CoinGecko). The gap between them is what a holder
  * loses, or gains, selling instead of waiting out an unstake. A token trading well below its value is the first sign
- * of a depeg, a run on the pool or thin liquidity, so Peg watch puts the two side by side, now and over time, with the
+ * of a depeg, a run on the pool or thin liquidity, so Hermes puts the two side by side, now and over time, with the
  * DEX pools a holder would exit through.
  *
  * - Value: Hermes's own read of each stake pool (services/rates.ts), and its history from Hermes's database.
@@ -22,7 +22,7 @@ export const PEG_WATCH_AT = -0.005; // 0.5% under value: worth a look (staking t
 export const PEG_BELOW_AT = -0.01; // 1% under: the line Hermes's alerts call a depeg
 export const PEG_ABOVE_AT = 0.005; // 0.5% over: buying costs more than the token is worth
 // A market price CoinGecko hasn't updated in this long says no one trades the token, not what it is worth (on 8 Dec
-// 2026 dSOL's last price was 50 days old, 74% over its value), so Peg watch shows its age and judges no gap from it
+// 2026 dSOL's last price was 50 days old, 74% over its value), so Hermes shows its age and judges no gap from it
 export const PEG_STALE_AFTER_MS = 6 * 60 * 60 * 1000;
 
 export type PegState = 'at-value' | 'watch' | 'below' | 'above' | 'stale' | 'unknown';
