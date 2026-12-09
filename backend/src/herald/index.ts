@@ -6,6 +6,7 @@ import { logger } from '../utils/logger';
 import { answer, answersEnabled, mayAnswer, Question } from './answers';
 import { GROUP_INVITE, impersonates, inspect, Strikes } from './spam';
 import { linkTelegramChat, routeNames, telegramWatching, unlinkTelegramChat } from '../services/telegram-alerts';
+import { BuyFeed, DEFAULT_MIN_USD, defaultMint, jupiterQuote, shortAddress, validMint } from './buys';
 
 /**
  * HERALD
@@ -22,6 +23,7 @@ import { linkTelegramChat, routeNames, telegramWatching, unlinkTelegramChat } fr
  *   by design), since a bot anyone else adds is banned on arrival.
  * - Answers: Herald answers when mentioned, replied to or asked with /ask, and on his own when a member asks a
  *   question about Hermes. Answers come from Claude (answers.ts).
+ * - Buys: once an admin sends /buys in a topic, Herald posts each buy of the Hermes token there (buys.ts).
  *
  * Telegram delivers updates to a webhook on the API (POST /telegram/webhook), checked by a secret header, so a
  * redeploy hands over cleanly. Herald works only in the group TELEGRAM_GROUP_ID names and stays quiet anywhere else.
@@ -120,7 +122,7 @@ function helpText(answering: boolean): string {
     'I am Herald, the Hermes group\'s moderator. I welcome new members and keep scams out.',
     '',
     answering ? 'Ask me about Hermes: mention me, reply to me or use /ask followed by your question.' : 'For questions about Hermes, start with the Docs.',
-    '/rules shows the group rules. Admins: /status checks my setup.',
+    '/rules shows the group rules. Admins: /status checks my setup, /buys posts token buys in a topic.',
     '',
     'Docs: hermesagg.xyz/docs',
   ].join('\n');
@@ -148,6 +150,7 @@ export interface HeraldOptions {
   botInfo?: UserFromGetMe; // given in tests, so the bot doesn't call getMe
   ask?: (question: Question) => Promise<string | null>; // given in tests in place of Claude
   autoAnswer?: boolean;
+  buyFeed?: BuyFeed | null; // the token's buys, posted in a topic
 }
 
 /**
@@ -167,6 +170,8 @@ export function createHeraldBot(options: HeraldOptions): Bot {
   const toldAdmins = new Set<string>(); // setup notes already posted, once each
   const checkedJoins = new Map<string, number>(); // a join arrives twice: as a member update and as a chat notice
   const inGroup = (chatId: number) => options.groupId !== null && (chatId === options.groupId || chatId === migratedTo);
+  const buys = options.buyFeed ?? null;
+  buys?.attach(bot.api);
 
   async function adminsOf(ctx: Context, chatId: number) {
     const known = admins.get(chatId);
@@ -456,6 +461,7 @@ export function createHeraldBot(options: HeraldOptions): Bot {
       if (hook.last_error_message) lines.push(`Last delivery error: ${hook.last_error_message}`);
     }
     lines.push(answersEnabled() ? 'Answers: on' : 'Answers: off until ANTHROPIC_API_KEY is set');
+    if (buys) lines.push(buysStatus(buys));
     await ctx.reply(lines.join('\n'));
   });
 
@@ -463,6 +469,64 @@ export function createHeraldBot(options: HeraldOptions): Bot {
   bot.command('groupid', async (ctx) => {
     if (ctx.chat.type === 'private' || !ctx.from || !(await isAdmin(ctx, ctx.chat.id, ctx.from))) return;
     await ctx.reply(`This group's id is ${ctx.chat.id}. Set TELEGRAM_GROUP_ID to it on Render.`);
+  });
+
+  // An admin sets up the token's buys in the topic they should post in: /buys [mint], /buys min 25, /buys off
+  bot.command('buys', async (ctx) => {
+    if (!inGroup(ctx.chat.id) || !ctx.from || !(await isAdmin(ctx, ctx.chat.id, ctx.from))) return;
+    const say = async (text: string) => {
+      try {
+        await ctx.reply(text, { link_preview_options: { is_disabled: true } });
+      } catch (error) {
+        // Herald can't post in the topic (a closed topic, or rights): say so in General. The setup stays, so buys
+        // start there once he can.
+        const why = (error as { description?: string }).description ?? (error instanceof Error ? error.message : String(error));
+        await quietly(
+          ctx.api.sendMessage(
+            ctx.chat.id,
+            `Admins: I can't post in that topic (${why.replace(/^Bad Request:\s*/i, '')}). Give me the Manage topics right, or reopen the topic, and buys start there.`
+          )
+        );
+      }
+    };
+    if (!buys) return say('Buys are off on this server.');
+    const words = ctx.match.trim().split(/\s+/).filter(Boolean);
+    const current = buys.current();
+    if (words[0]?.toLowerCase() === 'off') {
+      await buys.configure(null);
+      return say('Buys are off. Send /buys in a topic to start them again.');
+    }
+    if (words[0]?.toLowerCase() === 'min') {
+      const min = Number((words[1] ?? '').replace(/[$,]/g, ''));
+      if (!current) return say('Set up buys first: send /buys in the topic where they should post.');
+      if (!words[1] || !(min >= 0) || min > 1_000_000) return say('Send the smallest buy to post in USD, for example: /buys min 25');
+      const saved = await buys.configure({ ...current, minUsd: min });
+      return say(`Buys from $${min.toLocaleString('en-US')} post now.${saved ? '' : ' The database is off, so a restart forgets this.'}`);
+    }
+    const mint = words[0] ? validMint(words[0]) : current?.mint ?? defaultMint();
+    if (!mint) {
+      return say(
+        words[0]
+          ? 'That is not a Solana address. Send /buys followed by the token\'s mint address.'
+          : 'Send /buys followed by the token\'s mint address, in the topic where buys should post.'
+      );
+    }
+    const threadId = ctx.msg.is_topic_message ? ctx.msg.message_thread_id ?? null : null;
+    const minUsd = current?.minUsd ?? DEFAULT_MIN_USD;
+    const saved = await buys.configure({ chatId: ctx.chat.id, threadId, mint, minUsd });
+    const token = await jupiterQuote(mint).catch(() => null);
+    const label = token ? `$${token.symbol.replace(/\s+/g, '')}` : shortAddress(mint);
+    await say(
+      [
+        `Buys of ${label} post ${threadId ? 'in this topic' : 'here'}, from $${minUsd.toLocaleString('en-US')}.`,
+        `Mint: ${mint}`,
+        token ? '' : 'Jupiter has no price for it yet, so buys wait for one.',
+        'Change the smallest buy with /buys min 25, or stop with /buys off.',
+        saved ? '' : 'The database is off, so a restart forgets this: send /buys again after one.',
+      ]
+        .filter(Boolean)
+        .join('\n')
+    );
   });
 
   bot.command('rules', (ctx) => (inGroup(ctx.chat.id) ? ctx.reply(RULES_TEXT) : undefined));
@@ -526,6 +590,20 @@ export function createHeraldBot(options: HeraldOptions): Bot {
   return bot;
 }
 
+// The buys line in /status
+function buysStatus(buys: BuyFeed): string {
+  const setup = buys.current();
+  if (!setup) return 'Buys: off. In the buys topic, send /buys with the token\'s mint address.';
+  const last = buys.lastPostAt ? `${new Date(buys.lastPostAt).toISOString().slice(0, 16).replace('T', ' ')} UTC` : 'none yet';
+  return [
+    `Buys: ${shortAddress(setup.mint)} from $${setup.minUsd.toLocaleString('en-US')}${setup.threadId ? ` in topic ${setup.threadId}` : ''}, last post ${last}`,
+    buys.postError ? `Buys: the last post failed: ${buys.postError}` : '',
+    buys.readError ? `Buys: the last read of the chain failed: ${buys.readError}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
 // Every link in a message: typed links, hidden text links, and the same in captions
 function linksIn(message: Message): string[] {
   const text = message.text ?? message.caption ?? '';
@@ -540,7 +618,8 @@ function linksIn(message: Message): string[] {
 
 // ---------- Wiring to Telegram ----------
 
-const bot = TOKEN ? createHeraldBot({ token: TOKEN, groupId: GROUP_ID }) : null;
+const buyFeed = TOKEN && GROUP_ID !== null && !Number.isNaN(GROUP_ID) ? new BuyFeed() : null;
+const bot = TOKEN ? createHeraldBot({ token: TOKEN, groupId: GROUP_ID, buyFeed }) : null;
 // Telegram sends this with every update, so only Telegram can call the webhook
 const secretToken = TOKEN ? createHash('sha256').update(TOKEN).digest('hex') : '';
 
@@ -588,6 +667,8 @@ export async function startHerald(): Promise<void> {
       secret_token: secretToken,
       allowed_updates: ['message', 'edited_message', 'callback_query', 'chat_member', 'my_chat_member'],
     });
+    // The buys an admin set up before the restart
+    await buyFeed?.load();
     logger.info(
       `Herald is on as @${bot.botInfo.username}${GROUP_ID === null ? ': set TELEGRAM_GROUP_ID (send /groupid in the group)' : ` in ${GROUP_ID}`}${answersEnabled() ? '' : ', answers off (no ANTHROPIC_API_KEY)'}`
     );

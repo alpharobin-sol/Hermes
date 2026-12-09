@@ -168,6 +168,11 @@ export default function Privacy() {
           When Herald&apos;s answers are on, a question you ask him goes to Anthropic&apos;s Claude to write the reply.
           Telegram&apos;s own privacy policy covers the group.
         </p>
+        <p>
+          In the group&apos;s buys topic, Herald posts each buy of the token the admins set up: the amount, about what it
+          cost, the buyer&apos;s wallet address shortened, and the transaction, all public on the chain. He reads them
+          from the chain and keeps nothing about the buyer.
+        </p>
       </Section>
 
       <Section slug="privacy" id="services">
@@ -187,8 +192,9 @@ export default function Privacy() {
             ],
             [
               "Jupiter",
-              "Your browser asks it for swap quotes and prices. The API asks it to build swaps for your wallet and reads Jupiter Lend positions",
+              "Your browser asks it for swap quotes and prices. The API asks it to build swaps for your wallet and reads Jupiter Lend positions, and the price of the token whose buys Herald posts",
             ],
+            ["DexScreener", "Lists the pools of the token whose buys Herald posts. No wallet or other data about you goes to it"],
             [
               "Jito",
               "Your browser sends it the swaps you sign, to land them away from front-running. The API reads Jito's recent tips to price each swap's tip",
