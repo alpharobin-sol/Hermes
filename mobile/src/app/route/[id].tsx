@@ -26,6 +26,7 @@ import {
   type DepositToken,
 } from '@/features/hermes/routes'
 import { colors, fonts, radius, type } from '@/features/hermes/theme'
+import { MarketCheckCard } from '@/features/hermes/market-check'
 import {
   Button,
   Card,
@@ -141,6 +142,7 @@ export default function RouteScreen() {
       {route.category === 'liquid-staking' ? <MarketPrice route={route} /> : null}
 
       {route.category === 'liquid-staking' ? <MarketRecordCard route={route} /> : <StableCard route={route} />}
+      <MarketCheckCard route={route} />
 
       <ApyChart route={route} />
 

@@ -113,6 +113,7 @@ const ALERT_KINDS = [
   { title: "Deposits leaving", body: "15% or more of a route's deposits leave in a day." },
   { title: "Terms changed", body: "A deposit limit, what borrowers may take, a fee or the price feed changes." },
   { title: "Backing check failed", body: "Less is behind a token or share than its holders are owed." },
+  { title: "Pools emptying", body: "A staking token's trading pools lose 35% or more of their liquidity in a day." },
 ]
 
 const AUDIENCES: { icon: LucideIcon; title: string; body: string }[] = [

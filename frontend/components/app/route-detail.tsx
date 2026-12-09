@@ -14,6 +14,8 @@ import { SlidingToggle } from "@/components/ui/sliding-toggle"
 import { depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "./market"
 import { CoinGeckoCredits, coingeckoFacts } from "./coingecko-market"
 import { routeMarketData, type RouteMarketData } from "@/lib/api/market-data-api"
+import { MarketCheckAPI, type MarketCheck } from "@/lib/api/market-check-api"
+import { MarketCheckCredits, tokenControlFacts, venuesSummary, VenuesTable } from "./market-check"
 import { Medallion, formatApy } from "./rate-board"
 import { SafetyBreakdown, SafetyParts, riskLevel } from "./safety"
 
@@ -235,6 +237,8 @@ function Detail({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute
 
       <OnTheMarket route={route} />
 
+      <MarketCheckBlock route={route} />
+
       <Market route={route} />
     </>
   )
@@ -280,6 +284,60 @@ function OnTheMarket({ route }: { route: YieldRoute }) {
         <MarketFacts facts={facts} className="mt-4 @lg:grid-cols-2" />
       )}
       {data && <CoinGeckoCredits data={data} className="mt-3 text-micro text-muted-foreground" />}
+    </div>
+  )
+}
+
+// The Market check, kept for the visit like the market data: who controls the route's tokens and where it trades
+const seenChecks = new Map<string, { at: number; value: MarketCheck | null }>()
+
+function useMarketCheck(routeId: string) {
+  const [state, setState] = useState<{ id: string | null; check: MarketCheck | null }>({ id: null, check: null })
+  useEffect(() => {
+    const hit = seenChecks.get(routeId)
+    if (hit && Date.now() - hit.at < MARKET_DATA_MS) {
+      setState({ id: routeId, check: hit.value })
+      return
+    }
+    const controller = new AbortController()
+    MarketCheckAPI.check(routeId, { signal: controller.signal })
+      .then((check) => {
+        seenChecks.set(routeId, { at: Date.now(), value: check })
+        setState({ id: routeId, check })
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setState({ id: routeId, check: null })
+      })
+    return () => controller.abort()
+  }, [routeId])
+  return { loading: state.id !== routeId, check: state.id === routeId ? state.check : null }
+}
+
+function MarketCheckBlock({ route }: { route: YieldRoute }) {
+  const { loading, check } = useMarketCheck(route.id)
+  const facts = check ? tokenControlFacts(check, route.name) : []
+  if (!loading && facts.length === 0 && !check?.venues) return null
+  const symbol = route.receipt ?? route.token
+  return (
+    <div className="px-5 pb-6 pt-3 @2xl:px-6">
+      <h3 className="text-lead font-semibold">Market check</h3>
+      <p className="mt-1 text-small text-muted-foreground">
+        Who can mint or freeze the tokens{route.category === "liquid-staking" ? `, and where ${symbol} trades` : ""}.
+      </p>
+      {loading ? (
+        <span aria-hidden="true" className="mt-4 block h-24 animate-pulse rounded-field bg-hairline" />
+      ) : (
+        <>
+          {facts.length > 0 && <MarketFacts facts={facts} className="mt-4 @lg:grid-cols-2" />}
+          {check?.venues && (
+            <>
+              <p className="mt-4 text-small text-muted-foreground">{venuesSummary(check.venues, symbol)}</p>
+              <VenuesTable venues={check.venues} symbol={symbol} className="mt-3" />
+            </>
+          )}
+        </>
+      )}
+      {check && <MarketCheckCredits check={check} className="mt-3 text-micro text-muted-foreground" />}
     </div>
   )
 }

@@ -1,0 +1,131 @@
+import Link from "next/link"
+
+import { Callout, DocTitle, LINK, List, Out, Section, Table, docMetadata } from "@/components/docs/docs-ui"
+
+export const metadata = docMetadata("market-check")
+
+const COINGECKO = "https://www.coingecko.com/en/api/?utm_source=hermes&utm_medium=referral"
+const GECKOTERMINAL = "https://www.geckoterminal.com/?utm_source=hermes&utm_medium=referral"
+
+export default function MarketCheck() {
+  return (
+    <>
+      <DocTitle slug="market-check">
+        <p>
+          Three questions before you deposit: is the price fair, who controls the token, and can you get out? Hermes answers each
+          with CoinGecko&apos;s market data beside its own reads of the chain.
+        </p>
+      </DocTitle>
+
+      <Section slug="market-check" id="price-check">
+        <p>
+          Before you sign, Hermes values every swap it builds at CoinGecko&apos;s prices: what leaves your wallet against what lands.
+          The deposit, Pay with, withdraw and Reroute dialogs show it as Price check.
+        </p>
+        <List>
+          <li>Within 0.5% either way, it reads &ldquo;Within 0.08% of CoinGecko&apos;s price&rdquo;.</li>
+          <li>From 0.5% under, it turns amber. From 1% under, red.</li>
+          <li>Over means what lands is worth more than CoinGecko&apos;s price says.</li>
+        </List>
+        <p>
+          On 9 Dec 2026, 1 SOL into jupSOL through Jupiter returned 0.8178 jupSOL, 0.34% over CoinGecko&apos;s price.
+        </p>
+        <Callout>
+          <p>
+            CoinGecko&apos;s price blends many markets and updates about every minute, so a gap under 0.5% says little. The check
+            leaves out network fees and the Jito tip.
+          </p>
+        </Callout>
+        <p>The check is left out when there is nothing to price:</p>
+        <List>
+          <li>A lending deposit, which is a position in the protocol, not a token in your wallet.</li>
+          <li>A jl token, which CoinGecko doesn&apos;t price.</li>
+          <li>A token CoinGecko hasn&apos;t seen trade in 6 hours, such as dSOL.</li>
+        </List>
+      </Section>
+
+      <Section slug="market-check" id="control">
+        <p>
+          Can anyone mint more of a token, or freeze the tokens in your wallet? Hermes reads each token&apos;s mint account on chain.
+          An authority that is a program address has no private key, so only that program&apos;s rules can use it.
+          GeckoTerminal&apos;s flags show beside Hermes&apos;s reading.
+        </p>
+        <Table
+          head={["Token", "Who can mint", "Who can freeze"]}
+          rows={[
+            ["JitoSOL, BNSOL", "Its stake pool, when SOL comes in", "No one"],
+            ["mSOL", "Marinade's program", "No one"],
+            ["jlUSDC", "Jupiter Lend's program", "No one"],
+            ["USDC", "Circle, with a key", "Circle, with a key"],
+          ]}
+        />
+        <p>
+          Read on 9 Dec 2026. A key that can mint or freeze is normal for a stablecoin: Circle mints USDC as dollars come in, and
+          can freeze an account. A staking token with a key behind it would show in amber.
+        </p>
+        <p>
+          GeckoTerminal&apos;s own trust score is left out. It rates trading activity on new tokens. On 9 Dec it read mSOL at 35
+          and JitoSOL at 90, which says little about a staking token. The{" "}
+          <Link href="/docs/safety-score" className={LINK}>
+            Safety Score
+          </Link>{" "}
+          measures what matters for a route.
+        </p>
+      </Section>
+
+      <Section slug="market-check" id="markets">
+        <p>
+          For a staking token, Hermes lists where it trades from CoinGecko&apos;s markets: each market&apos;s volume over 24 hours
+          and the selling that moves its price 2% down. Onchain, only Solana pools against SOL, USDC or USDT count. A pool
+          against another small token is not a real way out.
+        </p>
+        <List>
+          <li>JitoSOL, 9 Dec 2026: about $1.22M of selling moved its price 2% across 11 markets, 6 of them exchanges. $12.8M traded that day.</li>
+          <li>BNSOL trades only on Binance, where $3.28M of selling moved it 2%.</li>
+        </List>
+        <p>
+          An exchange needs a deposit there first. Hermes exits through Jupiter, onchain, and each route&apos;s Market section shows
+          what a Jupiter sale costs at each size.
+        </p>
+      </Section>
+
+      <Section slug="market-check" id="pools">
+        <p>
+          Every 10 minutes Hermes reads each staking token&apos;s DEX pools from GeckoTerminal and adds up their liquidity against
+          SOL and dollars, counted in SOL so that SOL&apos;s own price moves don&apos;t count. On 9 Dec JitoSOL&apos;s pools held
+          111,273 SOL and JSOL&apos;s 1,198.
+        </p>
+        <p>
+          When that falls 35% or more from its high in the last day, anyone following or holding the route gets an alert: its
+          trading pools are emptying, so selling costs more. It goes by push, email, Telegram and the Android app, the way{" "}
+          <Link href="/docs/alerts" className={LINK}>
+            alerts
+          </Link>{" "}
+          do.
+        </p>
+        <List>
+          <li>The record is kept in memory for a day. After a restart, Hermes waits for 6 hours of readings before it judges.</li>
+          <li>Pools that held under 1,000 SOL at their high are too thin to judge.</li>
+        </List>
+      </Section>
+
+      <Section slug="market-check" id="sources">
+        <Table
+          head={["What", "From", "Read every"]}
+          rows={[
+            ["Prices for the price check", "CoinGecko", "Minute"],
+            ["Markets and their depth", "CoinGecko", "30 minutes"],
+            ["Mint and freeze flags", "GeckoTerminal", "6 hours"],
+            ["Pools and their liquidity", "GeckoTerminal", "10 minutes"],
+            ["Mint and freeze authorities", "Hermes, on chain", "Hour"],
+          ]}
+        />
+        <p>
+          Price data by <Out href={COINGECKO}>CoinGecko</Out>. On-chain data provided by <Out href={GECKOTERMINAL}>GeckoTerminal</Out>.
+          CoinGecko&apos;s terms keep this data on Hermes&apos;s own pages and apps, so it is never part of the public API, the SDKs,
+          the MCP server or webhooks.
+        </p>
+      </Section>
+    </>
+  )
+}

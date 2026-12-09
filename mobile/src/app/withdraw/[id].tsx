@@ -16,6 +16,7 @@ import {
   signatureText,
 } from '@/features/hermes/solana'
 import { fonts, type } from '@/features/hermes/theme'
+import { PriceCheckRow } from '@/features/hermes/market-check'
 import {
   Button,
   Card,
@@ -209,6 +210,12 @@ export default function WithdrawScreen() {
                     <Row label="MEV protection" value={`Jito tip · ${q.jitoTipSol.toFixed(6)} SOL`} />
                   ) : null}
                   {token ? <Row label="Market gap now" value={gapText(token.gap)} /> : null}
+                  {q.method !== 'direct' ? (
+                    <PriceCheckRow
+                      from={{ mint: q.inputToken.mint, amount: Number(q.inAmount) }}
+                      to={{ mint: q.outputToken.mint, amount: Number(q.outAmount) }}
+                    />
+                  ) : null}
                   <Row label="Hermes fee" value="None" />
                 </View>
               </>

@@ -347,6 +347,9 @@ export async function readExitLiquidity(): Promise<void> {
       log.push({ at: now, sol: usd / sol.usd, pools: counted.length });
       liquidityLog.set(mint, log);
     }
+    // Keep every route's check warm, so a route page rendered on the server never waits on a cold read. Each part
+    // keeps its own clock (token facts 6 hours, markets 30 minutes, the chain an hour): most rounds fetch nothing.
+    for (const route of ROUTES) await marketCheck(route.id).catch(() => null);
   } catch {
     // Prices or pools didn't load: the next round tries again, and the record keeps what it has
   } finally {
