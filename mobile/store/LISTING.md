@@ -49,3 +49,31 @@ key, backed up offline. It never goes in git (`*.keystore` and `*.jks` are ignor
 ```bash
 keytool -genkeypair -v -keystore hermes-release.keystore -alias hermes -keyalg RSA -keysize 2048 -validity 10000
 ```
+
+The key was made on 9 Dec 2026 (alias `hermes`, RSA 2048). Its certificate's SHA-256 digest, which every Hermes APK
+carries and anyone can check with `apksigner verify --print-certs`:
+
+```
+93452cc4728987dfd8d2879e95207233990b8c8fb8352593badd74cd448cb433
+```
+
+A release, step by step:
+
+1. Raise `version` and `android.versionCode` in `app.json` (1.0.0 was versionCode 1).
+2. Build without a signature: `npx expo prebuild -p android --clean`, then in `android/app/build.gradle` delete the
+   `signingConfig signingConfigs.debug` line inside `buildTypes { release { ... } }`, then
+   `./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a`. The APK is
+   `android/app/build/outputs/apk/release/app-release-unsigned.apk`.
+3. The owner signs it, outside the repo, in the folder that holds the keystore:
+
+   ```bash
+   apksigner sign --ks hermes-release.keystore --ks-key-alias hermes --out hermes-android-X.Y.Z.apk hermes-android-X.Y.Z-unsigned.apk
+   apksigner verify --print-certs hermes-android-X.Y.Z.apk
+   ```
+
+   Run each line alone: a second pasted line can land in the password prompt.
+
+4. Publish a GitHub release tagged `hermes-android-vX.Y.Z` with the signed APK, then upload the same APK to the
+   Publisher Portal.
+
+Releases: [1.0.0](https://github.com/alpharobin-sol/Hermes/releases/tag/hermes-android-v1.0.0) (9 Dec 2026).

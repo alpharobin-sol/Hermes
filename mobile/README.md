@@ -7,7 +7,9 @@ route you pick. Your wallet signs it. Routed deposits never touch Hermes.
 The same Hermes as [hermesagg.xyz](https://www.hermesagg.xyz), on the same API, with CoinGecko's market data woven into
 every route. Built for the Long Tail hackathon (Superteam Earn x CoinGecko), Seeker Mobile Apps track.
 
-- Download the APK: [GitHub releases](https://github.com/alpharobin-sol/Hermes/releases)
+- Download the APK: [Hermes for Android 1.0.0](https://github.com/alpharobin-sol/Hermes/releases/tag/hermes-android-v1.0.0)
+  ([hermes-android-1.0.0.apk](https://github.com/alpharobin-sol/Hermes/releases/download/hermes-android-v1.0.0/hermes-android-1.0.0.apk),
+  44.8 MB). Open it on your phone, and Android asks once to allow installs from your browser.
 - Real funds: the app runs on Solana mainnet, in beta, capped at 50 SOL or 10,000 USDC per deposit. Start small.
 
 ## What it does
@@ -118,8 +120,14 @@ cd mobile/android
 # app/build/outputs/apk/release/app-release.apk
 ```
 
-This APK is signed with the template's debug key, which is fine for sideloading. The dApp Store build is signed with the
-publisher's own release key, kept off this repo.
+This APK is signed with the template's debug key, which is fine for sideloading on your own phone. The published APK is
+built without a signature and signed with the owner's release key, which stays off this repo (steps in
+[store/LISTING.md](store/LISTING.md#signing-key)). To check a download is Hermes's own:
+
+```bash
+apksigner verify --print-certs hermes-android-1.0.0.apk
+# Signer #1 certificate SHA-256 digest: 93452cc4728987dfd8d2879e95207233990b8c8fb8352593badd74cd448cb433
+```
 
 The app talks to Hermes's live API at `https://api.hermesagg.xyz` by default. To run the API yourself, see the
 [main README](../README.md), set `COINGECKO_API_KEY` for it, and set `EXPO_PUBLIC_HERMES_API_URL` to its address.
