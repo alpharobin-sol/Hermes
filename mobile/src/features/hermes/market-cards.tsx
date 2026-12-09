@@ -3,7 +3,8 @@ import { Linking, Pressable, View } from 'react-native'
 
 import { Hermes, type Attribution, type Route, type StableList } from './api'
 import { useStable } from './data'
-import { agoText, gapText, pctText, usdText } from './format'
+import { agoText, gapText, pctText } from './format'
+import { usdShort } from './routes'
 import { LineChart } from './line-chart'
 import { colors, fonts, type } from './theme'
 import { Card, CoinGeckoCredit, Eyebrow, Loading, Num, Row, StatePill, Txt } from './ui'
@@ -81,7 +82,7 @@ export function MarketRecordCard({ route }: { route: Route }) {
             <Row label="Read from" value={`${record.pool.name} on ${record.pool.dex}`} />
             <Row
               label="Pool depth"
-              value={`${usdText(record.pool.liquidityUsd)} · ${usdText(record.pool.volume24hUsd)} today`}
+              value={`${usdShort(record.pool.liquidityUsd)} deep · ${usdShort(record.pool.volume24hUsd)} today`}
             />
           </View>
           {record.pool.thin ? (
@@ -120,7 +121,7 @@ export function stableFor(list: StableList | undefined, token: string) {
 export function stableWarning(list: StableList | undefined, token: string): string | null {
   const stable = stableFor(list, token)
   if (!stable || (stable.state !== 'watch' && stable.state !== 'below') || stable.gap === null) return null
-  return `${token} trades at ${usdText(stable.price)}, ${gapText(Math.abs(stable.gap)).replace(/^[+−]/, '')} under $1 (CoinGecko). Your deposit and its interest are paid in ${token}.`
+  return `${token} trades at $${stable.price?.toFixed(4)}, ${gapText(Math.abs(stable.gap)).replace(/^[+−]/, '')} under $1 (CoinGecko). Your deposit and its interest are paid in ${token}.`
 }
 
 // USDC against $1, now and its worst hour in 90 days, beside every USDC route

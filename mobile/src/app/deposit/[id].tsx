@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { router, Stack, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { Linking, Pressable, StyleSheet, TextInput, View } from 'react-native'
+import { Linking, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native'
 
 import { Hermes } from '@/features/hermes/api'
 import { useBalance, useRoutes, useStable, useStatus } from '@/features/hermes/data'
@@ -344,11 +344,15 @@ const styles = StyleSheet.create({
   field: { backgroundColor: colors.plate, borderRadius: radius.field, padding: 12, gap: 8 },
   input: {
     flex: 1,
+    // A web TextInput keeps a width of its own (20 characters) unless allowed to shrink, which pushed the token off
+    minWidth: 0,
     color: colors.foreground,
     fontFamily: fonts.semibold,
     fontSize: 28,
     lineHeight: 34,
     paddingVertical: 4,
+    // The field's own fill marks it; the browser's focus ring is for the web preview only
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
   chip: {
     height: 32,

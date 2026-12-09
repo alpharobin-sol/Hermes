@@ -259,8 +259,8 @@ function PoolRow({ pool }: { pool: PegPool }) {
           {pool.name}
         </Txt>
         <Txt muted style={type.micro} numberOfLines={1}>
-          {pool.dex} · {usdText(pool.liquidityUsd)} deep ·{' '}
-          {pool.traded ? `${usdText(pool.volume24hUsd)} today` : 'no trades today'}
+          {pool.dex} · {usdShort(pool.liquidityUsd)} deep ·{' '}
+          {pool.traded ? `${usdShort(pool.volume24hUsd)} today` : 'no trades today'}
         </Txt>
       </View>
       <Num style={{ ...type.small, fontFamily: fonts.medium }}>{gapText(pool.gap)}</Num>

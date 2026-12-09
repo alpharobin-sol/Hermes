@@ -147,6 +147,7 @@ export function usdShort(value: number): string {
   if (value >= 1e9) return `$${(value / 1e9).toFixed(2)}B`
   if (value >= 1e8) return `$${Math.round(value / 1e6)}M`
   if (value >= 1e6) return `$${(value / 1e6).toFixed(1)}M`
+  if (value >= 1e4) return `$${Math.round(value / 1e3)}K`
   return `$${Math.round(value).toLocaleString('en-US')}`
 }
 

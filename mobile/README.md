@@ -1,89 +1,81 @@
-# Hermes Peg Watch
+# Hermes for Android
 
-An Android app for Solana Seeker that watches every liquid staking token Hermes routes to. It puts each token's market
-price beside the SOL it holds in its pool, tells you when one sells under that value, and gets you out to SOL with one
-signature from your own wallet.
+Hermes on Solana Seeker: your guide to Solana yield, as a native Android app. It shows live rates for staking and
+lending routes side by side, rates each one with a Safety Score built from live data, and builds the deposit for the
+route you pick. Your wallet signs it. Routed deposits never touch Hermes.
 
-Part of [Hermes](https://www.hermesagg.xyz), a guide to Solana yield. Built for the Long Tail hackathon (Superteam
-Earn x CoinGecko), Seeker Mobile Apps track.
+The same Hermes as [hermesagg.xyz](https://www.hermesagg.xyz), on the same API, with CoinGecko's market data woven into
+every route. Built for the Long Tail hackathon (Superteam Earn x CoinGecko), Seeker Mobile Apps track.
 
-- Download the APK: [GitHub release peg-watch-v1.0.0](https://github.com/alpharobin-sol/Hermes/releases/tag/peg-watch-v1.0.0)
-- Real funds: the app runs on Solana mainnet. Start small.
-
-## Why
-
-A staking token such as JitoSOL is a claim on SOL in a stake pool. You can leave two ways: unstake from the pool (an
-epoch or more) or sell on a DEX (now). When the market price drops under the pool value, selling now costs you the gap.
-That gap is an early sign of trouble in a pool, and a wallet shows it to you only when you sell.
-
-Peg watch shows the gap for ten staking tokens, live:
-
-| Token   | Protocol         |
-| ------- | ---------------- |
-| JitoSOL | Jito             |
-| mSOL    | Marinade         |
-| JSOL    | JPool            |
-| INF     | Sanctum Infinity |
-| bSOL    | BlazeStake       |
-| BNSOL   | Binance          |
-| jupSOL  | Jupiter          |
-| bbSOL   | Bybit            |
-| hSOL    | Helius           |
-| dSOL    | Drift            |
+- Download the APK: [GitHub releases](https://github.com/alpharobin-sol/Hermes/releases)
+- Real funds: the app runs on Solana mainnet, in beta, capped at 50 SOL or 10,000 USDC per deposit. Start small.
 
 ## What it does
 
-- Peg watch: every token's gap, market price against pool value, with a state: At value (within 0.5%), Watch (0.5% to
-  1% under), Below value (1% or more under), and Price stale when CoinGecko's price is over 6 hours old.
-- Token page: the gap now, the market price, the pool value, what selling 10 tokens on Jupiter costs, the APY, the
-  Safety Score, the gap over 7, 30 or 90 days (drag across the chart to read a point), and the DEX pools it trades in.
-- Your tokens: connect your wallet to see the staking tokens it holds, each with its gap.
-- Exit to SOL: sell 25%, 50% or all of a token back to SOL. Hermes builds the Jupiter swap and simulates it, your wallet
-  signs and sends it. The screen shows the quote, the least you get, the cost against pool value, the slippage limit
-  and the MEV protection tip before you sign.
-- Peg alerts: pick the tokens to watch. About every 15 minutes the phone checks and notifies you when one sells 0.5% or
-  more under its value, at most once a day per token. A tap opens the token.
-- Wallet: your `.skr` name and a Seeker Genesis badge when your wallet holds the token.
+- Routes: every route Hermes deposits into, for SOL (ten staking tokens, Kamino Lend, Jupiter Lend) and USDC (Kamino
+  Lend, Jupiter Lend, Project 0, Kamino's Steakhouse vault). Top rated first: routes with a Safety Score of 80 or more.
+  Best APY marks the highest rate shown.
+- A route's page: today's APY and its rank, the Safety Score part by part with each source, the market today (deposit
+  room, borrowers' terms, withdrawal caps, the protocol's cut, the backing check), APY and deposits over 7, 30 or 90 days
+  from Hermes's own record, and the route on the market from CoinGecko (below).
+- Deposit: type an amount and Hermes quotes it live, shows what you get, the path, the least you get, price impact,
+  slippage, any one-time rent and the MEV protection tip. Hermes builds and simulates the transaction, your wallet signs
+  and sends it with Mobile Wallet Adapter.
+- Portfolio: what your wallet holds in each route, its value, what it has earned and, for staking tokens, the market
+  gap. Withdraw from any position in one screen.
+- Alerts: follow a route, or every route you hold. About every 15 minutes the phone checks and tells you when a route
+  leaves Top rated, its APY drops sharply, a lending reserve runs nearly dry, a staking token sells under its value, or
+  USDC trades under $1. At most once a day per route and kind, and the list never leaves the phone.
+- Seeker: your `.skr` name and a Seeker Genesis badge on the wallet card.
 
 Hermes never holds your funds or your keys, and charges no fee.
 
 ## Screenshots
 
-| Peg watch                        | Wallet and alerts          |
-| -------------------------------- | -------------------------- |
-| ![Peg watch](docs/peg-watch.png) | ![Wallet](docs/wallet.png) |
+| Routes                     | A route                    | On the market                            | Deposit                      |
+| -------------------------- | -------------------------- | ---------------------------------------- | ---------------------------- |
+| ![Routes](docs/routes.png) | ![JitoSOL](docs/route.png) | ![A year on the market](docs/market.png) | ![Deposit](docs/deposit.png) |
 
 ## How Coingecko API is used
 
-CoinGecko is the market side of every gap. The app never calls CoinGecko itself: Hermes's API holds the key on its
-server, calls CoinGecko, and serves the data with its credit at `GET /api/peg` and `GET /api/peg/:id`. No key ships in
-the APK. Code: [`backend/src/services/coingecko.ts`](../backend/src/services/coingecko.ts) and
-[`backend/src/services/peg.ts`](../backend/src/services/peg.ts).
+Hermes reads rates and safety from the chain and the protocols. CoinGecko adds the market side: what the token you
+hold actually trades at, and how it has traded. Each use answers a question a depositor has before signing:
 
-| CoinGecko endpoint                                                       | What Hermes reads                                                 | Kept             |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------- | ---------------- |
-| `/coins/list?include_platform=true`                                      | The coin id of each token, found by its Solana mint               | A day            |
-| `/simple/price?ids=…&vs_currencies=sol,usd&include_last_updated_at=true` | Every token's price in SOL and USD, in one call                   | A minute         |
-| `/coins/{id}/market_chart?vs_currency=sol`                               | Price history in SOL for the gap over 7, 30 or 90 days            | 20 to 60 minutes |
-| `/onchain/networks/solana/tokens/{mint}/pools`                           | The token's DEX pools: liquidity, 24-hour volume and price in SOL | 10 minutes       |
+| Question                                       | What Hermes shows                                                                                                                | CoinGecko endpoint                                                          |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Does my staking token sell at what it's worth? | Market price against the SOL behind it in its pool (read on chain by Hermes), with a state: at value, watch, below               | `/simple/price` (SOL and USD), `/coins/list?include_platform=true`          |
+| Has it slipped lately?                         | The gap over 7, 30 or 90 days, against Hermes's own record of the pool value                                                     | `/coins/{id}/market_chart`                                                  |
+| How far under its value has it ever traded?    | A year on the market: its worst daily close under its own earlier high, days 1% or more under, and what holding it earned in SOL | `/onchain/networks/solana/pools/{pool}/ohlcv/day` from its deepest SOL pool |
+| Can I get out, and where?                      | The DEX pools it trades in, their depth and today's volume                                                                       | `/onchain/networks/solana/tokens/{mint}/pools`                              |
+| Who holds it?                                  | The holder count and the share the largest 10 keep                                                                               | `/onchain/networks/solana/tokens/{mint}/info`                               |
+| My USDC route pays in USDC: is USDC at $1?     | USDC against $1 now and its worst hour in 90 days, and a warning before a deposit at 0.5% under                                  | `/simple/price`, `/coins/usd-coin/market_chart`                             |
 
-The pool value comes from the chain: Hermes reads each stake pool's account for its SOL per token, and keeps its own
-record of it every 10 minutes. The gap is market price over pool value, minus one. A price over 6 hours old is shown but
-not judged, so a token nobody trades (dSOL today) never reads as a crash.
+A staking token's value in SOL only rises, so a close under an earlier high is a fall under its value. The worst close
+is a floor on how far it fell. A price over 6 hours old is shown but not judged, so a token nobody trades never reads as
+a crash.
 
-Every screen with CoinGecko data says "Price data by CoinGecko" next to it, linked to CoinGecko's API page.
+The app never calls CoinGecko itself. Hermes's API holds the key on its server, calls CoinGecko, keeps the answers in
+memory (prices a minute, history and pools up to an hour, the year's record and holders 6 hours) and serves them with
+their credit: `GET /api/peg`, `GET /api/peg/:id`, `GET /api/peg/:id/record` and `GET /api/peg/stable`. No key ships in
+the APK. Every screen with CoinGecko data says "Price data by CoinGecko", and "On-chain data provided by GeckoTerminal"
+beside onchain data, each linked. The website's route pages and app show the same data.
+
+Code: [`backend/src/services/coingecko.ts`](../backend/src/services/coingecko.ts),
+[`peg.ts`](../backend/src/services/peg.ts), [`market-record.ts`](../backend/src/services/market-record.ts),
+[`backend/src/api/peg.ts`](../backend/src/api/peg.ts), and in the app
+[`market-cards.tsx`](src/features/hermes/market-cards.tsx) and [`route/[id].tsx`](src/app/route/[id].tsx).
 
 ## How Solana Mobile is used
 
 - Built from Solana Mobile's official template (`npx solana-mobile create`, expo-kit-wallet): a native Android app with
   Expo and React Native, not a web wrapper.
 - Mobile Wallet Adapter through `@wallet-ui/react-native-kit`: `connect` to authorise, and `signAndSendTransaction` to
-  sign the exit swap. On Seeker that is Seed Vault; Phantom, Solflare and Backpack work too. The wallet sees the app as
-  "Hermes Peg Watch" from hermesagg.xyz.
+  sign every deposit and withdrawal. On Seeker that is Seed Vault; Phantom, Solflare and Backpack work too. The wallet
+  sees the app as Hermes from hermesagg.xyz.
 - `.skr` names with `@solana-mobile/skr-domain` and the Seeker Genesis Token with `@solana-mobile/skr-genesis-token`,
   read on mainnet.
-- Peg alerts run on the phone with `expo-background-task` and local notifications from `expo-notifications`. The watch
-  list stays on the device in MMKV storage.
+- Alerts run on the phone with `expo-background-task` and local notifications from `expo-notifications`. What you
+  follow stays on the device in MMKV storage.
 
 ## Built from 1 December 2026
 
@@ -91,11 +83,15 @@ Hermes (the yield router at hermesagg.xyz, its API, Safety Score and swap engine
 for it, from 1 December:
 
 - This app, `mobile/`, all of it.
-- The CoinGecko client and Peg watch in Hermes's API: `backend/src/services/coingecko.ts`, `backend/src/services/peg.ts`,
-  `backend/src/api/peg.ts`, and the pool value series in `backend/src/services/history.ts` (`tokenValueSeries`).
+- CoinGecko in Hermes's API: the client, the peg check, the year on the market, holders and USDC against $1
+  (`backend/src/services/coingecko.ts`, `peg.ts`, `market-record.ts`, `backend/src/api/peg.ts`, and the pool value
+  series in `backend/src/services/history.ts`).
+- The same CoinGecko data on the website: each route page's On the market section, the app's picked route and the
+  deposit dialog's USDC warning (`frontend/components/app/coingecko-market.tsx`, `frontend/lib/api/market-data-api.ts`).
 
-The exit reuses Hermes's existing withdraw API (`POST /api/withdraw/quote` and `/build`), which builds the Jupiter swap
-with the user as the only signer, simulates it, and adds a Jito tip against front-running.
+Deposits and withdrawals reuse Hermes's existing API (`POST /api/deposit/quote` and `/build`, `POST /api/withdraw/quote`
+and `/build`), which builds each transaction with the user as the only signer, simulates it, and adds a Jito tip
+against front-running on swaps.
 
 ## Run it
 
@@ -125,11 +121,12 @@ The app talks to Hermes's live API at `https://api.hermesagg.xyz` by default. To
 
 ## Privacy
 
-The watch list stays on the phone. Connecting a wallet sends its address to Hermes to read what it holds, and Hermes
-doesn't keep it. Every transaction you sign is public on Solana. Full policy:
+What you follow stays on the phone. Connecting a wallet sends its address to Hermes to read what it holds and to build
+the transactions you ask for, and Hermes doesn't keep it. Every transaction you sign is public on Solana. Full policy:
 [hermesagg.xyz/docs/privacy](https://www.hermesagg.xyz/docs/privacy). Terms:
 [hermesagg.xyz/docs/terms](https://www.hermesagg.xyz/docs/terms).
 
-Price data by [CoinGecko](https://www.coingecko.com/en/api/?utm_source=hermes&utm_medium=referral).
+Price data by [CoinGecko](https://www.coingecko.com/en/api/?utm_source=hermes&utm_medium=referral). On-chain data
+provided by [GeckoTerminal](https://www.geckoterminal.com/?utm_source=hermes&utm_medium=referral).
 
 Scaffolded from Solana Mobile's expo-kit-wallet template: see `TEMPLATE-LICENSE`.
