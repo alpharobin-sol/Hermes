@@ -10,7 +10,7 @@ Night is the default theme, on the site and in the brand (owner's call, 4 Dec 20
 | `tokens.css` | The same tokens as CSS custom properties. The part between `tokens:start` and `tokens:end` is generated from `tokens.json` (`npm run tokens` in `frontend`); the role classes and fonts after it are written by hand |
 | `components/bundle.css` | The component classes, built on the tokens |
 | `components/<Name>/` | One card per component: `preview.html` (open it in a browser) and `README.md` (when and how to use it) |
-| `assets/` | The logo's SVG masters (`assets/Logos`, copied to `frontend/public/brand` by `npm run tokens`) and notes on the art, whose files live in `frontend/public/brand` and `frontend/assets/images` |
+| `assets/` | The logo's SVG masters (`assets/Logos`, copied to `frontend/public/brand` by `npm run tokens`), Tala the mascot (`assets/Mascot`: renders, flat masters, states, the sheet and the rig) and notes on the art, whose files live in `frontend/public/brand` and `frontend/assets/images` |
 | `frontend/assets/fonts` | The font files (SIL Open Font License) |
 | `hermesagg.xyz/brand` | The public brand page: the name, logo, colours, type, shapes, art, voice and every file, with a zip of them all. Its files are listed once in `frontend/lib/brand-kit.json`; `frontend/scripts/brand-kit.mjs` zips them before every build. It reads the tokens from the copies `npm run tokens` keeps in `frontend/public/brand/kit` |
 
@@ -149,7 +149,16 @@ Hermes frames content the way a fresco frames a scene, and rounds it the way the
 - The footer is a halftone dawn: gold dots on Night, 6px apart, that grow toward the bottom edge into vellum, and a temple with stairs and statues (`footer-temple.webp`, the owner's pick, toned Night to gold) printed in the same dots, its stairs dissolving into the light. No text on the art and no dots behind the links. The beta note sits on the light in Night ink.
 - Share images set Hermes in flight with his caduceus (`hermes-caduceus.jpg`) in an arch, on vellum in a gilt frame.
 - Emails use a Roman marble of Hermes (`email-hermes.jpg`, The Metropolitan Museum of Art, open access) in a gilt double arch, in Night colours.
-- Use classical art only: frescoes and marbles, public domain or open access. No stock photos, 3D renders or illustrated mascots. The footer's temple photo is the owner's own pick (5 Dec 2026), shown only as a halftone.
+- Use classical art only: frescoes and marbles, public domain or open access. No stock photos, 3D renders or illustrated mascots, with one exception: Tala (below). The footer's temple photo is the owner's own pick (5 Dec 2026), shown only as a halftone.
+
+## Mascot
+
+- Tala is the one mascot (owner's call, 9 Dec 2026): a terracotta felt egg in Hermes's winged hat, holding one letter sealed with the Hermes wing. Tala carries news, never money, and is also the Telegram group's bot.
+- Felt renders for the landing page, X and launches. The flat master in the app, emails and anything under 120px. The small master under 48px, the avatar in round slots and profile pictures, the logo wing alone under 20px.
+- Each state has one place: wave on the welcome card, think while Match ranks, walk while something loads, cheer on the finish card, worry when status degrades, empty in an empty Portfolio, sleep in maintenance.
+- Tala's colours (terracotta, cream, gilt, vellum, wax and umber) stay the same in both themes. Never teal.
+- Never in the deposit dialog or anywhere a wallet signs, never with coins or charts, never saying anything about returns, one per screen.
+- Files, palette, rules and the rig that draws a new pose: `assets/Mascot` (open `tala-sheet.html` in a browser).
 
 ## Iconography
 
