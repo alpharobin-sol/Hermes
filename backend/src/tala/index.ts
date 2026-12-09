@@ -8,6 +8,7 @@ import { groupLink, impersonates, inspect, setGroupUsername, Strikes } from './s
 import { linkTelegramChat, routeNames, setBotUsername, telegramWatching, unlinkTelegramChat } from '../services/telegram-alerts';
 import { BuyFeed, defaultMint, jupiterQuote, shortAddress, validMint } from './buys';
 import { Cooldown, Filters, LINK_COMMANDS, linkRequest, linkText } from './keywords';
+import { oldSettings, talaEnv } from './settings';
 
 /**
  * TALA (named Tala until 9 Dec 2026, the owner's call; the code, its folder and its settings keep the old name)
@@ -54,7 +55,7 @@ function groupIdProblem(here: number): string {
       : 'I see no setting with a similar name, so it is on another service or wasn\'t saved and deployed.',
   ].join('\n');
 }
-const AUTO_ANSWER = process.env.HERALD_AUTO_ANSWER !== 'false';
+const AUTO_ANSWER = talaEnv('AUTO_ANSWER') !== 'false';
 const WEBHOOK_PATH = '/telegram/webhook';
 
 const VERIFY_MS = 5 * 60_000;
@@ -217,7 +218,7 @@ function alertsText(lists: { routes: string[]; held: string[] }, lead: string): 
   return lines.join('\n');
 }
 
-export interface HeraldOptions {
+export interface TalaOptions {
   token: string;
   groupId: number | null;
   botInfo?: UserFromGetMe; // given in tests, so the bot doesn't call getMe
@@ -230,7 +231,7 @@ export interface HeraldOptions {
 /**
  * Tala's bot with every handler. The webhook and startup below wire it to Telegram.
  */
-export function createHeraldBot(options: HeraldOptions): Bot {
+export function createTalaBot(options: TalaOptions): Bot {
   const bot = new Bot(options.token, options.botInfo ? { botInfo: options.botInfo } : undefined);
   const ask = options.ask ?? answer;
   const answering = () => !!options.ask || answersEnabled();
@@ -559,6 +560,8 @@ export function createHeraldBot(options: HeraldOptions): Bot {
     lines.push(answersEnabled() ? 'Answers: on' : 'Answers: off until ANTHROPIC_API_KEY is set');
     lines.push(`Keyword replies: ${filters.list().length} set by admins (/filters), plus /links and the link requests`);
     if (buys) lines.push(buysStatus(buys));
+    const renames = oldSettings();
+    if (renames.length) lines.push(`Rename on Render: ${renames.join(', ')}. The old names still work.`);
     await ctx.reply(lines.join('\n'));
   });
 
@@ -709,7 +712,7 @@ export function createHeraldBot(options: HeraldOptions): Bot {
     const text = ctx.msg.text;
     const mention = `@${ctx.me.username}`.toLowerCase();
     const mentioned = text.toLowerCase().includes(mention) || CALLED.test(text);
-    const repliedToHerald = ctx.msg.reply_to_message?.from?.id === ctx.me.id;
+    const repliedToTala = ctx.msg.reply_to_message?.from?.id === ctx.me.id;
     const admin = await isAdmin(ctx, ctx.chat.id, ctx.from);
     // A keyword an admin set, then a request for a link. Admins' own posts never set one off (an announcement with
     // its links would). One reply per keyword a minute in each topic.
@@ -726,7 +729,7 @@ export function createHeraldBot(options: HeraldOptions): Bot {
         return;
       }
     }
-    if (mentioned || repliedToHerald) {
+    if (mentioned || repliedToTala) {
       return reply(ctx, ctx.msg, ctx.from, text.replace(new RegExp(mention, 'ig'), '').replace(CALLED, '').trim() || text, true);
     }
     // Without a tag: any member's question or call for help. Members replying to or tagging each other, admins,
@@ -797,7 +800,7 @@ function linksIn(message: Message): string[] {
 
 const buyFeed = TOKEN && GROUP_ID !== null && !Number.isNaN(GROUP_ID) ? new BuyFeed() : null;
 const filterStore = new Filters();
-const bot = TOKEN ? createHeraldBot({ token: TOKEN, groupId: GROUP_ID, buyFeed, filters: filterStore }) : null;
+const bot = TOKEN ? createTalaBot({ token: TOKEN, groupId: GROUP_ID, buyFeed, filters: filterStore }) : null;
 // Telegram sends this with every update, so only Telegram can call the webhook
 const secretToken = TOKEN ? createHash('sha256').update(TOKEN).digest('hex') : '';
 
@@ -812,7 +815,7 @@ function fromTelegram(given: string | undefined): boolean {
  * a failed async handler, and an unhandled rejection would stop the whole API. A slow update (an answer waiting on
  * Claude) returns to Telegram after 9 seconds and finishes on its own.
  */
-export function heraldWebhook(): { path: string; handler: RequestHandler } | null {
+export function talaWebhook(): { path: string; handler: RequestHandler } | null {
   if (!bot) return null;
   const handle = webhookCallback(bot, 'express', { secretToken, onTimeout: 'return', timeoutMilliseconds: 9_000 });
   const handler: RequestHandler = (req, res) => {
@@ -872,7 +875,7 @@ async function setMenus(target: Bot): Promise<void> {
 /**
  * Point Telegram at this server's webhook. Render gives the service its public address in RENDER_EXTERNAL_URL.
  */
-export async function startHerald(): Promise<void> {
+export async function startTala(): Promise<void> {
   if (!bot) return;
   const base = process.env.TELEGRAM_WEBHOOK_BASE || process.env.RENDER_EXTERNAL_URL;
   if (!base) {
@@ -896,6 +899,8 @@ export async function startHerald(): Promise<void> {
     // The group's public link, if it has one, read now and every 10 minutes
     await readGroupLink();
     setInterval(() => void readGroupLink(), GROUP_LINK_EVERY_MS).unref();
+    const renames = oldSettings();
+    if (renames.length) logger.warn(`Tala: rename on Render (the old names still work): ${renames.join(', ')}`);
     logger.info(
       `Tala is on as @${bot.botInfo.username}${GROUP_ID === null ? ': set TELEGRAM_GROUP_ID (send /groupid in the group)' : ` in ${GROUP_ID}`}${answersEnabled() ? '' : ', answers off (no ANTHROPIC_API_KEY)'}`
     );

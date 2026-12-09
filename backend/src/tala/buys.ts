@@ -3,16 +3,17 @@ import { Connection, ParsedTransactionWithMeta, PublicKey } from '@solana/web3.j
 import type { Api } from 'grammy';
 import { dbReady, pool } from '../services/db';
 import { logger } from '../utils/logger';
+import { renameRow, talaEnv } from './settings';
 
 /**
  * TALA'S BUYS (9 Dec 2026, the owner's ask: a buys topic like Gloam's, every buy shown)
- * Tala (the bot was named Tala until 9 Dec) posts every buy of the Hermes token in one topic of the group, or in a
+ * Tala posts every buy of the Hermes token in one topic of the group, or in a
  * group of its own: the amount, about what it cost, the buyer, the price, the market cap, the transaction and the
  * chart, under the Hermes wing.
  *
- * - Where: an admin sends /buys in the topic (with the token's mint address unless BURN_MINT or HERALD_BUYS_MINT
+ * - Where: an admin sends /buys in the topic (with the token's mint address unless BURN_MINT or TALA_BUYS_MINT
  *   names it). In a group of its own, the sender must be an admin there and of the Hermes group. /buys off stops.
- *   The setup is kept in the database (app_settings, herald_buys), so a restart carries on.
+ *   The setup is kept in the database (app_settings, tala_buys), so a restart carries on.
  * - What counts as a buy, read from the chain: a successful transaction in which a signer's balance of the token
  *   grows, and the tokens came out of program accounts (a pool or a bonding curve, owned by an address off the
  *   ed25519 curve), not from another wallet. A transfer, a sale or an arbitrage that ends flat is never posted. Every
@@ -20,7 +21,7 @@ import { logger } from '../utils/logger';
  *   the DAMM v2 pool a token moves to.
  * - Watching: the token's pools from DexScreener's public list (the two deepest, refreshed every 30 minutes), or the
  *   mint itself when none is listed. Every 15 seconds Tala reads the new signatures of each, then each new
- *   transaction, through HERALD_BUYS_RPC_URL (the free public RPC by default, so the main RPC's budget is untouched).
+ *   transaction, through TALA_BUYS_RPC_URL (the free public RPC by default, so the main RPC's budget is untouched).
  *   Buys made while the API was down are not posted afterwards.
  * - Price and market cap: Jupiter's token API (usdPrice, mcap), read when a buy posts. "About $" is the amount at
  *   that price. A buy waits up to 45 seconds for a price, then posts without one: Tala never posts a made-up number.
@@ -37,7 +38,7 @@ const PRICE_WAIT_MS = 45_000;
 const SEEN_MAX = 5_000;
 const PUBLIC_RPC = 'https://solana-rpc.publicnode.com';
 const DEFAULT_IMAGE = 'https://www.hermesagg.xyz/brand/email-avatar.png';
-const SETTING = 'herald_buys';
+const SETTING = 'tala_buys';
 
 export interface BuysSetup {
   chatId: number;
@@ -73,7 +74,7 @@ export function validMint(value: string | undefined | null): string | null {
 
 // The mint Tala uses when /buys names none: the Hermes token Hermes burns
 export function defaultMint(): string | null {
-  return validMint(process.env.HERALD_BUYS_MINT) ?? validMint(process.env.BURN_MINT);
+  return validMint(talaEnv('BUYS_MINT')) ?? validMint(process.env.BURN_MINT);
 }
 
 // ---------- Reading a buy from a transaction ----------
@@ -230,8 +231,8 @@ export class BuyFeed {
   postError: string | null = null; // the last post's failure, cleared by the next post that lands
 
   constructor(private readonly options: BuyFeedOptions = {}) {
-    this.connection = options.connection ?? new Connection(process.env.HERALD_BUYS_RPC_URL || PUBLIC_RPC, 'confirmed');
-    this.photo = options.image ?? (process.env.HERALD_BUYS_IMAGE || DEFAULT_IMAGE);
+    this.connection = options.connection ?? new Connection(talaEnv('BUYS_RPC_URL') || PUBLIC_RPC, 'confirmed');
+    this.photo = options.image ?? (talaEnv('BUYS_IMAGE') || DEFAULT_IMAGE);
   }
 
   attach(api: Api) {
@@ -245,6 +246,7 @@ export class BuyFeed {
   // At startup: the setup an admin made before the restart
   async load(): Promise<void> {
     if (this.options.persist === false || !(await dbReady())) return;
+    await renameRow('buys');
     try {
       const result = await pool!.query(`select value from app_settings where key = $1`, [SETTING]);
       const saved = result.rows[0]?.value ? (JSON.parse(result.rows[0].value) as BuysSetup) : null;

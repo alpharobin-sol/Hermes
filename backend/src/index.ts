@@ -8,7 +8,7 @@ import { logger } from './utils/logger';
 import { solanaNetwork } from './config/runtime';
 import { startRateRefresh } from './services/yields';
 import { checkAlerts } from './services/alerts';
-import { startHerald } from './herald';
+import { startTala } from './tala';
 import { loadControls } from './services/controls';
 import { sweepUsage } from './services/usage';
 import { flushWalletCounts } from './services/wallets';
@@ -32,7 +32,7 @@ function main() {
     if (problems.length) logger.info(`Admin off: ${problems.join('; ')}`);
     else logger.info(`Admin on: ${adminEmails().size} admin${adminEmails().size === 1 ? '' : 's'}`);
     // Tala, the Telegram group's bot, when TELEGRAM_BOT_TOKEN is set
-    void startHerald();
+    void startTala();
   });
 
   // The admin's controls (pauses, caps, the banner) load before the first request needs them

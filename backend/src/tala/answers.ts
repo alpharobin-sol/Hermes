@@ -5,6 +5,7 @@ import { http } from '../services/rates';
 import { getYieldRoutes, YieldRoute } from '../services/yields';
 import { ROUTES } from '../registry/routes';
 import { hostOf } from './spam';
+import { talaEnv } from './settings';
 
 /**
  * TALA'S ANSWERS
@@ -19,9 +20,9 @@ import { hostOf } from './spam';
  * Costs are capped: a daily limit on answers, a pause between one member's questions, and a cap on question length.
  */
 
-const MODEL = process.env.HERALD_MODEL || 'claude-opus-5-5';
-const SITE = process.env.HERALD_SITE_URL || 'https://www.hermesagg.xyz';
-const DAILY_ANSWERS = Number(process.env.HERALD_DAILY_ANSWERS || 300);
+const MODEL = talaEnv('MODEL') || 'claude-opus-5-5';
+const SITE = talaEnv('SITE_URL') || 'https://www.hermesagg.xyz';
+const DAILY_ANSWERS = Number(talaEnv('DAILY_ANSWERS') || 300);
 const MEMBER_PAUSE_MS = 20_000;
 const MAX_QUESTION_CHARS = 1500;
 // The model can say nothing when a message isn't a question for Tala
