@@ -86,7 +86,7 @@ export interface PegList {
 
 const MINUTE = 60_000;
 
-function stakingRoutes(): RouteConfig[] {
+export function stakingRoutes(): RouteConfig[] {
   return ROUTES.filter((route) => route.category === 'liquid-staking' && route.receipt);
 }
 
@@ -98,7 +98,8 @@ const prices: Cached<Map<string, TokenPrice>> = cached(
 );
 
 const poolCaches = new Map<string, Cached<OnchainPool[]>>();
-function poolsOf(mint: string): Cached<OnchainPool[]> {
+// Shared with the market check's exit liquidity watch (services/market-check.ts), so a token's pools are read once
+export function poolsOf(mint: string): Cached<OnchainPool[]> {
   let entry = poolCaches.get(mint);
   if (!entry) {
     entry = cached(`DEX pools from CoinGecko (${mint.slice(0, 4)})`, () => tokenPools(mint), {

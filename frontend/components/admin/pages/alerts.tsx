@@ -16,6 +16,7 @@ const KIND_LABEL: Record<string, string> = {
   outflow: "Outflow",
   "terms-change": "Terms changed",
   backing: "Backing check failed",
+  "liquidity-drain": "Pools emptying",
   broadcast: "Broadcast",
   test: "Test",
 }
