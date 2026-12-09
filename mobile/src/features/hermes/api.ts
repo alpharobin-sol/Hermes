@@ -1,0 +1,169 @@
+// The Hermes API. The app never talks to CoinGecko itself: Hermes holds the CoinGecko key on its server and answers
+// with the data and its credit, so no key ships in the APK.
+export const HERMES_API = (process.env.EXPO_PUBLIC_HERMES_API_URL || 'https://api.hermesagg.xyz').replace(/\/$/, '')
+export const HERMES_SITE = 'https://www.hermesagg.xyz'
+
+export type PegState = 'at-value' | 'watch' | 'below' | 'above' | 'stale' | 'unknown'
+
+export interface Attribution {
+  text: string
+  url: string
+}
+
+export interface PegToken {
+  id: string
+  name: string
+  symbol: string
+  mint: string
+  value: number | null // SOL per token in its stake pool (Hermes, on chain)
+  market: number | null // CoinGecko price in SOL
+  marketUsd: number | null
+  marketAt: string | null
+  marketStale: boolean
+  gap: number | null // market / value - 1
+  state: PegState
+  exitCost: number | null
+  apy: number
+  safety: number | null
+  topRated: boolean
+}
+
+export interface PegList {
+  tokens: PegToken[]
+  thresholds: { watch: number; below: number; above: number; staleAfterHours: number }
+  marketNote: string | null
+  attribution: Attribution
+  checkedAt: string
+}
+
+export interface PegPool {
+  address: string
+  name: string
+  dex: string
+  liquidityUsd: number
+  volume24hUsd: number
+  priceSol: number | null
+  gap: number | null
+  traded: boolean
+  pairedWith: string
+}
+
+export interface PegPoint {
+  at: string
+  market: number | null
+  value: number | null
+  gap: number | null
+}
+
+export interface PegDetail extends PegToken {
+  pools: PegPool[] | null
+  poolsNote: string | null
+  history: { days: 7 | 30 | 90; bin: string; points: PegPoint[]; note: string | null }
+}
+
+export interface Position {
+  routeId: string
+  name: string
+  category: 'liquid-staking' | 'lending' | 'vault'
+  token: string // what value and earned are counted in
+  holding: { amount: number; symbol: string } // what the wallet holds: 1.2041 JitoSOL
+  value: number | null // in `token`
+  valueUsd: number | null
+  earned: number | null
+  apy: number | null
+  safety: number | null
+}
+
+export interface Portfolio {
+  positions: Position[]
+  totalUsd: number | null
+  unavailable: string[]
+  updatedAt: string
+}
+
+export interface QuoteToken {
+  symbol: string
+  mint: string
+  decimals: number
+}
+
+// Amounts are in whole tokens ("1.2041"), never raw units
+export interface WithdrawQuote {
+  routeId: string
+  method: 'jupiter-swap' | 'direct' | 'withdraw-swap'
+  steps: 1 | 2
+  inputToken: QuoteToken // what leaves the position
+  outputToken: QuoteToken // what lands in the wallet
+  inAmount: string
+  outAmount: string
+  minOutAmount: string
+  priceImpactPct: number
+  slippageBps: number
+  routeLabels: string[]
+  value: string | null // what the tokens are worth in their pool
+  held: string
+  cost: number | null
+  jitoTipSol?: number | null
+}
+
+export interface WithdrawTransaction {
+  quote: WithdrawQuote
+  transaction: string // base64, unsigned
+  lastValidBlockHeight: number
+  usageId?: string | null
+}
+
+export class HermesError extends Error {}
+
+async function get<T>(path: string, pick: (json: any) => T): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(`${HERMES_API}${path}`, { headers: { accept: 'application/json' } })
+  } catch {
+    throw new HermesError("Hermes didn't answer. Check your connection and try again.")
+  }
+  const json = await res.json().catch(() => ({}))
+  if (!res.ok || json?.success === false) throw new HermesError(json?.error || `Hermes answered ${res.status}`)
+  return pick(json)
+}
+
+async function post<T>(path: string, body: unknown): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(`${HERMES_API}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify(body),
+    })
+  } catch {
+    throw new HermesError("Hermes didn't answer. Check your connection and try again.")
+  }
+  const json = await res.json().catch(() => ({}))
+  if (!res.ok || !json?.success) throw new HermesError(json?.error || `Hermes answered ${res.status}`)
+  return json.data as T
+}
+
+export const Hermes = {
+  pegList: () => get<PegList>('/api/peg', (json) => json.peg),
+  pegDetail: (id: string, days: 7 | 30 | 90) =>
+    get<{ peg: PegDetail; attribution: Attribution }>(`/api/peg/${encodeURIComponent(id)}?days=${days}`, (json) => ({
+      peg: json.peg,
+      attribution: json.attribution,
+    })),
+  // What the wallet holds in each route Hermes lists. The address goes to Hermes for this read only and isn't stored.
+  portfolio: (address: string, fresh = false) =>
+    get<Portfolio>(`/api/portfolio/${address}${fresh ? '?fresh=1' : ''}`, (json) => json.portfolio),
+  withdrawQuote: (params: { routeId: string; amount?: string; all?: boolean; userPublicKey: string }) =>
+    post<WithdrawQuote>('/api/withdraw/quote', params),
+  withdrawBuild: (params: { routeId: string; amount?: string; all?: boolean; userPublicKey: string }) =>
+    post<WithdrawTransaction>('/api/withdraw/build', params),
+  // Tells Hermes a transaction it built was signed, so it can measure the swap's fill (Engine IV). Never the wallet.
+  reportUsage: (id: string | null | undefined, signature: string) => {
+    if (!id) return
+    void fetch(`${HERMES_API}/api/usage/report`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, signature, via: 'wallet' }),
+    }).catch(() => undefined)
+  },
+}

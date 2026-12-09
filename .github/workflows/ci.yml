@@ -96,6 +96,34 @@ jobs:
       - name: Test
         run: npm test
 
+  mobile:
+    name: Peg Watch app checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Types
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npx expo lint
+
+      - name: Format
+        run: npx prettier --check .
+
   sdk-python:
     name: Python client tests (${{ matrix.python }})
     runs-on: ubuntu-latest

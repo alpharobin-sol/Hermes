@@ -6,7 +6,7 @@ export const metadata = docMetadata("privacy")
 
 // The date this policy last changed. If Hermes starts collecting anything new, change this page first, and bump
 // CONSENT_VERSION in lib/consent.ts when it touches the cookie banner's answer.
-const UPDATED = "8 December 2026"
+const UPDATED = "9 December 2026"
 
 export default function Privacy() {
   return (
@@ -141,6 +141,12 @@ export default function Privacy() {
           </Link>{" "}
           lists each one and how to change your answer.
         </p>
+        <p>
+          Hermes Peg Watch, the Android app, keeps the tokens you watch and today&apos;s alerts on the phone. About every
+          15 minutes it reads Hermes&apos;s public peg data and notifies you from the phone itself, so no push service
+          and no server holds your list. When you connect a wallet, the app sends its address to Hermes to read what it
+          holds, the same read Portfolio makes, and Hermes doesn&apos;t keep it.
+        </p>
       </Section>
 
       <Section slug="privacy" id="telegram">
@@ -181,6 +187,10 @@ export default function Privacy() {
             [
               "Protocol APIs",
               "Kamino and others. The API asks them to build deposits and withdrawals for your wallet, and reads your Kamino positions for Portfolio",
+            ],
+            [
+              "CoinGecko",
+              "The API reads staking tokens' market prices, price history and DEX pools for Peg watch. No wallet or other data about you goes to it",
             ],
             ["Anthropic", "Writes Herald's answers, when they are on"],
           ]}
