@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'crypto';
 import { Bot, Context, InlineKeyboard, webhookCallback } from 'grammy';
-import type { ChatPermissions, Message, User, UserFromGetMe } from 'grammy/types';
+import type { ChatMember, ChatPermissions, Message, User, UserFromGetMe } from 'grammy/types';
 import type { RequestHandler } from 'express';
 import { logger } from '../utils/logger';
 import { answer, answersEnabled, mayAnswer, Question } from './answers';
@@ -74,6 +74,34 @@ const SILENT: ChatPermissions = {
   can_send_other_messages: false,
   can_add_web_page_previews: false,
 };
+
+// Every right set to true lifts a restriction: the member is a plain "member" again and follows the group's own
+// permissions. Anything less leaves them "restricted", and Telegram keeps that through leaving and rejoining.
+const FREE: Required<ChatPermissions> = {
+  can_send_messages: true,
+  can_send_audios: true,
+  can_send_documents: true,
+  can_send_photos: true,
+  can_send_videos: true,
+  can_send_video_notes: true,
+  can_send_voice_notes: true,
+  can_send_polls: true,
+  can_send_other_messages: true,
+  can_add_web_page_previews: true,
+  can_react_to_messages: true,
+  can_change_info: true,
+  can_invite_users: true,
+  can_pin_messages: true,
+  can_manage_topics: true,
+  can_edit_tag: true,
+};
+
+// In the group: a member, an admin, or restricted while still in it
+const inChat = (member: ChatMember) =>
+  member.status === 'member' || member.status === 'administrator' || member.status === 'creator' || (member.status === 'restricted' && member.is_member);
+// A mute with an end date lasts through leaving and rejoining. Any other restriction is a welcome check's, or one
+// left from before, so whoever joins with it gets a fresh check.
+const mutedUntilLater = (member: ChatMember) => member.status === 'restricted' && member.until_date > Math.floor(Date.now() / 1000);
 
 // A question about Hermes, for answering unasked: a question mark or question word, and a Hermes topic
 const QUESTION = /\?|^(how|what|why|when|where|which|who|is|are|can|could|does|do|should|will|would)\b/i;
@@ -269,13 +297,13 @@ export function createHeraldBot(options: HeraldOptions): Bot {
     );
   }
 
+  // A join is anyone not in the chat before and in it now. Someone who rejoins after a restriction comes back still
+  // "restricted", so that counts too. A member who left while muted comes back muted and stays that way.
   bot.on('chat_member', async (ctx) => {
     const update = ctx.chatMember;
     if (!inGroup(update.chat.id)) return;
-    const was = update.old_chat_member.status;
-    const now = update.new_chat_member.status;
-    // A member who left while muted comes back restricted and stays that way
-    if ((was === 'left' || was === 'kicked') && now === 'member') {
+    const joined = !inChat(update.old_chat_member) && inChat(update.new_chat_member);
+    if (joined && !mutedUntilLater(update.new_chat_member)) {
       await checkNewcomer(ctx, update.chat.id, update.new_chat_member.user, update.from);
     }
   });
@@ -301,10 +329,8 @@ export function createHeraldBot(options: HeraldOptions): Bot {
       await ctx.answerCallbackQuery({ text: member.status === 'restricted' ? 'You are muted for now.' : 'You are already in.' });
       return;
     }
-    // Back to what the group lets every member do
-    const chat = await ctx.api.getChat(chatId);
-    const permissions = 'permissions' in chat && chat.permissions ? chat.permissions : { ...SILENT, can_send_messages: true };
-    await ctx.api.restrictChatMember(chatId, memberId, permissions);
+    // Back to what the group lets every member do: the restriction lifted, not replaced by the group's permissions
+    await ctx.api.restrictChatMember(chatId, memberId, FREE);
     verifiedAt.set(memberId, Date.now());
     if (verifiedAt.size > 10_000) verifiedAt.delete(verifiedAt.keys().next().value!);
     await ctx.answerCallbackQuery({ text: 'Welcome to Hermes.' });
@@ -381,12 +407,12 @@ export function createHeraldBot(options: HeraldOptions): Bot {
     const chatId = message.chat.id;
     // Other chats only reach /groupid, which an admin uses to set Tala up
     if (!inGroup(chatId)) return next();
-    // A join notice: check each new member who isn't already held back (a member who left while muted), then
-    // remove the notice, as with leave notices, which clutter the chat
+    // A join notice: check each new member who isn't muted (a member who left while muted), then remove the notice,
+    // as with leave notices, which clutter the chat
     if (message.new_chat_members) {
       for (const member of message.new_chat_members) {
         const status = member.is_bot ? null : await ctx.api.getChatMember(chatId, member.id).catch(() => null);
-        if (status?.status !== 'restricted') await checkNewcomer(ctx, chatId, member, message.from);
+        if (!status || !mutedUntilLater(status)) await checkNewcomer(ctx, chatId, member, message.from);
       }
     }
     if (message.new_chat_members || message.left_chat_member) return quietly(ctx.api.deleteMessage(chatId, message.message_id));
