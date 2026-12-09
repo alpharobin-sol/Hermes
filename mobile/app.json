@@ -12,7 +12,7 @@
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
-      "package": "xyz.hermesagg.pegwatch",
+      "package": "xyz.hermesagg.app",
       "predictiveBackGestureEnabled": false,
       "permissions": ["android.permission.POST_NOTIFICATIONS"],
       "versionCode": 1
@@ -25,7 +25,7 @@
     "ios": {
       "icon": "./assets/images/icon.png"
     },
-    "name": "Hermes Peg Watch",
+    "name": "Hermes",
     "orientation": "portrait",
     "plugins": [
       [
@@ -54,12 +54,12 @@
         {
           "icon": "./assets/images/notification-icon.png",
           "color": "#1ab5b7",
-          "defaultChannel": "peg"
+          "defaultChannel": "routes"
         }
       ]
     ],
-    "scheme": "hermes-pegwatch",
-    "slug": "hermes-peg-watch",
+    "scheme": "hermes",
+    "slug": "hermes",
     "userInterfaceStyle": "dark",
     "web": {
       "favicon": "./assets/images/favicon.png",

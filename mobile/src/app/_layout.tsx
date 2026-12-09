@@ -1,5 +1,5 @@
 import '../global.css'
-import '@/features/hermes/alerts' // defines the background peg check before anything else runs
+import '@/features/hermes/alerts' // defines the background route check before anything else runs
 
 import { useFonts } from 'expo-font'
 import * as Notifications from 'expo-notifications'
@@ -20,12 +20,12 @@ export default function Layout() {
     if (loaded || error) void SplashScreen.hideAsync()
   }, [loaded, error])
 
-  // A tapped peg alert opens that token, whether it started the app or found it open
+  // A tapped alert opens its route, whether it started the app or found it open
   useEffect(() => {
     if (Platform.OS === 'web') return
     const open = (response: Notifications.NotificationResponse | null) => {
       const id = response?.notification.request.content.data?.id
-      if (typeof id === 'string' && id) router.push({ pathname: '/peg/[id]', params: { id } })
+      if (typeof id === 'string' && id) router.push({ pathname: '/route/[id]', params: { id } })
     }
     void Notifications.getLastNotificationResponseAsync().then(open)
     const subscription = Notifications.addNotificationResponseReceivedListener(open)
@@ -48,8 +48,9 @@ export default function Layout() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="peg/[id]" options={{ title: '', headerBackTitle: 'Peg watch' }} />
-        <Stack.Screen name="exit/[id]" options={{ title: 'Exit to SOL', presentation: 'modal' }} />
+        <Stack.Screen name="route/[id]" options={{ title: '', headerBackTitle: 'Routes' }} />
+        <Stack.Screen name="deposit/[id]" options={{ title: 'Deposit', presentation: 'modal' }} />
+        <Stack.Screen name="withdraw/[id]" options={{ title: 'Withdraw', presentation: 'modal' }} />
       </Stack>
     </AppProviders>
   )

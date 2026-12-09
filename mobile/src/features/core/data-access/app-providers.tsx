@@ -11,7 +11,7 @@ import { cluster } from '@/features/hermes/solana'
 import { colors } from '@/features/hermes/theme'
 
 // What the wallet shows when it asks you to connect or sign: the name, the site, and its icon (relative to the site)
-const identity: AppIdentity = { name: 'Hermes Peg Watch', uri: 'https://www.hermesagg.xyz', icon: 'brand/icon-192.png' }
+const identity: AppIdentity = { name: 'Hermes', uri: 'https://www.hermesagg.xyz', icon: 'brand/icon-192.png' }
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } })
 
 export function AppProviders({ children }: { children: ReactNode }) {

@@ -5,18 +5,22 @@ import * as TaskManager from 'expo-task-manager'
 import { Platform } from 'react-native'
 import { createMMKV } from 'react-native-mmkv'
 
-import { Hermes, type PegToken } from './api'
-import { gapText, solText } from './format'
+import { Hermes, type PegToken, type Route } from './api'
+import { gapText, pctText } from './format'
+import { exitTight, isTopRated } from './routes'
 
-// Peg alerts run on the phone: every 15 minutes or so (Android decides when) the app reads Hermes's peg data and
-// notifies when a token you watch sells 0.5% or more under its pool value. No server keeps your list or your wallet.
-export const PEG_TASK = 'hermes-peg-check'
-const CHANNEL = 'peg'
+// Alerts run on the phone: every 15 minutes or so (Android decides when) the app reads Hermes's routes and its market
+// prices and notifies about the routes you follow, the same signals as the website's alerts: a route leaving Top rated,
+// its APY down 20% or more and at least half a point in a day, a lending reserve nearly all borrowed, a staking token
+// selling 0.5% or more under its pool value. No server keeps your list or your wallet.
+export const ALERT_TASK = 'hermes-route-check'
+const CHANNEL = 'routes'
 const storage = createMMKV({ id: 'hermes' })
 
 const KEY_ON = 'alerts.on'
 const KEY_WATCH = 'alerts.watch'
 const KEY_SENT = 'alerts.sent'
+const KEY_SEEN = 'alerts.seen' // each followed route's last reading: Top rated, and the APY a day back
 
 export function alertsOn(): boolean {
   return storage.getBoolean(KEY_ON) ?? false
@@ -42,13 +46,15 @@ export function toggleWatched(id: string): boolean {
   return on
 }
 
-function sentToday(): Record<string, string> {
+function readJson<T>(key: string, fallback: T): T {
   try {
-    return JSON.parse(storage.getString(KEY_SENT) ?? '{}')
+    return JSON.parse(storage.getString(key) ?? '') as T
   } catch {
-    return {}
+    return fallback
   }
 }
+
+type Seen = Record<string, { topRated: boolean; apy: number; apyAt: number }>
 
 // The app's targets are Android phones. The web preview skips the native parts.
 const native = Platform.OS !== 'web'
@@ -67,55 +73,119 @@ if (native) {
 async function ensureChannel() {
   if (Platform.OS !== 'android') return
   await Notifications.setNotificationChannelAsync(CHANNEL, {
-    name: 'Peg alerts',
-    description: 'When a staking token you watch sells under its pool value',
+    name: 'Route alerts',
+    description: 'Changes to the routes you follow on Hermes',
     importance: AndroidImportance.HIGH,
   })
 }
 
-function alertText(token: PegToken): { title: string; body: string } {
-  const under = token.gap !== null ? gapText(Math.abs(token.gap)).replace(/^[+−]/, '') : ''
-  return {
-    title: `${token.symbol} sells ${under} under its value`,
-    body: `Market ${solText(token.market)}, pool value ${solText(token.value)}. Open Hermes to see why and your way out.`,
-  }
+export interface Alert {
+  routeId: string
+  kind: 'top' | 'apy' | 'exit' | 'peg'
+  title: string
+  body: string
 }
 
-async function notify(token: PegToken, title?: string) {
-  const text = alertText(token)
+async function notify(alert: Alert, test = false) {
   await Notifications.scheduleNotificationAsync({
-    content: { title: title ?? text.title, body: text.body, data: { id: token.id } },
+    content: { title: test ? `Test: ${alert.title}` : alert.title, body: alert.body, data: { id: alert.routeId } },
     trigger: Platform.OS === 'android' ? { channelId: CHANNEL } : null,
   })
 }
 
-// One check: a watched token in watch or below, at most once a day per token and state
-export async function checkPeg(): Promise<number> {
+function pegAlert(route: Route, token: PegToken): Alert {
+  const under = token.gap !== null ? gapText(Math.abs(token.gap)).replace(/^[+−]/, '') : ''
+  return {
+    routeId: route.id,
+    kind: 'peg',
+    title: `${token.symbol} sells ${under} under its value`,
+    body: `Market price from CoinGecko against the SOL in its pool. Open Hermes for the gap over time and your way out.`,
+  }
+}
+
+// What fires now for the routes followed, from live data and the last reading kept on the phone
+export function signals(routes: Route[], peg: PegToken[], ids: string[], seen: Seen, now = Date.now()): Alert[] {
+  const out: Alert[] = []
+  for (const route of routes) {
+    if (!ids.includes(route.id)) continue
+    const before = seen[route.id]
+    if (before?.topRated && !isTopRated(route)) {
+      out.push({
+        routeId: route.id,
+        kind: 'top',
+        title: `${route.name} left Top rated`,
+        body: route.safety
+          ? `Its Safety Score is ${route.safety.score}. Open Hermes to see which part changed.`
+          : 'Part of its Safety Score is missing right now. Open Hermes to see why.',
+      })
+    }
+    if (before && now - before.apyAt <= 36 * 3600_000) {
+      const drop = before.apy - route.apy
+      if (drop >= 0.005 && drop >= before.apy * 0.2) {
+        out.push({
+          routeId: route.id,
+          kind: 'apy',
+          title: `${route.name} APY fell to ${pctText(route.apy)}`,
+          body: `From ${pctText(before.apy)} a day ago. Open Hermes to compare routes.`,
+        })
+      }
+    }
+    if (exitTight(route)) {
+      out.push({
+        routeId: route.id,
+        kind: 'exit',
+        title: `Little of ${route.name} can leave right now`,
+        body: 'The reserve is 95% or more borrowed or held back, so a withdrawal may wait.',
+      })
+    }
+    const token = peg.find((t) => t.id === route.id)
+    if (token && (token.state === 'watch' || token.state === 'below')) out.push(pegAlert(route, token))
+  }
+  return out
+}
+
+// Keeps each followed route's Top rated state, and its APY once a day, for the next check
+function remember(routes: Route[], ids: string[], seen: Seen, now = Date.now()): Seen {
+  const next: Seen = {}
+  for (const route of routes) {
+    if (!ids.includes(route.id)) continue
+    const before = seen[route.id]
+    const fresh = !before || now - before.apyAt >= 24 * 3600_000
+    next[route.id] = {
+      topRated: isTopRated(route),
+      apy: fresh ? route.apy : before.apy,
+      apyAt: fresh ? now : before.apyAt,
+    }
+  }
+  return next
+}
+
+// One check: each signal at most once a day per route and kind
+export async function checkRoutes(): Promise<number> {
   if (!alertsOn()) return 0
   const ids = watched()
   if (ids.length === 0) return 0
-  const peg = await Hermes.pegList()
+  const [{ routes }, peg] = await Promise.all([Hermes.routes(), Hermes.pegList().catch(() => null)])
+  const seen = readJson<Seen>(KEY_SEEN, {})
   const today = new Date().toISOString().slice(0, 10)
-  const sent = sentToday()
+  const sent = readJson<Record<string, string>>(KEY_SENT, {})
   let count = 0
-  for (const token of peg.tokens) {
-    if (!ids.includes(token.id)) continue
-    if (token.state !== 'watch' && token.state !== 'below') continue
-    const key = `${token.id}:${token.state}`
+  for (const alert of signals(routes, peg?.tokens ?? [], ids, seen)) {
+    const key = `${alert.routeId}:${alert.kind}`
     if (sent[key] === today) continue
-    await notify(token)
+    await notify(alert)
     sent[key] = today
     count++
   }
-  // Keep only today's marks
   storage.set(KEY_SENT, JSON.stringify(Object.fromEntries(Object.entries(sent).filter(([, day]) => day === today))))
+  storage.set(KEY_SEEN, JSON.stringify(remember(routes, ids, seen)))
   return count
 }
 
 if (native) {
-  TaskManager.defineTask(PEG_TASK, async () => {
+  TaskManager.defineTask(ALERT_TASK, async () => {
     try {
-      await checkPeg()
+      await checkRoutes()
       return BackgroundTask.BackgroundTaskResult.Success
     } catch {
       return BackgroundTask.BackgroundTaskResult.Failed
@@ -133,24 +203,34 @@ export async function turnAlertsOn(): Promise<AlertsResult> {
   const status = await BackgroundTask.getStatusAsync()
   storage.set(KEY_ON, true)
   if (status !== BackgroundTask.BackgroundTaskStatus.Available) return 'restricted'
-  if (!(await TaskManager.isTaskRegisteredAsync(PEG_TASK))) {
-    await BackgroundTask.registerTaskAsync(PEG_TASK, { minimumInterval: 15 })
+  if (!(await TaskManager.isTaskRegisteredAsync(ALERT_TASK))) {
+    await BackgroundTask.registerTaskAsync(ALERT_TASK, { minimumInterval: 15 })
   }
   return 'on'
 }
 
 export async function turnAlertsOff() {
   storage.set(KEY_ON, false)
-  if (await TaskManager.isTaskRegisteredAsync(PEG_TASK)) await BackgroundTask.unregisterTaskAsync(PEG_TASK)
+  if (await TaskManager.isTaskRegisteredAsync(ALERT_TASK)) await BackgroundTask.unregisterTaskAsync(ALERT_TASK)
 }
 
 // Sends one alert now from live data, marked as a test, so you can see what an alert looks like
-export async function sendTestAlert(token: PegToken) {
+export async function sendTestAlert(route: Route, token?: PegToken) {
   await ensureChannel()
-  const text = alertText(token)
-  const title =
-    token.state === 'watch' || token.state === 'below'
-      ? `Test: ${text.title}`
-      : `Test: ${token.symbol} is at ${gapText(token.gap)} against its value`
-  await notify(token, title)
+  const alert: Alert = token
+    ? token.state === 'watch' || token.state === 'below'
+      ? pegAlert(route, token)
+      : {
+          routeId: route.id,
+          kind: 'peg',
+          title: `${token.symbol} is at ${gapText(token.gap)} against its value`,
+          body: `${route.name} pays ${pctText(route.apy)} today, Safety ${route.safety?.score ?? 'not scored'}.`,
+        }
+    : {
+        routeId: route.id,
+        kind: 'top',
+        title: `${route.name} pays ${pctText(route.apy)} today`,
+        body: `Safety ${route.safety?.score ?? 'not scored'}. This is what an alert from Hermes looks like.`,
+      }
+  await notify(alert, true)
 }

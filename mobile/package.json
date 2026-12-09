@@ -1,5 +1,5 @@
 {
-  "name": "hermes-peg-watch",
+  "name": "hermes-mobile",
   "scripts": {
     "android": "expo run:android",
     "android:build": "expo prebuild -p android",
@@ -15,8 +15,8 @@
     "start": "expo start",
     "web": "expo start --web"
   },
-  "displayName": "Hermes Peg Watch",
-  "description": "Hermes Peg Watch: Solana staking tokens against their pool value, with alerts and an exit signed through Mobile Wallet Adapter.",
+  "displayName": "Hermes",
+  "description": "Hermes for Android and Solana Seeker: live Solana yield routes rated by a Safety Score, deposits and withdrawals signed through Mobile Wallet Adapter, with market data from CoinGecko.",
   "usecase": "Mobile",
   "keywords": [
     "expo",

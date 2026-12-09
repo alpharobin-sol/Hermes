@@ -102,6 +102,9 @@ export interface WithdrawQuote {
   routeLabels: string[]
   value: string | null // what the tokens are worth in their pool
   held: string
+  available?: string | null // lending: what the reserve can pay out right now, in the route's token
+  position?: string | null // lending: where the deposit is held ("Kamino Lend")
+  rentBackSol?: string | null // a full exit closes the account and returns its rent
   cost: number | null
   jitoTipSol?: number | null
 }
@@ -109,6 +112,107 @@ export interface WithdrawQuote {
 export interface WithdrawTransaction {
   quote: WithdrawQuote
   transaction: string // base64, unsigned
+  lastValidBlockHeight: number
+  usageId?: string | null
+}
+
+// One part of the Safety Score, worth up to `max` points
+export interface SafetyPart {
+  key: string
+  label: string
+  points: number
+  max: number
+  detail: string
+  source: string
+}
+
+export interface SafetyDeduction {
+  key: string
+  label: string
+  points: number
+  detail: string
+  source: string
+  link?: string
+}
+
+export interface MarketTerms {
+  depositLimit: number | null
+  depositRoom: number | null
+  borrowLimit: number | null
+  borrowers: { ltv: number; liquidation: number; collateral: number; against: string | null } | null
+  withdrawalCap: { capacity: number; left: number; hours: number } | null
+  fee: { share: number; of: 'interest' | 'rewards' } | null
+}
+
+// One route from GET /api/yields: the same answer the website reads
+export interface Route {
+  id: string
+  protocol: string
+  name: string
+  category: 'liquid-staking' | 'lending'
+  curator?: string | null
+  token: string // what you deposit
+  receipt: string | null // what lands in the wallet, null for a position held in the protocol
+  apy: number
+  apyWindow?: string | null
+  tvl: number
+  risk: 'low' | 'moderate' | 'high'
+  safety?: { score: number; parts: SafetyPart[]; deductions?: SafetyDeduction[] } | null
+  website: string
+  source: string
+  updatedAt: string
+  utilization?: number | null
+  withdrawable?: number | null
+  deposit: 'live' | 'beta' | null
+  depositCap: number | null
+  exitCost?: number | null
+  solReserve?: number | null
+  topRated?: boolean
+  status?: 'live' | 'paused' | 'delisted'
+  statusReason?: string | null
+  market?: {
+    terms: MarketTerms
+    sources: string[]
+    backing: { status: 'ok' | 'waiting' | 'short' | 'loss'; detail: string; source: string; checkedAt: string } | null
+  } | null
+}
+
+export interface RouteHistory {
+  routeId: string
+  days: 7 | 30 | 90
+  bin: string
+  since: string | null
+  points: { at: string; apy: number; tvlUsd: number; deposits: number | null }[]
+}
+
+export interface Status {
+  deposits: { open: boolean; reason: string | null }
+  maintenance: { on: boolean; message: string | null }
+  banner: { tone: 'info' | 'warning' | 'critical'; text: string; link?: string | null } | null
+}
+
+export interface DepositQuote {
+  network: string
+  routeId: string
+  method: 'jupiter-swap' | 'direct'
+  inputToken: QuoteToken
+  outputToken: QuoteToken
+  inAmount: string
+  outAmount: string
+  minOutAmount: string
+  priceImpactPct: number
+  slippageBps: number
+  routeLabels: string[]
+  compared?: { method: string; label?: string; outAmount: string }[]
+  position?: string | null // lending: where the deposit is held, nothing lands in the wallet
+  setupCostSol?: string | null // one-time account rent in SOL on a first deposit
+  jitoTipSol?: number | null
+}
+
+export interface DepositTransaction {
+  quote: DepositQuote
+  transaction: string
+  transactions?: string[]
   lastValidBlockHeight: number
   usageId?: string | null
 }
@@ -144,6 +248,20 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 }
 
 export const Hermes = {
+  routes: () =>
+    get<{ routes: Route[]; network: string }>('/api/yields', (json) => ({
+      routes: (Array.isArray(json.data) ? json.data : []).filter(
+        (r: Route) => typeof r?.id === 'string' && typeof r?.name === 'string',
+      ),
+      network: json.network ?? 'mainnet-beta',
+    })),
+  history: (id: string, days: 7 | 30 | 90) =>
+    get<RouteHistory>(`/api/yields/${encodeURIComponent(id)}/history?days=${days}`, (json) => json.data),
+  status: () => get<Status>('/api/status', (json) => json.data),
+  depositQuote: (params: { routeId: string; amount: string; userPublicKey?: string }) =>
+    post<DepositQuote>('/api/deposit/quote', params),
+  depositBuild: (params: { routeId: string; amount: string; userPublicKey: string }) =>
+    post<DepositTransaction>('/api/deposit/build', params),
   pegList: () => get<PegList>('/api/peg', (json) => json.peg),
   pegDetail: (id: string, days: 7 | 30 | 90) =>
     get<{ peg: PegDetail; attribution: Attribution }>(`/api/peg/${encodeURIComponent(id)}?days=${days}`, (json) => ({

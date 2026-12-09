@@ -15,7 +15,7 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import type { Attribution, PegState } from './api'
+import type { Attribution, PegState, Status } from './api'
 import { STATE_WORDS } from './format'
 import { colors, fonts, radius, tabular, type } from './theme'
 
@@ -188,6 +188,83 @@ export function Notice({ children, tone = 'warning' }: { children: ReactNode; to
   )
 }
 
+// Toggles are pills in a pill, as on the site: the page's background with the picked pill filled
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  label,
+  disabled,
+}: {
+  options: { value: T; label: string }[]
+  value: T
+  onChange: (value: T) => void
+  label: string
+  disabled?: boolean
+}) {
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.segmented}>
+      {options.map((option) => {
+        const on = option.value === value
+        return (
+          <Pressable
+            key={option.value}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: on, disabled }}
+            disabled={disabled}
+            onPress={() => onChange(option.value)}
+            style={[styles.segment, on && { backgroundColor: colors.secondary }]}
+          >
+            <Txt
+              numberOfLines={1}
+              style={{ ...type.small, fontFamily: fonts.semibold, color: on ? colors.foreground : colors.muted }}
+            >
+              {option.label}
+            </Txt>
+          </Pressable>
+        )
+      })}
+    </View>
+  )
+}
+
+// A small label beside a name. best: the highest APY among the routes shown
+export function Tag({ children, tone = 'plain' }: { children: ReactNode; tone?: 'plain' | 'best' | 'top' }) {
+  return (
+    <View
+      style={[
+        styles.tag,
+        tone === 'best' && { backgroundColor: colors.teal },
+        tone === 'top' && { backgroundColor: colors.accent },
+      ]}
+    >
+      <Txt
+        numberOfLines={1}
+        style={{
+          ...type.micro,
+          fontFamily: fonts.semibold,
+          color: tone === 'best' ? colors.tealInk : colors.foreground,
+        }}
+      >
+        {children}
+      </Txt>
+    </View>
+  )
+}
+
+// What the admin has switched on for everyone, in one line under the header, as on the site
+export function StatusLine({ status }: { status: Status }) {
+  const text = status.maintenance.on
+    ? (status.maintenance.message ??
+      'Hermes is under maintenance. Deposits and quotes are paused, withdrawals stay open.')
+    : !status.deposits.open
+      ? `Deposits are paused${status.deposits.reason ? `: ${status.deposits.reason}` : '.'} Withdrawals stay open.`
+      : (status.banner?.text ?? null)
+  if (!text) return null
+  const critical = status.maintenance.on || !status.deposits.open || status.banner?.tone === 'critical'
+  return <Notice tone={critical ? 'destructive' : 'warning'}>{text}</Notice>
+}
+
 export function Row({
   label,
   value,
@@ -254,4 +331,20 @@ const styles = StyleSheet.create({
   buttonText: { fontFamily: fonts.semibold, ...type.body },
   notice: { borderRadius: radius.row, borderWidth: 1, padding: 12 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 },
+  segmented: { flexDirection: 'row', backgroundColor: colors.plate, borderRadius: 20, padding: 2 },
+  segment: {
+    flex: 1,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
+  tag: {
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    justifyContent: 'center',
+    backgroundColor: colors.secondary,
+  },
 })

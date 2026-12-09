@@ -28,27 +28,27 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Peg watch',
+          title: 'Routes',
           tabBarIcon: ({ color, focused, size }) => (
-            <Ionicons color={color as string} name={focused ? 'pulse' : 'pulse-outline'} size={size} />
+            <Ionicons color={color as string} name={focused ? 'git-compare' : 'git-compare-outline'} size={size} />
           ),
         }}
       />
       <Tabs.Screen
-        name="positions"
+        name="portfolio"
         options={{
-          title: 'Your tokens',
+          title: 'Portfolio',
           tabBarIcon: ({ color, focused, size }) => (
             <Ionicons color={color as string} name={focused ? 'layers' : 'layers-outline'} size={size} />
           ),
         }}
       />
       <Tabs.Screen
-        name="wallet"
+        name="settings"
         options={{
-          title: 'Wallet',
+          title: 'Settings',
           tabBarIcon: ({ color, focused, size }) => (
-            <Ionicons color={color as string} name={focused ? 'wallet' : 'wallet-outline'} size={size} />
+            <Ionicons color={color as string} name={focused ? 'settings' : 'settings-outline'} size={size} />
           ),
         }}
       />

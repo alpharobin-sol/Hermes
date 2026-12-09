@@ -1,0 +1,168 @@
+import type { Route } from './api'
+
+// The words and rules Hermes uses for a route, the same as the website's (frontend/lib/route-copy.ts, top-rated.ts and
+// components/app/safety.tsx), so the app and the site never disagree.
+
+// The tokens with a route on Hermes. USDT routes are off Hermes for now (the owner's call, 6 Dec 2026).
+export const TOKENS = ['SOL', 'USDC'] as const
+export type DepositToken = (typeof TOKENS)[number]
+
+export const TOKEN_NAMES: Record<DepositToken, string> = { SOL: 'Solana', USDC: 'USD Coin' }
+
+export const MINTS: Record<DepositToken, string> = {
+  SOL: 'So11111111111111111111111111111111111111112',
+  USDC: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+}
+
+export const DECIMALS: Record<DepositToken, number> = { SOL: 9, USDC: 6 }
+
+// The route type as shown: a lending route with a curator is a vault
+export function typeLabel(route: Route): string {
+  if (route.curator) return 'Lending vault'
+  return route.category === 'lending' ? 'Lending' : 'Liquid staking'
+}
+
+// Top rated: a Safety Score of 80 or more and a reserve not nearly all borrowed. The API decides, since the line can
+// move in the admin and a route can be kept out after an exploit.
+export function isTopRated(route: Route): boolean {
+  if (typeof route.topRated === 'boolean') return route.topRated
+  return !!route.safety && route.safety.score >= 80 && route.risk === 'low'
+}
+
+export function routePaused(route: Route): boolean {
+  return route.status === 'paused' || route.status === 'delisted'
+}
+
+// Safety Score then APY. Unscored routes go last.
+export function compareRoutes(a: Route, b: Route): number {
+  return (b.safety?.score ?? -1) - (a.safety?.score ?? -1) || b.apy - a.apy
+}
+
+export function safetyText(route: Route): string {
+  return route.safety ? `Safety ${route.safety.score}` : 'Not scored'
+}
+
+export function bestApyRoute(routes: Route[]): Route | null {
+  return routes.reduce<Route | null>((best, route) => (!best || route.apy > best.apy ? route : best), null)
+}
+
+// What people call the route: the staking token for liquid staking, the protocol and token for lending
+export function routeLabel(route: Route): string {
+  if (route.category === 'liquid-staking' && route.receipt) return route.receipt
+  return route.name.toLowerCase().includes(route.token.toLowerCase()) ? route.name : `${route.name} ${route.token}`
+}
+
+export function hostOf(url: string): string {
+  try {
+    return new URL(url).host.replace(/^www\./, '')
+  } catch {
+    return url
+  }
+}
+
+// Above this share borrowed, a lending reserve may not have liquidity for withdrawals
+export const HIGH_UTILIZATION = 0.95
+
+export function exitTight(route: Route): boolean {
+  if (typeof route.utilization === 'number') return route.utilization >= HIGH_UTILIZATION
+  return typeof route.withdrawable === 'number' && route.withdrawable <= 1 - HIGH_UTILIZATION
+}
+
+// How easily money leaves today: the exit cost for a staking token, what can leave or what is borrowed for lending
+export function exitStat(route: Route): { value: string; label: string } | null {
+  if (route.category === 'liquid-staking') {
+    return typeof route.exitCost === 'number'
+      ? { value: `${(route.exitCost * 100).toFixed(2)}%`, label: 'Exit cost' }
+      : null
+  }
+  if (typeof route.utilization !== 'number' && typeof route.withdrawable === 'number') {
+    return { value: `${Math.round(route.withdrawable * 100)}%`, label: 'Can leave now' }
+  }
+  if (typeof route.utilization === 'number') {
+    return { value: `${Math.min(100, Math.round(route.utilization * 100))}%`, label: 'Borrowed' }
+  }
+  return null
+}
+
+// A live warning worth showing before signing: a reserve nearly all borrowed or held back
+export function liveWarning(route: Route): string | null {
+  if (typeof route.utilization === 'number' && route.utilization >= HIGH_UTILIZATION) {
+    return `${Math.min(100, Math.round(route.utilization * 100))}% of this reserve is borrowed, so a withdrawal may wait until borrowers repay.`
+  }
+  if (typeof route.withdrawable === 'number' && route.withdrawable <= 1 - HIGH_UTILIZATION) {
+    return `Only ${Math.round(route.withdrawable * 100)}% of it can be withdrawn right now, so a withdrawal may wait.`
+  }
+  return null
+}
+
+// A recent incident that lowered the score, in one line, or null
+export function incidentNote(route: Route): string | null {
+  return route.safety?.deductions?.find((d) => d.key === 'incident' && d.points < 0)?.detail ?? null
+}
+
+// Plain labels for new users: what a route type is, where its yield comes from and how you get out
+export function explainRoute(route: Route): { what: string; yieldFrom: string; out: string } {
+  if (route.curator) {
+    return {
+      what: `A Kamino vault lends your ${route.token} across several Kamino reserves. ${route.curator} picks the reserves and how much goes to each. You hold vault shares, which grow as interest comes in.`,
+      yieldFrom:
+        "The interest borrowers pay in those reserves, less the vault's fee. It moves as they borrow more or less.",
+      out: 'Withdraw from Portfolio whenever the reserves have room.',
+    }
+  }
+  if (route.category === 'lending') {
+    return {
+      what: `You lend your ${route.token} to borrowers through ${route.name}. ${
+        route.receipt
+          ? `You get ${route.receipt}, which grows as interest comes in.`
+          : 'It sits in your own account there.'
+      }`,
+      yieldFrom: 'The interest borrowers pay. It moves up and down as they borrow more or less.',
+      out: 'Withdraw from Portfolio whenever the reserve has room.',
+    }
+  }
+  const receipt = route.receipt ?? 'a staking token'
+  return {
+    what: `You swap SOL for ${receipt}. It stays in your wallet, and each ${receipt} is worth a little more SOL every few days.`,
+    yieldFrom: "Solana's staking rewards, paid to the validators the protocol stakes with.",
+    out: 'Swap back to SOL at the market price any time, from Portfolio.',
+  }
+}
+
+export function whatCanGoWrong(route: Route): string {
+  const incident = incidentNote(route)
+  let base: string
+  if (route.curator) {
+    base = `Your ${route.token} is lent through Kamino reserves that ${route.curator} picks. A withdrawal waits when those reserves are mostly borrowed. A bug or bad debt in Kamino, or a poor pick by the curator, could lose funds.`
+  } else if (route.category === 'lending') {
+    base = `Your ${route.token} is lent to borrowers. A withdrawal waits when most of the reserve is borrowed. A bug or bad debt in ${route.name} could lose funds.`
+  } else {
+    base = `${route.receipt ?? 'The token'} can trade below its SOL value for a while, and a bug in ${route.name}'s program could lose funds. You can swap back to SOL at the market price at any time.`
+  }
+  return incident ? `${incident} ${base}` : base
+}
+
+// Deposits in dollars, short: $2.10B, $412M, $19.4M, $84,210
+export function usdShort(value: number): string {
+  if (value >= 1e9) return `$${(value / 1e9).toFixed(2)}B`
+  if (value >= 1e8) return `$${Math.round(value / 1e6)}M`
+  if (value >= 1e6) return `$${(value / 1e6).toFixed(1)}M`
+  return `$${Math.round(value).toLocaleString('en-US')}`
+}
+
+export function ordinal(n: number): string {
+  const suffix =
+    n % 10 === 1 && n % 100 !== 11
+      ? 'st'
+      : n % 10 === 2 && n % 100 !== 12
+        ? 'nd'
+        : n % 10 === 3 && n % 100 !== 13
+          ? 'rd'
+          : 'th'
+  return `${n}${suffix}`
+}
+
+// The routes the app lists: deposits open in-app and not delisted, in the token's routes
+export function listedRoutes(routes: Route[], token: DepositToken): Route[] {
+  return routes.filter((r) => r.token === token && r.deposit !== null && r.status !== 'delisted').sort(compareRoutes)
+}

@@ -2,9 +2,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { router, Stack, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
-import { Linking, Pressable, StyleSheet, View } from 'react-native'
+import { Linking, Pressable, View } from 'react-native'
 
 import { Hermes } from '@/features/hermes/api'
+import { usePeg } from '@/features/hermes/data'
 import { amountText, gapText, pctText } from '@/features/hermes/format'
 import {
   decodeTransaction,
@@ -14,14 +15,21 @@ import {
   minContextSlot,
   signatureText,
 } from '@/features/hermes/solana'
-import { colors, fonts, type } from '@/features/hermes/theme'
-import { Button, Card, Eyebrow, Loading, Logo, Notice, Num, Row, Screen, StatePill, Txt } from '@/features/hermes/ui'
-
-const SHARES = [
-  { label: '25%', share: 0.25 },
-  { label: '50%', share: 0.5 },
-  { label: 'Max', share: 1 },
-] as const
+import { fonts, type } from '@/features/hermes/theme'
+import {
+  Button,
+  Card,
+  Eyebrow,
+  Loading,
+  Logo,
+  Notice,
+  Num,
+  Row,
+  Screen,
+  Segmented,
+  StatePill,
+  Txt,
+} from '@/features/hermes/ui'
 
 type Step =
   | { kind: 'review' }
@@ -31,13 +39,20 @@ type Step =
   | { kind: 'done'; signature: string }
   | { kind: 'failed'; message: string; signature?: string }
 
-// Sells a staking token back to SOL on Jupiter. Hermes builds the swap and simulates it, your wallet signs and sends
-// it: Hermes never holds the token or the SOL.
-export default function ExitScreen() {
+const SHARES = [
+  { value: '0.25', label: '25%' },
+  { value: '0.5', label: '50%' },
+  { value: '1', label: 'Max' },
+] as const
+
+// Takes a position out, the same way Portfolio's Withdraw does on the website: a staking token swaps back to SOL on
+// Jupiter, a lending position comes back through the protocol's own withdrawal. Hermes builds and simulates it, your
+// wallet signs and sends it.
+export default function WithdrawScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { account, signAndSendTransaction } = useMobileWallet()
   const queryClient = useQueryClient()
-  const [share, setShare] = useState<number>(1)
+  const [share, setShare] = useState<'0.25' | '0.5' | '1'>('1')
   const [step, setStep] = useState<Step>({ kind: 'review' })
 
   const portfolio = useQuery({
@@ -45,12 +60,16 @@ export default function ExitScreen() {
     queryFn: () => Hermes.portfolio(account!.address),
     enabled: Boolean(account),
   })
-  const peg = useQuery({ queryKey: ['peg'], queryFn: Hermes.pegList })
+  const peg = usePeg()
   const position = portfolio.data?.positions.find((p) => p.routeId === id && p.holding.amount > 0)
   const token = peg.data?.tokens.find((t) => t.id === id)
 
-  const all = share === 1
-  const amount = position ? trimAmount(position.holding.amount * share) : undefined
+  // Lending counts in the route's token, a staking token or vault in what the wallet holds (the website's rule)
+  const lending = position?.category === 'lending'
+  const unit = position ? (lending ? position.token : position.holding.symbol) : ''
+  const held = position ? (lending ? (position.value ?? 0) : position.holding.amount) : 0
+  const all = share === '1'
+  const amount = trimAmount(held * Number(share))
   const params = account
     ? { routeId: id, userPublicKey: account.address as string, ...(all ? { all: true } : { amount }) }
     : null
@@ -60,13 +79,21 @@ export default function ExitScreen() {
     queryFn: () => Hermes.withdrawQuote(params!),
     enabled: Boolean(params && position) && step.kind === 'review',
     refetchInterval: 15_000,
+    retry: false,
   })
   const q = quote.data
   const cost = q
     ? (q.cost ?? (q.value && Number(q.value) > 0 ? 1 - Number(q.outAmount) / Number(q.value) : null))
     : null
+  const path = q
+    ? q.method === 'direct'
+      ? (q.position ?? position?.name ?? 'The protocol')
+      : q.routeLabels.length
+        ? `Jupiter via ${[...new Set(q.routeLabels)].join(', ')}`
+        : 'Jupiter'
+    : null
 
-  async function onExit() {
+  async function onWithdraw() {
     if (!params) return
     setStep({ kind: 'building' })
     let signature: string | undefined
@@ -82,11 +109,12 @@ export default function ExitScreen() {
       if (landing === 'confirmed') {
         setStep({ kind: 'done', signature })
         void queryClient.invalidateQueries({ queryKey: ['portfolio'] })
+        void queryClient.invalidateQueries({ queryKey: ['balance'] })
       } else if (landing === 'failed') {
         setStep({
           kind: 'failed',
           signature,
-          message: 'The swap failed on chain, so your tokens stayed in your wallet.',
+          message: 'The withdrawal failed on chain, so your position stayed as it was.',
         })
       } else {
         setStep({
@@ -108,11 +136,11 @@ export default function ExitScreen() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: position ? `Exit ${position.holding.symbol}` : 'Exit to SOL' }} />
+      <Stack.Screen options={{ title: position ? `Withdraw from ${position.name}` : 'Withdraw' }} />
 
       {!account ? (
         <Card>
-          <Txt>Connect your wallet in Your tokens first.</Txt>
+          <Txt>Connect your wallet in Portfolio first.</Txt>
           <Button kind="soft" onPress={() => router.back()}>
             Back
           </Button>
@@ -123,7 +151,7 @@ export default function ExitScreen() {
 
       {account && portfolio.data && !position ? (
         <Card>
-          <Txt>This wallet holds none of this token right now.</Txt>
+          <Txt>This wallet holds nothing in this route right now.</Txt>
           <Button kind="soft" onPress={() => router.back()}>
             Back
           </Button>
@@ -137,36 +165,15 @@ export default function ExitScreen() {
               <Logo routeId={id} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Txt muted style={type.small}>
-                  You sell
+                  You withdraw
                 </Txt>
                 <Num style={{ ...type.title, fontFamily: fonts.semibold }}>
-                  {amountText(all ? position.holding.amount : Number(amount))} {position.holding.symbol}
+                  {amountText(all ? held : Number(amount))} {unit}
                 </Num>
               </View>
               {token ? <StatePill state={token.state} /> : null}
             </View>
-            <View style={styles.segmented}>
-              {SHARES.map((option) => (
-                <Pressable
-                  key={option.label}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: option.share === share }}
-                  disabled={busy}
-                  onPress={() => setShare(option.share)}
-                  style={[styles.segment, option.share === share && { backgroundColor: colors.hairline }]}
-                >
-                  <Txt
-                    style={{
-                      ...type.small,
-                      fontFamily: fonts.semibold,
-                      color: option.share === share ? colors.foreground : colors.muted,
-                    }}
-                  >
-                    {option.label}
-                  </Txt>
-                </Pressable>
-              ))}
-            </View>
+            <Segmented label="How much" options={[...SHARES]} value={share} onChange={setShare} disabled={busy} />
           </Card>
 
           <Card>
@@ -183,16 +190,23 @@ export default function ExitScreen() {
                   ≈ {amountText(q.outAmount)} {q.outputToken.symbol}
                 </Num>
                 <View style={{ gap: 8 }}>
-                  <Row
-                    label="Quote"
-                    value={q.routeLabels.length ? `Jupiter via ${[...new Set(q.routeLabels)].join(', ')}` : 'Jupiter'}
-                  />
-                  <Row label="At least" value={`${amountText(q.minOutAmount)} ${q.outputToken.symbol}`} />
+                  <Row label="Quote" value={path} />
+                  {q.method !== 'direct' ? (
+                    <Row label="At least" value={`${amountText(q.minOutAmount)} ${q.outputToken.symbol}`} />
+                  ) : null}
                   {q.value ? <Row label="Pool value" value={`${amountText(q.value)} SOL`} /> : null}
-                  <Row label="Cost against pool value" value={cost === null ? '—' : pctText(cost)} />
-                  <Row label="Slippage limit" value={`${(q.slippageBps / 100).toFixed(2)}%`} />
+                  {cost !== null && q.value ? <Row label="Cost against pool value" value={pctText(cost)} /> : null}
+                  {q.method !== 'direct' ? (
+                    <Row label="Slippage limit" value={`${(q.slippageBps / 100).toFixed(2)}%`} />
+                  ) : null}
+                  {q.available !== null && q.available !== undefined && Number(q.available) < held ? (
+                    <Row label="Can leave right now" value={`${amountText(q.available, 2)} ${position.token}`} />
+                  ) : null}
+                  {q.rentBackSol && Number(q.rentBackSol) > 0 ? (
+                    <Row label="Account rent back" value={`${amountText(q.rentBackSol, 4)} SOL`} />
+                  ) : null}
                   {q.jitoTipSol ? (
-                    <Row label="MEV protection" value={`Jito · ${q.jitoTipSol.toFixed(6)} SOL tip`} />
+                    <Row label="MEV protection" value={`Jito tip · ${q.jitoTipSol.toFixed(6)} SOL`} />
                   ) : null}
                   {token ? <Row label="Market gap now" value={gapText(token.gap)} /> : null}
                   <Row label="Hermes fee" value="None" />
@@ -202,19 +216,22 @@ export default function ExitScreen() {
           </Card>
 
           {step.kind === 'review' || step.kind === 'building' || step.kind === 'signing' ? (
-            <Button disabled={!q} busy={busy} onPress={() => void onExit()}>
+            <Button disabled={!q} busy={busy} onPress={() => void onWithdraw()}>
               {step.kind === 'building'
                 ? 'Building…'
                 : step.kind === 'signing'
                   ? 'Approve in your wallet'
-                  : 'Sign and exit'}
+                  : 'Sign and withdraw'}
             </Button>
           ) : null}
 
           {step.kind === 'landing' ? <Status text="Sent. Waiting for it to land…" signature={step.signature} /> : null}
           {step.kind === 'done' ? (
             <>
-              <Status text="Done. The SOL is in your wallet." signature={step.signature} />
+              <Status
+                text={`Done. The ${q?.outputToken.symbol ?? 'funds'} is in your wallet.`}
+                signature={step.signature}
+              />
               <Button kind="soft" onPress={() => router.back()}>
                 Close
               </Button>
@@ -231,7 +248,7 @@ export default function ExitScreen() {
           ) : null}
 
           <Txt muted style={{ ...type.micro, textAlign: 'center' }}>
-            Hermes builds and checks the swap, your wallet signs and sends it. Real funds on mainnet.
+            Hermes builds and checks the withdrawal, your wallet signs and sends it. Real funds on mainnet.
           </Txt>
         </>
       ) : null}
@@ -261,8 +278,3 @@ function SolscanLink({ signature }: { signature: string }) {
 function trimAmount(value: number): string {
   return value.toFixed(9).replace(/\.?0+$/, '')
 }
-
-const styles = StyleSheet.create({
-  segmented: { flexDirection: 'row', backgroundColor: colors.background, borderRadius: 20, padding: 2 },
-  segment: { flex: 1, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-})
