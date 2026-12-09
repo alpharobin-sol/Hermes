@@ -160,7 +160,7 @@ export default function Privacy() {
 
       <Section slug="privacy" id="telegram">
         <p>
-          Tala reads messages in the Hermes group to remove scams and spam. Each removal counts as a strike, held in
+          Tala reads messages in the Hermes group to remove scams and spam, and to answer requests for links and the keywords admins set (Tala keeps the keywords and their replies, never who asked). Each removal counts as a strike, held in
           memory for a week. When Tala removes, mutes or bans someone, the log notes their Telegram id and name, kept 7
           days.
         </p>
