@@ -1,5 +1,6 @@
 "use client"
 import { useState } from "react"
+import { isIosAndRedirectable } from "@solana/wallet-adapter-base"
 import { useWallet } from "@solana/wallet-adapter-react"
 import { Check, Wallet } from "lucide-react"
 
@@ -7,9 +8,23 @@ import { cn } from "@/lib/utils"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useWalletName } from "./use-wallet-name"
 
+// The wallet adapter adds Mobile Wallet Adapter in a phone's own browser on Android: it opens whichever wallet app the
+// phone has (Phantom, Solflare, Seed Vault) to approve, then comes back here
+const MOBILE_WALLET_ADAPTER = "Mobile Wallet Adapter"
+const READY_ORDER: Record<string, number> = { Installed: 0, Loadable: 1, NotDetected: 2, Unsupported: 3 }
+
 // Pick a wallet to connect
 export function ConnectWalletDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const { wallet, select, connect, wallets } = useWallet()
+  const { wallet, select, connect, wallets: all } = useWallet()
+  // Wallets that can connect here first. On a phone, where no browser extension exists, a wallet that isn't on the
+  // device would only open its website, so it is left out whenever one that can connect is listed: Android's phone
+  // wallets, or on an iPhone Phantom and Solflare, which open Hermes in their own browser to connect and sign there.
+  const ready = all.filter((w) => w.readyState === "Installed" || w.readyState === "Loadable")
+  const android = all.some((w) => w.adapter.name === MOBILE_WALLET_ADAPTER)
+  const iphone = typeof navigator !== "undefined" && isIosAndRedirectable()
+  const wallets = [...((android || iphone) && ready.length > 0 ? ready : all)].sort(
+    (a, b) => (READY_ORDER[a.readyState] ?? 9) - (READY_ORDER[b.readyState] ?? 9)
+  )
 
   // The provider's autoConnect connects once the selection lands. Calling connect() here would race it.
   const handleSelectWallet = (walletName: string) => {
@@ -42,7 +57,7 @@ export function ConnectWalletDialog({ open, onOpenChange }: { open: boolean; onO
                 className="btn-frame pill-48 w-full justify-start text-body"
               >
                 {w.adapter.icon && <img src={w.adapter.icon} alt="" className="pill-icon" />}
-                <span>{w.adapter.name}</span>
+                <span>{w.adapter.name === MOBILE_WALLET_ADAPTER ? "Wallet on this phone" : w.adapter.name}</span>
                 {w.readyState === "Installed" && (
                   <span className="ml-auto inline-flex items-center gap-1 text-small font-medium text-muted-foreground">
                     <Check className="size-3" />
@@ -51,6 +66,13 @@ export function ConnectWalletDialog({ open, onOpenChange }: { open: boolean; onO
                 )}
               </button>
             ))}
+            {(android || iphone) && ready.length > 0 && (
+              <p className="m-0 pt-1 text-small text-muted-foreground">
+                {android
+                  ? "Wallet on this phone opens Phantom, Solflare or Seed Vault to approve, then brings you back here."
+                  : "Your wallet opens Hermes in its own browser. Connect and sign there."}
+              </p>
+            )}
           </div>
         </div>
       </DialogContent>
@@ -84,7 +106,7 @@ export function CustomConnectButton({ className, onOpenPortfolio }: { className?
           <Wallet className="size-4 shrink-0" strokeWidth={2} />
         )}
         {connected ? (
-          <span className="max-w-[9rem] truncate md:max-w-[14rem]">{name ?? short}</span>
+          <span className="max-w-[7.5rem] truncate min-[400px]:max-w-[9rem] md:max-w-[14rem]">{name ?? short}</span>
         ) : (
           // One label, so its text reads "Connect wallet" and not "ConnectConnect wallet"
           <span>

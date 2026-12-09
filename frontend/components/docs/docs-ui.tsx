@@ -153,7 +153,7 @@ export function DocCard({ slug }: { slug: string }) {
 
 export function CardGrid({ slugs }: { slugs: string[] }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {slugs.map((slug) => (
         <DocCard key={slug} slug={slug} />
       ))}

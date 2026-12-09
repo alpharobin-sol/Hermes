@@ -395,7 +395,7 @@ async function OnTheMarket({ route }: { route: YieldRoute }) {
   if (facts.length === 0) return null
   const staking = route.category === "liquid-staking"
   return (
-    <section id="on-the-market" className="site-frame grid scroll-mt-24 gap-8 pt-16 md:pt-24 lg:grid-cols-2 lg:gap-14">
+    <section id="on-the-market" className="site-frame grid grid-cols-1 scroll-mt-24 gap-8 pt-16 md:pt-24 lg:grid-cols-2 lg:gap-14">
       <div>
         <SectionTitle
           eyebrow="On the market"
@@ -472,7 +472,7 @@ async function Market({ route }: { route: YieldRoute }) {
   const sources = marketSources(route)
   const lending = route.category === "lending"
   return (
-    <section id="market" className="site-frame grid scroll-mt-24 gap-8 pt-16 md:pt-24 lg:grid-cols-2 lg:gap-14">
+    <section id="market" className="site-frame grid grid-cols-1 scroll-mt-24 gap-8 pt-16 md:pt-24 lg:grid-cols-2 lg:gap-14">
       <div>
         <SectionTitle
           eyebrow="Market"
@@ -515,7 +515,7 @@ function InAndOut({ route }: { route: YieldRoute }) {
     ["Getting out", out],
   ]
   return (
-    <section className="site-frame grid gap-4 pt-16 md:pt-24 lg:grid-cols-2">
+    <section className="site-frame grid grid-cols-1 gap-4 pt-16 md:pt-24 lg:grid-cols-2">
       <div className="plaque arch [--arch:72px]">
         <div className="plaque-inner h-full px-6 pb-7 pt-12 md:px-9 md:pt-14">
           <h2 className="font-display text-heading font-bold md:text-display-sm">How it works</h2>
@@ -551,7 +551,7 @@ function Compare({ route, sameToken }: { route: YieldRoute; sameToken: YieldRout
   return (
     <section id="compare" className="site-frame scroll-mt-24 pt-16 md:pt-24">
       {/* From 1280px the heading sits beside the list, like the landing page's questions */}
-      <div className="mx-auto grid max-w-[760px] gap-8 xl:max-w-none xl:grid-cols-[minmax(0,1fr)_minmax(0,760px)] xl:items-start xl:gap-16">
+      <div className="mx-auto grid max-w-[760px] grid-cols-1 gap-8 xl:max-w-none xl:grid-cols-[minmax(0,1fr)_minmax(0,760px)] xl:items-start xl:gap-16">
         <div className="text-center xl:sticky xl:top-28 xl:pt-8 xl:text-left">
           <SectionTitle
             eyebrow={`${sameToken.length} ${route.token} routes`}

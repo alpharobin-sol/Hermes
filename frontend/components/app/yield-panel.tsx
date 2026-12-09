@@ -410,7 +410,7 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
       // token list, the picked token and the swap: routes, the picked route, the deposit, each wider as the screen
       // grows. The frame spans the screen, up to 1920px. The side columns stay in view while the picked route's column
       // scrolls (the design audit, 6 Dec 2026): the deposit from 1024px, the routes from 1280px (sticky-column, above).
-      className="app-frame grid scroll-mt-24 items-start gap-5 pb-6 pt-3 md:gap-6 md:pb-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:pt-8 xl:grid-cols-[360px_minmax(0,1fr)_340px] 2xl:grid-cols-[420px_minmax(0,1fr)_380px] min-[112.5rem]:grid-cols-[460px_minmax(0,1fr)_400px]"
+      className="app-frame grid grid-cols-1 scroll-mt-24 items-start gap-5 pb-6 pt-3 md:gap-6 md:pb-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:pt-8 xl:grid-cols-[360px_minmax(0,1fr)_340px] 2xl:grid-cols-[420px_minmax(0,1fr)_380px] min-[112.5rem]:grid-cols-[460px_minmax(0,1fr)_400px]"
     >
       {/* Phones and tablets: a toolbar over the card, like a swap app's. Desktop shows the network in the header. */}
       <div className="-mb-2 flex items-center justify-between gap-3 lg:hidden">
@@ -448,6 +448,7 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
         isQuickActive={isQuickActive}
         routes={visibleRoutes}
         totalForToken={forToken.length}
+        sameToken={forToken}
         view={view}
         onView={setView}
         expanded={expanded}

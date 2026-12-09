@@ -46,7 +46,7 @@ export default function SafetyScore() {
       <Section slug="safety-score" id="market">
         <p>
           Beside the score, each route shows its market today, read from the chain or the protocol every 10 minutes. It
-          sits under the picked route on a laptop or desktop, and on every route page.
+          sits under the picked route on a laptop or desktop, in Details on a phone, and on every route page.
         </p>
         <Table
           head={["Term", "What it tells you"]}

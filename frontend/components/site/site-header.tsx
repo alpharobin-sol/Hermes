@@ -19,7 +19,7 @@ export function SiteHeader({ wide = false }: { wide?: boolean }) {
   return (
     <header className="sticky top-0 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
       <div className={`${wide ? "app-frame" : "site-frame"} flex h-16 items-center justify-between gap-6 md:h-[76px]`}>
-        <Link href="/" aria-label="Hermes home" className="flex items-center">
+        <Link href="/" aria-label="Hermes home" className="-my-2.5 flex items-center py-2.5">
           <Wordmark className="h-[22px] md:h-[26px]" />
         </Link>
         <nav aria-label="Hermes" className="hidden lg:block">

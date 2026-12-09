@@ -1,9 +1,9 @@
 import type React from "react"
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { Cormorant_Garamond, Inter } from "next/font/google"
 import "./globals.css"
 import "./styles/wallet-adapter.css"
-import { ThemeProvider } from "@/components/theme-provider"
+import { ThemeColor, ThemeProvider } from "@/components/theme-provider"
 import { SITE_URL } from "@/lib/site"
 
 // Two families, one job each. Cormorant Garamond sets headlines and the Roman capitals over sections. Inter sets
@@ -25,6 +25,16 @@ const TITLE = "Hermes: Compare Live Solana Staking and Lending APYs"
 const DESCRIPTION =
   "Compare live Solana staking and lending APYs, from JitoSOL and mSOL to Kamino and Jupiter Lend. Safety Score on every route. Deposit from your own wallet."
 const X_HANDLE = "@Hermes_agg"
+
+// Phones: the keyboard shrinks the page on Android (as Safari already does), so a sheet with a field (a withdrawal's
+// amount, an alert's email) rises above the keyboard instead of sitting behind it. The browser's bar takes Night's
+// fill, the default theme; ThemeColor sets Aurora's plaster when Aurora is picked.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  interactiveWidget: "resizes-content",
+  themeColor: "#160b08",
+}
 
 // The share image (opengraph-image.tsx, twitter-image.tsx: live top rated routes) sits next to this file, and Next adds its tags.
 // Search Console codes come from the environment, so the owner can paste them into Vercel without a code change.
@@ -114,6 +124,7 @@ export default function RootLayout({
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }} />
         {/* Night is the default (owner's call, 4 Dec 2026). Aurora is a choice in Settings, not taken from the system setting. */}
         <ThemeProvider defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
+          <ThemeColor />
           {/* The landing page (site) and the app (app) each bring their own header, footer and the cookie banner. The
               admin (admin.hermesagg.xyz) sets no cookie and loads no analytics, so it has no banner. */}
           {children}
