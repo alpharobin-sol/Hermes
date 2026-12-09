@@ -18,7 +18,8 @@ import { linkTelegramChat, routeNames, telegramWatching, unlinkTelegramChat } fr
  *   profits), as are links to other Telegram groups, posts made as a channel, and, for a member's first day, links
  *   and forwards. Names made to look like Hermes staff are banned. Each removal is a strike: a warning, then a
  *   day's mute, then a ban. A newcomer posting a scam is banned at once. Flooding (more than 6 messages in 10
- *   seconds) mutes for 10 minutes. Admins are never touched.
+ *   seconds) mutes for 10 minutes. Admins are never touched, nor are bots an admin added (a buy bot posts links
+ *   by design), since a bot anyone else adds is banned on arrival.
  * - Answers: Herald answers when mentioned, replied to or asked with /ask, and on his own when a member asks a
  *   question about Hermes. Answers come from Claude (answers.ts).
  *
@@ -387,6 +388,9 @@ export function createHeraldBot(options: HeraldOptions): Bot {
     if (message.is_automatic_forward || message.sender_chat?.id === chatId) return next();
     const user = message.from;
     if (!user || (await isAdmin(ctx, chatId, user))) return next();
+    // A bot still in the group was added by an admin (any other is banned on arrival), so it is trusted like one.
+    // A buy bot's posts carry links and would otherwise read as a newcomer's, struck and in the end banned.
+    if (user.is_bot) return next();
 
     if (message.sender_chat) {
       await quietly(ctx.api.deleteMessage(chatId, message.message_id));
@@ -499,7 +503,9 @@ export function createHeraldBot(options: HeraldOptions): Bot {
         return;
       }
       if (!mayAnswer(from.id)) return;
-      await quietly(ctx.api.sendChatAction(message.chat.id, 'typing'));
+      // In a group with topics, answer in the topic the question was asked in
+      const topic = message.is_topic_message ? { message_thread_id: message.message_thread_id } : {};
+      await quietly(ctx.api.sendChatAction(message.chat.id, 'typing', topic));
       const replyingTo = message.reply_to_message?.text ?? message.reply_to_message?.caption;
       const said = await ask({ name: from.first_name, text, replyingTo });
       if (!said) {
@@ -508,6 +514,7 @@ export function createHeraldBot(options: HeraldOptions): Bot {
       }
       await quietly(
         ctx.api.sendMessage(message.chat.id, said, {
+          ...topic,
           reply_parameters: { message_id: message.message_id },
           link_preview_options: { is_disabled: true },
         })
