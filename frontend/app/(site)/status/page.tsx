@@ -128,7 +128,7 @@ export default async function StatusPage() {
           <h2 id="now-title" className="px-1 font-display text-heading font-semibold">
             Right now
           </h2>
-          <ul className="m-0 mt-4 grid list-none gap-4 p-0 md:grid-cols-2 xl:grid-cols-4">
+          <ul className="m-0 mt-4 grid grid-cols-1 list-none gap-4 p-0 md:grid-cols-2 xl:grid-cols-4">
             {parts(health).map((part) => (
               <li key={part.name} className="plaque">
                 <div className="plaque-inner flex h-full flex-col gap-2 p-5 md:p-6">
@@ -152,7 +152,7 @@ export default async function StatusPage() {
         </section>
       )}
 
-      <section aria-labelledby="method-title" className="mt-12 grid gap-8 md:mt-16 lg:grid-cols-2 lg:gap-12">
+      <section aria-labelledby="method-title" className="mt-12 grid grid-cols-1 gap-8 md:mt-16 lg:grid-cols-2 lg:gap-12">
         <div>
           <h2 id="method-title" className="font-display text-heading font-semibold">
             How it&apos;s measured

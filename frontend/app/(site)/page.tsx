@@ -463,7 +463,7 @@ function Why() {
         Each protocol has its own app, its own words and its own rate, and the rate it shows is not always what you keep.
         Hermes compares the routes, scores each one and builds the deposit. Your funds go straight to the protocol.
       </p>
-      <ul className="m-0 mt-12 grid list-none gap-9 p-0 md:mt-16 md:grid-cols-3 md:gap-10">
+      <ul className="m-0 mt-12 grid grid-cols-1 list-none gap-9 p-0 md:mt-16 md:grid-cols-3 md:gap-10">
         {PILLARS.map((pillar) => (
           <li key={pillar.title} className="flex flex-col border-t border-gilt pt-5">
             <span className="label-caps text-ornament">{pillar.eyebrow}</span>
@@ -548,7 +548,7 @@ function HowItWorks({ routes }: { routes: YieldRoute[] | null }) {
   return (
     <section id="how" className="reveal site-frame scroll-mt-24 pt-20 md:pt-32">
       <SectionHead eyebrow="How it works" title="Four steps, one signature" intro="No account and no sign-up. Connect a wallet when you are ready to deposit." />
-      <ol className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
+      <ol className="m-0 grid grid-cols-1 list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map((step) => (
           <li key={step.numeral} className="plaque arch flex [--arch:96px]">
             <div className="plaque-inner flex w-full flex-col">
@@ -757,7 +757,7 @@ function SafetyScore({ routes }: { routes: YieldRoute[] | null }) {
 
 function Alerts() {
   return (
-    <section id="alerts" className="reveal site-frame grid scroll-mt-24 items-center gap-10 pt-20 md:pt-32 lg:grid-cols-2 lg:gap-16">
+    <section id="alerts" className="reveal site-frame grid grid-cols-1 scroll-mt-24 items-center gap-10 pt-20 md:pt-32 lg:grid-cols-2 lg:gap-16">
       <div className="arch order-2 rounded-b-card border border-frame bg-secondary/60 px-4 pb-4 pt-14 [--arch:80px] sm:px-6 sm:pb-6 md:px-8 md:pb-8 md:pt-20 md:[--arch:120px] lg:order-1">
         <ul aria-label="What alerts cover" className="m-0 flex list-none flex-col gap-3 p-0">
           {ALERT_KINDS.map((kind, index) => (
@@ -821,7 +821,7 @@ function Audiences() {
         title="For money that should be earning"
         intro="Yield without living in ten apps, and without guessing which ones hold up."
       />
-      <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="m-0 grid grid-cols-1 list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
         {AUDIENCES.map((audience) => (
           <li key={audience.title} className="plaque arch [--arch:96px]">
             <div className="plaque-inner flex h-full flex-col items-center gap-2 px-5 pb-6 pt-8 text-center">
@@ -842,7 +842,7 @@ function Custody() {
   return (
     <section
       id="custody"
-      className="reveal site-frame grid scroll-mt-24 gap-10 pt-20 md:pt-32 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,2fr)] lg:gap-16"
+      className="reveal site-frame grid grid-cols-1 scroll-mt-24 gap-10 pt-20 md:pt-32 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,2fr)] lg:gap-16"
     >
       <div>
         <h2 className="font-display text-display font-semibold md:text-display-lg">Funds never touch Hermes</h2>
@@ -851,7 +851,7 @@ function Custody() {
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
       </div>
-      <ul className="m-0 grid list-none gap-9 p-0 md:grid-cols-3 md:gap-8">
+      <ul className="m-0 grid grid-cols-1 list-none gap-9 p-0 md:grid-cols-3 md:gap-8">
         {CUSTODY.map((item) => (
           <li key={item.title} className="border-t border-gilt pt-5">
             <h3 className="text-balance font-display text-heading font-bold">{item.title}</h3>
@@ -871,7 +871,7 @@ function Roadmap() {
         title="Where Hermes is going"
         intro="The index first, then the router, then automation. One route at a time, each one checked before it goes in."
       />
-      <ol className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
+      <ol className="m-0 grid grid-cols-1 list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
         {ROADMAP.map((stage, index) => (
           <li key={stage.title} className="plaque arch [--arch:96px]">
             <div className="plaque-inner flex h-full flex-col items-center gap-2 px-5 pb-6 pt-8 text-center">

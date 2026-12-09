@@ -46,13 +46,23 @@ function DialogOverlay({
   )
 }
 
+// On a phone (under 640px) a dialog rises from the bottom as a sheet, the way wallets and swap apps show a review:
+// full width, within the thumb's reach, never taller than 92% of the screen, its content scrolling inside it so the
+// button at its foot can always be reached (a reader's report, 9 Dec 2026: on a small phone the deposit review ran
+// past the screen with Confirm below it). Wider, it stays centred, no taller than the screen less 32px.
+// phoneSheet={false} keeps a dialog centred on phones too (Docs' search, which wants the keyboard below it).
+const PHONE_SHEET =
+  'max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none max-sm:max-h-[92dvh] max-sm:pb-[env(safe-area-inset-bottom)] max-sm:data-[state=open]:zoom-in-100 max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:slide-in-from-bottom max-sm:data-[state=closed]:slide-out-to-bottom'
+
 function DialogContent({
   className,
   children,
   showCloseButton = true,
+  phoneSheet = true,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  phoneSheet?: boolean
 }) {
   return (
     <DialogPortal data-slot="dialog-portal">
@@ -60,8 +70,9 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full select-none max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-card border p-6 shadow-lg duration-200 sm:max-w-lg',
+          'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full select-none max-w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain translate-x-[-50%] translate-y-[-50%] gap-4 rounded-card border p-6 shadow-lg duration-200 sm:max-w-lg',
           className,
+          phoneSheet && PHONE_SHEET,
         )}
         {...props}
       >

@@ -120,23 +120,37 @@ export function RouteDetail({
   sameToken,
   split,
   loading,
+  inCard = false,
+  id,
   className,
 }: {
   route: YieldRoute | null
   sameToken: YieldRoute[] // every route for the token, for the APY's rank
   split: YieldRoute[] | null // the routes a Top rated split spreads across, while it's on
   loading: boolean
+  // Inside the phone and tablet deposit card, opened from its Details arrow: a box on the page's fill, not a panel,
+  // without the header the card's own Into tile already shows, and the route page's link at its foot
+  inCard?: boolean
+  id?: string
   className?: string
 }) {
   return (
-    <section aria-label={split ? "Split routes" : "Route details"} className={cn("panel @container min-w-0 overflow-hidden [--chart-1:#b5651d] dark:[--chart-1:#c98a3a]", className)}>
+    <section
+      id={id}
+      aria-label={split ? "Split routes" : route ? `${route.name} in detail` : "Route details"}
+      className={cn(
+        "@container min-w-0 overflow-hidden [--chart-1:#b5651d] dark:[--chart-1:#c98a3a]",
+        inCard ? "rounded-field bg-background" : "panel",
+        className,
+      )}
+    >
       <div>
         {loading ? (
           <DetailSkeleton />
         ) : split ? (
           <SplitDetail routes={split} />
         ) : route ? (
-          <Detail key={route.id} route={route} sameToken={sameToken} />
+          <Detail key={route.id} route={route} sameToken={sameToken} inCard={inCard} />
         ) : (
           <p className="px-6 py-10 text-center text-body text-muted-foreground">Pick a route to see its numbers.</p>
         )}
@@ -145,7 +159,7 @@ export function RouteDetail({
   )
 }
 
-function Detail({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[] }) {
+function Detail({ route, sameToken, inCard }: { route: YieldRoute; sameToken: YieldRoute[]; inCard: boolean }) {
   const best = Math.max(...sameToken.map((candidate) => candidate.apy))
   const rank = [...sameToken].sort((a, b) => b.apy - a.apy).findIndex((candidate) => candidate.id === route.id) + 1
   const exit = exitStat(route)
@@ -184,24 +198,26 @@ function Detail({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute
 
   return (
     <>
-      <div className="flex items-center gap-4 px-5 py-4 @2xl:px-6">
-        <Medallion route={route} className="size-12" />
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h2 className="truncate text-title font-semibold">{route.name}</h2>
-          <p className="truncate text-small text-muted-foreground">
-            {typeLabel(route)}
-            {route.curator && ` · curated by ${route.curator}`}
-          </p>
+      {!inCard && (
+        <div className="flex items-center gap-4 px-4 py-4 @md:px-5 @2xl:px-6">
+          <Medallion route={route} className="size-12" />
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <h2 className="truncate text-title font-semibold">{route.name}</h2>
+            <p className="truncate text-small text-muted-foreground">
+              {typeLabel(route)}
+              {route.curator && ` · curated by ${route.curator}`}
+            </p>
+          </div>
+          <Link href={routePath(route)} className="btn-soft pill-36 shrink-0 text-small">
+            <span>Route page</span>
+            <ArrowRight className="size-3.5" aria-hidden="true" />
+          </Link>
         </div>
-        <Link href={routePath(route)} className="btn-soft pill-36 shrink-0 text-small">
-          <span>Route page</span>
-          <ArrowRight className="size-3.5" aria-hidden="true" />
-        </Link>
-      </div>
+      )}
 
       <dl className={cn("m-0 grid grid-cols-2 bg-plate", stats.length === 4 ? "@2xl:grid-cols-4" : "@2xl:grid-cols-3")}>
         {stats.map((stat) => (
-          <div key={stat.label} className="flex min-w-0 flex-col gap-1 px-5 py-4 @2xl:px-6">
+          <div key={stat.label} className="flex min-w-0 flex-col gap-1 px-4 py-4 @md:px-5 @2xl:px-6">
             <dt className="label-caps text-micro">{stat.label}</dt>
             <dd className="m-0 text-heading font-semibold tabular-nums">{stat.value}</dd>
             <dd className="m-0 text-small text-muted-foreground">{stat.note}</dd>
@@ -210,7 +226,7 @@ function Detail({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute
       </dl>
 
       {exitTight(route) && (
-        <p className="mx-5 mt-4 flex items-start gap-2.5 rounded-row border border-warning-line bg-warning-surface px-4 py-3 text-small @2xl:mx-6">
+        <p className="mx-4 mt-4 flex items-start gap-2.5 rounded-row border border-warning-line bg-warning-surface px-4 py-3 text-small @md:mx-5 @2xl:mx-6">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
           Almost all of this reserve is borrowed right now, so a withdrawal may wait until borrowers repay.
         </p>
@@ -218,13 +234,13 @@ function Detail({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute
 
       <History route={route} />
 
-      <div data-tour="score" className="px-5 pb-6 pt-3 @2xl:px-6">
+      <div data-tour={inCard ? undefined : "score"} className="px-4 pb-6 pt-3 @md:px-5 @2xl:px-6">
         {route.safety ? (
           <>
             <h3 className="flex items-baseline gap-2 text-lead font-semibold">
               Why {route.name} scores <span className={level.text}>{route.safety.score}</span>
             </h3>
-            <div className="mt-4 grid gap-x-8 gap-y-4 @2xl:grid-cols-2 [&>p]:col-span-full">
+            <div className="mt-4 grid grid-cols-1 gap-x-8 gap-y-4 @2xl:grid-cols-2 [&>p]:col-span-full">
               <SafetyParts route={route} />
             </div>
           </>
@@ -236,6 +252,15 @@ function Detail({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute
       <OnTheMarket route={route} />
 
       <Market route={route} />
+
+      {inCard && (
+        <div className="px-4 pb-4 @md:px-5">
+          <Link href={routePath(route)} className="btn-soft pill-44 w-full text-body">
+            <span>Open {route.name}&apos;s route page</span>
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+        </div>
+      )}
     </>
   )
 }
@@ -272,7 +297,7 @@ function OnTheMarket({ route }: { route: YieldRoute }) {
   if (!loading && facts.length === 0) return null
   const staking = route.category === "liquid-staking"
   return (
-    <div className="px-5 pb-6 pt-3 @2xl:px-6">
+    <div className="px-4 pb-6 pt-3 @md:px-5 @2xl:px-6">
       <h3 className="text-lead font-semibold">{staking ? `${symbol} on the market` : `${route.token} against $1`}</h3>
       {loading ? (
         <span aria-hidden="true" className="mt-4 block h-24 animate-pulse rounded-field bg-hairline" />
@@ -316,7 +341,7 @@ function Market({ route }: { route: YieldRoute }) {
   const sources = marketSources(route)
   if (!route.market) return null
   return (
-    <div className="px-5 pb-6 pt-3 @2xl:px-6">
+    <div className="px-4 pb-6 pt-3 @md:px-5 @2xl:px-6">
       <h3 className="text-lead font-semibold">The market today</h3>
       {facts.length > 0 ? (
         <MarketFacts facts={facts} className="mt-4 @lg:grid-cols-2" />
@@ -364,7 +389,7 @@ function History({ route }: { route: YieldRoute }) {
   const metricName = metric === "apy" ? "APY" : "Deposits"
 
   return (
-    <div className="px-5 py-5 @2xl:px-6">
+    <div className="px-4 py-5 @md:px-5 @2xl:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SlidingToggle
           label="Chart"
@@ -458,7 +483,7 @@ function History({ route }: { route: YieldRoute }) {
 // A split has no single route: each part side by side with the numbers that matter for it
 function SplitDetail({ routes }: { routes: YieldRoute[] }) {
   return (
-    <div className="px-5 py-5 @2xl:px-6">
+    <div className="px-4 py-5 @md:px-5 @2xl:px-6">
       <h2 className="text-title font-semibold">Split across {routes.length} top rated routes</h2>
       <p className="mt-1 text-small text-muted-foreground">An even share in each. Pick one route in the list to end the split.</p>
       <div className="mt-4 overflow-x-auto">

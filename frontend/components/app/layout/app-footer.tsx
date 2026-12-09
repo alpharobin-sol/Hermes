@@ -14,20 +14,20 @@ export function AppFooter() {
             <span className="text-small text-muted-foreground">© {new Date().getFullYear()} Hermes</span>
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-small">
-            <Link href="/docs/terms" className="text-muted-foreground transition-colors hover:text-foreground">
+            <Link href="/docs/terms" className="py-1 text-muted-foreground transition-colors hover:text-foreground">
               Terms
             </Link>
-            <Link href="/docs/privacy" className="text-muted-foreground transition-colors hover:text-foreground">
+            <Link href="/docs/privacy" className="py-1 text-muted-foreground transition-colors hover:text-foreground">
               Privacy
             </Link>
-            <Link href="/docs/cookies" className="text-muted-foreground transition-colors hover:text-foreground">
+            <Link href="/docs/cookies" className="py-1 text-muted-foreground transition-colors hover:text-foreground">
               Cookie policy
             </Link>
-            <CookieSettingsButton className="text-muted-foreground transition-colors hover:text-foreground" />
-            <Link href="/brand" className="text-muted-foreground transition-colors hover:text-foreground">
+            <CookieSettingsButton className="py-1 text-muted-foreground transition-colors hover:text-foreground" />
+            <Link href="/brand" className="py-1 text-muted-foreground transition-colors hover:text-foreground">
               Brand
             </Link>
-            <Link href="/status" className="text-muted-foreground transition-colors hover:text-foreground">
+            <Link href="/status" className="py-1 text-muted-foreground transition-colors hover:text-foreground">
               Status
             </Link>
           </div>

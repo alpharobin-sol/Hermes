@@ -86,7 +86,7 @@ export function marketFacts(route: YieldRoute): MarketFact[] {
   }
 
   if (terms.fee) {
-    const who = route.category === "liquid-staking" ? "Pool's cut" : route.curator ? "Vault's cut" : `${route.protocol}'s cut`
+    const who = route.category === "liquid-staking" ? "Pool's cut" : route.curator ? "Vault's cut" : `${route.name}'s cut`
     facts.push({
       label: who,
       value: percent(terms.fee.share),
