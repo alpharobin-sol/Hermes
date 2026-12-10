@@ -49,11 +49,38 @@ export interface StakingRecord {
   solUsd: { then: { at: string; usd: number }; now: { at: string; usd: number } } | null
 }
 
+// Who holds a staking token: the count and its last 30 days, the largest 10 with CoinGecko's names for them, and which
+// of those no key controls (a pool, a vault, a lending reserve), read on chain by Hermes
+export interface HolderRow {
+  rank: number
+  name: string | null
+  owner: string
+  kind: "program" | "wallet" | null
+  share: number | null
+  amount: number | null
+}
+
+export interface WhoHolds {
+  count: number
+  top10: number | null
+  updatedAt: string | null
+  top?: HolderRow[] | null
+  topUpdatedAt?: string | null
+  programShare?: number | null
+  trend?: {
+    days: number
+    from: { at: string; count: number }
+    to: { at: string; count: number }
+    change: number
+    points: { at: string; count: number }[]
+  } | null
+}
+
 export interface MarketRecord {
   routeId: string
   record: StakingRecord | null
   recordNote: string | null
-  holders: { count: number; top10: number | null; updatedAt: string | null } | null
+  holders: WhoHolds | null
   holdersNote: string | null
   attribution: Attribution
   onchainAttribution: Attribution

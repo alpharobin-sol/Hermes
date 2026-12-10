@@ -290,6 +290,66 @@ export async function tokenInfo(mint: string): Promise<TokenInfo> {
   };
 }
 
+export interface TopHolder {
+  rank: number;
+  address: string; // as CoinGecko gives it: a wallet, or a token account (services/market-record.ts finds its owner)
+  label: string | null; // CoinGecko's name for it, e.g. an exchange or a protocol
+  share: number | null; // of the supply, 0.12 = 12%
+  amount: number | null; // tokens
+  valueUsd: number | null;
+}
+
+const num = (value: unknown): number | null => {
+  const n = Number(value);
+  return value !== null && value !== undefined && value !== '' && Number.isFinite(n) ? n : null;
+};
+
+/**
+ * A token's largest holders, from CoinGecko's onchain data (Analyst plan and up; in beta at CoinGecko). Its percentage
+ * is of the supply, in percent.
+ */
+export async function topHolders(mint: string, count = 10): Promise<{ holders: TopHolder[]; updatedAt: string | null }> {
+  const data = await coingecko<{ data?: { attributes?: { holders?: any[]; last_updated_at?: string } } }>(
+    `/onchain/networks/solana/tokens/${mint}/top_holders`,
+    { holders: count },
+    'onchain/tokens/top_holders'
+  );
+  const rows = Array.isArray(data?.data?.attributes?.holders) ? data!.data!.attributes!.holders! : [];
+  const holders = rows
+    .filter((row) => typeof row?.address === 'string' && row.address)
+    .map((row, i): TopHolder => {
+      const percentage = num(row.percentage);
+      return {
+        rank: num(row.rank) ?? i + 1,
+        address: row.address,
+        label: typeof row.label === 'string' && row.label.trim() ? row.label.trim() : null,
+        share: percentage !== null && percentage >= 0 && percentage <= 100 ? percentage / 100 : null,
+        amount: num(row.amount),
+        valueUsd: num(row.value),
+      };
+    })
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, count);
+  const at = data?.data?.attributes?.last_updated_at;
+  return { holders, updatedAt: typeof at === 'string' ? at : null };
+}
+
+/**
+ * How many wallets held a token each day over the last 30 days (CoinGecko onchain, Analyst plan and up, in beta)
+ */
+export async function holderCounts(mint: string): Promise<{ at: number; count: number }[]> {
+  const data = await coingecko<{ data?: { attributes?: { token_holders_list?: unknown[] } } }>(
+    `/onchain/networks/solana/tokens/${mint}/holders_chart`,
+    { days: 30 },
+    'onchain/tokens/holders_chart'
+  );
+  const list = data?.data?.attributes?.token_holders_list;
+  return (Array.isArray(list) ? list : [])
+    .map((pair) => (Array.isArray(pair) ? { at: Date.parse(String(pair[0])), count: Number(pair[1]) } : null))
+    .filter((p): p is { at: number; count: number } => !!p && Number.isFinite(p.at) && p.count > 0)
+    .sort((a, b) => a.at - b.at);
+}
+
 /**
  * How many wallets hold a token and how much the largest ten keep, from CoinGecko's onchain token info
  */

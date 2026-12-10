@@ -109,6 +109,19 @@ export default function MarketCheck() {
         </List>
       </Section>
 
+      <Section slug="market-check" id="holders">
+        <p>
+          Each staking token&apos;s route page shows who holds it: how many wallets, how that changed in 30 days, and the largest
+          10 with CoinGecko&apos;s names for them and their share of the supply.
+        </p>
+        <p>
+          Hermes reads each of the 10 on chain to tell two kinds apart. An account no key controls (a pool, a vault, a lending
+          reserve, a bridge) can only be moved by its program, so it is not a person. A wallet has a key: a person, a fund or an
+          exchange. A token held mostly in pools and lending reserves is spread across the people using them; one held by a few
+          wallets can move fast when they sell.
+        </p>
+      </Section>
+
       <Section slug="market-check" id="live-price">
         <p>
           A staking token&apos;s route page and its picked route show its market price against the SOL behind it in its pool.
@@ -133,6 +146,8 @@ export default function MarketCheck() {
             ["Prices for the price check", "CoinGecko", "Minute"],
             ["Markets and their depth", "CoinGecko", "30 minutes"],
             ["Mint and freeze flags", "GeckoTerminal", "6 hours"],
+            ["The largest holders and 30 days of holder counts", "GeckoTerminal", "6 hours"],
+            ["Whether a holder has a key", "Hermes, on chain", "6 hours"],
             ["Pools and their liquidity", "GeckoTerminal", "10 minutes"],
             ["Mint and freeze authorities", "Hermes, on chain", "Hour"],
           ]}

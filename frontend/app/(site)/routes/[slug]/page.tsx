@@ -24,6 +24,7 @@ import {
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "@/components/app/market"
 import { CoinGeckoCredits, coingeckoFacts } from "@/components/app/coingecko-market"
+import { WhoHolds } from "@/components/app/who-holds"
 import { YearInRoute } from "@/components/app/year-in-route"
 import { routeMarketData } from "@/lib/api/market-data-api"
 import { MarketCheckAPI } from "@/lib/api/market-check-api"
@@ -416,6 +417,9 @@ async function OnTheMarket({ route }: { route: YieldRoute }) {
       </div>
       <MarketFacts facts={facts} className="content-start sm:grid-cols-2" />
       {data.record?.record && <YearInRoute record={data.record.record} symbol={symbol} className="lg:col-span-2" />}
+      {data.record?.holders?.top?.length ? (
+        <WhoHolds holders={data.record.holders} symbol={symbol} className="lg:col-span-2" />
+      ) : null}
     </section>
   )
 }

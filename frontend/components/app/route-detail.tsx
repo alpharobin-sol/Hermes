@@ -13,6 +13,7 @@ import { LineChart, niceRange, type Point } from "@/components/charts/chart-kit"
 import { SlidingToggle } from "@/components/ui/sliding-toggle"
 import { depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "./market"
 import { CoinGeckoCredits, coingeckoFacts } from "./coingecko-market"
+import { WhoHolds } from "./who-holds"
 import { YearInRoute } from "./year-in-route"
 import { routeMarketData, type RouteMarketData } from "@/lib/api/market-data-api"
 import { MarketCheckAPI, type MarketCheck } from "@/lib/api/market-check-api"
@@ -294,6 +295,7 @@ function OnTheMarket({ route }: { route: YieldRoute }) {
         <MarketFacts facts={facts} className="mt-4 @lg:grid-cols-2" />
       )}
       {data?.record?.record && <YearInRoute record={data.record.record} symbol={symbol} className="mt-6" />}
+      {data?.record?.holders?.top?.length ? <WhoHolds holders={data.record.holders} symbol={symbol} className="mt-6" /> : null}
       {data && <CoinGeckoCredits data={data} className="mt-3 text-micro text-muted-foreground" />}
     </div>
   )

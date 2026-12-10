@@ -79,13 +79,15 @@ export function coingeckoFacts(data: RouteMarketData, symbol: string): MarketFac
   }
 
   if (record?.holders) {
+    const trend = record.holders.trend
+    const change = trend ? `${signedPercent(trend.change)} in ${trend.days} days. ` : ""
     facts.push({
       label: "Holders",
       value: record.holders.count.toLocaleString("en-US"),
       note:
         record.holders.top10 !== null
-          ? `The largest 10 keep ${Math.round(record.holders.top10 * 100)}%, pools and exchanges among them`
-          : "Wallets holding it",
+          ? `${change}The largest 10 keep ${Math.round(record.holders.top10 * 100)}%, pools and exchanges among them`
+          : `${change}Wallets holding it`,
     })
   }
 
