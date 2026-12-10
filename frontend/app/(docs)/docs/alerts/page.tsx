@@ -41,6 +41,10 @@ export default function AlertsDocs() {
               "The protocol changes a route's terms: its deposit or borrow limit, what borrowers may take or where they are liquidated, a fee, the rate curve or the price feed.",
             ],
             ["Backing check failed", "Hermes's check of the chain finds less behind a token or share than holders are owed, or its value fell."],
+            [
+              "Pools emptying",
+              "A staking token's trading pools against SOL and dollars hold 35% or more less than at their high in the last day (GeckoTerminal, through the Market check).",
+            ],
           ]}
         />
       </Section>

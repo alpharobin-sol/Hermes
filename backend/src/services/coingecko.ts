@@ -228,24 +228,101 @@ export interface TokenHolders {
   updatedAt: string | null;
 }
 
+// GeckoTerminal's answer for "can someone mint or freeze it": "yes", "no", or null when it doesn't know
+export type AuthorityFlag = 'yes' | 'no' | null;
+
+export interface TokenInfo {
+  holders: TokenHolders | null;
+  mintAuthority: AuthorityFlag;
+  freezeAuthority: AuthorityFlag;
+  honeypot: boolean | null; // true: GeckoTerminal flags it as a token that can't be sold. "unknown" reads as null
+  developerShare: number | null; // share of the supply its creator holds, 0.02 = 2%
+  coinId: string | null; // CoinGecko's coin id, when the token has one
+}
+
+const flag = (value: unknown): AuthorityFlag => (value === 'yes' || value === 'no' ? value : null);
+
+/**
+ * A token's onchain facts from CoinGecko (GeckoTerminal): who holds it, and whether an authority can mint more of it or
+ * freeze holders' accounts. Hermes leaves out GeckoTerminal's trust score: it rates trading activity on new tokens and
+ * reads mSOL at 35 and JitoSOL at 90 (9 Dec 2026), which would mislead next to the Safety Score.
+ */
+export async function tokenInfo(mint: string): Promise<TokenInfo> {
+  const data = await coingecko<{ data?: { attributes?: any } }>(`/onchain/networks/solana/tokens/${mint}/info`, {}, 'onchain/tokens/info');
+  const a = data?.data?.attributes ?? {};
+  const holders = a.holders;
+  const count = Number(holders?.count);
+  const top10 = Number(holders?.distribution_percentage?.top_10);
+  const developer = Number(a.developer_holding_percentage);
+  return {
+    holders:
+      count > 0
+        ? {
+            count,
+            top10: top10 > 0 ? top10 / 100 : null,
+            updatedAt: typeof holders?.last_updated === 'string' ? holders.last_updated : null,
+          }
+        : null,
+    mintAuthority: flag(a.mint_authority),
+    freezeAuthority: flag(a.freeze_authority),
+    honeypot: a.is_honeypot === true ? true : a.is_honeypot === false ? false : null,
+    developerShare: a.developer_holding_percentage !== null && a.developer_holding_percentage !== undefined && Number.isFinite(developer) && developer >= 0 ? developer / 100 : null,
+    coinId: typeof a.coingecko_coin_id === 'string' && a.coingecko_coin_id ? a.coingecko_coin_id : null,
+  };
+}
+
 /**
  * How many wallets hold a token and how much the largest ten keep, from CoinGecko's onchain token info
  */
 export async function tokenHolders(mint: string): Promise<TokenHolders | null> {
-  const data = await coingecko<{ data?: { attributes?: { holders?: any } } }>(
-    `/onchain/networks/solana/tokens/${mint}/info`,
-    {},
-    'onchain/tokens/info'
+  return (await tokenInfo(mint)).holders;
+}
+
+export interface Ticker {
+  market: string; // the venue's name, e.g. "Binance", "Orca"
+  marketId: string; // CoinGecko's id for it, e.g. "binance", "raydium-clmm"
+  base: string;
+  target: string;
+  onchain: boolean; // a DEX pool or onchain order book (its pair is named by token addresses), else an exchange's book
+  volume24hUsd: number;
+  spread: number | null; // bid-ask spread, a share: 0.0012 = 0.12%
+  sellTo2pctUsd: number | null; // what selling takes to move the price 2% down, in USD
+  buyTo2pctUsd: number | null; // and buying, 2% up
+  lastTradedAt: string | null;
+}
+
+/**
+ * Where a coin trades, on exchanges and onchain, with each market's 24-hour volume, spread and the depth that moves its
+ * price 2% (`depth=true`). Stale and anomalous markets are left out, as CoinGecko flags them.
+ */
+export async function coinTickers(id: string): Promise<Ticker[]> {
+  const data = await coingecko<{ tickers?: any[] }>(
+    `/coins/${encodeURIComponent(id)}/tickers`,
+    { depth: true, order: 'volume_desc', include_exchange_logo: false },
+    'coins/tickers'
   );
-  const holders = data?.data?.attributes?.holders;
-  const count = Number(holders?.count);
-  if (!(count > 0)) return null;
-  const top10 = Number(holders?.distribution_percentage?.top_10);
-  return {
-    count,
-    top10: top10 > 0 ? top10 / 100 : null,
-    updatedAt: typeof holders?.last_updated === 'string' ? holders.last_updated : null,
-  };
+  const tickers: Ticker[] = [];
+  for (const t of data?.tickers ?? []) {
+    if (t?.is_stale || t?.is_anomaly) continue;
+    const base = String(t?.base ?? '');
+    const target = String(t?.target ?? '');
+    const number = (value: unknown) => (Number(value) > 0 ? Number(value) : null);
+    const spread = Number(t?.bid_ask_spread_percentage);
+    tickers.push({
+      market: String(t?.market?.name ?? ''),
+      marketId: String(t?.market?.identifier ?? ''),
+      base,
+      target,
+      // An onchain pool names its pair by token addresses; an exchange by symbols
+      onchain: base.length >= 32 || target.length >= 32,
+      volume24hUsd: Number(t?.converted_volume?.usd) || 0,
+      spread: Number.isFinite(spread) && spread >= 0 ? spread / 100 : null,
+      sellTo2pctUsd: number(t?.cost_to_move_down_usd),
+      buyTo2pctUsd: number(t?.cost_to_move_up_usd),
+      lastTradedAt: typeof t?.last_traded_at === 'string' ? t.last_traded_at : null,
+    });
+  }
+  return tickers;
 }
 
 export interface UsdPrice {

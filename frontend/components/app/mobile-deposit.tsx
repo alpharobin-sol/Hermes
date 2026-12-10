@@ -9,6 +9,7 @@ import { IS_DEVNET } from "@/lib/network"
 import type { YieldRoute } from "@/lib/api/yield-api"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { Medallion, RouteRows, formatApy } from "./rate-board"
+import { RouteDetail } from "./route-detail"
 import { AmountMessages, PrimaryAction, QUICK_AMOUNTS, RouteNotes, isOverCap, type BalanceIssue } from "./deposit-panel"
 import { formatTokenAmount, type Token } from "./tokens"
 import {
@@ -44,6 +45,7 @@ interface MobileDepositProps {
   isQuickActive: (pct: string) => boolean
   routes: YieldRoute[] // for the token, in the view, in sortBy order
   totalForToken: number
+  sameToken: YieldRoute[] // every route for the token, for the APY's rank in the route's details
   view: View
   onView: (view: View) => void
   expanded: boolean // all routes in the view, not just the top three
@@ -83,6 +85,7 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
     isQuickActive,
     routes,
     totalForToken,
+    sameToken,
     view,
     onView,
     expanded,
@@ -105,6 +108,10 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
   ref
 ) {
   const [tokenSheet, setTokenSheet] = useState(false)
+  // The picked route in detail, the way a laptop shows it beside the list (a reader's ask, 9 Dec 2026: on a phone
+  // there was no way to see a route's history, score parts or market). Opened from the Details arrow, kept open while
+  // the amount changes or another route is picked.
+  const [details, setDetails] = useState(false)
   const splitting = !!split?.on
   // Paid with another token, the balance shown is that token's
   const paying = !splitting && !!payWith?.pay
@@ -222,7 +229,29 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
             onView={onView}
             match={match}
             onChangeMatch={onChangeMatch}
+            details={details}
+            onDetails={() => setDetails((open) => !open)}
           />
+        )}
+
+        {/* With an amount the list takes the Into tile's place, so the picked route's Details arrow moves under it */}
+        {route && !splitting && showRoutes && (
+          <button
+            type="button"
+            onClick={() => setDetails((open) => !open)}
+            aria-expanded={details}
+            aria-controls={DETAILS_ID}
+            aria-label={`${details ? "Hide" : "Show"} ${route.name} in detail`}
+            className="flex items-center gap-3 rounded-field bg-accent px-3.5 py-2.5 text-left"
+          >
+            <Medallion route={route} className="size-8 bg-card" />
+            <span className="min-w-0 flex-1 truncate text-body font-semibold">{route.name}</span>
+            <DetailsArrow open={details} />
+          </button>
+        )}
+
+        {route && !splitting && details && (
+          <RouteDetail id={DETAILS_ID} inCard route={route} sameToken={sameToken} split={null} loading={false} />
         )}
 
         {route && !splitting && <SafetyBreakdown route={route} />}
@@ -231,37 +260,41 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
 
         {route && !splitting && <RouteNotes route={route} />}
 
-        {splitting ? (
-          <SplitAction
-            split={split!}
-            token={token.symbol}
-            isConnected={isConnected}
-            numericAmount={numericAmount}
-            balanceIssue={balanceIssue}
-            onConnect={onConnect}
-            onReview={onReview}
-          />
-        ) : (
-          <>
-            <PrimaryAction
-              route={route}
-              ratesStatus={ratesStatus}
+        {/* The button stays at the foot of the screen while the card is in view, so it is in reach with every route
+            listed or the route's details open, and settles at the card's foot */}
+        <div className="sticky bottom-0 z-10 -mx-3 -mb-3 flex flex-col gap-2.5 rounded-b-card bg-card px-3 pb-3 pt-2 before:pointer-events-none before:absolute before:inset-x-0 before:-top-3 before:h-3 before:bg-linear-to-t before:from-card before:to-transparent">
+          {splitting ? (
+            <SplitAction
+              split={split!}
               token={token.symbol}
               isConnected={isConnected}
               numericAmount={numericAmount}
               balanceIssue={balanceIssue}
-              overCap={overCap}
               onConnect={onConnect}
               onReview={onReview}
             />
-            {/* The toolbar's Mainnet beta pill already says real funds. Only the cap needs saying here. */}
-            {route?.deposit === "beta" && !IS_DEVNET && route.depositCap != null && (
-              <p className="-mt-0.5 text-center text-small text-muted-foreground">
-                Max {route.depositCap.toLocaleString()} {route.token} per deposit
-              </p>
-            )}
-          </>
-        )}
+          ) : (
+            <>
+              <PrimaryAction
+                route={route}
+                ratesStatus={ratesStatus}
+                token={token.symbol}
+                isConnected={isConnected}
+                numericAmount={numericAmount}
+                balanceIssue={balanceIssue}
+                overCap={overCap}
+                onConnect={onConnect}
+                onReview={onReview}
+              />
+              {/* The toolbar's Mainnet beta pill already says real funds. Only the cap needs saying here. */}
+              {route?.deposit === "beta" && !IS_DEVNET && route.depositCap != null && (
+                <p className="-mt-0.5 text-center text-small text-muted-foreground">
+                  Max {route.depositCap.toLocaleString()} {route.token} per deposit
+                </p>
+              )}
+            </>
+          )}
+        </div>
       </div>
 
       <TokenSheet
@@ -282,6 +315,18 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
 const BEST_TAG =
   "pill pill-20 bg-ink-surface text-micro font-semibold text-ink"
 
+const DETAILS_ID = "picked-route-details"
+
+// The Details arrow: a word and a chevron that turns when the route's details open under it
+function DetailsArrow({ open }: { open: boolean }) {
+  return (
+    <span className="pill pill-28 shrink-0 gap-1 bg-card text-small font-medium text-foreground">
+      <span>Details</span>
+      <ChevronDown className={cn("size-3.5 transition-transform duration-200", open && "rotate-180")} aria-hidden="true" />
+    </span>
+  )
+}
+
 // Before an amount: the best route, and a prompt to type one to compare them all
 function BestRoute({
   route,
@@ -292,6 +337,8 @@ function BestRoute({
   onView,
   match,
   onChangeMatch,
+  details,
+  onDetails,
 }: {
   route: YieldRoute | null
   routes: YieldRoute[]
@@ -301,13 +348,29 @@ function BestRoute({
   onView: (view: View) => void
   match: MatchPrefs | null
   onChangeMatch: () => void
+  details: boolean
+  onDetails: () => void
 }) {
   const [explainType, setExplainType] = useState(false)
   // Teal marks the best route only, the way the list below does
   const best = route != null && (match ? routes[0]?.id === route.id : bestApyRoute(routes)?.id === route.id)
   return (
     <div className="flex flex-col gap-2 rounded-field bg-accent px-3.5 py-3">
-      <span className="label-caps">Into</span>
+      <span className="flex min-h-7 items-center justify-between gap-3">
+        <span className="label-caps">Into</span>
+        {route && (
+          <button
+            type="button"
+            onClick={onDetails}
+            aria-expanded={details}
+            aria-controls={DETAILS_ID}
+            aria-label={`${details ? "Hide" : "Show"} ${route.name} in detail`}
+            className="-my-1 rounded-full"
+          >
+            <DetailsArrow open={details} />
+          </button>
+        )}
+      </span>
       {route ? (
         <>
           <span className="flex items-center gap-3">

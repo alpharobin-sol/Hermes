@@ -20,14 +20,17 @@ every route. Built for the Long Tail hackathon (Superteam Earn x CoinGecko), See
 - A route's page: today's APY and its rank, the Safety Score part by part with each source, the market today (deposit
   room, borrowers' terms, withdrawal caps, the protocol's cut, the backing check), APY and deposits over 7, 30 or 90 days
   from Hermes's own record, and the route on the market from CoinGecko (below).
+- Market check: on every route, who can mint or freeze its tokens (Hermes's read of each mint account beside
+  GeckoTerminal's flags), how much SOL its trading pools hold, and where a staking token trades with the selling that
+  moves each market 2%.
 - Deposit: type an amount and Hermes quotes it live, shows what you get, the path, the least you get, price impact,
-  slippage, any one-time rent and the MEV protection tip. Hermes builds and simulates the transaction, your wallet signs
+  slippage, a price check against CoinGecko, any one-time rent and the MEV protection tip. Hermes builds and simulates the transaction, your wallet signs
   and sends it with Mobile Wallet Adapter.
 - Portfolio: what your wallet holds in each route, its value, what it has earned and, for staking tokens, the market
   gap. Withdraw from any position in one screen.
 - Alerts: follow a route, or every route you hold. About every 15 minutes the phone checks and tells you when a route
-  leaves Top rated, its APY drops sharply, a lending reserve runs nearly dry, a staking token sells under its value, or
-  USDC trades under $1. At most once a day per route and kind, and the list never leaves the phone.
+  leaves Top rated, its APY drops sharply, a lending reserve runs nearly dry, a staking token sells under its value or
+  its trading pools empty, or USDC trades under $1. At most once a day per route and kind, and the list never leaves the phone.
 - Seeker: your `.skr` name and a Seeker Genesis badge on the wallet card.
 
 Hermes never holds your funds or your keys, and charges no fee.
@@ -52,6 +55,10 @@ hold actually trades at, and how it has traded. Each use answers a question a de
 | Who holds it?                                  | The holder count and the share the largest 10 keep                                                                               | `/onchain/networks/solana/tokens/{mint}/info`                               |
 | My USDC route pays in USDC: is USDC at $1?     | USDC against $1 now and its worst hour in 90 days, and a warning before a deposit at 0.5% under                                  | `/simple/price`, `/coins/usd-coin/market_chart`                             |
 | What is my portfolio worth?                    | Each position and the total in US dollars, and the total's move over 24 hours from prices alone                                  | `/simple/price` (SOL, USDC, USDT, `include_24hr_change`)                    |
+| Is this swap priced fairly?                    | Price check before every swap: what lands against what leaves, at CoinGecko's prices. Amber from 0.5% under, red from 1%         | `/simple/price`                                                             |
+| Can anyone mint more, or freeze mine?          | Who holds each token's mint and freeze authority: GeckoTerminal's flags, beside Hermes's own read of the mint account            | `/onchain/networks/solana/tokens/{mint}/info`                               |
+| Where else can it be sold?                     | Every market it trades on, exchanges and onchain, with 24-hour volume and the selling that moves its price 2%                    | `/coins/{id}/tickers?depth=true`                                            |
+| Are its trading pools emptying?                | Its pools' liquidity in SOL, and an alert when it falls 35% or more within a day                                                 | `/onchain/networks/solana/tokens/{mint}/pools`, read every 10 minutes       |
 
 A staking token's value in SOL only rises, so a close under an earlier high is a fall under its value. The worst close
 is a floor on how far it fell. A price over 6 hours old is shown but not judged, so a token nobody trades never reads as
@@ -59,7 +66,8 @@ a crash.
 
 The app never calls CoinGecko itself. Hermes's API holds the key on its server, calls CoinGecko, keeps the answers in
 memory (prices a minute, history and pools up to an hour, the year's record and holders 6 hours) and serves them with
-their credit: `GET /api/peg`, `GET /api/peg/:id`, `GET /api/peg/:id/record` and `GET /api/peg/stable`. Portfolio's
+their credit: `GET /api/peg`, `GET /api/peg/:id`, `GET /api/peg/:id/record`, `GET /api/peg/stable`, and for the
+Market check `GET /api/market-check/:id`, `GET /api/market-check/prices` and `GET /api/market-check/drains`. Portfolio's
 dollar values come with `GET /api/portfolio/:address`, which names each price's source: CoinGecko, or Jupiter for a token
 CoinGecko doesn't answer for. No key ships in
 the APK. Every screen with CoinGecko data says "Price data by CoinGecko", and "On-chain data provided by GeckoTerminal"
@@ -95,6 +103,10 @@ for it, from 1 December:
   this app and the website.
 - The same CoinGecko data on the website: each route page's On the market section, the app's picked route and the
   deposit dialog's USDC warning (`frontend/components/app/coingecko-market.tsx`, `frontend/lib/api/market-data-api.ts`).
+- The Market check, in the API, this app and the website: the price check in every swap dialog, who can mint or freeze
+  each token, where a staking token trades and how deep, and the alert when its pools empty
+  (`backend/src/services/market-check.ts`, `backend/src/api/market-check.ts`, `mobile/src/features/hermes/market-check.tsx`,
+  `frontend/components/app/market-check.tsx`, `frontend/components/app/price-check.tsx`, Docs at `/docs/market-check`).
 
 Deposits and withdrawals reuse Hermes's existing API (`POST /api/deposit/quote` and `/build`, `POST /api/withdraw/quote`
 and `/build`), which builds each transaction with the user as the only signer, simulates it, and adds a Jito tip

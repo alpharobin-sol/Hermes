@@ -20,6 +20,7 @@ import { isDeclined, notSentText, sendAndWatch, sendSigned, useSlowWallet } from
 import { RouteLogo } from "@/components/route-logo"
 import { reportUsage } from "@/lib/api/usage"
 import { TokenToggle, tokenChoices } from "./token-toggle"
+import { PriceCheck } from "./price-check"
 
 // Reroute: move a position into another route. Hermes proposes, the wallet signs. For the same token, a staking token to
 // a staking token is one Jupiter swap, and anything with lending in it is a withdrawal and a deposit. Into another token
@@ -542,6 +543,11 @@ export function MoveDialog({
                         ? formatPercent(costShare * 100)
                         : `${formatPercent(costShare * 100)} (${formatTokenAmount(cost, quote.token)} ${quote.token})`}
                 </Row>
+                {/* What lands against what leaves, at CoinGecko's prices: a move between positions in one token has nothing to price */}
+                <PriceCheck
+                  from={{ mint: quote.inputToken.mint, symbol: quote.inputToken.symbol, amount: Number(quote.inAmount) }}
+                  to={{ mint: quote.outputToken.mint, symbol: quote.outputToken.symbol, amount: Number(quote.outAmount) }}
+                />
                 <Row label="A year at today's rates" className={cn(extra < 0 && "text-warning")}>
                   {formatTokenAmount(Math.abs(extra), quote.token)} {quote.token} {extra >= 0 ? "more" : "less"}
                 </Row>

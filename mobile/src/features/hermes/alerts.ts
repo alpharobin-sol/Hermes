@@ -5,7 +5,7 @@ import * as TaskManager from 'expo-task-manager'
 import { Platform } from 'react-native'
 import { createMMKV } from 'react-native-mmkv'
 
-import { Hermes, type PegToken, type Route, type StablePeg } from './api'
+import { Hermes, type LiquidityDrain, type PegToken, type Route, type StablePeg } from './api'
 import { gapText, pctText } from './format'
 import { exitTight, isTopRated } from './routes'
 
@@ -81,7 +81,7 @@ async function ensureChannel() {
 
 export interface Alert {
   routeId: string
-  kind: 'top' | 'apy' | 'exit' | 'peg' | 'stable'
+  kind: 'top' | 'apy' | 'exit' | 'peg' | 'stable' | 'drain'
   title: string
   body: string
 }
@@ -111,6 +111,7 @@ export function signals(
   seen: Seen,
   now = Date.now(),
   stables: StablePeg[] = [],
+  drains: { routeId: string; symbol: string; drain: LiquidityDrain }[] = [],
 ): Alert[] {
   const out: Alert[] = []
   for (const route of routes) {
@@ -157,6 +158,16 @@ export function signals(
         body: `Your ${route.name} deposit is paid in ${stable.symbol}. Price data by CoinGecko.`,
       })
     }
+    // A staking token's trading pools lost 35% or more of their liquidity in a day (GeckoTerminal, through Hermes)
+    const drained = drains.find((d) => d.routeId === route.id)
+    if (drained) {
+      out.push({
+        routeId: route.id,
+        kind: 'drain',
+        title: `${drained.symbol}: its trading pools are emptying`,
+        body: `They hold ${Math.round(drained.drain.drop * 100)}% less than earlier today (GeckoTerminal). Selling ${drained.symbol} costs more until it comes back.`,
+      })
+    }
   }
   return out
 }
@@ -182,16 +193,17 @@ export async function checkRoutes(): Promise<number> {
   if (!alertsOn()) return 0
   const ids = watched()
   if (ids.length === 0) return 0
-  const [{ routes }, peg, stable] = await Promise.all([
+  const [{ routes }, peg, stable, drains] = await Promise.all([
     Hermes.routes(),
     Hermes.pegList().catch(() => null),
     Hermes.stable().catch(() => null),
+    Hermes.drains().catch(() => []),
   ])
   const seen = readJson<Seen>(KEY_SEEN, {})
   const today = new Date().toISOString().slice(0, 10)
   const sent = readJson<Record<string, string>>(KEY_SENT, {})
   let count = 0
-  for (const alert of signals(routes, peg?.tokens ?? [], ids, seen, Date.now(), stable?.stables ?? [])) {
+  for (const alert of signals(routes, peg?.tokens ?? [], ids, seen, Date.now(), stable?.stables ?? [], drains)) {
     const key = `${alert.routeId}:${alert.kind}`
     if (sent[key] === today) continue
     await notify(alert)

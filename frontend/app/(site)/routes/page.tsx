@@ -87,7 +87,7 @@ export default async function RoutesIndex() {
       {groups.length === 0 ? (
         <p className="mt-10 text-center text-body text-muted-foreground">Live rates are unavailable right now. Try again in a minute.</p>
       ) : (
-        <div className="mt-12 grid items-start gap-10 md:mt-16 lg:grid-cols-2 lg:gap-x-6">
+        <div className="mt-12 grid grid-cols-1 items-start gap-10 md:mt-16 lg:grid-cols-2 lg:gap-x-6">
           <TokenGroup group={groups[0]} />
           {groups.length > 1 && (
             <div className="flex flex-col gap-10">

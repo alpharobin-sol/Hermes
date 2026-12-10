@@ -64,7 +64,7 @@ export default function Quotes() {
           ]}
         />
         <p>
-          Swap depth, on each staking token&apos;s route page and under the picked route on a laptop, shows what a swap costs
+          Swap depth, on each staking token&apos;s route page and under the picked route (Details on a phone), shows what a swap costs
           at six sizes from 0.1 to 10,000, buying the token with SOL and selling it back, against the token&apos;s value in
           its pool. Hermes quotes it on Jupiter every 30 minutes.
         </p>

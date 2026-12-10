@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { Menu, X } from "lucide-react"
 
 import { AppMenu } from "./app-menu"
+import { Mark } from "./mark"
 import { Wordmark } from "./wordmark"
 import { CustomConnectButton } from "../wallet-connect/CustomConnectKit"
 import { useLoading } from "./loading-context"
@@ -33,10 +34,13 @@ export function AppHeader() {
   return (
     <>
       <header className="sticky top-0 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
-        <div className="app-frame flex h-16 items-center justify-between gap-6 md:h-[76px]">
+        <div className="app-frame flex h-16 items-center justify-between gap-3 md:h-[76px] md:gap-6">
           <div className="flex items-center gap-10">
+            {/* Under 375px (small Androids, the first iPhone SE) the wordmark, the wallet and the menu don't fit one
+                line, so the wing stands alone, the way the brand page allows under 20px of height */}
             <Link href="/app" aria-label="Hermes routes" className="flex items-center">
-              <Wordmark className="h-[22px] md:h-[26px]" />
+              <Mark className="h-7 min-[375px]:hidden" />
+              <Wordmark className="h-[22px] max-[374px]:hidden md:h-[26px]" />
             </Link>
             <nav aria-label="App" className="hidden lg:block">
               <ul className="m-0 flex list-none items-center gap-7 p-0">

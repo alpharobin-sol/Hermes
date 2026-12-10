@@ -11,6 +11,7 @@ import portfolioRouter from './portfolio';
 import withdrawRouter from './withdraw';
 import moveRouter from './move';
 import pegRouter from './peg';
+import marketCheckRouter from './market-check';
 import { apiLimiter, expensiveGlobalLimiter, expensivePerClientLimiter, EXPENSIVE_PATHS } from './rate-limit';
 import { historyEnabled, lastSnapshot } from '../services/history';
 import { talaWebhook } from '../tala';
@@ -108,6 +109,7 @@ export function createApp(): Express {
   app.use('/api/withdraw', withdrawRouter);
   app.use('/api/move', moveRouter);
   app.use('/api/peg', pegRouter);
+  app.use('/api/market-check', marketCheckRouter);
   app.use('/api', statusRouter);
   // The admin dashboard (admin.hermesagg.xyz): off unless ADMIN_EMAILS, ADMIN_SECRET, RESEND_API_KEY and DATABASE_URL are set
   app.use('/api/admin', adminRouter);

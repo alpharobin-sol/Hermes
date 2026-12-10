@@ -8,6 +8,7 @@ import { logger } from './utils/logger';
 import { solanaNetwork } from './config/runtime';
 import { startRateRefresh } from './services/yields';
 import { checkAlerts } from './services/alerts';
+import { readExitLiquidity } from './services/market-check';
 import { startTala } from './tala';
 import { loadControls } from './services/controls';
 import { sweepUsage } from './services/usage';
@@ -54,6 +55,8 @@ function main() {
     void flushWalletCounts();
     // Hermes's own uptime record, a mark every 5 minutes (the status page)
     void markUptime();
+    // Each staking token's DEX liquidity in SOL, every 10 minutes in memory, for the liquidity drain alert
+    void readExitLiquidity();
   }, 60 * 1000);
 
   const shutdown = (signal: string) => {

@@ -94,7 +94,11 @@ export default function Routes() {
           spike. A gap means Hermes has no reading for that stretch. A route Hermes started reading recently shows only
           the days it has.
         </p>
-        <p>On phones, Why under the route shows the score, and the route&apos;s own page shows the rest.</p>
+        <p>
+          On phones and tablets, tap Details beside Into on the deposit card. The same view opens inside the card: the
+          four numbers, the chart, why the route scores what it does, the route on the market and its terms today. Tap
+          it again to close it. Once you type an amount, the same Details sits under the list of routes.
+        </p>
       </Section>
 
       <Section slug="routes" id="route-pages">

@@ -163,7 +163,7 @@ export default function BrandPage() {
       </nav>
 
       <Section id="name" numeral="I" eyebrow="Name" title="One word, one capital">
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Card>
             <p className="m-0 font-display text-display font-semibold">Hermes</p>
             <p className="m-0 mt-3 text-body text-muted-foreground">
@@ -190,7 +190,7 @@ export default function BrandPage() {
           A teal wing in three strokes, every end a curve, beside the word. Use the files as they are: the white word on Night
           and dark grounds, the black word on Aurora and light ones. Each comes as an SVG, sharp at any size, and a large PNG.
         </p>
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
           <LogoCard label="Wordmark on Night" note="The default" ground={NIGHT} files={filesOf("Wordmark on Night")}>
             <Wordmark tone="night" className="h-9" />
           </LogoCard>
@@ -202,7 +202,7 @@ export default function BrandPage() {
           </LogoCard>
         </div>
 
-        <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <Card>
             <h3 className="m-0 font-display text-title font-bold">Room and size</h3>
             <div className="mt-5 flex justify-center">
@@ -210,7 +210,8 @@ export default function BrandPage() {
                 <span className="absolute left-1/2 top-1 -translate-x-1/2 text-micro text-muted-foreground">½</span>
                 <span className="absolute left-2 top-1/2 -translate-y-1/2 text-micro text-muted-foreground">½</span>
                 <div className="outline-dashed outline-1 outline-gilt">
-                  <Wordmark className="h-12" />
+                  {/* 48px tall, or the box's width on a 320px phone */}
+                  <Wordmark className="h-auto w-full max-w-[278px]" />
                 </div>
               </div>
             </div>
@@ -255,7 +256,7 @@ export default function BrandPage() {
         <div className="mt-6">
           <BrandColors swatches={swatches} />
         </div>
-        <div className="mt-4 grid gap-4 md:grid-cols-3">
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
           <Card>
             <h3 className="m-0 font-display text-title font-bold">Teal is a signal</h3>
             <p className="m-0 mt-2 text-body text-muted-foreground">
@@ -278,7 +279,7 @@ export default function BrandPage() {
       </Section>
 
       <Section id="type" numeral="IV" eyebrow="Type" title="Two families">
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Card>
             <p className="m-0 font-display text-hero font-semibold">Aa</p>
             <h3 className="m-0 mt-2 font-display text-title font-bold">Cormorant Garamond</h3>
@@ -360,7 +361,7 @@ export default function BrandPage() {
             </li>
           ))}
         </ul>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           <Card>
             <h3 className="m-0 font-display text-title font-bold">Every button is a pill</h3>
             <p className="m-0 mt-2 text-body text-muted-foreground">
@@ -405,7 +406,7 @@ export default function BrandPage() {
           Public domain or open access, toned to the palette and set inside an arch or a plaque. No stock photos, renders or
           mascots.
         </p>
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
           <Art
             className="md:col-span-3"
             image={aurora}
@@ -442,7 +443,7 @@ export default function BrandPage() {
       </Section>
 
       <Section id="voice" numeral="VII" eyebrow="Voice" title="Plain words, no hype">
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <Card>
             <ul className="m-0 flex list-none flex-col gap-3 p-0 text-body">
               <Rule>Short sentences in plain words, the way you would explain it to a friend.</Rule>
@@ -487,7 +488,7 @@ export default function BrandPage() {
             </span>
           )}
         </div>
-        <div className="mt-6 grid items-start gap-4 md:grid-cols-2">
+        <div className="mt-6 grid grid-cols-1 items-start gap-4 md:grid-cols-2">
           {kit.groups.map((group) => (
             <div key={group.id} className="plaque">
               <div className="plaque-inner">
@@ -520,7 +521,7 @@ export default function BrandPage() {
       </Section>
 
       <Section id="use" numeral="IX" eyebrow="Use" title="Using the name and logo">
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Card>
             <h3 className="m-0 font-display text-title font-bold">You may</h3>
             <ul className="m-0 mt-3 flex list-none flex-col gap-3 p-0 text-body">
@@ -538,7 +539,7 @@ export default function BrandPage() {
             </ul>
           </Card>
         </div>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           <Card>
             <h3 className="m-0 font-display text-title font-bold">A line to credit Hermes</h3>
             <p className="m-0 mt-2 text-body text-muted-foreground">When you quote a rate or a Safety Score from Hermes:</p>

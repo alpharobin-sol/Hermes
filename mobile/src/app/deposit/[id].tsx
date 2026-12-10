@@ -26,6 +26,7 @@ import {
 } from '@/features/hermes/solana'
 import { colors, fonts, radius, tabular, type } from '@/features/hermes/theme'
 import { Button, Card, Eyebrow, Loading, Logo, Notice, Num, Row, Screen, Txt } from '@/features/hermes/ui'
+import { PriceCheckRow } from '@/features/hermes/market-check'
 
 type Step =
   | { kind: 'review' }
@@ -263,6 +264,13 @@ export default function DepositScreen() {
                     valueStyle={{ color: colors.muted }}
                   />
                 ))}
+                {/* What lands against what leaves, at CoinGecko's prices. A lending position is no token to price */}
+                {!q.position ? (
+                  <PriceCheckRow
+                    from={{ mint: q.inputToken.mint, amount: Number(q.inAmount) }}
+                    to={{ mint: q.outputToken.mint, amount: Number(q.outAmount) }}
+                  />
+                ) : null}
                 {q.setupCostSol && Number(q.setupCostSol) > 0 ? (
                   <Row label="One-time account rent" value={`${amountText(q.setupCostSol, 4)} SOL`} />
                 ) : null}

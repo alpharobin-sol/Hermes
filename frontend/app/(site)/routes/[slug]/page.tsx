@@ -25,6 +25,8 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "@/components/app/market"
 import { CoinGeckoCredits, coingeckoFacts } from "@/components/app/coingecko-market"
 import { routeMarketData } from "@/lib/api/market-data-api"
+import { MarketCheckAPI } from "@/lib/api/market-check-api"
+import { checkedSymbols, MarketCheckCredits, tokenControlFacts, venuesSummary, VenuesTable } from "@/components/app/market-check"
 import { LaunchApp } from "@/components/site/launch-app"
 import { LiveDot } from "@/components/site/live-dot"
 import { RouteList, bySafety, percent } from "@/components/site/route-list"
@@ -184,6 +186,7 @@ export default async function RoutePage({ params }: { params: Promise<{ slug: st
       <Hero route={route} sameToken={sameToken} />
       <Score route={route} />
       <OnTheMarket route={route} />
+      <MarketCheckSection route={route} />
       <Market route={route} />
       <InAndOut route={route} />
       <Compare route={route} sameToken={sameToken} />
@@ -392,7 +395,7 @@ async function OnTheMarket({ route }: { route: YieldRoute }) {
   if (facts.length === 0) return null
   const staking = route.category === "liquid-staking"
   return (
-    <section id="on-the-market" className="site-frame grid scroll-mt-24 gap-8 pt-16 md:pt-24 lg:grid-cols-2 lg:gap-14">
+    <section id="on-the-market" className="site-frame grid grid-cols-1 scroll-mt-24 gap-8 pt-16 md:pt-24 lg:grid-cols-2 lg:gap-14">
       <div>
         <SectionTitle
           eyebrow="On the market"
@@ -415,6 +418,43 @@ async function OnTheMarket({ route }: { route: YieldRoute }) {
   )
 }
 
+// The Market check: who controls the route's tokens (GeckoTerminal's flags and Hermes's read of each mint account) and,
+// for a staking token, where it trades and how deep (CoinGecko). Left out when the API can't read it.
+async function MarketCheckSection({ route }: { route: YieldRoute }) {
+  const check = await MarketCheckAPI.check(route.id, { revalidate: 60, signal: AbortSignal.timeout(5_000) }).catch(() => null)
+  if (!check) return null
+  const facts = tokenControlFacts(check, route.name)
+  if (facts.length === 0 && !check.venues) return null
+  const symbol = route.receipt ?? route.token
+  const staking = route.category === "liquid-staking"
+  return (
+    <section id="market-check" className="site-frame grid scroll-mt-24 gap-8 pt-16 md:pt-24 lg:grid-cols-2 lg:gap-14">
+      <div>
+        <SectionTitle
+          eyebrow="Market check"
+          title={staking ? `Who controls ${symbol}, and where it trades` : `Who controls ${checkedSymbols(check)}`}
+          intro={
+            staking
+              ? `Whether anyone can mint more ${symbol} or freeze yours, and how much selling each market takes before its price falls 2%.`
+              : `Whether anyone can mint more ${checkedSymbols(check)} or freeze yours.`
+          }
+        />
+        <p className="mt-4 text-body text-muted-foreground">
+          Hermes reads each token&apos;s mint account on chain beside GeckoTerminal&apos;s flags. Before you sign any swap, Hermes also checks what
+          you get against CoinGecko&apos;s prices.
+        </p>
+        {check.venues && <p className="mt-4 text-body text-muted-foreground">{venuesSummary(check.venues, symbol)}</p>}
+        {!check.venues && check.venuesNote && staking && <p className="mt-4 text-body text-muted-foreground">{check.venuesNote}</p>}
+        <MarketCheckCredits check={check} className="mt-4 text-small text-muted-foreground" />
+      </div>
+      <div className="flex min-w-0 flex-col gap-4">
+        {facts.length > 0 && <MarketFacts facts={facts} className="content-start sm:grid-cols-2" />}
+        {check.venues && <VenuesTable venues={check.venues} symbol={symbol} />}
+      </div>
+    </section>
+  )
+}
+
 // The record of changes, read on the server with the page. Null when it can't be read, so the page still renders.
 async function loadChanges(route: YieldRoute) {
   try {
@@ -432,7 +472,7 @@ async function Market({ route }: { route: YieldRoute }) {
   const sources = marketSources(route)
   const lending = route.category === "lending"
   return (
-    <section id="market" className="site-frame grid scroll-mt-24 gap-8 pt-16 md:pt-24 lg:grid-cols-2 lg:gap-14">
+    <section id="market" className="site-frame grid grid-cols-1 scroll-mt-24 gap-8 pt-16 md:pt-24 lg:grid-cols-2 lg:gap-14">
       <div>
         <SectionTitle
           eyebrow="Market"
@@ -475,7 +515,7 @@ function InAndOut({ route }: { route: YieldRoute }) {
     ["Getting out", out],
   ]
   return (
-    <section className="site-frame grid gap-4 pt-16 md:pt-24 lg:grid-cols-2">
+    <section className="site-frame grid grid-cols-1 gap-4 pt-16 md:pt-24 lg:grid-cols-2">
       <div className="plaque arch [--arch:72px]">
         <div className="plaque-inner h-full px-6 pb-7 pt-12 md:px-9 md:pt-14">
           <h2 className="font-display text-heading font-bold md:text-display-sm">How it works</h2>
@@ -511,7 +551,7 @@ function Compare({ route, sameToken }: { route: YieldRoute; sameToken: YieldRout
   return (
     <section id="compare" className="site-frame scroll-mt-24 pt-16 md:pt-24">
       {/* From 1280px the heading sits beside the list, like the landing page's questions */}
-      <div className="mx-auto grid max-w-[760px] gap-8 xl:max-w-none xl:grid-cols-[minmax(0,1fr)_minmax(0,760px)] xl:items-start xl:gap-16">
+      <div className="mx-auto grid max-w-[760px] grid-cols-1 gap-8 xl:max-w-none xl:grid-cols-[minmax(0,1fr)_minmax(0,760px)] xl:items-start xl:gap-16">
         <div className="text-center xl:sticky xl:top-28 xl:pt-8 xl:text-left">
           <SectionTitle
             eyebrow={`${sameToken.length} ${route.token} routes`}

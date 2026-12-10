@@ -225,6 +225,7 @@ function eventsFrom(route: YieldRoute, signals: Signals): { type: WebhookEvent; 
   if (signals.termsChanges?.length)
     events.push({ type: 'terms.changed', data: { changes: signals.termsChanges.map((c) => ({ at: c.at, label: c.label, before: c.before, after: c.after })) } });
   if (signals.backing) events.push({ type: 'backing.failed', data: { status: route.market?.backing?.status ?? null, detail: signals.backing } });
+  // signals.liquidityDrain is CoinGecko's data, which its terms keep on Hermes's own pages and apps: never a webhook
   return events;
 }
 

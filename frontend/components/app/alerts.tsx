@@ -1296,7 +1296,7 @@ function EmailForm({
           value={value}
           onChange={(event) => setValue(event.target.value)}
           placeholder="you@example.com"
-          className="h-12 rounded-row border border-input bg-background px-3.5 text-body text-foreground outline-none focus:border-ink"
+          className="h-12 rounded-row border border-input bg-background px-3.5 text-lead text-foreground outline-none focus:border-ink"
         />
       </label>
       {message && <p className="text-small text-destructive">{message}</p>}
