@@ -9,10 +9,11 @@ import { cn } from "@/lib/utils"
 import { YieldAPI, type HistoryRange, type RouteChanges, type RouteHistory, type YieldRoute } from "@/lib/api/yield-api"
 import { isTopRated, TOP_RATED_MIN_SCORE } from "@/lib/top-rated"
 import { apyWindowText, exitStat, exitTight, ordinal, routeLabel, routePath, sourceName, typeLabel, usd } from "@/lib/route-copy"
-import { LineChart, type Point } from "@/components/charts/chart-kit"
+import { LineChart, niceRange, type Point } from "@/components/charts/chart-kit"
 import { SlidingToggle } from "@/components/ui/sliding-toggle"
 import { depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "./market"
 import { CoinGeckoCredits, coingeckoFacts } from "./coingecko-market"
+import { YearInRoute } from "./year-in-route"
 import { routeMarketData, type RouteMarketData } from "@/lib/api/market-data-api"
 import { MarketCheckAPI, type MarketCheck } from "@/lib/api/market-check-api"
 import { MarketCheckCredits, tokenControlFacts, venuesSummary, VenuesTable } from "./market-check"
@@ -71,22 +72,6 @@ function useHistory(routeId: string | null, days: HistoryRange) {
 }
 
 // Round axis ends a quarter apart, close around the line: an APY that moves between 5.1% and 5.4% fills the chart
-function niceRange(values: number[]): { min: number; max: number } {
-  let lo = Math.min(...values)
-  let hi = Math.max(...values)
-  const flat = Math.abs(hi) * 0.02 || 1e-4
-  if (hi - lo < flat) {
-    lo -= flat
-    hi += flat
-  }
-  const power = 10 ** Math.floor(Math.log10((hi - lo) / 4))
-  for (const multiple of [1, 2, 2.5, 5, 10, 20]) {
-    const step = multiple * power
-    const min = Math.max(0, Math.floor(lo / step) * step)
-    if (min + 4 * step >= hi) return { min, max: min + 4 * step }
-  }
-  return { min: 0, max: hi }
-}
 
 // Each point at its bin, with a gap where Hermes has no reading (the API asleep, a source down), so the line never
 // draws across hours it didn't read
@@ -308,6 +293,7 @@ function OnTheMarket({ route }: { route: YieldRoute }) {
       ) : (
         <MarketFacts facts={facts} className="mt-4 @lg:grid-cols-2" />
       )}
+      {data?.record?.record && <YearInRoute record={data.record.record} symbol={symbol} className="mt-6" />}
       {data && <CoinGeckoCredits data={data} className="mt-3 text-micro text-muted-foreground" />}
     </div>
   )

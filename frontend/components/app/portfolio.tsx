@@ -35,6 +35,9 @@ export interface Position {
   website: string
   source: string
   note: string | null
+  // A SOL position's dollar change since its deposits: the yield it earned and what SOL's price did to what went in
+  sinceDeposit?: { costUsd: number; yieldUsd: number; solPriceUsd: number } | null
+  sinceDepositNote?: string | null
 }
 
 export interface Portfolio {
@@ -45,6 +48,8 @@ export interface Portfolio {
   prices: Partial<Record<"SOL" | "USDC" | "USDT", number>> // USD
   priceSources?: Partial<Record<"SOL" | "USDC" | "USDT", "CoinGecko" | "Jupiter">> // where each price came from
   totalChange24h?: { usd: number; share: number } | null // what the positions' value moved in 24 hours from prices alone
+  solPriceUsd?: number | null // what SOL's price did to the SOL positions since their deposits
+  solPriceMissing?: string[] // SOL positions left out of it
   unavailable: string[]
   history: boolean
   updatedAt: string
@@ -82,6 +87,46 @@ export function usePortfolio(address: string | null, active: boolean) {
 }
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" })
+
+// "+$28.20", "−$1,600.00": a true minus sign
+function signedUsd(value: number): string {
+  return `${value >= 0 ? "+" : "−"}${formatUsd(Math.abs(value))}`
+}
+
+// What the SOL positions made since their deposits, in two parts: the yield, and what SOL's own price did to what went
+// in (each deposit at SOL's price the hour it landed, from CoinGecko). A new holder's first question when the dollar
+// value drops: was it the route or SOL? Shown only when at least one SOL position can be split.
+function SinceDeposit({ portfolio }: { portfolio: Portfolio }) {
+  const split = portfolio.positions.filter((p) => p.sinceDeposit)
+  if (!split.length || portfolio.solPriceUsd == null) return null
+  const yieldUsd = split.reduce((sum, p) => sum + p.sinceDeposit!.yieldUsd, 0)
+  const priceUsd = portfolio.solPriceUsd
+  const missing = portfolio.solPriceMissing ?? []
+  const tone = (value: number) => (value >= 0 ? "text-success" : "text-warning")
+  return (
+    <section aria-label="Since you deposited" className="rounded-field bg-plate px-4 py-3.5">
+      <h3 className="label-caps text-micro">Since you deposited</h3>
+      <dl className="m-0 mt-2 grid grid-cols-2 gap-3">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <dt className="text-micro text-muted-foreground">From the yield</dt>
+          <dd className={cn("m-0 truncate text-lead font-semibold tabular-nums", tone(yieldUsd))}>{signedUsd(yieldUsd)}</dd>
+        </div>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <dt className="text-micro text-muted-foreground">From SOL&apos;s price</dt>
+          <dd className={cn("m-0 truncate text-lead font-semibold tabular-nums", tone(priceUsd))}>{signedUsd(priceUsd)}</dd>
+        </div>
+      </dl>
+      <p className="mt-2 text-micro text-muted-foreground">
+        On your SOL positions{split.length === 1 ? ` (${split[0].name})` : ""}: the yield at SOL&apos;s price now, and each deposit at
+        SOL&apos;s price the hour it landed. Together they are the value now less what went in, in dollars.
+        {missing.length > 0 && ` Leaves out ${missing.join(" and ")}, where Hermes can't tell.`}{" "}
+        <Link href="/docs/portfolio#yield-or-price" className="font-medium underline underline-offset-2">
+          How it&apos;s counted
+        </Link>
+      </p>
+    </section>
+  )
+}
 
 export function formatUsd(value: number): string {
   if (value !== 0 && Math.abs(value) < 0.01) return value < 0 ? "−<$0.01" : "<$0.01"
@@ -259,6 +304,8 @@ export function PortfolioSection({
         <span aria-hidden="true" className="h-[88px] w-full animate-pulse rounded-field bg-plate" />
       )}
 
+      {portfolio && <SinceDeposit portfolio={portfolio} />}
+
       {status === "error" && (
         <p className="text-small text-warning">
           Your positions didn&apos;t load.{" "}
@@ -376,6 +423,13 @@ export function PortfolioSection({
                       note never stretches the numbers and squeezes the route's name */}
                   {(p.earnedNote || p.note) && (
                     <p className="col-span-full -mt-1 text-micro text-muted-foreground contain-inline-size @min-[44rem]:pl-12">{p.note ?? p.earnedNote}</p>
+                  )}
+                  {p.sinceDeposit &&
+                    (Math.abs(p.sinceDeposit.yieldUsd) >= 0.005 || Math.abs(p.sinceDeposit.solPriceUsd) >= 0.005) && (
+                    <p className="col-span-full -mt-1 text-micro text-muted-foreground contain-inline-size @min-[44rem]:pl-12">
+                      Since you deposited: <span className="whitespace-nowrap tabular-nums">{signedUsd(p.sinceDeposit.yieldUsd)}</span> from the yield,{" "}
+                      <span className="whitespace-nowrap tabular-nums">{signedUsd(p.sinceDeposit.solPriceUsd)}</span> from SOL&apos;s price
+                    </p>
                   )}
                   {better && p.apy !== null && (
                     <div className="col-span-full flex items-center gap-3 rounded-row bg-secondary px-3 py-2 contain-inline-size">

@@ -216,8 +216,9 @@ export const DOC_GROUPS: DocGroup[] = [
         sections: [
           { id: "what", title: "What Portfolio shows" },
           { id: "earned", title: "How earned is counted" },
+          { id: "yield-or-price", title: "Yield or SOL's price" },
         ],
-        keywords: "positions balance earnings",
+        keywords: "positions balance earnings yield price dollars",
       },
       {
         slug: "withdrawing",

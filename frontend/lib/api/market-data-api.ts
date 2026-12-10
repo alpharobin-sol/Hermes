@@ -45,6 +45,8 @@ export interface StakingRecord {
   dipNow: number
   earned: { days: number; change: number; yearly: number } | null // what holding it earned in SOL over the span, and that a year
   points: { at: string; close: number; dip: number }[]
+  // SOL's price in USD at the first and last close, from CoinGecko's daily prices
+  solUsd: { then: { at: string; usd: number }; now: { at: string; usd: number } } | null
 }
 
 export interface MarketRecord {

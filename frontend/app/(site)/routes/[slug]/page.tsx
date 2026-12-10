@@ -24,6 +24,7 @@ import {
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "@/components/app/market"
 import { CoinGeckoCredits, coingeckoFacts } from "@/components/app/coingecko-market"
+import { YearInRoute } from "@/components/app/year-in-route"
 import { routeMarketData } from "@/lib/api/market-data-api"
 import { MarketCheckAPI } from "@/lib/api/market-check-api"
 import { checkedSymbols, MarketCheckCredits, tokenControlFacts, venuesSummary, VenuesTable } from "@/components/app/market-check"
@@ -414,6 +415,7 @@ async function OnTheMarket({ route }: { route: YieldRoute }) {
         <CoinGeckoCredits data={data} className="mt-4 text-small text-muted-foreground" />
       </div>
       <MarketFacts facts={facts} className="content-start sm:grid-cols-2" />
+      {data.record?.record && <YearInRoute record={data.record.record} symbol={symbol} className="lg:col-span-2" />}
     </section>
   )
 }

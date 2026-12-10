@@ -48,6 +48,30 @@ export default function PortfolioDocs() {
           </p>
         </Callout>
       </Section>
+
+      <Section slug="portfolio" id="yield-or-price">
+        <p>
+          A SOL position&apos;s dollar value moves for two reasons: the route&apos;s yield adds SOL, and SOL&apos;s own price
+          moves what all of it is worth. When the dollar value drops, Since you deposited says which did what.
+        </p>
+        <Table
+          head={["Part", "How Hermes counts it"]}
+          rows={[
+            ["From the yield", "What the position earned, in SOL, at SOL's price now"],
+            ["From SOL's price", "What went in, at SOL's price now, minus what it was worth the hour each deposit landed"],
+          ]}
+        />
+        <p>
+          The two add up to the value now less what went in, in dollars. Example: 10 SOL deposited at $132 is $1,320. A
+          year later it holds 10.5 SOL and SOL is $62, so it is worth $651. The yield added 0.5 SOL, $31 at today&apos;s
+          price. SOL&apos;s price took the 10 SOL from $1,320 to $620, −$700.
+        </p>
+        <p>
+          SOL&apos;s price at each deposit comes from CoinGecko: the hourly price for the last 90 days, the daily price
+          before that, for up to a year. USDC positions aren&apos;t split, since USDC holds close to $1. Kamino Lend SOL is
+          left out: Kamino&apos;s record of a position has no deposit dates.
+        </p>
+      </Section>
     </>
   )
 }

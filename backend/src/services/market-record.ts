@@ -13,6 +13,7 @@ import {
   WSOL_MINT,
 } from './coingecko';
 import { PEG_ATTRIBUTION, PEG_BELOW_AT, PEG_WATCH_AT, PegState } from './peg';
+import { solDailyUsd } from './sol-history';
 
 /**
  * MARKET RECORD
@@ -39,8 +40,8 @@ const DAY = 24 * HOUR;
 
 // A pool trading less than this a day prices the token from few trades, so its record is shown with that caveat
 export const THIN_POOL_USD = 25_000;
-// The candles read: a year and a little, so a year back always has a close
-const RECORD_DAYS = 400;
+// The candles read: a year and a day, so the record spans a full year
+const RECORD_DAYS = 367;
 
 export interface RecordPoint {
   at: string; // the day (UTC)
@@ -60,6 +61,9 @@ export interface StakingRecord {
   dipNow: number; // today's close against the highest before it
   earned: { days: number; change: number; yearly: number } | null; // what holding it earned in SOL over the span, and that a year
   points: RecordPoint[]; // a close a day, for the chart
+  // SOL's price in USD at the first and last close read, from CoinGecko's daily prices: what the year's SOL was worth
+  // in dollars then and now, so the app can show what holding the token did in dollars beside holding SOL
+  solUsd: { then: { at: string; usd: number }; now: { at: string; usd: number } } | null;
 }
 
 export interface StablePeg {
@@ -117,7 +121,7 @@ function stakingConfig(routeId: string) {
 /**
  * The statistics from a token's daily closes in SOL, oldest first
  */
-export function recordFromCandles(candles: DailyCandle[], now = Date.now()): Omit<StakingRecord, 'routeId' | 'symbol' | 'pool'> | null {
+export function recordFromCandles(candles: DailyCandle[], now = Date.now()): Omit<StakingRecord, 'routeId' | 'symbol' | 'pool' | 'solUsd'> | null {
   const closes = candles.filter((c) => c.close > 0 && c.at <= now).slice(-366);
   if (closes.length < 30) return null;
   let high = 0;
@@ -152,7 +156,21 @@ export function recordFromCandles(candles: DailyCandle[], now = Date.now()): Omi
   };
 }
 
-const records = new Map<string, ReturnType<typeof reading<StakingRecord | null>>>();
+/**
+ * SOL's price at the close of a record's day (the day's start plus a day, or now for today's candle), from the daily
+ * prices nearest it: null when none falls within two days
+ */
+export function solUsdAtClose(history: { at: number; price: number }[], day: string, now = Date.now()): { at: string; usd: number } | null {
+  const close = Math.min(Date.parse(`${day}T00:00:00Z`) + DAY, now);
+  let best: { at: number; price: number } | null = null;
+  for (const point of history) {
+    if (!best || Math.abs(point.at - close) < Math.abs(best.at - close)) best = point;
+  }
+  if (!best || Math.abs(best.at - close) > 2 * DAY) return null;
+  return { at: new Date(best.at).toISOString(), usd: best.price };
+}
+
+const records = new Map<string, ReturnType<typeof reading<Omit<StakingRecord, 'solUsd'> | null>>>();
 const holders = new Map<string, ReturnType<typeof reading<TokenHolders | null>>>();
 
 function recordEntry(routeId: string) {
@@ -227,10 +245,21 @@ export const ONCHAIN_ATTRIBUTION = {
 export async function marketRecord(routeId: string): Promise<MarketRecord | null> {
   const id = routeId.toLowerCase();
   if (!stakingConfig(id)) return null;
-  const [record, held] = await Promise.all([read(recordEntry(id), 'The market record'), read(holdersEntry(id), 'The holder count')]);
+  const [record, held, sol] = await Promise.all([
+    read(recordEntry(id), 'The market record'),
+    read(holdersEntry(id), 'The holder count'),
+    solDailyUsd(),
+  ]);
+  let solUsd: StakingRecord['solUsd'] = null;
+  if (record.data && sol?.length) {
+    const points = record.data.points;
+    const then = solUsdAtClose(sol, points[0].at);
+    const now = solUsdAtClose(sol, points[points.length - 1].at);
+    solUsd = then && now ? { then, now } : null;
+  }
   return {
     routeId: id,
-    record: record.data,
+    record: record.data ? { ...record.data, solUsd } : null,
     recordNote: record.data ? null : (record.note ?? 'No pool trades this token against SOL deeply enough to read a record.'),
     holders: held.data,
     holdersNote: held.data ? null : held.note,
