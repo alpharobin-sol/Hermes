@@ -32,6 +32,10 @@ every route. Built for the Long Tail hackathon (Superteam Earn x CoinGecko), See
   leaves Top rated, its APY drops sharply, a lending reserve runs nearly dry, a staking token sells under its value or
   its trading pools empty, or USDC trades under $1. At most once a day per route and kind, and the list never leaves the phone.
 - Seeker: your `.skr` name and a Seeker Genesis badge on the wallet card.
+- Home screen widget (from 1.0.1): SOL's price and its move over 24 hours from CoinGecko, what your wallet holds across
+  Hermes's routes and its move over 24 hours, and the top rated route with the best APY for SOL and for USDC. It follows
+  the phone's dark mode (Night or Aurora), shows the routes when it is tall enough, and refreshes every 30 minutes (every
+  15 or so with alerts on). Tap a route to open it.
 
 Hermes never holds your funds or your keys, and charges no fee.
 
@@ -46,19 +50,26 @@ Hermes never holds your funds or your keys, and charges no fee.
 Hermes reads rates and safety from the chain and the protocols. CoinGecko adds the market side: what the token you
 hold actually trades at, and how it has traded. Each use answers a question a depositor has before signing:
 
-| Question                                       | What Hermes shows                                                                                                                | CoinGecko endpoint                                                          |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Does my staking token sell at what it's worth? | Market price against the SOL behind it in its pool (read on chain by Hermes), with a state: at value, watch, below               | `/simple/price` (SOL and USD), `/coins/list?include_platform=true`          |
-| Has it slipped lately?                         | The gap over 7, 30 or 90 days, against Hermes's own record of the pool value                                                     | `/coins/{id}/market_chart`                                                  |
-| How far under its value has it ever traded?    | A year on the market: its worst daily close under its own earlier high, days 1% or more under, and what holding it earned in SOL | `/onchain/networks/solana/pools/{pool}/ohlcv/day` from its deepest SOL pool |
-| Can I get out, and where?                      | The DEX pools it trades in, their depth and today's volume                                                                       | `/onchain/networks/solana/tokens/{mint}/pools`                              |
-| Who holds it?                                  | The holder count and the share the largest 10 keep                                                                               | `/onchain/networks/solana/tokens/{mint}/info`                               |
-| My USDC route pays in USDC: is USDC at $1?     | USDC against $1 now and its worst hour in 90 days, and a warning before a deposit at 0.5% under                                  | `/simple/price`, `/coins/usd-coin/market_chart`                             |
-| What is my portfolio worth?                    | Each position and the total in US dollars, and the total's move over 24 hours from prices alone                                  | `/simple/price` (SOL, USDC, USDT, `include_24hr_change`)                    |
-| Is this swap priced fairly?                    | Price check before every swap: what lands against what leaves, at CoinGecko's prices. Amber from 0.5% under, red from 1%         | `/simple/price`                                                             |
-| Can anyone mint more, or freeze mine?          | Who holds each token's mint and freeze authority: GeckoTerminal's flags, beside Hermes's own read of the mint account            | `/onchain/networks/solana/tokens/{mint}/info`                               |
-| Where else can it be sold?                     | Every market it trades on, exchanges and onchain, with 24-hour volume and the selling that moves its price 2%                    | `/coins/{id}/tickers?depth=true`                                            |
-| Are its trading pools emptying?                | Its pools' liquidity in SOL, and an alert when it falls 35% or more within a day                                                 | `/onchain/networks/solana/tokens/{mint}/pools`, read every 10 minutes       |
+| Question                                       | What Hermes shows                                                                                                                | CoinGecko endpoint                                                                                    |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Does my staking token sell at what it's worth? | Market price against the SOL behind it in its pool (read on chain by Hermes), with a state: at value, watch, below               | `/simple/price` (SOL and USD), `/coins/list?include_platform=true`                                    |
+| Has it slipped lately?                         | The gap over 7, 30 or 90 days, against Hermes's own record of the pool value                                                     | `/coins/{id}/market_chart`                                                                            |
+| How far under its value has it ever traded?    | A year on the market: its worst daily close under its own earlier high, days 1% or more under, and what holding it earned in SOL | `/onchain/networks/solana/pools/{pool}/ohlcv/day` from its deepest SOL pool, a full year in two pages |
+| What did a year in it do?                      | A chart of 10 SOL put into the token a year ago against 10 SOL held, and what staking added in SOL and in dollars                | the same daily closes, and `/coins/solana/market_chart` for SOL's price then and now                  |
+| Is it trading at value right now?              | The market price live while a route page is open, updated about every 10 seconds                                                 | WebSocket `wss://stream.coingecko.com/v1`, the `CGSimplePrice` channel                                |
+| Can I get out, and where?                      | The DEX pools it trades in, their depth and today's volume                                                                       | `/onchain/networks/solana/tokens/{mint}/pools`                                                        |
+| Who holds it?                                  | The holder count and its move over 30 days, the largest 10 by name, and how much of them sits in programs no key controls        | `/onchain/networks/solana/tokens/{mint}/info`, `/top_holders`, `/holders_chart`                       |
+| My USDC route pays in USDC: is USDC at $1?     | USDC against $1 now and its worst hour in 90 days, and a warning before a deposit at 0.5% under                                  | `/simple/price`, `/coins/usd-coin/market_chart`                                                       |
+| What is my portfolio worth?                    | Each position and the total in US dollars, and the total's move over 24 hours from prices alone, also on the home screen widget  | `/simple/price` (SOL, USDC, USDT, `include_24hr_change`)                                              |
+| Did I earn this, or did SOL move?              | What a SOL position made since its deposits, split into the yield and SOL's own price, each deposit at SOL's price that hour     | `/coins/solana/market_chart` (hourly for 90 days, daily for a year)                                   |
+| Is this swap priced fairly?                    | Price check before every swap: what lands against what leaves, at CoinGecko's prices. Amber from 0.5% under, red from 1%         | `/simple/price`                                                                                       |
+| Can anyone mint more, or freeze mine?          | Who holds each token's mint and freeze authority: GeckoTerminal's flags, beside Hermes's own read of the mint account            | `/onchain/networks/solana/tokens/{mint}/info`                                                         |
+| Where else can it be sold?                     | Every market it trades on, exchanges and onchain, with 24-hour volume and the selling that moves its price 2%                    | `/coins/{id}/tickers?depth=true`                                                                      |
+| Are its trading pools emptying?                | Its pools' liquidity in SOL, and an alert when it falls 35% or more within a day                                                 | `/onchain/networks/solana/tokens/{mint}/pools`, read every 10 minutes                                 |
+| Who just bought the Hermes token?              | Tala, Hermes's Telegram bot, posts each buy seconds after it lands                                                               | WebSocket, the `OnchainTrade` channel for the token's pools                                           |
+
+The year chart, the live price, the holders and the yield split show on the website today and come to this app in
+1.0.1 with the widget.
 
 A staking token's value in SOL only rises, so a close under an earlier high is a fall under its value. The worst close
 is a floor on how far it fell. A price over 6 hours old is shown but not judged, so a token nobody trades never reads as
@@ -66,7 +77,8 @@ a crash.
 
 The app never calls CoinGecko itself. Hermes's API holds the key on its server, calls CoinGecko, keeps the answers in
 memory (prices a minute, history and pools up to an hour, the year's record and holders 6 hours) and serves them with
-their credit: `GET /api/peg`, `GET /api/peg/:id`, `GET /api/peg/:id/record`, `GET /api/peg/stable`, and for the
+their credit: `GET /api/peg`, `GET /api/peg/:id`, `GET /api/peg/:id/live`, `GET /api/peg/:id/record`,
+`GET /api/peg/stable`, `GET /api/widget` for the home screen widget, and for the
 Market check `GET /api/market-check/:id`, `GET /api/market-check/prices` and `GET /api/market-check/drains`. Portfolio's
 dollar values come with `GET /api/portfolio/:address`, which names each price's source: CoinGecko, or Jupiter for a token
 CoinGecko doesn't answer for. No key ships in
@@ -107,6 +119,11 @@ for it, from 1 December:
   each token, where a staking token trades and how deep, and the alert when its pools empty
   (`backend/src/services/market-check.ts`, `backend/src/api/market-check.ts`, `mobile/src/features/hermes/market-check.tsx`,
   `frontend/components/app/market-check.tsx`, `frontend/components/app/price-check.tsx`, Docs at `/docs/market-check`).
+- A year in each staking token, the yield split from SOL's price in Portfolio, the live price from CoinGecko's stream,
+  who holds each token, Tala's buys from the trade stream, and this app's home screen widget
+  (`backend/src/services/coingecko-stream.ts`, `peg-stream.ts`, `sol-history.ts`, `backend/src/herald/buys.ts`,
+  `backend/src/api/widget.ts`, `frontend/components/app/year-in-route.tsx`, `live-peg.tsx`, `who-holds.tsx`,
+  `mobile/src/features/hermes/widget.tsx`).
 
 Deposits and withdrawals reuse Hermes's existing API (`POST /api/deposit/quote` and `/build`, `POST /api/withdraw/quote`
 and `/build`), which builds each transaction with the user as the only signer, simulates it, and adds a Jito tip
@@ -147,7 +164,8 @@ The app talks to Hermes's live API at `https://api.hermesagg.xyz` by default. To
 ## Privacy
 
 What you follow stays on the phone. Connecting a wallet sends its address to Hermes to read what it holds and to build
-the transactions you ask for, and Hermes doesn't keep it. Every transaction you sign is public on Solana. Full policy:
+the transactions you ask for, and Hermes doesn't keep it. The phone keeps the address while the wallet is connected, so
+the home screen widget can show your positions; Disconnect forgets it. Every transaction you sign is public on Solana. Full policy:
 [hermesagg.xyz/docs/privacy](https://www.hermesagg.xyz/docs/privacy). Terms:
 [hermesagg.xyz/docs/terms](https://www.hermesagg.xyz/docs/terms).
 

@@ -3,7 +3,7 @@ import type { Address } from '@solana/kit'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as Clipboard from 'expo-clipboard'
 import { router } from 'expo-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native'
 
 import { setWatched, watched } from '@/features/hermes/alerts'
@@ -12,6 +12,7 @@ import { useBalance, usePeg } from '@/features/hermes/data'
 import { amountText, gapText, pctText, shortAddress, usdText } from '@/features/hermes/format'
 import { errorText, isDeclined } from '@/features/hermes/solana'
 import { colors, fonts, radius, type } from '@/features/hermes/theme'
+import { forgetWidgetWallet, rememberWidgetWallet } from '@/features/hermes/widget'
 import {
   Button,
   Card,
@@ -30,11 +31,17 @@ import { useGetPrimarySkrDomain } from '@/features/wallet/data-access/use-get-pr
 import { useHasSeekerGenesisToken } from '@/features/wallet/data-access/use-has-seeker-genesis-token'
 
 // What the connected wallet holds in each route Hermes lists, what it's worth and what it has earned, with Withdraw.
-// The same read as the website's Portfolio: the address goes to Hermes for this read only and isn't stored.
+// The same read as the website's Portfolio: the address goes to Hermes for this read only and isn't stored there. The
+// phone keeps it while connected, for the home screen widget; Disconnect forgets it.
 export default function PortfolioScreen() {
   const { account, connect, disconnect } = useMobileWallet()
   const [connectError, setConnectError] = useState<string | null>(null)
   const [connecting, setConnecting] = useState(false)
+
+  const address = account?.address
+  useEffect(() => {
+    if (address) rememberWidgetWallet(address)
+  }, [address])
 
   const portfolio = useQuery({
     queryKey: ['portfolio', account?.address],
@@ -99,7 +106,13 @@ export default function PortfolioScreen() {
         <Heading>Your portfolio</Heading>
       </View>
 
-      <WalletCard address={account.address} onDisconnect={() => void disconnect()} />
+      <WalletCard
+        address={account.address}
+        onDisconnect={() => {
+          forgetWidgetWallet()
+          void disconnect()
+        }}
+      />
 
       {portfolio.isLoading ? <Loading /> : null}
 

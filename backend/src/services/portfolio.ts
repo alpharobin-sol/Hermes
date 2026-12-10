@@ -131,6 +131,16 @@ async function portfolioPrices(): Promise<Prices> {
 }
 
 /**
+ * SOL's USD price for the Android widget: CoinGecko's with its 24-hour move, Jupiter's when CoinGecko has none fresh.
+ */
+export async function solMarketPrice(): Promise<{ usd: number; change24h: number | null; source: PriceSource } | null> {
+  const prices = await portfolioPrices();
+  const usd = prices.usd.get('SOL');
+  if (!usd) return null;
+  return { usd, change24h: prices.change24h.get('SOL') ?? null, source: prices.sources.get('SOL') ?? 'Jupiter' };
+}
+
+/**
  * What the positions' value moved in 24 hours from prices alone, holding today's amounts: a position worth V now, whose
  * price moved by c, was worth V / (1 + c) a day ago. Null unless every priced position has its price's move.
  */

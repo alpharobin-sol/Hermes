@@ -154,7 +154,8 @@ export default function Privacy() {
           minutes it reads Hermes&apos;s public route data and notifies you from the phone itself, so no push service and
           no server holds your list. When you connect a wallet, the app sends its address to Hermes to read what it
           holds and to build the deposits and withdrawals you ask for, the same reads and builds as the site, and Hermes
-          doesn&apos;t keep it.
+          doesn&apos;t keep it. The phone keeps the address while the wallet is connected, so the home screen widget
+          can show your positions, and sends it to Hermes for that read about every 30 minutes. Disconnect forgets it.
         </p>
       </Section>
 

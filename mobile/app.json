@@ -56,6 +56,28 @@
           "color": "#1ab5b7",
           "defaultChannel": "routes"
         }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "fonts": ["./assets/fonts/Inter-Regular.ttf", "./assets/fonts/HermesInter-SemiBold.ttf"],
+          "widgets": [
+            {
+              "name": "HermesWidget",
+              "label": "Hermes",
+              "description": "SOL's price, your positions and the top rated routes",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "maxResizeWidth": "520dp",
+              "maxResizeHeight": "300dp",
+              "resizeMode": "horizontal|vertical",
+              "previewImage": "./assets/images/widget-preview.png",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
       ]
     ],
     "scheme": "hermes",
