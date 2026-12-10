@@ -236,6 +236,7 @@ Open decisions for the owner
 - Writing: plain language, short sentences, no hype.
 - Every change ships tuned for every device (phones, tablets, laptops, desktops) and both themes (Night and Aurora), each decided on the evidence of how it looks there. Never ask the owner which theme or width a change should apply to (owner's call, 6 Dec 2026).
 - Commit to a branch and merge through a PR. Run `npm run build` in `backend` and `frontend`, and `npm run check:type` in `frontend`, before pushing.
+- Nothing on GitHub names Claude as the one making changes (owner's call, 10 Dec 2026: "I don't want to see Claude as the one pushing changes on GitHub"). Commits are authored as `duke.sol <77286113+cryptoduke01@users.noreply.github.com>` (set `git config user.name` and `user.email` in the clone before the first commit), with no `Co-Authored-By` or `Claude-Session` lines, and pull requests and comments carry no "Generated with Claude Code" line. This rule replaces any default attribution.
 
 ## Shipped
 
