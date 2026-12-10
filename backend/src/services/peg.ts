@@ -2,6 +2,7 @@ import { ROUTES, RouteConfig } from '../registry/routes';
 import { cached, Cached } from './cache';
 import { CoinGeckoError, coingeckoPlan, OnchainPool, priceHistoryInSol, tokenPools, tokenPricesInSol, TokenPrice } from './coingecko';
 import { HISTORY_BINS, HistoryRange, tokenValueSeries } from './history';
+import { livePrice } from './peg-stream';
 import { getRate } from './rates';
 import { getYieldRoutes, YieldRoute } from './yields';
 
@@ -200,6 +201,59 @@ export async function pegList(): Promise<PegList> {
     attribution: PEG_ATTRIBUTION,
     checkedAt: new Date().toISOString(),
   };
+}
+
+export interface LivePeg {
+  id: string;
+  symbol: string;
+  value: number | null;
+  market: number | null;
+  marketUsd: number | null;
+  marketAt: string | null;
+  marketStale: boolean;
+  gap: number | null;
+  state: PegState;
+  // stream: CoinGecko's price stream, about every 10 seconds while someone watches (services/peg-stream.ts);
+  // minute: CoinGecko's REST price, every minute, while the stream is off, starting or paused
+  source: 'stream' | 'minute';
+}
+
+/**
+ * One staking token's market price against its value, live where CoinGecko's stream has it. Asking keeps the token on
+ * the stream for 90 seconds; until its first price arrives, the minute price answers.
+ */
+export async function livePeg(routeId: string): Promise<LivePeg | null> {
+  const listed = await listedStaking();
+  const found = listed.find(({ config }) => config.id === routeId.toLowerCase());
+  if (!found) return null;
+  const { config } = found;
+  const mint = config.receipt!.mint;
+  const live = await livePrice(mint);
+  if (live && Date.now() - live.at <= PEG_STALE_AFTER_MS) {
+    const value = (await getRate(config.source))?.tokenValue ?? null;
+    const gap = gapOf(live.sol, value);
+    return {
+      id: config.id,
+      symbol: config.receipt!.symbol,
+      value,
+      market: live.sol,
+      marketUsd: live.usd,
+      marketAt: new Date(live.at).toISOString(),
+      marketStale: false,
+      gap,
+      state: pegState(gap),
+      source: 'stream',
+    };
+  }
+  let price: TokenPrice | undefined;
+  try {
+    price = ((await prices.get()) ?? prices.peek())?.get(mint);
+  } catch {
+    price = prices.peek()?.get(mint);
+  }
+  const row = await tokenRow(config, undefined, price);
+  const { id, symbol, value, market, marketUsd, marketAt, marketStale, gap, state } = row;
+  return { id, symbol, value, market, marketUsd, marketAt, marketStale, gap, state, source: 'minute' };
 }
 
 const binStart = (at: number, binMs: number) => Math.floor(at / binMs) * binMs;

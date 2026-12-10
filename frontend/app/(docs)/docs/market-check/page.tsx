@@ -109,10 +109,27 @@ export default function MarketCheck() {
         </List>
       </Section>
 
+      <Section slug="market-check" id="live-price">
+        <p>
+          A staking token&apos;s route page and its picked route show its market price against the SOL behind it in its pool.
+          While that price is on your screen, it is live: Hermes&apos;s API holds CoinGecko&apos;s price stream for the tokens
+          people are watching, and the page asks it every 5 seconds. A Live mark and the price&apos;s time show beside it.
+        </p>
+        <List>
+          <li>CoinGecko streams a traded coin&apos;s price about every 10 seconds, in dollars. The token in SOL is its price over SOL&apos;s.</li>
+          <li>Nothing is asked while the price is off screen or the tab is hidden, and the stream lets a token go 90 seconds after the last ask.</li>
+          <li>
+            Until the stream has the token, or while it pauses (a daily cap Hermes keeps on its CoinGecko credits, or a dropped
+            connection), the minute price shows instead, without the Live mark.
+          </li>
+        </List>
+      </Section>
+
       <Section slug="market-check" id="sources">
         <Table
           head={["What", "From", "Read every"]}
           rows={[
+            ["A staking token's price while you watch it", "CoinGecko's price stream", "About 10 seconds"],
             ["Prices for the price check", "CoinGecko", "Minute"],
             ["Markets and their depth", "CoinGecko", "30 minutes"],
             ["Mint and freeze flags", "GeckoTerminal", "6 hours"],

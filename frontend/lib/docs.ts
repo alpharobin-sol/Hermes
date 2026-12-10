@@ -198,9 +198,11 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "control", title: "Who controls the token" },
           { id: "markets", title: "Where it trades" },
           { id: "pools", title: "When the pools empty" },
+          { id: "live-price", title: "The live market price" },
           { id: "sources", title: "Where the data comes from" },
         ],
-        keywords: "coingecko geckoterminal price fair mint authority freeze authority markets exchanges depth liquidity drain pools",
+        keywords:
+          "coingecko geckoterminal price fair mint authority freeze authority markets exchanges depth liquidity drain pools live stream websocket peg",
       },
     ],
   },

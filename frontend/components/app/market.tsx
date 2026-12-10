@@ -1,6 +1,7 @@
 import type { DepthPoint, MarketChange, YieldRoute } from "@/lib/api/yield-api"
 import { routeLabel } from "@/lib/route-copy"
 import { cn } from "@/lib/utils"
+import { LivePegFact } from "./live-peg"
 
 // A route's market today and the changes to its terms (Engine I, 7 Dec 2026): room left under a deposit limit, what
 // borrowers may take against their collateral and where they are liquidated, the borrow limit, a withdrawal cap and
@@ -33,6 +34,7 @@ export interface MarketFact {
   value: string
   note: string
   tone?: "warning" | "critical"
+  live?: { routeId: string } // a staking token's market price, kept live on screen (live-peg.tsx)
 }
 
 export function marketFacts(route: YieldRoute): MarketFact[] {
@@ -121,7 +123,10 @@ export function marketSources(route: YieldRoute): string {
 export function MarketFacts({ facts, className }: { facts: MarketFact[]; className?: string }) {
   return (
     <dl className={cn("m-0 grid gap-2", className)}>
-      {facts.map((fact) => (
+      {facts.map((fact) =>
+        fact.live ? (
+          <LivePegFact key={fact.label} fact={fact} routeId={fact.live.routeId} />
+        ) : (
         <div key={fact.label} className="flex min-w-0 flex-col gap-1 rounded-field bg-plate px-4 py-3">
           <dt className="label-caps text-micro">{fact.label}</dt>
           <dd
@@ -135,7 +140,8 @@ export function MarketFacts({ facts, className }: { facts: MarketFact[]; classNa
           </dd>
           <dd className="m-0 text-small text-muted-foreground">{fact.note}</dd>
         </div>
-      ))}
+        )
+      )}
     </dl>
   )
 }

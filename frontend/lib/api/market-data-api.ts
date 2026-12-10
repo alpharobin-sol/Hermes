@@ -87,8 +87,15 @@ async function get<T>(path: string, pick: (json: any) => T, opts?: FetchOptions)
   return pick(json)
 }
 
+// One staking token's price against its value, from CoinGecko's price stream while someone watches it (about every 10
+// seconds), else its minute price. `source` says which.
+export interface LivePeg extends PegToken {
+  source: "stream" | "minute"
+}
+
 export const MarketDataAPI = {
   pegList: (opts?: FetchOptions) => get<PegList>("/api/peg", (json) => json.peg, opts),
+  live: (id: string, opts?: FetchOptions) => get<LivePeg>(`/api/peg/${encodeURIComponent(id)}/live`, (json) => json.peg, opts),
   record: (id: string, opts?: FetchOptions) => get<MarketRecord>(`/api/peg/${encodeURIComponent(id)}/record`, (json) => json.record, opts),
   stable: (opts?: FetchOptions) => get<StableList>("/api/peg/stable", (json) => json.stable, opts),
 }
