@@ -51,7 +51,7 @@ src/
 │   ├── cache.ts                # TTL cache with a stale fallback
 │   ├── compute-budget.ts       # priority fee for direct deposits
 │   └── errors.ts               # errors written for users
-├── herald/                     # Tala, the Telegram group's bot: welcome check, anti-spam, answers, buys
+├── tala/                       # Tala, the Telegram group's bot: welcome check, anti-spam, answers, buys
 ├── config/runtime.ts           # SOLANA_NETWORK switch
 └── utils/logger.ts
 ```

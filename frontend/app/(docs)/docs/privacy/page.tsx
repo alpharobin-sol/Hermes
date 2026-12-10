@@ -165,8 +165,10 @@ export default function Privacy() {
           days.
         </p>
         <p>
-          When Tala&apos;s answers are on, a question you ask Tala goes to Anthropic&apos;s Claude to write the reply.
-          Telegram&apos;s own privacy policy covers the group.
+          When Tala&apos;s answers are on, Tala answers questions in the group without being tagged. A question you post
+          in the group, or a message that mentions or replies to Tala, goes to Anthropic&apos;s Claude with your first
+          name, and Claude decides whether to reply. Messages that reply to or tag another member are not sent. Hermes
+          keeps no copy. Telegram&apos;s own privacy policy covers the group.
         </p>
         <p>
           In the group&apos;s buys topic, Tala posts every buy of the token the admins set up: the amount, about what it

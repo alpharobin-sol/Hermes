@@ -1,12 +1,13 @@
 import { dbReady, pool } from '../services/db';
 import { logger } from '../utils/logger';
+import { renameRow } from './settings';
 import { groupLink } from './spam';
 
 /**
  * Links on request. Members ask "link?", "where are the docs?" or "CA?" all day, so Tala answers with the right
  * link: from a command (/links, /app, /docs, /sdk, /routes, /x, /ca) or from a short request in a member's own words.
  * Admins add replies of their own with /filter <word> <reply>, the way Rose and Combot do it. Their replies are kept
- * in the database (app_settings, herald_filters), so a restart keeps them.
+ * in the database (app_settings, tala_filters), so a restart keeps them.
  *
  * Every check here is plain text matching, so it can be tested without Telegram.
  */
@@ -98,7 +99,7 @@ export function linkRequest(text: string): LinkKey | null {
 
 // ---------- Admins' own replies ----------
 
-const SETTING = 'herald_filters';
+const SETTING = 'tala_filters';
 const MAX_FILTERS = 50;
 const MAX_REPLY = 1_500;
 
@@ -159,6 +160,7 @@ export class Filters {
   // At startup: the replies admins set before the restart
   async load(): Promise<void> {
     if (this.options.persist === false || !(await dbReady())) return;
+    await renameRow('filters');
     try {
       const result = await pool!.query(`select value from app_settings where key = $1`, [SETTING]);
       const saved = result.rows[0]?.value ? (JSON.parse(result.rows[0].value) as Record<string, string>) : {};
