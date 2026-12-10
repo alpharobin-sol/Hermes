@@ -117,7 +117,7 @@ hermes/
 │   ├── src/api/        endpoints and rate limits
 │   ├── src/registry/   every route, its rate source and deposit status
 │   ├── src/services/   rates, Safety Score, quotes, deposits, withdrawals, Reroute, Portfolio, alerts
-│   └── src/herald/     Tala, the Telegram bot
+│   └── src/tala/       Tala, the Telegram bot
 ├── docs/               vision and the integration gate
 ├── design-system/      the brand book, tokens and component cards
 ├── .github/            CI, issue and pull request templates, README images

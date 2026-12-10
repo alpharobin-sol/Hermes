@@ -8,6 +8,7 @@ import { groupLink, impersonates, inspect, setGroupUsername, Strikes } from './s
 import { linkTelegramChat, routeNames, setBotUsername, telegramWatching, unlinkTelegramChat } from '../services/telegram-alerts';
 import { BuyFeed, defaultMint, jupiterQuote, shortAddress, validMint } from './buys';
 import { Cooldown, Filters, LINK_COMMANDS, linkRequest, linkText } from './keywords';
+import { oldSettings, talaEnv } from './settings';
 
 /**
  * TALA (named Tala until 9 Dec 2026, the owner's call; the code, its folder and its settings keep the old name)
@@ -23,8 +24,9 @@ import { Cooldown, Filters, LINK_COMMANDS, linkRequest, linkText } from './keywo
  *   day's mute, then a ban. A newcomer posting a scam is banned at once. Flooding (more than 6 messages in 10
  *   seconds) mutes for 10 minutes. Admins are never touched, nor are bots an admin added (a buy bot posts links
  *   by design), since a bot anyone else adds is banned on arrival.
- * - Answers: Tala answers when mentioned, replied to or asked with /ask, and unasked when a member asks a
- *   question about Hermes. Answers come from Claude (answers.ts).
+ * - Answers: Tala answers when mentioned, replied to or asked with /ask, and without a tag when a member asks a
+ *   question or is stuck. Claude stays quiet when an untagged question isn't for Tala. Answers come from Claude
+ *   (answers.ts).
  * - Buys: once an admin sends /buys in a topic, Tala posts each buy of the Hermes token there (buys.ts).
  * - Links: /links, /app, /docs, /sdk, /routes, /x and /ca, and the same from a member's short request ("link?",
  *   "where are the docs"). Admins add their own keyword replies with /filter (keywords.ts).
@@ -53,7 +55,7 @@ function groupIdProblem(here: number): string {
       : 'I see no setting with a similar name, so it is on another service or wasn\'t saved and deployed.',
   ].join('\n');
 }
-const AUTO_ANSWER = process.env.HERALD_AUTO_ANSWER !== 'false';
+const AUTO_ANSWER = talaEnv('AUTO_ANSWER') !== 'false';
 const WEBHOOK_PATH = '/telegram/webhook';
 
 const VERIFY_MS = 5 * 60_000;
@@ -106,10 +108,24 @@ const inChat = (member: ChatMember) =>
 // left from before, so whoever joins with it gets a fresh check.
 const mutedUntilLater = (member: ChatMember) => member.status === 'restricted' && member.until_date > Math.floor(Date.now() / 1000);
 
-// A question about Hermes, for answering unasked: a question mark or question word, and a Hermes topic
-const QUESTION = /\?|^(how|what|why|when|where|which|who|is|are|can|could|does|do|should|will|would)\b/i;
-const TOPIC =
-  /\b(hermes|herald|tala|deposit|withdraw|reroute|portfolio|apy|yield|rate|stake|staking|lend|lending|vault|safety|score|top rated|route|jito|marinade|kamino|jupiter|project ?0|marginfi|steakhouse|sanctum|blaze|jpool|bybit|binance|helius|drift|lst|jitosol|msol|usdc|usdt|sol|wallet|fee|cap|beta|alert|safe|risk)\b/i;
+// A question or a call for help, for answering without a tag: a question mark, a question word to start, or a
+// member who is stuck. In the Hermes group nearly every question is about Hermes, so no topic word is needed:
+// Claude reads each one and stays quiet when it isn't for Tala (NO_REPLY in answers.ts).
+const QUESTION =
+  /\?|^(how|hows|how's|what|whats|what's|why|when|wen|where|which|who|whom|whose|is|are|am|was|were|can|could|does|do|did|has|have|should|will|would|may|anyone|any|pls|please|help)\b|\b(help|how (do|can|to)|can'?t|cannot|unable|stuck|not working|doesn'?t work|isn'?t working|didn'?t work|error|failed|fails|issue|problem|confused|explain)\b/i;
+
+// In a group with topics, a message in a topic arrives as a "reply" to the topic's first message even when the
+// member replied to no one. Only a reply to a member's own message counts.
+const realReply = (message: Message) =>
+  !!message.reply_to_message && !message.reply_to_message.forum_topic_created && message.reply_to_message.message_id !== message.message_thread_id;
+
+// A message that tags someone else is for them, not for Tala
+const tagsSomeoneElse = (message: Message, me: string) =>
+  (message.entities ?? []).some(
+    (entity) =>
+      entity.type === 'text_mention' ||
+      (entity.type === 'mention' && message.text!.slice(entity.offset, entity.offset + entity.length).toLowerCase() !== me)
+  );
 
 const name = (user: User) => [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || 'there';
 
@@ -140,7 +156,7 @@ function welcomeText(user: User, answering: boolean): { text: string; entities: 
       '',
       'App: hermesagg.xyz/app',
       '',
-      answering ? 'Questions? Ask in the Support topic, or mention me.' : 'Questions? Ask in the Support topic.',
+      answering ? 'Questions? Ask in the Support topic and I\'ll answer.' : 'Questions? Ask in the Support topic.',
       '',
       'Admins never DM first. Never share your seed phrase or private key.',
     ].join('\n')
@@ -175,7 +191,9 @@ function helpText(answering: boolean): string {
   return [
     'I am Tala, the Hermes group\'s moderator. I welcome new members and keep scams out.',
     '',
-    answering ? 'Ask me about Hermes: mention me, reply to me or use /ask followed by your question.' : 'For questions about Hermes, start with the Docs.',
+    answering
+      ? 'Ask anything about Hermes in the group and I\'ll answer. No need to tag me. To be sure I see it, mention me, reply to me or use /ask.'
+      : 'For questions about Hermes, start with the Docs.',
     '/links has every Hermes link. /app, /docs, /sdk, /routes and /x send one.',
     '/rules shows the group rules.',
     'Admins: /status checks my setup, /buys posts token buys in a topic, /filter <word> <reply> adds a keyword reply (/filters lists them, /unfilter <word> removes one).',
@@ -200,7 +218,7 @@ function alertsText(lists: { routes: string[]; held: string[] }, lead: string): 
   return lines.join('\n');
 }
 
-export interface HeraldOptions {
+export interface TalaOptions {
   token: string;
   groupId: number | null;
   botInfo?: UserFromGetMe; // given in tests, so the bot doesn't call getMe
@@ -213,7 +231,7 @@ export interface HeraldOptions {
 /**
  * Tala's bot with every handler. The webhook and startup below wire it to Telegram.
  */
-export function createHeraldBot(options: HeraldOptions): Bot {
+export function createTalaBot(options: TalaOptions): Bot {
   const bot = new Bot(options.token, options.botInfo ? { botInfo: options.botInfo } : undefined);
   const ask = options.ask ?? answer;
   const answering = () => !!options.ask || answersEnabled();
@@ -542,6 +560,8 @@ export function createHeraldBot(options: HeraldOptions): Bot {
     lines.push(answersEnabled() ? 'Answers: on' : 'Answers: off until ANTHROPIC_API_KEY is set');
     lines.push(`Keyword replies: ${filters.list().length} set by admins (/filters), plus /links and the link requests`);
     if (buys) lines.push(buysStatus(buys));
+    const renames = oldSettings();
+    if (renames.length) lines.push(`Rename on Render: ${renames.join(', ')}. The old names still work.`);
     await ctx.reply(lines.join('\n'));
   });
 
@@ -692,7 +712,7 @@ export function createHeraldBot(options: HeraldOptions): Bot {
     const text = ctx.msg.text;
     const mention = `@${ctx.me.username}`.toLowerCase();
     const mentioned = text.toLowerCase().includes(mention) || CALLED.test(text);
-    const repliedToHerald = ctx.msg.reply_to_message?.from?.id === ctx.me.id;
+    const repliedToTala = ctx.msg.reply_to_message?.from?.id === ctx.me.id;
     const admin = await isAdmin(ctx, ctx.chat.id, ctx.from);
     // A keyword an admin set, then a request for a link. Admins' own posts never set one off (an announcement with
     // its links would). One reply per keyword a minute in each topic.
@@ -709,12 +729,13 @@ export function createHeraldBot(options: HeraldOptions): Bot {
         return;
       }
     }
-    if (mentioned || repliedToHerald) {
+    if (mentioned || repliedToTala) {
       return reply(ctx, ctx.msg, ctx.from, text.replace(new RegExp(mention, 'ig'), '').replace(CALLED, '').trim() || text, true);
     }
-    // Members talking to each other in replies, and admins, are left alone
-    if (!autoAnswer || ctx.msg.reply_to_message || admin) return;
-    if (QUESTION.test(text) && TOPIC.test(text) && text.length >= 12) reply(ctx, ctx.msg, ctx.from, text, false);
+    // Without a tag: any member's question or call for help. Members replying to or tagging each other, admins,
+    // bots and forwards are left alone. Claude stays quiet when a question isn't for Tala.
+    if (!autoAnswer || admin || ctx.from.is_bot || ctx.msg.forward_origin || realReply(ctx.msg) || tagsSomeoneElse(ctx.msg, mention)) return;
+    if (QUESTION.test(text) && text.replace(/[^\p{L}\p{N}]/gu, '').length >= 4) reply(ctx, ctx.msg, ctx.from, text, false);
   });
 
   // Runs after the webhook has answered Telegram: an answer can take a few seconds
@@ -727,9 +748,10 @@ export function createHeraldBot(options: HeraldOptions): Bot {
       if (!mayAnswer(from.id)) return;
       // In a group with topics, answer in the topic the question was asked in
       const topic = message.is_topic_message ? { message_thread_id: message.message_thread_id } : {};
-      await quietly(ctx.api.sendChatAction(message.chat.id, 'typing', topic));
-      const replyingTo = message.reply_to_message?.text ?? message.reply_to_message?.caption;
-      const said = await ask({ name: from.first_name, text, replyingTo });
+      // Typing shows only when Tala was called: an untagged question may get no answer
+      if (asked) await quietly(ctx.api.sendChatAction(message.chat.id, 'typing', topic));
+      const replyingTo = realReply(message) ? message.reply_to_message?.text ?? message.reply_to_message?.caption : undefined;
+      const said = await ask({ name: from.first_name, text, replyingTo, addressed: asked });
       if (!said) {
         if (asked) await quietly(ctx.reply('I don\'t have a good answer for that. The Docs may: hermesagg.xyz/docs', { reply_parameters: { message_id: message.message_id } }));
         return;
@@ -795,7 +817,7 @@ function linksIn(message: Message): string[] {
 
 const buyFeed = TOKEN && GROUP_ID !== null && !Number.isNaN(GROUP_ID) ? new BuyFeed() : null;
 const filterStore = new Filters();
-const bot = TOKEN ? createHeraldBot({ token: TOKEN, groupId: GROUP_ID, buyFeed, filters: filterStore }) : null;
+const bot = TOKEN ? createTalaBot({ token: TOKEN, groupId: GROUP_ID, buyFeed, filters: filterStore }) : null;
 // Telegram sends this with every update, so only Telegram can call the webhook
 const secretToken = TOKEN ? createHash('sha256').update(TOKEN).digest('hex') : '';
 
@@ -810,7 +832,7 @@ function fromTelegram(given: string | undefined): boolean {
  * a failed async handler, and an unhandled rejection would stop the whole API. A slow update (an answer waiting on
  * Claude) returns to Telegram after 9 seconds and finishes on its own.
  */
-export function heraldWebhook(): { path: string; handler: RequestHandler } | null {
+export function talaWebhook(): { path: string; handler: RequestHandler } | null {
   if (!bot) return null;
   const handle = webhookCallback(bot, 'express', { secretToken, onTimeout: 'return', timeoutMilliseconds: 9_000 });
   const handler: RequestHandler = (req, res) => {
@@ -870,7 +892,7 @@ async function setMenus(target: Bot): Promise<void> {
 /**
  * Point Telegram at this server's webhook. Render gives the service its public address in RENDER_EXTERNAL_URL.
  */
-export async function startHerald(): Promise<void> {
+export async function startTala(): Promise<void> {
   if (!bot) return;
   const base = process.env.TELEGRAM_WEBHOOK_BASE || process.env.RENDER_EXTERNAL_URL;
   if (!base) {
@@ -894,6 +916,8 @@ export async function startHerald(): Promise<void> {
     // The group's public link, if it has one, read now and every 10 minutes
     await readGroupLink();
     setInterval(() => void readGroupLink(), GROUP_LINK_EVERY_MS).unref();
+    const renames = oldSettings();
+    if (renames.length) logger.warn(`Tala: rename on Render (the old names still work): ${renames.join(', ')}`);
     logger.info(
       `Tala is on as @${bot.botInfo.username}${GROUP_ID === null ? ': set TELEGRAM_GROUP_ID (send /groupid in the group)' : ` in ${GROUP_ID}`}${answersEnabled() ? '' : ', answers off (no ANTHROPIC_API_KEY)'}`
     );

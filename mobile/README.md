@@ -121,7 +121,7 @@ for it, from 1 December:
   `frontend/components/app/market-check.tsx`, `frontend/components/app/price-check.tsx`, Docs at `/docs/market-check`).
 - A year in each staking token, the yield split from SOL's price in Portfolio, the live price from CoinGecko's stream,
   who holds each token, Tala's buys from the trade stream, and this app's home screen widget
-  (`backend/src/services/coingecko-stream.ts`, `peg-stream.ts`, `sol-history.ts`, `backend/src/herald/buys.ts`,
+  (`backend/src/services/coingecko-stream.ts`, `peg-stream.ts`, `sol-history.ts`, `backend/src/tala/buys.ts`,
   `backend/src/api/widget.ts`, `frontend/components/app/year-in-route.tsx`, `live-peg.tsx`, `who-holds.tsx`,
   `mobile/src/features/hermes/widget.tsx`).
 
