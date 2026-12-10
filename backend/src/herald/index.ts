@@ -757,9 +757,26 @@ function buysStatus(buys: BuyFeed): string {
     `Buys: every buy of ${shortAddress(setup.mint)}${setup.threadId ? ` in topic ${setup.threadId}` : ''}, last post ${last}`,
     buys.postError ? `Buys: the last post failed: ${buys.postError}` : '',
     buys.readError ? `Buys: the last read of the chain failed: ${buys.readError}` : '',
+    tradeStreamLine(buys),
   ]
     .filter(Boolean)
     .join('\n');
+}
+
+// CoinGecko's trade stream, when the plan has it: Tala reads each trade it names at once, the 15-second read still runs
+function tradeStreamLine(buys: BuyFeed): string {
+  const trades = buys.tradeStatus();
+  if (!trades || trades.state === 'off') return '';
+  const credits = `${trades.creditsToday} of ${trades.dailyCredits} credits today`;
+  const state: Record<string, string> = {
+    open: `open, ${trades.firstHeard} trades heard first since the API started`,
+    idle: 'waiting for a pool to watch',
+    connecting: 'connecting',
+    retrying: `reconnecting${trades.lastError ? ` (${trades.lastError})` : ''}`,
+    refused: `refused by CoinGecko${trades.lastError ? ` (${trades.lastError})` : ''}, trying again in 10 minutes`,
+    budget: 'paused until tomorrow (UTC) at its daily cap',
+  };
+  return `Buys: CoinGecko's trade stream ${state[trades.state] ?? trades.state}, ${credits}`;
 }
 
 // Every link in a message: typed links, hidden text links, and the same in captions

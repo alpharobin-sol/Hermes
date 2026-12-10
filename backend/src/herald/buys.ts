@@ -1,12 +1,13 @@
 import axios from 'axios';
 import { Connection, ParsedTransactionWithMeta, PublicKey } from '@solana/web3.js';
 import type { Api } from 'grammy';
+import { CoinGeckoStream, StreamState } from '../services/coingecko-stream';
 import { dbReady, pool } from '../services/db';
 import { logger } from '../utils/logger';
 
 /**
  * TALA'S BUYS (9 Dec 2026, the owner's ask: a buys topic like Gloam's, every buy shown)
- * Tala (the bot was named Tala until 9 Dec) posts every buy of the Hermes token in one topic of the group, or in a
+ * Tala (the bot was named Herald until 9 Dec) posts every buy of the Hermes token in one topic of the group, or in a
  * group of its own: the amount, about what it cost, the buyer, the price, the market cap, the transaction and the
  * chart, under the Hermes wing.
  *
@@ -22,6 +23,11 @@ import { logger } from '../utils/logger';
  *   mint itself when none is listed. Every 15 seconds Tala reads the new signatures of each, then each new
  *   transaction, through HERALD_BUYS_RPC_URL (the free public RPC by default, so the main RPC's budget is untouched).
  *   Buys made while the API was down are not posted afterwards.
+ * - Sooner with CoinGecko (10 Dec 2026): on CoinGecko's paid plans its trade stream (the OnchainTrade channel) carries
+ *   every trade in the watched pools a moment after it lands, so Tala reads that transaction at once instead of at the
+ *   next 15-second round. The stream only says where to look: the same chain read and buy rule decide what posts, and
+ *   a trade the stream names is never read twice. Its own daily cap (COINGECKO_TRADES_DAILY_CREDITS, 1,000 credits, a
+ *   tenth of a credit a trade); at the cap, or without the stream, the 15-second read carries on alone.
  * - Price and market cap: Jupiter's token API (usdPrice, mcap), read when a buy posts. "About $" is the amount at
  *   that price. A buy waits up to 45 seconds for a price, then posts without one: Tala never posts a made-up number.
  * - Pace: one post every 3.5 seconds at most (Telegram allows about 20 a minute in a group). When Telegram asks to
@@ -35,6 +41,8 @@ const POST_GAP_MS = 3_500;
 const QUEUE_MAX = 200;
 const PRICE_WAIT_MS = 45_000;
 const SEEN_MAX = 5_000;
+const HEARD_WAIT_MS = 1_500;
+const HEARD_READS_MAX = 4;
 const PUBLIC_RPC = 'https://solana-rpc.publicnode.com';
 const DEFAULT_IMAGE = 'https://www.hermesagg.xyz/brand/email-avatar.png';
 const SETTING = 'herald_buys';
@@ -206,6 +214,15 @@ export interface BuyFeedOptions {
   pools?: (mint: string) => Promise<string[]>;
   image?: string;
   persist?: boolean;
+  trades?: boolean; // CoinGecko's trade stream; tests turn it off
+}
+
+export interface TradeStreamStatus {
+  state: StreamState;
+  creditsToday: number;
+  dailyCredits: number;
+  lastError: string | null;
+  firstHeard: number; // trades the stream named before the 15-second read found them, since the API started
 }
 
 export class BuyFeed {
@@ -223,6 +240,9 @@ export class BuyFeed {
   private photoFailedAt = 0; // the image couldn't be sent: text only for an hour
   private quoteCache: { mint: string; at: number; value: TokenQuote } | null = null;
   private symbol: { mint: string; value: string } | null = null; // the token's symbol, kept when a price isn't
+  private trades: CoinGeckoStream | null = null;
+  private firstHeard = 0;
+  private heardReads = 0; // the stream's transaction reads in flight
   readonly connection: Connection;
   // What /status reports
   lastPostAt: number | null = null;
@@ -232,6 +252,23 @@ export class BuyFeed {
   constructor(private readonly options: BuyFeedOptions = {}) {
     this.connection = options.connection ?? new Connection(process.env.HERALD_BUYS_RPC_URL || PUBLIC_RPC, 'confirmed');
     this.photo = options.image ?? (process.env.HERALD_BUYS_IMAGE || DEFAULT_IMAGE);
+    if (options.trades !== false) {
+      this.trades = new CoinGeckoStream({
+        name: 'trade stream',
+        channel: 'OnchainTrade',
+        dailyCredits: Number(process.env.COINGECKO_TRADES_DAILY_CREDITS || 1_000),
+        setData: (pools, set) => ({ 'network_id:pool_addresses': pools, action: set ? 'set_pools' : 'unset_pools' }),
+        isData: (payload) => payload.c === 'G2',
+        onData: (payload) => this.heard(payload),
+      });
+    }
+  }
+
+  // CoinGecko's trade stream, for /status: null when Tala runs without it
+  tradeStatus(): TradeStreamStatus | null {
+    if (!this.trades) return null;
+    const { state, creditsToday, dailyCredits, lastError } = this.trades.status();
+    return { state, creditsToday, dailyCredits, lastError, firstHeard: this.firstHeard };
   }
 
   attach(api: Api) {
@@ -300,6 +337,7 @@ export class BuyFeed {
     this.cursors.clear();
     this.watched = null;
     this.queue = [];
+    this.trades?.want([]);
   }
 
   // The addresses whose signatures carry the token's trades: its deepest pools, or the mint
@@ -315,7 +353,44 @@ export class BuyFeed {
     // A pool dropped from the list keeps no cursor; a new one starts from now
     for (const known of [...this.cursors.keys()]) if (!addresses.includes(known)) this.cursors.delete(known);
     this.watched = { addresses, at: Date.now(), mint };
+    // The trade stream carries pools only: the mint alone (no pool listed) waits for the 15-second read
+    this.trades?.want(addresses[0] === mint ? [] : addresses.map((address) => `solana:${address}`));
     return addresses;
+  }
+
+  /**
+   * A trade from CoinGecko's stream: read its transaction now. Every trade is read, sales included, since the stream's
+   * buy or sell is the pool's base token's and the Hermes token may be either side; the chain read decides, as in poll.
+   */
+  private heard(payload: Record<string, unknown>) {
+    const setup = this.setup;
+    const signature = typeof payload.tx === 'string' ? payload.tx.trim() : '';
+    if (!setup || !signature || this.seen.has(signature) || this.retry.has(signature)) return;
+    // A busy minute: past four reads at once, the trade is left for the 15-second read (not marked seen, so it finds it)
+    if (this.heardReads >= HEARD_READS_MAX) return;
+    this.remember(signature);
+    this.firstHeard += 1;
+    this.heardReads += 1;
+    void this.readHeard(setup, signature).finally(() => {
+      this.heardReads -= 1;
+    });
+  }
+
+  private async readHeard(setup: BuysSetup, signature: string) {
+    // CoinGecko can name a trade a moment before the RPC's node returns it
+    await sleep(HEARD_WAIT_MS);
+    if (this.setup?.mint !== setup.mint) return;
+    const tx = await this.connection
+      .getParsedTransaction(signature, { maxSupportedTransactionVersion: 1, commitment: 'confirmed' })
+      .catch(() => undefined);
+    if (!tx) {
+      // Still not readable: the next rounds of poll try it, three times
+      this.retry.set(signature, 0);
+      return;
+    }
+    if (this.setup?.mint !== setup.mint) return;
+    const buy = findBuy(tx, setup.mint, signature);
+    if (buy) this.enqueue(buy);
   }
 
   async poll(): Promise<void> {
