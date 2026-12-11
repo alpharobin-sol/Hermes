@@ -38,8 +38,8 @@ export default async function AccessPage({ searchParams }: { searchParams: Promi
           <h1 className="mt-2 font-display text-heading font-bold">Enter your access code</h1>
           <p className="mt-2 text-balance text-small text-muted-foreground">
             {initial
-              ? "Each code now opens Hermes in one browser. Confirm your code to keep using it here."
-              : "Hermes is in private beta. The app opens with a code until launch. Each code works in one browser."}
+              ? "Confirm your code to keep using Hermes here."
+              : "Hermes is in private beta. The app opens with a code until launch."}
           </p>
           <AccessForm next={next} initial={initial} />
         </div>

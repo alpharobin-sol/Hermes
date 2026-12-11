@@ -23,7 +23,7 @@ export async function enterCode(_state: AccessState, form: FormData): Promise<Ac
 
   const claim = await claimCode(code)
   if ("error" in claim) {
-    if (claim.error === "used") return { error: "This code has already been used. Each code opens Hermes in one browser." }
+    if (claim.error === "used") return { error: "This code has already been used." }
     if (claim.error === "invalid") {
       await new Promise((resolve) => setTimeout(resolve, 400))
       return { error: "That code doesn't work. Check it and try again." }
