@@ -58,18 +58,44 @@ function accounts(route: RouteConfig, perByte: number): { stays: number; tempora
 
 const roundUp = (sol: number) => Math.ceil(sol * 1e4) / 1e4;
 
+// The parts of a hold-back, so the app can show what Max keeps back and why. Whichever limit holds sets the parts:
+// while it runs, the accounts it opens (one of them closed again before it ends) and the fees; after it, the accounts
+// that stay, the fees and the wallet's minimum.
+export type ReservePartKind = 'token-account' | 'protocol-accounts' | 'swap-account' | 'fees' | 'wallet-minimum';
+export interface SolReserveDetail {
+  total: number; // the parts added up, rounded up to 0.0001 SOL
+  parts: { kind: ReservePartKind; sol: number }[];
+}
+
 /**
- * SOL the route keeps back from a SOL deposit, or needs in the wallet for a USDC or USDT deposit, rounded up to
- * 0.0001 SOL. null while the network's rent can't be read.
+ * What a first deposit into the route keeps back in SOL, part by part. null while the network's rent can't be read.
  */
-export async function solReserve(route: RouteConfig): Promise<number | null> {
+export async function solReserveDetail(route: RouteConfig): Promise<SolReserveDetail | null> {
   const perByte = await rentPerByte.get();
   if (!perByte) return null;
   const walletMinimum = ACCOUNT_OVERHEAD * perByte; // the least a wallet may hold
   const { stays, temporary } = accounts(route, perByte);
   const during = stays + temporary + NETWORK_FEES;
   const after = stays + NETWORK_FEES + walletMinimum;
-  return roundUp(Math.max(during, after));
+  const ownTokenAccount = route.category === 'liquid-staking' || route.direct?.kind === 'jupiter-lend';
+  const exact = (sol: number) => Math.round(sol * 1e9) / 1e9;
+  const parts: SolReserveDetail['parts'] = [];
+  if (stays > 0) parts.push({ kind: ownTokenAccount ? 'token-account' : 'protocol-accounts', sol: exact(stays) });
+  if (during >= after) {
+    if (temporary > 0) parts.push({ kind: 'swap-account', sol: exact(temporary) });
+  } else {
+    parts.push({ kind: 'wallet-minimum', sol: exact(walletMinimum) });
+  }
+  parts.push({ kind: 'fees', sol: NETWORK_FEES });
+  return { total: roundUp(Math.max(during, after)), parts };
+}
+
+/**
+ * SOL the route keeps back from a SOL deposit, or needs in the wallet for a USDC or USDT deposit, rounded up to
+ * 0.0001 SOL. null while the network's rent can't be read.
+ */
+export async function solReserve(route: RouteConfig): Promise<number | null> {
+  return (await solReserveDetail(route))?.total ?? null;
 }
 
 /**

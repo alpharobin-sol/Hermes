@@ -14,6 +14,7 @@ import { RouteAlertToggle } from "./alerts"
 import { RouteTypeButton, RouteTypeExplainer } from "./route-type"
 import { SplitAction, SplitCard, SplitMessages, SplitToggle, type SplitState } from "./split"
 import { PayMessages, PayWithPicker, type PayWithState } from "./pay-with"
+import { HoldBack } from "./hold-back"
 import { depositsClosed, useHermesStatus } from "@/components/status-banner"
 import { routePaused } from "@/lib/top-rated"
 
@@ -157,7 +158,15 @@ export function DepositPanel({
               <AmountMessages token={token} spendable={spendable} balanceIssue={null} solShort={null} route={route} overCap={overCap} />
             </>
           ) : (
-            <AmountMessages token={token} spendable={spendable} balanceIssue={balanceIssue} solShort={solShort} route={route} overCap={overCap} />
+            <AmountMessages
+              token={token}
+              spendable={spendable}
+              balanceIssue={balanceIssue}
+              solShort={solShort}
+              route={route}
+              overCap={overCap}
+              atMax={isQuickActive("Max")}
+            />
           )}
         </div>
 
@@ -238,6 +247,7 @@ export function AmountMessages({
   solShort,
   route,
   overCap,
+  atMax = false,
 }: {
   token: Token
   spendable: number
@@ -245,8 +255,12 @@ export function AmountMessages({
   solShort: number | null
   route: YieldRoute | null
   overCap: boolean
+  atMax?: boolean // the amount is Max, so say what Max keeps back
 }) {
   const reserve = route?.solReserve ?? SOL_FEE_RESERVE
+  // A SOL deposit at Max, or one into the SOL kept back: what Max keeps back, part by part on a tap
+  const holdBack =
+    token.symbol === "SOL" && route?.solReserve != null && (balanceIssue === "fee-reserve" || (atMax && !balanceIssue))
   return (
     <>
       {balanceIssue && (
@@ -256,6 +270,7 @@ export function AmountMessages({
             : `Keep ${reserve} SOL for fees and the accounts this deposit opens. You can deposit up to ${formatTokenAmount(spendable, "SOL")} SOL.`}
         </p>
       )}
+      {holdBack && <HoldBack route={route} reserve={route.solReserve!} toggleOnly={balanceIssue === "fee-reserve"} />}
       {solShort !== null && route && (
         <p className="text-small text-warning">
           A first deposit here needs about {reserve} SOL for fees and account rent. You have{" "}

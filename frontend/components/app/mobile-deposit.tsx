@@ -194,7 +194,15 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
             <AmountMessages token={token} spendable={spendable} balanceIssue={null} solShort={null} route={route} overCap={overCap} />
           </>
         ) : (
-          <AmountMessages token={token} spendable={spendable} balanceIssue={balanceIssue} solShort={solShort} route={route} overCap={overCap} />
+          <AmountMessages
+            token={token}
+            spendable={spendable}
+            balanceIssue={balanceIssue}
+            solShort={solShort}
+            route={route}
+            overCap={overCap}
+            atMax={isQuickActive("Max")}
+          />
         )}
 
         {splitting ? (

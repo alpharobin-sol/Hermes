@@ -97,6 +97,12 @@ export interface MarketChange {
   after: string;
 }
 
+export type SolReservePartKind = "token-account" | "protocol-accounts" | "swap-account" | "fees" | "wallet-minimum";
+export interface SolReservePart {
+  kind: SolReservePartKind;
+  sol: number;
+}
+
 // One route from GET /api/yields
 export interface YieldRoute {
   id: string;
@@ -105,6 +111,9 @@ export interface YieldRoute {
   category: "liquid-staking" | "lending";
   curator?: string | null; // a lending vault's curator, who picks the reserves it lends to
   solReserve?: number | null; // SOL a deposit needs beyond the amount (fees, accounts it opens): kept back from SOL, needed beside USDC or USDT
+  // What makes up solReserve, counted for a first deposit: the route's token account or the protocol's accounts (rent
+  // the wallet keeps), a wrapped SOL account a swap closes again, the wallet's minimum, and the network fee's ceiling
+  solReserveParts?: SolReservePart[] | null;
   // Paid with another token (Pay with): 1, one swap into the token the route holds in the wallet; 2, a swap, then the
   // deposit. solReserve: SOL kept back when paying in SOL, or needed beside another token.
   payWith?: { steps: 1 | 2; solReserve: number | null } | null;
