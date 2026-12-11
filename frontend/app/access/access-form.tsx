@@ -6,9 +6,9 @@ import { AlertCircle } from "lucide-react"
 import { enterCode, type AccessState } from "./actions"
 
 // Private beta gate (remove before launch). Controlled, so a wrong code stays in the field to fix.
-export function AccessForm({ next }: { next: string }) {
+export function AccessForm({ next, initial = "" }: { next: string; initial?: string }) {
   const [state, action, pending] = useActionState<AccessState, FormData>(enterCode, { error: null })
-  const [code, setCode] = useState("")
+  const [code, setCode] = useState(initial)
 
   return (
     <form action={action} className="mt-6 text-left">
@@ -26,7 +26,7 @@ export function AccessForm({ next }: { next: string }) {
         autoCapitalize="characters"
         autoCorrect="off"
         spellCheck={false}
-        autoFocus
+        autoFocus={!initial}
         maxLength={40}
         aria-invalid={state.error ? true : undefined}
         aria-describedby={state.error ? "access-error" : undefined}

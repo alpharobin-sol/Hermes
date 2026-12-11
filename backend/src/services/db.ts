@@ -52,6 +52,13 @@ const SCHEMA = `
     value text not null
   );
 
+  -- Private beta gate (remove at launch with services/access.ts): each access code opens Hermes in one browser.
+  -- A hash of the code and when it was first used, nothing about who used it.
+  create table if not exists access_claims (
+    code_hash text primary key,
+    claimed_at timestamptz not null default now()
+  );
+
   create table if not exists push_subscriptions (
     endpoint text primary key,
     p256dh text not null,

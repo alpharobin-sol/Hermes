@@ -1,12 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server"
 
-import { ACCESS_COOKIE, codeWorks, gateOn } from "@/lib/access"
+import { ACCESS_COOKIE, gateOn, passWorks } from "@/lib/access"
 
 // Private beta gate (owner's call, 8 Dec 2026; remove before launch with lib/access.ts and app/access): /app and its
-// pages need an access code. Without a working code the visitor lands on /access, which brings them back to the page
-// they asked for. The landing page, the route pages, Docs, Status and the brand page stay open.
+// pages need an access code, one browser per code. Without a working pass (lib/access.ts) the visitor lands on /access,
+// which brings them back to the page they asked for. The landing page, the route pages, Docs, Status and the brand
+// page stay open.
 export async function proxy(request: NextRequest) {
-  if (!gateOn() || (await codeWorks(request.cookies.get(ACCESS_COOKIE)?.value))) return NextResponse.next()
+  if (!gateOn() || (await passWorks(request.cookies.get(ACCESS_COOKIE)?.value))) return NextResponse.next()
 
   const url = request.nextUrl.clone()
   url.pathname = "/access"
