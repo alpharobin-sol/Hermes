@@ -10,6 +10,7 @@ The SVGs are the masters (Dec 2026): the wing is the designer's own vector, and 
 - `hermes-wordmark-dark.svg` (and `.png`, 696 × 120): the wing in teal, "Hermes" in white. For Night and any dark ground.
 - `hermes-wing.svg` (and `hermes-mark.png`, 103 × 128): the wing alone, in teal. For tight spaces and as Apollo's place in the hero art.
 - `favicon.svg` (the wing in a square), `favicon-32.png`, `icon-192.png`, `apple-icon.png` (180, no transparency): browser and Home Screen icons.
+- `hermes-app-icon.svg` (11 Dec 2026): the Android app's icon, the wing 560 tall and centred on a 1024 Night square (`#160B08`), drawn from `hermes-wing.svg`. It matches the app's `mobile/assets/images/icon.png` and the dApp Store's `mobile/store/icon-512.png`: of 1,048,576 pixels, 564 differ at all, all at the wing's edges, and none by more than a sliver. The brand kit draws it as PNGs 1024 and 512 wide.
 
 The brand kit at hermesagg.xyz/brand carries each SVG and a large PNG drawn from it (the wordmarks 2400 wide, the wing 1024 tall).
 

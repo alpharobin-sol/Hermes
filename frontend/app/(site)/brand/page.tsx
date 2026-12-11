@@ -171,7 +171,7 @@ export default function BrandPage() {
               <span>Download the kit</span>
             </a>
             <p className="m-0 text-small text-muted-foreground">
-              {fileCount} files{zipSize ? `, ${zipSize}` : ""}: the logo, social images, Tala, art and design tokens
+              {fileCount} files{zipSize ? `, ${zipSize}` : ""}: the logo and app icon, social images, Tala, art and design tokens
             </p>
           </div>
         </div>
@@ -222,8 +222,9 @@ export default function BrandPage() {
         <p className="m-0 max-w-[640px] text-body text-muted-foreground">
           A teal wing in three strokes, every end a curve, beside the word. Use the files as they are: the white word on Night
           and dark grounds, the black word on Aurora and light ones. Each comes as an SVG, sharp at any size, and a large PNG.
+          The Android app&apos;s icon sets the wing on Night in a square.
         </p>
-        <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
           <LogoCard label="Wordmark on Night" note="The default" ground={NIGHT} files={filesOf("Wordmark on Night")}>
             <Wordmark tone="night" className="h-9" />
           </LogoCard>
@@ -232,6 +233,16 @@ export default function BrandPage() {
           </LogoCard>
           <LogoCard label="The wing" note="Tight spaces, under 20px tall" files={filesOf("The wing")}>
             <Mark label="Hermes wing" className="h-16" />
+          </LogoCard>
+          <LogoCard label="Android app icon" note="Hermes for Android and the dApp Store" files={filesOf("Android app icon")}>
+            <Image
+              src="/brand/hermes-app-icon.svg"
+              alt="The Hermes app icon: the teal wing on Night"
+              width={1024}
+              height={1024}
+              unoptimized
+              className="size-24 rounded-card shadow-card"
+            />
           </LogoCard>
         </div>
 

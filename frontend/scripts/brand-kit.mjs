@@ -22,6 +22,8 @@ The logo
 - Use the files as they are. Never redraw, recolour, stretch, rotate or add an effect to the wing or the wordmark.
 - The wordmark on Night (white word) goes on dark grounds, the wordmark on Aurora (black word) on light ones.
 - Below 20px tall, use the wing alone.
+- The Android app icon is the wing on Night in a square, the icon of Hermes for Android and its dApp Store listing.
+  Use it as it is, for the app only.
 
 Tala, the mascot
 - Tala carries Hermes's news, never money: a terracotta felt egg in Hermes's winged hat, holding one letter sealed
@@ -128,10 +130,9 @@ for (const group of kit.groups) {
         const [, , w, h] = svg.toString().match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number)
         const density = 72 * (file.render.width ? file.render.width / w : file.render.height / h)
         mkdirSync(dirname(target), { recursive: true })
-        await sharp(svg, { density })
-          .resize(file.render.width ? { width: file.render.width } : { height: file.render.height })
-          .png({ compressionLevel: 9 })
-          .toFile(target)
+        // An app icon goes to stores that refuse transparency (`opaque`), so its PNG keeps no alpha channel
+        const image = sharp(svg, { density }).resize(file.render.width ? { width: file.render.width } : { height: file.render.height })
+        await (file.render.opaque ? image.removeAlpha() : image).png({ compressionLevel: 9 }).toFile(target)
       }
       statSync(target) // a missing file stops the build here, not on the page
       entries.push({ name: `hermes-brand-kit/${file.zip}`, data: readFileSync(target) })

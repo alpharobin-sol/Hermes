@@ -66,8 +66,39 @@
           ]
         },
         {
-          "label": "App icon",
-          "note": "192 × 192 and 180 × 180",
+          "label": "Android app icon",
+          "note": "SVG, and PNGs 1024 and 512 · Hermes for Android and the dApp Store",
+          "files": [
+            {
+              "label": "SVG",
+              "src": "/brand/hermes-app-icon.svg",
+              "zip": "logo/hermes-android-icon.svg"
+            },
+            {
+              "label": "1024",
+              "src": "/brand/kit/logo/hermes-android-icon-1024.png",
+              "zip": "logo/hermes-android-icon-1024.png",
+              "render": {
+                "from": "public/brand/hermes-app-icon.svg",
+                "width": 1024,
+                "opaque": true
+              }
+            },
+            {
+              "label": "512",
+              "src": "/brand/kit/logo/hermes-android-icon-512.png",
+              "zip": "logo/hermes-android-icon-512.png",
+              "render": {
+                "from": "public/brand/hermes-app-icon.svg",
+                "width": 512,
+                "opaque": true
+              }
+            }
+          ]
+        },
+        {
+          "label": "Web app icons",
+          "note": "192 × 192 and 180 × 180 · browsers and the Home Screen",
           "files": [
             {
               "label": "192",
