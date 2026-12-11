@@ -5,10 +5,11 @@ Reading it is welcome. No license is granted to copy, modify, distribute,
 sublicense, sell or run this code, in whole or in part, without written
 permission from Hermes.
 
-Hermes, the Hermes wordmark and the Hermes mark are Hermes's own and may not be
-used without permission, except as https://www.hermesagg.xyz/brand allows: to
-write about Hermes, review it or link to it, unchanged and without suggesting
-that Hermes runs, endorses or partners with anything else.
+Hermes, the Hermes wordmark, the Hermes mark and Tala, the Hermes mascot, are
+Hermes's own and may not be used without permission, except as
+https://www.hermesagg.xyz/brand allows: to write about Hermes, review it or
+link to it, unchanged and without suggesting that Hermes runs, endorses or
+partners with anything else.
 
 The SDK in sdk/ is under the MIT License (sdk/LICENSE), so other apps can use it
 to read the Hermes public API.
@@ -21,7 +22,8 @@ Third-party parts keep their own terms:
 - The artworks in frontend/public/brand and frontend/assets/images are
   reproductions of public domain or open access works, except
   frontend/public/brand/footer-temple.webp, a cut-out of a temple photo the
-  owner supplied.
+  owner supplied, and Tala's files in frontend/public/brand/mascot (copied from
+  design-system/assets/Mascot), which are Hermes's own.
 - The protocol logos in frontend/public/protocols belong to their owners. They
   appear only to name each protocol's routes (sources in the README there).
 

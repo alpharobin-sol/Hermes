@@ -26,29 +26,32 @@ function useCopy() {
   return { copied, copy }
 }
 
-// The brand page's colours: Night (the default) or Aurora, each swatch copying its hex on a click, the way Aave's do
-export function BrandColors({ swatches }: { swatches: Swatch[] }) {
+// The brand page's colours: Night (the default) or Aurora, each swatch copying its hex on a click, the way Aave's do.
+// A palette that stays the same in both themes (Tala's) leaves the toggle out.
+export function BrandColors({ swatches, themed = true }: { swatches: Swatch[]; themed?: boolean }) {
   const [theme, setTheme] = useState<Theme>("night")
   const { copied, copy } = useCopy()
   return (
     <div>
-      <div role="group" aria-label="Theme" className="segmented pill-32 border-frame">
-        {(["night", "aurora"] as const).map((id) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={theme === id}
-            onClick={() => setTheme(id)}
-            className={cn(
-              "pill text-small font-semibold transition-colors duration-150",
-              theme === id ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            {id === "night" ? "Night" : "Aurora"}
-          </button>
-        ))}
-      </div>
-      <ul className="m-0 mt-6 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3 lg:grid-cols-4">
+      {themed && (
+        <div role="group" aria-label="Theme" className="segmented pill-32 border-frame">
+          {(["night", "aurora"] as const).map((id) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={theme === id}
+              onClick={() => setTheme(id)}
+              className={cn(
+                "pill text-small font-semibold transition-colors duration-150",
+                theme === id ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {id === "night" ? "Night" : "Aurora"}
+            </button>
+          ))}
+        </div>
+      )}
+      <ul className={cn("m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3", themed ? "mt-6 lg:grid-cols-4" : "lg:grid-cols-5")}>
         {swatches.map((swatch) => {
           const hex = swatch[theme]
           return (

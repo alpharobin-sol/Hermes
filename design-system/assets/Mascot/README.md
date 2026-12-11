@@ -4,6 +4,8 @@ Tala is the Hermes mascot (owner's call, 9 Dec 2026): a terracotta felt egg in H
 
 Open `tala-sheet.html` in a browser for the full sheet: why a messenger, the renders, the construction, the palette, the states, the sizes, the rules and every file.
 
+The brand page shows Tala to everyone (hermesagg.xyz/brand, Mascot) and its kit carries the renders, the flat masters, the avatars and the states. `npm run tokens` in `frontend` copies the images here to `frontend/public/brand/mascot`, and `npm run check:tokens` (also in CI) fails when a copy differs from its file here, so change a file here, then run `npm run tokens`.
+
 ## Why a messenger
 
 - Hermes was the messenger first. The hat is his own, so the myth reads at a glance.
