@@ -18,9 +18,11 @@ import { talaEnv } from './settings';
  * go in the question's own turn, after the breakpoint.
  *
  * Costs are capped: a daily limit on answers, a pause between one member's questions, and a cap on question length.
+ * Haiku by default: each question sends the Docs (about 21,000 tokens on Opus, 27,000 on Haiku), about $0.004 on Haiku 5.5 and
+ * about $0.11 on Opus 5.5 when the cache has lapsed. Answering from the Docs needs no more than Haiku.
  */
 
-const MODEL = talaEnv('MODEL') || 'claude-opus-5-5';
+const MODEL = talaEnv('MODEL') || 'claude-haiku-5-5';
 const SITE = talaEnv('SITE_URL') || 'https://www.hermesagg.xyz';
 const DAILY_ANSWERS = Number(talaEnv('DAILY_ANSWERS') || 300);
 const MEMBER_PAUSE_MS = 20_000;

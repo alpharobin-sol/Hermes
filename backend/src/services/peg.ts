@@ -104,8 +104,8 @@ export function poolsOf(mint: string): Cached<OnchainPool[]> {
   let entry = poolCaches.get(mint);
   if (!entry) {
     entry = cached(`DEX pools from CoinGecko (${mint.slice(0, 4)})`, () => tokenPools(mint), {
-      ttlMs: 10 * MINUTE,
-      maxStaleMs: 60 * MINUTE,
+      ttlMs: 30 * MINUTE,
+      maxStaleMs: 2 * 60 * MINUTE,
       retryAfterMs: 2 * MINUTE,
     });
     poolCaches.set(mint, entry);
@@ -119,7 +119,7 @@ function priceHistoryOf(mint: string, days: HistoryRange): Cached<{ at: number; 
   let entry = historyCaches.get(key);
   if (!entry) {
     entry = cached(`Price history from CoinGecko (${mint.slice(0, 4)}, ${days}d)`, () => priceHistoryInSol(mint, days), {
-      ttlMs: (days === 7 ? 20 : 60) * MINUTE,
+      ttlMs: 60 * MINUTE,
       maxStaleMs: 6 * 60 * MINUTE,
       retryAfterMs: 2 * MINUTE,
     });
