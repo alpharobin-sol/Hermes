@@ -66,8 +66,39 @@
           ]
         },
         {
-          "label": "App icon",
-          "note": "192 × 192 and 180 × 180",
+          "label": "Android app icon",
+          "note": "SVG, and PNGs 1024 and 512 · Hermes for Android and the dApp Store",
+          "files": [
+            {
+              "label": "SVG",
+              "src": "/brand/hermes-app-icon.svg",
+              "zip": "logo/hermes-android-icon.svg"
+            },
+            {
+              "label": "1024",
+              "src": "/brand/kit/logo/hermes-android-icon-1024.png",
+              "zip": "logo/hermes-android-icon-1024.png",
+              "render": {
+                "from": "public/brand/hermes-app-icon.svg",
+                "width": 1024,
+                "opaque": true
+              }
+            },
+            {
+              "label": "512",
+              "src": "/brand/kit/logo/hermes-android-icon-512.png",
+              "zip": "logo/hermes-android-icon-512.png",
+              "render": {
+                "from": "public/brand/hermes-app-icon.svg",
+                "width": 512,
+                "opaque": true
+              }
+            }
+          ]
+        },
+        {
+          "label": "Web app icons",
+          "note": "192 × 192 and 180 × 180 · browsers and the Home Screen",
           "files": [
             {
               "label": "192",
@@ -157,6 +188,170 @@
               "label": "CSS",
               "src": "/brand/kit/hermes-tokens.css",
               "zip": "tokens/hermes-tokens.css"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mascot",
+      "title": "Mascot",
+      "items": [
+        {
+          "label": "Tala, felt render",
+          "note": "1344 × 756, and a square · launches and X",
+          "files": [
+            {
+              "label": "JPG",
+              "src": "/brand/mascot/tala-render-master.jpg",
+              "zip": "mascot/tala-render-master.jpg"
+            },
+            {
+              "label": "Square",
+              "src": "/brand/mascot/tala-render-master-square.jpg",
+              "zip": "mascot/tala-render-master-square.jpg"
+            }
+          ]
+        },
+        {
+          "label": "Tala thinking",
+          "note": "1344 × 756, and a square · explainers",
+          "files": [
+            {
+              "label": "JPG",
+              "src": "/brand/mascot/tala-render-think.jpg",
+              "zip": "mascot/tala-render-think.jpg"
+            },
+            {
+              "label": "Square",
+              "src": "/brand/mascot/tala-render-think-square.jpg",
+              "zip": "mascot/tala-render-think-square.jpg"
+            }
+          ]
+        },
+        {
+          "label": "Tala delivering",
+          "note": "1344 × 756, and a square · news and alerts",
+          "files": [
+            {
+              "label": "JPG",
+              "src": "/brand/mascot/tala-render-delivering.jpg",
+              "zip": "mascot/tala-render-delivering.jpg"
+            },
+            {
+              "label": "Square",
+              "src": "/brand/mascot/tala-render-delivering-square.jpg",
+              "zip": "mascot/tala-render-delivering-square.jpg"
+            }
+          ]
+        },
+        {
+          "label": "Flat master",
+          "note": "SVG, and a PNG 2048 × 2146 · 48px and up",
+          "files": [
+            {
+              "label": "SVG",
+              "src": "/brand/mascot/tala-master.svg",
+              "zip": "mascot/tala-master.svg"
+            },
+            {
+              "label": "PNG",
+              "src": "/brand/mascot/tala-master.png",
+              "zip": "mascot/tala-master.png"
+            }
+          ]
+        },
+        {
+          "label": "Small master",
+          "note": "SVG, and a PNG 512 × 536 · under 48px",
+          "files": [
+            {
+              "label": "SVG",
+              "src": "/brand/mascot/tala-small.svg",
+              "zip": "mascot/tala-small.svg"
+            },
+            {
+              "label": "PNG",
+              "src": "/brand/mascot/tala-small.png",
+              "zip": "mascot/tala-small.png"
+            }
+          ]
+        },
+        {
+          "label": "Avatar",
+          "note": "SVG, and a PNG 1024 × 1024 · round slots",
+          "files": [
+            {
+              "label": "SVG",
+              "src": "/brand/mascot/tala-avatar.svg",
+              "zip": "mascot/tala-avatar.svg"
+            },
+            {
+              "label": "PNG",
+              "src": "/brand/mascot/tala-avatar.png",
+              "zip": "mascot/tala-avatar.png"
+            }
+          ]
+        },
+        {
+          "label": "Profile picture",
+          "note": "SVG, and a PNG 1024 × 1024 · Telegram and X",
+          "files": [
+            {
+              "label": "SVG",
+              "src": "/brand/mascot/tala-avatar-square.svg",
+              "zip": "mascot/tala-avatar-square.svg"
+            },
+            {
+              "label": "PNG",
+              "src": "/brand/mascot/tala-avatar-square.png",
+              "zip": "mascot/tala-avatar-square.png"
+            }
+          ]
+        },
+        {
+          "label": "States",
+          "note": "Eight SVGs in one frame, so a swap never jumps",
+          "files": [
+            {
+              "label": "Wave",
+              "src": "/brand/mascot/tala-wave.svg",
+              "zip": "mascot/states/tala-wave.svg"
+            },
+            {
+              "label": "Think",
+              "src": "/brand/mascot/tala-think.svg",
+              "zip": "mascot/states/tala-think.svg"
+            },
+            {
+              "label": "Walk 1",
+              "src": "/brand/mascot/tala-walk-a.svg",
+              "zip": "mascot/states/tala-walk-a.svg"
+            },
+            {
+              "label": "Walk 2",
+              "src": "/brand/mascot/tala-walk-b.svg",
+              "zip": "mascot/states/tala-walk-b.svg"
+            },
+            {
+              "label": "Cheer",
+              "src": "/brand/mascot/tala-cheer.svg",
+              "zip": "mascot/states/tala-cheer.svg"
+            },
+            {
+              "label": "Worry",
+              "src": "/brand/mascot/tala-worry.svg",
+              "zip": "mascot/states/tala-worry.svg"
+            },
+            {
+              "label": "Empty",
+              "src": "/brand/mascot/tala-empty.svg",
+              "zip": "mascot/states/tala-empty.svg"
+            },
+            {
+              "label": "Sleep",
+              "src": "/brand/mascot/tala-sleep.svg",
+              "zip": "mascot/states/tala-sleep.svg"
             }
           ]
         }

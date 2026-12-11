@@ -14,14 +14,26 @@ const kit = JSON.parse(readFileSync(join(FRONTEND, "lib", "brand-kit.json"), "ut
 const README = `Hermes brand kit
 https://www.hermesagg.xyz/brand
 
-Hermes is a guide to Solana yield. This kit holds the logo, the profile photo and X header, the art and the design
-tokens. The brand page shows how to use each one.
+Hermes is a guide to Solana yield. This kit holds the logo, the profile photo and X header, Tala the mascot, the
+art and the design tokens. The brand page shows how to use each one.
 
 The logo
 - Each logo comes as an SVG, sharp at any size, and a large PNG for places that don't take SVG.
 - Use the files as they are. Never redraw, recolour, stretch, rotate or add an effect to the wing or the wordmark.
 - The wordmark on Night (white word) goes on dark grounds, the wordmark on Aurora (black word) on light ones.
 - Below 20px tall, use the wing alone.
+- The Android app icon is the wing on Night in a square, the icon of Hermes for Android and its dApp Store listing.
+  Use it as it is, for the app only.
+
+Tala, the mascot
+- Tala carries Hermes's news, never money: a terracotta felt egg in Hermes's winged hat, holding one letter sealed
+  with the wing.
+- The felt renders suit posts and launches. The flat files suit apps and emails: the flat master from 48px, the small
+  master below it, the avatar in round slots and the profile picture where a site crops it round.
+- Use the files as they are. Never redraw, recolour or stretch Tala, or take off the winged hat. Its colours stay the
+  same on dark and light grounds.
+- Never put Tala beside coins, charts or a promised return, and never where a wallet signs.
+- One Tala at a time.
 
 Colour and type
 - tokens/hermes-tokens.json holds every colour in both themes (Night, the default, and Aurora), the type scale, the
@@ -34,10 +46,11 @@ Words
 - Never write "audited", "risk-free", "guaranteed" or "safest", and never promise a return.
 
 The art is public domain or open access: Guido Reni's Aurora (1614), a fresco of Hermes in flight, and a Roman
-marble of Hermes from The Metropolitan Museum of Art (open access, object 254925).
+marble of Hermes from The Metropolitan Museum of Art (open access, object 254925). Tala is Hermes's own: the felt
+renders were made with an image model, and the flat files are drawn in SVG to match them.
 
-The Hermes name and logo may be used to write about Hermes or link to it, not to suggest that Hermes runs, endorses
-or partners with anything else. Questions: x.com/Hermes_agg or the Telegram group linked on the site.
+The Hermes name, logo and Tala may be used to write about Hermes or link to it, not to suggest that Hermes runs,
+endorses or partners with anything else. Questions: x.com/Hermes_agg or the Telegram group linked on the site.
 `
 
 // CRC-32, as zip needs it
@@ -117,10 +130,9 @@ for (const group of kit.groups) {
         const [, , w, h] = svg.toString().match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number)
         const density = 72 * (file.render.width ? file.render.width / w : file.render.height / h)
         mkdirSync(dirname(target), { recursive: true })
-        await sharp(svg, { density })
-          .resize(file.render.width ? { width: file.render.width } : { height: file.render.height })
-          .png({ compressionLevel: 9 })
-          .toFile(target)
+        // An app icon goes to stores that refuse transparency (`opaque`), so its PNG keeps no alpha channel
+        const image = sharp(svg, { density }).resize(file.render.width ? { width: file.render.width } : { height: file.render.height })
+        await (file.render.opaque ? image.removeAlpha() : image).png({ compressionLevel: 9 }).toFile(target)
       }
       statSync(target) // a missing file stops the build here, not on the page
       entries.push({ name: `hermes-brand-kit/${file.zip}`, data: readFileSync(target) })
