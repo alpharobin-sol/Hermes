@@ -17,7 +17,7 @@ export default function Cookies() {
           head={["Cookie", "What it does", "Kept for"]}
           rows={[
             ["hermes_consent", "Remembers your answer to the cookie banner, so Hermes asks once.", "12 months"],
-            ["hermes_access", "Private beta only: keeps the access code you entered, so the app opens without asking again. It goes away at launch.", "30 days"],
+            ["hermes_access", "Private beta only: keeps a pass Hermes signed when you entered your access code (never the code), so the app opens in this browser without asking again. Each code works in one browser. It goes away at launch.", "30 days"],
           ]}
         />
         <p>
