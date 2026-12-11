@@ -60,7 +60,7 @@ export default function Quotes() {
               "Sets slippage from Jupiter's live estimate, or from what its own swaps really filled at (below), never above 0.5%",
               "The tighter the limit, the less a trade ahead of yours can take.",
             ],
-            ["Caps the priority fee at 0.001 SOL", "So the SOL Hermes keeps back for fees is always enough."],
+            ["Caps the priority fee at 0.0002 SOL", "About ten times what its swaps pay, so the SOL kept back for fees stays small and always enough."],
           ]}
         />
         <p>
@@ -117,7 +117,7 @@ export default function Quotes() {
         <p>
           How swaps land sets their fees. Your browser tells Hermes how each swap went out and how many seconds it took
           to land, and Hermes counts whether each one landed. Both fees stay under their caps: 0.0001 SOL for the tip and
-          0.001 SOL for the priority fee.
+          0.0002 SOL for the priority fee.
         </p>
         <Table
           head={["The fee", "Normally", "Raised when, over the last 7 days"]}

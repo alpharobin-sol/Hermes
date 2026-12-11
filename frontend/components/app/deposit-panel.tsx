@@ -14,7 +14,6 @@ import { RouteAlertToggle } from "./alerts"
 import { RouteTypeButton, RouteTypeExplainer } from "./route-type"
 import { SplitAction, SplitCard, SplitMessages, SplitToggle, type SplitState } from "./split"
 import { PayMessages, PayWithPicker, type PayWithState } from "./pay-with"
-import { HoldBack } from "./hold-back"
 import { depositsClosed, useHermesStatus } from "@/components/status-banner"
 import { routePaused } from "@/lib/top-rated"
 
@@ -258,23 +257,21 @@ export function AmountMessages({
   atMax?: boolean // the amount is Max, so say what Max keeps back
 }) {
   const reserve = route?.solReserve ?? SOL_FEE_RESERVE
-  // A SOL deposit at Max, or one into the SOL kept back: what Max keeps back, part by part on a tap
-  const holdBack =
-    token.symbol === "SOL" && route?.solReserve != null && (balanceIssue === "fee-reserve" || (atMax && !balanceIssue))
+  // One line at Max. What makes it up is in the route's details (the picked route's column, or Details on the card).
+  const atMaxNote = token.symbol === "SOL" && route?.solReserve != null && atMax && !balanceIssue
   return (
     <>
       {balanceIssue && (
         <p className="text-small text-destructive">
           {balanceIssue === "insufficient"
             ? `Insufficient ${token.symbol} balance. You have ${formatTokenAmount(token.balance, token.symbol)} ${token.symbol}.`
-            : `Keep ${reserve} SOL for fees and the accounts this deposit opens. You can deposit up to ${formatTokenAmount(spendable, "SOL")} SOL.`}
+            : `Keep ${reserve} SOL for fees and accounts. You can deposit up to ${formatTokenAmount(spendable, "SOL")} SOL.`}
         </p>
       )}
-      {holdBack && <HoldBack route={route} reserve={route.solReserve!} toggleOnly={balanceIssue === "fee-reserve"} />}
+      {atMaxNote && <p className="text-small text-muted-foreground">Max keeps {reserve} SOL for fees and accounts.</p>}
       {solShort !== null && route && (
         <p className="text-small text-warning">
-          A first deposit here needs about {reserve} SOL for fees and account rent. You have{" "}
-          {formatTokenAmount(solShort, "SOL")} SOL.
+          This deposit needs about {reserve} SOL for fees and accounts. You have {formatTokenAmount(solShort, "SOL")} SOL.
         </p>
       )}
       {overCap && route?.depositCap != null && (

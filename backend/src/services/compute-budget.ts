@@ -7,9 +7,18 @@ import { logger } from '../utils/logger';
 
 // Measured on mainnet, including token account creation: Jito depositSol about 31k, Marinade deposit about 47k
 const DEPOSIT_COMPUTE_UNITS = 100_000;
-// Priority fee bounds in micro-lamports per compute unit. At 100k units the cap is 0.0001 SOL, at 300k 0.0003 SOL.
+// Priority fee bounds in micro-lamports per compute unit. At 100k units the top is 0.0001 SOL. Larger transactions stop at
+// the shared cap below.
 const MIN_PRIORITY_MICRO_LAMPORTS = 20_000;
 const MAX_PRIORITY_MICRO_LAMPORTS = 1_000_000;
+// The most any transaction Hermes builds pays in priority fees: 0.0002 SOL. Hermes's swaps paid 0.000013 to 0.000021 SOL
+// on 11 Dec, so this is about ten times what they spend. The SOL hold-back counts on this cap (services/sol-reserve.ts).
+export const PRIORITY_FEE_CAP_LAMPORTS = 200_000;
+
+// The highest price per compute unit that keeps a transaction of `units` under the cap
+export function capPrice(microLamports: number, units: number): number {
+  return Math.min(microLamports, Math.floor((PRIORITY_FEE_CAP_LAMPORTS * 1_000_000) / units));
+}
 
 /**
  * Priority fee from what recent transactions touching these accounts paid, within fixed bounds
@@ -37,6 +46,6 @@ export async function depositBudgetInstructions(
 ): Promise<TransactionInstruction[]> {
   return [
     ComputeBudgetProgram.setComputeUnitLimit({ units }),
-    ComputeBudgetProgram.setComputeUnitPrice({ microLamports: await priorityFeeMicroLamports(connection, writableAccounts) }),
+    ComputeBudgetProgram.setComputeUnitPrice({ microLamports: capPrice(await priorityFeeMicroLamports(connection, writableAccounts), units) }),
   ];
 }

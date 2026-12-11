@@ -277,7 +277,11 @@ export function notSentText(outcome: Extract<SendOutcome, { kind: "expired" }>, 
   return null
 }
 
+// How often the chain is read for the transaction: every second while it would normally land (a confirmation takes 1 to
+// 2 seconds), so the dialog says so without waiting, then every 2.5 seconds
 const POLL_MS = 2_500
+const FAST_POLL_MS = 1_000
+const FAST_FOR_MS = 30_000
 // Blocks a blockhash stays valid. A wallet that refreshes the blockhash when it signs gets this many more.
 const BLOCKHASH_LIFE = 150
 // A block height this far from the transaction's own is the RPC's mistake, not the chain's. Then time decides.
@@ -565,7 +569,7 @@ export async function sendAndWatch({
       answered = false
       continue
     }
-    await pause(POLL_MS, signal, (done) => {
+    await pause(Date.now() - started < FAST_FOR_MS ? FAST_POLL_MS : POLL_MS, signal, (done) => {
       wake = done
     })
   }

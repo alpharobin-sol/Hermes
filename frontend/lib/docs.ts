@@ -282,8 +282,9 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "caps", title: "Beta caps" },
           { id: "rent", title: "One-time rent" },
           { id: "hold-back", title: "SOL kept back" },
+          { id: "direct", title: "Against depositing directly" },
         ],
-        keywords: "cost cap limit rent network fee",
+        keywords: "cost cap limit rent network fee direct cheaper close account",
       },
       {
         slug: "api",
