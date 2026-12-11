@@ -1,11 +1,28 @@
 # Solana dApp Store listing
 
-One app: Hermes, the native Android app in `mobile/`. The Publisher Portal is at publish.solanamobile.com. The
-publisher finishes KYC there first, then connects a publishing wallet with about 0.05 SOL. Review takes about 3 to 4
-business days.
+One app: Hermes, the native Android app in `mobile/`. The Publisher Portal is at publish.solanamobile.com. Checked
+against Solana Mobile's docs, the Publisher Policy (21 Jul 2026) and the Developer Agreement (30 Jun 2026) on 11 Dec
+2026.
 
-The listing needs a website (https://www.hermesagg.xyz), a support email, the terms
-(https://www.hermesagg.xyz/docs/terms) and the privacy policy (https://www.hermesagg.xyz/docs/privacy).
+1. The publisher signs up and passes KYC (Sumsub; 18 or older). No app can be added before approval.
+2. Connect a publishing wallet: a new wallet used only for publishing Hermes, kept for every future update. Hold at
+   least 0.15 SOL: the portal asks for 0.05 SOL to mint the App NFT and 0.1 SOL for each Release NFT. Approve every
+   signing request.
+3. Fill in the app details (below) and save, which mints the App NFT. Then Releases, New Version: upload the signed APK
+   and write What's New, which mints the Release NFT.
+4. Review takes 3 to 4 business days for a new app and 1 to 2 for an update. Results come by email. After 5 business
+   days, ask in Solana Mobile's Discord, `#dev-answers`.
+
+The listing needs a website (https://www.hermesagg.xyz), a support and contact email (team@hermesagg.xyz), the terms
+(https://www.hermesagg.xyz/docs/terms) and the privacy policy (https://www.hermesagg.xyz/docs/privacy). The portal
+opens every link: a broken or private page is the most common reason for a rejection. The terms carry the clause the
+Developer Agreement asks of every app's license (The Android app and app stores: Solana Mobile is not a party and has no
+liability), and the app's Settings links both pages.
+
+What review checks, from the portal's moderator list: the pages above, no suggestion of an affiliation (protocols are
+named as routes, never partners), a production build that installs, permissions that the app needs (Hermes asks only
+for notifications), no crash at launch or in basic use, and the wallet flows: connect, disconnect, transaction prompts,
+fees, outcomes and errors.
 
 ## Hermes
 
@@ -14,9 +31,10 @@ The listing needs a website (https://www.hermesagg.xyz), a support email, the te
 - Short description (50 at most): Compare Solana yields. Deposit from your wallet.
 - Icon: `icon-512.png` (512 square, no transparency)
 - Banner: `hermes-web-banner-1200x600.png`
-- Screenshots: 4 to 8 phone screenshots, 9:16, under 3 MB each, taken on the phone (Routes, a route page, its year on
-  the market, a deposit, Portfolio)
-- Category: Finance
+- Screenshots: 4 to 8 phone screenshots, 9:16, under 3 MB each, at least 1080 wide, all the same size as the first,
+  taken on the phone (Routes, a route page, its year on the market, a deposit, Portfolio). A video can take a slot
+  (mp4, 30 MB at most).
+- Category: Solana Mobile picks it on approval (Finance fits). Countries: all.
 
 Long description:
 

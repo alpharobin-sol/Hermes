@@ -201,11 +201,17 @@ export function PriceCheckRow({ from, to }: { from: PriceSide | null; to: PriceS
   if (!from || !to || !query.data) return null
   const gap = priceGap(from, to, query.data)
   if (gap === null) return null
+  // CoinGecko's attribution sits right under the number it gave, as its guide asks
   return (
-    <Row
-      label="Price check"
-      value={priceCheckText(gap)}
-      valueStyle={gap <= -0.01 ? { color: colors.destructive } : gap <= -0.005 ? { color: colors.warning } : undefined}
-    />
+    <>
+      <Row
+        label="Price check"
+        value={priceCheckText(gap)}
+        valueStyle={gap <= -0.01 ? { color: colors.destructive } : gap <= -0.005 ? { color: colors.warning } : undefined}
+      />
+      <View style={{ alignItems: 'flex-end' }}>
+        <CoinGeckoCredit />
+      </View>
+    </>
   )
 }
