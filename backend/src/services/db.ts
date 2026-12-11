@@ -305,6 +305,27 @@ const SCHEMA = `
     at timestamptz not null default now()
   );
   alter table usage_pending add column if not exists expect jsonb;
+  -- Which steps of a build the browser already reported (services/send-outcomes.ts), so one build feeds the send plan
+  -- once per step
+  alter table usage_pending add column if not exists reported text[];
+  -- How each send went (services/send-outcomes.ts): per day, flow, route, step and result, the classified cause, the
+  -- reason without addresses or amounts, the send path, the wallet app's name and the kind of screen. Never the wallet
+  -- address or the signature. verified: tied to a build Hermes made, once per build and step; only those feed the plan.
+  create table if not exists send_outcomes (
+    day date not null,
+    kind text not null,
+    route_id text not null,
+    step text not null,
+    result text not null,
+    cause text not null,
+    reason text not null,
+    via text not null,
+    wallet text not null,
+    device text not null,
+    verified boolean not null,
+    count integer not null default 0,
+    primary key (day, kind, route_id, step, result, cause, reason, via, wallet, device, verified)
+  );
 
   create table if not exists stake_pool_epochs (
     pool text not null,

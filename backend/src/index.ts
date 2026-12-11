@@ -12,6 +12,7 @@ import { readExitLiquidity } from './services/market-check';
 import { startTala } from './tala';
 import { loadControls } from './services/controls';
 import { sweepUsage } from './services/usage';
+import { sweepSendOutcomes } from './services/send-outcomes';
 import { flushWalletCounts } from './services/wallets';
 import { loadFits } from './services/fuse';
 import { flushApiUsage, loadApiKeys } from './services/api-keys';
@@ -50,6 +51,7 @@ function main() {
     void checkAlerts();
     void checkWebhooks();
     void sweepUsage();
+    void sweepSendOutcomes();
     void flushApiUsage();
     // Distinct wallets per day, for the admin's Users page
     void flushWalletCounts();

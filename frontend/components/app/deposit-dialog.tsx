@@ -14,7 +14,7 @@ import { IS_DEVNET, explorerTxUrl } from "@/lib/network"
 import { HIGH_UTILIZATION, Medallion, exitTight, typeLabel, withdrawablePercent } from "./rate-board"
 import { incidentNote } from "@/lib/route-copy"
 import { RouteAlertToggle, useAlerts } from "./alerts"
-import { isDeclined, notSentText, sendAndWatch, sendSigned, sendsThroughJito, useSlowWallet } from "@/lib/send-transaction"
+import { isDeclined, jitoOn, notSentText, sendAndWatch, sendSigned, sendsThroughJito, signAllReported, useSlowWallet } from "@/lib/send-transaction"
 import { markPortfolioChanged } from "@/lib/portfolio-changed"
 import { markStep } from "@/lib/onboarding"
 import { reportUsage } from "@/lib/api/usage"
@@ -116,6 +116,8 @@ export function DepositDialog({
     inFlight.current?.abort()
     const controller = new AbortController()
     inFlight.current = controller
+    // How each send goes is reported for this deposit and route (Engine IV)
+    const report = { kind: "deposit" as const, routeId: route.id, wallet: connected?.adapter.name }
 
     try {
       setStatus("signing")
@@ -138,7 +140,7 @@ export function DepositDialog({
         // Sign everything up front, then send through the app's own connection. That keeps multi-step
         // deposits in order and lands devnet transactions on devnet whatever network the wallet is set to.
         if (!signAllTransactions) throw new Error("Your wallet can't sign this deposit. Try Phantom, Solflare or Backpack.")
-        signed = await signAllTransactions(transactions)
+        signed = await signAllReported(signAllTransactions, transactions, report)
       }
 
       for (let i = 0; i < transactions.length; i++) {
@@ -155,6 +157,7 @@ export function DepositDialog({
             lastValidBlockHeight: built.lastValidBlockHeight,
             signal: controller.signal,
             usageId: isDeposit ? built.usageId : null,
+            report,
             onSigned: (sig) => {
               setSignature(sig)
               setStatus("confirming")
@@ -189,7 +192,7 @@ export function DepositDialog({
 
         // Sent through the app's connection, then followed on the chain like a wallet's send
         const raw = signed[i].serialize()
-        const sig = await sendSigned(connection, signed[i], isDeposit ? built.usageId : null)
+        const sig = await sendSigned(connection, signed[i], isDeposit ? built.usageId : null, report)
         setSignature(sig)
         if (isDeposit) reportUsage(built.usageId, sig)
         setStatus("confirming")
@@ -201,6 +204,8 @@ export function DepositDialog({
           lastValidBlockHeight: built.lastValidBlockHeight,
           signal: controller.signal,
           rebroadcast: raw,
+          usageId: isDeposit ? built.usageId : null,
+          report,
         })
         if (outcome.kind === "stopped") return
         if (outcome.kind !== "landed") {
@@ -509,7 +514,8 @@ export function JitoRow({ tipSol, viaJito }: { tipSol: number | null | undefined
   const { wallet, signTransaction } = useWallet()
   if (!tipSol) return null
   const tip = `${tipSol.toLocaleString(undefined, { maximumSignificantDigits: 2 })} SOL`
-  return (viaJito ?? sendsThroughJito(wallet?.adapter.name, Boolean(signTransaction))) ? (
+  // While Jito keeps failing for everyone (the send plan), most swaps go the usual way: no promise of Jito then
+  return (viaJito ?? sendsThroughJito(wallet?.adapter.name, Boolean(signTransaction))) && jitoOn() ? (
     <Row label="MEV protection">Jito · {tip} tip</Row>
   ) : (
     <Row label="Jito tip">{tip}</Row>

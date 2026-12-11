@@ -6,7 +6,7 @@ export const metadata = docMetadata("privacy")
 
 // The date this policy last changed. If Hermes starts collecting anything new, change this page first, and bump
 // CONSENT_VERSION in lib/consent.ts when it touches the cookie banner's answer.
-const UPDATED = "10 December 2026"
+const UPDATED = "11 December 2026"
 
 export default function Privacy() {
   return (
@@ -83,6 +83,11 @@ export default function Privacy() {
             [
               "Swap landings",
               "Whether each swap Hermes built landed, how it was sent, the fee levels it was built at, and how many seconds it took from the send to your browser seeing it land, counted per day. Your browser reports the seconds with the signature. They name no wallet or transaction",
+              "90 days",
+            ],
+            [
+              "How sends went",
+              "For each transaction Hermes built, how each step went in your browser (signed, refused by the network's test run, taken by Jito, sent by your wallet, landed or not), the reason given with addresses and amounts taken out, how it was sent, your wallet app's name (such as Phantom) and the kind of screen (a phone, a phone in desktop mode, a tablet or a computer), counted per day. Which steps of a build were reported is kept with the build until it is counted. They name no wallet or transaction",
               "90 days",
             ],
             [

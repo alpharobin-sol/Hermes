@@ -107,9 +107,10 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "best-quote", title: "Best quote" },
           { id: "swaps", title: "Swaps and slippage" },
           { id: "learning", title: "Learning from every swap" },
+          { id: "sends", title: "Learning from every send" },
           { id: "mev", title: "MEV protection" },
         ],
-        keywords: "price impact horizon 1m 6m 1y swap depth slippage jupiter mev sandwich jito front-running tip",
+        keywords: "price impact horizon 1m 6m 1y swap depth slippage jupiter mev sandwich jito front-running tip failed transaction wallet error",
       },
       {
         slug: "match",
