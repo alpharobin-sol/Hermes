@@ -10,12 +10,11 @@ import {
   TokenHolders,
   TopHolder,
   topHolders,
-  tokenPools,
   usdHistory,
   usdPrices,
   WSOL_MINT,
 } from './coingecko';
-import { PEG_ATTRIBUTION, PEG_BELOW_AT, PEG_WATCH_AT, PegState } from './peg';
+import { PEG_ATTRIBUTION, PEG_BELOW_AT, PEG_WATCH_AT, PegState, poolsOf } from './peg';
 import { AccountInfo, PublicKey } from '@solana/web3.js';
 import { TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import { connection } from './rates';
@@ -215,7 +214,10 @@ function recordEntry(routeId: string) {
         if (!config) return null;
         const mint = config.receipt!.mint;
         // The deepest pool that pairs the token with SOL: the price people pay in SOL, with no USD in between
-        const pool = (await tokenPools(mint)).find((p) => p.pairedWith === WSOL_MINT);
+        // The shared pools cache, kept 30 minutes. No answer at all is a failed read, so the last record stays.
+        const pools = await poolsOf(mint).get();
+        if (!pools) throw new Error(`no pools for ${config.receipt!.symbol}`);
+        const pool = pools.find((p) => p.pairedWith === WSOL_MINT);
         if (!pool) return null;
         const record = recordFromCandles(await poolDailyCandles(pool.address, mint, RECORD_DAYS));
         if (!record) return null;

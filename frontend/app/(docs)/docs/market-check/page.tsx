@@ -91,7 +91,7 @@ export default function MarketCheck() {
 
       <Section slug="market-check" id="pools">
         <p>
-          Every 10 minutes Hermes reads each staking token&apos;s DEX pools from GeckoTerminal and adds up their liquidity against
+          Every 30 minutes Hermes reads each staking token&apos;s DEX pools from GeckoTerminal and adds up their liquidity against
           SOL and dollars, counted in SOL so that SOL&apos;s own price moves don&apos;t count. On 9 Dec JitoSOL&apos;s pools held
           111,273 SOL and JSOL&apos;s 1,198.
         </p>
@@ -144,11 +144,11 @@ export default function MarketCheck() {
           rows={[
             ["A staking token's price while you watch it", "CoinGecko's price stream", "About 10 seconds"],
             ["Prices for the price check", "CoinGecko", "Minute"],
-            ["Markets and their depth", "CoinGecko", "30 minutes"],
+            ["Markets and their depth", "CoinGecko", "2 hours"],
             ["Mint and freeze flags", "GeckoTerminal", "6 hours"],
             ["The largest holders and 30 days of holder counts", "GeckoTerminal", "6 hours"],
             ["Whether a holder has a key", "Hermes, on chain", "6 hours"],
-            ["Pools and their liquidity", "GeckoTerminal", "10 minutes"],
+            ["Pools and their liquidity", "GeckoTerminal", "30 minutes"],
             ["Mint and freeze authorities", "Hermes, on chain", "Hour"],
           ]}
         />
