@@ -4,7 +4,7 @@ import { YieldAPI } from "@/lib/api/yield-api"
 import { routePath } from "@/lib/route-copy"
 import { DOC_PAGES, docHref } from "@/lib/docs"
 
-// The landing page, the routes, the brand page, the status page and the docs. Portfolio and Settings are about one wallet or device, so they stay out.
+// The landing page, the routes, the brand page, the status page, the mainnet countdown and the docs. Portfolio and Settings are about one wallet or device, so they stay out.
 // Each live route has its own page. If the API is down, the sitemap lists the fixed pages alone.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const routes = await YieldAPI.getRoutes(undefined, { revalidate: 3600, signal: AbortSignal.timeout(10_000) }).catch(() => [])
@@ -15,6 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/routes`, lastModified: new Date(), changeFrequency: "hourly", priority: 0.8 },
     { url: `${SITE_URL}/brand`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.4 },
     { url: `${SITE_URL}/status`, lastModified: new Date(), changeFrequency: "hourly", priority: 0.3 },
+    { url: `${SITE_URL}/mainnet`, lastModified: new Date(), changeFrequency: "daily", priority: 0.6 },
     ...routes.map((route) => ({
       url: `${SITE_URL}${routePath(route)}`,
       lastModified: new Date(),
