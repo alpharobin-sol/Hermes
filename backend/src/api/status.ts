@@ -3,16 +3,18 @@ import { z } from 'zod';
 import { globalControls, globalStamp } from '../services/controls';
 import { reportRefusal, reportSignature } from '../services/usage';
 import { SENT_VIA, SentVia } from '../services/fills';
+import { DEVICES, publicSendPlan, recordSendOutcome, SEND_KINDS, SEND_STEPS, VIAS } from '../services/send-outcomes';
 
 const router = Router();
 
 /**
  * GET /api/status
  * What the admin has switched on for everyone: deposits paused, maintenance, the banner. The app reads it on load
- * and every minute.
+ * and every minute. sendPlan: how browsers send, learned from how sends went (services/send-outcomes.ts).
  */
-router.get('/status', (_req: Request, res: Response) => {
+router.get('/status', async (_req: Request, res: Response) => {
   const controls = globalControls();
+  const sendPlan = await publicSendPlan().catch(() => null);
   res.set('Cache-Control', 'public, max-age=15');
   return res.json({
     success: true,
@@ -22,6 +24,7 @@ router.get('/status', (_req: Request, res: Response) => {
       banner: controls.banner,
       topRatedMin: controls.scoring.topRatedMin,
       updatedAt: globalStamp().updatedAt,
+      sendPlan,
     },
   });
 });
@@ -39,6 +42,20 @@ const reportSchema = z.union([
     id: z.string().min(8).max(64),
     refused: z.enum(['slippage', 'other']),
   }),
+  // A step of a send and how it went (services/send-outcomes.ts): no wallet address, no signature
+  z.object({
+    id: z.string().min(8).max(64).nullish(),
+    outcome: z.object({
+      kind: z.enum(SEND_KINDS),
+      routeId: z.string().min(1).max(64),
+      step: z.enum(SEND_STEPS),
+      result: z.string().min(1).max(20),
+      reason: z.string().max(600).nullish(),
+      via: z.enum(VIAS).nullish(),
+      wallet: z.string().max(80).nullish(),
+      device: z.enum(DEVICES),
+    }),
+  }),
 ]);
 
 /**
@@ -50,6 +67,10 @@ router.post('/usage/report', async (req: Request, res: Response) => {
   const parsed = reportSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ success: false, error: 'Invalid report' });
   const report = parsed.data;
+  if ('outcome' in report) {
+    const result = await recordSendOutcome({ id: report.id, ...report.outcome }).catch(() => 'unknown' as const);
+    return res.json({ success: true, data: { result } });
+  }
   const result =
     'signature' in report
       ? await reportSignature(report.id, report.signature, (report.via as SentVia | undefined) ?? null, report.landedMs ?? null).catch(

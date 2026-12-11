@@ -18,6 +18,24 @@ interface DataHealth {
   fills?: { minFills: number; pairs: FillStats[] }
   fits?: { key: string; fits: boolean; at: string }[]
   sends?: { minSends: number; rows: SendStats[]; fees: FeeLevels }
+  outcomes?: SendOutcomes
+}
+
+// How every send went in the browser over 7 days (Engine IV, 11 Dec 2026), and the send plan learned from it
+interface SendOutcomes {
+  days: number
+  ends: { total: number; landed: number; failed: number; declined: number }
+  causes: { cause: string; count: number; reason: string }[]
+  wallets: { wallet: string; device: string; total: number; landed: number; failed: number; declined: number }[]
+  paths: { via: string; total: number; landed: number; failed: number }[]
+  jito: { accepted: number; refused: number; unreachable: number }
+  walletSends: { sent: number; failed: number; declined: number }
+  routes: { routeId: string; kind: string; total: number; failed: number }[]
+  reasons: { result: string; cause: string; reason: string; count: number }[]
+  plan: {
+    jito: { mode: "on" | "probe"; attempts: number; failed: number; why: string }
+    signOnly: { wallet: string; device: string; sends: number; failed: number; why: string }[]
+  }
 }
 
 // How swaps Hermes built went out and landed over 7 days, per send path and fee level (Engine IV)
@@ -73,9 +91,9 @@ function sourceState(s: SourceHealth): { tone: "good" | "warning" | "critical"; 
 export function DataPage() {
   const { data, error } = useAdminData<DataHealth>("/data", 20_000)
   const routeOf = new Map((data?.routes ?? []).map((r) => [r.id, r]))
-  const routeCell = (id: string) => {
+  const routeCell = (id: string, sub?: ReactNode) => {
     const r = routeOf.get(id)
-    return r ? <RouteName id={r.id} name={r.name} token={r.token} /> : <span className="font-medium">{id}</span>
+    return r ? <RouteName id={r.id} name={r.name} token={r.token} sub={sub} /> : <span className="font-medium">{id}</span>
   }
   const problems = (data?.sources ?? []).filter((s) => sourceState(s).tone !== "good").length
   const hidden = (data?.routes ?? []).filter((r) => r.suspect).length
@@ -205,6 +223,7 @@ export function DataPage() {
             <BuildFailures failures={data.failures} builds={data.builds} routeCell={routeCell} nameOf={new Map([...routeOf].map(([id, r]) => [id, `${r.name} ${r.token}`]))} />
             {data.fills && <FillsPanel minFills={data.fills.minFills} pairs={data.fills.pairs} fits={data.fits ?? []} />}
             {data.sends && <SendsPanel minSends={data.sends.minSends} rows={data.sends.rows} fees={data.sends.fees} />}
+            {data.outcomes && <SendOutcomesPanel outcomes={data.outcomes} routeCell={routeCell} />}
           </div>
         </>
       )}
@@ -389,6 +408,161 @@ function SendsPanel({ minSends, rows, fees }: { minSends: number; rows: SendStat
         </>
       ) : (
         <EmptyNote>No swap has gone out since sends started counting</EmptyNote>
+      )}
+    </Panel>
+  )
+}
+
+const RESULT_LABEL: Record<string, string> = {
+  landed: "Landed",
+  failed: "Failed on chain",
+  declined: "Declined in the wallet",
+  refused: "Test run refused it",
+  "sign-failed": "Wallet couldn't sign",
+  "wallet-failed": "Wallet's send failed",
+  "send-failed": "Hermes's send failed",
+  "not-landed": "Sent, never landed",
+  "no-answer": "Wallet never answered",
+}
+const CAUSE_LABEL: Record<string, string> = {
+  slippage: "Price moved past slippage",
+  blockhash: "Blockhash not found",
+  balance: "Balance too low",
+  compute: "Compute limit",
+  size: "Too large",
+  account: "Account",
+  program: "Program error",
+  "wallet-internal": "Wallet internal error",
+  "wallet-connection": "Wallet connection",
+  network: "Network",
+  "not-landed": "Not landed",
+  "no-answer": "No answer",
+  other: "Other",
+}
+const DEVICE_LABEL: Record<string, string> = {
+  phone: "Phone",
+  "phone-desktop": "Phone, desktop mode",
+  tablet: "Tablet",
+  "tablet-desktop": "Tablet, desktop mode",
+  computer: "Computer",
+  unknown: "Unknown",
+}
+const KIND_LABEL: Record<string, string> = { deposit: "Deposit", pay: "Pay with", split: "Split", withdraw: "Withdraw", move: "Reroute" }
+const share = (part: number, whole: number) => (whole ? pct(part / whole, 0) : "–")
+
+// Engine IV: how every send went in the browser, where the failed ones stopped and why, and how Hermes sends now.
+// Rows that stack, not tables: on a phone the reason and the counts stay in view without scrolling sideways.
+function SendOutcomesPanel({ outcomes, routeCell }: { outcomes: SendOutcomes; routeCell: (id: string, sub?: ReactNode) => ReactNode }) {
+  const { ends, jito, walletSends, plan } = outcomes
+  const jitoTried = jito.accepted + jito.refused + jito.unreachable
+  const walletTried = walletSends.sent + walletSends.failed
+  return (
+    <Panel
+      title="Why sends fail"
+      note={`Last ${outcomes.days} days, from the browser: how each send ended, where the rest stopped and why, by wallet app and screen. Never the wallet address`}
+    >
+      <div className="mb-4 grid grid-cols-1 gap-3 text-small sm:grid-cols-2">
+        <div className="rounded-field bg-plate p-4">
+          <div className="label-caps text-muted-foreground">Jito now</div>
+          <div className="mt-1 font-medium">{plan.jito.mode === "on" ? "Every swap tries Jito first" : "Most swaps skip Jito"}</div>
+          <div className="mt-1 text-muted-foreground">{plan.jito.why}</div>
+        </div>
+        <div className="rounded-field bg-plate p-4">
+          <div className="label-caps text-muted-foreground">Wallets that sign only</div>
+          {plan.signOnly.length ? (
+            <ul className="mt-1 flex flex-col gap-2">
+              {plan.signOnly.map((w) => (
+                <li key={`${w.wallet}|${w.device}`}>
+                  <div className="font-medium">
+                    {w.wallet} · {DEVICE_LABEL[w.device] ?? w.device}
+                  </div>
+                  <div className="text-muted-foreground">{w.why}</div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <>
+              <div className="mt-1 font-medium">None</div>
+              <div className="mt-1 text-muted-foreground">No wallet app&apos;s own send failed more than 1 in 10 times on a kind of screen this week.</div>
+            </>
+          )}
+        </div>
+      </div>
+      {ends.total ? (
+        <>
+          <div className="mb-4 text-small text-muted-foreground">
+            {num(ends.total)} sends: {num(ends.landed)} landed, {num(ends.failed)} failed ({share(ends.failed, ends.total - ends.declined)} of those not declined),{" "}
+            {num(ends.declined)} declined in the wallet.
+            {jitoTried > 0 && ` Jito took ${num(jito.accepted)} of ${num(jitoTried)}, refused ${num(jito.refused)}, didn't answer ${num(jito.unreachable)}.`}
+            {walletTried > 0 && ` Wallets' own sends: ${num(walletSends.sent)} sent, ${num(walletSends.failed)} failed.`}
+          </div>
+          <div className="text-small font-medium">Where they stopped</div>
+          {outcomes.reasons.length ? (
+            <ul className="mb-5 divide-y divide-row-line text-small">
+              {outcomes.reasons.map((r) => (
+                <li key={`${r.result}|${r.cause}|${r.reason}`} className="flex items-start justify-between gap-4 py-3">
+                  <div className="min-w-0">
+                    <div className="font-medium">
+                      {RESULT_LABEL[r.result] ?? r.result} · {CAUSE_LABEL[r.cause] ?? r.cause}
+                    </div>
+                    <div className="mt-0.5 break-words text-muted-foreground">{r.reason || "No reason given"}</div>
+                  </div>
+                  <div className="shrink-0 text-right font-medium tabular-nums">{num(r.count)}</div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyNote>Every send that wasn&apos;t declined landed</EmptyNote>
+          )}
+          <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
+            <div className="min-w-0">
+              <div className="text-small font-medium">By wallet app and screen</div>
+              <ul className="mb-5 divide-y divide-row-line text-small">
+                {outcomes.wallets.map((w) => (
+                  <li key={`${w.wallet}|${w.device}`} className="flex items-start justify-between gap-4 py-3">
+                    <div className="min-w-0">
+                      <div className="font-medium">{w.wallet}</div>
+                      <div className="mt-0.5 text-muted-foreground">{DEVICE_LABEL[w.device] ?? w.device}</div>
+                    </div>
+                    {w.total > w.declined ? (
+                      <div className="shrink-0 text-right tabular-nums">
+                        <div className={w.failed ? "font-medium" : undefined}>
+                          {num(w.failed)} of {num(w.total - w.declined)} failed
+                        </div>
+                        <div className="mt-0.5 text-muted-foreground">
+                          {share(w.failed, w.total - w.declined)}
+                          {w.declined > 0 && `, ${num(w.declined)} declined`}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="shrink-0 text-right tabular-nums">
+                        <div>{num(w.declined)} declined</div>
+                        <div className="mt-0.5 text-muted-foreground">None sent</div>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            {outcomes.routes.length > 0 && (
+              <div className="min-w-0">
+                <div className="text-small font-medium">Routes with failed sends</div>
+                <ul className="divide-y divide-row-line text-small">
+                  {outcomes.routes.map((r) => (
+                    <li key={`${r.kind}|${r.routeId}`} className="flex items-center justify-between gap-4 py-3">
+                      <div className="min-w-0">{routeCell(r.routeId, KIND_LABEL[r.kind] ?? r.kind)}</div>
+                      <div className="shrink-0 text-right tabular-nums">
+                        {num(r.failed)} of {num(r.total)} failed
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </>
+      ) : (
+        <EmptyNote>No send reported since sends started counting</EmptyNote>
       )}
     </Panel>
   )

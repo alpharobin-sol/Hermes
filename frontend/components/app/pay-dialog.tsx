@@ -14,7 +14,7 @@ import { explorerTxUrl } from "@/lib/network"
 import { Medallion, typeLabel } from "./rate-board"
 import { JitoRow, Notice, Row, RouteWarnings, SeamArrow, base64ToBytes } from "./deposit-dialog"
 import { RouteAlertToggle, useAlerts } from "./alerts"
-import { isDeclined, notSentText, sendAndWatch, sendSigned, useSlowWallet } from "@/lib/send-transaction"
+import { isDeclined, notSentText, sendAndWatch, sendSigned, signAllReported, useSlowWallet } from "@/lib/send-transaction"
 import { markPortfolioChanged } from "@/lib/portfolio-changed"
 import { markStep } from "@/lib/onboarding"
 import { reportUsage } from "@/lib/api/usage"
@@ -110,6 +110,9 @@ export function PayDialog({
   const steps = plan?.steps ?? route.payWith?.steps ?? 1
 
   // Send one built transaction through the wallet and follow it to the chain. Null when the dialog closed first.
+  // How each send goes is reported for this deposit paid in another token, and its route (Engine IV)
+  const sendReport = { kind: "pay" as const, routeId: route.id, wallet: connected?.adapter.name }
+
   const sendAndConfirm = async (encoded: string, lastValidBlockHeight: number, confirming: Status, signal: AbortSignal, usageId?: string | null) => {
     if (!publicKey) return null
     const outcome = await sendAndWatch({
@@ -120,6 +123,7 @@ export function PayDialog({
       lastValidBlockHeight,
       signal,
       usageId,
+      report: sendReport,
       onSigned: (sig) => {
         setSignature(sig)
         setStatus(confirming)
@@ -172,7 +176,7 @@ export function PayDialog({
       const encoded = built.transactions?.length ? built.transactions : [built.transaction]
       const transactions = encoded.map((tx) => VersionedTransaction.deserialize(base64ToBytes(tx)))
       // More than one transaction is signed up front and sent in order
-      const signed = transactions.length > 1 && signAllTransactions ? await signAllTransactions(transactions) : null
+      const signed = transactions.length > 1 && signAllTransactions ? await signAllReported(signAllTransactions, transactions, sendReport) : null
       for (let i = 0; i < transactions.length; i++) {
         const last = i === transactions.length - 1
         if (!signed) {
@@ -187,7 +191,7 @@ export function PayDialog({
           continue
         }
         const raw = signed[i].serialize()
-        const sig = await sendSigned(connection, signed[i], last ? built.usageId : null)
+        const sig = await sendSigned(connection, signed[i], last ? built.usageId : null, sendReport)
         setSignature(sig)
         setStatus("step2-confirming")
         if (last) reportUsage(built.usageId, sig)
@@ -199,6 +203,8 @@ export function PayDialog({
           lastValidBlockHeight: built.lastValidBlockHeight,
           signal,
           rebroadcast: raw,
+          usageId: last ? built.usageId : null,
+          report: sendReport,
         })
         if (outcome.kind === "stopped") return
         if (outcome.kind !== "landed") throw new Error("Step 2 didn't land. Nothing was deposited.")

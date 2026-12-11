@@ -140,6 +140,40 @@ export default function Quotes() {
         </p>
       </Section>
 
+      <Section slug="quotes" id="sends">
+        <p>
+          Hermes also learns from sends that fail. Your browser tells Hermes how each send went: whether your wallet
+          signed it, whether the network&apos;s test run refused it, whether Jito took it, whether your wallet&apos;s own
+          send worked, and how it ended. With it go the reason the wallet, the network or Jito gave, the way it was sent,
+          your wallet app&apos;s name (Phantom, Solflare) and the kind of screen: a phone, a phone in desktop mode, a tablet
+          or a computer. Hermes takes addresses and amounts out of the reason and keeps a count per day. Never your
+          wallet&apos;s address or the transaction.
+        </p>
+        <p>From those counts Hermes changes how every browser sends, for everyone, within a minute.</p>
+        <Table
+          head={["What Hermes sees", "What it changes"]}
+          rows={[
+            [
+              "More than half of the last 10 sends to Jito were refused or got no answer, the latest too, with at least 10 in 6 hours",
+              "Swaps go straight to the network, still after its test run. 1 swap in 5 still tries Jito, and the first one Jito takes turns it back on. The review stops saying MEV protection while it lasts",
+            ],
+            [
+              "A wallet app's own send failed more than 1 in 10 times on one kind of screen, at least twice in 5 or more sends over 7 days",
+              "That wallet signs only there, and Hermes sends the signed transaction itself, again every few seconds until it lands. The Android wallet connection keeps its own send",
+            ],
+            [
+              "The network's test run can't find the transaction's blockhash",
+              "Your browser's network node may be a moment behind. The test run is tried twice more, 1.5 seconds apart, before it counts as refused. Nothing is sent by a refused one",
+            ],
+          ]}
+        />
+        <p>
+          Only a report tied to a transaction Hermes built counts toward these changes, once per transaction and step,
+          so made-up reports can&apos;t steer them. Before this, a swap waited up to 45 seconds while Jito&apos;s nine
+          regions failed to answer, and a wallet&apos;s failing send was worked around only after it failed for you.
+        </p>
+      </Section>
+
       <Section slug="quotes" id="mev">
         <p>
           A swap can be sandwiched: someone who sees it before it lands buys just ahead of it and sells right after, so

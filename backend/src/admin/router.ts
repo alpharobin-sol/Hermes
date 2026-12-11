@@ -41,6 +41,7 @@ import {
 } from './auth';
 import { dataHealth } from './health';
 import { feeLevels, fillStats, MIN_FILLS, MIN_SENDS, sendStats } from '../services/fills';
+import { sendOutcomeStats } from '../services/send-outcomes';
 import { fitsLearned } from '../services/fuse';
 import { alertStats, broadcast, broadcastReach, testSend } from './alerts-admin';
 import { buildBurn, burnHistory, burnStatus, creatorFees } from './burn';
@@ -454,7 +455,7 @@ router.put('/controls/outliers', requireAdmin('owner'), async (req: AdminRequest
 
 router.get('/data', requireAdmin('viewer'), async (_req, res) => {
   try {
-    const [health, routes, failures, days, fills, sends, fees] = await Promise.all([
+    const [health, routes, failures, days, fills, sends, fees, outcomes] = await Promise.all([
       dataHealth(),
       adminRoutes(),
       usageFailures(7),
@@ -462,6 +463,7 @@ router.get('/data', requireAdmin('viewer'), async (_req, res) => {
       fillStats(),
       sendStats(),
       feeLevels(),
+      sendOutcomeStats(7),
     ]);
     return res.json({
       success: true,
@@ -487,6 +489,8 @@ router.get('/data', requireAdmin('viewer'), async (_req, res) => {
         fits: fitsLearned(),
         // How swaps went out and landed (7 days), and the fee levels Hermes builds at now from them
         sends: { minSends: MIN_SENDS, rows: sends, fees },
+        // How every send went in the browser (7 days), why the rest failed, and the send plan learned from them
+        outcomes,
       },
     });
   } catch (error) {

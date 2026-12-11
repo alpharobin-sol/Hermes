@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react"
 import { ComputeBudgetProgram, SendTransactionError, type Connection, type PublicKey, type VersionedTransaction } from "@solana/web3.js"
-import { isJitoProtected, sendToJito } from "./jito"
-import { noteLanded, noteSent, reportRefusal } from "./api/usage"
+import { isJitoProtected, JitoRefusal, sendToJito } from "./jito"
+import { deviceClass, noteLanded, noteSent, reportRefusal, reportStep, viaOf, type SendReport } from "./api/usage"
+import { sendPlan } from "./send-plan"
 
 // Send a transaction through the wallet and follow it to the chain, without depending on the wallet's answer.
 //
@@ -24,6 +25,12 @@ import { noteLanded, noteSent, reportRefusal } from "./api/usage"
 // auction never costs the swap, and if Jito can't be reached it goes the usual way at once. Mobile Wallet Adapter is
 // the exception: its answer can drop on the way back from the wallet app, and a lost signature would leave nothing
 // sent, so there the wallet sends the swap itself, marker and tip included.
+//
+// Every step is reported (Engine IV, 11 Dec 2026): the sign, the test run, the send to Jito, the wallet's own send,
+// and how it ended, with the reason given, the send path, the wallet app and the kind of screen
+// (backend/src/services/send-outcomes.ts). Hermes learns a send plan from them and every browser applies it
+// (applySendPlan): when Jito keeps refusing or not answering, swaps go through the RPC at once and 1 in 5 still tries
+// Jito; a wallet app whose own send keeps failing on a kind of screen signs only there, and Hermes sends.
 
 export type SendOutcome =
   | { kind: "landed"; signature: string; failed: boolean } // on chain; failed: the program refused it, nothing moved
@@ -50,7 +57,28 @@ interface SendOptions {
   rebroadcast?: Uint8Array
   // The build's id (lib/api/usage.ts): a refusal in the network's test run is reported against it
   usageId?: string | null
+  // Where to report how the send went: the flow, the route and the wallet app
+  report?: SendReport
 }
+
+// False while Jito keeps failing for everyone: most swaps go the usual way then, so the dialogs don't promise Jito
+export function jitoOn(): boolean {
+  return sendPlan().jito === "on"
+}
+
+// The plan says this wallet app's own send keeps failing on this kind of screen: it signs only, and Hermes sends
+function planSignsOnly(walletName: string | undefined): boolean {
+  if (!walletName || walletName === MOBILE_WALLET_ADAPTER) return false
+  const device = deviceClass()
+  return sendPlan().signOnly.some((entry) => entry.wallet === walletName && entry.device === device)
+}
+
+// Errors a send step already reported, so how the send ended is reported once
+const reported = new WeakSet<object>()
+function markReported(err: unknown): void {
+  if (err && typeof err === "object") reported.add(err)
+}
+const wasReported = (err: unknown) => Boolean(err && typeof err === "object" && reported.has(err))
 
 // Wallets whose own send failed this visit. Hermes sends for them until the page reloads.
 const walletSendFailed = new Set<string>()
@@ -95,34 +123,97 @@ function simulationReason(err: unknown): string {
  * it), then goes to Jito's block engine. Anything else, or a swap while Jito can't be reached, goes through the app's
  * RPC with its test run. Resolves with the signature.
  */
-export async function sendSigned(connection: Connection, signed: VersionedTransaction, usageId?: string | null): Promise<string> {
+export async function sendSigned(
+  connection: Connection,
+  signed: VersionedTransaction,
+  usageId?: string | null,
+  report?: SendReport
+): Promise<string> {
   const raw = signed.serialize()
-  if (!isJitoProtected(signed) || Date.now() < jitoDownUntil) {
+  // While Jito keeps failing for everyone (the send plan), most swaps skip it and 1 in probeEvery still tries it
+  const plan = sendPlan()
+  const skipJito = plan.jito === "probe" && Math.random() * plan.probeEvery >= 1
+  if (!isJitoProtected(signed) || Date.now() < jitoDownUntil || skipJito) {
     try {
-      const signature = await connection.sendRawTransaction(raw)
+      const signature = await withFreshBlockhash(() => connection.sendRawTransaction(raw))
       noteSent(signature, "rpc")
       return signature
     } catch (err) {
-      if (err instanceof SendTransactionError) reportRefusal(usageId, slippageIn(err.logs) ? "slippage" : "other")
+      if (err instanceof SendTransactionError) {
+        reportRefusal(usageId, slippageIn(err.logs) ? "slippage" : "other")
+        reportStep(report, usageId, "end", "refused", { reason: refusal(err), via: "rpc" })
+      } else {
+        reportStep(report, usageId, "end", "send-failed", { reason: walletReason(err), via: "rpc" })
+      }
+      markReported(err)
       throw err
     }
   }
-  const test = await connection.simulateTransaction(signed, { commitment: "confirmed" })
+  const test = await withFreshBlockhash(async () => {
+    const result = await connection.simulateTransaction(signed, { commitment: "confirmed" })
+    if (result.value.err === "BlockhashNotFound") throw new BlockhashLag()
+    return result
+  }).catch((err) => {
+    if (err instanceof BlockhashLag) return { value: { err: "BlockhashNotFound" as const, logs: null } }
+    throw err
+  })
   if (test.value.err) {
     console.warn("The network's test run refused the swap", test.value.err, test.value.logs)
     reportRefusal(usageId, slippageIn(test.value.logs) ? "slippage" : "other")
-    throw new NetworkRefusal(simulationReason(test.value.err))
+    const refused = new NetworkRefusal(simulationReason(test.value.err))
+    reportStep(report, usageId, "end", "refused", { reason: refused.message, via: "jito" })
+    markReported(refused)
+    throw refused
   }
   try {
     const signature = await sendToJito(raw)
     noteSent(signature, "jito")
+    reportStep(report, usageId, "jito", "accepted")
     return signature
   } catch (err) {
     console.warn("Jito couldn't take the swap, so it goes the usual way", err)
+    reportStep(report, usageId, "jito", err instanceof JitoRefusal ? "refused" : "unreachable", { reason: walletReason(err) })
     jitoDownUntil = Date.now() + JITO_REST_MS
-    const signature = await connection.sendRawTransaction(raw, { skipPreflight: true, maxRetries: 0 })
-    noteSent(signature, "rpc")
-    return signature
+    try {
+      const signature = await connection.sendRawTransaction(raw, { skipPreflight: true, maxRetries: 0 })
+      noteSent(signature, "rpc")
+      return signature
+    } catch (sendErr) {
+      reportStep(report, usageId, "end", "send-failed", { reason: walletReason(sendErr), via: "rpc" })
+      markReported(sendErr)
+      throw sendErr
+    }
+  }
+}
+
+// The browser's RPC can be a node behind the API's: a blockhash the API just read may not have reached it yet. Such a
+// test run is tried again twice, 1.5 seconds apart, before it counts as refused. Nothing is sent by a refused one.
+class BlockhashLag extends Error {}
+const BLOCKHASH_TRIES = 3
+const BLOCKHASH_WAIT_MS = 1_500
+async function withFreshBlockhash<T>(run: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await run()
+    } catch (err) {
+      const lag = err instanceof BlockhashLag || (err instanceof SendTransactionError && /blockhash not found/i.test(err.transactionError.message))
+      if (!lag || attempt >= BLOCKHASH_TRIES) throw err
+      await new Promise((resolve) => setTimeout(resolve, BLOCKHASH_WAIT_MS))
+    }
+  }
+}
+
+/**
+ * Sign several transactions at once (a pool update before a deposit, a split's parts), reporting a sign that failed
+ * or was declined, as sendAndWatch does for one.
+ */
+export async function signAllReported<T>(signAll: (transactions: T[]) => Promise<T[]>, transactions: T[], report?: SendReport): Promise<T[]> {
+  try {
+    return await signAll(transactions)
+  } catch (err) {
+    const declined = isDeclined(err)
+    reportStep(report, null, "end", declined ? "declined" : "sign-failed", { reason: declined ? null : walletReason(err) })
+    throw err
   }
 }
 
@@ -132,10 +223,11 @@ function slippageIn(logs: string[] | null | undefined): boolean {
 }
 
 // Send a signed transaction again the way it went first, so a dropped copy doesn't strand it. A swap still waiting on
-// Jito after JITO_ALONE_MS goes the usual way too.
+// Jito after JITO_ALONE_MS goes the usual way too. One that went the usual way first (the send plan skipped Jito, or
+// Jito couldn't take it) stays off Jito.
 function resend(connection: Connection, transaction: VersionedTransaction, raw: Uint8Array, sentAt: number, signature: string) {
   const usual = () => connection.sendRawTransaction(raw, { skipPreflight: true, maxRetries: 0 }).catch(() => {})
-  if (!isJitoProtected(transaction) || Date.now() < jitoDownUntil) {
+  if (!isJitoProtected(transaction) || Date.now() < jitoDownUntil || viaOf(signature) === "rpc") {
     void usual()
     return
   }
@@ -317,6 +409,7 @@ export async function sendAndWatch({
   walletName,
   rebroadcast,
   usageId,
+  report,
 }: SendOptions): Promise<SendOutcome> {
   // The wallet opens first: a phone opens it only right after the tap
   const started = Date.now()
@@ -329,7 +422,17 @@ export async function sendAndWatch({
   // Adapter or failed to sign one earlier in the visit
   const jito = isJitoProtected(transaction) && sendsThroughJito(walletName, Boolean(signTransaction))
   // A wallet whose own send failed earlier in the visit signs only, and Hermes sends
-  const via: "wallet" | "hermes" = signTransaction && (jito || (walletName && walletSendFailed.has(walletName))) ? "hermes" : "wallet"
+  const via: "wallet" | "hermes" =
+    signTransaction && (jito || (walletName && (walletSendFailed.has(walletName) || planSignsOnly(walletName)))) ? "hermes" : "wallet"
+  // Reports carry the wallet app's name
+  const reportTo = report ? { ...report, wallet: report.wallet ?? walletName ?? null } : undefined
+  // How the send ended, reported once: the result, the reason and the path
+  const end = (outcome: SendOutcome, result: string, reason: string | null = null, sentBy: string | null = null): SendOutcome => {
+    if (!wasReported(walletError)) {
+      reportStep(reportTo, usageId, "end", result, { reason, via: viaOf(sentBy) ?? (via === "wallet" && !rebroadcast ? "wallet" : null) })
+    }
+    return outcome
+  }
   // The signed bytes. Hermes sends them again each round once the first send went out.
   let raw: Uint8Array | null = null
   let sentAt = started
@@ -347,20 +450,34 @@ export async function sendAndWatch({
           raw = signed.serialize()
           sentAt = Date.now()
           // The first send keeps the network's test run, so a transaction that would fail never goes out
-          return sendSigned(connection, signed, usageId)
+          return sendSigned(connection, signed, usageId, reportTo)
         }
       : async () => {
-          const signature = await sendTransaction(transaction, connection)
+          let signature: string
+          try {
+            signature = await sendTransaction(transaction, connection)
+          } catch (err) {
+            // The wallet's own send, for the plan: which wallet apps fail to send, and on which screens
+            if (!rebroadcast) {
+              const declined = isDeclined(err)
+              reportStep(reportTo, usageId, "wallet-send", declined ? "declined" : "failed", { reason: declined ? null : walletReason(err) })
+            }
+            throw err
+          }
           if (rebroadcast) raw = rebroadcast
-          else noteSent(signature, "wallet")
+          else {
+            noteSent(signature, "wallet")
+            reportStep(reportTo, usageId, "wallet-send", "sent", { via: "wallet" })
+          }
           return signature
         }
   // When the transaction went out: Hermes's send or the wallet's answer. The time from here to seeing it land is
   // reported with the signature, so Hermes can set its fees from how its swaps land (Engine IV).
   let wentOutAt: number | null = null
-  const landedNow = (signature: string, failed: boolean): SendOutcome => {
+  const landedNow = (signature: string, err: unknown): SendOutcome => {
     if (wentOutAt !== null && signature === walletSignature) noteLanded(signature, Date.now() - wentOutAt)
-    return { kind: "landed", signature, failed }
+    const failed = err !== null && err !== undefined
+    return end({ kind: "landed", signature, failed }, failed ? "failed" : "landed", failed ? simulationReason(err) : null, signature)
   }
   send().then(
     (signature) => {
@@ -386,18 +503,19 @@ export async function sendAndWatch({
     (await connection.getSignatureStatuses([signature], { searchTransactionHistory: true })).value[0]
 
   while (!signal?.aborted) {
-    if (walletError && isDeclined(walletError)) return { kind: "declined" }
+    if (walletError && isDeclined(walletError)) return end({ kind: "declined" }, "declined")
     // Hermes's own send was refused in the network's test run, or the wallet failed to sign: nothing went out
     if (via === "hermes" && walletError && (!raw || walletError instanceof SendTransactionError || walletError instanceof NetworkRefusal)) {
       console.warn("The transaction couldn't be signed or sent", walletError)
-      return { kind: "expired", reason: refusal(walletError), via, hermesNext: !(walletName && signOnlyFailed.has(walletName)) }
+      const outcome: SendOutcome = { kind: "expired", reason: refusal(walletError), via, hermesNext: !(walletName && signOnlyFailed.has(walletName)) }
+      return end(outcome, raw ? "refused" : "sign-failed", outcome.reason)
     }
     try {
       // The wallet answered: follow its signature
       if (walletSignature) {
         const status = await statusOf(walletSignature)
         if (status?.confirmationStatus === "confirmed" || status?.confirmationStatus === "finalized") {
-          return landedNow(walletSignature, status.err !== null)
+          return landedNow(walletSignature, status.err)
         }
       } else {
         // No answer: look for it among the wallet's transactions since the wallet opened
@@ -409,7 +527,7 @@ export async function sendAndWatch({
           const match = await isThisTransaction(connection, entry.signature, transaction)
           if (match) {
             onSigned?.(entry.signature)
-            return { kind: "landed", signature: entry.signature, failed: entry.err !== null }
+            return landedNow(entry.signature, entry.err)
           }
           // Only a completed read rules a transaction out. One that failed or wasn't there yet is read again next round.
           if (match === false) checked.add(entry.signature)
@@ -425,7 +543,7 @@ export async function sendAndWatch({
         if (walletSignature) {
           const status = await statusOf(walletSignature)
           if (status?.confirmationStatus === "confirmed" || status?.confirmationStatus === "finalized") {
-            return landedNow(walletSignature, status.err !== null)
+            return landedNow(walletSignature, status.err)
           }
         }
         const reason = walletReason(walletError)
@@ -433,7 +551,9 @@ export async function sendAndWatch({
         if (walletError) console.warn("The wallet's send failed", walletError)
         // The wallet's own send failed: from now on it signs and Hermes sends
         if (via === "wallet" && reason && walletName && signTransaction) walletSendFailed.add(walletName)
-        return { kind: "expired", reason, via, hermesNext: Boolean(walletName && walletSendFailed.has(walletName)) }
+        const outcome: SendOutcome = { kind: "expired", reason, via, hermesNext: Boolean(walletName && walletSendFailed.has(walletName)) }
+        if (walletError) return end(outcome, via === "wallet" ? "wallet-failed" : "send-failed", reason)
+        return end(outcome, walletSignature ? "not-landed" : "no-answer", null, walletSignature)
       }
       // Not landed yet: Hermes sends its signed transaction again, so a dropped copy doesn't strand it
       if (raw && walletSignature) resend(connection, transaction, raw, sentAt, walletSignature)

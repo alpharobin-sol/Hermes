@@ -11,7 +11,7 @@ import { IS_DEVNET, explorerTxUrl } from "@/lib/network"
 import type { YieldRoute } from "@/lib/api/yield-api"
 import { DepositAPI, type DepositQuote } from "@/lib/api/deposit-api"
 import { incidentNote } from "@/lib/route-copy"
-import { isDeclined, sendAndWatch, sendSigned, useSlowWallet } from "@/lib/send-transaction"
+import { isDeclined, sendAndWatch, sendSigned, signAllReported, useSlowWallet } from "@/lib/send-transaction"
 import { markPortfolioChanged } from "@/lib/portfolio-changed"
 import { markStep } from "@/lib/onboarding"
 import { depositsClosed, useHermesStatus } from "@/components/status-banner"
@@ -384,7 +384,7 @@ export function SplitDialog({
   onDeposited?: () => void
 }) {
   const { connection } = useConnection()
-  const { publicKey, sendTransaction, signAllTransactions } = useWallet()
+  const { publicKey, sendTransaction, signAllTransactions, wallet: connected } = useWallet()
   const { addHeld } = useAlerts()
   // The parts as they stood when the dialog opened: what the user reviews is what gets built
   const [{ routes, amounts }] = useState(() => ({ routes: openedRoutes, amounts: openedAmounts }))
@@ -442,7 +442,11 @@ export function SplitDialog({
 
       setStatus("signing")
       // One approval for every part when the wallet can sign them together. Otherwise it asks for each.
-      const signed = signAllTransactions ? await signAllTransactions(plan.flatMap((part) => part.transactions)) : null
+      // How each send goes is reported per part and route (Engine IV)
+      const reportFor = (index: number) => ({ kind: "split" as const, routeId: routes[index].id, wallet: connected?.adapter.name })
+      const signed = signAllTransactions
+        ? await signAllReported(signAllTransactions, plan.flatMap((part) => part.transactions), reportFor(plan[0].index))
+        : null
       if (controller.signal.aborted) return
       setStatus("sending")
 
@@ -460,7 +464,7 @@ export function SplitDialog({
             const raw = signed ? transaction.serialize() : undefined
             if (raw) {
               // A swap goes through Jito, anything else through the app's RPC
-              sig = await sendSigned(connection, transaction, counted)
+              sig = await sendSigned(connection, transaction, counted, reportFor(part.index))
               update(part.index, { signature: sig })
               reportUsage(counted, sig)
             }
@@ -474,6 +478,7 @@ export function SplitDialog({
               // Sent again each round until it lands or expires
               rebroadcast: raw,
               usageId: counted,
+              report: reportFor(part.index),
               onSigned: (signature) => {
                 update(part.index, { signature })
                 reportUsage(counted, signature)

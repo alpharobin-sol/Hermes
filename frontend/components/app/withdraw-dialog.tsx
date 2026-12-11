@@ -189,6 +189,8 @@ export function WithdrawDialog({
       lastValidBlockHeight,
       signal,
       usageId,
+      // How each send goes is reported for this withdrawal and route (Engine IV)
+      report: { kind: "withdraw", routeId: position.routeId, wallet: connected?.adapter.name },
       onSigned: (sig) => {
         setSignature(sig)
         setStatus(confirming)
