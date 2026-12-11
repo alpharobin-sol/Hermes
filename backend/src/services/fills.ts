@@ -638,7 +638,7 @@ let levels: FeeLevels | null = null;
  *   Jito at that tip needed the RPC after 20 seconds or never landed. Then the 95th, under the same 0.0001 SOL cap.
  * - Jupiter's priority fee: its `high` level, unless more than 1 in 20 of at least 20 swaps sent through the RPC or
  *   the wallet at that level never landed, or 9 in 10 of them took over 30 seconds. Then `veryHigh`, under the same
- *   0.001 SOL cap.
+ *   0.0002 SOL cap (services/compute-budget.ts).
  * Each level is judged on sends at the lower one, so once the lower one's sends age out of the 7 days Hermes tries it
  * again. Plain counts, explained in a line each.
  */

@@ -97,6 +97,19 @@ export interface MarketChange {
   after: string;
 }
 
+export type SolReservePartKind = "token-account" | "protocol-accounts" | "swap-account" | "fees" | "wallet-minimum";
+export interface SolReservePart {
+  kind: SolReservePartKind;
+  sol: number;
+  opened?: boolean; // the connected wallet already holds this account, so a deposit pays nothing for it (sol 0)
+}
+
+// What a deposit into one route keeps back in SOL for one wallet, part by part
+export interface SolReserveDetail {
+  total: number;
+  parts: SolReservePart[];
+}
+
 // One route from GET /api/yields
 export interface YieldRoute {
   id: string;
@@ -105,6 +118,13 @@ export interface YieldRoute {
   category: "liquid-staking" | "lending";
   curator?: string | null; // a lending vault's curator, who picks the reserves it lends to
   solReserve?: number | null; // SOL a deposit needs beyond the amount (fees, accounts it opens): kept back from SOL, needed beside USDC or USDT
+  // What makes up solReserve, counted for a first deposit: the route's token account or the protocol's accounts (rent
+  // the wallet keeps), a wrapped SOL account a swap closes again, the wallet's minimum, and the network fee's ceiling
+  solReserveParts?: SolReservePart[] | null;
+  solReserveOpen?: number | null; // the same for a wallet that already holds the accounts a first deposit opens
+  // The first-deposit figure, kept when the app swaps in the connected wallet's own hold-back (a split still counts
+  // every part as a first deposit, as the API does)
+  solReserveFirst?: number | null;
   // Paid with another token (Pay with): 1, one swap into the token the route holds in the wallet; 2, a swap, then the
   // deposit. solReserve: SOL kept back when paying in SOL, or needed beside another token.
   payWith?: { steps: 1 | 2; solReserve: number | null } | null;
@@ -155,6 +175,14 @@ export class YieldAPI {
       return routes.map((route) => ({ ...route, deposit: null }));
     }
     return routes;
+  }
+
+  // What a deposit into each route keeps back in SOL for this wallet: none for accounts it already holds
+  static async getHoldBacks(address: string, opts?: { signal?: AbortSignal }): Promise<Record<string, SolReserveDetail>> {
+    const res = await fetch(getFullUrl(`/api/deposit/hold-backs/${encodeURIComponent(address)}`), { cache: "no-store", signal: opts?.signal });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json?.success || typeof json.data !== "object") throw new Error(json?.error || "Hold-backs are unavailable right now");
+    return json.data as Record<string, SolReserveDetail>;
   }
 
   // One route's APY, TVL and deposits over the last 7, 30 or 90 days, from Hermes's own readings

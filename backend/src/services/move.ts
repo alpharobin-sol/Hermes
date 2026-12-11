@@ -1,6 +1,5 @@
 import Decimal from 'decimal.js';
 import { PublicKey } from '@solana/web3.js';
-import { TOKEN_PROGRAM_ID, getAssociatedTokenAddressSync, unpackAccount } from '@solana/spl-token';
 import { logger } from '../utils/logger';
 import { solanaNetwork } from '../config/runtime';
 import { depositCap, depositStatus, getRoute, RouteConfig, TokenInfo, TOKENS } from '../registry/routes';
@@ -11,7 +10,7 @@ import { buildSwap, quoteSwap } from './swap';
 import { solReserve } from './sol-reserve';
 import { tipSol } from './jito';
 import { BuiltExit, buildExit, quoteWithdrawal, WithdrawQuote } from './withdraw';
-import { convert, costShare as costShareOf, down, heldSale, heldTokenValue, holdsToken, swapLanded, closeEmptied, HeldSale } from './cross-token';
+import { convert, costShare as costShareOf, down, heldSale, heldTokenValue, holdsToken, swapLanded, closeEmptied, HeldSale, walletBalance } from './cross-token';
 import { swapSolReserve } from './sol-reserve';
 import { SwapQuote } from './swap';
 import {
@@ -196,9 +195,8 @@ function economics(valueIn: Decimal, valueOut: Decimal, fromApy: number, toApy: 
 async function quoteSwapMove(from: RouteConfig, to: RouteConfig, request: MoveRequest, user: PublicKey) {
   const input = from.receipt!;
   const output = to.receipt!;
-  const account = getAssociatedTokenAddressSync(new PublicKey(input.mint), user, true, TOKEN_PROGRAM_ID);
-  const info = await connection.getAccountInfo(account);
-  const held = info ? unpackAccount(account, info, TOKEN_PROGRAM_ID).amount : 0n;
+  const balance = await walletBalance(input.mint, user);
+  const held = balance.amount;
   const amount = request.all ? held : raw(request.amount!, input.decimals);
   if (held <= 0n) throw new DepositError(`This wallet holds no ${input.symbol}.`, 422);
   if (amount > held) throw new DepositError(`This wallet holds ${ui(held, input.decimals)} ${input.symbol}.`, 422);
@@ -215,6 +213,8 @@ async function quoteSwapMove(from: RouteConfig, to: RouteConfig, request: MoveRe
   }
   const outAmount = ui(swap.outAmount, output.decimals);
   const valueOut = new Decimal(outAmount).mul(toValue);
+  // Moving all of it empties the token account: it closes in the same transaction and its rent comes back
+  const close = closeEmptied(from, user, balance, amount);
   const quote: MoveQuote = {
     from: from.id,
     to: to.id,
@@ -237,23 +237,24 @@ async function quoteSwapMove(from: RouteConfig, to: RouteConfig, request: MoveRe
     ...economics(valueIn, valueOut, fromApy, toApy),
     priceImpactPct,
     routeLabels: swap.routeLabels,
-    rentBackSol: null,
+    rentBackSol: close.rentBack ? close.rentBack.toFixed() : null,
     available: null,
     firstKaminoDeposit: false,
     jitoTipSol: tipSol(swap.tipLamports),
   };
-  return { quote, swap };
+  return { quote, swap, close };
 }
 
 async function buildSwapMove(from: RouteConfig, to: RouteConfig, request: MoveRequest, user: PublicKey): Promise<MoveTransaction> {
-  const { quote, swap } = await quoteSwapMove(from, to, request, user);
+  const { quote, swap, close } = await quoteSwapMove(from, to, request, user);
   // Many programs take part in a swap, so its instructions can't be allow-listed. Hermes puts the transaction
   // together with the user paying and signing alone, simulates it, and Jupiter's swap instruction holds what lands
   // to the quote's minimum on chain.
   const built = await buildSwap(
     swap,
     connection,
-    () => `Swapping ${quote.inputToken.symbol} for ${quote.outputToken.symbol} failed in simulation. Try a smaller amount or try again shortly.`
+    () => `Swapping ${quote.inputToken.symbol} for ${quote.outputToken.symbol} failed in simulation. Try a smaller amount or try again shortly.`,
+    { after: close.after }
   );
   logger.info(`Built move swap: ${quote.inAmount} ${quote.inputToken.symbol} -> ${quote.outputToken.symbol}`);
   // The tip the transaction carries: none when the route was too large for it

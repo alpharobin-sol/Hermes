@@ -11,7 +11,7 @@ import { buildKaminoVaultDeposit, KaminoVault, KaminoVaultDepositPlan } from './
 import { buildProject0Deposit, Project0Deposit, Project0DepositPlan } from './project0';
 import { DepositError, SimulationError } from './errors';
 import { buildSwap, quoteSwap, SwapQuote } from './swap';
-import { solReserve } from './sol-reserve';
+import { walletSolReserve } from './wallet-reserve';
 import { tipSol } from './jito';
 import { expectedShortfall, swapSize } from './fills';
 import { depositRoom } from './market';
@@ -134,11 +134,12 @@ export class DepositService {
   }
 
   /**
-   * A SOL deposit leaves the route's hold-back in the wallet: the fees and the accounts the deposit opens
+   * A SOL deposit leaves the route's hold-back in the wallet: the fees and the accounts the deposit opens, none for an
+   * account the wallet already holds
    */
   private async checkSolBalance(route: RouteConfig, amount: string | number, user: PublicKey): Promise<void> {
     const network = solanaNetwork();
-    const reserve = await solReserve(route);
+    const reserve = await walletSolReserve(route, user);
     if (reserve === null) throw new DepositError("Can't read the network's account rent right now. Try again shortly.", 503);
     const balance = new Decimal(await this.getConnection(network).getBalance(user)).div(1e9);
     if (new Decimal(amount).plus(reserve).gt(balance)) {

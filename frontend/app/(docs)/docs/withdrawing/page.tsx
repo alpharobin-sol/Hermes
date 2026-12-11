@@ -45,8 +45,9 @@ export default function Withdrawing() {
         />
         <Callout>
           <p>
-            Taking everything out of Kamino Lend, Project 0 or Jupiter Lend closes the account and returns the one-time
-            rent you paid on your first deposit.
+            Taking everything out closes the account your first deposit opened and returns its rent in the same transaction,
+            with nothing to close by hand: your staking token&apos;s or jl token&apos;s account, your Kamino Lend or Project
+            0 account, or your vault shares&apos; account. The withdrawal shows it as Account rent back.
           </p>
         </Callout>
       </Section>

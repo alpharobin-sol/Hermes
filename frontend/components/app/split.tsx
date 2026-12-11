@@ -67,7 +67,7 @@ export function splitAmounts(amount: string, parts: number, token: string): stri
 // SOL the split keeps back: each part's own hold-back, added up. The API counts it more closely (a temporary wrapped
 // SOL account is closed before the next part opens one), so what the app allows the API always takes.
 export function splitReserve(routes: YieldRoute[], fallback: number): number {
-  return Math.ceil(routes.reduce((sum, route) => sum + (route.solReserve ?? fallback), 0) * 1e4) / 1e4
+  return Math.ceil(routes.reduce((sum, route) => sum + (route.solReserveFirst ?? route.solReserve ?? fallback), 0) * 1e4) / 1e4
 }
 
 // The whole split's beta cap: one deposit's, the smallest among its routes

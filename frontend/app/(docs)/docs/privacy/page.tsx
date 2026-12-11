@@ -130,6 +130,11 @@ export default function Privacy() {
           rows={[
             ["Portfolio", "Reads what your wallet holds in each route", "In memory for a minute, so a refresh doesn't read the chain again"],
             ["Wallet name", "Looks up your wallet's SNS or AllDomains name", "In memory for an hour"],
+            [
+              "SOL kept back",
+              "Checks which accounts a deposit would open that your wallet already holds, so Max keeps back no rent for them",
+              "In memory for 15 seconds",
+            ],
             ["Deposits and withdrawals", "Builds each deposit, withdrawal or Reroute for your wallet to sign", "Not kept"],
             [
               "Your IP address",
@@ -215,7 +220,7 @@ export default function Privacy() {
             ],
             [
               "Protocol APIs",
-              "Kamino and others. The API asks them to build deposits and withdrawals for your wallet, and reads your Kamino positions for Portfolio",
+              "Kamino and others. The API asks them to build deposits and withdrawals for your wallet, and reads your Kamino positions for Portfolio and for the SOL a deposit keeps back",
             ],
             [
               "CoinGecko",

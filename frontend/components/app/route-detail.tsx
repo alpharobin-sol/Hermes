@@ -12,6 +12,7 @@ import { apyWindowText, exitStat, exitTight, ordinal, routeLabel, routePath, sou
 import { LineChart, niceRange, type Point } from "@/components/charts/chart-kit"
 import { SlidingToggle } from "@/components/ui/sliding-toggle"
 import { depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "./market"
+import { DepositCosts } from "./hold-back"
 import { CoinGeckoCredits, coingeckoFacts } from "./coingecko-market"
 import { WhoHolds } from "./who-holds"
 import { YearInRoute } from "./year-in-route"
@@ -219,6 +220,8 @@ function Detail({ route, sameToken, inCard }: { route: YieldRoute; sameToken: Yi
           Almost all of this reserve is borrowed right now, so a withdrawal may wait until borrowers repay.
         </p>
       )}
+
+      <DepositCosts route={route} />
 
       <History route={route} />
 

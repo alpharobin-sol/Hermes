@@ -509,6 +509,22 @@ async function kamino(owner: string): Promise<Found[]> {
 }
 
 /**
+ * The Kamino reserves the wallet already has a deposit in through its main Kamino account: a deposit into one of them
+ * opens no new account, so it pays no rent
+ */
+export async function kaminoMainReserves(owner: string): Promise<Set<string>> {
+  const { data } = await http.get(`${kaminoApi}/kamino-market/${KAMINO_MAIN_MARKET}/users/${owner}/obligations`, {
+    params: { env: 'mainnet-beta' },
+  });
+  const main = (Array.isArray(data) ? data : []).find((obligation: any) => Number(obligation.obligationTag) === 0);
+  return new Set(
+    (main?.state?.deposits ?? [])
+      .filter((d: any) => typeof d.depositReserve === 'string' && Number(d.depositedAmount) > 0)
+      .map((d: any) => d.depositReserve as string)
+  );
+}
+
+/**
  * What the wallet has deposited in one Kamino reserve through its main Kamino account (the one Hermes deposits into
  * and Kamino's withdraw transaction draws from), in the reserve's token. 0 when it has none.
  */

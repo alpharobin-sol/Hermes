@@ -171,8 +171,8 @@ export default function PayWithDocs() {
             as a plain deposit.
           </li>
           <li>
-            Paying with SOL keeps back a little more SOL than a plain deposit, for the swap&apos;s accounts and fees: about
-            0.0042 SOL for one swap, plus the route&apos;s own share for two steps (see{" "}
+            Paying with SOL keeps back SOL for the swap&apos;s accounts and fees, as much as a staking token deposit does,
+            plus the route&apos;s own share for two steps (see{" "}
             <Link href="/docs/fees#hold-back" className={LINK}>
               SOL kept back
             </Link>

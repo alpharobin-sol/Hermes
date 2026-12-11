@@ -1,10 +1,46 @@
 import Link from "next/link"
 
-import { DocTitle, LINK, Section, Table, docMetadata } from "@/components/docs/docs-ui"
+import { DocTitle, LINK, List, Section, Table, docMetadata } from "@/components/docs/docs-ui"
+import { YieldAPI, type SolReservePartKind, type YieldRoute } from "@/lib/api/yield-api"
 
 export const metadata = docMetadata("fees")
 
-export default function Fees() {
+// Rent and hold-backs follow the network's rent, so they come live from the API (kept a minute), never typed in
+export const revalidate = 60
+
+// A part (0.000754 reads 0.00075) and a hold-back as the app keeps it back (to 0.0001 SOL)
+const sol = (value: number) => `${value.toLocaleString("en-US", { maximumSignificantDigits: 2 })} SOL`
+const total = (value: number) => `${value.toLocaleString("en-US", { maximumFractionDigits: 4 })} SOL`
+const part = (route: YieldRoute | undefined, kind: SolReservePartKind) =>
+  route?.solReserveParts?.find((item) => item.kind === kind)?.sol ?? null
+const LIVE_MISSING = "Shown before you sign"
+
+export default async function Fees() {
+  const routes = await YieldAPI.getRoutes(undefined, { revalidate: 60 }).catch(() => [] as YieldRoute[])
+  const byId = (id: string) => routes.find((route) => route.id === id)
+  const staking = routes.filter((route) => route.category === "liquid-staking" && route.solReserve != null)
+  const stakingReserve = staking.length ? Math.max(...staking.map((route) => route.solReserve!)) : null
+  const tokenAccount = part(staking[0], "token-account")
+  const swapAccount = part(staking[0], "swap-account")
+  const kaminoRent = part(byId("kamino-usdc"), "protocol-accounts")
+  const vaultRent = part(byId("steakhouse-usdc"), "protocol-accounts")
+  const project0Rent = part(byId("project0-usdc"), "protocol-accounts")
+  const reserveRow = (label: string, route: YieldRoute | undefined): [string, string, string] | null =>
+    route?.solReserve != null
+      ? [label, total(route.solReserve), route.solReserveOpen != null ? total(route.solReserveOpen) : LIVE_MISSING]
+      : null
+  const stakingOpen = staking.length && staking.every((route) => route.solReserveOpen != null) ? Math.max(...staking.map((route) => route.solReserveOpen!)) : null
+  const reserveRows = [
+    stakingReserve != null ? ["A staking token", total(stakingReserve), stakingOpen != null ? total(stakingOpen) : LIVE_MISSING] : null,
+    reserveRow("Jupiter Lend SOL", byId("jupiter-lend-sol")),
+    reserveRow("Kamino Lend SOL", byId("kamino-sol")),
+    reserveRow("Jupiter Lend USDC", byId("jupiter-lend-usdc")),
+    reserveRow("Kamino Lend USDC", byId("kamino-usdc")),
+    reserveRow("Project 0 USDC", byId("project0-usdc")),
+    reserveRow("Steakhouse USDC", byId("steakhouse-usdc")),
+  ].filter((row): row is [string, string, string] => row !== null)
+  const jito = byId("jito")
+
   return (
     <>
       <DocTitle slug="fees">
@@ -35,32 +71,87 @@ export default function Fees() {
       </Section>
 
       <Section slug="fees" id="rent">
-        <p>A first deposit into some protocols pays a one-time account rent in SOL, shown before you sign.</p>
+        <p>
+          A first deposit into some protocols opens an account of yours there, paid once in SOL as rent and shown before you
+          sign. The network sets the rent, so these follow it.
+        </p>
         <Table
           head={["Route", "Rent on a first deposit"]}
           rows={[
-            ["Kamino Lend", "About 0.03 SOL"],
-            ["Kamino vault", "About 0.007 SOL"],
-            ["Project 0", "About 0.0124 SOL"],
+            ["Kamino Lend", kaminoRent != null ? sol(kaminoRent) : LIVE_MISSING],
+            ["Kamino vault", vaultRent != null ? sol(vaultRent) : LIVE_MISSING],
+            ["Project 0", project0Rent != null ? sol(project0Rent) : LIVE_MISSING],
           ]}
         />
-        <p>Kamino Lend and Project 0 return their rent when you take everything out.</p>
+        <p>
+          Every account a deposit opens for you comes back when you take everything out: Hermes closes the emptied account in
+          the same transaction and its rent lands in your wallet, with nothing to close by hand. That holds for Kamino Lend,
+          Kamino vaults and Project 0, and for your staking token&apos;s or jl token&apos;s own account
+          {tokenAccount != null ? ` (${sol(tokenAccount)})` : ""}. Until 11 December 2026 a staking token&apos;s account stayed
+          open after a full exit.
+        </p>
       </Section>
 
       <Section slug="fees" id="hold-back">
+        <p>Max on a SOL deposit keeps back what the deposit can need besides the amount, counted for your wallet:</p>
+        <List>
+          <li>
+            The account a first deposit opens: your staking token&apos;s or jl token&apos;s account
+            {tokenAccount != null ? ` (${sol(tokenAccount)})` : ""}, or the protocol&apos;s account above. Nothing when your
+            wallet already holds it.
+          </li>
+          <li>
+            A wrapped SOL account a swap opens and closes again in the same transaction
+            {swapAccount != null ? ` (${sol(swapAccount)})` : ""}.
+          </li>
+          <li>
+            The network fee at its ceiling: the base fee, a priority fee Hermes caps at 0.0002 SOL, and Jito&apos;s tip, at
+            most 0.0001 SOL. Hermes&apos;s swaps paid 0.000018 to 0.000026 SOL in all on 11 December 2026.
+          </li>
+        </List>
+        {reserveRows.length > 0 ? (
+          <Table head={["Route", "First deposit", "Account already open"]} rows={reserveRows} />
+        ) : (
+          <p>The deposit box shows how much each route keeps back.</p>
+        )}
         <p>
-          Each route keeps back the SOL its deposit needs for fees and the accounts it opens, so the deposit can pay for
-          itself.
+          What isn&apos;t spent stays in your wallet, and pays the fee when you withdraw: a withdrawal back to SOL opens the
+          same kind of wrapped SOL account. Each route&apos;s details list the parts under What a deposit costs: the picked
+          route&apos;s column on a computer, Details on a phone or tablet.
+        </p>
+        <p>
+          For example, on 11 December 2026 a wallet holding 0.01744 SOL put 0.0146 SOL into Jito with Max, when Max kept back
+          0.0028 SOL for every wallet. Its JitoSOL account took 0.00075 SOL and the network fee and Jito&apos;s tip 0.000007
+          SOL.
+          {jito?.solReserve != null && jito.solReserveOpen != null
+            ? ` Now Max keeps back ${total(jito.solReserve)} for a first Jito deposit and ${total(jito.solReserveOpen)} once the JitoSOL account is open.`
+            : ""}
+        </p>
+        <p>A USDC deposit needs its route&apos;s SOL in your wallet beside it.</p>
+      </Section>
+
+      <Section slug="fees" id="direct">
+        <p>
+          Measured on 11 December 2026, against depositing straight into each protocol at the same moment. Hermes charges
+          nothing on top.
         </p>
         <Table
-          head={["Route", "Kept back"]}
+          head={["", "Through Hermes", "In the protocol directly"]}
           rows={[
-            ["A staking token or Jupiter Lend", "About 0.0042 SOL"],
-            ["A first Kamino Lend deposit", "About 0.033 SOL"],
+            [
+              "Staking tokens you get for SOL",
+              "The more of the pool and Jupiter, at no Hermes fee",
+              "The pool's own rate: 0.09% fewer JitoSOL, 0.39% fewer JSOL, 0 to 0.1% fewer for the other six",
+            ],
+            ["Network fee for a deposit", "0.000018 to 0.000026 SOL (4 swaps)", "Jito pool deposits 0.000016 to 0.00005 SOL, Kamino 0.000015 to 0.00003 SOL"],
+            ["Account rent", "The same: the network sets it", "The same"],
           ]}
         />
         <p>
-          A USDC deposit needs that SOL in your wallet beside it. The deposit box shows how much you can deposit.
+          Each staking token trades a little under its pool value on Jupiter, so buying it there gets more of it than the
+          pool mints for the same SOL. For JitoSOL and mSOL, where Hermes can deposit into the protocol too, it quotes both
+          and builds whichever gives more. A pool&apos;s own instant withdrawal paid 0.01% more than Jupiter for bbSOL and
+          bSOL only, and BNSOL&apos;s pool lets only Binance withdraw that way, so withdrawals stay on Jupiter.
         </p>
       </Section>
     </>

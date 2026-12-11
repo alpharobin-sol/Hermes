@@ -31,7 +31,7 @@ import { kaminoDeposit, kaminoVaultShares } from './portfolio';
 import { KAMINO_VAULT_COMPUTE_UNITS, KaminoVault, kaminoVaultInstructions } from './kamino-vault';
 import { expectOne, FusePart, fuseSwap, keepBack, learnFit } from './fuse';
 import { closeInstruction, Project0Deposit, project0Position, withdrawInstruction } from './project0';
-import { closeEmptied, costShare, down, heldSale, holdsToken, landed, RECEIVE_TOKENS, swapLanded } from './cross-token';
+import { closeEmptied, costShare, down, heldSale, holdsToken, landed, RECEIVE_TOKENS, swapLanded, walletBalance } from './cross-token';
 
 /**
  * HERMES WITHDRAWALS
@@ -162,7 +162,8 @@ async function tokenBalance(account: PublicKey): Promise<bigint> {
 async function quoteStaked(route: RouteConfig, request: WithdrawRequest, user: PublicKey) {
   const receipt = route.receipt!;
   const sol = TOKENS.SOL;
-  const held = await tokenBalance(getAssociatedTokenAddressSync(new PublicKey(receipt.mint), user, true, TOKEN_PROGRAM_ID));
+  const balance = await walletBalance(receipt.mint, user);
+  const held = balance.amount;
   const amount = request.all ? held : raw(request.amount!, receipt.decimals);
   if (held <= 0n) throw new DepositError(`This wallet holds no ${receipt.symbol}.`, 422);
   if (amount > held) throw new DepositError(`This wallet holds ${ui(held, receipt.decimals)} ${receipt.symbol}.`, 422);
@@ -177,6 +178,8 @@ async function quoteStaked(route: RouteConfig, request: WithdrawRequest, user: P
   }
   const tokenValue = (await getRate(route.source))?.tokenValue;
   const inAmount = ui(amount, receipt.decimals);
+  // Selling all of it empties the token account: it closes in the same transaction and its rent comes back
+  const close = closeEmptied(route, user, balance, amount);
   const quote: WithdrawQuote = {
     routeId: route.id,
     method: 'jupiter-swap',
@@ -193,21 +196,23 @@ async function quoteStaked(route: RouteConfig, request: WithdrawRequest, user: P
     held: ui(held, receipt.decimals),
     available: null,
     position: null,
-    rentBackSol: null,
+    rentBackSol: close.rentBack ? close.rentBack.toFixed() : null,
     withdrawn: null,
     cost: null,
     jitoTipSol: tipSol(swap.tipLamports),
   };
-  return { quote, swap };
+  return { quote, swap, close };
 }
 
 async function buildStaked(route: RouteConfig, request: WithdrawRequest, user: PublicKey): Promise<WithdrawTransaction> {
-  const { quote, swap } = await quoteStaked(route, request, user);
+  const { quote, swap, close } = await quoteStaked(route, request, user);
   // Many programs take part in a swap, so its instructions can't be allow-listed. Hermes puts the transaction
   // together with the user paying and signing alone, simulates it, and Jupiter's swap instruction holds the SOL
   // received to the quote's minimum on chain.
-  const built = await buildSwap(swap, connection, () => `Selling ${quote.inputToken.symbol} failed in simulation. Try a smaller amount or try again shortly.`);
-  logger.info(`Built withdrawal swap: ${quote.inAmount} ${quote.inputToken.symbol} -> SOL`);
+  const built = await buildSwap(swap, connection, () => `Selling ${quote.inputToken.symbol} failed in simulation. Try a smaller amount or try again shortly.`, {
+    after: close.after,
+  });
+  logger.info(`Built withdrawal swap: ${quote.inAmount} ${quote.inputToken.symbol} -> SOL${close.after.length ? ', account closed' : ''}`);
   // The tip the transaction carries: none when the route was too large for it
   return { quote: { ...quote, jitoTipSol: tipSol(built.tipLamports) }, transaction: built.transaction, lastValidBlockHeight: built.lastValidBlockHeight };
 }

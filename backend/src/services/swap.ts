@@ -10,6 +10,7 @@ import {
   VersionedTransaction,
 } from '@solana/web3.js';
 import { logger } from '../utils/logger';
+import { PRIORITY_FEE_CAP_LAMPORTS } from './compute-budget';
 import { DepositError, SimulationError } from './errors';
 import { DONT_FRONT, mevProtection, tipInstruction, tipLamports } from './jito';
 import { createJupiterClient, JupiterLane } from './jupiter';
@@ -24,7 +25,7 @@ import { expectSwap, feeLevels, inputSize, learnedSlippageBps, SwapFee, swapSize
  * together itself, so Hermes:
  * - makes the user the fee payer and the only signer, and checks it on the finished transaction
  * - simulates it before the wallet sees it, and sets the compute limit from that simulation
- * - caps the priority fee at 0.001 SOL (the SOL hold-back counts on that cap), at Jupiter's `high` level, or its
+ * - caps the priority fee at 0.0002 SOL (the SOL hold-back counts on that cap), at Jupiter's `high` level, or its
  *   `veryHigh` level while Hermes's own swaps sent the usual way land slowly or not at all (Engine IV, fills.ts)
  * - takes Jupiter's real-time slippage estimate, never looser than 0.5% (the fixed figure Hermes used before)
  * - adds a small Jito tip carrying Jito's DontFront marker, so the browser can send it through Jito's block engine,
@@ -38,7 +39,9 @@ import { expectSwap, feeLevels, inputSize, learnedSlippageBps, SwapFee, swapSize
 
 const MAX_SLIPPAGE_BPS = 50;
 const FIXED_SLIPPAGE_BPS = 50;
-export const MAX_PRIORITY_FEE_LAMPORTS = 1_000_000; // 0.001 SOL
+// 0.0002 SOL, the cap every transaction Hermes builds shares (0.001 SOL until 11 Dec 2026, when Hermes's swaps paid
+// 0.000013 to 0.000021 SOL in priority fees)
+export const MAX_PRIORITY_FEE_LAMPORTS = PRIORITY_FEE_CAP_LAMPORTS;
 export const MAX_COMPUTE_UNITS = 1_400_000;
 // A quote with no wallet still needs a taker on /build. The system program's address stands in: nothing is built for it.
 const QUOTE_TAKER = '11111111111111111111111111111111';
