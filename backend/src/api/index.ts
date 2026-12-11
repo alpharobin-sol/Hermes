@@ -8,6 +8,7 @@ import depositRouter from './deposit';
 import alertsRouter from './alerts';
 import namesRouter from './names';
 import portfolioRouter from './portfolio';
+import widgetRouter from './widget';
 import withdrawRouter from './withdraw';
 import moveRouter from './move';
 import pegRouter from './peg';
@@ -106,6 +107,7 @@ export function createApp(): Express {
   app.use('/api/alerts', alertsRouter);
   app.use('/api/names', namesRouter);
   app.use('/api/portfolio', portfolioRouter);
+  app.use('/api/widget', widgetRouter);
   app.use('/api/withdraw', withdrawRouter);
   app.use('/api/move', moveRouter);
   app.use('/api/peg', pegRouter);

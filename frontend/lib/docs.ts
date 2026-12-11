@@ -198,9 +198,12 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "control", title: "Who controls the token" },
           { id: "markets", title: "Where it trades" },
           { id: "pools", title: "When the pools empty" },
+          { id: "holders", title: "Who holds it" },
+          { id: "live-price", title: "The live market price" },
           { id: "sources", title: "Where the data comes from" },
         ],
-        keywords: "coingecko geckoterminal price fair mint authority freeze authority markets exchanges depth liquidity drain pools",
+        keywords:
+          "coingecko geckoterminal price fair mint authority freeze authority markets exchanges depth liquidity drain pools live stream websocket peg holders top holders",
       },
     ],
   },
@@ -216,8 +219,9 @@ export const DOC_GROUPS: DocGroup[] = [
         sections: [
           { id: "what", title: "What Portfolio shows" },
           { id: "earned", title: "How earned is counted" },
+          { id: "yield-or-price", title: "Yield or SOL's price" },
         ],
-        keywords: "positions balance earnings",
+        keywords: "positions balance earnings yield price dollars",
       },
       {
         slug: "withdrawing",

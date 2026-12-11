@@ -24,6 +24,8 @@ import {
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "@/components/app/market"
 import { CoinGeckoCredits, coingeckoFacts } from "@/components/app/coingecko-market"
+import { WhoHolds } from "@/components/app/who-holds"
+import { YearInRoute } from "@/components/app/year-in-route"
 import { routeMarketData } from "@/lib/api/market-data-api"
 import { MarketCheckAPI } from "@/lib/api/market-check-api"
 import { checkedSymbols, MarketCheckCredits, tokenControlFacts, venuesSummary, VenuesTable } from "@/components/app/market-check"
@@ -408,12 +410,16 @@ async function OnTheMarket({ route }: { route: YieldRoute }) {
         />
         <p className="mt-4 text-body text-muted-foreground">
           {staking
-            ? `Its value only rises, so a close under an earlier high is a fall under its value: the worst close is a floor on how far it fell. Hermes reads the pool value on chain and the market price from CoinGecko, and warns from 0.5% under.`
+            ? `Its value only rises, so a close under an earlier high is a fall under its value: the worst close is a floor on how far it fell. Hermes reads the pool value on chain and the market price from CoinGecko, live while it is on your screen, and warns from 0.5% under.`
             : `Prices from CoinGecko every minute. Hermes warns before a deposit when ${route.token} trades 0.5% or more under $1.`}
         </p>
         <CoinGeckoCredits data={data} className="mt-4 text-small text-muted-foreground" />
       </div>
       <MarketFacts facts={facts} className="content-start sm:grid-cols-2" />
+      {data.record?.record && <YearInRoute record={data.record.record} symbol={symbol} className="lg:col-span-2" />}
+      {data.record?.holders?.top?.length ? (
+        <WhoHolds holders={data.record.holders} symbol={symbol} className="lg:col-span-2" />
+      ) : null}
     </section>
   )
 }

@@ -208,18 +208,37 @@ export interface DailyCandle {
 
 /**
  * A pool's daily candles for one of its tokens, priced in the other token (currency=token): a staking token's price in
- * SOL as people actually traded it. Up to 1,000 days a call, newest first from CoinGecko, returned oldest first.
+ * SOL as people actually traded it, returned oldest first. One call answers at most about 6 months (183 days on 10 Dec
+ * 2026, whatever the limit), so older days are read page by page with `before_timestamp`, up to `limit` days.
  */
 export async function poolDailyCandles(pool: string, mint: string, limit = 400): Promise<DailyCandle[]> {
-  const data = await coingecko<{ data?: { attributes?: { ohlcv_list?: number[][] } } }>(
-    `/onchain/networks/solana/pools/${pool}/ohlcv/day`,
-    { aggregate: 1, limit, currency: 'token', token: mint },
-    'onchain/pools/ohlcv'
-  );
-  return (data?.data?.attributes?.ohlcv_list ?? [])
-    .filter((row) => Array.isArray(row) && row[0] > 0 && row[4] > 0)
-    .map((row) => ({ at: row[0] * 1000, close: Number(row[4]), volume: Number(row[5]) || 0 }))
-    .sort((a, b) => a.at - b.at);
+  const byDay = new Map<number, DailyCandle>();
+  let before: number | null = null;
+  for (let page = 0; page < 4 && byDay.size < limit; page++) {
+    const params: Record<string, string | number> = { aggregate: 1, limit: Math.min(1000, limit), currency: 'token', token: mint };
+    if (before !== null) params.before_timestamp = before;
+    let data: { data?: { attributes?: { ohlcv_list?: number[][] } } };
+    try {
+      data = await coingecko(`/onchain/networks/solana/pools/${pool}/ohlcv/day`, params, 'onchain/pools/ohlcv');
+    } catch (error) {
+      // The newest page is the record; an older page that fails (a plan's limit, a busy minute) only shortens it
+      if (page === 0) throw error;
+      break;
+    }
+    const rows = (data?.data?.attributes?.ohlcv_list ?? []).filter((row) => Array.isArray(row) && row[0] > 0 && row[4] > 0);
+    let oldest = Infinity;
+    let added = 0;
+    for (const row of rows) {
+      oldest = Math.min(oldest, row[0]);
+      if (byDay.has(row[0])) continue;
+      byDay.set(row[0], { at: row[0] * 1000, close: Number(row[4]), volume: Number(row[5]) || 0 });
+      added++;
+    }
+    // No older day came back: the pool's history starts here
+    if (!added || !Number.isFinite(oldest) || (before !== null && oldest >= before)) break;
+    before = oldest;
+  }
+  return [...byDay.values()].sort((a, b) => a.at - b.at).slice(-limit);
 }
 
 export interface TokenHolders {
@@ -269,6 +288,66 @@ export async function tokenInfo(mint: string): Promise<TokenInfo> {
     developerShare: a.developer_holding_percentage !== null && a.developer_holding_percentage !== undefined && Number.isFinite(developer) && developer >= 0 ? developer / 100 : null,
     coinId: typeof a.coingecko_coin_id === 'string' && a.coingecko_coin_id ? a.coingecko_coin_id : null,
   };
+}
+
+export interface TopHolder {
+  rank: number;
+  address: string; // as CoinGecko gives it: a wallet, or a token account (services/market-record.ts finds its owner)
+  label: string | null; // CoinGecko's name for it, e.g. an exchange or a protocol
+  share: number | null; // of the supply, 0.12 = 12%
+  amount: number | null; // tokens
+  valueUsd: number | null;
+}
+
+const num = (value: unknown): number | null => {
+  const n = Number(value);
+  return value !== null && value !== undefined && value !== '' && Number.isFinite(n) ? n : null;
+};
+
+/**
+ * A token's largest holders, from CoinGecko's onchain data (Analyst plan and up; in beta at CoinGecko). Its percentage
+ * is of the supply, in percent.
+ */
+export async function topHolders(mint: string, count = 10): Promise<{ holders: TopHolder[]; updatedAt: string | null }> {
+  const data = await coingecko<{ data?: { attributes?: { holders?: any[]; last_updated_at?: string } } }>(
+    `/onchain/networks/solana/tokens/${mint}/top_holders`,
+    { holders: count },
+    'onchain/tokens/top_holders'
+  );
+  const rows = Array.isArray(data?.data?.attributes?.holders) ? data!.data!.attributes!.holders! : [];
+  const holders = rows
+    .filter((row) => typeof row?.address === 'string' && row.address)
+    .map((row, i): TopHolder => {
+      const percentage = num(row.percentage);
+      return {
+        rank: num(row.rank) ?? i + 1,
+        address: row.address,
+        label: typeof row.label === 'string' && row.label.trim() ? row.label.trim() : null,
+        share: percentage !== null && percentage >= 0 && percentage <= 100 ? percentage / 100 : null,
+        amount: num(row.amount),
+        valueUsd: num(row.value),
+      };
+    })
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, count);
+  const at = data?.data?.attributes?.last_updated_at;
+  return { holders, updatedAt: typeof at === 'string' ? at : null };
+}
+
+/**
+ * How many wallets held a token each day over the last 30 days (CoinGecko onchain, Analyst plan and up, in beta)
+ */
+export async function holderCounts(mint: string): Promise<{ at: number; count: number }[]> {
+  const data = await coingecko<{ data?: { attributes?: { token_holders_list?: unknown[] } } }>(
+    `/onchain/networks/solana/tokens/${mint}/holders_chart`,
+    { days: 30 },
+    'onchain/tokens/holders_chart'
+  );
+  const list = data?.data?.attributes?.token_holders_list;
+  return (Array.isArray(list) ? list : [])
+    .map((pair) => (Array.isArray(pair) ? { at: Date.parse(String(pair[0])), count: Number(pair[1]) } : null))
+    .filter((p): p is { at: number; count: number } => !!p && Number.isFinite(p.at) && p.count > 0)
+    .sort((a, b) => a.at - b.at);
 }
 
 /**

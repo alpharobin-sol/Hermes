@@ -6,7 +6,7 @@ export const metadata = docMetadata("privacy")
 
 // The date this policy last changed. If Hermes starts collecting anything new, change this page first, and bump
 // CONSENT_VERSION in lib/consent.ts when it touches the cookie banner's answer.
-const UPDATED = "9 December 2026"
+const UPDATED = "10 December 2026"
 
 export default function Privacy() {
   return (
@@ -154,7 +154,8 @@ export default function Privacy() {
           minutes it reads Hermes&apos;s public route data and notifies you from the phone itself, so no push service and
           no server holds your list. When you connect a wallet, the app sends its address to Hermes to read what it
           holds and to build the deposits and withdrawals you ask for, the same reads and builds as the site, and Hermes
-          doesn&apos;t keep it.
+          doesn&apos;t keep it. The phone keeps the address while the wallet is connected, so the home screen widget
+          can show your positions, and sends it to Hermes for that read about every 30 minutes. Disconnect forgets it.
         </p>
       </Section>
 
@@ -173,7 +174,8 @@ export default function Privacy() {
         <p>
           In the group&apos;s buys topic, Tala posts every buy of the token the admins set up: the amount, about what it
           cost, the buyer&apos;s wallet address shortened, and the transaction, all public on the chain. Tala reads them
-          from the chain and keeps nothing about the buyer.
+          from the chain and keeps nothing about the buyer. CoinGecko&apos;s trade stream tells Tala when a trade lands in
+          the token&apos;s pools, so it reads that trade sooner: Hermes sends CoinGecko only the pools&apos; addresses.
         </p>
       </Section>
 
@@ -207,7 +209,7 @@ export default function Privacy() {
             ],
             [
               "CoinGecko",
-              "The API reads market prices and price history, DEX pools, holder counts, token authorities and where tokens trade, for the route pages, the price check, Portfolio and the Android app. No wallet or other data about you goes to it",
+              "The API reads market prices (live while a route page is open) and price history, DEX pools, holders, token authorities and where tokens trade, for the route pages, the price check, Portfolio and the Android app, and the trades in the Hermes token's pools for Tala's buys. No wallet or other data about you goes to it",
             ],
             ["Anthropic", "Writes Tala's answers, when they are on"],
           ]}

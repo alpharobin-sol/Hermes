@@ -44,6 +44,24 @@ export function niceMax(value: number): { max: number; step: number } {
   return { max: Math.ceil(value / step) * step, step }
 }
 
+// A cut axis around a series: four round steps from just under its lowest value to just over its highest
+export function niceRange(values: number[]): { min: number; max: number } {
+  let lo = Math.min(...values)
+  let hi = Math.max(...values)
+  const flat = Math.abs(hi) * 0.02 || 1e-4
+  if (hi - lo < flat) {
+    lo -= flat
+    hi += flat
+  }
+  const power = 10 ** Math.floor(Math.log10((hi - lo) / 4))
+  for (const multiple of [1, 2, 2.5, 5, 10, 20]) {
+    const step = multiple * power
+    const min = Math.max(0, Math.floor(lo / step) * step)
+    if (min + 4 * step >= hi) return { min, max: min + 4 * step }
+  }
+  return { min: 0, max: hi }
+}
+
 export function Tooltip({ x, y, width, children }: { x: number; y: number; width: number; children: ReactNode }) {
   const left = Math.min(Math.max(x, 72), Math.max(72, width - 72))
   return (
@@ -73,7 +91,9 @@ export interface Point {
   value: number | null
 }
 
-// A line over time: a route's Safety Score or APY. Gaps where the value was missing. The ground under the line is
+// A line over time: a route's Safety Score or APY. Gaps where the value was missing. A reference line (what the money
+// would be without the route, say) is dashed in the muted ink and named where it ends, so it never reads as a second
+// series. The ground under the line is
 // hatched only when the axis starts at zero: a fill reads as an amount from the baseline, so over a cut axis (an APY
 // between 4.6% and 5.4%) it would make a small move look large. The audit of 6 Dec 2026 caught that on the app's chart.
 export function LineChart({
@@ -87,6 +107,7 @@ export function LineChart({
   tableHead,
   when,
   view = "chart",
+  reference,
 }: {
   data: Point[]
   format: (v: number) => string
@@ -98,6 +119,7 @@ export function LineChart({
   tableHead: [string, string]
   when: (at: string) => string
   view?: ChartView
+  reference?: { value: number; label: string }
 }) {
   const { ref, width } = useWidth<HTMLDivElement>()
   const [active, setActive] = useState<number | null>(null)
@@ -148,6 +170,8 @@ export function LineChart({
     if (text !== axisLabels[axisLabels.length - 1]?.text) axisLabels.push({ i, text })
   })
   const current = active !== null ? data[active] : null
+  const lastValue = lastIndex >= 0 ? data[lastIndex].value! : null
+  const showReference = reference && reference.value >= lo && reference.value <= top
 
   return (
     <div ref={ref} className="relative" style={{ height }}>
@@ -180,6 +204,29 @@ export function LineChart({
               {text}
             </text>
           ))}
+          {showReference && (
+            <g aria-hidden="true">
+              <line
+                x1={padL}
+                x2={width - padR}
+                y1={y(reference.value)}
+                y2={y(reference.value)}
+                stroke="var(--muted-foreground)"
+                strokeOpacity={0.8}
+                strokeWidth={1.5}
+                strokeDasharray="5 4"
+              />
+              {/* Named at its end, on the side away from where the line finishes, unless that side is the axis */}
+              <text
+                x={width - padR - 4}
+                y={y(reference.value) + ((lastValue === null || lastValue >= reference.value) && y(reference.value) + 16 < plotH ? 14 : -7)}
+                textAnchor="end"
+                className="fill-muted-foreground text-micro"
+              >
+                {reference.label}
+              </text>
+            </g>
+          )}
           {filled && runs.map((run, i) => <path key={`a${i}`} d={run.area} fill={`url(#${hatch})`} />)}
           {runs.map((run, i) => (
             <path key={`l${i}`} d={run.line} fill="none" stroke="var(--chart-1)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />

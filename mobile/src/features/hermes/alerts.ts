@@ -8,6 +8,7 @@ import { createMMKV } from 'react-native-mmkv'
 import { Hermes, type LiquidityDrain, type PegToken, type Route, type StablePeg } from './api'
 import { gapText, pctText } from './format'
 import { exitTight, isTopRated } from './routes'
+import { updateWidget } from './widget'
 
 // Alerts run on the phone: every 15 minutes or so (Android decides when) the app reads Hermes's routes and its market
 // prices and notifies about the routes you follow, the same signals as the website's alerts: a route leaving Top rated,
@@ -219,6 +220,8 @@ if (native) {
   TaskManager.defineTask(ALERT_TASK, async () => {
     try {
       await checkRoutes()
+      // The home screen widget refreshes on the same check
+      await updateWidget()
       return BackgroundTask.BackgroundTaskResult.Success
     } catch {
       return BackgroundTask.BackgroundTaskResult.Failed

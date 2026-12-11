@@ -4,15 +4,22 @@ import {
   CoinGeckoError,
   coingeckoPlan,
   DailyCandle,
+  holderCounts,
   poolDailyCandles,
   tokenHolders,
   TokenHolders,
+  TopHolder,
+  topHolders,
   tokenPools,
   usdHistory,
   usdPrices,
   WSOL_MINT,
 } from './coingecko';
 import { PEG_ATTRIBUTION, PEG_BELOW_AT, PEG_WATCH_AT, PegState } from './peg';
+import { AccountInfo, PublicKey } from '@solana/web3.js';
+import { TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from '@solana/spl-token';
+import { connection } from './rates';
+import { solDailyUsd } from './sol-history';
 
 /**
  * MARKET RECORD
@@ -25,7 +32,9 @@ import { PEG_ATTRIBUTION, PEG_BELOW_AT, PEG_WATCH_AT, PegState } from './peg';
  *   (GeckoTerminal's onchain data through CoinGecko). A staking token's value in SOL only rises (barring slashing), so
  *   the furthest a close fell under the token's own earlier high is a floor on how far it traded under its value. The
  *   same candles say what holding it actually earned in SOL over the year, beside today's APY.
- * - Who holds a staking token: how many wallets, and how much the largest ten keep.
+ * - Who holds a staking token: how many wallets and how that changed in 30 days, the largest ten with CoinGecko's names
+ *   for them, and how much of the supply sits in accounts no key controls (pools, vaults, lending reserves), read on
+ *   chain by Hermes.
  * - USDC and USDT against $1, now and their worst hour in 90 days: Hermes's USDC routes pay in the stablecoin, so a
  *   stablecoin trading under $1 is a loss no APY makes up.
  *
@@ -39,8 +48,8 @@ const DAY = 24 * HOUR;
 
 // A pool trading less than this a day prices the token from few trades, so its record is shown with that caveat
 export const THIN_POOL_USD = 25_000;
-// The candles read: a year and a little, so a year back always has a close
-const RECORD_DAYS = 400;
+// The candles read: a year and a day, so the record spans a full year
+const RECORD_DAYS = 367;
 
 export interface RecordPoint {
   at: string; // the day (UTC)
@@ -60,6 +69,9 @@ export interface StakingRecord {
   dipNow: number; // today's close against the highest before it
   earned: { days: number; change: number; yearly: number } | null; // what holding it earned in SOL over the span, and that a year
   points: RecordPoint[]; // a close a day, for the chart
+  // SOL's price in USD at the first and last close read, from CoinGecko's daily prices: what the year's SOL was worth
+  // in dollars then and now, so the app can show what holding the token did in dollars beside holding SOL
+  solUsd: { then: { at: string; usd: number }; now: { at: string; usd: number } } | null;
 }
 
 export interface StablePeg {
@@ -117,7 +129,7 @@ function stakingConfig(routeId: string) {
 /**
  * The statistics from a token's daily closes in SOL, oldest first
  */
-export function recordFromCandles(candles: DailyCandle[], now = Date.now()): Omit<StakingRecord, 'routeId' | 'symbol' | 'pool'> | null {
+export function recordFromCandles(candles: DailyCandle[], now = Date.now()): Omit<StakingRecord, 'routeId' | 'symbol' | 'pool' | 'solUsd'> | null {
   const closes = candles.filter((c) => c.close > 0 && c.at <= now).slice(-366);
   if (closes.length < 30) return null;
   let high = 0;
@@ -152,8 +164,46 @@ export function recordFromCandles(candles: DailyCandle[], now = Date.now()): Omi
   };
 }
 
-const records = new Map<string, ReturnType<typeof reading<StakingRecord | null>>>();
-const holders = new Map<string, ReturnType<typeof reading<TokenHolders | null>>>();
+/**
+ * SOL's price at the close of a record's day (the day's start plus a day, or now for today's candle), from the daily
+ * prices nearest it: null when none falls within two days
+ */
+export function solUsdAtClose(history: { at: number; price: number }[], day: string, now = Date.now()): { at: string; usd: number } | null {
+  const close = Math.min(Date.parse(`${day}T00:00:00Z`) + DAY, now);
+  let best: { at: number; price: number } | null = null;
+  for (const point of history) {
+    if (!best || Math.abs(point.at - close) < Math.abs(best.at - close)) best = point;
+  }
+  if (!best || Math.abs(best.at - close) > 2 * DAY) return null;
+  return { at: new Date(best.at).toISOString(), usd: best.price };
+}
+
+const records = new Map<string, ReturnType<typeof reading<Omit<StakingRecord, 'solUsd'> | null>>>();
+export interface HolderRow {
+  rank: number;
+  name: string | null; // CoinGecko's name for it, e.g. an exchange or a protocol
+  owner: string; // the wallet or program account that owns the tokens
+  kind: 'program' | 'wallet' | null; // program: no private key; wallet: has one; null: the chain didn't answer
+  share: number | null; // of the supply
+  amount: number | null;
+}
+
+export interface HolderTrend {
+  days: number;
+  from: { at: string; count: number };
+  to: { at: string; count: number };
+  change: number; // to / from - 1
+  points: { at: string; count: number }[];
+}
+
+export interface WhoHolds extends TokenHolders {
+  top: HolderRow[] | null; // the largest 10; null when CoinGecko's top holders aren't available
+  topUpdatedAt: string | null;
+  programShare: number | null; // the supply the largest 10 keep in accounts no key controls
+  trend: HolderTrend | null; // holder count over the last 30 days
+}
+
+const holders = new Map<string, ReturnType<typeof reading<WhoHolds | null>>>();
 
 function recordEntry(routeId: string) {
   let entry = records.get(routeId);
@@ -190,14 +240,86 @@ function recordEntry(routeId: string) {
   return entry;
 }
 
+// A token account's layout: the mint in bytes 0 to 32, its owner in 32 to 64 (the same for Token-2022)
+const TOKEN_PROGRAMS = new Set([TOKEN_PROGRAM_ID.toBase58(), TOKEN_2022_PROGRAM_ID.toBase58()]);
+
+/**
+ * Who each of the largest holders is. CoinGecko may give the wallet or its token account, so Hermes reads the accounts
+ * on chain and takes a token account's owner. An owner off the ed25519 curve has no private key: only a program can move
+ * its tokens (a pool, a vault, a lending reserve, a bridge), so it is not a person. One on the curve is a wallet with a
+ * key: a person, a fund or an exchange.
+ */
+export async function holderRows(mint: string, top: TopHolder[]): Promise<HolderRow[]> {
+  let infos: (AccountInfo<Buffer> | null)[] = [];
+  try {
+    infos = await connection.getMultipleAccountsInfo(top.map((h) => new PublicKey(h.address)));
+  } catch {
+    infos = [];
+  }
+  return top.map((holder, i) => {
+    let owner = holder.address;
+    const info = infos[i];
+    if (info && TOKEN_PROGRAMS.has(info.owner.toBase58()) && info.data.length >= 64) {
+      const accountMint = new PublicKey(info.data.subarray(0, 32)).toBase58();
+      if (accountMint === mint) owner = new PublicKey(info.data.subarray(32, 64)).toBase58();
+    }
+    let kind: HolderRow['kind'] = null;
+    // Without the chain's answer Hermes can't tell a token account from its owner, so it judges nothing
+    if (infos.length) {
+      try {
+        kind = PublicKey.isOnCurve(new PublicKey(owner).toBytes()) ? 'wallet' : 'program';
+      } catch {
+        kind = null;
+      }
+    }
+    return { rank: holder.rank, name: holder.label, owner, kind, share: holder.share, amount: holder.amount };
+  });
+}
+
+export function holderTrend(points: { at: number; count: number }[]): HolderTrend | null {
+  if (points.length < 2) return null;
+  const from = points[0];
+  const to = points[points.length - 1];
+  const days = Math.round((to.at - from.at) / DAY);
+  if (days < 1) return null;
+  return {
+    days,
+    from: { at: new Date(from.at).toISOString(), count: from.count },
+    to: { at: new Date(to.at).toISOString(), count: to.count },
+    change: to.count / from.count - 1,
+    points: points.map((p) => ({ at: new Date(p.at).toISOString(), count: p.count })),
+  };
+}
+
 function holdersEntry(routeId: string) {
   let entry = holders.get(routeId);
   if (!entry) {
     entry = reading(
       `Token holders from CoinGecko (${routeId})`,
-      async () => {
+      async (): Promise<WhoHolds | null> => {
         const config = stakingConfig(routeId);
-        return config ? tokenHolders(config.receipt!.mint) : null;
+        if (!config) return null;
+        const mint = config.receipt!.mint;
+        // The count comes from the token's info; the largest holders and the 30 days need CoinGecko's Analyst plan,
+        // so each is left out on its own when CoinGecko refuses it
+        const [info, top, counts] = await Promise.all([
+          tokenHolders(mint),
+          topHolders(mint, 10).catch(() => null),
+          holderCounts(mint).catch(() => null),
+        ]);
+        if (!info) return null;
+        const rows = top?.holders.length ? await holderRows(mint, top.holders) : null;
+        const programShare =
+          rows && rows.every((r) => r.kind !== null && r.share !== null)
+            ? rows.filter((r) => r.kind === 'program').reduce((sum, r) => sum + (r.share ?? 0), 0)
+            : null;
+        return {
+          ...info,
+          top: rows,
+          topUpdatedAt: top?.updatedAt ?? null,
+          programShare,
+          trend: counts ? holderTrend(counts) : null,
+        };
       },
       6 * HOUR
     );
@@ -210,7 +332,7 @@ export interface MarketRecord {
   routeId: string;
   record: StakingRecord | null;
   recordNote: string | null;
-  holders: TokenHolders | null;
+  holders: WhoHolds | null;
   holdersNote: string | null;
   attribution: typeof PEG_ATTRIBUTION;
   onchainAttribution: { text: string; url: string };
@@ -227,10 +349,21 @@ export const ONCHAIN_ATTRIBUTION = {
 export async function marketRecord(routeId: string): Promise<MarketRecord | null> {
   const id = routeId.toLowerCase();
   if (!stakingConfig(id)) return null;
-  const [record, held] = await Promise.all([read(recordEntry(id), 'The market record'), read(holdersEntry(id), 'The holder count')]);
+  const [record, held, sol] = await Promise.all([
+    read(recordEntry(id), 'The market record'),
+    read(holdersEntry(id), 'The holder count'),
+    solDailyUsd(),
+  ]);
+  let solUsd: StakingRecord['solUsd'] = null;
+  if (record.data && sol?.length) {
+    const points = record.data.points;
+    const then = solUsdAtClose(sol, points[0].at);
+    const now = solUsdAtClose(sol, points[points.length - 1].at);
+    solUsd = then && now ? { then, now } : null;
+  }
   return {
     routeId: id,
-    record: record.data,
+    record: record.data ? { ...record.data, solUsd } : null,
     recordNote: record.data ? null : (record.note ?? 'No pool trades this token against SOL deeply enough to read a record.'),
     holders: held.data,
     holdersNote: held.data ? null : held.note,

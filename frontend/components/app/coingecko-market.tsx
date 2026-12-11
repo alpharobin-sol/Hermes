@@ -1,5 +1,5 @@
 import type { MarketFact } from "./market"
-import type { RouteMarketData, StablePeg } from "@/lib/api/market-data-api"
+import type { PegToken, RouteMarketData, StablePeg } from "@/lib/api/market-data-api"
 
 // CoinGecko's market data beside a route, as plain facts with their source: for a staking token its market price
 // against its value in its pool, its worst close in a year under its own earlier high (a floor on how far it traded
@@ -28,29 +28,32 @@ function tone(gap: number | null): MarketFact["tone"] {
   return undefined
 }
 
+// A staking token's market price against the SOL behind it. Shared with the live cell (live-peg.tsx), which redraws it
+// from each answer of the API's price stream.
+export function pegMarketFact(peg: PegToken, symbol: string): MarketFact {
+  return peg.marketStale
+    ? {
+        label: "Market price",
+        value: "Stale",
+        note: `CoinGecko's last price is over 6 hours old: almost no one trades ${symbol} now, so Hermes doesn't judge it`,
+      }
+    : {
+        label: "Market price",
+        value: signedPercent(peg.gap),
+        note:
+          peg.market !== null && peg.value !== null
+            ? `${peg.market.toFixed(4)} SOL on the market, ${peg.value.toFixed(4)} SOL behind it in its pool`
+            : "Against the SOL behind it in its pool",
+        tone: tone(peg.gap),
+        live: { routeId: peg.id },
+      }
+}
+
 export function coingeckoFacts(data: RouteMarketData, symbol: string): MarketFact[] {
   const facts: MarketFact[] = []
   const { peg, record, stable } = data
 
-  if (peg) {
-    facts.push(
-      peg.marketStale
-        ? {
-            label: "Market price",
-            value: "Stale",
-            note: `CoinGecko's last price is over 6 hours old: almost no one trades ${symbol} now, so Hermes doesn't judge it`,
-          }
-        : {
-            label: "Market price",
-            value: signedPercent(peg.gap),
-            note:
-              peg.market !== null && peg.value !== null
-                ? `${peg.market.toFixed(4)} SOL on the market, ${peg.value.toFixed(4)} SOL behind it in its pool`
-                : "Against the SOL behind it in its pool",
-            tone: tone(peg.gap),
-          }
-    )
-  }
+  if (peg) facts.push(pegMarketFact(peg, symbol))
 
   const year = record?.record
   if (year) {
@@ -76,13 +79,15 @@ export function coingeckoFacts(data: RouteMarketData, symbol: string): MarketFac
   }
 
   if (record?.holders) {
+    const trend = record.holders.trend
+    const change = trend ? `${signedPercent(trend.change)} in ${trend.days} days. ` : ""
     facts.push({
       label: "Holders",
       value: record.holders.count.toLocaleString("en-US"),
       note:
         record.holders.top10 !== null
-          ? `The largest 10 keep ${Math.round(record.holders.top10 * 100)}%, pools and exchanges among them`
-          : "Wallets holding it",
+          ? `${change}The largest 10 keep ${Math.round(record.holders.top10 * 100)}%, pools and exchanges among them`
+          : `${change}Wallets holding it`,
     })
   }
 

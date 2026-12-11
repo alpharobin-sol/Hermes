@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { logger } from '../utils/logger';
 import { HISTORY_RANGES, HistoryRange } from '../services/history';
-import { pegDetail, pegList } from '../services/peg';
+import { livePeg, PEG_ATTRIBUTION, pegDetail, pegList } from '../services/peg';
 import { marketRecord, stablePegs } from '../services/market-record';
 
 const router = Router();
@@ -52,6 +52,24 @@ router.get('/:id/record', async (req: Request, res: Response) => {
   } catch (error) {
     logger.warn(`Market record failed for ${req.params.id}: ${error instanceof Error ? error.message : error}`);
     return res.status(502).json({ success: false, error: "The market record didn't load. Try again." });
+  }
+});
+
+/**
+ * GET /api/peg/:id/live
+ * A staking token's market price against its value, from CoinGecko's price stream while someone watches (about every
+ * 10 seconds), else its minute price. The site asks every few seconds while the price is on screen; asking keeps the
+ * token on the stream for 90 seconds. `source` says which price answered.
+ */
+router.get('/:id/live', async (req: Request, res: Response) => {
+  try {
+    const peg = await livePeg(String(req.params.id));
+    if (!peg) return res.status(404).json({ success: false, error: 'No listed staking token with that id' });
+    res.set('Cache-Control', 'no-store');
+    return res.json({ success: true, peg, attribution: PEG_ATTRIBUTION });
+  } catch (error) {
+    logger.warn(`Live peg failed for ${req.params.id}: ${error instanceof Error ? error.message : error}`);
+    return res.status(502).json({ success: false, error: "The market price didn't load. Try again." });
   }
 });
 
