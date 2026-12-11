@@ -254,7 +254,7 @@ function tickersOf(id: string): Cached<Ticker[]> {
   let entry = tickerCaches.get(id);
   if (!entry) {
     entry = cached(`Markets from CoinGecko (${id})`, () => coinTickers(id), {
-      ttlMs: 30 * MINUTE,
+      ttlMs: 2 * HOUR,
       maxStaleMs: 6 * HOUR,
       retryAfterMs: 5 * MINUTE,
     });
@@ -310,12 +310,12 @@ export function venuesFrom(tickers: Ticker[], mint: string, symbol: string, show
 // ---- Exit liquidity over a day: the drain alert ----
 
 // What a staking token's DEX pools against SOL and dollars hold, in SOL (so SOL's own price moves don't read as a
-// drain), read every 10 minutes from CoinGecko's pools and kept in memory for a day: CoinGecko's terms keep its data
+// drain), read every 30 minutes from CoinGecko's pools and kept in memory for a day: CoinGecko's terms keep its data
 // out of Hermes's database. A restart starts the record again, so the alert waits for 6 hours of readings.
 export const DRAIN_SHARE = 0.35; // a fall of 35% or more from the day's high
 export const DRAIN_MIN_SOL = 1_000; // pools that held less than this at their high are too thin to judge
 const DRAIN_BASELINE_MS = 6 * HOUR;
-const READ_EVERY_MS = 10 * MINUTE;
+const READ_EVERY_MS = 30 * MINUTE;
 const KEEP_MS = 26 * HOUR;
 
 interface LiquidityReading {
@@ -348,7 +348,7 @@ export async function readExitLiquidity(): Promise<void> {
       liquidityLog.set(mint, log);
     }
     // Keep every route's check warm, so a route page rendered on the server never waits on a cold read. Each part
-    // keeps its own clock (token facts 6 hours, markets 30 minutes, the chain an hour): most rounds fetch nothing.
+    // keeps its own clock (token facts 6 hours, markets 2 hours, the chain an hour): most rounds fetch nothing.
     for (const route of ROUTES) await marketCheck(route.id).catch(() => null);
   } catch {
     // Prices or pools didn't load: the next round tries again, and the record keeps what it has
@@ -379,7 +379,8 @@ export interface ExitLiquidity {
 export function exitLiquidity(mint: string): ExitLiquidity | null {
   const log = liquidityLog.get(mint);
   const latest = log?.[log.length - 1];
-  if (!log || !latest || Date.now() - latest.at > 30 * MINUTE) return null;
+  // A read every 30 minutes: a reading up to 45 minutes old still counts, so a slow round never blanks it
+  if (!log || !latest || Date.now() - latest.at > 45 * MINUTE) return null;
   const now = Date.now();
   const window = log.filter((reading) => now - reading.at <= 24 * HOUR);
   const high = window.reduce((best, reading) => (reading.sol > best.sol ? reading : best), window[0]);

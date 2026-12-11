@@ -102,27 +102,105 @@ export async function coinIdsByMint(): Promise<Map<string, string>> {
   }
 }
 
+// ---- One price read for every caller ----
+//
+// The peg check, the market check, Portfolio and the stablecoin check each want prices a minute old. CoinGecko counts
+// a credit a call whatever the number of coins in it, so one /simple/price call a minute answers all of them: every coin
+// any caller has asked for, in SOL and USD, with the 24-hour move. Four callers on their own clocks made up to four
+// calls a minute; this makes one.
+
+export interface CoinPrice {
+  sol: number | null;
+  usd: number | null;
+  change24h: number | null; // the move in USD over the last 24 hours, a share: -0.021 is 2.1% down
+  updatedAt: number | null; // ms
+}
+
+const PRICE_BOOK_MS = 60_000;
+const PRICE_BOOK_KEYLESS_MS = 5 * 60_000;
+const PRICE_RETRY_MS = 30_000;
+const askedIds = new Set<string>();
+let priceBook: { at: number; ids: Set<string>; byId: Map<string, CoinPrice> } | null = null;
+let priceRead: Promise<void> | null = null;
+let priceFailure: { at: number; error: unknown } | null = null;
+
+const percentShare = (value: unknown): number | null => {
+  const n = Number(value);
+  // CoinGecko gives it in percent
+  return value !== undefined && value !== null && Number.isFinite(n) && n > -100 ? n / 100 : null;
+};
+
+async function readPriceBook(): Promise<void> {
+  const ids = [...askedIds].sort();
+  type Row = { sol?: number; usd?: number; usd_24h_change?: number; last_updated_at?: number };
+  const data = await coingecko<Record<string, Row>>(
+    '/simple/price',
+    { ids: ids.join(','), vs_currencies: 'sol,usd', include_24hr_change: true, include_last_updated_at: true, precision: 'full' },
+    'simple/price'
+  );
+  const byId = new Map<string, CoinPrice>();
+  for (const id of ids) {
+    const row = data?.[id];
+    if (!row) continue;
+    byId.set(id, {
+      sol: Number(row.sol) > 0 ? Number(row.sol) : null,
+      usd: Number(row.usd) > 0 ? Number(row.usd) : null,
+      change24h: percentShare(row.usd_24h_change),
+      updatedAt: row.last_updated_at ? row.last_updated_at * 1000 : null,
+    });
+  }
+  if (!byId.size) throw new CoinGeckoError('CoinGecko simple/price: no prices', null);
+  // A coin CoinGecko didn't answer for counts as asked, so it never sets off a read of its own each minute
+  priceBook = { at: Date.now(), ids: new Set(ids), byId };
+}
+
 /**
- * Prices in SOL and USD by mint, in one call
+ * Prices by CoinGecko coin id, from the shared read: at most one /simple/price call a minute (5 minutes keyless) for
+ * every caller, plus one more when a caller asks for a coin the last read didn't include.
+ */
+export async function coinPrices(ids: string[]): Promise<Map<string, CoinPrice>> {
+  for (const id of ids) askedIds.add(id);
+  const ttl = coingeckoPlan() === 'keyless' ? PRICE_BOOK_KEYLESS_MS : PRICE_BOOK_MS;
+  const covered = () => !!priceBook && Date.now() - priceBook.at < ttl && ids.every((id) => priceBook!.ids.has(id));
+  for (let attempt = 0; !covered() && attempt < 2; attempt++) {
+    if (!priceRead) {
+      if (priceFailure && Date.now() - priceFailure.at < PRICE_RETRY_MS) throw priceFailure.error;
+      priceRead = readPriceBook()
+        .then(() => {
+          priceFailure = null;
+        })
+        .catch((error) => {
+          priceFailure = { at: Date.now(), error };
+          throw error;
+        })
+        .finally(() => {
+          priceRead = null;
+        });
+    }
+    // A read already under way may not include these ids: then the loop starts one that does
+    await priceRead;
+  }
+  const found = new Map<string, CoinPrice>();
+  for (const id of ids) {
+    const price = priceBook?.byId.get(id);
+    if (price) found.set(id, price);
+  }
+  return found;
+}
+
+/**
+ * Prices in SOL and USD by mint, from the shared read
  */
 export async function tokenPricesInSol(mints: string[]): Promise<Map<string, TokenPrice>> {
   const ids = await coinIdsByMint();
   const wanted = mints.filter((mint) => ids.has(mint));
   if (!wanted.length) return new Map();
-  const data = await coingecko<Record<string, { sol?: number; usd?: number; last_updated_at?: number }>>(
-    '/simple/price',
-    { ids: wanted.map((mint) => ids.get(mint)).join(','), vs_currencies: 'sol,usd', include_last_updated_at: true },
-    'simple/price'
-  );
+  const prices = await coinPrices(wanted.map((mint) => ids.get(mint)!));
   const found = new Map<string, TokenPrice>();
   for (const mint of wanted) {
-    const row = data?.[ids.get(mint)!];
-    if (!(Number(row?.sol) > 0)) continue;
-    found.set(mint, {
-      sol: Number(row!.sol),
-      usd: Number(row!.usd) > 0 ? Number(row!.usd) : null,
-      updatedAt: row!.last_updated_at ? row!.last_updated_at * 1000 : null,
-    });
+    const row = prices.get(ids.get(mint)!);
+    if (!row?.sol) continue;
+    found.set(mint, { sol: row.sol, usd: row.usd, updatedAt: row.updatedAt });
   }
   return found;
 }
@@ -411,25 +489,15 @@ export interface UsdPrice {
 }
 
 /**
- * Prices in USD by CoinGecko coin id, with their 24-hour move and when each was last updated
+ * Prices in USD by CoinGecko coin id, with their 24-hour move and when each was last updated, from the shared read
  */
 export async function usdPrices(ids: string[]): Promise<Map<string, UsdPrice>> {
-  const data = await coingecko<Record<string, { usd?: number; usd_24h_change?: number; last_updated_at?: number }>>(
-    '/simple/price',
-    { ids: ids.join(','), vs_currencies: 'usd', include_24hr_change: true, include_last_updated_at: true, precision: 6 },
-    'simple/price'
-  );
+  const prices = await coinPrices(ids);
   const found = new Map<string, UsdPrice>();
   for (const id of ids) {
-    const row = data?.[id];
-    if (!(Number(row?.usd) > 0)) continue;
-    const change = Number(row!.usd_24h_change);
-    found.set(id, {
-      usd: Number(row!.usd),
-      // CoinGecko gives it in percent
-      change24h: row!.usd_24h_change !== undefined && row!.usd_24h_change !== null && Number.isFinite(change) && change > -100 ? change / 100 : null,
-      updatedAt: row!.last_updated_at ? row!.last_updated_at * 1000 : null,
-    });
+    const row = prices.get(id);
+    if (!row?.usd) continue;
+    found.set(id, { usd: row.usd, change24h: row.change24h, updatedAt: row.updatedAt });
   }
   return found;
 }

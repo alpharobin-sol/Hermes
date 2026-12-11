@@ -68,7 +68,7 @@ services:
       # Tala's answers come from Claude. Without a key Tala still welcomes and moderates, and points questions to Docs.
       - key: ANTHROPIC_API_KEY
         sync: false
-      # Optional: TALA_MODEL (default claude-opus-5-5), TALA_DAILY_ANSWERS (default 300),
+      # Optional: TALA_MODEL (default claude-haiku-5-5), TALA_DAILY_ANSWERS (default 300),
       # TALA_AUTO_ANSWER=false to answer only when mentioned, replied to or asked with /ask,
       # TALA_BUYS_MINT, TALA_BUYS_RPC_URL and TALA_BUYS_IMAGE for the buys feed.
       # Tala also sends alerts to anyone who links Telegram in Settings, by a link to the bot's own handle.
