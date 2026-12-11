@@ -258,11 +258,11 @@ export default function Privacy() {
             [
               "Ask about your data",
               <>
-                Reach Hermes through{" "}
-                <Link key="contact" href="/docs/contact" className={LINK}>
-                  Contact
-                </Link>
-                {" "}to ask what Hermes keeps or to have something deleted. With no accounts, the email address or Telegram chat you used is how Hermes finds your data.
+                Email{" "}
+                <a key="email" href="mailto:team@hermesagg.xyz" className={LINK}>
+                  team@hermesagg.xyz
+                </a>{" "}
+                to ask what Hermes keeps or to have something deleted. With no accounts, the email address or Telegram chat you used is how Hermes finds your data.
               </>,
             ],
           ]}

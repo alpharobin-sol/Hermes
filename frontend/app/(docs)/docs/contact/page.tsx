@@ -16,6 +16,13 @@ export default function Contact() {
           Find Hermes on <Out href="https://x.com/Hermes_agg">X</Out> or{" "}
           <Out href="https://t.me/+I2pSaIdIykgwMDQ0">Telegram</Out>.
         </p>
+        <p>
+          Email{" "}
+          <a href="mailto:team@hermesagg.xyz" className={LINK}>
+            team@hermesagg.xyz
+          </a>{" "}
+          for partnerships, questions about your data or anything that shouldn&apos;t go in a public chat.
+        </p>
       </Section>
 
       <Section slug="contact" id="tala">
