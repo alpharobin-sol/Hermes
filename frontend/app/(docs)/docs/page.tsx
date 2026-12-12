@@ -15,8 +15,8 @@ export default function DocsOverview() {
 
       <Section slug="" id="what-hermes-is">
         <p>
-          Hermes compares yield on Solana. It shows live rates from staking and lending protocols side by side, scores
-          each route for safety, and builds the deposit for the route you pick.
+          Hermes compares yield on Solana. It shows live rates from Solana protocols side by side, scores each route for
+          safety, and builds the deposit for the route you pick.
         </p>
         <p>
           You sign every deposit in your own wallet. Your funds go straight to the protocol. Hermes never holds them and

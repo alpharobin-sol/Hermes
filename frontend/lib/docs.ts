@@ -83,7 +83,7 @@ export const DOC_GROUPS: DocGroup[] = [
       {
         slug: "routes",
         title: "Routes",
-        summary: "Liquid staking and lending",
+        summary: "Every kind of route and its APY",
         description:
           "The kinds of route Hermes deposits into, how each deposit is built, and the window behind every APY.",
         icon: Route,
@@ -337,6 +337,7 @@ export const DOC_GROUPS: DocGroup[] = [
         icon: Scale,
         sections: [
           { id: "what", title: "What Hermes is" },
+          { id: "contact", title: "Contact" },
           { id: "who", title: "Who may use Hermes" },
           { id: "beta", title: "Beta" },
           { id: "wallet", title: "Your wallet and transactions" },
@@ -347,9 +348,10 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "fair-use", title: "Fair use" },
           { id: "brand", title: "Name, logo and code" },
           { id: "liability", title: "No promises, limited liability" },
+          { id: "app-stores", title: "The Android app and app stores" },
           { id: "changes", title: "Changes and ending" },
         ],
-        keywords: "terms of service terms of use tos legal agreement liability sanctions",
+        keywords: "terms of service terms of use tos legal agreement liability sanctions eula android app solana dapp store seeker solana mobile contact email",
       },
       {
         slug: "privacy",

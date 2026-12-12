@@ -87,7 +87,7 @@ export default function Privacy() {
             ],
             [
               "How sends went",
-              "For each transaction Hermes built, how each step went in your browser (signed, refused by the network's test run, taken by Jito, sent by your wallet, landed or not), the reason given with addresses and amounts taken out, how it was sent, your wallet app's name (such as Phantom) and the kind of screen (a phone, a phone in desktop mode, a tablet or a computer), counted per day. Which steps of a build were reported is kept with the build until it is counted. They name no wallet or transaction",
+              "For each transaction Hermes built, how each step went in your browser or the Android app (signed, refused by the network's test run, taken by Jito, sent by your wallet, landed or not), the reason given with addresses and amounts taken out, how it was sent, your wallet app's name (such as Phantom) and the kind of screen (a phone, a phone in desktop mode, a tablet or a computer), counted per day. Which steps of a build were reported is kept with the build until it is counted. They name no wallet or transaction",
               "90 days",
             ],
             [
@@ -167,12 +167,17 @@ export default function Privacy() {
           lists each one and how to change your answer.
         </p>
         <p>
-          The Hermes app for Android keeps the routes you follow and today&apos;s alerts on the phone. About every 15
-          minutes it reads Hermes&apos;s public route data and notifies you from the phone itself, so no push service and
-          no server holds your list. When you connect a wallet, the app sends its address to Hermes to read what it
+          The Hermes app for Android keeps the routes you follow, today&apos;s alerts, your Match answers and how far
+          Getting started got on the phone. About every 15 minutes it reads Hermes&apos;s public route data and notifies
+          you from the phone itself, so for the phone&apos;s own notifications no push service and no server holds your
+          list. With email or Telegram alerts on, the app sends the address or the Telegram link and the routes you
+          follow or hold, as the site does, and Hermes keeps and deletes them the same way. When you connect a wallet, the app sends its address to Hermes to read what it
           holds and to build the deposits and withdrawals you ask for, the same reads and builds as the site, and Hermes
           doesn&apos;t keep it. The phone keeps the address while the wallet is connected, so the home screen widget
           can show your positions, and sends it to Hermes for that read about every 30 minutes. Disconnect forgets it.
+          For each transaction it builds, the app reports how the send went (sent by your wallet, landed or not, and the
+          reason given) and whether the screen is a phone or a tablet: the same counts as the site&apos;s, with no wallet
+          app name, address or transaction.
         </p>
       </Section>
 

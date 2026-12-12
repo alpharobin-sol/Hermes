@@ -19,7 +19,7 @@
 
 Solana yield is spread across dozens of protocols, each with its own app and its own rate. Hermes reads the live rates from the chain and from each protocol, shows them side by side, and rates every route with a Safety Score built from live data. Pick a route and Hermes builds the deposit. Your wallet signs it, and the money goes straight to the protocol. It never passes through Hermes.
 
-A swap aggregator finds the best route for a trade. Hermes does the same for yield, across liquid staking and lending, and tells you how far to trust each route.
+A swap aggregator finds the best route for a trade. Hermes does the same for Solana yield, and tells you how far to trust each route.
 
 ## How it works
 

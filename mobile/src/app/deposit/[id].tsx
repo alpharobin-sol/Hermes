@@ -1,40 +1,43 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
-import { router, Stack, useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { Linking, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native'
+import { Platform, TextInput, View } from 'react-native'
 
+import { syncHeld } from '@/features/hermes/alerts'
 import { Hermes } from '@/features/hermes/api'
 import { useBalance, useRoutes, useStable, useStatus } from '@/features/hermes/data'
 import { stableWarning } from '@/features/hermes/market-cards'
 import { amountText, pctText } from '@/features/hermes/format'
-import {
-  incidentNote,
-  liveWarning,
-  routeLabel,
-  routePaused,
-  safetyText,
-  type DepositToken,
-} from '@/features/hermes/routes'
+import { markStep } from '@/features/hermes/onboarding'
+import { incidentNote, liveWarning, routeLabel, routePaused, type DepositToken } from '@/features/hermes/routes'
 import {
   decodeTransaction,
   errorText,
   followTransaction,
   isDeclined,
+  landingResult,
   minContextSlot,
+  sendResult,
   signatureText,
 } from '@/features/hermes/solana'
-import { colors, fonts, radius, tabular, type } from '@/features/hermes/theme'
-import { Button, Card, Eyebrow, Loading, Logo, Notice, Num, Row, Screen, Txt } from '@/features/hermes/ui'
+import { fonts, tabular, type, useTheme } from '@/features/hermes/theme'
+import {
+  Button,
+  Field,
+  Loading,
+  Logo,
+  Notice,
+  Page,
+  Plaque,
+  Row,
+  SafetyText,
+  Serif,
+  TokenMark,
+  Txt,
+} from '@/features/hermes/ui'
 import { PriceCheckRow } from '@/features/hermes/market-check'
-
-type Step =
-  | { kind: 'review' }
-  | { kind: 'building' }
-  | { kind: 'signing' }
-  | { kind: 'landing'; signature: string }
-  | { kind: 'done'; signature: string }
-  | { kind: 'failed'; message: string; signature?: string }
+import { Amount, SeamArrow, SendState, Side, type SendStep as Step } from '@/features/hermes/sign'
 
 const SHARES = [
   { label: '25%', share: 0.25 },
@@ -45,7 +48,8 @@ const SHARES = [
 // A deposit into one route. Hermes builds the transaction and simulates it; your wallet signs and sends it, so nothing
 // passes through Hermes. The same API and checks as the website's deposit dialog.
 export default function DepositScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>()
+  const { c } = useTheme()
+  const { id, amount: preset } = useLocalSearchParams<{ id: string; amount?: string }>()
   const { account, connect, signAndSendTransaction } = useMobileWallet()
   const queryClient = useQueryClient()
   const routes = useRoutes()
@@ -55,8 +59,8 @@ export default function DepositScreen() {
   const token = (route?.token ?? 'SOL') as DepositToken
   const balance = useBalance(account?.address, token)
   const sol = useBalance(account?.address, 'SOL')
-  const [input, setInput] = useState('')
-  const [amount, setAmount] = useState('') // the typed amount, settled for quoting
+  const [input, setInput] = useState(preset ?? '')
+  const [amount, setAmount] = useState(preset ?? '') // the typed amount, settled for quoting
   const [step, setStep] = useState<Step>({ kind: 'review' })
   const [connectError, setConnectError] = useState<string | null>(null)
 
@@ -105,18 +109,28 @@ export default function DepositScreen() {
     if (!account || !route) return
     setStep({ kind: 'building' })
     let signature: string | undefined
+    // How each send goes is reported for this deposit and its route (Engine IV), never the wallet
+    let usageId: string | null | undefined
+    let asking = false
+    const report = (step: 'wallet-send' | 'end', result: string, reason: string | null = null) =>
+      Hermes.reportSend(usageId, { kind: 'deposit', routeId: route.id, step, result, reason })
     try {
       const built = await Hermes.depositBuild({ routeId: route.id, amount, userPublicKey: account.address })
+      usageId = built.usageId
       // Mainnet builds one transaction. Devnet may add pool updates first, signed and sent in order.
       const list = built.transactions?.length ? built.transactions : [built.transaction]
       for (const [index, base64] of list.entries()) {
         const transaction = decodeTransaction(base64)
         const slot = await minContextSlot()
         setStep({ kind: 'signing' })
+        asking = true
         signature = signatureText(await signAndSendTransaction(transaction, slot))
+        asking = false
+        report('wallet-send', 'sent')
         if (index === list.length - 1) Hermes.reportUsage(built.usageId, signature)
         setStep({ kind: 'landing', signature })
         const landing = await followTransaction(signature, built.lastValidBlockHeight)
+        report('end', landingResult(landing))
         if (landing === 'failed') {
           setStep({
             kind: 'failed',
@@ -137,7 +151,15 @@ export default function DepositScreen() {
       setStep({ kind: 'done', signature: signature! })
       void queryClient.invalidateQueries({ queryKey: ['portfolio'] })
       void queryClient.invalidateQueries({ queryKey: ['balance'] })
+      // Alerts that follow the wallet take in the new route, and Getting started ticks its deposit step
+      syncHeld([route.id], false)
+      markStep('deposit')
     } catch (error) {
+      if (asking) {
+        const result = sendResult(error)
+        report('wallet-send', result.send, result.reason)
+        report('end', result.end, result.reason)
+      }
       setStep({
         kind: 'failed',
         signature,
@@ -147,7 +169,11 @@ export default function DepositScreen() {
   }
 
   if (!route) {
-    return <Screen>{routes.isLoading ? <Loading /> : <Txt>This route isn’t listed right now.</Txt>}</Screen>
+    return (
+      <Page close title="Deposit">
+        {routes.isLoading ? <Loading /> : <Txt>This route isn’t listed right now.</Txt>}
+      </Page>
+    )
   }
 
   const busy = step.kind === 'building' || step.kind === 'signing' || step.kind === 'landing'
@@ -168,206 +194,180 @@ export default function DepositScreen() {
         : 'Jupiter'
     : null
 
-  return (
-    <Screen>
-      <Stack.Screen options={{ title: `Deposit into ${routeLabel(route)}` }} />
+  const main = !account ? (
+    <Button onPress={() => void onConnect()}>Connect wallet</Button>
+  ) : step.kind === 'done' ? (
+    <Button kind="soft" onPress={() => router.replace('/portfolio')}>
+      Open Portfolio
+    </Button>
+  ) : step.kind === 'failed' ? (
+    <Button kind="soft" onPress={() => setStep({ kind: 'review' })}>
+      Back to the quote
+    </Button>
+  ) : (
+    <Button disabled={!q || Boolean(blocker) || step.kind === 'landing'} busy={busy} onPress={() => void onDeposit()}>
+      {step.kind === 'building'
+        ? 'Building…'
+        : step.kind === 'signing'
+          ? 'Approve in your wallet'
+          : step.kind === 'landing'
+            ? 'Landing…'
+            : 'Sign and deposit'}
+    </Button>
+  )
 
-      <Card>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Logo routeId={route.id} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Txt style={{ fontFamily: fonts.semibold }}>{route.name}</Txt>
-            <Txt muted style={type.small}>
-              {safetyText(route)} · {pctText(route.apy)} APY
-            </Txt>
+  return (
+    <Page
+      close
+      title="Review deposit"
+      footer={
+        <>
+          {main}
+          {connectError ? <Notice>{connectError}</Notice> : null}
+          <Txt muted style={{ ...type.micro, textAlign: 'center' }}>
+            Hermes builds and simulates it. Your wallet signs and sends it.
+          </Txt>
+        </>
+      }
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Logo routeId={route.id} size={44} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Serif size="title" style={{ lineHeight: 24 }}>{`Deposit into ${routeLabel(route)}`}</Serif>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <SafetyText score={route.safety?.score} />
+            <Txt muted style={[type.small, tabular]}>{`· ${pctText(route.apy)} APY`}</Txt>
           </View>
         </View>
+      </View>
 
-        <View style={styles.field}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Txt muted style={type.small}>
-              Amount
-            </Txt>
-            <Txt muted style={[type.small, tabular]}>
-              {account
-                ? `Balance: ${balance.data === undefined ? '…' : amountText(balance.data, token === 'SOL' ? 4 : 2)} ${token}`
-                : 'Balance: —'}
-            </Txt>
-          </View>
+      <Plaque innerStyle={{ padding: 12, gap: 0 }}>
+        <Side
+          label="You pay"
+          right={
+            account
+              ? `Balance: ${balance.data === undefined ? '…' : amountText(balance.data, token === 'SOL' ? 4 : 2)}`
+              : 'Balance: —'
+          }
+        >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <TextInput
               value={input}
               onChangeText={(text) => setInput(text.replace(',', '.').replace(/[^0-9.]/g, ''))}
               placeholder="0.00"
-              placeholderTextColor={colors.muted}
+              placeholderTextColor={c.placeholder}
               keyboardType="decimal-pad"
               editable={!busy}
               accessibilityLabel={`Amount in ${token}`}
-              style={[styles.input, tabular]}
-              maxFontSizeMultiplier={1.4}
+              maxFontSizeMultiplier={1.2}
+              style={[
+                {
+                  flex: 1,
+                  minWidth: 0,
+                  color: c.foreground,
+                  fontFamily: fonts.semibold,
+                  fontSize: 26,
+                  lineHeight: 32,
+                  paddingVertical: 2,
+                },
+                tabular,
+                Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null,
+              ]}
             />
-            <Txt style={{ ...type.lead, fontFamily: fonts.semibold }}>{token}</Txt>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+                height: 40,
+                borderRadius: 20,
+                paddingLeft: 6,
+                paddingRight: 14,
+                backgroundColor: c.secondary,
+              }}
+            >
+              <TokenMark token={token} size={28} />
+              <Txt style={{ fontFamily: fonts.semibold }}>{token}</Txt>
+            </View>
           </View>
           {account ? (
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {SHARES.map((option) => (
-                <Pressable
+                <Button
                   key={option.label}
-                  accessibilityRole="button"
+                  kind="soft"
+                  size={32}
                   disabled={busy || spendable === null}
                   onPress={() => setShare(option.share)}
-                  style={({ pressed }) => [styles.chip, pressed && { opacity: 0.8 }]}
+                  style={{ backgroundColor: c.card }}
                 >
-                  <Txt style={{ ...type.small, fontFamily: fonts.semibold }}>{option.label}</Txt>
-                </Pressable>
+                  {option.label}
+                </Button>
               ))}
             </View>
           ) : null}
-        </View>
-        {shortSol ? (
-          <Notice>{`A first deposit here needs about ${reserve.toFixed(4)} SOL beside your ${token} for fees and accounts.`}</Notice>
-        ) : null}
-        {blocker && valid ? <Notice>{blocker}</Notice> : null}
-      </Card>
-
-      {valid && !blocker ? (
-        <Card>
-          <Eyebrow>You get</Eyebrow>
+        </Side>
+        <SeamArrow />
+        <Side label="You get">
           {quote.isLoading ? <Loading /> : null}
-          {quote.isError ? (
-            <Notice tone="destructive">
-              {quote.error instanceof Error ? quote.error.message : 'No quote right now.'}
-            </Notice>
-          ) : null}
+          {!valid ? <Amount value="0.00" unit={route.receipt ?? token} muted /> : null}
           {q ? (
             <>
-              <Num style={{ fontFamily: fonts.serif, fontSize: 34, lineHeight: 40 }}>
-                {`≈ ${amountText(q.outAmount)} ${q.outputToken.symbol}`}
-              </Num>
+              <Amount value={`≈ ${amountText(q.outAmount)}`} unit={q.outputToken.symbol} />
               <Txt muted style={type.small}>
                 {q.position ? `Held in your own ${q.position} account, not in your wallet.` : 'Lands in your wallet.'}
               </Txt>
-              <View style={{ gap: 8 }}>
-                <Row label="Path" value={path} />
-                {q.method === 'jupiter-swap' ? (
-                  <>
-                    <Row label="At least" value={`${amountText(q.minOutAmount)} ${q.outputToken.symbol}`} />
-                    <Row label="Price impact" value={pctText(q.priceImpactPct / 100)} />
-                    <Row label="Slippage limit" value={`${(q.slippageBps / 100).toFixed(2)}%`} />
-                  </>
-                ) : null}
-                {q.compared?.map((other) => (
-                  <Row
-                    key={`${other.method}-${other.label ?? ''}`}
-                    label={`Checked: ${other.label ?? (other.method === 'direct' ? `${route.name}, direct` : 'Jupiter')}`}
-                    value={`${amountText(other.outAmount)} ${q.outputToken.symbol}`}
-                    valueStyle={{ color: colors.muted }}
-                  />
-                ))}
-                {/* What lands against what leaves, at CoinGecko's prices. A lending position is no token to price */}
-                {!q.position ? (
-                  <PriceCheckRow
-                    from={{ mint: q.inputToken.mint, amount: Number(q.inAmount) }}
-                    to={{ mint: q.outputToken.mint, amount: Number(q.outAmount) }}
-                  />
-                ) : null}
-                {q.setupCostSol && Number(q.setupCostSol) > 0 ? (
-                  <Row label="One-time account rent" value={`${amountText(q.setupCostSol, 4)} SOL`} />
-                ) : null}
-                {q.jitoTipSol ? (
-                  <Row label="MEV protection" value={`Jito tip · ${q.jitoTipSol.toFixed(6)} SOL`} />
-                ) : null}
-                <Row label="Hermes fee" value="None" />
-              </View>
             </>
           ) : null}
-        </Card>
+        </Side>
+      </Plaque>
+
+      {shortSol ? (
+        <Notice>{`A first deposit here needs about ${reserve.toFixed(4)} SOL beside your ${token} for fees and accounts.`}</Notice>
+      ) : null}
+      {blocker && valid ? <Notice>{blocker}</Notice> : null}
+      {quote.isError ? (
+        <Notice tone="destructive">{quote.error instanceof Error ? quote.error.message : 'No quote right now.'}</Notice>
+      ) : null}
+
+      {q && valid && !blocker ? (
+        <Field style={{ gap: 12 }}>
+          <Row label="Path" value={path} />
+          {q.method === 'jupiter-swap' ? (
+            <>
+              <Row label="At least" value={`${amountText(q.minOutAmount)} ${q.outputToken.symbol}`} />
+              <Row label="Price impact" value={pctText(q.priceImpactPct / 100)} />
+              <Row label="Slippage limit" value={`${(q.slippageBps / 100).toFixed(2)}%`} />
+            </>
+          ) : null}
+          {q.compared?.map((other) => (
+            <Row
+              key={`${other.method}-${other.label ?? ''}`}
+              label={`Checked: ${other.label ?? (other.method === 'direct' ? `${route.name}, direct` : 'Jupiter')}`}
+              value={`${amountText(other.outAmount)} ${q.outputToken.symbol}`}
+              valueStyle={{ color: c.muted }}
+            />
+          ))}
+          {/* What lands against what leaves, at CoinGecko's prices. A lending position is no token to price */}
+          {!q.position ? (
+            <PriceCheckRow
+              from={{ mint: q.inputToken.mint, amount: Number(q.inAmount) }}
+              to={{ mint: q.outputToken.mint, amount: Number(q.outAmount) }}
+            />
+          ) : null}
+          {q.setupCostSol && Number(q.setupCostSol) > 0 ? (
+            <Row label="One-time account rent" value={`${amountText(q.setupCostSol, 4)} SOL`} />
+          ) : null}
+          {q.jitoTipSol ? <Row label="MEV protection" value={`Jito tip · ${q.jitoTipSol.toFixed(6)} SOL`} /> : null}
+          <Row label="Hermes fee" value="None" />
+        </Field>
       ) : null}
 
       {liveWarning(route) ? <Notice>{liveWarning(route)}</Notice> : null}
       {stableWarning(stable.data, route.token) ? <Notice>{stableWarning(stable.data, route.token)}</Notice> : null}
       {incidentNote(route) ? <Notice tone="destructive">{incidentNote(route)}</Notice> : null}
 
-      {!account ? (
-        <>
-          <Button onPress={() => void onConnect()}>Connect wallet</Button>
-          {connectError ? <Notice>{connectError}</Notice> : null}
-        </>
-      ) : step.kind === 'review' || step.kind === 'building' || step.kind === 'signing' ? (
-        <Button disabled={!q || Boolean(blocker)} busy={busy} onPress={() => void onDeposit()}>
-          {step.kind === 'building'
-            ? 'Building…'
-            : step.kind === 'signing'
-              ? 'Approve in your wallet'
-              : 'Sign and deposit'}
-        </Button>
-      ) : null}
-
-      {step.kind === 'landing' ? <Status text="Sent. Waiting for it to land…" signature={step.signature} /> : null}
-      {step.kind === 'done' ? (
-        <>
-          <Status text={`Done. Your deposit into ${route.name} landed.`} signature={step.signature} />
-          <Button kind="soft" onPress={() => router.replace('/portfolio')}>
-            Open Portfolio
-          </Button>
-        </>
-      ) : null}
-      {step.kind === 'failed' ? (
-        <>
-          <Notice tone="destructive">{step.message}</Notice>
-          {step.signature ? <SolscanLink signature={step.signature} /> : null}
-          <Button kind="soft" onPress={() => setStep({ kind: 'review' })}>
-            Back to the quote
-          </Button>
-        </>
-      ) : null}
-
-      <Txt muted style={{ ...type.micro, textAlign: 'center' }}>
-        Hermes builds and simulates the deposit, your wallet signs and sends it. Real funds on mainnet, start small.
-      </Txt>
-    </Screen>
+      <SendState step={step} doneText={`Done. Your deposit into ${route.name} landed.`} />
+    </Page>
   )
 }
-
-function Status({ text, signature }: { text: string; signature: string }) {
-  return (
-    <Card style={{ gap: 8 }}>
-      <Txt style={{ fontFamily: fonts.semibold }}>{text}</Txt>
-      <SolscanLink signature={signature} />
-    </Card>
-  )
-}
-
-function SolscanLink({ signature }: { signature: string }) {
-  return (
-    <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(`https://solscan.io/tx/${signature}`)}>
-      <Txt muted style={{ ...type.small, textDecorationLine: 'underline' }}>
-        See it on Solscan
-      </Txt>
-    </Pressable>
-  )
-}
-
-const styles = StyleSheet.create({
-  field: { backgroundColor: colors.plate, borderRadius: radius.field, padding: 12, gap: 8 },
-  input: {
-    flex: 1,
-    // A web TextInput keeps a width of its own (20 characters) unless allowed to shrink, which pushed the token off
-    minWidth: 0,
-    color: colors.foreground,
-    fontFamily: fonts.semibold,
-    fontSize: 28,
-    lineHeight: 34,
-    paddingVertical: 4,
-    // The field's own fill marks it; the browser's focus ring is for the web preview only
-    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
-  },
-  chip: {
-    height: 32,
-    paddingHorizontal: 14,
-    borderRadius: 16,
-    backgroundColor: colors.secondary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-})

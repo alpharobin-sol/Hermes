@@ -1,6 +1,7 @@
 import type React from "react"
 import { SiteHeader } from "@/components/site/site-header"
 import { SiteFooter } from "@/components/site/site-footer"
+import { SeekerBanner } from "@/components/site/seeker-banner"
 import { ConsentAnalytics } from "@/components/consent/consent-analytics"
 import { ConsentBanner } from "@/components/consent/consent-banner"
 import { StatusBanner, StatusProvider } from "@/components/status-banner"
@@ -14,6 +15,8 @@ export function SiteShell({ wide = false, children }: { wide?: boolean; children
       {/* Asked once per device. First in the page, so the keyboard reaches it before the page itself. */}
       <ConsentBanner />
       <div className="flex min-h-screen flex-col bg-background">
+        {/* Hermes for Android: coming to Seeker, then live with its dApp Store link */}
+        <SeekerBanner wide={wide} />
         <SiteHeader wide={wide} />
         {/* An incident or news from the admin, and a pause on deposits */}
         <StatusBanner site={!wide} />
