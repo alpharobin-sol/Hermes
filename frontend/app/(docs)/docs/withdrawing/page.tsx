@@ -80,7 +80,7 @@ export default function Withdrawing() {
         </p>
         <p>
           When they don&apos;t fit, Hermes asks Jupiter for a route through fewer accounts, and takes it only when it returns
-          within 0.05% of the best. Otherwise it takes two steps: the withdrawal, then, once it lands, the swap of exactly
+          about as much as the best. Otherwise it takes two steps: the withdrawal, then, once it lands, the swap of exactly
           what arrived, read from the confirmed transaction. Hermes remembers which withdrawals fit for a day, so the review
           says how many signatures to expect before you start.
         </p>

@@ -148,6 +148,11 @@ class Hermes:
         days from its own record: a mark every 5 minutes the API ran."""
         return self._request("GET", "/v1/health")
 
+    def solana_watch(self) -> Answer:
+        """The Solana-wide watch: open signs on the staking tokens Hermes's routes hold or lend against, each with the
+        Hermes routes exposed to it and what Hermes did there."""
+        return self._request("GET", "/v1/watch")
+
     def badge_url(self, route_id: str) -> str:
         """The address of a route's Safety badge, an SVG to show with <img>. Builds the URL only, no request. Link
         the image to the route's page (links.page), so readers can see how the score was worked out."""

@@ -40,7 +40,7 @@ export interface SafetyPart {
 // the backing check, validator spread and incidents. Not contract risk.
 // Points taken off the parts' sum. 0 when the check found nothing to take off.
 export interface SafetyDeduction {
-  key: "validator-spread" | "incident" | "backing";
+  key: "validator-spread" | "incident" | "backing" | "watch";
   label: string;
   points: number;
   detail: string;
@@ -87,6 +87,37 @@ export interface RouteDepth {
   at: string // when the older of the two directions was read
   in: DepthPoint[]
   out: DepthPoint[]
+}
+
+// Collateral borrowers post against the reserve a lending route lends into (the API's services/collateral.ts, 12 Dec
+// 2026, after the Hylo exploit): what it is, how much, and whether it still holds the price the protocol counts it at
+export interface CollateralItem {
+  mint: string
+  symbol: string
+  depositedUsd: number // deposited where it may back loans of the route's token
+  share: number // depositedUsd over the route's reserve. Above 1 when the collateral is larger than the reserve
+  price: number | null // the market's price now, USD (Jupiter)
+  protocolPrice: number | null // the price the protocol values it at, USD, when the API can read it
+  peg: "usd" | "sol" | null // what it should hold: a dollar, or its usual price in SOL
+  flag: string | null // why Hermes flags it now, in words
+}
+
+export interface RouteCollateral {
+  items: CollateralItem[] // the largest 12 and every flagged one
+  kinds: number
+  depositedUsd: number
+  protocol: string
+  source: string
+  readAt: string
+}
+
+// What Hermes's minute watch sees on a route now (the API's services/watch.ts): a value jump or fall, deposits leaving
+// fast, or collateral off its price. depositsPaused: Hermes holds new deposits until it clears.
+export interface RouteWatch {
+  depositsPaused: boolean
+  reason: string | null
+  until: string | null
+  events: { kind: "value-jump" | "value-fall" | "fast-outflow" | "collateral"; title: string; detail: string; hold: boolean; since: string; lastSeen: string }[]
 }
 
 // A change to a route's market parameters, worded by the API
@@ -148,6 +179,8 @@ export interface YieldRoute {
   statusReason?: string | null; // why, while paused or delisted
   market?: RouteMarket | null; // deposit room, borrowers' terms, fees and the backing check. null while nothing is read
   depth?: RouteDepth | null; // liquid staking: what a swap in or out costs at six sizes, read every 30 minutes
+  collateral?: RouteCollateral | null; // lending: what borrowers post against the reserve, read every minute
+  watch?: RouteWatch | null; // what the minute watch sees on the route now. null when nothing
 }
 
 export class YieldAPI {

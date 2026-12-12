@@ -53,6 +53,7 @@ const MCP_TOOLS: [string, string][] = [
   ["swap_fills", "What Hermes's own swaps filled at against their quotes"],
   ["safety_methodology", "How the Safety Score is worked out, and every change to it"],
   ["deposit_status", "Whether Hermes takes deposits right now"],
+  ["solana_watch", "Open signs on staking tokens across Solana, and the routes exposed to each"],
   ["service_health", "Whether Hermes is working right now, and its uptime over 90 days"],
 ]
 
@@ -72,6 +73,11 @@ const ENDPOINTS: [string, string, string][] = [
   ["GET /v1/methodology", "methodology()", "How the Safety Score is worked out today, its live settings and every change to the method"],
   ["GET /v1/status", "status()", "Whether Hermes takes deposits right now, and its banner"],
   ["GET /v1/health", "health()", "Whether Hermes is working right now (API, live rates, history, deposits), and 90 days of uptime"],
+  [
+    "GET /v1/watch",
+    "solanaWatch()",
+    "Open signs on staking tokens across Solana, and the routes exposed to each",
+  ],
   ["GET /v1/badge/:id.svg", "badgeUrl(id)", "The route's Safety Score as an SVG for any page"],
   ["POST /v1/webhooks", "webhooks.create()", "With a key: Hermes posts to your server when something changes on a route you follow"],
 ]
@@ -90,7 +96,7 @@ const ERROR_SHAPE = `{ "error": { "code": "not_found", "message": "Unknown route
 
 const METHOD_EXAMPLE = `"meta": {
   "scoreMethod": {
-    "version": "2026-12-07",
+    "version": "2026-12-12",
     "settings": "52a157ca"
   }
 }`
@@ -125,7 +131,10 @@ app.post(
         req.get("Hermes-Signature"),
         process.env.HERMES_WEBHOOK_SECRET,
       )
-      if (event.type === "score.dropped") {
+      if (
+        event.type === "score.dropped" ||
+        (event.type === "watch.flagged" && event.data.depositsPaused)
+      ) {
         pauseDeposits(event.route.id)
       }
       res.sendStatus(200)
@@ -182,6 +191,15 @@ export default function ApiDocs() {
           </li>
           <li>The backing check Hermes reads from the chain: is the token or share fully backed, and has its value fallen.</li>
           <li>Exit cost and swap depth for staking tokens, at six sizes each way.</li>
+          <li>
+            What backs a lending route&apos;s loans: the collateral borrowers post, how much, and its price on the market
+            and at the protocol.
+          </li>
+          <li>
+            The watch: a value jump or fall, deposits running, collateral off its price, or a staking token the route holds
+            moving anywhere on Solana (kind <C>exposure</C>), and whether Hermes paused deposits.
+          </li>
+          <li>The Solana-wide watch: open signs on staking tokens Hermes&apos;s routes hold or lend against, with the routes exposed to each.</li>
           <li>Every change to a route&apos;s terms in the last 90 days, before and after.</li>
           <li>Match: the routes that fit a risk, a time and when the money may be needed.</li>
           <li>What Hermes&apos;s own swaps really filled at against their quotes.</li>
@@ -270,6 +288,14 @@ export default function ApiDocs() {
             ["mint, receiptMint", "The deposit token's mint, and the mint of the token you receive. receiptMint is null when the deposit is a position in the protocol's accounts"],
             ["exitCost", "The share lost leaving today: a swap back to SOL for staking tokens, 0 for lending"],
             ["depth", "In route(id) only: what buying and selling a staking token costs at 0.1 to 10,000"],
+            [
+              "collateral",
+              "In route(id) only, lending: what borrowers post where it can back the reserve's loans, each with its USD value, its share of the reserve, the market's price, the protocol's price and a flag when it is well off its peg or valued above the market",
+            ],
+            [
+              "watch",
+              "What Hermes's watch sees now, or null: whether it paused deposits, why, until when, and each sign (value-jump, value-fall, fast-outflow, collateral, exposure)",
+            ],
             ["deposit", "Whether Hermes takes deposits into it now, and the beta cap per deposit"],
             ["source, updatedAt", "Where the APY and TVL come from, and when they were read"],
             ["links", "The route in the Hermes app, its page, and the protocol's site"],
@@ -343,7 +369,7 @@ export default function ApiDocs() {
       <Section slug="api" id="webhooks">
         <p>
           With a key, Hermes posts to your server when something changes on a route you follow, so you never poll. The
-          signals are the ones Hermes&apos;s own alerts watch, checked every 10 minutes.
+          signals are the ones Hermes&apos;s own alerts watch, and the watch&apos;s two, sent at once.
         </p>
         <Table
           head={["Event", "When"]}
@@ -355,6 +381,14 @@ export default function ApiDocs() {
             [<C key="e">deposits.outflow</C>, "15% or more of the route's deposits, in its token, left in a day"],
             [<C key="f">terms.changed</C>, "A market parameter changed in the last day: limits, LTVs, fees, the rate curve, the price feed"],
             [<C key="g">backing.failed</C>, "Hermes's check of the chain found less behind the token than holders are owed, or its value fell"],
+            [
+              <C key="h">watch.flagged</C>,
+              "At once: the token's or share's value jumped or fell more than it ever does, the deposits ran, or a staking token the route holds or lends against moved anywhere on Solana (data.kind exposure). data.depositsPaused says whether Hermes paused new deposits",
+            ],
+            [
+              <C key="i">collateral.flagged</C>,
+              "At once: collateral behind a lending route's loans trades well off its peg or under the protocol's price, and is a real part of the route",
+            ],
           ]}
         />
         <Code label="TypeScript">{WEBHOOK_CREATE}</Code>
@@ -368,6 +402,10 @@ export default function ApiDocs() {
         <Code label="TypeScript">{WEBHOOK_RECEIVE}</Code>
         <List>
           <li>Answer with any 2xx within 10 seconds. Hermes doesn&apos;t follow redirects.</li>
+          <li>
+            A webhook made before 12 December to follow every event also gets <C>watch.flagged</C> and{" "}
+            <C>collateral.flagged</C>.
+          </li>
           <li>
             Each event goes once a day per webhook and route. A send that fails is tried again at the next check while the
             signal holds, with the same event type, so key your handling on <C>route.id</C> and <C>type</C>.

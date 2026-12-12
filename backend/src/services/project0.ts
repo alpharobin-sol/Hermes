@@ -71,7 +71,7 @@ const PROJECT0_COMPUTE_UNITS = 150_000;
 const MAX_SETUP_SOL = 0.02;
 
 // A signed 128-bit fixed point number with 48 fractional bits (I80F48)
-function i80f48(data: Buffer, offset: number): Decimal {
+export function i80f48(data: Buffer, offset: number): Decimal {
   let raw = data.readBigUInt64LE(offset) + (data.readBigUInt64LE(offset + 8) << 64n);
   if (raw >= 1n << 127n) raw -= 1n << 128n;
   return new Decimal(raw.toString()).div(new Decimal(2).pow(48));

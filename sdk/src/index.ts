@@ -14,6 +14,7 @@ import type {
   Route,
   RouteDetail,
   RoutesMeta,
+  SolanaWatch,
   Status,
   Token,
   NewWebhook,
@@ -147,6 +148,14 @@ export class Hermes {
    */
   health(): Promise<HermesResponse<Health>> {
     return this.get('/v1/health');
+  }
+
+  /**
+   * The Solana-wide watch: open signs on the staking tokens Hermes's routes hold or lend against, each with the Hermes
+   * routes exposed to it and what Hermes did there
+   */
+  solanaWatch(): Promise<HermesResponse<SolanaWatch>> {
+    return this.get('/v1/watch');
   }
 
   /**

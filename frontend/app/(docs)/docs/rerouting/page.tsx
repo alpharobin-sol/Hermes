@@ -76,7 +76,7 @@ export default function Rerouting() {
         />
         <p>
           Hermes takes the longest run of legs that fits, keeping the best swap route and the MEV protection: a route
-          through fewer accounts only when it returns within 0.05% of the best. The review says how many signatures to
+          through fewer accounts only when it returns about as much as the best. The review says how many signatures to
           expect, from what fit the last time. Each step after the first is built from what the step before paid into your
           wallet, read from its confirmed transaction, within 30 minutes. Hermes refuses a reroute that would lose more than 1% at market prices. On 7 Dec,
           5 jlUSDC quoted 0.0611 JitoSOL in one swap, and 0.107 JitoSOL quoted 8.19 jlUSDC.

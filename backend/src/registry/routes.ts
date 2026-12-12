@@ -1,5 +1,6 @@
 import { SolanaNetwork } from '../config/runtime';
 import { depositBlock, globalControls, routeControl, RouteControl } from '../services/controls';
+import { activeHold } from '../services/holds';
 
 /**
  * HERMES ROUTE REGISTRY
@@ -344,10 +345,12 @@ export const TOKENS_OFF_SITE: ReadonlySet<InputToken> = new Set<InputToken>(['US
 const OFF_SITE_REASON = 'USDT routes are off Hermes for now';
 
 // A route's control from the admin, with a token that is off the site read as delisted
+// and a hold from the minute watch (services/watch.ts) read as paused, with Hermes's reason
 export function listingControl(route: RouteConfig): RouteControl {
   const control = routeControl(route.id);
-  if (control.status === 'delisted' || !TOKENS_OFF_SITE.has(route.token)) return control;
-  return { ...control, status: 'delisted', reason: OFF_SITE_REASON };
+  if (control.status !== 'delisted' && TOKENS_OFF_SITE.has(route.token)) return { ...control, status: 'delisted', reason: OFF_SITE_REASON };
+  const hold = control.status === 'live' ? activeHold(route.id) : null;
+  return hold ? { ...control, status: 'paused', reason: hold.reason } : control;
 }
 
 // Why no deposit can be built into this route right now (maintenance, a pause, delisted, its token off the site)

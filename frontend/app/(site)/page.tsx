@@ -100,6 +100,7 @@ const SCORE_ROWS = [
   { label: "Outflows", detail: "What left in the last 30 days, counted in tokens.", points: "25" },
   { label: "Exit", detail: "The borrowed share, or a 10,000-token sale against pool value.", points: "25" },
   { label: "Backing", detail: "Less behind a token or share than holders are owed, checked on chain.", points: "−25", deduction: true },
+  { label: "Watch", detail: "Deposits paused by Hermes's watch: a value pushed up or down, a run, or collateral off its price.", points: "−25", deduction: true },
   { label: "Validator spread", detail: "One validator holding most of a pool's stake.", points: "up to −10", deduction: true },
   { label: "Incidents", detail: "A hack of the protocol or its team.", points: "up to −25", deduction: true },
 ]
@@ -114,6 +115,9 @@ const ALERT_KINDS = [
   { title: "Terms changed", body: "A deposit limit, what borrowers may take, a fee or the price feed changes." },
   { title: "Backing check failed", body: "Less is behind a token or share than its holders are owed." },
   { title: "Pools emptying", body: "A staking token's trading pools lose 35% or more of their liquidity in a day." },
+  { title: "Value jump or fall", body: "At once: a token's or share's value moves more than staking explains, and Hermes pauses deposits." },
+  { title: "Collateral off its price", body: "At once: collateral behind a route's loans trades well under what the protocol counts." },
+  { title: "A token it holds moved", body: "At once: a staking token a route holds or lends against is pushed up or down anywhere on Solana." },
 ]
 
 const AUDIENCES: { icon: LucideIcon; title: string; body: string }[] = [
