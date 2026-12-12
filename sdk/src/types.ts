@@ -172,7 +172,8 @@ export interface Route {
   };
 }
 
-export type WatchKind = 'value-jump' | 'value-fall' | 'fast-outflow' | 'collateral';
+/** exposure: a staking token the route holds (Sanctum Infinity) or lends against jumped or fell, anywhere on Solana */
+export type WatchKind = 'value-jump' | 'value-fall' | 'fast-outflow' | 'collateral' | 'exposure';
 
 /** What Hermes's minute watch (12 Dec 2026, after the Hylo exploit) sees on a route */
 export interface Watch {
@@ -390,6 +391,65 @@ export interface Health {
     days: UptimeDay[];
     total: { api: number | null; rates: number | null; deposits: number | null; days: number };
   } | null;
+}
+
+// ---------- The Solana-wide watch ----------
+
+/** A route exposed to a staking token, and what a sign on that token does there */
+export interface WatchExposure {
+  route: string;
+  name: string;
+  /** Sanctum Infinity holds it, or borrowers post it against the route */
+  how: 'infinity' | 'collateral';
+  /** The token's share of the route, decimal */
+  share: number;
+  action: 'pause' | 'alert' | 'record';
+}
+
+/** An open sign on a staking token: a value jump or fall past its line in the last day */
+export interface WatchSign {
+  token: string;
+  mint: string | null;
+  /** The Hermes route whose token this is, when it is one */
+  route: string | null;
+  kind: 'value-jump' | 'value-fall';
+  title: string;
+  detail: string;
+  /** The move in value, decimal */
+  move: number;
+  threshold: number;
+  /** Between two readings of the same epoch: the signature of the Hylo exploit */
+  inEpoch: boolean | null;
+  depositsPaused: boolean;
+  since: string;
+  lastSeen: string;
+  exposure: WatchExposure[];
+}
+
+export interface WatchedToken {
+  symbol: string;
+  mint: string;
+  pool: string;
+  program: string;
+  sol: number;
+  /** SOL per token at the last reading */
+  value: number | null;
+  epoch: number | null;
+  readAt: string | null;
+  infinityShare: number | null;
+  route: string | null;
+}
+
+/** Every staking token Hermes reads every 15 seconds across Solana, and the open signs */
+export interface SolanaWatch {
+  everySeconds: number;
+  minSol: number;
+  watched: number;
+  programs: { program: string; name: string; pools: number; watched: number }[];
+  lastRead: string | null;
+  signs: WatchSign[];
+  /** Every token watched, with tokens: true. null otherwise */
+  tokens: WatchedToken[] | null;
 }
 
 // ---------- Webhooks ----------

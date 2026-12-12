@@ -122,7 +122,7 @@ export const OPENAPI = {
       WatchEvent: {
         type: 'object',
         properties: {
-          kind: { type: 'string', enum: ['value-jump', 'value-fall', 'fast-outflow', 'collateral'] },
+          kind: { type: 'string', enum: ['value-jump', 'value-fall', 'fast-outflow', 'collateral', 'exposure'] },
           title: str,
           detail: str,
           hold: { type: 'boolean', description: 'Whether it paused new deposits into the route' },
@@ -425,6 +425,90 @@ export const OPENAPI = {
                 ],
               },
               topRatedMin: { type: 'number', description: 'The Safety Score a route needs to be Top rated' },
+            },
+          }),
+          ...errors,
+        },
+      },
+    },
+    '/v1/watch': {
+      get: {
+        summary: 'The Solana-wide watch: every staking token read every 15 seconds, open signs and the routes exposed to each',
+        description:
+          "Every stake pool of the SPL, Sanctum multi-validator and Sanctum single-validator programs holding 1,000 SOL or more, every token Sanctum Infinity holds and every collateral token behind a lending route, read from its stake pool every 15 seconds. A sign: the value (SOL per token) rising 0.25% or more between two readings (plus twice each crossed epoch's staking), or falling 0.05% or more and holding at the next reading, open for a day after the last. A move inside one epoch is the signature of the Hylo exploit of 11 Dec 2026. Each sign lists the Hermes routes exposed to the token and what Hermes does there: pause deposits, alert, or record.",
+        parameters: [{ name: 'tokens', in: 'query', required: false, schema: { type: 'boolean' }, description: 'Add every token watched and its last reading' }],
+        responses: {
+          '200': envelope({
+            type: 'object',
+            required: ['everySeconds', 'minSol', 'watched', 'programs', 'lastRead', 'signs', 'tokens'],
+            properties: {
+              everySeconds: num,
+              minSol: { type: 'number', description: 'Pools holding this much SOL or more are watched' },
+              watched: num,
+              programs: {
+                type: 'array',
+                items: { type: 'object', required: ['program', 'name', 'pools', 'watched'], properties: { program: str, name: str, pools: num, watched: num } },
+              },
+              lastRead: { type: ['string', 'null'], format: 'date-time' },
+              signs: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  required: ['token', 'mint', 'route', 'kind', 'title', 'detail', 'move', 'threshold', 'inEpoch', 'depositsPaused', 'since', 'lastSeen', 'exposure'],
+                  properties: {
+                    token: str,
+                    mint: nstr,
+                    route: { type: ['string', 'null'], description: "The Hermes route whose token this is, when it is one" },
+                    kind: { type: 'string', enum: ['value-jump', 'value-fall'] },
+                    title: str,
+                    detail: str,
+                    move: { type: 'number', description: 'The move in value, decimal' },
+                    threshold: { type: 'number', description: 'The line it crossed' },
+                    inEpoch: { type: ['boolean', 'null'], description: 'Between two readings of the same epoch' },
+                    depositsPaused: { type: 'boolean', description: 'Hermes paused new deposits into its own route' },
+                    since: { type: 'string', format: 'date-time' },
+                    lastSeen: { type: 'string', format: 'date-time' },
+                    exposure: {
+                      type: 'array',
+                      items: {
+                        type: 'object',
+                        required: ['route', 'name', 'how', 'share', 'action'],
+                        properties: {
+                          route: str,
+                          name: str,
+                          how: { type: 'string', enum: ['infinity', 'collateral'], description: 'Sanctum Infinity holds it, or borrowers post it against the route' },
+                          share: { type: 'number', description: "The token's share of the route, decimal" },
+                          action: { type: 'string', enum: ['pause', 'alert', 'record'] },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+              tokens: {
+                oneOf: [
+                  {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      required: ['symbol', 'mint', 'pool', 'program', 'sol', 'value', 'epoch', 'readAt', 'infinityShare', 'route'],
+                      properties: {
+                        symbol: str,
+                        mint: str,
+                        pool: str,
+                        program: str,
+                        sol: num,
+                        value: { type: ['number', 'null'], description: 'SOL per token at the last reading' },
+                        epoch: { type: ['number', 'null'] },
+                        readAt: { type: ['string', 'null'], format: 'date-time' },
+                        infinityShare: { type: ['number', 'null'], description: 'Its share of the SOL in Sanctum Infinity' },
+                        route: nstr,
+                      },
+                    },
+                  },
+                  { type: 'null' },
+                ],
+              },
             },
           }),
           ...errors,

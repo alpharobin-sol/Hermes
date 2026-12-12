@@ -14,6 +14,7 @@ import type {
   Route,
   RouteDetail,
   RoutesMeta,
+  SolanaWatch,
   Status,
   Token,
   NewWebhook,
@@ -147,6 +148,15 @@ export class Hermes {
    */
   health(): Promise<HermesResponse<Health>> {
     return this.get('/v1/health');
+  }
+
+  /**
+   * The Solana-wide watch: every staking token over 1,000 SOL, every token Sanctum Infinity holds and every collateral
+   * token behind a lending route, read from its stake pool every 15 seconds. Open signs, each with the Hermes routes
+   * exposed to it. tokens: true adds every token watched and its last reading.
+   */
+  solanaWatch(options: { tokens?: boolean } = {}): Promise<HermesResponse<SolanaWatch>> {
+    return this.get('/v1/watch', { tokens: options.tokens ? true : undefined });
   }
 
   /**

@@ -36,7 +36,7 @@ export default function SafetyScore() {
             ],
             [
               "Watch",
-              "25 points while Hermes's minute watch pauses new deposits into the route: its value jumped or fell more than it ever does, deposits ran, or collateral behind its loans lost its price. See the minute watch in Alerts.",
+              "25 points while Hermes's watch pauses new deposits into the route: its value jumped or fell more than it ever does, deposits ran, collateral behind its loans lost its price, or a staking token it holds or lends against moved anywhere on Solana. See What Hermes checks.",
             ],
             ["Validator spread", "Up to 10 points when one validator holds most of the stake."],
             [

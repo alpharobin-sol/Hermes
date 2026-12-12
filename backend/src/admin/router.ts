@@ -43,7 +43,9 @@ import { dataHealth } from './health';
 import { feeLevels, fillStats, MIN_FILLS, MIN_SENDS, sendStats } from '../services/fills';
 import { sendOutcomeStats } from '../services/send-outcomes';
 import { fitsLearned } from '../services/fuse';
-import { liftHold, watchReport, watchState } from '../services/watch';
+import { liftHold, openWatchEvents, subjectName, watchReport, watchState } from '../services/watch';
+import { activeHolds } from '../services/holds';
+import { intelReport } from '../services/intel';
 import { alertStats, broadcast, broadcastReach, testSend } from './alerts-admin';
 import { buildBurn, burnHistory, burnStatus, creatorFees } from './burn';
 import { apiUsageSummary, createApiKey, DEFAULT_KEYED_PER_MINUTE, envClients, listApiKeys, revokeApiKey } from '../services/api-keys';
@@ -183,6 +185,11 @@ router.get('/overview', requireAdmin('viewer'), async (_req, res) => {
           rpc: health.rpc,
           jupiter: health.jupiter,
           history: health.history,
+        },
+        // The watch now (services/watch.ts, services/solana-watch.ts): routes paused by it and every open sign
+        watch: {
+          holds: activeHolds().map((hold) => ({ routeId: hold.routeId, kind: hold.kind, reason: hold.reason, until: new Date(hold.until).toISOString() })),
+          signs: openWatchEvents().map((event) => ({ subject: event.routeId, name: subjectName(event.routeId), kind: event.kind, title: event.title, hold: event.hold })),
         },
       },
     });
@@ -512,6 +519,17 @@ router.get('/data', requireAdmin('viewer'), async (_req, res) => {
         watch,
       },
     });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// ---------- Intelligence (12 Dec 2026, after Hylo) ----------
+
+// Every check Hermes runs around the clock, where each protocol stands on it, and a report for every sign in 30 days
+router.get('/intelligence', requireAdmin('viewer'), async (_req, res) => {
+  try {
+    return res.json({ success: true, data: await intelReport() });
   } catch (error) {
     return fail(res, error);
   }

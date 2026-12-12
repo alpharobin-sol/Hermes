@@ -32,6 +32,8 @@ import { sendTelegramAlert, telegramAlertsOn, telegramTargets, unlinkTelegramCha
  * - value-jump, value-fall, fast-outflow, collateral: the minute watch (services/watch.ts) saw a token's value move the
  *   way hyloSOL's did before Hylo's loss on 11 Dec, deposits leave within 30 minutes, or collateral behind a lending
  *   route's loans lose its price. These go out within the minute: a new one starts a check at once.
+ * - exposure: the Solana-wide watch (services/solana-watch.ts) saw a staking token the route holds (Sanctum Infinity)
+ *   or lends against jump or fall, within 15 seconds of the reading.
  * An alert about a held route says so and opens Portfolio, where Withdraw and Reroute are.
  * The VAPID keys that sign push notifications come from VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY when set, otherwise
  * they are created once and kept in the database. Email needs RESEND_API_KEY, Telegram TELEGRAM_BOT_TOKEN. Needs
@@ -52,7 +54,9 @@ export type AlertKind =
   | 'value-jump'
   | 'value-fall'
   | 'fast-outflow'
-  | 'collateral';
+  | 'collateral'
+  // The Solana-wide watch (services/solana-watch.ts): a token the route holds or lends against jumped or fell
+  | 'exposure';
 
 const APY_DROP_SHARE = 0.2;
 const APY_DROP_MIN = 0.005; // half a percentage point

@@ -425,8 +425,9 @@ const SCHEMA = `
     deposits_open boolean not null
   );
 
-  -- The minute watch (services/watch.ts, 12 Dec 2026, after Hylo): each sign it saw on a route, the reading against
-  -- the route's normal, and whether it paused new deposits. Routes and numbers only, 90 days.
+  -- The minute watch (services/watch.ts, 12 Dec 2026, after Hylo): each sign it saw on a route, or on a staking token
+  -- anywhere on Solana ("sol:<mint>", services/solana-watch.ts), the reading against its normal, and whether it paused
+  -- new deposits. Routes, tokens and numbers only, 90 days.
   create table if not exists watch_events (
     id bigserial primary key,
     route_id text not null,
@@ -441,8 +442,10 @@ const SCHEMA = `
     first_at timestamptz not null default now(),
     last_at timestamptz not null default now(),
     cleared_at timestamptz,
-    cleared_by text
+    cleared_by text,
+    in_epoch boolean
   );
+  alter table watch_events add column if not exists in_epoch boolean;
   create index if not exists watch_events_route on watch_events (route_id, last_at desc);
   delete from watch_events where first_at < now() - interval '90 days';
 `;

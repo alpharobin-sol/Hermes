@@ -29,7 +29,7 @@ interface WatchReport {
     id: number | null
     routeId: string
     name: string
-    kind: "value-jump" | "value-fall" | "fast-outflow" | "collateral"
+    kind: "value-jump" | "value-fall" | "fast-outflow" | "collateral" | "exposure"
     title: string
     detail: string
     measured: number
@@ -117,7 +117,10 @@ export function DataPage() {
   const routeOf = new Map((data?.routes ?? []).map((r) => [r.id, r]))
   const routeCell = (id: string, sub?: ReactNode) => {
     const r = routeOf.get(id)
-    return r ? <RouteName id={r.id} name={r.name} token={r.token} sub={sub} /> : <span className="font-medium">{id}</span>
+    if (r) return <RouteName id={r.id} name={r.name} token={r.token} sub={sub} />
+    // A staking token Hermes doesn't route to, from the Solana-wide watch ("sol:<mint>")
+    const named = data?.watch?.events.find((event) => event.routeId === id)?.name
+    return <span className="font-medium">{named ? (id.startsWith("sol:") ? `${named}, across Solana` : named) : id}</span>
   }
   const problems = (data?.sources ?? []).filter((s) => sourceState(s).tone !== "good").length
   const hidden = (data?.routes ?? []).filter((r) => r.suspect).length
@@ -262,6 +265,7 @@ const WATCH_KINDS: Record<WatchReport["events"][number]["kind"], string> = {
   "value-fall": "Value fall",
   "fast-outflow": "Fast outflow",
   collateral: "Collateral",
+  exposure: "Exposure",
 }
 
 function WatchPanel({ watch, routeCell, onChange }: { watch: WatchReport; routeCell: (id: string, sub?: ReactNode) => ReactNode; onChange: () => void }) {

@@ -389,7 +389,7 @@ function watchDeduction(route: RouteConfig): SafetyDeduction | undefined {
     label: 'Watch',
     points: -WATCH_POINTS,
     detail: `${hold.reason}, so Hermes paused new deposits. The points come back when the hold ends.`,
-    source: "Hermes's minute watch",
+    source: hold.kind === 'exposure' ? "Hermes's Solana-wide watch" : "Hermes's minute watch",
   };
 }
 

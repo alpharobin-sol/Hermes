@@ -9,6 +9,8 @@ import { fitsLearned } from '../services/fuse';
 import { methodology, scoreMethodMeta } from './v1-method';
 import { healthNow, uptimeRecord } from '../services/uptime';
 import { BASE58, exitTight, mintsOf, publicRoute, routeSlug } from './v1-shape';
+import { exposureOf, solanaWatchReport, STAKE_POOL_PROGRAMS, symbolOf } from '../services/solana-watch';
+import { openValueEvents, SOLANA_PREFIX } from '../services/watch';
 
 /**
  * The public API's answers, shared by the REST endpoints (api/v1.ts) and the MCP server (api/mcp.ts), so an agent and
@@ -223,6 +225,67 @@ export async function healthAnswer() {
     meta: meta({
       method:
         "Hermes's own record: the API marks every 5 minutes it runs, with how many listed routes had a live rate and whether deposits were open. A slot with no mark counts as down, with no live rate and deposits closed. Days are UTC. The slot under way isn't counted yet.",
+    }),
+  };
+}
+
+/**
+ * The Solana-wide watch (services/solana-watch.ts, 12 Dec 2026, after Hylo): every staking token over 1,000 SOL, every
+ * token Sanctum Infinity holds and every collateral token behind a lending route, read from its stake pool every 15
+ * seconds. Open signs (a value jump or fall past its line, in the last day) with the Hermes routes exposed to each, and
+ * with tokens=true every token watched and its last reading. All of it read on chain by Hermes.
+ */
+export function watchAnswer(params: { tokens?: unknown }) {
+  const report = solanaWatchReport();
+  const withTokens = params.tokens === true || params.tokens === 'true' || params.tokens === '1';
+  const signs = openValueEvents().map((event) => {
+    const sol = event.routeId.startsWith(SOLANA_PREFIX);
+    const route = sol ? undefined : getRoute(event.routeId);
+    const mint = sol ? event.routeId.slice(SOLANA_PREFIX.length) : (route?.receipt?.mint ?? null);
+    return {
+      token: mint ? symbolOf(mint) : (route?.name ?? event.routeId),
+      mint,
+      route: route?.id ?? null,
+      kind: event.kind as 'value-jump' | 'value-fall',
+      title: event.title,
+      detail: event.detail,
+      move: event.measured,
+      threshold: event.threshold,
+      inEpoch: event.inEpoch ?? null,
+      depositsPaused: !sol && event.hold,
+      since: new Date(event.firstAt).toISOString(),
+      lastSeen: new Date(event.lastAt).toISOString(),
+      exposure: mint
+        ? exposureOf(mint, event, route?.id ?? null).map((e) => ({ route: e.routeId, name: e.name, how: e.how, share: e.share, action: e.action }))
+        : [],
+    };
+  });
+  return {
+    data: {
+      everySeconds: Math.round(report.everyMs / 1000),
+      minSol: report.minSol,
+      watched: report.watched,
+      programs: report.programs.map((p) => ({ program: p.program, name: p.name, pools: p.pools, watched: p.watched })),
+      lastRead: report.lastPass && !report.lastPass.error ? report.lastPass.at : null,
+      signs,
+      tokens: withTokens
+        ? report.pools.map((p) => ({
+            symbol: p.symbol,
+            mint: p.mint,
+            pool: p.address,
+            program: STAKE_POOL_PROGRAMS[p.program] ?? p.program,
+            sol: p.sol,
+            value: p.value,
+            epoch: p.epoch,
+            readAt: p.readAt,
+            infinityShare: p.infinityShare,
+            route: p.routeId,
+          }))
+        : null,
+    },
+    meta: meta({
+      method:
+        "Every stake pool of the SPL, Sanctum multi-validator and Sanctum single-validator programs, listed every hour; those with 1,000 SOL or more, Hermes's routes, every token Sanctum Infinity holds and every collateral token behind a lending route are read every 15 seconds. A sign: the value (SOL per token) rising 0.25% or more between two readings (plus twice each crossed epoch's staking), or falling 0.05% or more and holding at the next reading. A staking token's value moves only when its pool counts a new epoch, so a move inside one epoch is the signature of the Hylo exploit of 11 Dec 2026.",
     }),
   };
 }

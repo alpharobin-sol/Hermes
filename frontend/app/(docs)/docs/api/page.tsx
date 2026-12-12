@@ -53,6 +53,7 @@ const MCP_TOOLS: [string, string][] = [
   ["swap_fills", "What Hermes's own swaps filled at against their quotes"],
   ["safety_methodology", "How the Safety Score is worked out, and every change to it"],
   ["deposit_status", "Whether Hermes takes deposits right now"],
+  ["solana_watch", "Every staking token read every 15 seconds: open signs and the routes exposed to each"],
   ["service_health", "Whether Hermes is working right now, and its uptime over 90 days"],
 ]
 
@@ -72,6 +73,11 @@ const ENDPOINTS: [string, string, string][] = [
   ["GET /v1/methodology", "methodology()", "How the Safety Score is worked out today, its live settings and every change to the method"],
   ["GET /v1/status", "status()", "Whether Hermes takes deposits right now, and its banner"],
   ["GET /v1/health", "health()", "Whether Hermes is working right now (API, live rates, history, deposits), and 90 days of uptime"],
+  [
+    "GET /v1/watch",
+    "solanaWatch()",
+    "Every staking token Hermes reads every 15 seconds across Solana: open signs, the routes exposed to each, and with tokens=true every token's value",
+  ],
   ["GET /v1/badge/:id.svg", "badgeUrl(id)", "The route's Safety Score as an SVG for any page"],
   ["POST /v1/webhooks", "webhooks.create()", "With a key: Hermes posts to your server when something changes on a route you follow"],
 ]
@@ -189,7 +195,11 @@ export default function ApiDocs() {
             What backs a lending route&apos;s loans: the collateral borrowers post, how much, and its price on the market
             and at the protocol.
           </li>
-          <li>The minute watch: a value jump or fall, deposits running, or collateral off its price, and whether Hermes paused deposits.</li>
+          <li>
+            The watch: a value jump or fall, deposits running, collateral off its price, or a staking token the route holds
+            moving anywhere on Solana (kind <C>exposure</C>), and whether Hermes paused deposits.
+          </li>
+          <li>The Solana-wide watch: every staking token over 1,000 SOL, every token Sanctum Infinity holds and every collateral token, read every 15 seconds, with the routes exposed to each sign.</li>
           <li>Every change to a route&apos;s terms in the last 90 days, before and after.</li>
           <li>Match: the routes that fit a risk, a time and when the money may be needed.</li>
           <li>What Hermes&apos;s own swaps really filled at against their quotes.</li>
@@ -374,7 +384,7 @@ export default function ApiDocs() {
             [<C key="g">backing.failed</C>, "Hermes's check of the chain found less behind the token than holders are owed, or its value fell"],
             [
               <C key="h">watch.flagged</C>,
-              "Within the minute: the token's or share's value jumped or fell more than it ever does between readings, or 10% or more of the deposits left within 30 minutes. data.depositsPaused says whether Hermes paused new deposits",
+              "Within the minute: the token's or share's value jumped or fell more than it ever does between readings, 10% or more of the deposits left within 30 minutes, or a staking token the route holds or lends against moved anywhere on Solana (data.kind exposure). data.depositsPaused says whether Hermes paused new deposits",
             ],
             [
               <C key="i">collateral.flagged</C>,

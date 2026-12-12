@@ -32,8 +32,13 @@ import { CollateralItem, refreshCollateral, routeCollateral, RouteCollateral } f
  * - records it (watch_events), with the reading, the route's normal and the line, for the admin's Data health.
  */
 
-export type WatchKind = 'value-jump' | 'value-fall' | 'fast-outflow' | 'collateral';
-export const WATCH_KINDS: WatchKind[] = ['value-jump', 'value-fall', 'fast-outflow', 'collateral'];
+// exposure: a staking token anywhere on Solana that this route holds or lends against jumped or fell (the Solana-wide
+// watch, services/solana-watch.ts)
+export type WatchKind = 'value-jump' | 'value-fall' | 'fast-outflow' | 'collateral' | 'exposure';
+export const WATCH_KINDS: WatchKind[] = ['value-jump', 'value-fall', 'fast-outflow', 'collateral', 'exposure'];
+
+// Events on a staking token Hermes doesn't route to are kept under "sol:<mint>" (services/solana-watch.ts)
+export const SOLANA_PREFIX = 'sol:';
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -69,6 +74,7 @@ export interface WatchEvent {
   lastAt: number;
   clearedAt: number | null;
   clearedBy: string | null;
+  inEpoch?: boolean; // a value move inside one epoch
 }
 
 // What the watch found on one route in one pass, before it becomes an event
@@ -81,6 +87,7 @@ export interface Finding {
   normal: number | null;
   threshold: number;
   hold: boolean;
+  inEpoch?: boolean; // a value move between two readings of the same epoch: the Hylo signature
 }
 
 export interface Normal {
@@ -107,10 +114,16 @@ const span = (ms: number) => {
   return minutes === 1 ? 'a minute' : `${minutes} minutes`;
 };
 
-// "hyloSOL" for a staking token, "A Steakhouse USDC share" for a vault
-function valueLabel(config: RouteConfig): { name: string; unit: string } {
-  if (config.category === 'liquid-staking') return { name: config.receipt?.symbol ?? config.name, unit: 'SOL' };
-  return { name: `A ${config.name} share`, unit: config.token };
+// What a value reading is of: "hyloSOL" in SOL for a staking token, "A Steakhouse USDC share" in USDC for a vault
+export interface ValueSubject {
+  name: string;
+  unit: string;
+  staking: boolean;
+}
+
+function valueLabel(config: RouteConfig): ValueSubject {
+  if (config.category === 'liquid-staking') return { name: config.receipt?.symbol ?? config.name, unit: 'SOL', staking: true };
+  return { name: `A ${config.name} share`, unit: config.token, staking: false };
 }
 
 // ---------- The checks, pure so the replay can run them ----------
@@ -120,16 +133,24 @@ function valueLabel(config: RouteConfig): { name: string; unit: string } {
  * percent. Hylo's attacker moved hyloSOL's 14.3% in 12 seconds.
  */
 export function valueFinding(config: RouteConfig, before: Reading, after: Reading, normal: Normal | null, apy?: number): Finding | null {
+  return valueMoveFinding(valueLabel(config), before, after, normal, apy);
+}
+
+export function valueMoveFinding(subject: ValueSubject, before: Reading, after: Reading, normal: Normal | null, apy?: number): Finding | null {
   if (!before.value || !after.value || before.value <= 0 || after.value <= 0) return null;
   const move = after.value / before.value - 1;
-  const { name, unit } = valueLabel(config);
+  const { name, unit } = subject;
   const known = normal && normal.readings >= MIN_NORMAL_READINGS;
   const sameEpoch = before.epoch !== undefined && after.epoch !== undefined && before.epoch === after.epoch;
-  const when = `between two readings ${span(after.at - before.at)} apart${sameEpoch ? ', inside one epoch' : ''}`;
+  const ms = after.at - before.at;
+  const when = `between two readings ${ms < MINUTE_MS ? `${Math.max(1, Math.round(ms / 1000))} seconds` : span(ms)} apart${sameEpoch ? ', inside one epoch' : ''}`;
   const staking =
-    config.category === 'liquid-staking' && apy !== undefined && apy > 0
+    subject.staking && apy !== undefined && apy > 0
       ? ` Staking adds about ${percent(Math.pow(1 + apy, 1 / 182.5) - 1)} an epoch at today's ${percent(apy)} APY.`
-      : '';
+      : subject.staking && sameEpoch
+        ? ' A staking token\'s value moves only when its pool counts a new epoch.'
+        : '';
+  const inTime = ms < MINUTE_MS ? `${Math.max(1, Math.round(ms / 1000))} seconds` : span(ms);
 
   // A pool that missed epoch updates catches them up at once: allow twice each crossed epoch's staking on top
   const crossed = before.epoch !== undefined && after.epoch !== undefined ? Math.max(0, after.epoch - before.epoch) : 0;
@@ -144,11 +165,12 @@ export function valueFinding(config: RouteConfig, before: Reading, after: Readin
           ? `Its largest rise between two of Hermes's readings in 30 days was ${percent(Math.max(0, normal!.up))}.`
           : `Hermes flags a rise of ${percent(up)} or more.`
       } A jump like this is how hyloSOL's value was pushed before Hylo lost 9.86M hyUSD on 11 Dec.`,
-      reason: `Hermes saw its value jump ${percent(move)} in ${span(after.at - before.at)}`,
+      reason: `Hermes saw its value jump ${percent(move)} in ${inTime}`,
       measured: move,
       normal: known ? normal!.up : null,
       threshold: up,
       hold: true,
+      inEpoch: sameEpoch,
     };
   }
 
@@ -158,13 +180,14 @@ export function valueFinding(config: RouteConfig, before: Reading, after: Readin
       kind: 'value-fall',
       title: `${name}'s value fell ${percent(-move)}`,
       detail: `${name}'s value went from ${before.value.toPrecision(7)} to ${after.value.toPrecision(7)} ${unit} ${when}. ${
-        config.category === 'liquid-staking' ? 'A staking token loses value only when its pool loses SOL.' : 'A share loses value only when the vault loses what it lent.'
+        subject.staking ? 'A staking token loses value only when its pool loses SOL.' : 'A share loses value only when the vault loses what it lent.'
       }`,
-      reason: `Hermes saw its value fall ${percent(-move)} in ${span(after.at - before.at)}`,
+      reason: `Hermes saw its value fall ${percent(-move)} in ${inTime}`,
       measured: move,
       normal: known ? normal!.down : null,
       threshold: -down,
       hold: true,
+      inEpoch: sameEpoch,
     };
   }
   return null;
@@ -271,7 +294,8 @@ function holdFor(event: WatchEvent): Hold {
   };
 }
 
-const open = (event: WatchEvent) => !event.clearedAt && Date.now() - event.lastAt < (event.kind === 'collateral' ? COLLATERAL_HOLD_MS : HOLD_MS);
+export const watchOpen = (event: WatchEvent) => !event.clearedAt && Date.now() - event.lastAt < (event.kind === 'collateral' ? COLLATERAL_HOLD_MS : HOLD_MS);
+const open = watchOpen;
 
 async function raise(routeId: string, finding: Finding, now = Date.now()): Promise<void> {
   const key = keyOf(routeId, finding.kind);
@@ -281,7 +305,7 @@ async function raise(routeId: string, finding: Finding, now = Date.now()): Promi
     current.lastAt = now;
     if (Math.abs(finding.measured) >= Math.abs(current.measured)) Object.assign(current, { title: finding.title, detail: finding.detail, reason: finding.reason, measured: finding.measured });
     current.hold = current.hold || finding.hold;
-    if (current.hold) setHold(holdFor(current));
+    if (current.hold && !routeId.startsWith(SOLANA_PREFIX)) setHold(holdFor(current));
     if (current.id !== null && now - (written.get(key) ?? 0) >= WRITE_EVERY_MS) {
       written.set(key, now);
       await pool
@@ -302,9 +326,9 @@ async function raise(routeId: string, finding: Finding, now = Date.now()): Promi
   if (pool && (await dbReady())) {
     try {
       const { rows } = await pool.query(
-        `insert into watch_events (route_id, kind, title, detail, reason, measured, normal, threshold, hold, first_at, last_at)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10) returning id`,
-        [routeId, event.kind, event.title, event.detail, event.reason, event.measured, event.normal, event.threshold, event.hold, new Date(now)]
+        `insert into watch_events (route_id, kind, title, detail, reason, measured, normal, threshold, hold, first_at, last_at, in_epoch)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10, $11) returning id`,
+        [routeId, event.kind, event.title, event.detail, event.reason, event.measured, event.normal, event.threshold, event.hold, new Date(now), event.inEpoch ?? null]
       );
       event.id = Number(rows[0].id);
       written.set(key, now);
@@ -313,7 +337,7 @@ async function raise(routeId: string, finding: Finding, now = Date.now()): Promi
     }
   }
   events.set(key, event);
-  if (event.hold) setHold(holdFor(event));
+  if (event.hold && !routeId.startsWith(SOLANA_PREFIX)) setHold(holdFor(event));
   logger.warn(`Watch: ${routeId} ${event.kind}: ${event.title}${event.hold ? ' (deposits held)' : ''}`);
   for (const listener of listeners) {
     try {
@@ -400,10 +424,11 @@ async function loadWatch(): Promise<void> {
         lastAt: new Date(row.last_at).getTime(),
         clearedAt: null,
         clearedBy: null,
+        inEpoch: row.in_epoch ?? undefined,
       };
       if (!open(event)) continue;
       events.set(keyOf(event.routeId, event.kind), event);
-      if (event.hold) setHold(holdFor(event));
+      if (event.hold && !event.routeId.startsWith(SOLANA_PREFIX)) setHold(holdFor(event));
     }
     if (rows.length) logger.info(`Watch: ${rows.length} open event${rows.length === 1 ? '' : 's'} read back`);
   } catch (error) {
@@ -531,8 +556,13 @@ export async function liftHold(routeId: string, actor: string): Promise<boolean>
     }
   }
   clearHold(routeId);
+  lifted.set(routeId, now);
   return !!hold || closed > 0;
 }
+
+// When an operator last lifted each route's hold: a sign seen before then doesn't pause it again
+const lifted = new Map<string, number>();
+export const liftedAt = (routeId: string): number => lifted.get(routeId) ?? 0;
 
 export interface WatchReport {
   holds: Hold[];
@@ -545,7 +575,7 @@ export interface WatchReport {
  * For the admin's Data health: holds now, every event in 30 days, and each route's normal with the lines it sets
  */
 export async function watchReport(): Promise<WatchReport> {
-  const name = (id: string) => getRoute(id)?.name ?? id;
+  const name = subjectName;
   let rows: WatchEvent[] = [...events.values()];
   if (pool && (await dbReady())) {
     try {
@@ -565,6 +595,7 @@ export async function watchReport(): Promise<WatchReport> {
         lastAt: new Date(row.last_at).getTime(),
         clearedAt: row.cleared_at ? new Date(row.cleared_at).getTime() : null,
         clearedBy: row.cleared_by,
+        inEpoch: row.in_epoch ?? undefined,
       }));
     } catch (error) {
       logger.warn(`Watch events not read: ${error instanceof Error ? error.message : error}`);
@@ -603,6 +634,29 @@ export async function watchReport(): Promise<WatchReport> {
 /** For tests: record a finding as the pass would */
 export const raiseFindingForTests = (routeId: string, finding: Finding, now?: number) => raise(routeId, finding, now);
 
+/** For the Solana-wide watch (services/solana-watch.ts): record a finding on a route or on "sol:<mint>" */
+export const raiseEvent = (subjectId: string, finding: Finding, now?: number) => raise(subjectId, finding, now);
+
+/** A route's own normal, learned from 30 days of Hermes's readings */
+export const normalOf = (routeId: string): Normal | null => normals.get(routeId) ?? null;
+
+/** Every open value jump or fall, on routes and on staking tokens Hermes doesn't route to */
+export function openValueEvents(): WatchEvent[] {
+  return [...events.values()].filter((event) => (event.kind === 'value-jump' || event.kind === 'value-fall') && open(event));
+}
+
+/** Every event still open, for the intelligence report */
+export function openWatchEvents(): WatchEvent[] {
+  return [...events.values()].filter(open);
+}
+
+// Names for "sol:<mint>" subjects, from the Solana-wide watch
+let subjectNamer: (id: string) => string | null = () => null;
+export function setSubjectNamer(namer: (id: string) => string | null): void {
+  subjectNamer = namer;
+}
+export const subjectName = (id: string): string => getRoute(id)?.name ?? subjectNamer(id) ?? id;
+
 /** For tests: forget everything held in memory */
 export function resetWatchForTests(): void {
   readings.clear();
@@ -611,6 +665,7 @@ export function resetWatchForTests(): void {
   for (const hold of activeHolds()) clearHold(hold.routeId);
   events.clear();
   written.clear();
+  lifted.clear();
   normals = new Map();
   normalsAt = 0;
   loaded = false;

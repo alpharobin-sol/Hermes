@@ -415,6 +415,8 @@ export function flagFor(item: { symbol: string; price: number | null; protocolPr
 // ---------- Putting it together ----------
 
 const routeCollaterals = new Map<string, RouteCollateral>();
+// Every priced item per route, not only those shown, for the Solana-wide watch's exposure (services/solana-watch.ts)
+const allItems = new Map<string, { items: CollateralItem[]; readAt: number; protocol: string }>();
 
 /**
  * Read what is due and work out every lending route's collateral. Runs from the minute watch.
@@ -478,6 +480,7 @@ export async function refreshCollateral(): Promise<void> {
       });
     }
     items.sort((a, b) => b.depositedUsd - a.depositedUsd);
+    allItems.set(config.id, { items, readAt: Date.now(), protocol: found.protocol });
     const shown = items.filter((item, i) => i < SHOWN || item.flag);
     routeCollaterals.set(config.id, {
       items: shown,
@@ -498,6 +501,25 @@ export function routeCollateral(routeId: string): RouteCollateral | null {
   // Older than 30 minutes: the minute watch has stopped reading it, so it isn't shown as current
   if (!found || Date.now() - Date.parse(found.readAt) > 30 * MINUTE_MS) return null;
   return found;
+}
+
+/**
+ * Where a token is posted as collateral that may back a lending route's loans, and its share of the route, from the
+ * last read (30 minutes at most). Every priced item of $10,000 or more, not only those shown.
+ */
+export function collateralExposure(mint: string): { routeId: string; protocol: string; symbol: string; share: number; depositedUsd: number }[] {
+  const out: { routeId: string; protocol: string; symbol: string; share: number; depositedUsd: number }[] = [];
+  for (const [routeId, found] of allItems) {
+    if (Date.now() - found.readAt > 30 * MINUTE_MS) continue;
+    const item = found.items.find((i) => i.mint === mint);
+    if (item) out.push({ routeId, protocol: found.protocol, symbol: item.symbol, share: item.share, depositedUsd: item.depositedUsd });
+  }
+  return out;
+}
+
+/** Every token posted as collateral behind a lending route, for the Solana-wide watch to read */
+export function collateralMints(): string[] {
+  return [...new Set([...allItems.values()].flatMap((found) => found.items.map((item) => item.mint)))];
 }
 
 export function isLendingRoute(route: RouteConfig): boolean {

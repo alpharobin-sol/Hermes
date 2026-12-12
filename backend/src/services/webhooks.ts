@@ -25,7 +25,9 @@ import { envClients } from './api-keys';
  *   terms.changed    a market parameter changed in the last day (limits, LTVs, fees, the rate curve, the price feed)
  *   backing.failed   Hermes's check of the chain found less than holders are owed, or the value fell
  *   watch.flagged    the minute watch saw the token's or share's value jump or fall, or deposits leave within 30
- *                    minutes (12 Dec 2026, after Hylo), and whether it paused new deposits. Sent within the minute.
+ *                    minutes (12 Dec 2026, after Hylo), or the Solana-wide watch saw a staking token the route holds
+ *                    or lends against jump or fall (kind "exposure"), and whether it paused new deposits. Sent within
+ *                    the minute.
  *   collateral.flagged collateral behind a lending route's loans trades 5% or more off its peg or under the
  *                    protocol's price, worth 0.5% or more of the route. Sent within the minute.
  * A webhook made to follow every event before 12 Dec follows the two new ones too.
@@ -45,7 +47,7 @@ export const WEBHOOK_EVENTS = {
   'terms.changed': 'A market parameter changed in the last day: limits, LTVs, fees, the rate curve, the price feed',
   'backing.failed': "Hermes's check of the chain found less behind the token than holders are owed, or its value fell",
   'watch.flagged':
-    "Hermes's minute watch saw the token's or share's value jump or fall more than it ever does between readings, or 10% or more of the deposits leave within 30 minutes. Says whether Hermes paused new deposits. Sent within the minute",
+    "Hermes's minute watch saw the token's or share's value jump or fall more than it ever does between readings, or 10% or more of the deposits leave within 30 minutes, or its Solana-wide watch saw a staking token the route holds or lends against jump or fall (kind exposure). Says whether Hermes paused new deposits. Sent within the minute",
   'collateral.flagged':
     "Collateral behind a lending route's loans trades 5% or more off its peg or 5% or more under the protocol's price, worth 0.5% or more of the route. Sent within the minute",
 } as const;

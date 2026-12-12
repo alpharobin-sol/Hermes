@@ -117,6 +117,7 @@ const ALERT_KINDS = [
   { title: "Pools emptying", body: "A staking token's trading pools lose 35% or more of their liquidity in a day." },
   { title: "Value jump or fall", body: "Within the minute: a token's or share's value moves more than it ever does, and Hermes pauses deposits." },
   { title: "Collateral off its price", body: "Within the minute: collateral behind a route's loans trades 5% or more under what the protocol counts." },
+  { title: "A token it holds moved", body: "Within 15 seconds: a staking token a route holds or lends against jumps or falls anywhere on Solana." },
 ]
 
 const AUDIENCES: { icon: LucideIcon; title: string; body: string }[] = [

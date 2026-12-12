@@ -72,18 +72,27 @@ export default function AlertsDocs() {
               "Collateral off its price",
               "Collateral behind a lending route's loans trades 5% or more off its peg, or the protocol values it 5% or more above the market, and it is worth 0.5% or more of the route.",
             ],
+            [
+              "A token it holds moved",
+              "A staking token anywhere on Solana that the route holds or lends against jumps or falls: Sanctum Infinity when a token it takes in jumps inside one epoch, any route when the token is 0.5% or more of it. Read every 15 seconds.",
+            ],
           ]}
         />
         <p>
           A value or outflow sign pauses new deposits into the route at once, and so does flagged collateral worth 5% or more
-          of the route. Withdrawals never stop. A paused route leaves Top rated, loses 25 points of its Safety Score while
-          the pause lasts, and says why where its deposit button was. Value and outflow pauses end a day after the last
-          sign, collateral pauses an hour after the flag clears, and Hermes can lift one sooner after a look.
+          of the route, or a token the route holds moving as the table says. Withdrawals never stop. A paused route leaves Top rated, loses 25 points of its Safety Score while
+          the pause lasts, and says why where its deposit button was. Value, outflow and exposure pauses end a day after the
+          last sign, collateral pauses an hour after the flag clears, and Hermes can lift one sooner after a look.
         </p>
         <Callout tone="note">
           <p>
-            Replayed against the chain: hyloSOL&apos;s value went from 1.0894 to 1.2309 SOL at 22:16:29 UTC. Reading every
-            minute, Hermes would have alerted by 22:17:29 at the latest, at least 11 minutes before Hylo&apos;s own pause.
+            Replayed against the chain: hyloSOL&apos;s value went from 1.0894 to 1.2309 SOL at 22:16:29 UTC. Stake pools are
+            now read every 15 seconds, so Hermes would have flagged it by 22:16:43 at the latest and paused deposits into
+            Sanctum Infinity, which held hyloSOL, more than 12 minutes before Hylo&apos;s own pause. Every check is on{" "}
+            <Link href="/docs/checks" className={LINK}>
+              What Hermes checks
+            </Link>
+            .
           </p>
         </Callout>
         <p>

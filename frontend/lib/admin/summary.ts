@@ -27,6 +27,11 @@ export interface Overview {
   // Distinct wallets (the Users page). Null when the count couldn't be read.
   wallets: { on: boolean; today: number; week: number; month: number; allTime: number; since: string | null } | null
   health: { failing: string[]; rpc: RpcProbe[]; jupiter: JupiterStats; history: { enabled: boolean; lastSnapshot: string | null } }
+  // The watch now: routes it paused and every open sign, on routes and on staking tokens across Solana ("sol:<mint>")
+  watch?: {
+    holds: { routeId: string; kind: string; reason: string; until: string }[]
+    signs: { subject: string; name: string; kind: string; title: string; hold: boolean }[]
+  }
 }
 
 export interface Attention {
@@ -43,6 +48,14 @@ export function attentionItems(data: Overview): Attention[] {
   if (controls.value.maintenance) items.push({ key: "maint", tone: "critical", text: "Maintenance is on: quotes and deposits are off", to: "/controls" })
   else if (controls.value.depositsPaused)
     items.push({ key: "pause", tone: "critical", text: `Every deposit is paused: ${controls.value.pauseReason ?? "no reason given"}`, to: "/controls" })
+  for (const hold of data.watch?.holds ?? []) {
+    const r = routes.find((route) => route.id === hold.routeId)
+    items.push({ key: `w-${hold.routeId}`, tone: "critical", text: `${r ? `${r.name} ${r.token}` : hold.routeId}: deposits paused by the watch, ${hold.reason}`, to: "/intelligence" })
+  }
+  for (const sign of data.watch?.signs ?? []) {
+    if (sign.hold && !sign.subject.startsWith("sol:")) continue
+    items.push({ key: `g-${sign.subject}-${sign.kind}`, tone: "warning", text: `${sign.subject.startsWith("sol:") ? `${sign.name}, across Solana` : sign.name}: ${sign.title}`, to: "/intelligence" })
+  }
   for (const probe of health.rpc) {
     if (!probe.ok && probe.error !== "Not set") items.push({ key: `rpc-${probe.name}`, tone: "critical", text: `${probe.name} isn't answering: ${probe.error}`, to: "/data" })
   }
