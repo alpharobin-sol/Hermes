@@ -13,9 +13,9 @@ import { typeLabel } from "@/lib/route-copy"
 export const revalidate = 60
 
 export const metadata: Metadata = {
-  title: "Solana Yield Routes: Live Staking and Lending APYs · Hermes",
+  title: "Solana Yield Routes: Live APYs and Safety Scores · Hermes",
   description:
-    "Every Solana staking and lending route Hermes deposits into, for SOL and USDC, with today's APY and a Safety Score from live data.",
+    "Every Solana yield route Hermes deposits into, for SOL and USDC, with today's APY and a Safety Score from live data.",
   alternates: { canonical: "/routes" },
 }
 
@@ -59,7 +59,7 @@ export default async function RoutesIndex() {
             Solana yield routes, live
           </h1>
           <p className="mx-auto mt-4 max-w-[560px] text-body text-muted-foreground md:text-lead">
-            Every staking and lending route Hermes deposits into, with today&apos;s APY and its Safety Score. Open one to see
+            Every Solana yield route Hermes deposits into, with today&apos;s APY and its Safety Score. Open one to see
             each part of its score, what can go wrong and how to get out.
           </p>
           {routes && (

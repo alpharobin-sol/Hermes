@@ -40,7 +40,7 @@ export const MCP_PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', 
 const LATEST = MCP_PROTOCOL_VERSIONS[0];
 
 const INSTRUCTIONS = [
-  'Hermes compares Solana yield routes (liquid staking and lending, for SOL and USDC) and rates each with a Safety Score from 0 to 100 built from live data: size, track record, 30-day outflows and how easily a deposit can leave, less deductions for a failed backing check, validator concentration and past incidents.',
+  'Hermes compares Solana yield routes for SOL and USDC and rates each with a Safety Score from 0 to 100 built from live data: size, track record, 30-day outflows and how easily a deposit can leave, less deductions for a failed backing check, validator concentration and past incidents.',
   'These tools are read only. They never move funds, build a transaction or read a wallet.',
   'Rates and shares are decimals: an apy of 0.05 is 5%. APY is today\'s rate, never a promise of returns.',
   'Top rated means a Safety Score of 80 or more and low risk. A high score means less risk found in the data Hermes reads, not none: never call a route guaranteed, risk-free or the safest.',
