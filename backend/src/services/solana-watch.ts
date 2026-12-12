@@ -1,6 +1,6 @@
 import { Connection, PublicKey } from '@solana/web3.js';
 import { logger } from '../utils/logger';
-import { getRoute, ROUTES, RouteConfig } from '../registry/routes';
+import { getRoute, HERMES_ROUTES, RouteConfig } from '../registry/routes';
 import { connection, getRate, http } from './rates';
 import { collateralExposure, collateralFastPricedAt, collateralMints, repriceCollateral } from './collateral';
 import { dbReady, pool as db } from './db';
@@ -70,14 +70,14 @@ export const EXPOSURE_HOLD_SHARE = 0.05;
 const INFINITY_PROGRAM = new PublicKey('5ocnV1qiCgaQR8Jb8xWnVbApfaygJ8tNoZfgPwsgx9kx');
 const [INFINITY_LIST] = PublicKey.findProgramAddressSync([Buffer.from('lst-state-list')], INFINITY_PROGRAM);
 const LST_STATE_SIZE = 80; // input disabled at 0, its SOL value at 8, its mint at 16, its value calculator at 48
-const INFINITY_ROUTE = ROUTES.find((route) => route.source.kind === 'infinity');
+const INFINITY_ROUTE = HERMES_ROUTES.find((route) => route.source.kind === 'infinity');
 const [INFINITY_STATE] = PublicKey.findProgramAddressSync([Buffer.from('state')], INFINITY_PROGRAM);
 
 // Marinade's state: mSOL's supply (u64) at byte 504 and its price in SOL times 2^32 (u64) at byte 512, checked against
 // Marinade's own SDK on 12 Dec 2026
 const MARINADE_STATE = new PublicKey('8szGkuLTAux9XMgZ2vtY39jVSowEcpBfFfD8hXSEqdGC');
 const MARINADE_PRICE_OFFSET = 512;
-const MARINADE_ROUTE = ROUTES.find((route) => route.source.kind === 'marinade');
+const MARINADE_ROUTE = HERMES_ROUTES.find((route) => route.source.kind === 'marinade');
 
 // The programs Hermes's routes run on. A route's own stake pool program is added from the pool it reads; Infinity's
 // price calculators are added from its list.
@@ -151,7 +151,7 @@ let passes = 0;
 let running = false;
 
 const shortMint = (mint: string) => `${mint.slice(0, 4)}…${mint.slice(-4)}`;
-const routeOfMint = (mint: string): RouteConfig | undefined => ROUTES.find((route) => route.receipt?.mint === mint);
+const routeOfMint = (mint: string): RouteConfig | undefined => HERMES_ROUTES.find((route) => route.receipt?.mint === mint);
 const percent = (value: number) => `${(value * 100).toFixed(Math.abs(value) >= 0.1 ? 1 : 2)}%`;
 const usd = (value: number) => (value >= 1e6 ? `$${(value / 1e6).toFixed(2)}M` : value >= 1e3 ? `$${(value / 1e3).toFixed(1)}K` : `$${value.toFixed(0)}`);
 
@@ -297,7 +297,7 @@ async function discover(): Promise<void> {
   }
   discoveryError = null;
 
-  const routeMints = new Set(ROUTES.flatMap((route) => (route.receipt ? [route.receipt.mint] : [])));
+  const routeMints = new Set(HERMES_ROUTES.flatMap((route) => (route.receipt ? [route.receipt.mint] : [])));
   const lent = new Set(collateralMints());
   const keep = new Map<string, WatchedPool>();
   for (const pool of found) {
@@ -374,7 +374,8 @@ export function routePrograms(route: RouteConfig): string[] {
   return out;
 }
 
-const watchedPrograms = (): string[] => [...new Set([...Object.keys(PROGRAMS), ...calculators.keys()])];
+// The programs the routes Hermes offers run on, and Infinity's price calculators
+const watchedPrograms = (): string[] => [...new Set([...HERMES_ROUTES.flatMap((route) => routePrograms(route)), ...calculators.keys()])];
 const programData = new Map<string, PublicKey>();
 const programDataOf = (program: string): PublicKey => {
   let found = programData.get(program);
@@ -415,7 +416,7 @@ async function saveProgramMarks(): Promise<void> {
 export function programFinding(program: string, before: ProgramMark | null, after: ProgramMark): Finding | null {
   if (!before) return null;
   const name = programName(program);
-  const routes = ROUTES.filter((route) => routePrograms(route).includes(program)).map((route) => (route.name.endsWith(route.token) ? route.name : `${route.name} ${route.token}`));
+  const routes = HERMES_ROUTES.filter((route) => routePrograms(route).includes(program)).map((route) => (route.name.endsWith(route.token) ? route.name : `${route.name} ${route.token}`));
   const on = routes.length ? ` Routes on it: ${routes.join(', ')}.` : '';
   if (after.slot !== before.slot) {
     return {
@@ -797,7 +798,7 @@ export function solanaWatchReport(): SolanaWatchReport {
         slot: mark?.slot ?? null,
         authority: mark?.authority ?? null,
         readAt: mark?.readAt ? new Date(mark.readAt).toISOString() : null,
-        routes: ROUTES.filter((route) => routePrograms(route).includes(program)).map((route) => route.id),
+        routes: HERMES_ROUTES.filter((route) => routePrograms(route).includes(program)).map((route) => route.id),
       };
     }),
     programError,

@@ -619,7 +619,7 @@ function WatchPlaybook() {
           <Table head={["Route", "Exposed how", "What Hermes does"]}>
             {[
               ["Sanctum Infinity", "Holds the token and still takes it in", "Pauses deposits when the token jumps inside one epoch, at any share. Otherwise alerts from 0.5% of INF, pauses from 5%"],
-              ["Kamino Lend, the Kamino vaults, Jupiter Lend, Project 0", "Borrowers may post the token as collateral, in any market the route lends into", "Pauses deposits when the token jumps inside one epoch, at any share. Otherwise alerts from 0.5% of the route, pauses from 5%"],
+              ["Kamino Lend, Jupiter Lend, Project 0", "Borrowers may post the token as collateral, in any market the route lends into", "Pauses deposits when the token jumps inside one epoch, at any share. Otherwise alerts from 0.5% of the route, pauses from 5%"],
               ["Every staking route", "Its own token (stake pools, mSOL, INF)", "A jump of 0.25% or more (or 4 times its largest rise in 30 days) pauses at once; a fall of 0.05% or more pauses once the next reading holds it"],
               ["Any route", "Under 0.5%, any move but an in-epoch jump", "Recorded here, no alert"],
               ["Any route", "A program it runs on was upgraded or changed hands", "Recorded here for a day, no pause or alert"],
@@ -665,7 +665,7 @@ function WatchPlaybook() {
           <ul className="flex list-disc flex-col gap-1 pl-5 text-muted-foreground">
             <li>A push that starts and ends inside one transaction leaves no reading. Only what stays on chain between reads is seen.</li>
             <li>A stake pool under 1,000 SOL that no route holds or lends against isn&apos;t read.</li>
-            <li>Lending and vault shares are read every minute, not every 15 seconds: their value can&apos;t be pushed the way a pool&apos;s can.</li>
+            <li>Lending shares are read every minute, not every 15 seconds: their value can&apos;t be pushed the way a pool&apos;s can.</li>
             <li>Collateral that isn&apos;t a stake pool (dollar tokens, JLP, BTC) is checked by price, every 15 seconds only when it is 0.5% or more of a route.</li>
             <li>A program change is seen, not read: Hermes doesn&apos;t diff the code.</li>
             <li>Without the database a restart forgets the program marks, so an upgrade while the API was down is missed.</li>

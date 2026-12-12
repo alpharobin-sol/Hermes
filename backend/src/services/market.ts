@@ -1,7 +1,7 @@
 import { PublicKey } from '@solana/web3.js';
 import { StakePoolLayout, ValidatorListLayout } from '@solana/spl-stake-pool';
 import { logger } from '../utils/logger';
-import { KAMINO_MAIN_MARKET, PROJECT0_GROUP, ROUTES, RouteConfig, TOKENS } from '../registry/routes';
+import { KAMINO_MAIN_MARKET, PROJECT0_GROUP, HERMES_ROUTES, RouteConfig, TOKENS } from '../registry/routes';
 import { cached, Cached } from './cache';
 import { dbReady, pool } from './db';
 import { jupiterBase, jupiterHeaders } from './jupiter';
@@ -208,7 +208,7 @@ const STAKE_ACCOUNT_SIZE = 200;
 const stakePools = cached(
   'stake pool markets',
   async () => {
-    const routes = ROUTES.filter((route) => route.source.kind === 'stake-pool');
+    const routes = HERMES_ROUTES.filter((route) => route.source.kind === 'stake-pool');
     const addresses = [...new Set(routes.map((route) => (route.source.kind === 'stake-pool' ? route.source.pool : '')))];
     const [infos, epochInfo, rent] = await Promise.all([
       accounts(addresses.map((address) => new PublicKey(address))),
@@ -458,7 +458,7 @@ function readReserve(info: { owner: PublicKey; data: Buffer }, mint?: string): K
   };
 }
 
-const kaminoRoutes = () => ROUTES.filter((route) => route.source.kind === 'kamino');
+const kaminoRoutes = () => HERMES_ROUTES.filter((route) => route.source.kind === 'kamino');
 const kaminoReserveOf = (route: RouteConfig) => (route.source.kind === 'kamino' ? route.source.reserve : '');
 
 // Keyed by reserve address: each main market reserve on chain, with its vault's balance
@@ -598,10 +598,10 @@ const NO_RESERVE = '11111111111111111111111111111111';
 const kaminoVaults = cached(
   'Kamino vault markets',
   async () => {
-    const vaults = [...new Set(ROUTES.flatMap((route) => (route.source.kind === 'kamino-vault' ? [route.source.vault] : [])))];
+    const vaults = [...new Set(HERMES_ROUTES.flatMap((route) => (route.source.kind === 'kamino-vault' ? [route.source.vault] : [])))];
     const out = new Map<string, Reading>();
     for (const vault of vaults) {
-      const route = ROUTES.find((r) => r.source.kind === 'kamino-vault' && r.source.vault === vault)!;
+      const route = HERMES_ROUTES.find((r) => r.source.kind === 'kamino-vault' && r.source.vault === vault)!;
       const [{ data: info }, { data: metrics }] = await Promise.all([
         http.get(`${KAMINO_API()}/kvaults/vaults/${vault}`),
         http.get(`${KAMINO_API()}/kvaults/vaults/${vault}/metrics`),
@@ -682,7 +682,7 @@ function rateCurve(curve: { utilization: number; rate: number }[] | null): strin
 const project0 = cached(
   'Project 0 markets',
   async () => {
-    const routes = ROUTES.filter((route) => route.source.kind === 'project0');
+    const routes = HERMES_ROUTES.filter((route) => route.source.kind === 'project0');
     const banks = routes.map((route) => (route.source.kind === 'project0' ? route.source.bank : ''));
     const infos = await accounts(banks.map((bank) => new PublicKey(bank)));
     const out = new Map<string, Reading>();
@@ -745,7 +745,7 @@ const jupiterLendEarn = cached(
     const { data } = await http.get(`${jupiterLendBase()}/earn/tokens`, { headers: jupiterLendHeaders() });
     const out = new Map<string, Reading>();
     for (const token of Array.isArray(data) ? data : []) {
-      const route = ROUTES.find((r) => r.source.kind === 'jupiter-lend' && r.source.mint === token.assetAddress);
+      const route = HERMES_ROUTES.find((r) => r.source.kind === 'jupiter-lend' && r.source.mint === token.assetAddress);
       const assets = Number(token.totalAssets);
       const supply = Number(token.totalSupply);
       if (!route || !(assets > 0) || !(supply > 0)) continue;
@@ -772,7 +772,7 @@ const jupiterLendBorrowers = cached(
     const { data } = await http.get(`${jupiterLendBase()}/borrow/vaults`, { headers: jupiterLendHeaders() });
     const vaults: any[] = Array.isArray(data) ? data : [];
     const out = new Map<string, Reading>();
-    for (const route of ROUTES.filter((r) => r.source.kind === 'jupiter-lend')) {
+    for (const route of HERMES_ROUTES.filter((r) => r.source.kind === 'jupiter-lend')) {
       const mint = TOKENS[route.token].mint;
       // collateralFactor and liquidationThreshold are per mille: 800 is 80%
       const terms = vaults
@@ -998,7 +998,7 @@ function emptyTerms(): MarketTerms {
 
 async function build(): Promise<void> {
   await loadMarks();
-  for (const route of ROUTES) {
+  for (const route of HERMES_ROUTES) {
     const readings = readingsFor(route).filter((reading): reading is Reading => !!reading);
     if (readings.length === 0) {
       snapshot.delete(route.id);

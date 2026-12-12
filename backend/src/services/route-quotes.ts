@@ -1,6 +1,6 @@
 import Decimal from 'decimal.js';
 import { solanaNetwork } from '../config/runtime';
-import { depositStatus, InputToken, ROUTES, RouteConfig, TOKENS } from '../registry/routes';
+import { depositStatus, InputToken, HERMES_ROUTES, RouteConfig, TOKENS } from '../registry/routes';
 import { logger } from '../utils/logger';
 import depositService, { DepositError, DepositQuote } from './deposit';
 import { getRate } from './rates';
@@ -120,7 +120,7 @@ async function quoteRoute(route: RouteConfig, amount: string): Promise<RouteQuot
 export async function quoteRoutes(token: InputToken, amount: string, routeIds?: string[]): Promise<RouteQuote[]> {
   const network = solanaNetwork();
   const wanted = routeIds ? new Set(routeIds) : null;
-  const routes = ROUTES.filter(
+  const routes = HERMES_ROUTES.filter(
     (route) => route.token === token && depositStatus(route, network) !== null && (!wanted || wanted.has(route.id))
   ).slice(0, MAX_ROUTES);
 

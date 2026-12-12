@@ -36,7 +36,7 @@ export default function Rerouting() {
               "One swap on Jupiter, which reaches both, unless withdrawing and depositing leaves at least 0.01% more. Then two steps.",
             ],
             [
-              "A position into a position (Project 0 USDC to the Steakhouse vault)",
+              "A position into a position (Kamino Lend USDC to Project 0 USDC)",
               "The withdrawal and the deposit, in one transaction when they fit, else two steps.",
             ],
             [

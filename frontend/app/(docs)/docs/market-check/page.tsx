@@ -40,7 +40,7 @@ export default function MarketCheck() {
         <List>
           <li>A lending deposit, which is a position in the protocol, not a token in your wallet.</li>
           <li>A jl token, which CoinGecko doesn&apos;t price.</li>
-          <li>A token CoinGecko hasn&apos;t seen trade in 6 hours, such as dSOL.</li>
+          <li>A token CoinGecko hasn&apos;t seen trade in 6 hours.</li>
         </List>
       </Section>
 
@@ -53,7 +53,7 @@ export default function MarketCheck() {
         <Table
           head={["Token", "Who can mint", "Who can freeze"]}
           rows={[
-            ["JitoSOL, BNSOL", "Its stake pool, when SOL comes in", "No one"],
+            ["JitoSOL", "Its stake pool, when SOL comes in", "No one"],
             ["mSOL", "Marinade's program", "No one"],
             ["jlUSDC", "Jupiter Lend's program", "No one"],
             ["USDC", "Circle, with a key", "Circle, with a key"],
@@ -76,12 +76,11 @@ export default function MarketCheck() {
       <Section slug="market-check" id="markets">
         <p>
           For a staking token, Hermes lists where it trades from CoinGecko&apos;s markets: each market&apos;s volume over 24 hours
-          and the selling that moves its price 2% down. Onchain, only Solana pools against SOL, USDC or USDT count. A pool
+          and the selling that moves its price 2% down. Onchain, only Solana pools against SOL or a dollar stablecoin count. A pool
           against another small token is not a real way out.
         </p>
         <List>
           <li>JitoSOL, 9 Dec 2026: about $1.22M of selling moved its price 2% across 11 markets, 6 of them exchanges. $12.8M traded that day.</li>
-          <li>BNSOL trades only on Binance, where $3.28M of selling moved it 2%.</li>
         </List>
         <p>
           An exchange needs a deposit there first. Hermes exits through Jupiter, onchain, and each route&apos;s Market section shows
@@ -93,7 +92,7 @@ export default function MarketCheck() {
         <p>
           Every 30 minutes Hermes reads each staking token&apos;s DEX pools from GeckoTerminal and adds up their liquidity against
           SOL and dollars, counted in SOL so that SOL&apos;s own price moves don&apos;t count. On 9 Dec JitoSOL&apos;s pools held
-          111,273 SOL and JSOL&apos;s 1,198.
+          111,273 SOL.
         </p>
         <p>
           When that falls 35% or more from its high in the last day, anyone following or holding the route gets an alert: its

@@ -1,4 +1,4 @@
-import { ROUTES, RouteConfig } from '../registry/routes';
+import { HERMES_ROUTES, RouteConfig } from '../registry/routes';
 import { cached, Cached } from './cache';
 import { CoinGeckoError, coingeckoPlan, OnchainPool, priceHistoryInSol, tokenPools, tokenPricesInSol, TokenPrice } from './coingecko';
 import { HISTORY_BINS, HistoryRange, tokenValueSeries } from './history';
@@ -88,7 +88,7 @@ export interface PegList {
 const MINUTE = 60_000;
 
 export function stakingRoutes(): RouteConfig[] {
-  return ROUTES.filter((route) => route.category === 'liquid-staking' && route.receipt);
+  return HERMES_ROUTES.filter((route) => route.category === 'liquid-staking' && route.receipt);
 }
 
 const prices: Cached<Map<string, TokenPrice>> = cached(

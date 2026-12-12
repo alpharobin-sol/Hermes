@@ -33,7 +33,7 @@ export default function PayWithDocs() {
           rows={[
             ["Staking tokens (JitoSOL, mSOL and the rest)", "A token in your wallet", "One"],
             ["Jupiter Lend", "A jl token in your wallet (jlUSDC, jlWSOL)", "One"],
-            ["Project 0, the Steakhouse vault", "A position in the protocol, in your name", "One, when it fits"],
+            ["Project 0", "A position in the protocol, in your name", "One, when it fits"],
             ["Kamino Lend", "A position in the protocol, in your name", "Two"],
           ]}
         />
@@ -44,13 +44,13 @@ export default function PayWithDocs() {
         </p>
         <H3>A position: the swap, then the deposit</H3>
         <p>
-          A Kamino Lend deposit, a vault share staked for you or a Project 0 deposit isn&apos;t a token in your wallet.
+          A Kamino Lend deposit or a Project 0 deposit isn&apos;t a token in your wallet.
           It&apos;s a record in the protocol&apos;s own accounts, in your name, and only that protocol&apos;s deposit can make
           it. No swap can buy one. So Hermes swaps first, then deposits.
         </p>
         <p>
           When both fit in one transaction, you sign once. A Solana transaction holds at most 1,232 bytes. On 7 Dec a swap
-          and a Project 0 deposit took 925 to 1,123 bytes, and a swap and a Steakhouse deposit 972. A Kamino Lend deposit is
+          and a Project 0 deposit took 925 to 1,123 bytes. A Kamino Lend deposit is
           about 760 bytes on its own, so beside a swap it fits only by giving up the best route or the MEV protection.
           Hermes gives up neither, so Kamino Lend takes two signatures.
         </p>

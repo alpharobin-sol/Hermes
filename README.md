@@ -9,7 +9,7 @@
 
 [hermesagg.xyz](https://www.hermesagg.xyz) · [App](https://www.hermesagg.xyz/app) · [Routes](https://www.hermesagg.xyz/routes) · [Docs](https://www.hermesagg.xyz/docs) · [@Hermes_agg](https://x.com/Hermes_agg) · [Telegram](https://t.me/+I2pSaIdIykgwMDQ0)
 
-**Mainnet beta on Solana:** real funds, capped per deposit · SOL, USDC and USDT · non-custodial · no Hermes fee today
+**Mainnet beta on Solana:** real funds, capped per deposit · SOL and USDC · non-custodial · no Hermes fee today
 
 </div>
 
@@ -60,11 +60,12 @@ Hermes routes to these protocols. A route shows only while its live rate loads, 
 | Jito | JitoSOL | Liquid staking | Jito's stake pool or Jupiter, whichever gives more |
 | Marinade | mSOL | Liquid staking | Marinade's program or Jupiter, whichever gives more |
 | Sanctum Infinity | INF | Liquid staking | Jupiter |
-| Binance, Jupiter, Drift, Helius, Bybit, JPool, BlazeStake | BNSOL, jupSOL, dSOL, hSOL, bbSOL, JSOL, bSOL | Liquid staking | Jupiter |
-| Kamino Lend | A position in your own Kamino account | Lending: SOL, USDC, USDT | Kamino's transaction API, checked and simulated |
-| Jupiter Lend | jlWSOL, jlUSDC, jlUSDT | Lending: SOL, USDC, USDT | Jupiter Lend's deposit instruction |
-| Project 0 (formerly marginfi) | A position in your own Project 0 account | Lending: USDC, USDT | Built by Hermes from the program's interface |
-| Steakhouse USDC | Vault shares | Lending vault on Kamino | Kamino's transaction API, checked and simulated |
+| Jupiter, Helius | jupSOL, hSOL | Liquid staking | Jupiter |
+| Kamino Lend | A position in your own Kamino account | Lending: SOL, USDC | Kamino's transaction API, checked and simulated |
+| Jupiter Lend | jlWSOL, jlUSDC | Lending: SOL, USDC | Jupiter Lend's deposit instruction |
+| Project 0 (formerly marginfi) | A position in your own Project 0 account | Lending: USDC | Built by Hermes from the program's interface |
+
+Hermes no longer offers Binance (BNSOL), Drift (dSOL), Bybit (bbSOL), JPool (JSOL), BlazeStake (bSOL), the Steakhouse USDC vault or any USDT route (12 Dec 2026). Anyone holding one still sees it in Portfolio, with Withdraw.
 
 Live APYs, scores and deposits: [hermesagg.xyz/routes](https://www.hermesagg.xyz/routes).
 
@@ -89,7 +90,7 @@ Risk follows the score: low from 80, moderate from 60. The score reads live data
 - **No keys.** Hermes never asks for or handles a private key or seed phrase.
 - **Every transaction is checked before you sign.** Only the programs a deposit needs, you as the only signer, no stray transfers or approvals.
 - **Simulated first.** A deposit or withdrawal that would fail stops before your wallet sees it. The app shows the SOL for fees and any account rent before you sign.
-- **Beta caps.** 50 SOL per deposit, and 10,000 USDC or USDT.
+- **Beta caps.** 50 SOL or 10,000 USDC per deposit.
 
 More in [SECURITY.md](SECURITY.md).
 
