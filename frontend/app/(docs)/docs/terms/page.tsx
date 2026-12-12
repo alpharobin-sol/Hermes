@@ -29,6 +29,16 @@ export default function Terms() {
         </List>
       </Section>
 
+      <Section slug="terms" id="contact">
+        <p>
+          To reach Hermes about these terms, email{" "}
+          <a href="mailto:team@hermesagg.xyz" className={LINK}>
+            team@hermesagg.xyz
+          </a>
+          .
+        </p>
+      </Section>
+
       <Section slug="terms" id="who">
         <List>
           <li>You must be 18 or older, and old enough where you live to agree to these terms.</li>

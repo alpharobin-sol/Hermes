@@ -67,6 +67,52 @@ export function isDeclined(error: unknown): boolean {
   return false
 }
 
+// Errors after which the wallet sent nothing: a decline, a failed authorization, payloads it refused or couldn't sign,
+// too many at once, or no wallet. Anything else (the session dropping, a send that only partly went out) may have sent
+// some of a batch, so a split never retries on it without a look at Portfolio first.
+const NOTHING_SENT = new Set([
+  '-1',
+  '-2',
+  '-3',
+  '-5',
+  'ERROR_AUTHORIZATION_FAILED',
+  'ERROR_INVALID_PAYLOADS',
+  'ERROR_NOT_SIGNED',
+  'ERROR_TOO_MANY_PAYLOADS',
+  'ERROR_WALLET_NOT_FOUND',
+])
+
+export function nothingSent(error: unknown): boolean {
+  if (isDeclined(error)) return true
+  const seen = new Set<unknown>()
+  let current: unknown = error
+  while (current && typeof current === 'object' && !seen.has(current)) {
+    seen.add(current)
+    const code = 'code' in current ? String((current as { code: unknown }).code) : ''
+    if (NOTHING_SENT.has(code)) return true
+    current = 'cause' in current ? (current as { cause: unknown }).cause : null
+  }
+  return false
+}
+
+// How a send through the wallet ended, for Hermes's send reports: the wallet's own send, then how it ended
+export function sendResult(error: unknown): {
+  send: 'declined' | 'failed'
+  end: 'declined' | 'wallet-failed'
+  reason: string | null
+} {
+  const declined = isDeclined(error)
+  return {
+    send: declined ? 'declined' : 'failed',
+    end: declined ? 'declined' : 'wallet-failed',
+    reason: declined ? null : errorText(error),
+  }
+}
+
+export function landingResult(landing: Landing): 'landed' | 'failed' | 'not-landed' {
+  return landing === 'confirmed' ? 'landed' : landing === 'failed' ? 'failed' : 'not-landed'
+}
+
 export function errorText(error: unknown): string {
   if (error instanceof Error && error.message) return error.message
   if (error && typeof error === 'object' && 'message' in error) return String((error as { message: unknown }).message)

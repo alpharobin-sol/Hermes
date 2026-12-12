@@ -16,7 +16,7 @@
       "package": "xyz.hermesagg.app",
       "predictiveBackGestureEnabled": false,
       "permissions": ["android.permission.POST_NOTIFICATIONS"],
-      "versionCode": 2
+      "versionCode": 3
     },
     "experiments": {
       "reactCompiler": true,
@@ -79,15 +79,16 @@
             }
           ]
         }
-      ]
+      ],
+      "./plugins/no-force-dark"
     ],
     "scheme": "hermes",
     "slug": "hermes",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "web": {
       "favicon": "./assets/images/favicon.png",
       "output": "single"
     },
-    "version": "1.0.1"
+    "version": "1.0.2"
   }
 }

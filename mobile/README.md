@@ -14,23 +14,32 @@ every route. Built for the Long Tail hackathon (Superteam Earn x CoinGecko), See
 
 ## What it does
 
-- Routes: every route Hermes deposits into, for SOL (ten staking tokens, Kamino Lend, Jupiter Lend) and USDC (Kamino
-  Lend, Jupiter Lend, Project 0, Kamino's Steakhouse vault). Top rated first: routes with a Safety Score of 80 or more.
-  Best APY marks the highest rate shown.
-- A route's page: today's APY and its rank, the Safety Score part by part with each source, the market today (deposit
-  room, borrowers' terms, withdrawal caps, the protocol's cut, the backing check), APY and deposits over 7, 30 or 90 days
-  from Hermes's own record, and the route on the market from CoinGecko (below).
+- Home: every route Hermes deposits into, for SOL (ten staking tokens, Kamino Lend, Jupiter Lend) and USDC (Kamino
+  Lend, Jupiter Lend, Project 0, Kamino's Steakhouse vault), laid out like the website on a phone. Top rated first:
+  routes with a Safety Score of 80 or more, sorted by Safety, APY or Match (three questions on risk, time and access).
+  Type an amount and every route quotes it live, with what it leaves over 1 month, 6 months or a year after entry and
+  exit costs, and Best quote on the winner. Split spreads a deposit across the two or three highest-scoring top rated
+  routes, and Pay with pays for a deposit in SOL or USDC, whichever the route doesn't take. A first launch opens Getting
+  started: four steps to a first deposit, each ticking itself, with a tour of the Safety Score on the real screen.
+- A route in detail: Details on the deposit card opens the picked route inside it, as on the website's phone card.
+  Today's APY and its rank, the Safety Score part by part with each source, the market today (deposit room, borrowers'
+  terms, withdrawal caps, the protocol's cut, the backing check, swap depth and every change to its terms), what a
+  first deposit costs for your wallet, APY and deposits over 7, 30 or 90 days from Hermes's own record, and the route
+  on the market from CoinGecko (below), all from live data, then a link to its page on hermesagg.xyz.
 - Market check: on every route, who can mint or freeze its tokens (Hermes's read of each mint account beside
   GeckoTerminal's flags), how much SOL its trading pools hold, and where a staking token trades with the selling that
   moves each market 2%.
 - Deposit: type an amount and Hermes quotes it live, shows what you get, the path, the least you get, price impact,
   slippage, a price check against CoinGecko, any one-time rent and the MEV protection tip. Hermes builds and simulates the transaction, your wallet signs
   and sends it with Mobile Wallet Adapter.
-- Portfolio: what your wallet holds in each route, its value, what it has earned and, for staking tokens, the market
-  gap. Withdraw from any position in one screen.
-- Alerts: follow a route, or every route you hold. About every 15 minutes the phone checks and tells you when a route
-  leaves Top rated, its APY drops sharply, a lending reserve runs nearly dry, a staking token sells under its value or
-  its trading pools empty, or USDC trades under $1. At most once a day per route and kind, and the list never leaves the phone.
+- Portfolio: what your wallet holds in each route, its value, what it has earned, how much came from the yield and how
+  much from SOL's price, and for staking tokens the market gap. Withdraw from any position, into its own token or SOL
+  or USDC, and Reroute it to another route, for the same token or across, in one to three signatures.
+- Alerts: follow a route, or every route you hold, on this phone, by email or on Telegram. About every 15 minutes the
+  phone checks and tells you when a route leaves Top rated, its APY drops sharply, a lending reserve runs nearly dry, a
+  staking token sells under its value or its trading pools empty, or USDC trades under $1. At most once a day per route
+  and kind. The phone's own notifications keep the list on the phone; email and Telegram send it to Hermes, as the
+  website does.
 - Seeker: your `.skr` name and a Seeker Genesis badge on the wallet card.
 - Home screen widget: SOL's price and its move over 24 hours from CoinGecko, what your wallet holds across
   Hermes's routes and its move over 24 hours, and the top rated route with the best APY for SOL and for USDC. It follows
@@ -56,7 +65,7 @@ hold actually trades at, and how it has traded. Each use answers a question a de
 | Has it slipped lately?                         | The gap over 7, 30 or 90 days, against Hermes's own record of the pool value                                                     | `/coins/{id}/market_chart`                                                                            |
 | How far under its value has it ever traded?    | A year on the market: its worst daily close under its own earlier high, days 1% or more under, and what holding it earned in SOL | `/onchain/networks/solana/pools/{pool}/ohlcv/day` from its deepest SOL pool, a full year in two pages |
 | What did a year in it do?                      | A chart of 10 SOL put into the token a year ago against 10 SOL held, and what staking added in SOL and in dollars                | the same daily closes, and `/coins/solana/market_chart` for SOL's price then and now                  |
-| Is it trading at value right now?              | The market price live while a route page is open, updated about every 10 seconds                                                 | WebSocket `wss://stream.coingecko.com/v1`, the `CGSimplePrice` channel                                |
+| Is it trading at value right now?              | The market price live while a route's Details are open, updated about every 10 seconds                                           | WebSocket `wss://stream.coingecko.com/v1`, the `CGSimplePrice` channel                                |
 | Can I get out, and where?                      | The DEX pools it trades in, their depth and today's volume                                                                       | `/onchain/networks/solana/tokens/{mint}/pools`                                                        |
 | Who holds it?                                  | The holder count and its move over 30 days, the largest 10 by name, and how much of them sits in programs no key controls        | `/onchain/networks/solana/tokens/{mint}/info`, `/top_holders`, `/holders_chart`                       |
 | My USDC route pays in USDC: is USDC at $1?     | USDC against $1 now and its worst hour in 90 days, and a warning before a deposit at 0.5% under                                  | `/simple/price`, `/coins/usd-coin/market_chart`                                                       |
@@ -68,8 +77,8 @@ hold actually trades at, and how it has traded. Each use answers a question a de
 | Are its trading pools emptying?                | Its pools' liquidity in SOL, and an alert when it falls 35% or more within a day                                                 | `/onchain/networks/solana/tokens/{mint}/pools`, read every 10 minutes                                 |
 | Who just bought the Hermes token?              | Tala, Hermes's Telegram bot, posts each buy seconds after it lands                                                               | WebSocket, the `OnchainTrade` channel for the token's pools                                           |
 
-Four rows show on the website only for now: the year chart, the live price, the largest 10 holders and the yield
-split. The app shows every other row, the holder count included, and the widget carries SOL's price and the portfolio.
+The app shows every row but Tala's buys, which post in the Telegram group: the year chart, the live price and the
+largest holders in each route's Details, and the yield split in Portfolio. The widget carries SOL's price and the portfolio.
 
 A staking token's value in SOL only rises, so a close under an earlier high is a fall under its value. The worst close
 is a floor on how far it fell. A price over 6 hours old is shown but not judged, so a token nobody trades never reads as
@@ -100,7 +109,7 @@ Code: [`backend/src/services/coingecko.ts`](../backend/src/services/coingecko.ts
 - `.skr` names with `@solana-mobile/skr-domain` and the Seeker Genesis Token with `@solana-mobile/skr-genesis-token`,
   read on mainnet.
 - Alerts run on the phone with `expo-background-task` and local notifications from `expo-notifications`. What you
-  follow stays on the device in MMKV storage.
+  follow stays on the device in MMKV storage, unless you also choose email or Telegram.
 
 ## Built from 1 December 2026
 

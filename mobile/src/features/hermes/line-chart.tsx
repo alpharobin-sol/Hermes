@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native'
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg'
 
-import { colors, fonts, type } from './theme'
+import { fonts, type, useTheme } from './theme'
 import { Num, Txt } from './ui'
 
 const HEIGHT = 180
@@ -24,13 +24,20 @@ export function LineChart({
   label,
   guides = [],
   floor,
+  reference,
+  axisFormat,
+  when,
 }: {
   points: ChartPoint[]
   format: (value: number) => string
   label: string
   guides?: { value: number; tone: 'plain' | 'warn'; text: string }[]
   floor?: { lo: number; hi: number } // the least range shown, so a flat line reads flat
+  reference?: { value: number; label: string } // a dashed line named inside the plot: "Held as SOL, 10"
+  axisFormat?: (value: number) => string // the axis labels, when they read shorter than the value
+  when?: (at: string) => string // the date over the chart, as the data's bins call for
 }) {
+  const { c } = useTheme()
   const [width, setWidth] = useState(0)
   const [active, setActive] = useState<number | null>(null)
 
@@ -41,16 +48,20 @@ export function LineChart({
     const t0 = Math.min(...times)
     const t1 = Math.max(...times)
     const values = usable.map((p) => p.value as number)
-    let lo = Math.min(...values, ...guides.map((g) => g.value), floor?.lo ?? Infinity)
-    let hi = Math.max(...values, ...guides.map((g) => g.value), floor?.hi ?? -Infinity)
+    const kept = [...guides.map((g) => g.value), ...(reference ? [reference.value] : [])]
+    let lo = Math.min(...values, ...kept, floor?.lo ?? Infinity)
+    let hi = Math.max(...values, ...kept, floor?.hi ?? -Infinity)
     if (hi - lo < 1e-9) {
       const pad = Math.abs(hi) * 0.05 || 0.01
       lo -= pad
       hi += pad
     } else {
       const pad = (hi - lo) * 0.08
+      // A series that never goes below zero (an APY, deposits, a count) keeps its axis at zero or above, as the site's
+      const floorAtZero = lo >= 0
       lo -= pad
       hi += pad
+      if (floorAtZero) lo = Math.max(0, lo)
     }
     const plotW = width - PAD_RIGHT
     const plotH = HEIGHT - PAD_TOP - PAD_BOTTOM
@@ -67,7 +78,7 @@ export function LineChart({
       open = true
     })
     return { d, x, y, times, plotW, lo, hi }
-  }, [points, usable, width, guides, floor])
+  }, [points, usable, width, guides, floor, reference])
 
   function onLayout(event: LayoutChangeEvent) {
     setWidth(Math.round(event.nativeEvent.layout.width))
@@ -90,6 +101,7 @@ export function LineChart({
   }
 
   const shown = active !== null ? points[active] : usable[usable.length - 1]
+  const last = usable.length ? (usable[usable.length - 1].value as number) : null
   // Axis labels: the top and bottom of the range, unless a guide sits there
   const axis = geometry
     ? [
@@ -97,8 +109,8 @@ export function LineChart({
         ...(guides.length
           ? []
           : [
-              { value: geometry.hi, text: format(geometry.hi) },
-              { value: geometry.lo, text: format(geometry.lo) },
+              { value: geometry.hi, text: (axisFormat ?? format)(geometry.hi) },
+              { value: geometry.lo, text: (axisFormat ?? format)(geometry.lo) },
             ]),
       ]
     : []
@@ -110,7 +122,11 @@ export function LineChart({
           {shown?.value !== null && shown?.value !== undefined ? format(shown.value) : '—'}
         </Num>
         <Txt muted style={type.micro}>
-          {shown ? new Date(shown.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric' }) : ''}
+          {shown
+            ? when
+              ? when(shown.at)
+              : new Date(shown.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric' })
+            : ''}
           {active === null && shown ? ' · latest' : ''}
         </Txt>
       </View>
@@ -141,7 +157,7 @@ export function LineChart({
                 x2={geometry.plotW}
                 y1={geometry.y(g.value)}
                 y2={geometry.y(g.value)}
-                stroke={g.tone === 'warn' ? colors.destructiveLine : colors.hairline}
+                stroke={g.tone === 'warn' ? c.destructiveLine : c.hairline}
                 strokeDasharray="4 4"
                 strokeWidth={1}
               />
@@ -151,16 +167,46 @@ export function LineChart({
                 key={i}
                 x={geometry.plotW + 8}
                 y={geometry.y(a.value) + 4}
-                fill={colors.muted}
+                fill={c.muted}
                 fontSize={11}
                 fontFamily={fonts.regular}
               >
                 {a.text}
               </SvgText>
             ))}
+            {reference ? (
+              <>
+                <Line
+                  x1={0}
+                  x2={geometry.plotW}
+                  y1={geometry.y(reference.value)}
+                  y2={geometry.y(reference.value)}
+                  stroke={c.muted}
+                  strokeDasharray="4 4"
+                  strokeWidth={1}
+                />
+                {/* Named at its end, on the side away from where the line finishes, as on the website */}
+                <SvgText
+                  x={geometry.plotW - 4}
+                  y={
+                    geometry.y(reference.value) +
+                    ((last === null || last >= reference.value) &&
+                    geometry.y(reference.value) + 16 < HEIGHT - PAD_BOTTOM
+                      ? 14
+                      : -7)
+                  }
+                  textAnchor="end"
+                  fill={c.muted}
+                  fontSize={11}
+                  fontFamily={fonts.regular}
+                >
+                  {reference.label}
+                </SvgText>
+              </>
+            ) : null}
             <Path
               d={geometry.d}
-              stroke={colors.foreground}
+              stroke={c.foreground}
               strokeWidth={2}
               fill="none"
               strokeLinejoin="round"
@@ -173,15 +219,15 @@ export function LineChart({
                   x2={geometry.x(geometry.times[active])}
                   y1={PAD_TOP}
                   y2={HEIGHT - PAD_BOTTOM}
-                  stroke={colors.gilt}
+                  stroke={c.gilt}
                   strokeWidth={1}
                 />
                 <Circle
                   cx={geometry.x(geometry.times[active])}
                   cy={geometry.y(points[active].value as number)}
                   r={5}
-                  fill={colors.foreground}
-                  stroke={colors.card}
+                  fill={c.foreground}
+                  stroke={c.card}
                   strokeWidth={2}
                 />
               </>

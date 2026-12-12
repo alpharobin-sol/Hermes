@@ -11,6 +11,8 @@ against Solana Mobile's docs, the Publisher Policy (21 Jul 2026) and the Develop
    and write What's New, which mints the Release NFT.
 4. Review takes 3 to 4 business days for a new app and 1 to 2 for an update. Results come by email. After 5 business
    days, ask in Solana Mobile's Discord, `#dev-answers`.
+5. Once approved, set `SEEKER_STORE_URL` on Vercel to the app's dApp Store link and redeploy: the line over the
+   site's header turns from "Hermes for Android is coming to Seeker" to "Hermes is live on Seeker" with Get the app.
 
 The listing needs a website (https://www.hermesagg.xyz), a support and contact email (team@hermesagg.xyz), the terms
 (https://www.hermesagg.xyz/docs/terms) and the privacy policy (https://www.hermesagg.xyz/docs/privacy). The portal
@@ -27,32 +29,29 @@ fees, outcomes and errors.
 
 - Package: `xyz.hermesagg.app` (permanent once submitted)
 - Name (25 at most): Hermes: Solana Yield
-- Short description (50 at most): Compare Solana yields. Deposit from your wallet.
+- Subtitle (50 at most): Earn on SOL & USDC. Every route rated live.
 - Icon: `icon-512.png` (512 square, no transparency)
 - Banner: `hermes-web-banner-1200x600.png`
 - Screenshots: 4 to 8 phone screenshots, 9:16, under 3 MB each, at least 1080 wide, all the same size as the first,
-  taken on the phone (Routes, a route page, its year on the market, a deposit, Portfolio). A video can take a slot
+  taken on the phone (Home, a route's Details, its year on the market, a deposit, Portfolio). A video can take a slot
   (mp4, 30 MB at most).
 - Category: Solana Mobile picks it on approval (Finance fits). Countries: all.
 
-Long description:
+Description (one paragraph; 12 Dec 2026, after the App Store copy of Robinhood, Coinbase, Phantom, Revolut,
+Wealthfront, Kraken, Cash App and Betterment: a verb and the tickers in the subtitle, an outcome first, trust early, the
+risk line last):
 
-> Hermes is a guide to Solana yield. It shows live rates for Solana yield routes side by side, rates every route with a
-> Safety Score built from live data, and leads with the routes that score well.
->
-> Each route shows how it trades on the market, from CoinGecko: a staking token's price against the SOL behind it, its
-> worst close in a year, the pools it trades in and who holds it, and for USDC routes, USDC against $1.
->
-> Pick a route and Hermes builds the deposit. You sign it in your own wallet with Mobile Wallet Adapter, and routed
-> deposits never touch Hermes. Portfolio shows what you hold and what it has earned, with Withdraw. Alerts on the phone
-> tell you when a route leaves Top rated, its rate drops, a reserve runs nearly dry or a token slips under its value.
->
-> Real funds on Solana mainnet, capped per deposit in beta. Nothing here is a promise of a return. Price data by
-> CoinGecko.
+> Hermes shows where your SOL and USDC earn on Solana, and rates each route before you deposit. It compares live yields
+> across Jito, Marinade, Kamino, Jupiter, Sanctum and more. Each route gets a Safety Score out of 100, built from data
+> Hermes reads on chain: size, track record, outflows, how easily you can exit, and its backing. Every score shows its
+> sources. Hermes learns from every swap it builds, so Best quote ranks routes by what they really fill at, not just
+> what they quote. Deposit, split across top rated routes, pay with another token or move to a better route. Alerts
+> tell you when a rate, score or backing changes. You sign every transaction in your own wallet, and Hermes never holds
+> your funds. Rates vary and DeFi carries risk, including loss of funds. Price data by CoinGecko.
 
 Notes for review:
 
-> Connect any Mobile Wallet Adapter wallet. Routes, route pages and alerts work without a wallet. Deposits and
+> Connect any Mobile Wallet Adapter wallet. Routes, each route's Details and alerts work without a wallet. Deposits and
 > withdrawals move real funds on mainnet; 0.05 SOL is enough to try one.
 
 The website at hermesagg.xyz stays the web version. It needs no dApp Store listing of its own while the native app
@@ -98,6 +97,14 @@ What's New for 1.0.1 (versionCode 2), for the portal's release form:
 > A home screen widget with SOL's price, your positions and the best top rated route for SOL and USDC. A Market check on
 > each route: who can mint or freeze its token, the markets it trades on, and a price check against CoinGecko before you
 > swap. An alert when a staking token's trading pools empty fast. App data is no longer copied to backups.
+
+What's New for 1.0.2 (versionCode 3):
+
+> A new look in Night and Aurora, laid out like Hermes on a phone's browser. Everything the website's app has is here
+> now: live quotes for every route with Best quote over 1 month, 6 months or a year, Match, Split across top rated
+> routes, Pay with SOL or USDC, Withdraw into another token, Reroute between routes, alerts by email or Telegram as well
+> as on the phone, and Getting started on a first launch. Details on the card opens each route in full: the year in the
+> route, the live market price, who holds it and what a deposit costs your wallet.
 
 Releases: [1.0.0](https://github.com/alpharobin-sol/Hermes/releases/tag/hermes-android-v1.0.0) (9 Dec 2026),
 [1.0.1](https://github.com/alpharobin-sol/Hermes/releases/tag/hermes-android-v1.0.1) (once the owner signs and publishes

@@ -1,3 +1,5 @@
+import { Dimensions } from 'react-native'
+
 // The Hermes API. The app never talks to CoinGecko itself: Hermes holds the CoinGecko key on its server and answers
 // with the data and its credit, so no key ships in the APK.
 export const HERMES_API = (process.env.EXPO_PUBLIC_HERMES_API_URL || 'https://api.hermesagg.xyz').replace(/\/$/, '')
@@ -169,6 +171,9 @@ export interface Route {
   depositCap: number | null
   exitCost?: number | null
   solReserve?: number | null
+  solReserveFirst?: number | null // the hold-back on a first deposit, which a split counts for every part
+  // Pay with another token: one swap, or a swap then the deposit, and the SOL kept back when paying in SOL
+  payWith?: { steps: 1 | 2; solReserve: number | null } | null
   topRated?: boolean
   status?: 'live' | 'paused' | 'delisted'
   statusReason?: string | null
@@ -209,6 +214,24 @@ export interface DepositQuote {
   position?: string | null // lending: where the deposit is held, nothing lands in the wallet
   setupCostSol?: string | null // one-time account rent in SOL on a first deposit
   jitoTipSol?: number | null
+  pay?: PayPlan | null // paid with another token than the route's own
+}
+
+// A deposit paid with another token (Engine III): what the wallet pays, and the swap that buys the route's token
+export interface PayPlan {
+  token: QuoteToken // what the wallet pays with
+  amount: string
+  swapTo: QuoteToken // the token the route puts in the wallet (one step), or the route's own token (then the deposit)
+  swapOut: string
+  swapMinOut: string
+  value: string | null // what the swap buys, in the route's token
+  cost: number | null // share of what is paid lost on the way in, at Jupiter's prices
+  priceImpactPct: number
+  slippageBps: number
+  routeLabels: string[]
+  steps: 1 | 2
+  jitoTipSol?: number | null
+  leftover?: string | null // one transaction into a position: what the swap buys above the deposit, kept in the wallet
 }
 
 export interface DepositTransaction {
@@ -217,6 +240,19 @@ export interface DepositTransaction {
   transactions?: string[]
   lastValidBlockHeight: number
   usageId?: string | null
+  steps?: 1 | 2 // paid with another token: 2 means this is the swap, and finish builds the deposit once it lands
+}
+
+// Step 2 of a deposit paid with another token: the deposit of what the swap paid into the wallet
+export interface DepositFinish extends DepositTransaction {
+  received: string // what the swap paid in, in the route's token
+  kept: string | null // what stayed in the wallet
+}
+
+// A Top rated split: one ordinary deposit per part, built and simulated together
+export interface SplitBuild {
+  parts: (DepositTransaction & { routeId: string; amount: string })[]
+  solReserve: number | null
 }
 
 // A staking token's year on the market, from its deepest SOL pool's daily trades (GeckoTerminal through CoinGecko)
@@ -323,7 +359,8 @@ export interface MarketPrice {
 
 export class HermesError extends Error {}
 
-async function get<T>(path: string, pick: (json: any) => T): Promise<T> {
+// Shared by every feature's calls: Hermes's answers carry { success, data } and an error in plain words
+export async function get<T>(path: string, pick: (json: any) => T): Promise<T> {
   let res: Response
   try {
     res = await fetch(`${HERMES_API}${path}`, { headers: { accept: 'application/json' } })
@@ -335,7 +372,7 @@ async function get<T>(path: string, pick: (json: any) => T): Promise<T> {
   return pick(json)
 }
 
-async function post<T>(path: string, body: unknown): Promise<T> {
+export async function post<T>(path: string, body: unknown): Promise<T> {
   let res: Response
   try {
     res = await fetch(`${HERMES_API}${path}`, {
@@ -362,10 +399,20 @@ export const Hermes = {
   history: (id: string, days: 7 | 30 | 90) =>
     get<RouteHistory>(`/api/yields/${encodeURIComponent(id)}/history?days=${days}`, (json) => json.data),
   status: () => get<Status>('/api/status', (json) => json.data),
-  depositQuote: (params: { routeId: string; amount: string; userPublicKey?: string }) =>
+  depositQuote: (params: { routeId: string; amount: string; userPublicKey?: string; payWith?: string }) =>
     post<DepositQuote>('/api/deposit/quote', params),
-  depositBuild: (params: { routeId: string; amount: string; userPublicKey: string }) =>
+  depositBuild: (params: { routeId: string; amount: string; userPublicKey: string; payWith?: string }) =>
     post<DepositTransaction>('/api/deposit/build', params),
+  // Step 2 of a deposit paid with another token, from what the confirmed swap paid in
+  depositFinish: (params: {
+    routeId: string
+    amount: string
+    payWith: string
+    userPublicKey: string
+    signature: string
+  }) => post<DepositFinish>('/api/deposit/finish', params),
+  depositSplit: (params: { token: string; userPublicKey: string; parts: { routeId: string; amount: string }[] }) =>
+    post<SplitBuild>('/api/deposit/split', params),
   record: (id: string) => get<MarketRecord>(`/api/peg/${encodeURIComponent(id)}/record`, (json) => json.record),
   stable: () => get<StableList>('/api/peg/stable', (json) => json.stable),
   marketCheck: (id: string) => get<MarketCheck>(`/api/market-check/${encodeURIComponent(id)}`, (json) => json.check),
@@ -389,6 +436,35 @@ export const Hermes = {
     post<WithdrawQuote>('/api/withdraw/quote', params),
   withdrawBuild: (params: { routeId: string; amount?: string; all?: boolean; userPublicKey: string }) =>
     post<WithdrawTransaction>('/api/withdraw/build', params),
+  // How a send went, step by step, as the website reports it (Engine IV): the flow, the route, the step, the result and
+  // the reason the wallet or the network gave, and the kind of screen. Never the wallet's address or the signature.
+  // The app's sends go through Mobile Wallet Adapter, so the wallet sends: steps are 'wallet-send' and 'end'.
+  reportSend: (
+    usageId: string | null | undefined,
+    outcome: {
+      kind: 'deposit' | 'pay' | 'split' | 'withdraw' | 'move'
+      routeId: string
+      step: 'wallet-send' | 'end'
+      result: string
+      reason?: string | null
+    },
+  ) => {
+    const { width, height } = Dimensions.get('screen')
+    void fetch(`${HERMES_API}/api/usage/report`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...(usageId ? { id: usageId } : {}),
+        outcome: {
+          ...outcome,
+          reason: outcome.reason ? outcome.reason.slice(0, 600) : null,
+          via: 'wallet',
+          wallet: null,
+          device: Math.min(width, height) < 600 ? 'phone' : 'tablet',
+        },
+      }),
+    }).catch(() => undefined)
+  },
   // Tells Hermes a transaction it built was signed, so it can measure the swap's fill (Engine IV). Never the wallet.
   reportUsage: (id: string | null | undefined, signature: string) => {
     if (!id) return

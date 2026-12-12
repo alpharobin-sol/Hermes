@@ -1,5 +1,5 @@
 import type { PegState } from './api'
-import { colors } from './theme'
+import type { Palette } from './theme'
 
 // The gap as the site writes it: "−0.24%", a true minus sign, two decimals
 export function gapText(gap: number | null): string {
@@ -47,18 +47,18 @@ export function shortAddress(address: string): string {
   return address.length > 10 ? `${address.slice(0, 4)}…${address.slice(-4)}` : address
 }
 
-export const STATE_WORDS: Record<PegState, { label: string; color: string; surface: string; line: string }> = {
-  'at-value': { label: 'At value', color: colors.success, surface: colors.secondary, line: colors.hairline },
-  watch: { label: 'Watch', color: colors.warning, surface: colors.warningSurface, line: colors.warningLine },
-  below: {
-    label: 'Below value',
-    color: colors.destructive,
-    surface: colors.destructiveSurface,
-    line: colors.destructiveLine,
-  },
-  above: { label: 'Above value', color: colors.foreground, surface: colors.secondary, line: colors.hairline },
-  stale: { label: 'Price stale', color: colors.muted, surface: colors.secondary, line: colors.hairline },
-  unknown: { label: 'No price', color: colors.muted, surface: colors.secondary, line: colors.hairline },
+// A staking token's market state as a word, in its colours for the theme
+export function stateWords(
+  c: Palette,
+): Record<PegState, { label: string; color: string; surface: string; line: string }> {
+  return {
+    'at-value': { label: 'At value', color: c.success, surface: c.secondary, line: c.hairline },
+    watch: { label: 'Watch', color: c.warning, surface: c.warningSurface, line: c.warningLine },
+    below: { label: 'Below value', color: c.destructive, surface: c.destructiveSurface, line: c.destructiveLine },
+    above: { label: 'Above value', color: c.foreground, surface: c.secondary, line: c.hairline },
+    stale: { label: 'Price stale', color: c.muted, surface: c.secondary, line: c.hairline },
+    unknown: { label: 'No price', color: c.muted, surface: c.secondary, line: c.hairline },
+  }
 }
 
 // One line on what the state means, in plain words

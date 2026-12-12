@@ -317,6 +317,7 @@ export const DOC_GROUPS: DocGroup[] = [
         icon: Scale,
         sections: [
           { id: "what", title: "What Hermes is" },
+          { id: "contact", title: "Contact" },
           { id: "who", title: "Who may use Hermes" },
           { id: "beta", title: "Beta" },
           { id: "wallet", title: "Your wallet and transactions" },
@@ -330,7 +331,7 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "app-stores", title: "The Android app and app stores" },
           { id: "changes", title: "Changes and ending" },
         ],
-        keywords: "terms of service terms of use tos legal agreement liability sanctions eula android app solana dapp store seeker solana mobile",
+        keywords: "terms of service terms of use tos legal agreement liability sanctions eula android app solana dapp store seeker solana mobile contact email",
       },
       {
         slug: "privacy",

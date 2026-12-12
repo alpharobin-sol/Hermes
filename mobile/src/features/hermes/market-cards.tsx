@@ -1,44 +1,29 @@
-import { useQuery } from '@tanstack/react-query'
-import { Linking, Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
-import { Hermes, type Attribution, type Route, type StableList } from './api'
+import type { Route, StableList } from './api'
 import { useStable } from './data'
 import { agoText, gapText, pctText } from './format'
 import { usdShort } from './routes'
 import { LineChart } from './line-chart'
-import { colors, fonts, type } from './theme'
-import { Card, CoinGeckoCredit, Eyebrow, Loading, Num, Row, StatePill, Txt } from './ui'
+import { useRecord } from './route-data'
+import { Credits } from './route-facts'
+import { fonts, type, useTheme } from './theme'
+import { Plaque, CoinGeckoCredit, Eyebrow, Loading, Num, Row, StatePill, Txt } from './ui'
 
 const day = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-
-function OnchainCredit({ attribution }: { attribution?: Attribution }) {
-  const url = attribution?.url ?? 'https://www.geckoterminal.com/?utm_source=hermes&utm_medium=referral'
-  return (
-    <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(url)} hitSlop={8}>
-      <Txt muted style={{ ...type.micro }}>
-        On-chain data provided by{' '}
-        <Txt style={{ ...type.micro, color: colors.foreground, textDecorationLine: 'underline' }}>GeckoTerminal</Txt>
-      </Txt>
-    </Pressable>
-  )
-}
+  new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 
 // A staking token's year on the market: how far it ever closed under its own earlier high (a floor on how far it traded
 // under its value, since its value in SOL only rises), the days 1% or more under, what holding it earned in SOL beside
 // today's APY, and who holds it. From the daily trades of its deepest SOL pool, read by CoinGecko.
 export function MarketRecordCard({ route }: { route: Route }) {
-  const query = useQuery({
-    queryKey: ['record', route.id],
-    queryFn: () => Hermes.record(route.id),
-    staleTime: 10 * 60_000,
-  })
+  const query = useRecord(route.id)
   const data = query.data
   const record = data?.record ?? null
   const symbol = route.receipt ?? route.name
 
   return (
-    <Card>
+    <Plaque>
       <Eyebrow>A year on the market</Eyebrow>
       {query.isLoading ? <Loading /> : null}
       {query.isError ? (
@@ -103,13 +88,8 @@ export function MarketRecordCard({ route }: { route: Route }) {
           </Txt>
         </View>
       ) : null}
-      {data ? (
-        <View style={{ gap: 2 }}>
-          <OnchainCredit attribution={data.onchainAttribution} />
-          <CoinGeckoCredit attribution={data.attribution} />
-        </View>
-      ) : null}
-    </Card>
+      {data ? <Credits coingecko={data.attribution} geckoterminal={data.onchainAttribution} /> : null}
+    </Plaque>
   )
 }
 
@@ -126,12 +106,13 @@ export function stableWarning(list: StableList | undefined, token: string): stri
 
 // USDC against $1, now and its worst hour in 90 days, beside every USDC route
 export function StableCard({ route }: { route: Route }) {
+  const { c } = useTheme()
   const query = useStable()
   const stable = stableFor(query.data, route.token)
   if (!stable && !query.isLoading) return null
 
   return (
-    <Card>
+    <Plaque>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
         <Eyebrow>{`${route.token} against $1`}</Eyebrow>
         {stable ? <StatePill state={stable.state} /> : null}
@@ -154,12 +135,17 @@ export function StableCard({ route }: { route: Route }) {
               />
             ) : null}
           </View>
+          {stable.worst90d ? (
+            <Txt muted style={type.micro}>
+              {`The worst hour is from CoinGecko’s hourly prices over 90 days. Prices from CoinGecko every minute. Hermes warns before a deposit when ${route.token} trades 0.5% or more under $1.`}
+            </Txt>
+          ) : null}
           {stableWarning(query.data, route.token) ? (
-            <Txt style={{ ...type.small, color: colors.warning }}>{stableWarning(query.data, route.token)}</Txt>
+            <Txt style={{ ...type.small, color: c.warning }}>{stableWarning(query.data, route.token)}</Txt>
           ) : null}
           <CoinGeckoCredit attribution={query.data?.attribution} extra={`price ${agoText(stable.updatedAt)}`} />
         </>
       ) : null}
-    </Card>
+    </Plaque>
   )
 }
