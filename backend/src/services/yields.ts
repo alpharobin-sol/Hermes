@@ -1,6 +1,6 @@
 import { logger } from '../utils/logger';
 import { solanaNetwork } from '../config/runtime';
-import { ROUTES, Category, DepositStatus, InputToken, depositCap, depositStatus, listingControl } from '../registry/routes';
+import { ROUTES, Category, DepositStatus, InputToken, depositCap, depositStatus, listingControl, offHermes } from '../registry/routes';
 import { getRate, refreshRates, SOURCE_LABELS } from './rates';
 import { refreshSafetyInputs, safetyScore, SafetyScore } from './safety';
 import { recordSnapshots, Snapshot } from './history';
@@ -222,7 +222,8 @@ export async function getYieldRoutes(
  */
 export async function adminRoutes(): Promise<AdminRoute[]> {
   const network = solanaNetwork();
-  const rows = await buildRows(undefined, true);
+  // Routes off Hermes (registry/routes.ts) stay out of every admin view: Hermes doesn't offer them
+  const rows = (await buildRows(undefined, true)).filter(({ config }) => !offHermes(config));
   return rows.map(({ config, route, suspect }) => ({
     id: config.id,
     protocol: config.protocol,

@@ -211,11 +211,12 @@ function BetaCaps({ data, onSaved }: { data: Stamped<GlobalControls> & { betaCap
   return (
     <Panel
       title="Beta cap per deposit"
-      note={current ? "Set here, in place of the defaults in code" : `The defaults in code: ${defaults.SOL} SOL, ${num(defaults.USDC)} USDC, ${num(defaults.USDT)} USDT`}
+      note={current ? "Set here, in place of the defaults in code" : `The defaults in code: ${defaults.SOL} SOL, ${num(defaults.USDC)} USDC`}
       action={<Updated at={data.updatedAt} by={data.updatedBy} />}
     >
       <div className="flex flex-wrap items-end gap-4">
-        {(["SOL", "USDC", "USDT"] as const).map((token) => (
+        {/* USDT keeps its stored cap, unshown: Hermes offers no USDT route (registry/routes.ts) */}
+        {(["SOL", "USDC"] as const).map((token) => (
           <Field key={token} label={token} className="w-36">
             <input
               className={inputClass}

@@ -52,7 +52,7 @@ export const CHECKS: CheckDef[] = [
   {
     key: 'value',
     label: 'Value',
-    every: 'Every 15 seconds for every staking token (stake pools, mSOL, INF), every minute for lending and vault shares',
+    every: 'Every 15 seconds for every staking token (stake pools, mSOL, INF), every minute for lending shares',
     what: "A staking token's or share's value jumping 0.25% or more, or falling 0.05% or more, between two readings. Inside one epoch is the Hylo signature.",
     acts: 'Pauses new deposits for a day after the last sign, takes 25 points off the score, alerts and webhooks within the minute.',
   },
@@ -74,14 +74,14 @@ export const CHECKS: CheckDef[] = [
     key: 'exposure',
     label: 'Exposure',
     every: 'Every 15 seconds',
-    what: "Every staking token on Solana over 1,000 SOL, every token Sanctum Infinity holds and every collateral token behind Kamino Lend, the Kamino vaults, Jupiter Lend and Project 0, read from its stake pool, linked to the routes that take it in or lend against it.",
+    what: "Every staking token on Solana over 1,000 SOL, every token Sanctum Infinity holds and every collateral token behind Kamino Lend, Jupiter Lend and Project 0, read from its stake pool, linked to the routes that take it in or lend against it.",
     acts: "One rule for every protocol: pauses deposits when a token the route takes in or accepts as collateral jumps inside one epoch, whatever its share. Otherwise alerts from 0.5% of the route and pauses from 5%.",
   },
   {
     key: 'code',
     label: 'Program code',
     every: 'Every 15 seconds',
-    what: "Every program a route runs on (the stake pool programs, Marinade, Infinity and its price calculators, Kamino Lend, vaults, farms and Scope, Jupiter Lend, Project 0): when its code was last deployed and who may upgrade it.",
+    what: "Every program a route runs on (the stake pool programs, Marinade, Infinity and its price calculators, Kamino Lend and Scope, Jupiter Lend, Project 0): when its code was last deployed and who may upgrade it.",
     acts: 'Records an upgrade or a new upgrade authority for the admin, with the routes on it. No pause or alert: protocols upgrade often.',
   },
   {

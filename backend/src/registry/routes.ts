@@ -338,26 +338,45 @@ export function getRoute(id: string): RouteConfig | undefined {
   return ROUTES.find((route) => route.id === id.toLowerCase());
 }
 
-// Tokens off the site for now (owner's call, 6 Dec 2026: "do away with USDT for now"). Their routes act as delisted:
-// off the site and the sitemap, closed to new deposits and Reroutes, while Portfolio, Withdraw and alerts still follow
-// anyone who holds one. Empty the set to bring a token back.
+// Off Hermes (owner's calls: USDT on 6 Dec 2026, "do away with USDT for now", then 12 Dec 2026, "We're not working
+// with USDT"; the six routes below on 12 Dec 2026, "We're removing Steakhouse, BlazeSOL, JPool, Binance SOL, Drift,
+// Bybit"). They act as delisted: off the site, the app, the sitemap, the public API, Tala and the admin's views, closed
+// to new deposits, Pay with and Reroutes, and left out of the background reads that only serve listed routes (the
+// watch, collateral, swap depth, the Market check). They stay in this registry only so anyone who already holds one
+// still sees it in Portfolio with Withdraw, and gets its alerts: withdrawals never stop.
 export const TOKENS_OFF_SITE: ReadonlySet<InputToken> = new Set<InputToken>(['USDT']);
-const OFF_SITE_REASON = 'USDT routes are off Hermes for now';
+export const ROUTES_OFF_SITE: ReadonlySet<string> = new Set(['binance', 'drift', 'bybit', 'jpool', 'blazestake', 'steakhouse-usdc']);
 
-// A route's control from the admin, with a token that is off the site read as delisted
+// Why a route is off Hermes, or null when it is on
+function offSiteReason(route: RouteConfig): string | null {
+  if (TOKENS_OFF_SITE.has(route.token)) return `Hermes no longer offers ${route.token} routes`;
+  if (ROUTES_OFF_SITE.has(route.id)) return `Hermes no longer offers ${route.name}`;
+  return null;
+}
+
+export function offHermes(route: RouteConfig): boolean {
+  return offSiteReason(route) !== null;
+}
+
+// The routes Hermes offers: every list people or the admin see, and every background read that serves them
+export const HERMES_ROUTES: RouteConfig[] = ROUTES.filter((route) => !offHermes(route));
+
+// A route's control from the admin, with a route off Hermes read as delisted
 // and a hold from the minute watch (services/watch.ts) read as paused, with Hermes's reason
 export function listingControl(route: RouteConfig): RouteControl {
   const control = routeControl(route.id);
-  if (control.status !== 'delisted' && TOKENS_OFF_SITE.has(route.token)) return { ...control, status: 'delisted', reason: OFF_SITE_REASON };
+  const off = offSiteReason(route);
+  if (control.status !== 'delisted' && off) return { ...control, status: 'delisted', reason: off };
   const hold = control.status === 'live' ? activeHold(route.id) : null;
   return hold ? { ...control, status: 'paused', reason: hold.reason } : control;
 }
 
-// Why no deposit can be built into this route right now (maintenance, a pause, delisted, its token off the site)
+// Why no deposit can be built into this route right now (maintenance, a pause, delisted, off Hermes)
 export function routeDepositBlock(route: RouteConfig): string | null {
   const blocked = depositBlock(route.id, route.name);
-  if (blocked || !TOKENS_OFF_SITE.has(route.token)) return blocked;
-  return `${OFF_SITE_REASON}. Withdrawals stay open.`;
+  const off = offSiteReason(route);
+  if (blocked || !off) return blocked;
+  return `${off}. Withdrawals stay open.`;
 }
 
 export function depositStatus(route: RouteConfig, network: SolanaNetwork): DepositStatus | null {

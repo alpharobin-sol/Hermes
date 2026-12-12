@@ -1,5 +1,5 @@
 import { logger } from '../utils/logger';
-import { getRoute, ROUTES, RouteConfig } from '../registry/routes';
+import { getRoute, HERMES_ROUTES, RouteConfig } from '../registry/routes';
 import { getRate, Rate } from './rates';
 import { dbReady, pool } from './db';
 import { activeHold, activeHolds, clearHold, Hold, setHold } from './holds';
@@ -490,7 +490,7 @@ export async function runWatch(): Promise<void> {
   try {
     await loadWatch();
     await learnNormals();
-    for (const config of ROUTES) {
+    for (const config of HERMES_ROUTES) {
       const rate = await getRate(config.source);
       if (!rate) continue;
       const step = record(config.id, rate);
@@ -525,7 +525,7 @@ export async function runCollateralWatch(): Promise<void> {
   if (collateralRunning) return;
   collateralRunning = true;
   try {
-    for (const config of ROUTES) {
+    for (const config of HERMES_ROUTES) {
       const finding = collateralFinding(config, routeCollateral(config.id));
       const seen = finding ? (collateralSeen.get(config.id) ?? 0) + 1 : 0;
       collateralSeen.set(config.id, seen);
@@ -638,7 +638,7 @@ export async function watchReport(): Promise<WatchReport> {
       lastAt: new Date(event.lastAt).toISOString(),
       clearedAt: event.clearedAt ? new Date(event.clearedAt).toISOString() : null,
     })),
-    normals: ROUTES.map((route) => ({ routeId: route.id, name: route.name, normal: normals.get(route.id) ?? null, lines: lines(normals.get(route.id) ?? null) })),
+    normals: HERMES_ROUTES.map((route) => ({ routeId: route.id, name: route.name, normal: normals.get(route.id) ?? null, lines: lines(normals.get(route.id) ?? null) })),
     rules: {
       jumpFloor: VALUE_JUMP_FLOOR,
       jumpFactor: VALUE_JUMP_FACTOR,

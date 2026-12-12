@@ -23,7 +23,6 @@ export default async function Fees() {
   const tokenAccount = part(staking[0], "token-account")
   const swapAccount = part(staking[0], "swap-account")
   const kaminoRent = part(byId("kamino-usdc"), "protocol-accounts")
-  const vaultRent = part(byId("steakhouse-usdc"), "protocol-accounts")
   const project0Rent = part(byId("project0-usdc"), "protocol-accounts")
   const reserveRow = (label: string, route: YieldRoute | undefined): [string, string, string] | null =>
     route?.solReserve != null
@@ -37,7 +36,6 @@ export default async function Fees() {
     reserveRow("Jupiter Lend USDC", byId("jupiter-lend-usdc")),
     reserveRow("Kamino Lend USDC", byId("kamino-usdc")),
     reserveRow("Project 0 USDC", byId("project0-usdc")),
-    reserveRow("Steakhouse USDC", byId("steakhouse-usdc")),
   ].filter((row): row is [string, string, string] => row !== null)
   const jito = byId("jito")
 
@@ -79,14 +77,13 @@ export default async function Fees() {
           head={["Route", "Rent on a first deposit"]}
           rows={[
             ["Kamino Lend", kaminoRent != null ? sol(kaminoRent) : LIVE_MISSING],
-            ["Kamino vault", vaultRent != null ? sol(vaultRent) : LIVE_MISSING],
             ["Project 0", project0Rent != null ? sol(project0Rent) : LIVE_MISSING],
           ]}
         />
         <p>
           Every account a deposit opens for you comes back when you take everything out: Hermes closes the emptied account in
-          the same transaction and its rent lands in your wallet, with nothing to close by hand. That holds for Kamino Lend,
-          Kamino vaults and Project 0, and for your staking token&apos;s or jl token&apos;s own account
+          the same transaction and its rent lands in your wallet, with nothing to close by hand. That holds for Kamino Lend
+          and Project 0, and for your staking token&apos;s or jl token&apos;s own account
           {tokenAccount != null ? ` (${sol(tokenAccount)})` : ""}. Until 11 December 2026 a staking token&apos;s account stayed
           open after a full exit.
         </p>
@@ -141,7 +138,7 @@ export default async function Fees() {
             [
               "Staking tokens you get for SOL",
               "The more of the pool and Jupiter, at no Hermes fee",
-              "The pool's own rate: 0.09% fewer JitoSOL, 0.39% fewer JSOL, 0 to 0.1% fewer for the other six",
+              "The pool's own rate: 0.09% fewer JitoSOL, 0 to 0.1% fewer for the others",
             ],
             ["Network fee for a deposit", "0.000018 to 0.000026 SOL (4 swaps)", "Jito pool deposits 0.000016 to 0.00005 SOL, Kamino 0.000015 to 0.00003 SOL"],
             ["Account rent", "The same: the network sets it", "The same"],
@@ -150,8 +147,8 @@ export default async function Fees() {
         <p>
           Each staking token trades a little under its pool value on Jupiter, so buying it there gets more of it than the
           pool mints for the same SOL. For JitoSOL and mSOL, where Hermes can deposit into the protocol too, it quotes both
-          and builds whichever gives more. A pool&apos;s own instant withdrawal paid 0.01% more than Jupiter for bbSOL and
-          bSOL only, and BNSOL&apos;s pool lets only Binance withdraw that way, so withdrawals stay on Jupiter.
+          and builds whichever gives more. A pool&apos;s own instant withdrawal paid at most 0.01% more than Jupiter, where it was
+          open at all, so withdrawals stay on Jupiter.
         </p>
       </Section>
     </>

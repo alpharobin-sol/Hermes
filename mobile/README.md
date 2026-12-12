@@ -14,8 +14,8 @@ every route. Built for the Long Tail hackathon (Superteam Earn x CoinGecko), See
 
 ## What it does
 
-- Routes: every route Hermes deposits into, for SOL (ten staking tokens, Kamino Lend, Jupiter Lend) and USDC (Kamino
-  Lend, Jupiter Lend, Project 0, Kamino's Steakhouse vault). Top rated first: routes with a Safety Score of 80 or more.
+- Routes: every route Hermes deposits into, for SOL (five staking tokens, Kamino Lend, Jupiter Lend) and USDC (Kamino
+  Lend, Jupiter Lend, Project 0). Top rated first: routes with a Safety Score of 80 or more.
   Best APY marks the highest rate shown.
 - A route's page: today's APY and its rank, the Safety Score part by part with each source, the market today (deposit
   room, borrowers' terms, withdrawal caps, the protocol's cut, the backing check), APY and deposits over 7, 30 or 90 days

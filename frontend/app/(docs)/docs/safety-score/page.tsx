@@ -55,11 +55,11 @@ export default function SafetyScore() {
         <Table
           head={["Term", "What it tells you"]}
           rows={[
-            ["Room to deposit", "What is left under the reserve's, vault's or pool's deposit limit. A lending deposit larger than the room gets no quote."],
+            ["Room to deposit", "What is left under the reserve's or pool's deposit limit. A lending deposit larger than the room gets no quote."],
             ["Borrowers' highest LTV", "The most borrowers may take against the collateral that gets the best terms, and where they are liquidated."],
             ["Borrow limit", "The most borrowers can take from the reserve."],
             ["Withdrawal cap", "The most that can leave the reserve in a period, and what is left in this one."],
-            ["The cut", "The share of interest or staking rewards the protocol, vault or pool keeps. The APY is already after it."],
+            ["The cut", "The share of interest or staking rewards the protocol or pool keeps. The APY is already after it."],
           ]}
         />
         <p>
@@ -81,7 +81,6 @@ export default function SafetyScore() {
             ["Marinade", "Its stake, the SOL cooling down and its reserve, less unstake tickets, back every mSOL at its price."],
             ["Sanctum Infinity", "The SOL value it records for each staking token it holds adds up to its total."],
             ["Kamino Lend", "The reserve's vault holds what it reports as free to withdraw."],
-            ["Kamino vaults", "What the vault holds and has lent backs its shares at the share price."],
             ["Every route", "The value of the token or share never falls. A fall means a loss was spread over holders."],
           ]}
         />

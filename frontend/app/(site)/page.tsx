@@ -134,7 +134,7 @@ const AUDIENCES: { icon: LucideIcon; title: string; body: string }[] = [
   {
     icon: CircleDollarSign,
     title: "Stablecoin savers",
-    body: "Lend USDC on Kamino, Jupiter Lend and Project 0, or through a curated Kamino vault. No impermanent loss, and you see how much can be withdrawn.",
+    body: "Lend USDC on Kamino Lend, Jupiter Lend and Project 0. No impermanent loss, and you see how much can be withdrawn.",
   },
   {
     icon: Activity,
@@ -197,7 +197,7 @@ const FAQS = [
   {
     question: "Which routes can I use?",
     answer:
-      "Ten liquid staking tokens, including JitoSOL, mSOL and INF, Kamino Lend and Jupiter Lend for SOL and USDC, Project 0 (formerly marginfi) for USDC, and Kamino's Steakhouse USDC vault. Every route on Hermes deposits inside Hermes. They are in beta, capped at 50 SOL or 10,000 USDC per deposit.",
+      "Five liquid staking tokens (JitoSOL, mSOL, INF, jupSOL and hSOL), Kamino Lend and Jupiter Lend for SOL and USDC, and Project 0 (formerly marginfi) for USDC. Every route on Hermes deposits inside Hermes. They are in beta, capped at 50 SOL or 10,000 USDC per deposit.",
   },
   {
     question: "What can go wrong?",

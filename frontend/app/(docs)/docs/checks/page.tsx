@@ -9,7 +9,7 @@ export const metadata = docMetadata("checks")
 // internals to themselves. Keep in step with CHECKS in the API's services/intel.ts.
 const CHECKS: [string, string, string][] = [
   ["Live rate", "The APY, deposits and token value, from the chain or the protocol's own API", "A route whose source fails leaves the site. A rate far off its usual level is hidden until it settles"],
-  ["Value", "The value of every staking token and vault or lending share against its last readings", "A move no normal day makes pauses new deposits, takes 25 points off the score and alerts at once"],
+  ["Value", "The value of every staking token and lending share against its last readings", "A move no normal day makes pauses new deposits, takes 25 points off the score and alerts at once"],
   ["Deposits running", "How fast deposits leave the route", "A run pauses new deposits and alerts at once"],
   ["Collateral", "Each token borrowers post behind a lending route, in every market it lends into, against its peg and the price the protocol counts", "Alerts, and pauses deposits when the collateral is a large part of the route"],
   ["Exposure", "Every staking token on Solana that a route holds or lends against, linked to the routes exposed to it", "Alerts or pauses the routes exposed to it (below)"],
@@ -58,7 +58,7 @@ export default function Checks() {
         <p>So Hermes now reads more than its own routes. It watches, around the clock:</p>
         <List>
           <li>Every staking token a route holds, such as the tokens inside Sanctum Infinity.</li>
-          <li>Every token borrowers post as collateral behind Kamino Lend, the Kamino vaults, Jupiter Lend and Project 0.</li>
+          <li>Every token borrowers post as collateral behind Kamino Lend, Jupiter Lend and Project 0.</li>
           <li>The larger staking tokens across Solana, whether or not a route touches them yet.</li>
           <li>The code of every program a route runs on.</li>
         </List>
@@ -81,7 +81,7 @@ export default function Checks() {
               "Pauses new deposits when the token's value is pushed up inside one epoch, whatever its share. Infinity values each token at its pool's live value, the way Hylo did",
             ],
             [
-              "Kamino Lend, Kamino vaults, Jupiter Lend, Project 0",
+              "Kamino Lend, Jupiter Lend, Project 0",
               "Borrowers may post the token as collateral",
               "Pauses new deposits when the token's value is pushed up inside one epoch, whatever its share. A pushed value lets borrowers take more than the token is worth",
             ],

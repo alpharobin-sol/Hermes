@@ -4,7 +4,7 @@ import { cached } from './cache';
 import { connection, getRate, http } from './rates';
 import { jupiterBase, jupiterHeaders } from './jupiter';
 import { i80f48, PROJECT0_PROGRAM } from './project0';
-import { KAMINO_MAIN_MARKET, PROJECT0_GROUP, ROUTES, RouteConfig, TOKENS } from '../registry/routes';
+import { HERMES_ROUTES, KAMINO_MAIN_MARKET, PROJECT0_GROUP, RouteConfig, TOKENS } from '../registry/routes';
 
 /**
  * COLLATERAL (12 Dec 2026, after the Hylo exploit of 11 Dec)
@@ -85,7 +85,7 @@ interface RouteBackers {
   source: string;
 }
 
-const lending = () => ROUTES.filter((route) => ['kamino', 'kamino-vault', 'jupiter-lend', 'project0'].includes(route.source.kind));
+const lending = () => HERMES_ROUTES.filter((route) => ['kamino', 'kamino-vault', 'jupiter-lend', 'project0'].includes(route.source.kind));
 const num = (value: unknown) => {
   const n = Number(value);
   return Number.isFinite(n) ? n : null;

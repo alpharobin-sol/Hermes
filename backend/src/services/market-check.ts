@@ -1,5 +1,5 @@
 import { PublicKey } from '@solana/web3.js';
-import { getRoute, RouteConfig, ROUTES, TOKENS, TokenInfo as RegistryToken } from '../registry/routes';
+import { getRoute, RouteConfig, HERMES_ROUTES, TOKENS, TokenInfo as RegistryToken } from '../registry/routes';
 import { cached, Cached } from './cache';
 import {
   AuthorityFlag,
@@ -44,7 +44,7 @@ export const MARKET_CHECK_ATTRIBUTION = PEG_ATTRIBUTION;
 function priceableMints(): RegistryToken[] {
   const tokens = new Map<string, RegistryToken>();
   for (const token of Object.values(TOKENS)) tokens.set(token.mint, token);
-  for (const route of ROUTES) if (route.receipt) tokens.set(route.receipt.mint, route.receipt);
+  for (const route of HERMES_ROUTES) if (route.receipt) tokens.set(route.receipt.mint, route.receipt);
   return [...tokens.values()];
 }
 
@@ -349,7 +349,7 @@ export async function readExitLiquidity(): Promise<void> {
     }
     // Keep every route's check warm, so a route page rendered on the server never waits on a cold read. Each part
     // keeps its own clock (token facts 6 hours, markets 2 hours, the chain an hour): most rounds fetch nothing.
-    for (const route of ROUTES) await marketCheck(route.id).catch(() => null);
+    for (const route of HERMES_ROUTES) await marketCheck(route.id).catch(() => null);
   } catch {
     // Prices or pools didn't load: the next round tries again, and the record keeps what it has
   } finally {

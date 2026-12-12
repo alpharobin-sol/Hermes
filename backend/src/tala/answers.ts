@@ -128,7 +128,7 @@ function routeLine(route: YieldRoute): string {
 async function liveRoutes(): Promise<string> {
   const routes = await getYieldRoutes();
   if (routes.length === 0) return 'No live routes right now: the rate sources did not answer.';
-  const byToken = ['SOL', 'USDC', 'USDT'].map((token) => routes.filter((route) => route.token === token).map(routeLine).join('\n'));
+  const byToken = ['SOL', 'USDC'].map((token) => routes.filter((route) => route.token === token).map(routeLine).join('\n'));
   return byToken.filter(Boolean).join('\n');
 }
 

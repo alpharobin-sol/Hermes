@@ -376,10 +376,8 @@ export async function marketRecord(routeId: string): Promise<MarketRecord | null
 
 // ---- Stablecoins ----
 
-const STABLES: { symbol: 'USDC' | 'USDT'; id: string }[] = [
-  { symbol: 'USDC', id: 'usd-coin' },
-  { symbol: 'USDT', id: 'tether' },
-];
+// USDC only: Hermes offers no USDT route (registry/routes.ts, owner's call, 12 Dec 2026)
+const STABLES: { symbol: 'USDC' | 'USDT'; id: string }[] = [{ symbol: 'USDC', id: 'usd-coin' }];
 
 export function stableState(gap: number | null): PegState {
   if (gap === null || !Number.isFinite(gap)) return 'unknown';
