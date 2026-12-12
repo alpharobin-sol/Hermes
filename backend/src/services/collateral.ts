@@ -439,7 +439,40 @@ export async function refreshCollateral(): Promise<void> {
   } catch (error) {
     logger.warn(`Collateral prices failed: ${error instanceof Error ? error.message : error}`);
   }
+  await buildItems(all);
+}
 
+const FAST_PRICED = 50; // one price call
+let fastPricedAt = 0;
+
+/**
+ * The collateral that matters most, priced again between the minute's reads: every item worth `minShare` or more of a
+ * route, and every flagged one, up to 50 tokens in one price call. Runs from the Solana-wide watch's 15-second pass.
+ * Returns how many tokens were priced.
+ */
+export async function repriceCollateral(minShare: number): Promise<number> {
+  const all = new Map<string, RouteBackers>([...(kaminoBackers.peek() ?? new Map()), ...(jupiterLendBackers.peek() ?? new Map()), ...project0Backers()]);
+  if (all.size === 0 || allItems.size === 0) return 0;
+  const material = [...allItems.values()]
+    .flatMap((route) => route.items)
+    .filter((item) => item.mint !== SOL_MINT && (item.share >= minShare || item.flag))
+    .sort((a, b) => b.share - a.share);
+  const mints = [...new Set(material.map((item) => item.mint))].slice(0, FAST_PRICED);
+  if (!mints.length) return 0;
+  try {
+    await readPrices(mints);
+    fastPricedAt = Date.now();
+  } catch (error) {
+    logger.warn(`Collateral prices (fast) failed: ${error instanceof Error ? error.message : error}`);
+    return 0;
+  }
+  await buildItems(all);
+  return mints.length;
+}
+
+export const collateralFastPricedAt = () => fastPricedAt;
+
+async function buildItems(all: Map<string, RouteBackers>): Promise<void> {
   for (const config of lending()) {
     const found = all.get(config.id);
     if (!found) continue;

@@ -344,8 +344,8 @@ export function Collateral({ route, limit = 6, className }: { route: YieldRoute;
       <p className="m-0 text-micro text-muted-foreground">
         {collateral.kinds > largest ? `The largest ${largest} of ${collateral.kinds}${flaggedBeyond ? ", and every one Hermes flags" : ""}. ` : ""}
         Posted is what borrowers hold where it can back these loans, at the market&apos;s price, against the {route.token} in the reserve.
-        Price is the market&apos;s (Jupiter), and beside it how {collateral.protocol} values it. Hermes flags collateral 5% or more off its peg or valued 5% or more above the market, and pauses new deposits when flagged
-        collateral is worth 5% or more of the reserve. Read every minute.
+        Price is the market&apos;s (Jupiter), and beside it how {collateral.protocol} values it. Hermes flags collateral well off its peg or valued above the market, and pauses new deposits when flagged
+        collateral is a large share of the reserve.
       </p>
     </div>
   )

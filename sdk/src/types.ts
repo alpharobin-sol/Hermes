@@ -147,7 +147,7 @@ export interface Route {
   safety: Safety | null;
   backing: Backing | null;
   market: { terms: MarketTerms; sources: string[] } | null;
-  /** What Hermes's minute watch sees on the route now. null when nothing */
+  /** What Hermes's watch sees on the route now. null when nothing */
   watch: Watch | null;
   deposit: {
     /** Deposit status on Hermes: beta routes are capped per deposit */
@@ -175,7 +175,7 @@ export interface Route {
 /** exposure: a staking token the route holds (Sanctum Infinity) or lends against jumped or fell, anywhere on Solana */
 export type WatchKind = 'value-jump' | 'value-fall' | 'fast-outflow' | 'collateral' | 'exposure';
 
-/** What Hermes's minute watch (12 Dec 2026, after the Hylo exploit) sees on a route */
+/** What Hermes's watch (12 Dec 2026, after the Hylo exploit) sees on a route */
 export interface Watch {
   /** Whether Hermes paused new deposits into the route. Withdrawals never pause */
   depositsPaused: boolean;
@@ -406,7 +406,7 @@ export interface WatchExposure {
   action: 'pause' | 'alert' | 'record';
 }
 
-/** An open sign on a staking token: a value jump or fall past its line in the last day */
+/** An open sign on a staking token: a value that moved more than staking explains, in the last day */
 export interface WatchSign {
   token: string;
   mint: string | null;
@@ -417,7 +417,6 @@ export interface WatchSign {
   detail: string;
   /** The move in value, decimal */
   move: number;
-  threshold: number;
   /** Between two readings of the same epoch: the signature of the Hylo exploit */
   inEpoch: boolean | null;
   depositsPaused: boolean;
@@ -426,30 +425,11 @@ export interface WatchSign {
   exposure: WatchExposure[];
 }
 
-export interface WatchedToken {
-  symbol: string;
-  mint: string;
-  pool: string;
-  program: string;
-  sol: number;
-  /** SOL per token at the last reading */
-  value: number | null;
-  epoch: number | null;
-  readAt: string | null;
-  infinityShare: number | null;
-  route: string | null;
-}
-
-/** Every staking token Hermes reads every 15 seconds across Solana, and the open signs */
+/** The open signs on staking tokens across Solana that Hermes's routes hold or lend against */
 export interface SolanaWatch {
-  everySeconds: number;
-  minSol: number;
-  watched: number;
-  programs: { program: string; name: string; pools: number; watched: number }[];
-  lastRead: string | null;
+  /** Whether the watch is reading now */
+  live: boolean;
   signs: WatchSign[];
-  /** Every token watched, with tokens: true. null otherwise */
-  tokens: WatchedToken[] | null;
 }
 
 // ---------- Webhooks ----------

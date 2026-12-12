@@ -116,8 +116,9 @@ export default function Privacy() {
           The rate history Hermes records every 10 minutes, its record of each route&apos;s market terms and their changes,
           the swap depth it quotes every 30 minutes, which chains of steps fit one transaction, its uptime record (a
           mark every 5 minutes the API runs, with how many routes had a live rate, kept 90 days) and its watch&apos;s
-          record (each sign it saw on a route or on a staking token anywhere on Solana, the reading against its normal,
-          and whether it paused deposits, kept 90 days) are about routes, tokens and Hermes itself, not people.
+          record (each sign it saw on a route, on a staking token anywhere on Solana or in a protocol&apos;s program code,
+          the reading against its normal, and whether it paused deposits, kept 90 days) are about routes, tokens,
+          protocols and Hermes itself, not people.
         </p>
       </Section>
 
@@ -208,7 +209,7 @@ export default function Privacy() {
             ["Push services", "Google, Apple or Mozilla, whichever your browser uses: carry notifications to this device"],
             [
               "Solana RPCs",
-              "PublicNode and Helius read the chain. Your browser reads your balances, and the API reads a wallet's history for what Portfolio says it earned",
+              "Solana RPC providers read the chain. Your browser reads your balances through one, and the API reads a wallet's history through one for what Portfolio says it earned",
             ],
             [
               "Jupiter",

@@ -34,11 +34,16 @@ import { CollateralItem, refreshCollateral, routeCollateral, RouteCollateral } f
 
 // exposure: a staking token anywhere on Solana that this route holds or lends against jumped or fell (the Solana-wide
 // watch, services/solana-watch.ts)
-export type WatchKind = 'value-jump' | 'value-fall' | 'fast-outflow' | 'collateral' | 'exposure';
-export const WATCH_KINDS: WatchKind[] = ['value-jump', 'value-fall', 'fast-outflow', 'collateral', 'exposure'];
+// program: the code of a program a route runs on changed, or who may change it (services/solana-watch.ts). Kept under
+// "prog:<program>" for the admin, never a hold or an alert: protocols upgrade often, and the admin judges each one.
+export type WatchKind = 'value-jump' | 'value-fall' | 'fast-outflow' | 'collateral' | 'exposure' | 'program';
+export const WATCH_KINDS: WatchKind[] = ['value-jump', 'value-fall', 'fast-outflow', 'collateral', 'exposure', 'program'];
 
-// Events on a staking token Hermes doesn't route to are kept under "sol:<mint>" (services/solana-watch.ts)
+// Events on a staking token Hermes doesn't route to are kept under "sol:<mint>", and on a program under
+// "prog:<program>" (services/solana-watch.ts). Neither is a route: no hold, no alert, the admin only.
 export const SOLANA_PREFIX = 'sol:';
+export const PROGRAM_PREFIX = 'prog:';
+export const isRouteSubject = (id: string): boolean => !id.startsWith(SOLANA_PREFIX) && !id.startsWith(PROGRAM_PREFIX);
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -160,10 +165,9 @@ export function valueMoveFinding(subject: ValueSubject, before: Reading, after: 
     return {
       kind: 'value-jump',
       title: `${name}'s value jumped ${percent(move)}`,
-      detail: `${name}'s value went from ${before.value.toPrecision(7)} to ${after.value.toPrecision(7)} ${unit} ${when}.${staking} ${
-        known && normal!.up !== null
-          ? `Its largest rise between two of Hermes's readings in 30 days was ${percent(Math.max(0, normal!.up))}.`
-          : `Hermes flags a rise of ${percent(up)} or more.`
+      // The line it crossed stays out of the words: users see the reading, Hermes's team sees the line (admin)
+      detail: `${name}'s value went from ${before.value.toPrecision(7)} to ${after.value.toPrecision(7)} ${unit} ${when}.${staking}${
+        known && normal!.up !== null ? ` Its largest rise between two of Hermes's readings in 30 days was ${percent(Math.max(0, normal!.up))}.` : ''
       } A jump like this is how hyloSOL's value was pushed before Hylo lost 9.86M hyUSD on 11 Dec.`,
       reason: `Hermes saw its value jump ${percent(move)} in ${inTime}`,
       measured: move,
@@ -219,7 +223,7 @@ export function outflowFinding(config: RouteConfig, readings: Reading[], normal:
     kind: 'fast-outflow',
     title: `${percent(fall)} of ${config.name}'s deposits left in ${minutes}`,
     detail: `The ${config.token} in ${config.name} fell from ${amount(high.deposits)} to ${amount(now)} ${config.token} in ${minutes}. ${
-      known ? `Its largest 30-minute fall in 30 days of Hermes's readings was ${percent(Math.max(0, normal!.outflow!))}.` : `Hermes flags ${percent(line)} or more in 30 minutes.`
+      known ? `That is more than its deposits have ever fallen that fast in 30 days of Hermes's readings.` : 'That is far faster than deposits usually leave.'
     }`,
     reason: `Hermes saw ${percent(fall)} of its deposits leave in ${minutes}`,
     measured: fall,
@@ -305,7 +309,7 @@ async function raise(routeId: string, finding: Finding, now = Date.now()): Promi
     current.lastAt = now;
     if (Math.abs(finding.measured) >= Math.abs(current.measured)) Object.assign(current, { title: finding.title, detail: finding.detail, reason: finding.reason, measured: finding.measured });
     current.hold = current.hold || finding.hold;
-    if (current.hold && !routeId.startsWith(SOLANA_PREFIX)) setHold(holdFor(current));
+    if (current.hold && isRouteSubject(routeId)) setHold(holdFor(current));
     if (current.id !== null && now - (written.get(key) ?? 0) >= WRITE_EVERY_MS) {
       written.set(key, now);
       await pool
@@ -337,7 +341,7 @@ async function raise(routeId: string, finding: Finding, now = Date.now()): Promi
     }
   }
   events.set(key, event);
-  if (event.hold && !routeId.startsWith(SOLANA_PREFIX)) setHold(holdFor(event));
+  if (event.hold && isRouteSubject(routeId)) setHold(holdFor(event));
   logger.warn(`Watch: ${routeId} ${event.kind}: ${event.title}${event.hold ? ' (deposits held)' : ''}`);
   for (const listener of listeners) {
     try {
@@ -428,7 +432,7 @@ async function loadWatch(): Promise<void> {
       };
       if (!open(event)) continue;
       events.set(keyOf(event.routeId, event.kind), event);
-      if (event.hold && !event.routeId.startsWith(SOLANA_PREFIX)) setHold(holdFor(event));
+      if (event.hold && isRouteSubject(event.routeId)) setHold(holdFor(event));
     }
     if (rows.length) logger.info(`Watch: ${rows.length} open event${rows.length === 1 ? '' : 's'} read back`);
   } catch (error) {
@@ -502,17 +506,33 @@ export async function runWatch(): Promise<void> {
     } catch (error) {
       logger.warn(`Collateral not read: ${error instanceof Error ? error.message : error}`);
     }
-    for (const config of ROUTES) {
-      const finding = collateralFinding(config, routeCollateral(config.id));
-      // Two passes in a row, so one bad price read never pauses a route
-      const seen = finding ? (collateralSeen.get(config.id) ?? 0) + 1 : 0;
-      collateralSeen.set(config.id, seen);
-      if (finding && seen >= 2) await raise(config.id, finding);
-    }
+    await runCollateralWatch();
   } catch (error) {
     logger.warn(`Watch failed: ${error instanceof Error ? error.message : error}`);
   } finally {
     running = false;
+  }
+}
+
+let collateralRunning = false;
+
+/**
+ * Each lending route's collateral against the lines, after each pricing: every minute, and every 15 seconds for the
+ * collateral that matters most (services/solana-watch.ts). Two flagged passes in a row raise it, so one bad price read
+ * never pauses a route.
+ */
+export async function runCollateralWatch(): Promise<void> {
+  if (collateralRunning) return;
+  collateralRunning = true;
+  try {
+    for (const config of ROUTES) {
+      const finding = collateralFinding(config, routeCollateral(config.id));
+      const seen = finding ? (collateralSeen.get(config.id) ?? 0) + 1 : 0;
+      collateralSeen.set(config.id, seen);
+      if (finding && seen >= 2) await raise(config.id, finding);
+    }
+  } finally {
+    collateralRunning = false;
   }
 }
 
@@ -650,12 +670,20 @@ export function openWatchEvents(): WatchEvent[] {
   return [...events.values()].filter(open);
 }
 
-// Names for "sol:<mint>" subjects, from the Solana-wide watch
-let subjectNamer: (id: string) => string | null = () => null;
+// Names for "sol:<mint>" and "prog:<program>" subjects, from the Solana-wide watch
+const subjectNamers: ((id: string) => string | null)[] = [];
 export function setSubjectNamer(namer: (id: string) => string | null): void {
-  subjectNamer = namer;
+  subjectNamers.push(namer);
 }
-export const subjectName = (id: string): string => getRoute(id)?.name ?? subjectNamer(id) ?? id;
+export const subjectName = (id: string): string => {
+  const route = getRoute(id);
+  if (route) return route.name;
+  for (const namer of subjectNamers) {
+    const name = namer(id);
+    if (name) return name;
+  }
+  return id;
+};
 
 /** For tests: forget everything held in memory */
 export function resetWatchForTests(): void {

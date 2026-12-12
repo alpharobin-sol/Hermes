@@ -348,6 +348,8 @@ export function noticesFor(route: YieldRoute, signals: Signals, held: boolean): 
   }
 
   for (const event of signals.watch ?? []) {
+    // A program's change is never on a route (it sits under "prog:"), and is for the admin only
+    if (event.kind === 'program') continue;
     const then = event.hold
       ? ` Hermes paused new deposits into ${name}.${held ? ' Withdrawals stay open in Portfolio.' : ''}`
       : held

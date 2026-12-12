@@ -220,12 +220,12 @@ router.get(
 );
 
 /**
- * GET /v1/watch: the Solana-wide watch (after Hylo): open signs on any staking token, the Hermes routes exposed to each,
- * and with ?tokens=true every token watched and its last reading
+ * GET /v1/watch: the Solana-wide watch (after Hylo): open signs on staking tokens, and the Hermes routes exposed to each.
+ * What is read, how often and the lines stay off the public API (owner's call, 12 Dec 2026): the admin's Intelligence page
  */
-router.get('/watch', (req, res) => {
+router.get('/watch', (_req, res) => {
   res.set('Cache-Control', 'public, max-age=10');
-  res.json(watchAnswer({ tokens: req.query.tokens }));
+  res.json(watchAnswer());
 });
 
 /**

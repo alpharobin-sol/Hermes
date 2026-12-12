@@ -89,7 +89,7 @@ Keep a key on your server. A key sent from a browser can be read by anyone who o
 
 ## Webhooks
 
-With a key, Hermes posts to your HTTPS address when something changes on a route you follow, checked every 10 minutes, each event at most once a day per webhook and route. The minute watch's two events go out within the minute.
+With a key, Hermes posts to your HTTPS address when something changes on a route you follow, checked every 10 minutes, each event at most once a day per webhook and route. The watch's two events go out at once.
 
 | Event | When |
 | --- | --- |
@@ -100,8 +100,8 @@ With a key, Hermes posts to your HTTPS address when something changes on a route
 | `deposits.outflow` | 15% or more of the route's deposits left in a day |
 | `terms.changed` | A market parameter changed in the last day |
 | `backing.failed` | Hermes's check of the chain found less than holders are owed, or the value fell |
-| `watch.flagged` | The token's or share's value jumped or fell more than it ever does between readings, or 10% or more of the deposits left within 30 minutes. Says whether Hermes paused new deposits |
-| `collateral.flagged` | Collateral behind a lending route's loans trades 5% or more off its peg or under the protocol's price |
+| `watch.flagged` | The token's or share's value moved more than staking or lending explains, or deposits left far faster than usual, or a staking token the route holds or lends against moved. Says whether Hermes paused new deposits |
+| `collateral.flagged` | Collateral behind a lending route's loans fell well off its price, or the protocol values it above the market |
 
 ```ts
 const hermes = new Hermes({ apiKey: process.env.HERMES_API_KEY });

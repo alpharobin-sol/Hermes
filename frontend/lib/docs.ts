@@ -164,7 +164,7 @@ export const DOC_GROUPS: DocGroup[] = [
         title: "Safety Score",
         summary: "How every route is scored",
         description:
-          "Every route gets a score from 0 to 100 from live data: size, track record, outflows and exit, less a failed backing check, a minute watch pause, validator spread and incidents. Each route's market terms, collateral and changes are shown beside it.",
+          "Every route gets a score from 0 to 100 from live data: size, track record, outflows and exit, less a failed backing check, a watch pause, validator spread and incidents. Each route's market terms, collateral and changes are shown beside it.",
         icon: ShieldCheck,
         sections: [
           { id: "parts", title: "Four parts" },
@@ -180,17 +180,17 @@ export const DOC_GROUPS: DocGroup[] = [
         title: "What Hermes checks",
         summary: "Every check, around the clock",
         description:
-          "Every check Hermes runs on every route around the clock, how often, and what it does: every staking token on Solana read every 15 seconds since the Hylo exploit, deposits paused at the first sign.",
+          "Every check Hermes runs on every route around the clock and what it does: the tokens and programs each route depends on, watched since the Hylo exploit, deposits paused at the first sign.",
         icon: Radar,
         sections: [
           { id: "every-check", title: "Every check" },
-          { id: "across-solana", title: "Every staking token on Solana" },
-          { id: "exposure", title: "Routes exposed to a token" },
+          { id: "across-solana", title: "Beyond its own routes" },
+          { id: "exposure", title: "One rule for every protocol" },
           { id: "hylo", title: "Hylo, replayed" },
-          { id: "limits", title: "What the watch can't see" },
+          { id: "limits", title: "What no check covers" },
         ],
         keywords:
-          "intelligence watch monitoring 24/7 around the clock hylo exploit stake pool epoch value jump sanctum infinity collateral exposure pause solana-wide",
+          "intelligence watch monitoring 24/7 around the clock hylo exploit stake pool epoch value jump sanctum infinity collateral exposure pause program code upgrade",
       },
       {
         slug: "risks",
@@ -275,16 +275,16 @@ export const DOC_GROUPS: DocGroup[] = [
         title: "Alerts",
         summary: "Hear when a route changes",
         description:
-          "Alerts by notification, email or Telegram when a route's rate drops, a better route appears, deposits leave or its score falls, and within the minute when its value jumps, deposits run, collateral loses its price or a token it holds moves anywhere on Solana.",
+          "Alerts by notification, email or Telegram when a route's rate drops, a better route appears, deposits leave or its score falls, and at once when its value jumps, deposits run, collateral loses its price or a token it holds moves anywhere on Solana.",
         icon: Bell,
         sections: [
           { id: "turn-on", title: "Turn on alerts" },
           { id: "when", title: "When Hermes alerts you" },
-          { id: "minute", title: "The minute watch" },
+          { id: "watch", title: "The watch" },
           { id: "channels", title: "How alerts reach you" },
           { id: "privacy", title: "What Hermes keeps" },
         ],
-        keywords: "notifications push email telegram tala iphone minute watch hylo exploit value jump fall outflow collateral exposure solana-wide pause hold",
+        keywords: "notifications push email telegram tala iphone watch hylo exploit value jump fall outflow collateral exposure solana-wide pause hold",
       },
     ],
   },

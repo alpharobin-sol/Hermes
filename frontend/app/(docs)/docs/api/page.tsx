@@ -53,7 +53,7 @@ const MCP_TOOLS: [string, string][] = [
   ["swap_fills", "What Hermes's own swaps filled at against their quotes"],
   ["safety_methodology", "How the Safety Score is worked out, and every change to it"],
   ["deposit_status", "Whether Hermes takes deposits right now"],
-  ["solana_watch", "Every staking token read every 15 seconds: open signs and the routes exposed to each"],
+  ["solana_watch", "Open signs on staking tokens across Solana, and the routes exposed to each"],
   ["service_health", "Whether Hermes is working right now, and its uptime over 90 days"],
 ]
 
@@ -76,7 +76,7 @@ const ENDPOINTS: [string, string, string][] = [
   [
     "GET /v1/watch",
     "solanaWatch()",
-    "Every staking token Hermes reads every 15 seconds across Solana: open signs, the routes exposed to each, and with tokens=true every token's value",
+    "Open signs on staking tokens across Solana, and the routes exposed to each",
   ],
   ["GET /v1/badge/:id.svg", "badgeUrl(id)", "The route's Safety Score as an SVG for any page"],
   ["POST /v1/webhooks", "webhooks.create()", "With a key: Hermes posts to your server when something changes on a route you follow"],
@@ -199,7 +199,7 @@ export default function ApiDocs() {
             The watch: a value jump or fall, deposits running, collateral off its price, or a staking token the route holds
             moving anywhere on Solana (kind <C>exposure</C>), and whether Hermes paused deposits.
           </li>
-          <li>The Solana-wide watch: every staking token over 1,000 SOL, every token Sanctum Infinity holds and every collateral token, read every 15 seconds, with the routes exposed to each sign.</li>
+          <li>The Solana-wide watch: open signs on staking tokens Hermes&apos;s routes hold or lend against, with the routes exposed to each.</li>
           <li>Every change to a route&apos;s terms in the last 90 days, before and after.</li>
           <li>Match: the routes that fit a risk, a time and when the money may be needed.</li>
           <li>What Hermes&apos;s own swaps really filled at against their quotes.</li>
@@ -290,11 +290,11 @@ export default function ApiDocs() {
             ["depth", "In route(id) only: what buying and selling a staking token costs at 0.1 to 10,000"],
             [
               "collateral",
-              "In route(id) only, lending: what borrowers post where it can back the reserve's loans, each with its USD value, its share of the reserve, the market's price, the protocol's price and a flag when it is 5% or more off its peg or valued 5% or more above the market",
+              "In route(id) only, lending: what borrowers post where it can back the reserve's loans, each with its USD value, its share of the reserve, the market's price, the protocol's price and a flag when it is well off its peg or valued above the market",
             ],
             [
               "watch",
-              "What Hermes's minute watch sees now, or null: whether it paused deposits, why, until when, and each sign (value-jump, value-fall, fast-outflow, collateral)",
+              "What Hermes's watch sees now, or null: whether it paused deposits, why, until when, and each sign (value-jump, value-fall, fast-outflow, collateral, exposure)",
             ],
             ["deposit", "Whether Hermes takes deposits into it now, and the beta cap per deposit"],
             ["source, updatedAt", "Where the APY and TVL come from, and when they were read"],
@@ -369,8 +369,7 @@ export default function ApiDocs() {
       <Section slug="api" id="webhooks">
         <p>
           With a key, Hermes posts to your server when something changes on a route you follow, so you never poll. The
-          signals are the ones Hermes&apos;s own alerts watch, checked every 10 minutes, and the minute watch&apos;s two,
-          sent within the minute.
+          signals are the ones Hermes&apos;s own alerts watch, and the watch&apos;s two, sent at once.
         </p>
         <Table
           head={["Event", "When"]}
@@ -384,11 +383,11 @@ export default function ApiDocs() {
             [<C key="g">backing.failed</C>, "Hermes's check of the chain found less behind the token than holders are owed, or its value fell"],
             [
               <C key="h">watch.flagged</C>,
-              "Within the minute: the token's or share's value jumped or fell more than it ever does between readings, 10% or more of the deposits left within 30 minutes, or a staking token the route holds or lends against moved anywhere on Solana (data.kind exposure). data.depositsPaused says whether Hermes paused new deposits",
+              "At once: the token's or share's value jumped or fell more than it ever does, the deposits ran, or a staking token the route holds or lends against moved anywhere on Solana (data.kind exposure). data.depositsPaused says whether Hermes paused new deposits",
             ],
             [
               <C key="i">collateral.flagged</C>,
-              "Within the minute: collateral behind a lending route's loans trades 5% or more off its peg or under the protocol's price, worth 0.5% or more of the route",
+              "At once: collateral behind a lending route's loans trades well off its peg or under the protocol's price, and is a real part of the route",
             ],
           ]}
         />

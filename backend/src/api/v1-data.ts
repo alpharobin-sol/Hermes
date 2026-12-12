@@ -9,7 +9,7 @@ import { fitsLearned } from '../services/fuse';
 import { methodology, scoreMethodMeta } from './v1-method';
 import { healthNow, uptimeRecord } from '../services/uptime';
 import { BASE58, exitTight, mintsOf, publicRoute, routeSlug } from './v1-shape';
-import { exposureOf, solanaWatchReport, STAKE_POOL_PROGRAMS, symbolOf } from '../services/solana-watch';
+import { exposureOf, solanaWatchReport, symbolOf } from '../services/solana-watch';
 import { openValueEvents, SOLANA_PREFIX } from '../services/watch';
 
 /**
@@ -230,14 +230,12 @@ export async function healthAnswer() {
 }
 
 /**
- * The Solana-wide watch (services/solana-watch.ts, 12 Dec 2026, after Hylo): every staking token over 1,000 SOL, every
- * token Sanctum Infinity holds and every collateral token behind a lending route, read from its stake pool every 15
- * seconds. Open signs (a value jump or fall past its line, in the last day) with the Hermes routes exposed to each, and
- * with tokens=true every token watched and its last reading. All of it read on chain by Hermes.
+ * The Solana-wide watch (services/solana-watch.ts, 12 Dec 2026, after Hylo): the open signs on staking tokens, with the
+ * Hermes routes exposed to each and what Hermes did there. What the watch reads, how often and the lines it uses stay
+ * off the public API (owner's call, 12 Dec 2026, after Titan's docs): the admin's Intelligence page shows them.
  */
-export function watchAnswer(params: { tokens?: unknown }) {
+export function watchAnswer() {
   const report = solanaWatchReport();
-  const withTokens = params.tokens === true || params.tokens === 'true' || params.tokens === '1';
   const signs = openValueEvents().map((event) => {
     const sol = event.routeId.startsWith(SOLANA_PREFIX);
     const route = sol ? undefined : getRoute(event.routeId);
@@ -250,7 +248,6 @@ export function watchAnswer(params: { tokens?: unknown }) {
       title: event.title,
       detail: event.detail,
       move: event.measured,
-      threshold: event.threshold,
       inEpoch: event.inEpoch ?? null,
       depositsPaused: !sol && event.hold,
       since: new Date(event.firstAt).toISOString(),
@@ -260,32 +257,14 @@ export function watchAnswer(params: { tokens?: unknown }) {
         : [],
     };
   });
+  // Whether the watch is reading now. How often it reads, and what, stay with Hermes's team (owner's call, 12 Dec 2026).
+  const pass = report.lastPass;
+  const live = !!pass && !pass.error && Date.now() - Date.parse(pass.at) < 2 * 60_000;
   return {
-    data: {
-      everySeconds: Math.round(report.everyMs / 1000),
-      minSol: report.minSol,
-      watched: report.watched,
-      programs: report.programs.map((p) => ({ program: p.program, name: p.name, pools: p.pools, watched: p.watched })),
-      lastRead: report.lastPass && !report.lastPass.error ? report.lastPass.at : null,
-      signs,
-      tokens: withTokens
-        ? report.pools.map((p) => ({
-            symbol: p.symbol,
-            mint: p.mint,
-            pool: p.address,
-            program: STAKE_POOL_PROGRAMS[p.program] ?? p.program,
-            sol: p.sol,
-            value: p.value,
-            epoch: p.epoch,
-            readAt: p.readAt,
-            infinityShare: p.infinityShare,
-            route: p.routeId,
-          }))
-        : null,
-    },
+    data: { live, signs },
     meta: meta({
       method:
-        "Every stake pool of the SPL, Sanctum multi-validator and Sanctum single-validator programs, listed every hour; those with 1,000 SOL or more, Hermes's routes, every token Sanctum Infinity holds and every collateral token behind a lending route are read every 15 seconds. A sign: the value (SOL per token) rising 0.25% or more between two readings (plus twice each crossed epoch's staking), or falling 0.05% or more and holding at the next reading. A staking token's value moves only when its pool counts a new epoch, so a move inside one epoch is the signature of the Hylo exploit of 11 Dec 2026.",
+        "Hermes watches the staking tokens its routes hold or lend against, across Solana, around the clock. A sign: a token's value (SOL per token) moving more than a normal day moves it. A staking token's value moves only when its pool counts a new epoch, so a move inside one epoch is the signature of the Hylo exploit of 11 Dec 2026. Each sign lists the routes exposed to it and what Hermes did there.",
     }),
   };
 }

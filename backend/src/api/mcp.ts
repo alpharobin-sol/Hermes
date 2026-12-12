@@ -43,7 +43,7 @@ const LATEST = MCP_PROTOCOL_VERSIONS[0];
 const INSTRUCTIONS = [
   "Hermes compares Solana yield routes (liquid staking and lending, for SOL and USDC) and rates each with a Safety Score from 0 to 100 built from live data: size, track record, 30-day outflows and how easily a deposit can leave, less deductions for a failed backing check, a pause by Hermes's minute watch, validator concentration and past incidents.",
   "Every minute Hermes also watches each route for a token's value jumping or falling more than it ever does, deposits running and collateral off its price (after the Hylo exploit of 11 Dec 2026). A route's watch field says what it sees and whether Hermes paused new deposits: tell people when it is set.",
-  "Every 15 seconds Hermes also reads every staking token on Solana over 1,000 SOL, every token Sanctum Infinity holds and every collateral token behind a lending route, from its stake pool. A value that moves inside one epoch is the Hylo signature. solana_watch lists the open signs and the Hermes routes exposed to each.",
+  "Hermes also watches the staking tokens its routes hold or lend against, across Solana, around the clock. A value that moves inside one epoch is the Hylo signature. solana_watch lists the open signs and the Hermes routes exposed to each.",
   'These tools are read only. They never move funds, build a transaction or read a wallet.',
   'Rates and shares are decimals: an apy of 0.05 is 5%. APY is today\'s rate, never a promise of returns.',
   'Top rated means a Safety Score of 80 or more and low risk. A high score means less risk found in the data Hermes reads, not none: never call a route guaranteed, risk-free or the safest.',
@@ -210,13 +210,9 @@ const TOOLS: Tool[] = [
     name: 'solana_watch',
     title: 'Solana-wide watch',
     description:
-      "Every staking token on Solana that Hermes watches (over 1,000 SOL, every token Sanctum Infinity holds, every collateral token behind a lending route), read from its stake pool every 15 seconds: open signs (a value jump of 0.25% or more, or a fall of 0.05% or more, in the last day; inside one epoch is the signature of the Hylo exploit) with the Hermes routes exposed to each and what Hermes did there. tokens=true adds every token watched with its SOL, value and epoch.",
-    inputSchema: {
-      type: 'object',
-      properties: { tokens: { type: 'boolean', description: 'Add every token watched and its last reading' } },
-      additionalProperties: false,
-    },
-    run: (args) => watchAnswer({ tokens: args.tokens }),
+      "Open signs on staking tokens across Solana that Hermes's routes hold or lend against: a value that moved more than staking explains, in the last day (inside one epoch is the signature of the Hylo exploit), with the Hermes routes exposed to each and what Hermes did there (paused deposits, alerted, or recorded). live says whether the watch is reading now.",
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    run: () => watchAnswer(),
   },
   {
     name: 'service_health',

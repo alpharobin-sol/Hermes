@@ -104,7 +104,7 @@ export const OPENAPI = {
           price: { ...nnum, description: "The market's price now, USD (Jupiter's price API)" },
           protocolPrice: { ...nnum, description: 'The price the protocol values it at, USD, when Hermes can read it' },
           peg: { type: ['string', 'null'], enum: ['usd', 'sol', null], description: 'What it should hold: a dollar, or its usual price in SOL' },
-          flag: { ...nstr, description: 'Why Hermes flags it now: 5% or more off its peg, or valued 5% or more above the market' },
+          flag: { ...nstr, description: 'Why Hermes flags it now: well off its peg, or valued above the market' },
         },
       },
       Collateral: {
@@ -132,7 +132,7 @@ export const OPENAPI = {
       },
       Watch: {
         type: 'object',
-        description: "What Hermes's minute watch sees on the route now. Null when nothing",
+        description: "What Hermes's watch sees on the route now. Null when nothing",
         properties: {
           depositsPaused: { type: 'boolean' },
           reason: nstr,
@@ -433,28 +433,20 @@ export const OPENAPI = {
     },
     '/v1/watch': {
       get: {
-        summary: 'The Solana-wide watch: every staking token read every 15 seconds, open signs and the routes exposed to each',
+        summary: 'The Solana-wide watch: open signs on staking tokens and the routes exposed to each',
         description:
-          "Every stake pool of the SPL, Sanctum multi-validator and Sanctum single-validator programs holding 1,000 SOL or more, every token Sanctum Infinity holds and every collateral token behind a lending route, read from its stake pool every 15 seconds. A sign: the value (SOL per token) rising 0.25% or more between two readings (plus twice each crossed epoch's staking), or falling 0.05% or more and holding at the next reading, open for a day after the last. A move inside one epoch is the signature of the Hylo exploit of 11 Dec 2026. Each sign lists the Hermes routes exposed to the token and what Hermes does there: pause deposits, alert, or record.",
-        parameters: [{ name: 'tokens', in: 'query', required: false, schema: { type: 'boolean' }, description: 'Add every token watched and its last reading' }],
+          "Hermes watches the staking tokens its routes hold or lend against, across Solana, around the clock. A sign: a token's value (SOL per token) moving more than staking explains, open for a day after it was last seen. A move inside one epoch is the signature of the Hylo exploit of 11 Dec 2026. Each sign lists the Hermes routes exposed to the token and what Hermes does there: pause deposits, alert, or record.",
         responses: {
           '200': envelope({
             type: 'object',
-            required: ['everySeconds', 'minSol', 'watched', 'programs', 'lastRead', 'signs', 'tokens'],
+            required: ['live', 'signs'],
             properties: {
-              everySeconds: num,
-              minSol: { type: 'number', description: 'Pools holding this much SOL or more are watched' },
-              watched: num,
-              programs: {
-                type: 'array',
-                items: { type: 'object', required: ['program', 'name', 'pools', 'watched'], properties: { program: str, name: str, pools: num, watched: num } },
-              },
-              lastRead: { type: ['string', 'null'], format: 'date-time' },
+              live: { type: 'boolean', description: 'Whether the watch is reading now' },
               signs: {
                 type: 'array',
                 items: {
                   type: 'object',
-                  required: ['token', 'mint', 'route', 'kind', 'title', 'detail', 'move', 'threshold', 'inEpoch', 'depositsPaused', 'since', 'lastSeen', 'exposure'],
+                  required: ['token', 'mint', 'route', 'kind', 'title', 'detail', 'move', 'inEpoch', 'depositsPaused', 'since', 'lastSeen', 'exposure'],
                   properties: {
                     token: str,
                     mint: nstr,
@@ -463,7 +455,6 @@ export const OPENAPI = {
                     title: str,
                     detail: str,
                     move: { type: 'number', description: 'The move in value, decimal' },
-                    threshold: { type: 'number', description: 'The line it crossed' },
                     inEpoch: { type: ['boolean', 'null'], description: 'Between two readings of the same epoch' },
                     depositsPaused: { type: 'boolean', description: 'Hermes paused new deposits into its own route' },
                     since: { type: 'string', format: 'date-time' },
@@ -484,30 +475,6 @@ export const OPENAPI = {
                     },
                   },
                 },
-              },
-              tokens: {
-                oneOf: [
-                  {
-                    type: 'array',
-                    items: {
-                      type: 'object',
-                      required: ['symbol', 'mint', 'pool', 'program', 'sol', 'value', 'epoch', 'readAt', 'infinityShare', 'route'],
-                      properties: {
-                        symbol: str,
-                        mint: str,
-                        pool: str,
-                        program: str,
-                        sol: num,
-                        value: { type: ['number', 'null'], description: 'SOL per token at the last reading' },
-                        epoch: { type: ['number', 'null'] },
-                        readAt: { type: ['string', 'null'], format: 'date-time' },
-                        infinityShare: { type: ['number', 'null'], description: 'Its share of the SOL in Sanctum Infinity' },
-                        route: nstr,
-                      },
-                    },
-                  },
-                  { type: 'null' },
-                ],
               },
             },
           }),

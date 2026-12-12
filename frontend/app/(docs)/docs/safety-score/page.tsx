@@ -49,7 +49,7 @@ export default function SafetyScore() {
 
       <Section slug="safety-score" id="market">
         <p>
-          Beside the score, each route shows its market today, read from the chain or the protocol every 10 minutes. It
+          Beside the score, each route shows its market today, read from the chain or the protocol. It
           sits under the picked route on a laptop or desktop, in Details on a phone, and on every route page.
         </p>
         <Table
@@ -68,10 +68,9 @@ export default function SafetyScore() {
         </p>
         <p>
           Lending routes also show what backs the loans: the collateral borrowers have posted where it can back the
-          reserve&apos;s loans, how much of each, its price on the market and the price the protocol counts it at, read every
-          minute. A market that counts collateral above what the market pays can lend more than it covers, which is how
-          Hylo&apos;s two prices for hyloSOL cost it on 11 December. Hermes flags collateral 5% or more off its peg or
-          valued 5% or more above the market. On 12 December it flagged hyUSD in Project 0&apos;s market: about $88,000
+          reserve&apos;s loans, how much of each, its price on the market and the price the protocol counts it at. A market that counts collateral above what the market pays can lend more than it covers, which is how
+          Hylo&apos;s two prices for hyloSOL cost it on 11 December. Hermes flags collateral well off its peg or valued
+          above the market. On 12 December it flagged hyUSD in Project 0&apos;s market: about $88,000
           posted, trading near $0.77 while Project 0 last counted it at $0.998.
         </p>
         <p>The backing check, the first deduction above, runs on the same reads:</p>
@@ -102,8 +101,7 @@ export default function SafetyScore() {
       <Section slug="safety-score" id="limits">
         <Callout tone="warning">
           <p>
-            The score does not cover smart contract bugs, or a depeg or attack that starts and ends between two readings a
-            minute apart.
+            The score does not cover smart contract bugs, or a depeg or attack that starts and ends between two readings.
           </p>
         </Callout>
       </Section>

@@ -8,8 +8,8 @@ import { liquidityDrains } from './market-check';
 import { isLendingRoute, routeCollateral } from './collateral';
 import { usageFailures } from './usage';
 import { dbReady, pool } from './db';
-import { openValueEvents, SOLANA_PREFIX, subjectName, watchReport, WatchReport, watchState } from './watch';
-import { exposureOf, Exposure, FAST_MS, solanaWatchReport, SolanaWatchReport, symbolOf } from './solana-watch';
+import { openValueEvents, openWatchEvents, PROGRAM_PREFIX, SOLANA_PREFIX, subjectName, watchReport, WatchReport, watchState } from './watch';
+import { exposureOf, Exposure, FAST_MS, infinityBasket, programName, routePrograms, solanaWatchReport, SolanaWatchReport, symbolOf } from './solana-watch';
 
 /**
  * THE INTELLIGENCE REPORT (12 Dec 2026, owner's ask after Hylo: "always send such intelligence report to the admin
@@ -30,7 +30,7 @@ const worst = (statuses: CheckStatus[]): CheckStatus => {
   return statuses.includes('ok') ? 'ok' : 'no-data';
 };
 
-export type CheckKey = 'rate' | 'value' | 'outflow' | 'collateral' | 'exposure' | 'backing' | 'terms' | 'exit' | 'peg' | 'pools' | 'incidents' | 'sends';
+export type CheckKey = 'rate' | 'value' | 'outflow' | 'collateral' | 'exposure' | 'code' | 'backing' | 'terms' | 'exit' | 'peg' | 'pools' | 'incidents' | 'sends';
 
 export interface CheckDef {
   key: CheckKey;
@@ -52,7 +52,7 @@ export const CHECKS: CheckDef[] = [
   {
     key: 'value',
     label: 'Value',
-    every: 'Every 15 seconds for stake pools, every minute for the rest',
+    every: 'Every 15 seconds for every staking token (stake pools, mSOL, INF), every minute for lending and vault shares',
     what: "A staking token's or share's value jumping 0.25% or more, or falling 0.05% or more, between two readings. Inside one epoch is the Hylo signature.",
     acts: 'Pauses new deposits for a day after the last sign, takes 25 points off the score, alerts and webhooks within the minute.',
   },
@@ -66,16 +66,23 @@ export const CHECKS: CheckDef[] = [
   {
     key: 'collateral',
     label: 'Collateral',
-    every: 'Every minute',
-    what: "Each token borrowers post behind a lending route's loans, against its peg and against the price the protocol counts.",
+    every: 'Every 15 seconds for collateral worth 0.5% or more of a route, every minute for the rest',
+    what: "Each token borrowers post behind a lending route's loans, in every market the route lends into, against its peg and against the price the protocol counts.",
     acts: 'Alerts from 0.5% of the route, pauses deposits from 5%.',
   },
   {
     key: 'exposure',
     label: 'Exposure',
     every: 'Every 15 seconds',
-    what: "Every staking token on Solana over 1,000 SOL, every token Sanctum Infinity holds and every collateral token, read from its stake pool, linked to the routes that hold or lend against it.",
-    acts: "Pauses INF deposits when a token Infinity takes in jumps inside one epoch. Otherwise alerts from 0.5% of the route and pauses from 5%.",
+    what: "Every staking token on Solana over 1,000 SOL, every token Sanctum Infinity holds and every collateral token behind Kamino Lend, the Kamino vaults, Jupiter Lend and Project 0, read from its stake pool, linked to the routes that take it in or lend against it.",
+    acts: "One rule for every protocol: pauses deposits when a token the route takes in or accepts as collateral jumps inside one epoch, whatever its share. Otherwise alerts from 0.5% of the route and pauses from 5%.",
+  },
+  {
+    key: 'code',
+    label: 'Program code',
+    every: 'Every 15 seconds',
+    what: "Every program a route runs on (the stake pool programs, Marinade, Infinity and its price calculators, Kamino Lend, vaults, farms and Scope, Jupiter Lend, Project 0): when its code was last deployed and who may upgrade it.",
+    acts: 'Records an upgrade or a new upgrade authority for the admin, with the routes on it. No pause or alert: protocols upgrade often.',
   },
   {
     key: 'backing',
@@ -143,6 +150,15 @@ export interface RouteIntel {
   status: CheckStatus; // the worst of its checks
   listing: string; // live, paused or delisted by the admin, or paused by the watch
   checks: CheckResult[]; // the checks that apply to it
+  depends: Dependency[]; // what it runs on and what it holds or lends against
+}
+
+export interface Dependency {
+  kind: 'program' | 'value' | 'token' | 'collateral' | 'stake';
+  name: string;
+  detail: string;
+  share: number | null; // of the route, where it has one
+  status: CheckStatus;
 }
 
 export interface ProtocolIntel {
@@ -196,8 +212,6 @@ function applies(key: CheckKey, config: RouteConfig, hasValue: boolean): boolean
       return hasValue;
     case 'collateral':
       return isLendingRoute(config);
-    case 'exposure':
-      return config.source.kind === 'infinity' || isLendingRoute(config);
     case 'backing':
       return backingApplies(config);
     case 'peg':
@@ -210,7 +224,13 @@ function applies(key: CheckKey, config: RouteConfig, hasValue: boolean): boolean
 
 async function routeChecks(
   row: AdminRoute,
-  context: { pegs: Map<string, PegToken>; drains: Set<string>; failures: Map<string, { count: number; reason: string; stage: string }>; records: Map<string, string[]> }
+  context: {
+    pegs: Map<string, PegToken>;
+    drains: Set<string>;
+    failures: Map<string, { count: number; reason: string; stage: string }>;
+    records: Map<string, string[]>;
+    solana: SolanaWatchReport;
+  }
 ): Promise<RouteIntel> {
   const config = getRoute(row.id)!;
   const route = row.route;
@@ -230,9 +250,10 @@ async function routeChecks(
 
   // Value and deposits running
   const stakePool = config.source.kind === 'stake-pool';
+  const fast = stakePool || config.source.kind === 'marinade' || config.source.kind === 'infinity';
   const value = event(['value-jump', 'value-fall']);
   if (value.length) add('value', value.some((e) => e.hold) ? 'failing' : 'watching', value.map((e) => e.title).join('. '));
-  else add('value', 'ok', stakePool ? `Read on chain every ${Math.round(FAST_MS() / 1000)} seconds. No move past its line.` : 'Read every minute. No move past its line.');
+  else add('value', 'ok', fast ? `Read on chain every ${Math.round(FAST_MS() / 1000)} seconds. No move past its line.` : 'Read every minute. No move past its line.');
   const outflow = event(['fast-outflow']);
   if (outflow.length) add('outflow', 'failing', outflow.map((e) => e.title).join('. '));
   else add('outflow', 'ok', 'No fall of 10% or more within 30 minutes.');
@@ -253,7 +274,26 @@ async function routeChecks(
   const recorded = context.records.get(row.id) ?? [];
   if (exposed.length) add('exposure', exposed.some((e) => e.hold) ? 'failing' : 'watching', exposed.map((e) => e.title).join('. '));
   else if (recorded.length) add('exposure', 'watching', `${recorded.join('. ')}. Under the alert line.`);
-  else add('exposure', 'ok', config.source.kind === 'infinity' ? "Every token Infinity holds, read every 15 seconds. None moved." : 'Every staking token posted as collateral, read every 15 seconds. None moved.');
+  else
+    add(
+      'exposure',
+      'ok',
+      config.source.kind === 'infinity'
+        ? `Every token Infinity holds, read every ${Math.round(FAST_MS() / 1000)} seconds. None moved.`
+        : isLendingRoute(config)
+          ? `Every staking token posted as collateral, read every ${Math.round(FAST_MS() / 1000)} seconds. None moved.`
+          : 'Holds stake only, no other token.'
+    );
+
+  // The programs it runs on
+  const programs = routePrograms(config);
+  const report = context.solana;
+  const marks = new Map(report.code.map((c) => [c.program, c]));
+  const changed = openWatchEvents().filter((e) => e.kind === 'program' && programs.includes(e.routeId.slice(PROGRAM_PREFIX.length)));
+  const unread = programs.filter((p) => !marks.get(p)?.slot);
+  if (changed.length) add('code', 'watching', changed.map((e) => e.title).join('. '));
+  else if (unread.length === programs.length) add('code', 'no-data', 'Not read yet.');
+  else add('code', 'ok', `${programs.length} ${programs.length === 1 ? 'program' : 'programs'}, none changed in a day.`);
 
   // Backing and terms
   const backing = route?.market?.backing ?? null;
@@ -301,7 +341,45 @@ async function routeChecks(
 
   const control = row.control.value;
   const listing = control.status !== 'live' ? `${control.status} by the admin` : watch.held ? `paused by the watch: ${watch.hold?.reason}` : route ? 'live' : 'off the site';
-  return { id: row.id, name: row.name, protocol: row.protocol, token: row.token, category: row.category, status: worst(checks.map((c) => c.status)), listing, checks };
+  // What it runs on and what it holds or lends against
+  const depends: Dependency[] = [];
+  for (const program of programs) {
+    const mark = marks.get(program);
+    const event = changed.find((e) => e.routeId === `${PROGRAM_PREFIX}${program}`);
+    depends.push({
+      kind: 'program',
+      name: programName(program),
+      detail: event ? event.title : mark?.slot ? `Last deployed at slot ${mark.slot.toLocaleString('en-US')}. ${mark.authority ? `Upgradeable by ${mark.authority.slice(0, 4)}…${mark.authority.slice(-4)}` : 'No one can upgrade it'}.` : 'Not read yet.',
+      share: null,
+      status: event ? 'watching' : mark?.slot ? 'ok' : 'no-data',
+    });
+  }
+  depends.push({
+    kind: 'value',
+    name: route?.receipt ?? `${row.name}'s share`,
+    detail: fast ? `Its value, read on chain every ${Math.round(FAST_MS() / 1000)} seconds.` : 'Its value, read every minute.',
+    share: null,
+    status: value.length ? (value.some((e) => e.hold) ? 'failing' : 'watching') : 'ok',
+  });
+  if (config.category === 'liquid-staking' && config.source.kind !== 'infinity') {
+    depends.push({ kind: 'stake', name: 'Validator stake', detail: 'Native stake across its validators, checked against what holders are owed (Backing).', share: null, status: backing ? (backing.status === 'ok' ? 'ok' : 'watching') : 'no-data' });
+  }
+  if (config.source.kind === 'infinity') {
+    const held = [...infinityBasket()].sort((a, b) => b[1].share - a[1].share);
+    for (const [mint, entry] of held.slice(0, 8)) {
+      depends.push({ kind: 'token', name: symbolOf(mint), detail: entry.inputEnabled ? 'Held, and Infinity still takes it in.' : 'Held. Infinity no longer takes it in.', share: entry.share, status: 'ok' });
+    }
+    if (held.length > 8) depends.push({ kind: 'token', name: `${held.length - 8} more tokens`, detail: `Each read every ${Math.round(FAST_MS() / 1000)} seconds.`, share: held.slice(8).reduce((n, [, e]) => n + e.share, 0), status: 'ok' });
+  }
+  if (isLendingRoute(config)) {
+    const collateral = routeCollateral(row.id);
+    for (const item of collateral?.items.slice(0, 8) ?? []) {
+      depends.push({ kind: 'collateral', name: item.symbol, detail: item.flag ?? `Posted where it can back the route's loans, valued by ${collateral!.protocol}.`, share: item.share, status: item.flag ? 'watching' : 'ok' });
+    }
+    if (collateral && collateral.kinds > 8) depends.push({ kind: 'collateral', name: `${collateral.kinds - 8} more kinds`, detail: 'Priced every minute.', share: null, status: 'ok' });
+  }
+
+  return { id: row.id, name: row.name, protocol: row.protocol, token: row.token, category: row.category, status: worst(checks.map((c) => c.status)), listing, checks, depends };
 }
 
 async function deliveries(): Promise<{ alerts: { routeId: string; kind: string; at: number }[]; webhooks: { routeId: string; kind: string; at: number }[] }> {
@@ -353,7 +431,8 @@ export async function intelReport(): Promise<IntelReport> {
     }
   }
 
-  const routeIntel = await Promise.all(rows.map((row) => routeChecks(row, { pegs: pegMap, drains, failures: failureMap, records })));
+  const solana = solanaWatchReport();
+  const routeIntel = await Promise.all(rows.map((row) => routeChecks(row, { pegs: pegMap, drains, failures: failureMap, records, solana })));
   const protocols = new Map<string, RouteIntel[]>();
   for (const route of routeIntel) protocols.set(route.protocol, [...(protocols.get(route.protocol) ?? []), route]);
   const protocolIntel: ProtocolIntel[] = [...protocols.entries()]
@@ -383,7 +462,7 @@ export async function intelReport(): Promise<IntelReport> {
     },
     protocols: protocolIntel,
     reports,
-    solana: solanaWatchReport(),
+    solana,
     generatedAt: new Date().toISOString(),
   };
 }

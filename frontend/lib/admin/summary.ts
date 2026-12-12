@@ -54,7 +54,8 @@ export function attentionItems(data: Overview): Attention[] {
   }
   for (const sign of data.watch?.signs ?? []) {
     if (sign.hold && !sign.subject.startsWith("sol:")) continue
-    items.push({ key: `g-${sign.subject}-${sign.kind}`, tone: "warning", text: `${sign.subject.startsWith("sol:") ? `${sign.name}, across Solana` : sign.name}: ${sign.title}`, to: "/intelligence" })
+    const where = sign.subject.startsWith("sol:") ? `${sign.name}, across Solana` : sign.subject.startsWith("prog:") ? `${sign.name}, program` : sign.name
+    items.push({ key: `g-${sign.subject}-${sign.kind}`, tone: "warning", text: `${where}: ${sign.title}`, to: "/intelligence" })
   }
   for (const probe of health.rpc) {
     if (!probe.ok && probe.error !== "Not set") items.push({ key: `rpc-${probe.name}`, tone: "critical", text: `${probe.name} isn't answering: ${probe.error}`, to: "/data" })

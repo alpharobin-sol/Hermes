@@ -17,7 +17,7 @@ import { flushWalletCounts } from './services/wallets';
 import { loadFits } from './services/fuse';
 import { flushApiUsage, loadApiKeys } from './services/api-keys';
 import { checkWebhooks, checkWebhooksNow } from './services/webhooks';
-import { onWatchEvent, SOLANA_PREFIX } from './services/watch';
+import { isRouteSubject, onWatchEvent } from './services/watch';
 import { startSolanaWatch } from './services/solana-watch';
 import { markUptime } from './services/uptime';
 import { adminEmails, adminSetupProblems } from './admin/auth';
@@ -47,8 +47,9 @@ function main() {
   void loadApiKeys();
   // The minute watch (services/watch.ts, after Hylo): a new sign on a route goes to alerts and webhooks at once
   onWatchEvent((event) => {
-    // A token Hermes doesn't route to reaches people through the routes exposed to it, which get their own event
-    if (event.routeId.startsWith(SOLANA_PREFIX)) return;
+    // A token Hermes doesn't route to reaches people through the routes exposed to it, which get their own event. A
+    // program's change is for the admin only.
+    if (!isRouteSubject(event.routeId)) return;
     void checkAlertsNow();
     void checkWebhooksNow();
   });

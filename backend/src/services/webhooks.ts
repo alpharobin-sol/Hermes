@@ -24,12 +24,12 @@ import { envClients } from './api-keys';
  *   deposits.outflow 15% or more of the route's deposits, in its token, left in a day
  *   terms.changed    a market parameter changed in the last day (limits, LTVs, fees, the rate curve, the price feed)
  *   backing.failed   Hermes's check of the chain found less than holders are owed, or the value fell
- *   watch.flagged    the minute watch saw the token's or share's value jump or fall, or deposits leave within 30
- *                    minutes (12 Dec 2026, after Hylo), or the Solana-wide watch saw a staking token the route holds
- *                    or lends against jump or fall (kind "exposure"), and whether it paused new deposits. Sent within
- *                    the minute.
- *   collateral.flagged collateral behind a lending route's loans trades 5% or more off its peg or under the
- *                    protocol's price, worth 0.5% or more of the route. Sent within the minute.
+ *   watch.flagged    the watch saw the token's or share's value move more than it should, or deposits leave fast
+ *                    (12 Dec 2026, after Hylo), or the Solana-wide watch saw a staking token the route holds or lends
+ *                    against move (kind "exposure"), and whether it paused new deposits. Sent at once.
+ *   collateral.flagged collateral behind a lending route's loans fell well off its price or is valued above the
+ *                    market. Sent at once.
+ * The lines and cadences behind the two stay off the public descriptions (owner's call, 12 Dec 2026): see watch.ts.
  * A webhook made to follow every event before 12 Dec follows the two new ones too.
  * Each POST is signed: Hermes-Signature "t=<unix seconds>,v1=<hex HMAC-SHA256 of `${t}.${body}` with the secret>".
  * The secret is shown once and kept encrypted (WEBHOOKS_SECRET, or ADMIN_SECRET). A failed send is tried again at
@@ -47,9 +47,9 @@ export const WEBHOOK_EVENTS = {
   'terms.changed': 'A market parameter changed in the last day: limits, LTVs, fees, the rate curve, the price feed',
   'backing.failed': "Hermes's check of the chain found less behind the token than holders are owed, or its value fell",
   'watch.flagged':
-    "Hermes's minute watch saw the token's or share's value jump or fall more than it ever does between readings, or 10% or more of the deposits leave within 30 minutes, or its Solana-wide watch saw a staking token the route holds or lends against jump or fall (kind exposure). Says whether Hermes paused new deposits. Sent within the minute",
+    "Hermes's watch saw the token's or share's value move more than staking or lending explains, or deposits leave far faster than usual, or a staking token the route holds or lends against move (kind exposure). Says whether Hermes paused new deposits. Sent at once",
   'collateral.flagged':
-    "Collateral behind a lending route's loans trades 5% or more off its peg or 5% or more under the protocol's price, worth 0.5% or more of the route. Sent within the minute",
+    "Collateral behind a lending route's loans fell well off its price, or the protocol values it above the market. Sent at once",
 } as const;
 
 export type WebhookEvent = keyof typeof WEBHOOK_EVENTS;

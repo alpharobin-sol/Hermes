@@ -148,11 +148,10 @@ class Hermes:
         days from its own record: a mark every 5 minutes the API ran."""
         return self._request("GET", "/v1/health")
 
-    def solana_watch(self, tokens: bool = False) -> Answer:
-        """The Solana-wide watch: every staking token over 1,000 SOL, every token Sanctum Infinity holds and every
-        collateral token behind a lending route, read from its stake pool every 15 seconds. Open signs, each with the
-        Hermes routes exposed to it. tokens=True adds every token watched and its last reading."""
-        return self._request("GET", "/v1/watch", {"tokens": "true" if tokens else None})
+    def solana_watch(self) -> Answer:
+        """The Solana-wide watch: open signs on the staking tokens Hermes's routes hold or lend against, each with the
+        Hermes routes exposed to it and what Hermes did there."""
+        return self._request("GET", "/v1/watch")
 
     def badge_url(self, route_id: str) -> str:
         """The address of a route's Safety badge, an SVG to show with <img>. Builds the URL only, no request. Link

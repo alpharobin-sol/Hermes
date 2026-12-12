@@ -2,10 +2,13 @@ import { Connection, PublicKey } from '@solana/web3.js';
 import { logger } from '../utils/logger';
 import { getRoute, ROUTES, RouteConfig } from '../registry/routes';
 import { connection, getRate, http } from './rates';
-import { collateralExposure, collateralMints } from './collateral';
+import { collateralExposure, collateralFastPricedAt, collateralMints, repriceCollateral } from './collateral';
+import { dbReady, pool as db } from './db';
 import {
   Finding,
   liftedAt,
+  PROGRAM_PREFIX,
+  runCollateralWatch,
   normalOf,
   openValueEvents,
   raiseEvent,
@@ -26,17 +29,25 @@ import {
  * Every hour Hermes lists every stake pool of the three stake pool programs (SPL, and Sanctum's multi-validator and
  * single-validator ones: about 1,700 pools on 12 Dec 2026) and keeps those holding 1,000 SOL or more, every pool whose
  * token Hermes routes to, every token Infinity holds and every token posted as collateral behind a lending route.
- * Every 15 seconds it reads each one's SOL and supply in one call per 100 pools and checks the value:
+ * Every 15 seconds it reads:
+ * - each kept pool's SOL, supply and epoch, in one call per 100 pools
+ * - mSOL's price in Marinade's state, and INF's SOL and supply, so every staking route's own token is read as often
+ * - Infinity's list of tokens (what it holds, whether it still takes each in, and which program prices each)
+ * - the code of every program a route runs on (when each was last upgraded, and who may upgrade it)
+ * - the market's price of the collateral that matters most behind each lending route
+ * A value is checked like this:
  * - a jump of 0.25% or more between two readings (plus twice each crossed epoch's staking), at once, since the
  *   account is read whole. A move inside one epoch is the Hylo signature: a staking token's value moves only when its
  *   pool counts a new epoch.
  * - a fall of 0.05% or more, once the next reading holds it.
- * Hermes's own routes' pools get their event at once, on the route (deposits paused). A token Hermes doesn't route to
- * gets its event under "sol:<mint>", and every route that holds it or lends against it gets an exposure event:
- * - Sanctum Infinity: a token it holds and takes in that jumped inside one epoch pauses deposits into INF, whatever
- *   its share, since Infinity prices it at the live value. Otherwise an alert from 0.5% of INF, a pause from 5%.
- * - A lending route: collateral that may back its loans, an alert from 0.5% of the route, a pause from 5%.
- * Smaller exposure is recorded for the admin's intelligence report without an alert.
+ * Hermes's own routes' tokens get their event at once, on the route (deposits paused). A token Hermes doesn't route to
+ * gets its event under "sol:<mint>", and every route exposed to it gets an exposure event, by one rule for every
+ * protocol (11 Dec's lesson, applied wherever a protocol takes a token in at its live value):
+ * - a token a route takes in (Sanctum Infinity's tokens) or lets borrowers post as collateral (Kamino Lend, the Kamino
+ *   vaults, Jupiter Lend, Project 0) that jumped inside one epoch pauses deposits into the route, whatever its share.
+ * - any other move: an alert from 0.5% of the route, a pause from 5%.
+ * Smaller exposure is recorded for the admin's intelligence report without an alert. A program's change is recorded
+ * under "prog:<program>" for the admin.
  */
 
 const MINUTE_MS = 60_000;
@@ -53,7 +64,6 @@ const VALUE_OFFSET = 258; // total_lamports u64, pool_token_supply u64, last_upd
 const MIN_SOL = () => Number(process.env.SOLANA_WATCH_MIN_SOL) || 1_000;
 export const FAST_MS = () => Math.max(5_000, Number(process.env.SOLANA_WATCH_MS) || 15_000);
 const BATCH = 100;
-const BASKET_MS = 10 * MINUTE_MS;
 export const EXPOSURE_ALERT_SHARE = 0.005;
 export const EXPOSURE_HOLD_SHARE = 0.05;
 
@@ -61,6 +71,29 @@ const INFINITY_PROGRAM = new PublicKey('5ocnV1qiCgaQR8Jb8xWnVbApfaygJ8tNoZfgPwsg
 const [INFINITY_LIST] = PublicKey.findProgramAddressSync([Buffer.from('lst-state-list')], INFINITY_PROGRAM);
 const LST_STATE_SIZE = 80; // input disabled at 0, its SOL value at 8, its mint at 16, its value calculator at 48
 const INFINITY_ROUTE = ROUTES.find((route) => route.source.kind === 'infinity');
+const [INFINITY_STATE] = PublicKey.findProgramAddressSync([Buffer.from('state')], INFINITY_PROGRAM);
+
+// Marinade's state: mSOL's supply (u64) at byte 504 and its price in SOL times 2^32 (u64) at byte 512, checked against
+// Marinade's own SDK on 12 Dec 2026
+const MARINADE_STATE = new PublicKey('8szGkuLTAux9XMgZ2vtY39jVSowEcpBfFfD8hXSEqdGC');
+const MARINADE_PRICE_OFFSET = 512;
+const MARINADE_ROUTE = ROUTES.find((route) => route.source.kind === 'marinade');
+
+// The programs Hermes's routes run on. A route's own stake pool program is added from the pool it reads; Infinity's
+// price calculators are added from its list.
+const UPGRADEABLE_LOADER = new PublicKey('BPFLoaderUpgradeab1e11111111111111111111111');
+const PROGRAMS: Record<string, string> = {
+  ...STAKE_POOL_PROGRAMS,
+  MarBmsSgKXdrN1egZf5sqe1TMai9K1rChYNDJgjq7aD: 'Marinade',
+  '5ocnV1qiCgaQR8Jb8xWnVbApfaygJ8tNoZfgPwsgx9kx': 'Sanctum Infinity',
+  KLend2g3cP87fffoy8q1mQqGKjrxjC8boSyAYavgmjD: 'Kamino Lend',
+  KvauGMspG5k6rtzrqqn7WNn3oZdyKqLKwK2XWQ8FLjd: 'Kamino vaults',
+  FarmsPZpWu9i7Kky8tPN37rs2TpmMrAZrC7S7vJa91Hr: 'Kamino farms',
+  HFn8GnPADiny6XqUoWE8uRPPxb29ikn4yTuPa9MF2fWJ: 'Kamino Scope (prices)',
+  jup3YeL8QhtSx1e253b2FDvsMNC87fDrgQZivbrndc9: 'Jupiter Lend',
+  jupeiUmn818Jg1ekPURTpr4mFo29p46vygyykFJ3wZC: 'Jupiter Lend liquidity',
+  MFv2hWf31Z9kbCa1snEPYctwafyhdvnV7FZnsebVacA: 'Project 0',
+};
 
 // Many RPCs refuse a program-wide query: Hermes's own first, then one that answers it
 const gpaRpcs = (): Connection[] => {
@@ -99,6 +132,17 @@ const toConfirm = new Map<string, { base: Reading; kind: 'value-fall' }>();
 let basket = new Map<string, BasketEntry>();
 let basketAt = 0;
 let basketError: string | null = null;
+const calculators = new Map<string, number>(); // the programs that price Infinity's tokens, and how many each prices
+let networkEpoch: number | null = null; // the newest epoch any pool counted: the epoch for a value with none of its own
+const extras = new Map<string, { value: number | null; readAt: number | null; error: string | null }>(); // mSOL, INF
+interface ProgramMark {
+  slot: number; // when its code was last deployed
+  authority: string | null; // who may upgrade it, null when no one can
+}
+const programMarks = new Map<string, ProgramMark & { readAt: number }>();
+let programMarksLoaded = false;
+let programError: string | null = null;
+let collateralPriced = 0;
 let discoveredAt = 0;
 let discovery: { program: string; name: string; pools: number; watched: number }[] = [];
 let discoveryError: string | null = null;
@@ -116,32 +160,84 @@ export function symbolOf(mint: string): string {
   return routeOfMint(mint)?.receipt?.symbol ?? names.get(mint) ?? (pooled && pooled !== shortMint(mint) ? pooled : shortMint(mint));
 }
 
-setSubjectNamer((id) => (id.startsWith(SOLANA_PREFIX) ? symbolOf(id.slice(SOLANA_PREFIX.length)) : null));
+export const programName = (program: string): string => PROGRAMS[program] ?? (calculators.has(program) ? `Sanctum price calculator ${shortMint(program)}` : shortMint(program));
+
+setSubjectNamer((id) =>
+  id.startsWith(SOLANA_PREFIX) ? symbolOf(id.slice(SOLANA_PREFIX.length)) : id.startsWith(PROGRAM_PREFIX) ? programName(id.slice(PROGRAM_PREFIX.length)) : null
+);
 
 // ---------- Sanctum Infinity's basket ----------
 
-async function readBasket(): Promise<void> {
-  if (Date.now() - basketAt < BASKET_MS) return;
+function parseBasket(data: Buffer): void {
+  if (data.length % LST_STATE_SIZE !== 0) throw new Error('unexpected Infinity list');
+  const count = data.length / LST_STATE_SIZE;
+  let total = 0n;
+  for (let i = 0; i < count; i++) total += data.readBigUInt64LE(i * LST_STATE_SIZE + 8);
+  const next = new Map<string, BasketEntry>();
+  const calcs = new Map<string, number>();
+  for (let i = 0; i < count; i++) {
+    const at = i * LST_STATE_SIZE;
+    const mint = new PublicKey(data.subarray(at + 16, at + 48)).toBase58();
+    const value = data.readBigUInt64LE(at + 8);
+    next.set(mint, { share: total > 0n ? Number(value) / Number(total) : 0, inputEnabled: data[at] === 0 });
+    const calculator = new PublicKey(data.subarray(at + 48, at + 80)).toBase58();
+    calcs.set(calculator, (calcs.get(calculator) ?? 0) + 1);
+  }
+  // A token Infinity takes in that the watch doesn't read yet: list the pools again soon, not at the hour
+  const unseen = [...next.keys()].some((mint) => !basket.has(mint) && !byMint.has(mint));
+  if (unseen && basket.size > 0 && Date.now() - discoveredAt > 10 * MINUTE_MS) discoveredAt = 0;
+  basket = next;
+  calculators.clear();
+  for (const [calculator, n] of calcs) calculators.set(calculator, n);
   basketAt = Date.now();
+  basketError = null;
+}
+
+/**
+ * mSOL's and INF's values and Infinity's list, in one call: the staking routes whose token isn't an SPL stake pool
+ */
+async function readExtras(): Promise<Finding[]> {
+  const keys = [MARINADE_STATE, INFINITY_STATE, INFINITY_LIST];
+  const infMint = INFINITY_ROUTE?.receipt?.mint ? new PublicKey(INFINITY_ROUTE.receipt.mint) : null;
+  if (infMint) keys.push(infMint);
+  let infos: (import('@solana/web3.js').AccountInfo<Buffer> | null)[];
   try {
-    const info = await connection.getAccountInfo(INFINITY_LIST);
-    if (!info || info.data.length % LST_STATE_SIZE !== 0) throw new Error('unexpected Infinity list');
-    const count = info.data.length / LST_STATE_SIZE;
-    let total = 0n;
-    for (let i = 0; i < count; i++) total += info.data.readBigUInt64LE(i * LST_STATE_SIZE + 8);
-    const next = new Map<string, BasketEntry>();
-    for (let i = 0; i < count; i++) {
-      const at = i * LST_STATE_SIZE;
-      const mint = new PublicKey(info.data.subarray(at + 16, at + 48)).toBase58();
-      const value = info.data.readBigUInt64LE(at + 8);
-      next.set(mint, { share: total > 0n ? Number(value) / Number(total) : 0, inputEnabled: info.data[at] === 0 });
-    }
-    basket = next;
-    basketError = null;
+    infos = await fastConnection().getMultipleAccountsInfo(keys, 'confirmed');
+  } catch {
+    infos = await connection.getMultipleAccountsInfo(keys, 'confirmed');
+  }
+  const at = Date.now();
+  const [marinade, infState, list, infMintInfo] = infos;
+  try {
+    if (!list) throw new Error('no Infinity list');
+    parseBasket(list.data);
   } catch (error) {
-    basketAt = Date.now() - BASKET_MS + MINUTE_MS; // try again in a minute
     basketError = error instanceof Error ? error.message : String(error);
   }
+  const epoch = networkEpoch ?? undefined;
+  const found: Finding[] = [];
+  const step = async (route: RouteConfig | undefined, address: string, value: number | null, error: string | null) => {
+    if (!route?.receipt) return;
+    extras.set(route.id, { value, readAt: value !== null ? at : extras.get(route.id)?.readAt ?? null, error });
+    if (value === null) return;
+    const apy = (await getRate(route.source).catch(() => undefined))?.apy;
+    const finding = poolStep({ address, mint: route.receipt.mint, symbol: route.receipt.symbol, routeId: route.id }, { at, value, epoch }, apy);
+    if (finding) {
+      await raiseEvent(route.id, finding, at);
+      found.push(finding);
+    }
+  };
+  const marinadeValue =
+    marinade && marinade.data.length >= MARINADE_PRICE_OFFSET + 8 ? Number(marinade.data.readBigUInt64LE(MARINADE_PRICE_OFFSET)) / 2 ** 32 : null;
+  await step(MARINADE_ROUTE, MARINADE_STATE.toBase58(), marinadeValue && marinadeValue > 0 ? marinadeValue : null, marinadeValue ? null : "Marinade's state not read");
+  let infValue: number | null = null;
+  if (infState && infMintInfo && infState.data.length >= 8 && infMintInfo.data.length >= 45) {
+    const supply = Number(infMintInfo.data.readBigUInt64LE(36)) / 10 ** infMintInfo.data[44];
+    const sol = Number(infState.data.readBigUInt64LE(0)) / 1e9;
+    if (supply > 0 && sol > 0) infValue = sol / supply;
+  }
+  await step(INFINITY_ROUTE, INFINITY_STATE.toBase58(), infValue, infValue ? null : "Infinity's pool not read");
+  return found;
 }
 
 export const infinityBasket = () => basket;
@@ -240,6 +336,155 @@ async function discover(): Promise<void> {
   logger.info(`Solana watch: ${keep.size} of ${found.length} stake pools watched`);
 }
 
+// ---------- The programs routes run on ----------
+
+/** Every program a route runs on, with the routes on each, for the program watch and the admin */
+export function routePrograms(route: RouteConfig): string[] {
+  const out: string[] = [];
+  switch (route.source.kind) {
+    case 'stake-pool': {
+      const pool = pools.get(route.source.pool);
+      out.push(pool?.program ?? 'SPoo1Ku8WFXoNDMHPsrGSTSG1Y47rzgn41SLUNakuHy');
+      break;
+    }
+    case 'marinade':
+      out.push('MarBmsSgKXdrN1egZf5sqe1TMai9K1rChYNDJgjq7aD');
+      break;
+    case 'infinity':
+      out.push('5ocnV1qiCgaQR8Jb8xWnVbApfaygJ8tNoZfgPwsgx9kx', ...calculators.keys());
+      break;
+    case 'kamino':
+      out.push('KLend2g3cP87fffoy8q1mQqGKjrxjC8boSyAYavgmjD', 'HFn8GnPADiny6XqUoWE8uRPPxb29ikn4yTuPa9MF2fWJ');
+      break;
+    case 'kamino-vault':
+      out.push(
+        'KvauGMspG5k6rtzrqqn7WNn3oZdyKqLKwK2XWQ8FLjd',
+        'KLend2g3cP87fffoy8q1mQqGKjrxjC8boSyAYavgmjD',
+        'FarmsPZpWu9i7Kky8tPN37rs2TpmMrAZrC7S7vJa91Hr',
+        'HFn8GnPADiny6XqUoWE8uRPPxb29ikn4yTuPa9MF2fWJ'
+      );
+      break;
+    case 'jupiter-lend':
+      out.push('jup3YeL8QhtSx1e253b2FDvsMNC87fDrgQZivbrndc9', 'jupeiUmn818Jg1ekPURTpr4mFo29p46vygyykFJ3wZC');
+      break;
+    case 'project0':
+      out.push('MFv2hWf31Z9kbCa1snEPYctwafyhdvnV7FZnsebVacA');
+      break;
+  }
+  return out;
+}
+
+const watchedPrograms = (): string[] => [...new Set([...Object.keys(PROGRAMS), ...calculators.keys()])];
+const programData = new Map<string, PublicKey>();
+const programDataOf = (program: string): PublicKey => {
+  let found = programData.get(program);
+  if (!found) {
+    [found] = PublicKey.findProgramAddressSync([new PublicKey(program).toBuffer()], UPGRADEABLE_LOADER);
+    programData.set(program, found);
+  }
+  return found;
+};
+
+async function loadProgramMarks(): Promise<void> {
+  if (programMarksLoaded) return;
+  programMarksLoaded = true;
+  if (!db || !(await dbReady())) return;
+  try {
+    const { rows } = await db.query(`select value from app_settings where key = 'program_marks'`);
+    if (!rows.length) return;
+    const stored = JSON.parse(rows[0].value) as Record<string, ProgramMark>;
+    for (const [program, mark] of Object.entries(stored)) {
+      if (!programMarks.has(program)) programMarks.set(program, { ...mark, readAt: 0 });
+    }
+  } catch (error) {
+    logger.warn(`Program marks not read: ${error instanceof Error ? error.message : error}`);
+  }
+}
+
+async function saveProgramMarks(): Promise<void> {
+  if (!db || !(await dbReady())) return;
+  const value = JSON.stringify(Object.fromEntries([...programMarks].map(([program, mark]) => [program, { slot: mark.slot, authority: mark.authority }])));
+  await db
+    .query(`insert into app_settings (key, value) values ('program_marks', $1) on conflict (key) do update set value = excluded.value`, [value])
+    .catch((error) => logger.warn(`Program marks not saved: ${error instanceof Error ? error.message : error}`));
+}
+
+/**
+ * What one program's change means, in words, or null when nothing changed
+ */
+export function programFinding(program: string, before: ProgramMark | null, after: ProgramMark): Finding | null {
+  if (!before) return null;
+  const name = programName(program);
+  const routes = ROUTES.filter((route) => routePrograms(route).includes(program)).map((route) => (route.name.endsWith(route.token) ? route.name : `${route.name} ${route.token}`));
+  const on = routes.length ? ` Routes on it: ${routes.join(', ')}.` : '';
+  if (after.slot !== before.slot) {
+    return {
+      kind: 'program',
+      title: `${name}'s program was upgraded`,
+      detail: `Its code was deployed again at slot ${after.slot.toLocaleString('en-US')} (last at slot ${before.slot.toLocaleString('en-US')}).${on} Protocols upgrade often: check the protocol's announcement before anything else.`,
+      reason: `${name}'s program was upgraded`,
+      measured: after.slot - before.slot,
+      normal: null,
+      threshold: 0,
+      hold: false,
+    };
+  }
+  if (after.authority !== before.authority) {
+    const who = (key: string | null) => (key ? shortMint(key) : 'no one');
+    return {
+      kind: 'program',
+      title: after.authority ? `Who may upgrade ${name}'s program changed` : `${name}'s program can no longer be upgraded`,
+      detail: `Its upgrade authority went from ${who(before.authority)} to ${who(after.authority)}.${on}`,
+      reason: `${name}'s upgrade authority changed`,
+      measured: 0,
+      normal: null,
+      threshold: 0,
+      hold: false,
+    };
+  }
+  return null;
+}
+
+/**
+ * When each program's code was last deployed and who may upgrade it, in one call (the first 45 bytes of each program's
+ * data account). A change is recorded under "prog:<program>" for the admin.
+ */
+async function readPrograms(): Promise<void> {
+  await loadProgramMarks();
+  const programs = watchedPrograms();
+  const keys = programs.map(programDataOf);
+  const config = { dataSlice: { offset: 0, length: 45 }, commitment: 'confirmed' as const };
+  let infos: (import('@solana/web3.js').AccountInfo<Buffer> | null)[];
+  try {
+    infos = await fastConnection().getMultipleAccountsInfo(keys, config);
+  } catch {
+    infos = [];
+    for (let i = 0; i < keys.length; i += FALLBACK_BATCH) infos.push(...(await connection.getMultipleAccountsInfo(keys.slice(i, i + FALLBACK_BATCH), config)));
+  }
+  const at = Date.now();
+  let changed = false;
+  let missing = 0;
+  for (const [i, info] of infos.entries()) {
+    const program = programs[i];
+    // ProgramData: tag 3 (u32), the slot it was last deployed (u64), then an optional upgrade authority
+    if (!info || info.data.length < 13 || info.data.readUInt32LE(0) !== 3) {
+      missing += 1;
+      continue;
+    }
+    const mark: ProgramMark = {
+      slot: Number(info.data.readBigUInt64LE(4)),
+      authority: info.data[12] === 1 && info.data.length >= 45 ? new PublicKey(info.data.subarray(13, 45)).toBase58() : null,
+    };
+    const before = programMarks.get(program) ?? null;
+    programMarks.set(program, { ...mark, readAt: at });
+    if (!before || before.slot !== mark.slot || before.authority !== mark.authority) changed = true;
+    const finding = programFinding(program, before, mark);
+    if (finding) await raiseEvent(`${PROGRAM_PREFIX}${program}`, finding, at);
+  }
+  programError = missing ? `${missing} program${missing === 1 ? '' : 's'} not read` : null;
+  if (changed) await saveProgramMarks();
+}
+
 // ---------- The 15-second pass ----------
 
 /**
@@ -322,6 +567,7 @@ async function readPools(): Promise<{ read: number; failed: number; error: strin
       const supply = info.data.readBigUInt64LE(8);
       const epoch = Number(info.data.readBigUInt64LE(16));
       if (supply === 0n) continue;
+      if (networkEpoch === null || epoch > networkEpoch) networkEpoch = epoch;
       read += 1;
       const value = Number(total) / Number(supply);
       Object.assign(pool, { sol: Number(total) / 1e9, value, epoch, readAt: at });
@@ -344,12 +590,20 @@ export async function runSolanaWatch(): Promise<void> {
   running = true;
   const started = Date.now();
   try {
-    await readBasket();
+    // Infinity's list before the first listing of pools, so every token it holds is kept
+    if (!basketAt) await readExtras().catch(() => undefined);
     await discover();
     const result = await readPools();
+    // mSOL, INF and Infinity's list after the pools, so the epoch they're read in is known
+    await readExtras().catch((error) => logger.warn(`Solana watch: mSOL and INF not read: ${error instanceof Error ? error.message : error}`));
+    await readPrograms().catch((error) => {
+      programError = error instanceof Error ? error.message : String(error);
+    });
     lastPass = { at: started, ms: Date.now() - started, ...result };
     passes += 1;
     await syncExposure();
+    collateralPriced = await repriceCollateral(EXPOSURE_ALERT_SHARE);
+    if (collateralPriced) await runCollateralWatch();
   } catch (error) {
     lastPass = { at: started, ms: Date.now() - started, read: 0, failed: pools.size, error: error instanceof Error ? error.message : String(error), via: null };
     logger.warn(`Solana watch failed: ${lastPass.error}`);
@@ -387,9 +641,12 @@ function mintOf(event: Pick<WatchEvent, 'routeId'>): string | null {
 export function exposureOf(mint: string, sign: { kind: string; inEpoch?: boolean } | null, selfRouteId: string | null = null): Exposure[] {
   const out: Exposure[] = [];
   const level = (share: number): Exposure['action'] => (share >= EXPOSURE_HOLD_SHARE ? 'pause' : share >= EXPOSURE_ALERT_SHARE ? 'alert' : 'record');
+  // The Hylo signature: a value pushed up inside one epoch. Any protocol that takes the token in, or lets borrowers post
+  // it, at that value can be drained the way Hylo was, so the route pauses whatever its share.
+  const pushed = sign?.kind === 'value-jump' && sign.inEpoch === true;
   const entry = basket.get(mint);
   if (INFINITY_ROUTE && entry && INFINITY_ROUTE.id !== selfRouteId) {
-    const pumped = sign?.kind === 'value-jump' && sign.inEpoch === true && entry.inputEnabled;
+    const pumped = pushed && entry.inputEnabled;
     out.push({
       routeId: INFINITY_ROUTE.id,
       name: INFINITY_ROUTE.name,
@@ -409,7 +666,7 @@ export function exposureOf(mint: string, sign: { kind: string; inEpoch?: boolean
       share: found.share,
       depositedUsd: found.depositedUsd,
       inputEnabled: null,
-      action: level(found.share),
+      action: pushed ? 'pause' : level(found.share),
     });
   }
   return out.sort((a, b) => b.share - a.share);
@@ -442,7 +699,9 @@ export function exposureFinding(source: Pick<WatchEvent, 'kind' | 'title' | 'det
   }
   const why =
     source.kind === 'value-jump'
-      ? 'A lending market that values it at its pool\'s value lets borrowers take more against it while that value is pushed up, the way Hylo was drained.'
+      ? source.inEpoch
+        ? `${route.name} lets borrowers post it, so a value pushed up inside one epoch lets them borrow more than it is worth, the way Hylo was drained.`
+        : 'A lending market that values it at its pool\'s value lets borrowers take more against it while that value is pushed up, the way Hylo was drained.'
       : 'A loan backed by it can go bad if its value doesn\'t come back.';
   return {
     kind: 'exposure',
@@ -451,7 +710,7 @@ export function exposureFinding(source: Pick<WatchEvent, 'kind' | 'title' | 'det
     reason: `${symbol}, posted as collateral against its loans, ${moved}`,
     measured: exposure.share,
     normal: null,
-    threshold: EXPOSURE_ALERT_SHARE,
+    threshold: exposure.action === 'pause' && exposure.share < EXPOSURE_HOLD_SHARE ? 0 : EXPOSURE_ALERT_SHARE,
     hold: exposure.action === 'pause',
   };
 }
@@ -488,6 +747,13 @@ export interface SolanaWatchReport {
   lastPass: { at: string; ms: number; read: number; failed: number; error: string | null; via: string | null } | null;
   passes: number;
   pools: (Omit<WatchedPool, 'readAt'> & { programName: string; readAt: string | null; infinityShare: number | null })[];
+  // The staking routes whose token isn't an SPL stake pool, read in the same pass
+  tokens: { routeId: string; name: string; symbol: string; value: number | null; readAt: string | null; error: string | null }[];
+  // The code of every program a route runs on
+  code: { program: string; name: string; slot: number | null; authority: string | null; readAt: string | null; routes: string[] }[];
+  programError: string | null;
+  // Collateral priced in the pass, and when
+  collateral: { priced: number; pricedAt: string | null };
 }
 
 export function solanaWatchReport(): SolanaWatchReport {
@@ -509,6 +775,33 @@ export function solanaWatchReport(): SolanaWatchReport {
         readAt: pool.readAt ? new Date(pool.readAt).toISOString() : null,
         infinityShare: basket.get(pool.mint)?.share ?? null,
       })),
+    tokens: [MARINADE_ROUTE, INFINITY_ROUTE].flatMap((route) => {
+      if (!route?.receipt) return [];
+      const read = extras.get(route.id);
+      return [
+        {
+          routeId: route.id,
+          name: route.name,
+          symbol: route.receipt.symbol,
+          value: read?.value ?? null,
+          readAt: read?.readAt ? new Date(read.readAt).toISOString() : null,
+          error: read?.error ?? null,
+        },
+      ];
+    }),
+    code: watchedPrograms().map((program) => {
+      const mark = programMarks.get(program);
+      return {
+        program,
+        name: programName(program),
+        slot: mark?.slot ?? null,
+        authority: mark?.authority ?? null,
+        readAt: mark?.readAt ? new Date(mark.readAt).toISOString() : null,
+        routes: ROUTES.filter((route) => routePrograms(route).includes(program)).map((route) => route.id),
+      };
+    }),
+    programError,
+    collateral: { priced: collateralPriced, pricedAt: collateralFastPricedAt() ? new Date(collateralFastPricedAt()).toISOString() : null },
   };
 }
 
@@ -530,4 +823,15 @@ export function resetSolanaWatchForTests(setup?: { basket?: Map<string, BasketEn
     byMint.set(pool.mint, pool);
   }
   if (setup?.pools) discoveredAt = Date.now();
+  programMarks.clear();
+  programMarksLoaded = true;
+}
+
+/** For tests: one program read, as readPrograms reads it */
+export async function programStepForTests(program: string, mark: ProgramMark): Promise<Finding | null> {
+  const before = programMarks.get(program) ?? null;
+  programMarks.set(program, { ...mark, readAt: Date.now() });
+  const finding = programFinding(program, before, mark);
+  if (finding) await raiseEvent(`${PROGRAM_PREFIX}${program}`, finding);
+  return finding;
 }

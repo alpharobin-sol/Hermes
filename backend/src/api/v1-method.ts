@@ -40,7 +40,7 @@ const CHANGES: MethodChange[] = [
   {
     version: '2026-12-12',
     changes: [
-      "Watch deduction (after the Hylo exploit of 11 Dec): 25 points while Hermes's watch holds new deposits into the route. Every minute it checks for a staking token's or share's value jumping or falling more than it ever does between readings, deposits leaving fast, and collateral behind a lending route's loans trading 5% or more off its peg or 5% or more under the price the protocol values it at. Every 15 seconds it reads every staking token on Solana over 1,000 SOL, every token Sanctum Infinity holds and every collateral token from its stake pool, and holds a route exposed to one that jumps or falls: Infinity when a token it takes in jumps inside one epoch, any route when the token is 5% or more of it.",
+      "Watch deduction (after the Hylo exploit of 11 Dec): 25 points while Hermes's watch holds new deposits into the route. The watch runs around the clock on every route and on the staking tokens across Solana that a route holds or lends against. It holds a route when the route's token or share moves in value more than staking or lending explains, when deposits leave far faster than usual, when collateral behind its loans falls well off its price or is valued above the market, or when a token it holds or lends against is pushed up inside one epoch, as hyloSOL was.",
     ],
   },
 ];
@@ -141,12 +141,12 @@ export function methodology() {
         key: 'watch',
         max: 25,
         measures:
-          "Whether Hermes's watch holds new deposits into the route: a staking token's or share's value jumped at least 0.25% (or 4 times its largest move in 30 days) or fell at least 0.05% between two readings, 10% or more of its deposits left within 30 minutes, collateral worth 5% or more of a lending route trades 5% or more off its peg or under the protocol's price, or a staking token anywhere on Solana that the route holds or lends against jumped or fell (Sanctum Infinity: a token it takes in, jumping inside one epoch; any route: a token worth 5% or more of it)",
-        scale: '25 points while the hold lasts: a day after the last sign for value, outflows and exposure, an hour after the flag clears for collateral',
-        source: "Hermes's own readings: stake pool accounts across Solana every 15 seconds, vault accounts and the protocols' reserve and collateral data every minute, Jupiter's prices",
+          "Whether Hermes's watch holds new deposits into the route: its token's or share's value moved more than staking or lending explains, its deposits left far faster than usual, collateral behind its loans fell well off its price or is valued above the market, or a staking token the route holds or lends against was pushed up inside one epoch, the signature of the Hylo exploit",
+        scale: '25 points while the hold lasts',
+        source: "Hermes's own readings of the chain and the protocols, around the clock",
       },
     ],
-    notCovered: ['Smart contract bugs', 'A move that starts and ends between two readings a minute apart'],
+    notCovered: ['Smart contract bugs', 'A move that starts and ends between two of Hermes\'s readings'],
     changes: [...CHANGES].reverse(),
   };
 }

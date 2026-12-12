@@ -151,12 +151,11 @@ export class Hermes {
   }
 
   /**
-   * The Solana-wide watch: every staking token over 1,000 SOL, every token Sanctum Infinity holds and every collateral
-   * token behind a lending route, read from its stake pool every 15 seconds. Open signs, each with the Hermes routes
-   * exposed to it. tokens: true adds every token watched and its last reading.
+   * The Solana-wide watch: open signs on the staking tokens Hermes's routes hold or lend against, each with the Hermes
+   * routes exposed to it and what Hermes did there
    */
-  solanaWatch(options: { tokens?: boolean } = {}): Promise<HermesResponse<SolanaWatch>> {
-    return this.get('/v1/watch', { tokens: options.tokens ? true : undefined });
+  solanaWatch(): Promise<HermesResponse<SolanaWatch>> {
+    return this.get('/v1/watch');
   }
 
   /**

@@ -47,9 +47,9 @@ export default function Risks() {
           leaves Top rated until it opens again.
         </p>
         <p>
-          Hermes also pauses a route on its own, within the minute, when its{" "}
-          <Link href="/docs/alerts#minute" className={LINK}>
-            minute watch
+          Hermes also pauses a route on its own, at once, when its{" "}
+          <Link href="/docs/alerts#watch" className={LINK}>
+            watch
           </Link>{" "}
           sees the token&apos;s value jump or fall, deposits run, or collateral behind its loans lose its price, and when a
           staking token the route holds or lends against moves anywhere on Solana. Every check is on{" "}
