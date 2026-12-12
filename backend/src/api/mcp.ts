@@ -2,7 +2,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { logger } from '../utils/logger';
 import { YieldRoute } from '../services/yields';
 import { countCall, KEYLESS } from '../services/api-keys';
-import { clientOf, identify, limiter } from './v1-access';
+import { clientOf, identifyAgent, limiter } from './v1-access';
 import { SITE, publicRoute } from './v1-shape';
 import {
   Answer,
@@ -23,9 +23,9 @@ import {
 
 /**
  * MCP SERVER (/mcp)
- * The public API's judgement as tools an AI agent can call: Claude, Cursor, or any client that speaks the Model Context
- * Protocol over Streamable HTTP. Read only, like /v1: nothing here builds a transaction or reads a wallet, and every
- * answer is the same data /v1 serves (v1-data.ts).
+ * The public API's judgement as tools an AI agent can call: Claude, Cursor, Grok, or any client that speaks the Model
+ * Context Protocol over Streamable HTTP. Read only, like /v1: nothing here builds a transaction or reads a wallet, and
+ * every answer is the same data /v1 serves (v1-data.ts). A key comes as x-api-key or Authorization: Bearer.
  *
  * Stateless: no session, no event stream. Each POST carries one JSON-RPC message (or a batch, for 2025-03-26 clients)
  * and gets a JSON answer. GET from an MCP client gets 405, as the spec allows a server that offers no stream. The
@@ -331,7 +331,7 @@ async function handleMessage(message: unknown, client: string) {
 // ---------- HTTP ----------
 
 const router = Router();
-router.use(identify);
+router.use(identifyAgent);
 router.use(limiter);
 router.use((_req: Request, res: Response, next: NextFunction) => {
   res.set('X-Hermes-Api', 'mcp');

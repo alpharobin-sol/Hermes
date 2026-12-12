@@ -45,7 +45,7 @@ export function createApp(): Express {
   const mcpCors = cors({
     origin: '*',
     methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Accept', 'x-api-key', 'Mcp-Session-Id', 'MCP-Protocol-Version', 'Last-Event-ID'],
+    allowedHeaders: ['Content-Type', 'Accept', 'Authorization', 'x-api-key', 'Mcp-Session-Id', 'MCP-Protocol-Version', 'Last-Event-ID'],
     exposedHeaders: ['Mcp-Session-Id'],
     maxAge: 86_400,
   });

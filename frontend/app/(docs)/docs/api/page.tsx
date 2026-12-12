@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { C, Callout, Code, DocTitle, LINK, List, Out, Section, Table, docMetadata } from "@/components/docs/docs-ui"
+import { C, Callout, Code, DocTitle, H3, LINK, List, Out, Section, Table, docMetadata } from "@/components/docs/docs-ui"
 
 export const metadata = docMetadata("api")
 
@@ -41,6 +41,20 @@ const MCP_CURSOR = `{
     "hermes": { "url": "${API}/mcp" }
   }
 }`
+
+// xAI's Responses API: Grok calls Hermes from xAI's servers as a remote MCP tool
+const MCP_GROK_API = `curl https://api.x.ai/v1/responses \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer $XAI_API_KEY" \\
+  -d '{
+    "model": "grok-4.7",
+    "input": [{ "role": "user", "content": "Compare the top rated SOL routes on Hermes" }],
+    "tools": [{
+      "type": "mcp",
+      "server_url": "${API}/mcp",
+      "server_label": "hermes"
+    }]
+  }'`
 
 // Each MCP tool and what it answers
 const MCP_TOOLS: [string, string][] = [
@@ -430,17 +444,32 @@ export default function ApiDocs() {
 
       <Section slug="api" id="mcp">
         <p>
-          The same data is a Model Context Protocol server, so an AI agent such as Claude or Cursor can look up routes,
-          scores and Match on its own, with no code. Add this address to the agent:
+          The same data is a Model Context Protocol server, so an AI agent such as Claude, Grok or Cursor can look up
+          routes, scores and Match on its own, with no code. Add this address to the agent:
         </p>
         <Code label="Address">{`${API}/mcp`}</Code>
+        <H3>Claude</H3>
         <p>In Claude Code:</p>
         <Code label="Shell">{`claude mcp add --transport http hermes ${API}/mcp`}</Code>
+        <p>In Claude&apos;s apps, add it as a custom connector with the address above.</p>
+        <H3>Grok</H3>
         <p>
-          In Claude&apos;s apps, add it as a custom connector with the address above. In Cursor, put it in{" "}
-          <C>.cursor/mcp.json</C>:
+          On grok.com, open <Out href="https://grok.com/connectors">Connectors</Out>, choose New Connector, then Custom,
+          and paste the address. In Grok Build, xAI&apos;s command line agent:
+        </p>
+        <Code label="Shell">{`grok mcp add --transport http hermes ${API}/mcp`}</Code>
+        <p>
+          Through xAI&apos;s API, give the request an <C>mcp</C> tool with the address. Grok calls Hermes from xAI&apos;s
+          servers, so your app needs no MCP client of its own. In xAI&apos;s Python SDK the tool is{" "}
+          <C>{`mcp(server_url="${API}/mcp", server_label="hermes")`}</C>.
+        </p>
+        <Code label="Shell">{MCP_GROK_API}</Code>
+        <H3>Cursor</H3>
+        <p>
+          Put it in <C>.cursor/mcp.json</C>:
         </p>
         <Code label="JSON">{MCP_CURSOR}</Code>
+        <H3>Tools</H3>
         <Table head={["Tool", "What it answers"]} rows={MCP_TOOLS.map(([name, what]) => [<C key={name}>{name}</C>, what])} />
         <List>
           <li>Read only, like the API: no tool moves funds, builds a transaction or reads a wallet.</li>
@@ -454,7 +483,9 @@ export default function ApiDocs() {
           </li>
           <li>
             The same limits as the API, one budget across both: 60 requests a minute without a key. With a key, send it as{" "}
-            <C>x-api-key</C> (in Claude Code, add <C>{'--header "x-api-key: <your key>"'}</C>).
+            <C>x-api-key</C>: in Claude Code or Grok Build, add <C>{'--header "x-api-key: <your key>"'}</C>. Where an agent
+            offers only a token field, the server also takes the key as <C>{"Authorization: Bearer <your key>"}</C>: in
+            xAI&apos;s API, set <C>authorization</C> on the <C>mcp</C> tool to the key.
           </li>
           <li>Streamable HTTP, protocol versions 2024-11-05 to 2025-11-25, with no sessions.</li>
         </List>

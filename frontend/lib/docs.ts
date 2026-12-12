@@ -326,7 +326,7 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "errors", title: "Errors" },
           { id: "data", title: "Using the data" },
         ],
-        keywords: "api sdk developers typescript npm openapi rest json integrate partner key rate limit agents mint badge svg embed methodology score history webhooks webhook signature hmac events push notify python pip mcp model context protocol ai agent claude cursor tools",
+        keywords: "api sdk developers typescript npm openapi rest json integrate partner key rate limit agents mint badge svg embed methodology score history webhooks webhook signature hmac events push notify python pip mcp model context protocol ai agent claude grok xai cursor tools",
       },
       {
         slug: "terms",
