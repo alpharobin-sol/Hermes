@@ -27,6 +27,20 @@ export function identify(req: Request, res: Response, next: NextFunction) {
   return next();
 }
 
+/**
+ * The MCP server also takes the key as `Authorization: Bearer <key>` (or the bare key there), since some agents offer
+ * only that field for a remote server: xAI's Grok API (`authorization` on an mcp tool), and connectors that ask for a
+ * token. x-api-key wins when both are sent.
+ */
+export function identifyAgent(req: Request, res: Response, next: NextFunction) {
+  const given = req.headers['x-api-key'];
+  if (given !== undefined) return identify(req, res, next);
+  const auth = req.headers.authorization;
+  const token = typeof auth === 'string' ? auth.replace(/^\s*Bearer\s+/i, '').trim() : undefined;
+  res.locals.apiClient = clientForKey(token);
+  return next();
+}
+
 const limitMessage = (res: Response) =>
   clientOf(res)
     ? `Too many requests. This key's limit is ${clientOf(res)!.perMinute} a minute.`
