@@ -43,7 +43,7 @@ export interface SafetyPart {
 }
 
 export interface SafetyDeduction {
-  key: 'validator-spread' | 'incident' | 'backing';
+  key: 'validator-spread' | 'incident' | 'backing' | 'watch';
   label: string;
   /** 0 or less: 0 when the check found nothing to take off */
   points: number;
@@ -147,6 +147,8 @@ export interface Route {
   safety: Safety | null;
   backing: Backing | null;
   market: { terms: MarketTerms; sources: string[] } | null;
+  /** What Hermes's minute watch sees on the route now. null when nothing */
+  watch: Watch | null;
   deposit: {
     /** Deposit status on Hermes: beta routes are capped per deposit */
     status: 'live' | 'beta' | null;
@@ -170,8 +172,57 @@ export interface Route {
   };
 }
 
-/** A route from /v1/routes/{id}, with its swap depth (liquid staking) */
+export type WatchKind = 'value-jump' | 'value-fall' | 'fast-outflow' | 'collateral';
+
+/** What Hermes's minute watch (12 Dec 2026, after the Hylo exploit) sees on a route */
+export interface Watch {
+  /** Whether Hermes paused new deposits into the route. Withdrawals never pause */
+  depositsPaused: boolean;
+  reason: string | null;
+  /** When the hold ends unless the watch sees the sign again */
+  until: string | null;
+  events: {
+    kind: WatchKind;
+    title: string;
+    detail: string;
+    /** Whether this event paused new deposits */
+    hold: boolean;
+    since: string;
+    lastSeen: string;
+  }[];
+}
+
+export interface CollateralItem {
+  mint: string;
+  symbol: string;
+  /** Deposited where it may back loans of the route's token, USD */
+  depositedUsd: number;
+  /** depositedUsd over the route's reserve: the most of it this collateral could back */
+  share: number;
+  /** The market's price now, USD (Jupiter's price API) */
+  price: number | null;
+  /** The price the protocol values it at, USD, when Hermes can read it */
+  protocolPrice: number | null;
+  /** What it should hold: a dollar, or its usual price in SOL */
+  peg: 'usd' | 'sol' | null;
+  /** Why Hermes flags it now: 5% or more off its peg, or valued 5% or more above the market */
+  flag: string | null;
+}
+
+/** Lending: what borrowers post against the reserve the route lends into */
+export interface Collateral {
+  /** The largest 12 and every flagged one */
+  items: CollateralItem[];
+  kinds: number;
+  depositedUsd: number;
+  protocol: string;
+  source: string;
+  readAt: string;
+}
+
+/** A route from /v1/routes/{id}, with its swap depth (liquid staking) and collateral (lending) */
 export interface RouteDetail extends Route {
+  collateral: Collateral | null;
   depth: Depth | null;
 }
 
@@ -350,7 +401,9 @@ export type WebhookEventName =
   | 'depeg'
   | 'deposits.outflow'
   | 'terms.changed'
-  | 'backing.failed';
+  | 'backing.failed'
+  | 'watch.flagged'
+  | 'collateral.flagged';
 
 export interface WebhookEventInfo {
   name: WebhookEventName;

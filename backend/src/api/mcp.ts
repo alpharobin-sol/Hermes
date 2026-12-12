@@ -40,7 +40,8 @@ export const MCP_PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', 
 const LATEST = MCP_PROTOCOL_VERSIONS[0];
 
 const INSTRUCTIONS = [
-  'Hermes compares Solana yield routes (liquid staking and lending, for SOL and USDC) and rates each with a Safety Score from 0 to 100 built from live data: size, track record, 30-day outflows and how easily a deposit can leave, less deductions for a failed backing check, validator concentration and past incidents.',
+  "Hermes compares Solana yield routes (liquid staking and lending, for SOL and USDC) and rates each with a Safety Score from 0 to 100 built from live data: size, track record, 30-day outflows and how easily a deposit can leave, less deductions for a failed backing check, a pause by Hermes's minute watch, validator concentration and past incidents.",
+  "Every minute Hermes also watches each route for a token's value jumping or falling more than it ever does, deposits running and collateral off its price (after the Hylo exploit of 11 Dec 2026). A route's watch field says what it sees and whether Hermes paused new deposits: tell people when it is set.",
   'These tools are read only. They never move funds, build a transaction or read a wallet.',
   'Rates and shares are decimals: an apy of 0.05 is 5%. APY is today\'s rate, never a promise of returns.',
   'Top rated means a Safety Score of 80 or more and low risk. A high score means less risk found in the data Hermes reads, not none: never call a route guaranteed, risk-free or the safest.',
@@ -92,6 +93,7 @@ function routeRow(route: YieldRoute) {
     utilization: r.utilization,
     withdrawable: r.withdrawable,
     backing: r.backing?.status ?? null,
+    watch: r.watch ? { depositsPaused: r.watch.depositsPaused, signs: r.watch.events.map((e) => e.title) } : null,
     depositsOpen: r.deposit.open,
     depositCap: r.deposit.cap,
     source: r.source,
@@ -124,7 +126,7 @@ const TOOLS: Tool[] = [
     name: 'get_route',
     title: 'Get one route in full',
     description:
-      "One route in full: the Safety Score part by part (size, track record, 30-day outflows, exit) with each part's points, what it measured and its source, every deduction, market terms (room under the deposit limit, borrowers' highest LTV and liquidation threshold, the withdrawal cap, the protocol's cut), the backing check read from the chain, exit cost and swap depth at sizes from 0.1 to 10,000.",
+      "One route in full: the Safety Score part by part (size, track record, 30-day outflows, exit) with each part's points, what it measured and its source, every deduction, market terms (room under the deposit limit, borrowers' highest LTV and liquidation threshold, the withdrawal cap, the protocol's cut), the backing check read from the chain, what the minute watch sees, what backs a lending route's loans (collateral, its market and protocol prices), exit cost and swap depth at sizes from 0.1 to 10,000.",
     inputSchema: { type: 'object', properties: { id: ROUTE_ID }, required: ['id'], additionalProperties: false },
     run: (args) => routeAnswer(String(args.id)),
   },

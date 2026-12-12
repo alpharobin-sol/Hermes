@@ -163,7 +163,7 @@ export const DOC_GROUPS: DocGroup[] = [
         title: "Safety Score",
         summary: "How every route is scored",
         description:
-          "Every route gets a score from 0 to 100 from live data: size, track record, outflows and exit, less a failed backing check, validator spread and incidents. Each route's market terms and their changes are shown beside it.",
+          "Every route gets a score from 0 to 100 from live data: size, track record, outflows and exit, less a failed backing check, a minute watch pause, validator spread and incidents. Each route's market terms, collateral and changes are shown beside it.",
         icon: ShieldCheck,
         sections: [
           { id: "parts", title: "Four parts" },
@@ -172,7 +172,7 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "top-rated", title: "Top rated" },
           { id: "limits", title: "What the score leaves out" },
         ],
-        keywords: "tvl validator hack incident depeg not scored backing solvency ltv liquidation deposit limit supply cap borrow limit withdrawal cap fee parameters changes",
+        keywords: "tvl validator hack incident depeg not scored backing solvency ltv liquidation deposit limit supply cap borrow limit withdrawal cap fee parameters changes watch collateral oracle price hylo",
       },
       {
         slug: "risks",
@@ -256,15 +256,17 @@ export const DOC_GROUPS: DocGroup[] = [
         slug: "alerts",
         title: "Alerts",
         summary: "Hear when a route changes",
-        description: "Alerts by notification, email or Telegram when a route's rate drops, a better route appears, deposits leave or its score falls.",
+        description:
+          "Alerts by notification, email or Telegram when a route's rate drops, a better route appears, deposits leave or its score falls, and within the minute when its value jumps, deposits run or collateral loses its price.",
         icon: Bell,
         sections: [
           { id: "turn-on", title: "Turn on alerts" },
           { id: "when", title: "When Hermes alerts you" },
+          { id: "minute", title: "The minute watch" },
           { id: "channels", title: "How alerts reach you" },
           { id: "privacy", title: "What Hermes keeps" },
         ],
-        keywords: "notifications push email telegram tala iphone",
+        keywords: "notifications push email telegram tala iphone minute watch hylo exploit value jump fall outflow collateral pause hold",
       },
     ],
   },

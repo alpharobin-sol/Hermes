@@ -6,7 +6,7 @@ export const metadata = docMetadata("privacy")
 
 // The date this policy last changed. If Hermes starts collecting anything new, change this page first, and bump
 // CONSENT_VERSION in lib/consent.ts when it touches the cookie banner's answer.
-const UPDATED = "11 December 2026"
+const UPDATED = "12 December 2026"
 
 export default function Privacy() {
   return (
@@ -114,9 +114,10 @@ export default function Privacy() {
         />
         <p>
           The rate history Hermes records every 10 minutes, its record of each route&apos;s market terms and their changes,
-          the swap depth it quotes every 30 minutes, which chains of steps fit one transaction and its uptime record (a
-          mark every 5 minutes the API runs, with how many routes had a live rate, kept 90 days) are about routes and
-          Hermes itself, not people.
+          the swap depth it quotes every 30 minutes, which chains of steps fit one transaction, its uptime record (a
+          mark every 5 minutes the API runs, with how many routes had a live rate, kept 90 days) and its minute watch&apos;s
+          record (each sign it saw on a route, the reading against the route&apos;s normal, and whether it paused deposits,
+          kept 90 days) are about routes and Hermes itself, not people.
         </p>
       </Section>
 

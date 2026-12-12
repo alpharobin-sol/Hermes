@@ -424,6 +424,27 @@ const SCHEMA = `
     routes_listed integer not null,
     deposits_open boolean not null
   );
+
+  -- The minute watch (services/watch.ts, 12 Dec 2026, after Hylo): each sign it saw on a route, the reading against
+  -- the route's normal, and whether it paused new deposits. Routes and numbers only, 90 days.
+  create table if not exists watch_events (
+    id bigserial primary key,
+    route_id text not null,
+    kind text not null,
+    title text not null,
+    detail text not null,
+    reason text not null,
+    measured double precision not null,
+    normal double precision,
+    threshold double precision not null,
+    hold boolean not null default false,
+    first_at timestamptz not null default now(),
+    last_at timestamptz not null default now(),
+    cleared_at timestamptz,
+    cleared_by text
+  );
+  create index if not exists watch_events_route on watch_events (route_id, last_at desc);
+  delete from watch_events where first_at < now() - interval '90 days';
 `;
 
 let ready: Promise<boolean> | null = null;

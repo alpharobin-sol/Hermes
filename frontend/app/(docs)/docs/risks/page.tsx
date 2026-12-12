@@ -15,6 +15,11 @@ export default function Risks() {
         <List>
           <li>A staking token can trade below its SOL value for a while. Selling then means taking less.</li>
           <li>A bug in a protocol&apos;s program could lose funds. The Safety Score does not measure this.</li>
+          <li>
+            A protocol can count a token at a price the market doesn&apos;t pay. Hylo valued hyloSOL at two prices that drifted
+            13% apart in one epoch and lost 9.86M hyUSD on 11 December 2026. A lending market that counts its collateral
+            above the market can lend more than the collateral covers.
+          </li>
           <li>A lending reserve can be fully borrowed. Withdrawals then wait until borrowers repay or new deposits arrive.</li>
           <li>A protocol or its team can be hacked. Past incidents lower the score.</li>
           <li>Rates move. Today&apos;s APY can fall.</li>
@@ -40,6 +45,13 @@ export default function Risks() {
           When a protocol reports a problem, Hermes can stop new deposits into its routes at once, or into every route.
           A line under the header says why, and the route shows it in place of the deposit button. A paused route
           leaves Top rated until it opens again.
+        </p>
+        <p>
+          Hermes also pauses a route on its own, within the minute, when its{" "}
+          <Link href="/docs/alerts#minute" className={LINK}>
+            minute watch
+          </Link>{" "}
+          sees the token&apos;s value jump or fall, deposits run, or collateral behind its loans lose its price.
         </p>
         <p>
           Withdrawals never stop. Your funds stay in the protocol, in your own wallet&apos;s name, and Withdraw in{" "}

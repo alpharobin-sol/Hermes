@@ -43,6 +43,7 @@ import { dataHealth } from './health';
 import { feeLevels, fillStats, MIN_FILLS, MIN_SENDS, sendStats } from '../services/fills';
 import { sendOutcomeStats } from '../services/send-outcomes';
 import { fitsLearned } from '../services/fuse';
+import { liftHold, watchReport, watchState } from '../services/watch';
 import { alertStats, broadcast, broadcastReach, testSend } from './alerts-admin';
 import { buildBurn, burnHistory, burnStatus, creatorFees } from './burn';
 import { apiUsageSummary, createApiKey, DEFAULT_KEYED_PER_MINUTE, envClients, listApiKeys, revokeApiKey } from '../services/api-keys';
@@ -53,7 +54,7 @@ import { adminWebhooks, deleteWebhook, EVENT_NAMES, webhooksOn } from '../servic
  * needs the role it names and goes into the audit log with what it was before.
  *   viewer:   reads everything
  *   operator: pauses and resumes routes and deposits, maintenance, the banner, Top rated, incidents, rate checks,
- *             test sends
+ *             test sends, lifting a hold the minute watch put on a route
  *   owner:    all that, plus delisting, caps, the Safety Score's settings, the outlier check, broadcasts, sessions,
  *             authenticator resets, burns and the public API's keys and webhooks
  */
@@ -279,6 +280,21 @@ router.delete('/routes/:id/incident', requireAdmin('operator'), async (req: Admi
   }
 });
 
+// Lift a hold the minute watch put on a route: deposits open again until the watch sees a new sign
+router.delete('/routes/:id/hold', requireAdmin('operator'), async (req: AdminRequest, res) => {
+  try {
+    const route = getRoute(req.params.id);
+    if (!route) throw new DepositError('Unknown route', 404);
+    const before = watchState(route.id);
+    if (!before.held && before.events.length === 0) throw new DepositError('The watch holds nothing on this route', 404);
+    const summary = (state: typeof before) => ({ held: state.held, reason: state.hold?.reason ?? null, events: state.events.map((e) => e.kind) });
+    await change(req, 'watch.hold-lifted', route.id, summary(before), { held: false, reason: null, events: [] }, () => liftHold(route.id, req.admin!.email));
+    return res.json({ success: true, data: summary(watchState(route.id)) });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
 // Score and APY over time, every 6 hours, and each change of the score
 router.get('/routes/:id/history', requireAdmin('viewer'), async (req, res) => {
   try {
@@ -455,7 +471,7 @@ router.put('/controls/outliers', requireAdmin('owner'), async (req: AdminRequest
 
 router.get('/data', requireAdmin('viewer'), async (_req, res) => {
   try {
-    const [health, routes, failures, days, fills, sends, fees, outcomes] = await Promise.all([
+    const [health, routes, failures, days, fills, sends, fees, outcomes, watch] = await Promise.all([
       dataHealth(),
       adminRoutes(),
       usageFailures(7),
@@ -464,6 +480,7 @@ router.get('/data', requireAdmin('viewer'), async (_req, res) => {
       sendStats(),
       feeLevels(),
       sendOutcomeStats(7),
+      watchReport(),
     ]);
     return res.json({
       success: true,
@@ -491,6 +508,8 @@ router.get('/data', requireAdmin('viewer'), async (_req, res) => {
         sends: { minSends: MIN_SENDS, rows: sends, fees },
         // How every send went in the browser (7 days), why the rest failed, and the send plan learned from them
         outcomes,
+        // The minute watch (after Hylo): holds now, events in 30 days, and each route's normal with its lines
+        watch,
       },
     });
   } catch (error) {

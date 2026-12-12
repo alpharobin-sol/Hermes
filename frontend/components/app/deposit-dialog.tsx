@@ -475,6 +475,13 @@ export function RouteWarnings({ route }: { route: YieldRoute }) {
         </Notice>
       )}
       {incidentNote(route) && <Notice tone="warning">{incidentNote(route)}</Notice>}
+      {route.watch?.events
+        .filter((event) => !event.hold)
+        .map((event) => (
+          <Notice key={event.kind} tone="warning">
+            {event.title}. Hermes is watching it.
+          </Notice>
+        ))}
       <StableWarning route={route} />
     </>
   )

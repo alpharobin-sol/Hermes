@@ -8,10 +8,10 @@ import { AlertTriangle, ArrowRight, RotateCw } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { YieldAPI, type HistoryRange, type RouteChanges, type RouteHistory, type YieldRoute } from "@/lib/api/yield-api"
 import { isTopRated, TOP_RATED_MIN_SCORE } from "@/lib/top-rated"
-import { apyWindowText, exitStat, exitTight, ordinal, routeLabel, routePath, sourceName, typeLabel, usd } from "@/lib/route-copy"
+import { apyWindowText, exitStat, exitTight, ordinal, routeLabel, routePath, sourceName, typeLabel, usd, watchNote } from "@/lib/route-copy"
 import { LineChart, niceRange, type Point } from "@/components/charts/chart-kit"
 import { SlidingToggle } from "@/components/ui/sliding-toggle"
-import { depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "./market"
+import { Collateral, collateralSummary, depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "./market"
 import { DepositCosts } from "./hold-back"
 import { CoinGeckoCredits, coingeckoFacts } from "./coingecko-market"
 import { WhoHolds } from "./who-holds"
@@ -153,6 +153,7 @@ function Detail({ route, sameToken, inCard }: { route: YieldRoute; sameToken: Yi
   const rank = [...sameToken].sort((a, b) => b.apy - a.apy).findIndex((candidate) => candidate.id === route.id) + 1
   const exit = exitStat(route)
   const level = riskLevel(route)
+  const watch = watchNote(route)
   const stats: { label: string; value: React.ReactNode; note: React.ReactNode }[] = [
     {
       label: "APY today",
@@ -213,6 +214,18 @@ function Detail({ route, sameToken, inCard }: { route: YieldRoute; sameToken: Yi
           </div>
         ))}
       </dl>
+
+      {watch && (
+        <p
+          className={cn(
+            "mx-4 mt-4 flex items-start gap-2.5 rounded-row border px-4 py-3 text-small @md:mx-5 @2xl:mx-6",
+            watch.tone === "critical" ? "border-destructive-line bg-destructive-surface" : "border-warning-line bg-warning-surface"
+          )}
+        >
+          <AlertTriangle className={cn("mt-0.5 size-4 shrink-0", watch.tone === "critical" ? "text-destructive" : "text-warning")} aria-hidden="true" />
+          {watch.text}
+        </p>
+      )}
 
       {exitTight(route) && (
         <p className="mx-4 mt-4 flex items-start gap-2.5 rounded-row border border-warning-line bg-warning-surface px-4 py-3 text-small @md:mx-5 @2xl:mx-6">
@@ -402,6 +415,13 @@ function Market({ route }: { route: YieldRoute }) {
           <h4 className="mt-6 text-body font-semibold">Swap depth</h4>
           <p className="mt-1 text-small text-muted-foreground">{depthSummary(route)}</p>
           <SwapDepth route={route} className="mt-3" />
+        </>
+      )}
+      {route.collateral && route.collateral.items.length > 0 && (
+        <>
+          <h4 className="mt-6 text-body font-semibold">What backs the loans</h4>
+          <p className="mt-1 text-small text-muted-foreground">{collateralSummary(route)}</p>
+          <Collateral route={route} className="mt-3" />
         </>
       )}
       <h4 className="mt-6 text-body font-semibold">Changes to its terms</h4>

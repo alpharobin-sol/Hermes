@@ -12,6 +12,8 @@ import { suspectRate, Suspect, medianFor } from './outliers';
 import { routeMarket, RouteMarket } from './market';
 import { payWithTerms } from './pay-with';
 import { warmJito } from './jito';
+import { runWatch, watchState } from './watch';
+import { routeCollateral, RouteCollateral } from './collateral';
 
 export type RiskTier = 'low' | 'moderate' | 'high';
 
@@ -47,6 +49,33 @@ export interface YieldRoute {
   statusReason: string | null; // why, shown to users while paused or delisted
   market: RouteMarket | null; // deposit room, borrowers' terms, fees and the backing check (services/market.ts)
   depth: RouteDepth | null; // liquid staking: what a swap in or out costs at six sizes (services/depth.ts)
+  collateral: RouteCollateral | null; // lending: what borrowers post against the reserve and its price (services/collateral.ts)
+  watch: RouteWatch | null; // what the minute watch sees on the route now, null when nothing (services/watch.ts)
+}
+
+export interface RouteWatch {
+  depositsPaused: boolean;
+  reason: string | null;
+  until: string | null; // when the hold ends unless the watch sees the sign again
+  events: { kind: string; title: string; detail: string; hold: boolean; since: string; lastSeen: string }[];
+}
+
+function routeWatch(routeId: string): RouteWatch | null {
+  const state = watchState(routeId);
+  if (!state.held && state.events.length === 0) return null;
+  return {
+    depositsPaused: state.held,
+    reason: state.hold?.reason ?? null,
+    until: state.hold ? new Date(state.hold.until).toISOString() : null,
+    events: state.events.map((event) => ({
+      kind: event.kind,
+      title: event.title,
+      detail: event.detail,
+      hold: event.hold,
+      since: new Date(event.firstAt).toISOString(),
+      lastSeen: new Date(event.lastAt).toISOString(),
+    })),
+  };
 }
 
 /**
@@ -163,6 +192,8 @@ async function buildRows(token?: InputToken, includeViewOnly = true): Promise<Ro
       statusReason: control.status === 'live' ? null : control.reason,
       market: routeMarket(route.id),
       depth: routeDepth(route, rate),
+      collateral: routeCollateral(route.id),
+      watch: routeWatch(route.id),
     };
     return { config: route, route: row, suspect };
   });
@@ -172,16 +203,16 @@ async function buildRows(token?: InputToken, includeViewOnly = true): Promise<Ro
  * Registry routes that have a live rate, highest APY first.
  * Only routes Hermes can deposit into, unless includeViewOnly or SHOW_VIEW_ONLY_ROUTES is set. Routes delisted in the
  * admin and rates that look broken (services/outliers.ts) stay off, unless includeDelisted: alerts still follow a
- * delisted route people hold.
+ * delisted route people hold. includeSuspect keeps a broken-looking rate in, for alerts and webhooks.
  */
 export async function getYieldRoutes(
   token?: InputToken,
   includeViewOnly: boolean = SHOW_VIEW_ONLY_ROUTES,
-  opts: { includeDelisted?: boolean } = {}
+  opts: { includeDelisted?: boolean; includeSuspect?: boolean } = {}
 ): Promise<YieldRoute[]> {
   const rows = await buildRows(token, includeViewOnly);
   return rows
-    .filter((row) => row.route && !row.suspect && (opts.includeDelisted || row.route.status !== 'delisted'))
+    .filter((row) => row.route && (opts.includeSuspect || !row.suspect) && (opts.includeDelisted || row.route.status !== 'delisted'))
     .map((row) => row.route!)
     .sort((a, b) => b.apy - a.apy);
 }
@@ -240,6 +271,9 @@ export function startRateRefresh(intervalMs: number = 60 * 1000): NodeJS.Timeout
       // lane and takes minutes, so nothing here waits for it. Snapshots after the score's inputs, so each carries the
       // route's Safety Score.
       .then(() => {
+        // The minute watch (after Hylo): every route's value, deposits and collateral against its normal, right after
+        // the rates it reads
+        void runWatch();
         void refreshDepth();
         // Jito's tip floor and tip accounts, so a swap built next never waits on them
         warmJito();

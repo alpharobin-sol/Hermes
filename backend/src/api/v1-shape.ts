@@ -69,7 +69,9 @@ export function publicRoute(route: YieldRoute, detail = false) {
       : null,
     backing: route.market?.backing ?? null,
     market: route.market ? { terms: route.market.terms, sources: route.market.sources } : null,
-    ...(detail ? { depth: route.depth } : {}),
+    ...(detail ? { depth: route.depth, collateral: route.collateral } : {}),
+    // The minute watch (12 Dec 2026, after Hylo): what it sees on the route now, null when nothing
+    watch: route.watch,
     deposit: {
       status: route.deposit,
       open: depositOpen(route),

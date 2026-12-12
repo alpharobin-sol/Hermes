@@ -257,3 +257,96 @@ export function SwapDepth({ route, className }: { route: YieldRoute; className?:
     </div>
   )
 }
+
+// ---------- Collateral (12 Dec 2026, after the Hylo exploit) ----------
+
+// $65.1M, $88K, $1,250
+const dollars = (value: number) => `$${compactAmount(value)}`
+
+// A price as people read it: $0.998, $76.25, $47,846
+function price(value: number): string {
+  if (value >= 1000) return `$${Math.round(value).toLocaleString("en-US")}`
+  if (value >= 10) return `$${value.toFixed(2)}`
+  if (value >= 0.01) return `$${value.toFixed(3)}`
+  // A meme token's price: two significant figures, never "$0.000"
+  return `$${value.toLocaleString("en-US", { maximumSignificantDigits: 2 })}`
+}
+
+// How the protocol's price sits against the market's: "+0.02%", "−0.05%", "+29%"
+function gap(protocolPrice: number, marketPrice: number): string {
+  const diff = protocolPrice / marketPrice - 1
+  const abs = Math.abs(diff)
+  const text = abs < 0.0001 ? "0%" : abs >= 0.1 ? `${Math.round(abs * 100)}%` : `${trim((abs * 100).toFixed(2))}%`
+  return abs < 0.0001 ? text : `${diff < 0 ? "−" : "+"}${text}`
+}
+
+// One line over the table: how much collateral, how many kinds, and what Hermes flags
+export function collateralSummary(route: YieldRoute): string | null {
+  const collateral = route.collateral
+  if (!collateral) return null
+  const flagged = collateral.items.filter((item) => item.flag).length
+  const kinds = `${collateral.kinds} ${collateral.kinds === 1 ? "kind" : "kinds"}`
+  return `${dollars(collateral.depositedUsd)} of collateral in ${kinds} may back loans of the ${route.token} ${route.name} lends.${
+    flagged ? ` Hermes flags ${flagged === 1 ? "one" : flagged} of them.` : " None is off its price."
+  }`
+}
+
+// What borrowers post against the reserve, how much of it, and its price on the market and at the protocol. Hylo lost
+// 9.86M hyUSD on 11 Dec when it valued hyloSOL at a price the market didn't pay: a lending market that values
+// collateral above the market can lend more than the collateral covers.
+export function Collateral({ route, limit = 6, className }: { route: YieldRoute; limit?: number; className?: string }) {
+  const collateral = route.collateral
+  if (!collateral || collateral.items.length === 0) return null
+  const shown = collateral.items.filter((item, index) => index < limit || item.flag)
+  const largest = Math.min(limit, collateral.items.length)
+  const flaggedBeyond = shown.length > largest
+  return (
+    <div className={cn("flex flex-col gap-2", className)}>
+      <div className="rounded-field bg-plate px-4 py-3">
+        <table className="w-full border-collapse text-small tabular-nums">
+          <caption className="sr-only">
+            Collateral borrowers post where it can back loans of the {route.token} {route.name} lends, with its price on the market and at{" "}
+            {collateral.protocol}
+          </caption>
+          <thead>
+            <tr className="label-caps text-micro text-muted-foreground">
+              <th scope="col" className="pb-1 text-left font-semibold">Token</th>
+              <th scope="col" className="pb-1 text-right font-semibold">Posted</th>
+              <th scope="col" className="pb-1 text-right font-semibold">Price</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((item) => (
+              <tr key={item.mint} className="align-top">
+                <th scope="row" className="py-1.5 pr-3 text-left font-medium">
+                  <span className={cn(item.flag && "text-warning")}>{item.symbol}</span>
+                  {item.flag && <span className="mt-0.5 block text-micro font-normal text-muted-foreground">{item.flag}</span>}
+                </th>
+                <td className="py-1.5 text-right">
+                  {dollars(item.depositedUsd)}
+                  <span className="block text-micro text-muted-foreground">
+                    {item.share >= 1 ? `${trim(item.share.toFixed(1))}× the reserve` : `${percent(item.share)} of the reserve`}
+                  </span>
+                </td>
+                <td className="py-1.5 pl-3 text-right">
+                  {item.price !== null ? price(item.price) : "–"}
+                  {item.price !== null && item.protocolPrice !== null && (
+                    <span className={cn("block text-micro", item.flag && item.protocolPrice > item.price ? "text-warning" : "text-muted-foreground")}>
+                      {collateral.protocol} {gap(item.protocolPrice, item.price)}
+                    </span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="m-0 text-micro text-muted-foreground">
+        {collateral.kinds > largest ? `The largest ${largest} of ${collateral.kinds}${flaggedBeyond ? ", and every one Hermes flags" : ""}. ` : ""}
+        Posted is what borrowers hold where it can back these loans, at the market&apos;s price, against the {route.token} in the reserve.
+        Price is the market&apos;s (Jupiter), and beside it how {collateral.protocol} values it. Hermes flags collateral 5% or more off its peg or valued 5% or more above the market, and pauses new deposits when flagged
+        collateral is worth 5% or more of the reserve. Read every minute.
+      </p>
+    </div>
+  )
+}

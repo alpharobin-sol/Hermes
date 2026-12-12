@@ -7,7 +7,7 @@ import { createApp } from './api';
 import { logger } from './utils/logger';
 import { solanaNetwork } from './config/runtime';
 import { startRateRefresh } from './services/yields';
-import { checkAlerts } from './services/alerts';
+import { checkAlerts, checkAlertsNow } from './services/alerts';
 import { readExitLiquidity } from './services/market-check';
 import { startTala } from './tala';
 import { loadControls } from './services/controls';
@@ -16,7 +16,8 @@ import { sweepSendOutcomes } from './services/send-outcomes';
 import { flushWalletCounts } from './services/wallets';
 import { loadFits } from './services/fuse';
 import { flushApiUsage, loadApiKeys } from './services/api-keys';
-import { checkWebhooks } from './services/webhooks';
+import { checkWebhooks, checkWebhooksNow } from './services/webhooks';
+import { onWatchEvent } from './services/watch';
 import { markUptime } from './services/uptime';
 import { adminEmails, adminSetupProblems } from './admin/auth';
 import { COMMIT } from './config/runtime';
@@ -43,6 +44,11 @@ function main() {
   void loadFits().then((count) => count && logger.info(`Read ${count} learned transaction fits`));
   // Public API keys made in the admin (PUBLIC_API_KEYS on Render need no load)
   void loadApiKeys();
+  // The minute watch (services/watch.ts, after Hylo): a new sign on a route goes to alerts and webhooks at once
+  onWatchEvent(() => {
+    void checkAlertsNow();
+    void checkWebhooksNow();
+  });
   const refreshTimer = startRateRefresh();
   // Phone alerts for watched routes and the public API's webhooks. Both checks run every 10 minutes and need
   // DATABASE_URL. Usage builds no one reported go after two hours, the public API's call counts are written, and the

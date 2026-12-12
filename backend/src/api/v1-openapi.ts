@@ -67,7 +67,7 @@ export const OPENAPI = {
       },
       SafetyDeduction: {
         type: 'object',
-        properties: { key: { type: 'string', enum: ['validator-spread', 'incident', 'backing'] }, label: str, points: { type: 'number', description: '0 or less' }, detail: str, source: str, link: nstr },
+        properties: { key: { type: 'string', enum: ['validator-spread', 'incident', 'backing', 'watch'] }, label: str, points: { type: 'number', description: '0 or less' }, detail: str, source: str, link: nstr },
       },
       Safety: {
         type: 'object',
@@ -92,6 +92,52 @@ export const OPENAPI = {
           },
           withdrawalCap: { oneOf: [{ type: 'object', properties: { capacity: num, left: num, hours: num } }, { type: 'null' }] },
           fee: { oneOf: [{ type: 'object', properties: { share: num, of: { type: 'string', enum: ['interest', 'rewards'] } } }, { type: 'null' }] },
+        },
+      },
+      CollateralItem: {
+        type: 'object',
+        properties: {
+          mint: str,
+          symbol: str,
+          depositedUsd: { type: 'number', description: 'Deposited where it may back loans of the route\'s token, USD' },
+          share: { type: 'number', description: "depositedUsd over the route's reserve: the most of it this collateral could back" },
+          price: { ...nnum, description: "The market's price now, USD (Jupiter's price API)" },
+          protocolPrice: { ...nnum, description: 'The price the protocol values it at, USD, when Hermes can read it' },
+          peg: { type: ['string', 'null'], enum: ['usd', 'sol', null], description: 'What it should hold: a dollar, or its usual price in SOL' },
+          flag: { ...nstr, description: 'Why Hermes flags it now: 5% or more off its peg, or valued 5% or more above the market' },
+        },
+      },
+      Collateral: {
+        type: 'object',
+        description: "Lending, in /v1/routes/{id} only: what borrowers post against the reserve the route lends into, and whether it holds its price",
+        properties: {
+          items: { type: 'array', items: ref('CollateralItem'), description: 'The largest 12 and every flagged one' },
+          kinds: num,
+          depositedUsd: num,
+          protocol: str,
+          source: str,
+          readAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      WatchEvent: {
+        type: 'object',
+        properties: {
+          kind: { type: 'string', enum: ['value-jump', 'value-fall', 'fast-outflow', 'collateral'] },
+          title: str,
+          detail: str,
+          hold: { type: 'boolean', description: 'Whether it paused new deposits into the route' },
+          since: { type: 'string', format: 'date-time' },
+          lastSeen: { type: 'string', format: 'date-time' },
+        },
+      },
+      Watch: {
+        type: 'object',
+        description: "What Hermes's minute watch sees on the route now. Null when nothing",
+        properties: {
+          depositsPaused: { type: 'boolean' },
+          reason: nstr,
+          until: { type: ['string', 'null'], format: 'date-time', description: 'When the hold ends unless the watch sees the sign again' },
+          events: { type: 'array', items: ref('WatchEvent') },
         },
       },
       DepthPoint: { type: 'object', properties: { size: num, cost: { ...nnum, description: 'Share lost against the pool value' }, impact: nnum } },
@@ -123,6 +169,8 @@ export const OPENAPI = {
             description: 'Liquid staking, in /v1/routes/{id} only: what a swap in (SOL) or out (tokens) costs at six sizes',
             oneOf: [{ type: 'object', properties: { at: str, in: { type: 'array', items: ref('DepthPoint') }, out: { type: 'array', items: ref('DepthPoint') } } }, { type: 'null' }],
           },
+          collateral: { ...nullable('Collateral'), description: 'Lending, in /v1/routes/{id} only' },
+          watch: nullable('Watch'),
           deposit: {
             type: 'object',
             properties: {
@@ -156,7 +204,10 @@ export const OPENAPI = {
           via: { type: 'object', properties: { jito: num, 'jito-rpc': num, rpc: num, wallet: num } },
         },
       },
-      WebhookEventName: { type: 'string', enum: ['score.dropped', 'apy.dropped', 'liquidity.low', 'depeg', 'deposits.outflow', 'terms.changed', 'backing.failed'] },
+      WebhookEventName: {
+        type: 'string',
+        enum: ['score.dropped', 'apy.dropped', 'liquidity.low', 'depeg', 'deposits.outflow', 'terms.changed', 'backing.failed', 'watch.flagged', 'collateral.flagged'],
+      },
       Webhook: {
         type: 'object',
         required: ['id', 'url', 'events', 'routes', 'createdAt', 'active', 'disabledReason', 'lastAttemptAt', 'lastStatus', 'failures'],

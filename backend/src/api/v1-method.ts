@@ -37,6 +37,12 @@ const CHANGES: MethodChange[] = [
       'A route stays unscored until its backing has been read.',
     ],
   },
+  {
+    version: '2026-12-12',
+    changes: [
+      "Watch deduction (after the Hylo exploit of 11 Dec): 25 points while Hermes's minute watch holds new deposits into the route. Every minute it checks for a staking token's or share's value jumping or falling more than it ever does between readings, deposits leaving fast, and collateral behind a lending route's loans trading 5% or more off its peg or 5% or more under the price the protocol values it at.",
+    ],
+  },
 ];
 
 export const SCORE_METHOD_VERSION = CHANGES[CHANGES.length - 1].version;
@@ -131,8 +137,16 @@ export function methodology() {
         scale: '25 points while the check finds less than holders are owed, and for 30 days after a fall in value',
         source: 'The chain: stake pool and reserve accounts, vault holdings',
       },
+      {
+        key: 'watch',
+        max: 25,
+        measures:
+          "Whether Hermes's minute watch holds new deposits into the route: a staking token's or share's value jumped at least 0.25% (or 4 times its largest move in 30 days) or fell at least 0.05% between two readings, 10% or more of its deposits left within 30 minutes, or collateral worth 5% or more of a lending route trades 5% or more off its peg or under the protocol's price",
+        scale: '25 points while the hold lasts: a day after the last sign for value and outflows, an hour after the flag clears for collateral',
+        source: "Hermes's own readings every minute: stake pool and vault accounts, the protocols' reserve and collateral data, Jupiter's prices",
+      },
     ],
-    notCovered: ['Smart contract bugs', 'A sudden depeg between readings'],
+    notCovered: ['Smart contract bugs', 'A move that starts and ends between two readings a minute apart'],
     changes: [...CHANGES].reverse(),
   };
 }

@@ -19,6 +19,30 @@ interface DataHealth {
   fits?: { key: string; fits: boolean; at: string }[]
   sends?: { minSends: number; rows: SendStats[]; fees: FeeLevels }
   outcomes?: SendOutcomes
+  watch?: WatchReport
+}
+
+// The minute watch (12 Dec 2026, after the Hylo exploit): holds now, events in 30 days, each route's normal and lines
+interface WatchReport {
+  holds: { routeId: string; kind: string; reason: string; since: number; until: number }[]
+  events: {
+    id: number | null
+    routeId: string
+    name: string
+    kind: "value-jump" | "value-fall" | "fast-outflow" | "collateral"
+    title: string
+    detail: string
+    measured: number
+    normal: number | null
+    threshold: number
+    hold: boolean
+    firstAt: string
+    lastAt: string
+    clearedAt: string | null
+    clearedBy: string | null
+  }[]
+  normals: { routeId: string; name: string; normal: { up: number | null; down: number | null; outflow: number | null; readings: number } | null; lines: { jump: number; fall: number; outflow: number } }[]
+  rules: { jumpFloor: number; jumpFactor: number; fallFloor: number; outflowFloor: number; outflowFactor: number; collateralAlert: number; collateralHold: number }
 }
 
 // How every send went in the browser over 7 days (Engine IV, 11 Dec 2026), and the send plan learned from it
@@ -89,7 +113,7 @@ function sourceState(s: SourceHealth): { tone: "good" | "warning" | "critical"; 
 }
 
 export function DataPage() {
-  const { data, error } = useAdminData<DataHealth>("/data", 20_000)
+  const { data, error, reload } = useAdminData<DataHealth>("/data", 20_000)
   const routeOf = new Map((data?.routes ?? []).map((r) => [r.id, r]))
   const routeCell = (id: string, sub?: ReactNode) => {
     const r = routeOf.get(id)
@@ -166,6 +190,8 @@ export function DataPage() {
             <OutlierSettings />
           </div>
 
+          {data.watch && <WatchPanel watch={data.watch} routeCell={routeCell} onChange={() => void reload()} />}
+
           <SourcesPanel sources={data.sources} />
 
           <Panel title="Rates" note="Each route's APY against its 24-hour median. A suspect rate is hidden until it settles or you trust it on Routes">
@@ -228,6 +254,101 @@ export function DataPage() {
         </>
       )}
     </div>
+  )
+}
+
+const WATCH_KINDS: Record<WatchReport["events"][number]["kind"], string> = {
+  "value-jump": "Value jump",
+  "value-fall": "Value fall",
+  "fast-outflow": "Fast outflow",
+  collateral: "Collateral",
+}
+
+function WatchPanel({ watch, routeCell, onChange }: { watch: WatchReport; routeCell: (id: string, sub?: ReactNode) => ReactNode; onChange: () => void }) {
+  const operator = useCan("operator")
+  const { busy, error, run } = useAdminAction()
+  const lift = async (routeId: string) => {
+    if (await run(`/routes/${encodeURIComponent(routeId)}/hold`, "DELETE")) onChange()
+  }
+  const r = watch.rules
+  const learned = watch.normals.filter((n) => n.normal && n.normal.readings >= 1000).length
+  return (
+    <Panel
+      title="Minute watch"
+      note={`Every minute, after the rates: a value jump of ${pct(r.jumpFloor, 2)} or ${r.jumpFactor} times the route's largest in 30 days, a fall of ${pct(r.fallFloor, 2)}, ${pct(r.outflowFloor, 0)} of deposits gone in 30 minutes, collateral off its price worth ${pct(r.collateralAlert, 1)} of the route (a hold from ${pct(r.collateralHold, 0)}). Added after Hylo, 11 Dec`}
+    >
+      <div className="flex flex-col gap-5">
+        <ErrorNote error={error} />
+        {watch.holds.length ? (
+          <ul className="-my-3 divide-y divide-row-line text-small">
+            {watch.holds.map((hold) => (
+              <li key={hold.routeId} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                <div className="min-w-0 flex-1">{routeCell(hold.routeId, hold.reason)}</div>
+                <div className="text-muted-foreground">Until {new Date(hold.until).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" })} UTC</div>
+                <Badge tone="critical">Deposits held</Badge>
+                {operator && (
+                  <button type="button" disabled={busy} onClick={() => void lift(hold.routeId)} className="btn-frame pill-32 text-small">
+                    Lift hold
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Notice tone="good">No route is held. Deposits are open wherever the admin's controls allow</Notice>
+        )}
+        <RoleNote min="operator" />
+        {watch.events.length ? (
+          <Table head={["Route", "Sign", "Measured", "Normal", "Line", "First seen", "State"]}>
+            {watch.events.map((event) => (
+              <tr key={event.id ?? `${event.routeId}-${event.kind}-${event.firstAt}`}>
+                <Td>{routeCell(event.routeId)}</Td>
+                <Td>
+                  <div className="font-medium">{WATCH_KINDS[event.kind]}</div>
+                  <div className="max-w-[360px] truncate text-muted-foreground" title={event.detail}>
+                    {event.title}
+                  </div>
+                </Td>
+                <Td className="tabular-nums">{pct(event.measured, 2)}</Td>
+                <Td className="tabular-nums text-muted-foreground">{event.normal != null ? pct(event.normal, 3) : "–"}</Td>
+                <Td className="tabular-nums text-muted-foreground">{pct(event.threshold, 2)}</Td>
+                <Td>{ago(event.firstAt)}</Td>
+                <Td>
+                  {event.clearedAt ? (
+                    <Badge tone="info">Lifted{event.clearedBy ? ` by ${event.clearedBy}` : ""}</Badge>
+                  ) : event.hold ? (
+                    <Badge tone="warning">Held deposits</Badge>
+                  ) : (
+                    <Badge tone="info">Alert only</Badge>
+                  )}
+                </Td>
+              </tr>
+            ))}
+          </Table>
+        ) : (
+          <EmptyNote>Nothing seen in 30 days</EmptyNote>
+        )}
+        <details className="text-small">
+          <summary className="cursor-pointer text-muted-foreground">
+            Each route's lines ({learned} of {watch.normals.length} learned from 30 days of readings, the rest on the floors)
+          </summary>
+          <Table className="mt-3" head={["Route", "Largest rise", "Largest fall", "Largest 30 min outflow", "Readings", "Jump line", "Fall line", "Outflow line"]}>
+            {watch.normals.map((n) => (
+              <tr key={n.routeId}>
+                <Td>{routeCell(n.routeId)}</Td>
+                <Td className="tabular-nums">{n.normal?.up != null ? pct(n.normal.up, 3) : "–"}</Td>
+                <Td className="tabular-nums">{n.normal?.down != null ? pct(n.normal.down, 3) : "–"}</Td>
+                <Td className="tabular-nums">{n.normal?.outflow != null ? pct(n.normal.outflow, 2) : "–"}</Td>
+                <Td className="tabular-nums text-muted-foreground">{n.normal ? num(n.normal.readings) : "–"}</Td>
+                <Td className="tabular-nums">{pct(n.lines.jump, 2)}</Td>
+                <Td className="tabular-nums">{pct(n.lines.fall, 2)}</Td>
+                <Td className="tabular-nums">{pct(n.lines.outflow, 0)}</Td>
+              </tr>
+            ))}
+          </Table>
+        </details>
+      </div>
+    </Panel>
   )
 }
 
