@@ -7,6 +7,7 @@ import { dbReady, pool } from './db';
 import { readingNear } from './history';
 import { getYieldRoutes, isTopRated, topRatedMin, YieldRoute } from './yields';
 import { scoring } from './controls';
+import { openEvents, WatchEvent } from './watch';
 import { emailAlertsOn, emailTargets, sendAlertEmail } from './email';
 import { sendTelegramAlert, telegramAlertsOn, telegramTargets, unlinkTelegramChat } from './telegram-alerts';
 
@@ -28,6 +29,11 @@ import { sendTelegramAlert, telegramAlertsOn, telegramTargets, unlinkTelegramCha
  * - terms-change: the route's market changed a parameter (LTV, a limit, a fee, the rate curve, the price feed) in the
  *   last day (services/market.ts)
  * - backing: Hermes's backing check found less than holders are owed, or a token's or share's value fell
+ * - value-jump, value-fall, fast-outflow, collateral: the minute watch (services/watch.ts) saw a token's value move the
+ *   way hyloSOL's did before Hylo's loss on 11 Dec, deposits leave within 30 minutes, or collateral behind a lending
+ *   route's loans lose its price. These go out within the minute: a new one starts a check at once.
+ * - exposure: the Solana-wide watch (services/solana-watch.ts) saw a staking token the route holds (Sanctum Infinity)
+ *   or lends against jump or fall, within 15 seconds of the reading.
  * An alert about a held route says so and opens Portfolio, where Withdraw and Reroute are.
  * The VAPID keys that sign push notifications come from VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY when set, otherwise
  * they are created once and kept in the database. Email needs RESEND_API_KEY, Telegram TELEGRAM_BOT_TOKEN. Needs
@@ -43,7 +49,14 @@ export type AlertKind =
   | 'outflow'
   | 'terms-change'
   | 'backing'
-  | 'liquidity-drain';
+  | 'liquidity-drain'
+  // The minute watch (services/watch.ts, 12 Dec 2026, after Hylo): sent within the minute, not at the next check
+  | 'value-jump'
+  | 'value-fall'
+  | 'fast-outflow'
+  | 'collateral'
+  // The Solana-wide watch (services/solana-watch.ts): a token the route holds or lends against jumped or fell
+  | 'exposure';
 
 const APY_DROP_SHARE = 0.2;
 const APY_DROP_MIN = 0.005; // half a percentage point
@@ -183,6 +196,8 @@ export interface Signals {
   // A staking token's DEX liquidity fell 35% or more from its high in the last day (CoinGecko's pools, Hermes's record
   // in memory). CoinGecko's terms keep it to Hermes's own alerts: the public API's webhooks never send it.
   liquidityDrain?: LiquidityDrain;
+  // Open events from the minute watch on this route (services/watch.ts)
+  watch?: WatchEvent[];
 }
 
 export async function signalsFor(route: YieldRoute, all: YieldRoute[]): Promise<Signals> {
@@ -227,8 +242,17 @@ export async function signalsFor(route: YieldRoute, all: YieldRoute[]): Promise<
     const drain = exitLiquidity(config.receipt.mint)?.drain;
     if (drain) signals.liquidityDrain = drain;
   }
+  const watch = openEvents(route.id);
+  if (watch.length) {
+    signals.watch = watch;
+    // The watch's own alert says why the score fell: no second alert for the same cause
+    if (watch.some((event) => event.hold)) delete signals.leftTopRated;
+  }
   return signals;
 }
+
+// The first sentence of a watch event's detail, for a notification
+const firstSentence = (text: string) => text.match(/^.*?\.(?=\s|$)/)?.[0] ?? text;
 
 /**
  * The signals in words: for someone watching the route, or someone holding it (which says so and opens Portfolio)
@@ -323,6 +347,22 @@ export function noticesFor(route: YieldRoute, signals: Signals, held: boolean): 
     });
   }
 
+  for (const event of signals.watch ?? []) {
+    // A program's change is never on a route (it sits under "prog:"), and is for the admin only
+    if (event.kind === 'program') continue;
+    const then = event.hold
+      ? ` Hermes paused new deposits into ${name}.${held ? ' Withdrawals stay open in Portfolio.' : ''}`
+      : held
+        ? ' Hermes is watching it. You can withdraw or reroute from Portfolio.'
+        : ' Hermes is watching it.';
+    const share = event.kind === 'collateral' ? ` It is worth ${percent(event.measured)} of the ${route.token} ${name} lends.` : '';
+    notices.set(event.kind, {
+      title: held ? `Your ${name}: ${event.title}` : event.title,
+      body: `${firstSentence(event.detail)}${share}${then}`,
+      url,
+    });
+  }
+
   if (signals.backing) {
     notices.set('backing', {
       title: `${your}${name}: backing check failed`,
@@ -351,8 +391,15 @@ export function alertCheckState(): { lastCheckAt: number | null; everyMs: number
   return { lastCheckAt: lastCheckAt || null, everyMs: CHECK_EVERY_MS, checking };
 }
 
-// From the admin: check now instead of waiting for the next 10 minutes
+let again = false;
+
+// From the admin, or the minute watch on a new event: check now instead of waiting for the next 10 minutes. A check
+// already running runs again when it ends, so an event found mid-check never waits 10 minutes.
 export async function checkAlertsNow(): Promise<void> {
+  if (checking) {
+    again = true;
+    return;
+  }
   lastCheckAt = 0;
   await checkAlerts();
 }
@@ -406,11 +453,16 @@ export async function checkAlerts(): Promise<void> {
     logger.warn(`Alert check failed: ${error instanceof Error ? error.message : error}`);
   } finally {
     checking = false;
+    if (again) {
+      again = false;
+      void checkAlertsNow();
+    }
   }
 }
 
 async function deliver(targets: Target[]): Promise<void> {
-  const routes = await getYieldRoutes(undefined, true, { includeDelisted: true });
+  // A route whose rate looks broken stays in: a value jump like Hylo's sends the APY far past the outlier line
+  const routes = await getYieldRoutes(undefined, true, { includeDelisted: true, includeSuspect: true });
   const byId = new Map(routes.map((route) => [route.id, route]));
   const signals = new Map<string, Signals>();
   for (const id of new Set(targets.flatMap((target) => [...target.routes, ...target.held]))) {

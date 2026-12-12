@@ -9,6 +9,8 @@ import { fitsLearned } from '../services/fuse';
 import { methodology, scoreMethodMeta } from './v1-method';
 import { healthNow, uptimeRecord } from '../services/uptime';
 import { BASE58, exitTight, mintsOf, publicRoute, routeSlug } from './v1-shape';
+import { exposureOf, solanaWatchReport, symbolOf } from '../services/solana-watch';
+import { openValueEvents, SOLANA_PREFIX } from '../services/watch';
 
 /**
  * The public API's answers, shared by the REST endpoints (api/v1.ts) and the MCP server (api/mcp.ts), so an agent and
@@ -223,6 +225,46 @@ export async function healthAnswer() {
     meta: meta({
       method:
         "Hermes's own record: the API marks every 5 minutes it runs, with how many listed routes had a live rate and whether deposits were open. A slot with no mark counts as down, with no live rate and deposits closed. Days are UTC. The slot under way isn't counted yet.",
+    }),
+  };
+}
+
+/**
+ * The Solana-wide watch (services/solana-watch.ts, 12 Dec 2026, after Hylo): the open signs on staking tokens, with the
+ * Hermes routes exposed to each and what Hermes did there. What the watch reads, how often and the lines it uses stay
+ * off the public API (owner's call, 12 Dec 2026, after Titan's docs): the admin's Intelligence page shows them.
+ */
+export function watchAnswer() {
+  const report = solanaWatchReport();
+  const signs = openValueEvents().map((event) => {
+    const sol = event.routeId.startsWith(SOLANA_PREFIX);
+    const route = sol ? undefined : getRoute(event.routeId);
+    const mint = sol ? event.routeId.slice(SOLANA_PREFIX.length) : (route?.receipt?.mint ?? null);
+    return {
+      token: mint ? symbolOf(mint) : (route?.name ?? event.routeId),
+      mint,
+      route: route?.id ?? null,
+      kind: event.kind as 'value-jump' | 'value-fall',
+      title: event.title,
+      detail: event.detail,
+      move: event.measured,
+      inEpoch: event.inEpoch ?? null,
+      depositsPaused: !sol && event.hold,
+      since: new Date(event.firstAt).toISOString(),
+      lastSeen: new Date(event.lastAt).toISOString(),
+      exposure: mint
+        ? exposureOf(mint, event, route?.id ?? null).map((e) => ({ route: e.routeId, name: e.name, how: e.how, share: e.share, action: e.action }))
+        : [],
+    };
+  });
+  // Whether the watch is reading now. How often it reads, and what, stay with Hermes's team (owner's call, 12 Dec 2026).
+  const pass = report.lastPass;
+  const live = !!pass && !pass.error && Date.now() - Date.parse(pass.at) < 2 * 60_000;
+  return {
+    data: { live, signs },
+    meta: meta({
+      method:
+        "Hermes watches the staking tokens its routes hold or lend against, across Solana, around the clock. A sign: a token's value (SOL per token) moving more than a normal day moves it. A staking token's value moves only when its pool counts a new epoch, so a move inside one epoch is the signature of the Hylo exploit of 11 Dec 2026. Each sign lists the routes exposed to it and what Hermes did there.",
     }),
   };
 }

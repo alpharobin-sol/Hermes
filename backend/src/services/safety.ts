@@ -7,6 +7,7 @@ import { exitSale, SAFETY_EXIT_SIZE } from './depth';
 import { connection, getRate, http, Rate, SOURCE_LABELS } from './rates';
 import { depositHistory } from './history';
 import { routeControl, scoring } from './controls';
+import { activeHold } from './holds';
 import { backingApplies, refreshMarkets, routeBacking } from './market';
 
 /**
@@ -49,7 +50,7 @@ export interface SafetyPart {
 
 // Points taken off the parts' sum. 0 when the check found nothing to take off, so the line still shows.
 export interface SafetyDeduction {
-  key: 'validator-spread' | 'incident' | 'backing';
+  key: 'validator-spread' | 'incident' | 'backing' | 'watch';
   label: string;
   points: number; // 0 or less
   detail: string;
@@ -375,6 +376,23 @@ function backingDeduction(route: RouteConfig): SafetyDeduction | undefined {
   return { key: 'backing', label: 'Backing', points: failed ? -BACKING_POINTS : 0, detail: backing.detail, source: backing.source };
 }
 
+// Watch: the minute watch paused new deposits into the route (services/watch.ts, 12 Dec 2026, after Hylo). Its value
+// moved the way hyloSOL's did, its deposits ran, or collateral behind its loans lost its price. Off while the hold
+// lasts, so the route leaves Top rated at once rather than when an incident list catches up.
+const WATCH_POINTS = 25;
+
+function watchDeduction(route: RouteConfig): SafetyDeduction | undefined {
+  const hold = activeHold(route.id);
+  if (!hold) return undefined;
+  return {
+    key: 'watch',
+    label: 'Watch',
+    points: -WATCH_POINTS,
+    detail: `${hold.reason}, so Hermes paused new deposits. The points come back when the hold ends.`,
+    source: hold.kind === 'exposure' ? "Hermes's Solana-wide watch" : "Hermes's minute watch",
+  };
+}
+
 // Incidents: DefiLlama's hacks list, matched by the names in the registry
 
 interface Hack {
@@ -497,7 +515,7 @@ export function safetyScore(route: RouteConfig, rate: Rate): SafetyScore | null 
     exit,
   ];
 
-  const deductions = [manualIncident(route), backingDeduction(route), spreadDeduction(route), ...incidentDeductions(route)].filter(
+  const deductions = [watchDeduction(route), manualIncident(route), backingDeduction(route), spreadDeduction(route), ...incidentDeductions(route)].filter(
     (deduction): deduction is SafetyDeduction => !!deduction
   );
   const total = [...parts, ...deductions].reduce((sum, item) => sum + item.points, 0);

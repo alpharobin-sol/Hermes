@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { C, Callout, Code, DocTitle, LINK, List, Out, Section, Table, docMetadata } from "@/components/docs/docs-ui"
+import { C, Callout, Code, DocTitle, H3, LINK, List, Out, Section, Table, docMetadata } from "@/components/docs/docs-ui"
 
 export const metadata = docMetadata("api")
 
@@ -42,6 +42,20 @@ const MCP_CURSOR = `{
   }
 }`
 
+// xAI's Responses API: Grok calls Hermes from xAI's servers as a remote MCP tool
+const MCP_GROK_API = `curl https://api.x.ai/v1/responses \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer $XAI_API_KEY" \\
+  -d '{
+    "model": "grok-4.7",
+    "input": [{ "role": "user", "content": "Compare the top rated SOL routes on Hermes" }],
+    "tools": [{
+      "type": "mcp",
+      "server_url": "${API}/mcp",
+      "server_label": "hermes"
+    }]
+  }'`
+
 // Each MCP tool and what it answers
 const MCP_TOOLS: [string, string][] = [
   ["list_routes", "Every live route in one line each: APY, Safety Score, risk, exit, backing, deposits open, page"],
@@ -53,6 +67,7 @@ const MCP_TOOLS: [string, string][] = [
   ["swap_fills", "What Hermes's own swaps filled at against their quotes"],
   ["safety_methodology", "How the Safety Score is worked out, and every change to it"],
   ["deposit_status", "Whether Hermes takes deposits right now"],
+  ["solana_watch", "Open signs on staking tokens across Solana, and the routes exposed to each"],
   ["service_health", "Whether Hermes is working right now, and its uptime over 90 days"],
 ]
 
@@ -72,6 +87,11 @@ const ENDPOINTS: [string, string, string][] = [
   ["GET /v1/methodology", "methodology()", "How the Safety Score is worked out today, its live settings and every change to the method"],
   ["GET /v1/status", "status()", "Whether Hermes takes deposits right now, and its banner"],
   ["GET /v1/health", "health()", "Whether Hermes is working right now (API, live rates, history, deposits), and 90 days of uptime"],
+  [
+    "GET /v1/watch",
+    "solanaWatch()",
+    "Open signs on staking tokens across Solana, and the routes exposed to each",
+  ],
   ["GET /v1/badge/:id.svg", "badgeUrl(id)", "The route's Safety Score as an SVG for any page"],
   ["POST /v1/webhooks", "webhooks.create()", "With a key: Hermes posts to your server when something changes on a route you follow"],
 ]
@@ -90,7 +110,7 @@ const ERROR_SHAPE = `{ "error": { "code": "not_found", "message": "Unknown route
 
 const METHOD_EXAMPLE = `"meta": {
   "scoreMethod": {
-    "version": "2026-12-07",
+    "version": "2026-12-12",
     "settings": "52a157ca"
   }
 }`
@@ -125,7 +145,10 @@ app.post(
         req.get("Hermes-Signature"),
         process.env.HERMES_WEBHOOK_SECRET,
       )
-      if (event.type === "score.dropped") {
+      if (
+        event.type === "score.dropped" ||
+        (event.type === "watch.flagged" && event.data.depositsPaused)
+      ) {
         pauseDeposits(event.route.id)
       }
       res.sendStatus(200)
@@ -182,6 +205,15 @@ export default function ApiDocs() {
           </li>
           <li>The backing check Hermes reads from the chain: is the token or share fully backed, and has its value fallen.</li>
           <li>Exit cost and swap depth for staking tokens, at six sizes each way.</li>
+          <li>
+            What backs a lending route&apos;s loans: the collateral borrowers post, how much, and its price on the market
+            and at the protocol.
+          </li>
+          <li>
+            The watch: a value jump or fall, deposits running, collateral off its price, or a staking token the route holds
+            moving anywhere on Solana (kind <C>exposure</C>), and whether Hermes paused deposits.
+          </li>
+          <li>The Solana-wide watch: open signs on staking tokens Hermes&apos;s routes hold or lend against, with the routes exposed to each.</li>
           <li>Every change to a route&apos;s terms in the last 90 days, before and after.</li>
           <li>Match: the routes that fit a risk, a time and when the money may be needed.</li>
           <li>What Hermes&apos;s own swaps really filled at against their quotes.</li>
@@ -270,6 +302,14 @@ export default function ApiDocs() {
             ["mint, receiptMint", "The deposit token's mint, and the mint of the token you receive. receiptMint is null when the deposit is a position in the protocol's accounts"],
             ["exitCost", "The share lost leaving today: a swap back to SOL for staking tokens, 0 for lending"],
             ["depth", "In route(id) only: what buying and selling a staking token costs at 0.1 to 10,000"],
+            [
+              "collateral",
+              "In route(id) only, lending: what borrowers post where it can back the reserve's loans, each with its USD value, its share of the reserve, the market's price, the protocol's price and a flag when it is well off its peg or valued above the market",
+            ],
+            [
+              "watch",
+              "What Hermes's watch sees now, or null: whether it paused deposits, why, until when, and each sign (value-jump, value-fall, fast-outflow, collateral, exposure)",
+            ],
             ["deposit", "Whether Hermes takes deposits into it now, and the beta cap per deposit"],
             ["source, updatedAt", "Where the APY and TVL come from, and when they were read"],
             ["links", "The route in the Hermes app, its page, and the protocol's site"],
@@ -343,7 +383,7 @@ export default function ApiDocs() {
       <Section slug="api" id="webhooks">
         <p>
           With a key, Hermes posts to your server when something changes on a route you follow, so you never poll. The
-          signals are the ones Hermes&apos;s own alerts watch, checked every 10 minutes.
+          signals are the ones Hermes&apos;s own alerts watch, and the watch&apos;s two, sent at once.
         </p>
         <Table
           head={["Event", "When"]}
@@ -355,6 +395,14 @@ export default function ApiDocs() {
             [<C key="e">deposits.outflow</C>, "15% or more of the route's deposits, in its token, left in a day"],
             [<C key="f">terms.changed</C>, "A market parameter changed in the last day: limits, LTVs, fees, the rate curve, the price feed"],
             [<C key="g">backing.failed</C>, "Hermes's check of the chain found less behind the token than holders are owed, or its value fell"],
+            [
+              <C key="h">watch.flagged</C>,
+              "At once: the token's or share's value jumped or fell more than it ever does, the deposits ran, or a staking token the route holds or lends against moved anywhere on Solana (data.kind exposure). data.depositsPaused says whether Hermes paused new deposits",
+            ],
+            [
+              <C key="i">collateral.flagged</C>,
+              "At once: collateral behind a lending route's loans trades well off its peg or under the protocol's price, and is a real part of the route",
+            ],
           ]}
         />
         <Code label="TypeScript">{WEBHOOK_CREATE}</Code>
@@ -368,6 +416,10 @@ export default function ApiDocs() {
         <Code label="TypeScript">{WEBHOOK_RECEIVE}</Code>
         <List>
           <li>Answer with any 2xx within 10 seconds. Hermes doesn&apos;t follow redirects.</li>
+          <li>
+            A webhook made before 12 December to follow every event also gets <C>watch.flagged</C> and{" "}
+            <C>collateral.flagged</C>.
+          </li>
           <li>
             Each event goes once a day per webhook and route. A send that fails is tried again at the next check while the
             signal holds, with the same event type, so key your handling on <C>route.id</C> and <C>type</C>.
@@ -392,17 +444,32 @@ export default function ApiDocs() {
 
       <Section slug="api" id="mcp">
         <p>
-          The same data is a Model Context Protocol server, so an AI agent such as Claude or Cursor can look up routes,
-          scores and Match on its own, with no code. Add this address to the agent:
+          The same data is a Model Context Protocol server, so an AI agent such as Claude, Grok or Cursor can look up
+          routes, scores and Match on its own, with no code. Add this address to the agent:
         </p>
         <Code label="Address">{`${API}/mcp`}</Code>
+        <H3>Claude</H3>
         <p>In Claude Code:</p>
         <Code label="Shell">{`claude mcp add --transport http hermes ${API}/mcp`}</Code>
+        <p>In Claude&apos;s apps, add it as a custom connector with the address above.</p>
+        <H3>Grok</H3>
         <p>
-          In Claude&apos;s apps, add it as a custom connector with the address above. In Cursor, put it in{" "}
-          <C>.cursor/mcp.json</C>:
+          On grok.com, open <Out href="https://grok.com/connectors">Connectors</Out>, choose New Connector, then Custom,
+          and paste the address. In Grok Build, xAI&apos;s command line agent:
+        </p>
+        <Code label="Shell">{`grok mcp add --transport http hermes ${API}/mcp`}</Code>
+        <p>
+          Through xAI&apos;s API, give the request an <C>mcp</C> tool with the address. Grok calls Hermes from xAI&apos;s
+          servers, so your app needs no MCP client of its own. In xAI&apos;s Python SDK the tool is{" "}
+          <C>{`mcp(server_url="${API}/mcp", server_label="hermes")`}</C>.
+        </p>
+        <Code label="Shell">{MCP_GROK_API}</Code>
+        <H3>Cursor</H3>
+        <p>
+          Put it in <C>.cursor/mcp.json</C>:
         </p>
         <Code label="JSON">{MCP_CURSOR}</Code>
+        <H3>Tools</H3>
         <Table head={["Tool", "What it answers"]} rows={MCP_TOOLS.map(([name, what]) => [<C key={name}>{name}</C>, what])} />
         <List>
           <li>Read only, like the API: no tool moves funds, builds a transaction or reads a wallet.</li>
@@ -416,7 +483,9 @@ export default function ApiDocs() {
           </li>
           <li>
             The same limits as the API, one budget across both: 60 requests a minute without a key. With a key, send it as{" "}
-            <C>x-api-key</C> (in Claude Code, add <C>{'--header "x-api-key: <your key>"'}</C>).
+            <C>x-api-key</C>: in Claude Code or Grok Build, add <C>{'--header "x-api-key: <your key>"'}</C>. Where an agent
+            offers only a token field, the server also takes the key as <C>{"Authorization: Bearer <your key>"}</C>: in
+            xAI&apos;s API, set <C>authorization</C> on the <C>mcp</C> tool to the key.
           </li>
           <li>Streamable HTTP, protocol versions 2024-11-05 to 2025-11-25, with no sessions.</li>
         </List>

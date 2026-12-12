@@ -43,7 +43,7 @@ export interface SafetyPart {
 }
 
 export interface SafetyDeduction {
-  key: 'validator-spread' | 'incident' | 'backing';
+  key: 'validator-spread' | 'incident' | 'backing' | 'watch';
   label: string;
   /** 0 or less: 0 when the check found nothing to take off */
   points: number;
@@ -147,6 +147,8 @@ export interface Route {
   safety: Safety | null;
   backing: Backing | null;
   market: { terms: MarketTerms; sources: string[] } | null;
+  /** What Hermes's watch sees on the route now. null when nothing */
+  watch: Watch | null;
   deposit: {
     /** Deposit status on Hermes: beta routes are capped per deposit */
     status: 'live' | 'beta' | null;
@@ -170,8 +172,58 @@ export interface Route {
   };
 }
 
-/** A route from /v1/routes/{id}, with its swap depth (liquid staking) */
+/** exposure: a staking token the route holds (Sanctum Infinity) or lends against jumped or fell, anywhere on Solana */
+export type WatchKind = 'value-jump' | 'value-fall' | 'fast-outflow' | 'collateral' | 'exposure';
+
+/** What Hermes's watch (12 Dec 2026, after the Hylo exploit) sees on a route */
+export interface Watch {
+  /** Whether Hermes paused new deposits into the route. Withdrawals never pause */
+  depositsPaused: boolean;
+  reason: string | null;
+  /** When the hold ends unless the watch sees the sign again */
+  until: string | null;
+  events: {
+    kind: WatchKind;
+    title: string;
+    detail: string;
+    /** Whether this event paused new deposits */
+    hold: boolean;
+    since: string;
+    lastSeen: string;
+  }[];
+}
+
+export interface CollateralItem {
+  mint: string;
+  symbol: string;
+  /** Deposited where it may back loans of the route's token, USD */
+  depositedUsd: number;
+  /** depositedUsd over the route's reserve: the most of it this collateral could back */
+  share: number;
+  /** The market's price now, USD (Jupiter's price API) */
+  price: number | null;
+  /** The price the protocol values it at, USD, when Hermes can read it */
+  protocolPrice: number | null;
+  /** What it should hold: a dollar, or its usual price in SOL */
+  peg: 'usd' | 'sol' | null;
+  /** Why Hermes flags it now: 5% or more off its peg, or valued 5% or more above the market */
+  flag: string | null;
+}
+
+/** Lending: what borrowers post against the reserve the route lends into */
+export interface Collateral {
+  /** The largest 12 and every flagged one */
+  items: CollateralItem[];
+  kinds: number;
+  depositedUsd: number;
+  protocol: string;
+  source: string;
+  readAt: string;
+}
+
+/** A route from /v1/routes/{id}, with its swap depth (liquid staking) and collateral (lending) */
 export interface RouteDetail extends Route {
+  collateral: Collateral | null;
   depth: Depth | null;
 }
 
@@ -341,6 +393,45 @@ export interface Health {
   } | null;
 }
 
+// ---------- The Solana-wide watch ----------
+
+/** A route exposed to a staking token, and what a sign on that token does there */
+export interface WatchExposure {
+  route: string;
+  name: string;
+  /** Sanctum Infinity holds it, or borrowers post it against the route */
+  how: 'infinity' | 'collateral';
+  /** The token's share of the route, decimal */
+  share: number;
+  action: 'pause' | 'alert' | 'record';
+}
+
+/** An open sign on a staking token: a value that moved more than staking explains, in the last day */
+export interface WatchSign {
+  token: string;
+  mint: string | null;
+  /** The Hermes route whose token this is, when it is one */
+  route: string | null;
+  kind: 'value-jump' | 'value-fall';
+  title: string;
+  detail: string;
+  /** The move in value, decimal */
+  move: number;
+  /** Between two readings of the same epoch: the signature of the Hylo exploit */
+  inEpoch: boolean | null;
+  depositsPaused: boolean;
+  since: string;
+  lastSeen: string;
+  exposure: WatchExposure[];
+}
+
+/** The open signs on staking tokens across Solana that Hermes's routes hold or lend against */
+export interface SolanaWatch {
+  /** Whether the watch is reading now */
+  live: boolean;
+  signs: WatchSign[];
+}
+
 // ---------- Webhooks ----------
 
 export type WebhookEventName =
@@ -350,7 +441,9 @@ export type WebhookEventName =
   | 'depeg'
   | 'deposits.outflow'
   | 'terms.changed'
-  | 'backing.failed';
+  | 'backing.failed'
+  | 'watch.flagged'
+  | 'collateral.flagged';
 
 export interface WebhookEventInfo {
   name: WebhookEventName;

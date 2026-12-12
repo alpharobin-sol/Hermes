@@ -1,7 +1,7 @@
 import { PublicKey } from '@solana/web3.js';
 import { getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import { solanaNetwork } from '../config/runtime';
-import { depositStatus, RouteConfig, ROUTES } from '../registry/routes';
+import { depositStatus, RouteConfig, HERMES_ROUTES } from '../registry/routes';
 import { logger } from '../utils/logger';
 import { kaminoMainReserves, kaminoVaultShares } from './portfolio';
 import { Project0Deposit, project0Account } from './project0';
@@ -74,7 +74,7 @@ function openedFor(user: PublicKey, routes: RouteConfig[]): Promise<Map<string, 
 // The routes a deposit can go into on this network
 function depositRoutes(): RouteConfig[] {
   const network = solanaNetwork();
-  return ROUTES.filter((route) => depositStatus(route, network));
+  return HERMES_ROUTES.filter((route) => depositStatus(route, network));
 }
 
 /**

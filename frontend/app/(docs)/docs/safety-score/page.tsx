@@ -34,6 +34,10 @@ export default function SafetyScore() {
               "Backing",
               "25 points while Hermes's check of the chain finds less behind a token or share than its holders are owed, or its value fell in the last 30 days. A check between a new epoch and the pool's update waits instead of failing.",
             ],
+            [
+              "Watch",
+              "25 points while Hermes's watch pauses new deposits into the route: its value jumped or fell more than it ever does, deposits ran, collateral behind its loans lost its price, or a staking token it holds or lends against moved anywhere on Solana. See What Hermes checks.",
+            ],
             ["Validator spread", "Up to 10 points when one validator holds most of the stake."],
             [
               "Incidents",
@@ -45,22 +49,29 @@ export default function SafetyScore() {
 
       <Section slug="safety-score" id="market">
         <p>
-          Beside the score, each route shows its market today, read from the chain or the protocol every 10 minutes. It
+          Beside the score, each route shows its market today, read from the chain or the protocol. It
           sits under the picked route on a laptop or desktop, in Details on a phone, and on every route page.
         </p>
         <Table
           head={["Term", "What it tells you"]}
           rows={[
-            ["Room to deposit", "What is left under the reserve's, vault's or pool's deposit limit. A lending deposit larger than the room gets no quote."],
+            ["Room to deposit", "What is left under the reserve's or pool's deposit limit. A lending deposit larger than the room gets no quote."],
             ["Borrowers' highest LTV", "The most borrowers may take against the collateral that gets the best terms, and where they are liquidated."],
             ["Borrow limit", "The most borrowers can take from the reserve."],
             ["Withdrawal cap", "The most that can leave the reserve in a period, and what is left in this one."],
-            ["The cut", "The share of interest or staking rewards the protocol, vault or pool keeps. The APY is already after it."],
+            ["The cut", "The share of interest or staking rewards the protocol or pool keeps. The APY is already after it."],
           ]}
         />
         <p>
           Hermes records every change to these terms, and to the rate curve, fees and price feed, with its date, the value
           before and the value after. The route lists the last 90 days, and anyone following it gets an alert.
+        </p>
+        <p>
+          Lending routes also show what backs the loans: the collateral borrowers have posted where it can back the
+          reserve&apos;s loans, how much of each, its price on the market and the price the protocol counts it at. A market that counts collateral above what the market pays can lend more than it covers, which is how
+          Hylo&apos;s two prices for hyloSOL cost it on 11 December. Hermes flags collateral well off its peg or valued
+          above the market. On 12 December it flagged hyUSD in Project 0&apos;s market: about $88,000
+          posted, trading near $0.77 while Project 0 last counted it at $0.998.
         </p>
         <p>The backing check, the first deduction above, runs on the same reads:</p>
         <Table
@@ -70,7 +81,6 @@ export default function SafetyScore() {
             ["Marinade", "Its stake, the SOL cooling down and its reserve, less unstake tickets, back every mSOL at its price."],
             ["Sanctum Infinity", "The SOL value it records for each staking token it holds adds up to its total."],
             ["Kamino Lend", "The reserve's vault holds what it reports as free to withdraw."],
-            ["Kamino vaults", "What the vault holds and has lent backs its shares at the share price."],
             ["Every route", "The value of the token or share never falls. A fall means a loss was spread over holders."],
           ]}
         />
@@ -89,7 +99,9 @@ export default function SafetyScore() {
 
       <Section slug="safety-score" id="limits">
         <Callout tone="warning">
-          <p>The score does not cover smart contract bugs or a sudden depeg.</p>
+          <p>
+            The score does not cover smart contract bugs, or a depeg or attack that starts and ends between two readings.
+          </p>
         </Callout>
       </Section>
     </>

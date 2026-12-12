@@ -38,18 +38,22 @@ export default function Withdrawing() {
               "Swap back to SOL on Jupiter at the market price. Hermes shows what the tokens are worth in their pool, so you see the exit cost before you sign.",
             ],
             [
-              "Lending and the Kamino vault",
-              "Kamino Lend, Jupiter Lend, Project 0 and the Kamino vault pay your USDC, USDT or SOL back. Only part of a reserve can leave at once when most of it is lent out, and Hermes shows how much can leave right now.",
+              "Lending",
+              "Kamino Lend, Jupiter Lend and Project 0 pay your USDC or SOL back. Only part of a reserve can leave at once when most of it is lent out, and Hermes shows how much can leave right now.",
             ],
           ]}
         />
         <Callout>
           <p>
             Taking everything out closes the account your first deposit opened and returns its rent in the same transaction,
-            with nothing to close by hand: your staking token&apos;s or jl token&apos;s account, your Kamino Lend or Project
-            0 account, or your vault shares&apos; account. The withdrawal shows it as Account rent back.
+            with nothing to close by hand: your staking token&apos;s or jl token&apos;s account, or your Kamino Lend or Project
+            0 account. The withdrawal shows it as Account rent back.
           </p>
         </Callout>
+        <p>
+          A route Hermes no longer offers, such as a USDT route or the Steakhouse USDC vault, withdraws the same way from
+          Portfolio.
+        </p>
       </Section>
 
       <Section slug="withdrawing" id="other-token">
@@ -66,7 +70,7 @@ export default function Withdrawing() {
               "One",
             ],
             [
-              "Kamino Lend, the Steakhouse vault, Project 0",
+              "Kamino Lend, Project 0",
               "The protocol's own withdrawal pays the route's token, and a Jupiter swap sells it for the one you picked. Both in one transaction when they fit, else two steps.",
               "One when it fits, else two",
             ],
@@ -80,7 +84,7 @@ export default function Withdrawing() {
         </p>
         <p>
           When they don&apos;t fit, Hermes asks Jupiter for a route through fewer accounts, and takes it only when it returns
-          within 0.05% of the best. Otherwise it takes two steps: the withdrawal, then, once it lands, the swap of exactly
+          about as much as the best. Otherwise it takes two steps: the withdrawal, then, once it lands, the swap of exactly
           what arrived, read from the confirmed transaction. Hermes remembers which withdrawals fit for a day, so the review
           says how many signatures to expect before you start.
         </p>

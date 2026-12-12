@@ -24,6 +24,13 @@ import { envClients } from './api-keys';
  *   deposits.outflow 15% or more of the route's deposits, in its token, left in a day
  *   terms.changed    a market parameter changed in the last day (limits, LTVs, fees, the rate curve, the price feed)
  *   backing.failed   Hermes's check of the chain found less than holders are owed, or the value fell
+ *   watch.flagged    the watch saw the token's or share's value move more than it should, or deposits leave fast
+ *                    (12 Dec 2026, after Hylo), or the Solana-wide watch saw a staking token the route holds or lends
+ *                    against move (kind "exposure"), and whether it paused new deposits. Sent at once.
+ *   collateral.flagged collateral behind a lending route's loans fell well off its price or is valued above the
+ *                    market. Sent at once.
+ * The lines and cadences behind the two stay off the public descriptions (owner's call, 12 Dec 2026): see watch.ts.
+ * A webhook made to follow every event before 12 Dec follows the two new ones too.
  * Each POST is signed: Hermes-Signature "t=<unix seconds>,v1=<hex HMAC-SHA256 of `${t}.${body}` with the secret>".
  * The secret is shown once and kept encrypted (WEBHOOKS_SECRET, or ADMIN_SECRET). A failed send is tried again at
  * the next check while the signal holds, and 50 failures in a row turn the webhook off.
@@ -39,10 +46,19 @@ export const WEBHOOK_EVENTS = {
   'deposits.outflow': "15% or more of the route's deposits, counted in its token, left in a day",
   'terms.changed': 'A market parameter changed in the last day: limits, LTVs, fees, the rate curve, the price feed',
   'backing.failed': "Hermes's check of the chain found less behind the token than holders are owed, or its value fell",
+  'watch.flagged':
+    "Hermes's watch saw the token's or share's value move more than staking or lending explains, or deposits leave far faster than usual, or a staking token the route holds or lends against move (kind exposure). Says whether Hermes paused new deposits. Sent at once",
+  'collateral.flagged':
+    "Collateral behind a lending route's loans fell well off its price, or the protocol values it above the market. Sent at once",
 } as const;
 
 export type WebhookEvent = keyof typeof WEBHOOK_EVENTS;
 export const EVENT_NAMES = Object.keys(WEBHOOK_EVENTS) as WebhookEvent[];
+
+// Every event before 12 Dec: a webhook that asked for all of them (events left out) gets the ones added since
+const FIRST_EVENTS: WebhookEvent[] = ['score.dropped', 'apy.dropped', 'liquidity.low', 'depeg', 'deposits.outflow', 'terms.changed', 'backing.failed'];
+const follows = (events: WebhookEvent[], type: WebhookEvent) =>
+  events.includes(type) || (!FIRST_EVENTS.includes(type) && FIRST_EVENTS.every((name) => events.includes(name)));
 
 const MAX_PER_CLIENT = 5;
 const CHECK_EVERY_MS = 10 * 60 * 1000;
@@ -226,6 +242,19 @@ function eventsFrom(route: YieldRoute, signals: Signals): { type: WebhookEvent; 
     events.push({ type: 'terms.changed', data: { changes: signals.termsChanges.map((c) => ({ at: c.at, label: c.label, before: c.before, after: c.after })) } });
   if (signals.backing) events.push({ type: 'backing.failed', data: { status: route.market?.backing?.status ?? null, detail: signals.backing } });
   // signals.liquidityDrain is CoinGecko's data, which its terms keep on Hermes's own pages and apps: never a webhook
+  for (const event of signals.watch ?? []) {
+    const data = {
+      kind: event.kind,
+      title: event.title,
+      detail: event.detail,
+      measured: event.measured,
+      normal: event.normal,
+      threshold: event.threshold,
+      depositsPaused: event.hold,
+      since: new Date(event.firstAt).toISOString(),
+    };
+    events.push({ type: event.kind === 'collateral' ? 'collateral.flagged' : 'watch.flagged', data });
+  }
   return events;
 }
 
@@ -274,6 +303,17 @@ const newEventId = () => `evt_${randomBytes(9).toString('base64url')}`;
 
 let lastCheckAt = 0;
 let checking = false;
+let again = false;
+
+/** The minute watch found something: check now, or again as soon as the running check ends */
+export async function checkWebhooksNow(): Promise<void> {
+  if (checking) {
+    again = true;
+    return;
+  }
+  lastCheckAt = 0;
+  await checkWebhooks();
+}
 
 /** Every 10 minutes: send each webhook what changed on the routes it follows */
 export async function checkWebhooks(): Promise<void> {
@@ -290,7 +330,8 @@ export async function checkWebhooks(): Promise<void> {
       )
     ).rows.filter((hook: StoredWebhook) => !hook.client.startsWith('env:') || env.has(hook.client));
     if (hooks.length === 0) return;
-    const routes = await getYieldRoutes();
+    // A route whose rate looks broken stays in: a value jump like Hylo's sends the APY far past the outlier line
+    const routes = await getYieldRoutes(undefined, undefined, { includeSuspect: true });
     const followed = new Set(hooks.some((h) => !h.routes) ? routes.map((r) => r.id) : hooks.flatMap((h) => h.routes ?? []));
     const found = new Map<string, { route: YieldRoute; events: ReturnType<typeof eventsFrom> }>();
     for (const route of routes) {
@@ -304,7 +345,7 @@ export async function checkWebhooks(): Promise<void> {
       for (const [routeId, { route, events }] of found) {
         if (hook.routes && !hook.routes.includes(routeId)) continue;
         for (const event of events) {
-          if (!hook.events.includes(event.type) || sends >= MAX_SENDS_PER_CHECK) continue;
+          if (!follows(hook.events, event.type) || sends >= MAX_SENDS_PER_CHECK) continue;
           const recent = await pool!.query(
             `select 1 from api_webhook_log where webhook_id = $1 and route_id = $2 and kind = $3 and sent_at > now() - interval '1 day' limit 1`,
             [hook.id, routeId, event.type]
@@ -335,6 +376,10 @@ export async function checkWebhooks(): Promise<void> {
     logger.warn(`Webhook check failed: ${error instanceof Error ? error.message : error}`);
   } finally {
     checking = false;
+    if (again) {
+      again = false;
+      void checkWebhooksNow();
+    }
   }
 }
 

@@ -12,6 +12,7 @@ import {
   apyWindowText,
   exitStat,
   exitTight,
+  watchNote,
   explainRoute,
   ordinal,
   routeLabel,
@@ -22,7 +23,7 @@ import {
   whatCanGoWrong,
 } from "@/lib/route-copy"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
-import { depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "@/components/app/market"
+import { Collateral, collateralSummary, depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "@/components/app/market"
 import { CoinGeckoCredits, coingeckoFacts } from "@/components/app/coingecko-market"
 import { WhoHolds } from "@/components/app/who-holds"
 import { YearInRoute } from "@/components/app/year-in-route"
@@ -310,6 +311,8 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
         </div>
       </div>
 
+      <WatchNote route={route} />
+
       {exitTight(route) && (
         <p className="mt-4 flex items-start gap-2.5 rounded-row border border-warning-line bg-warning-surface px-4 py-3 text-body">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
@@ -504,12 +507,37 @@ async function Market({ route }: { route: YieldRoute }) {
             <SwapDepth route={route} className="mt-3" />
           </div>
         )}
+        {route.collateral && route.collateral.items.length > 0 && (
+          <div>
+            <h3 className="text-lead font-semibold">What backs the loans</h3>
+            <p className="mt-1 text-body text-muted-foreground">{collateralSummary(route)}</p>
+            <Collateral route={route} limit={12} className="mt-3" />
+          </div>
+        )}
         <div>
           <h3 className="text-lead font-semibold">Changes to its terms</h3>
           <MarketChanges route={route} changes={record?.changes ?? null} since={record?.since ?? null} className="mt-3" />
         </div>
       </div>
     </section>
+  )
+}
+
+// What the minute watch sees on the route: a hold on new deposits, or a sign it is watching
+function WatchNote({ route }: { route: YieldRoute }) {
+  const note = watchNote(route)
+  if (!note) return null
+  const critical = note.tone === "critical"
+  return (
+    <p
+      className={cn(
+        "mt-4 flex items-start gap-2.5 rounded-row border px-4 py-3 text-body",
+        critical ? "border-destructive-line bg-destructive-surface" : "border-warning-line bg-warning-surface"
+      )}
+    >
+      <AlertTriangle className={cn("mt-0.5 size-4 shrink-0", critical ? "text-destructive" : "text-warning")} aria-hidden="true" />
+      {note.text}
+    </p>
   )
 }
 

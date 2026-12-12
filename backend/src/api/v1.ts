@@ -22,6 +22,7 @@ import {
   routeMatches,
   routesAnswer,
   statusAnswer,
+  watchAnswer,
 } from './v1-data';
 
 /**
@@ -88,6 +89,7 @@ router.get('/', (_req, res) => {
         'GET /v1/methodology',
         'GET /v1/status',
         'GET /v1/health',
+        'GET /v1/watch',
         'GET /v1/badge/{id}.svg',
         'GET /v1/webhooks/events',
         'GET /v1/webhooks (key)',
@@ -216,6 +218,15 @@ router.get(
     res.json(answer);
   })
 );
+
+/**
+ * GET /v1/watch: the Solana-wide watch (after Hylo): open signs on staking tokens, and the Hermes routes exposed to each.
+ * What is read, how often and the lines stay off the public API (owner's call, 12 Dec 2026): the admin's Intelligence page
+ */
+router.get('/watch', (_req, res) => {
+  res.set('Cache-Control', 'public, max-age=10');
+  res.json(watchAnswer());
+});
 
 /**
  * GET /v1/methodology: how the Safety Score is worked out today, the live settings, and every change to the method

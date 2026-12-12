@@ -2,7 +2,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { logger } from '../utils/logger';
 import { YieldRoute } from '../services/yields';
 import { countCall, KEYLESS } from '../services/api-keys';
-import { clientOf, identify, limiter } from './v1-access';
+import { clientOf, identifyAgent, limiter } from './v1-access';
 import { SITE, publicRoute } from './v1-shape';
 import {
   Answer,
@@ -18,13 +18,14 @@ import {
   routesAnswer,
   siteTokens,
   statusAnswer,
+  watchAnswer,
 } from './v1-data';
 
 /**
  * MCP SERVER (/mcp)
- * The public API's judgement as tools an AI agent can call: Claude, Cursor, or any client that speaks the Model Context
- * Protocol over Streamable HTTP. Read only, like /v1: nothing here builds a transaction or reads a wallet, and every
- * answer is the same data /v1 serves (v1-data.ts).
+ * The public API's judgement as tools an AI agent can call: Claude, Cursor, Grok, or any client that speaks the Model
+ * Context Protocol over Streamable HTTP. Read only, like /v1: nothing here builds a transaction or reads a wallet, and
+ * every answer is the same data /v1 serves (v1-data.ts). A key comes as x-api-key or Authorization: Bearer.
  *
  * Stateless: no session, no event stream. Each POST carries one JSON-RPC message (or a batch, for 2025-03-26 clients)
  * and gets a JSON answer. GET from an MCP client gets 405, as the spec allows a server that offers no stream. The
@@ -40,7 +41,9 @@ export const MCP_PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', 
 const LATEST = MCP_PROTOCOL_VERSIONS[0];
 
 const INSTRUCTIONS = [
-  'Hermes compares Solana yield routes for SOL and USDC and rates each with a Safety Score from 0 to 100 built from live data: size, track record, 30-day outflows and how easily a deposit can leave, less deductions for a failed backing check, validator concentration and past incidents.',
+  "Hermes compares Solana yield routes for SOL and USDC and rates each with a Safety Score from 0 to 100 built from live data: size, track record, 30-day outflows and how easily a deposit can leave, less deductions for a failed backing check, a pause by Hermes's minute watch, validator concentration and past incidents.",
+  "Every minute Hermes also watches each route for a token's value jumping or falling more than it ever does, deposits running and collateral off its price (after the Hylo exploit of 11 Dec 2026). A route's watch field says what it sees and whether Hermes paused new deposits: tell people when it is set.",
+  "Hermes also watches the staking tokens its routes hold or lend against, across Solana, around the clock. A value that moves inside one epoch is the Hylo signature. solana_watch lists the open signs and the Hermes routes exposed to each.",
   'These tools are read only. They never move funds, build a transaction or read a wallet.',
   'Rates and shares are decimals: an apy of 0.05 is 5%. APY is today\'s rate, never a promise of returns.',
   'Top rated means a Safety Score of 80 or more and low risk. A high score means less risk found in the data Hermes reads, not none: never call a route guaranteed, risk-free or the safest.',
@@ -92,6 +95,7 @@ function routeRow(route: YieldRoute) {
     utilization: r.utilization,
     withdrawable: r.withdrawable,
     backing: r.backing?.status ?? null,
+    watch: r.watch ? { depositsPaused: r.watch.depositsPaused, signs: r.watch.events.map((e) => e.title) } : null,
     depositsOpen: r.deposit.open,
     depositCap: r.deposit.cap,
     source: r.source,
@@ -124,7 +128,7 @@ const TOOLS: Tool[] = [
     name: 'get_route',
     title: 'Get one route in full',
     description:
-      "One route in full: the Safety Score part by part (size, track record, 30-day outflows, exit) with each part's points, what it measured and its source, every deduction, market terms (room under the deposit limit, borrowers' highest LTV and liquidation threshold, the withdrawal cap, the protocol's cut), the backing check read from the chain, exit cost and swap depth at sizes from 0.1 to 10,000.",
+      "One route in full: the Safety Score part by part (size, track record, 30-day outflows, exit) with each part's points, what it measured and its source, every deduction, market terms (room under the deposit limit, borrowers' highest LTV and liquidation threshold, the withdrawal cap, the protocol's cut), the backing check read from the chain, what the minute watch sees, what backs a lending route's loans (collateral, its market and protocol prices), exit cost and swap depth at sizes from 0.1 to 10,000.",
     inputSchema: { type: 'object', properties: { id: ROUTE_ID }, required: ['id'], additionalProperties: false },
     run: (args) => routeAnswer(String(args.id)),
   },
@@ -201,6 +205,14 @@ const TOOLS: Tool[] = [
     description: 'Whether Hermes takes deposits right now, why not when paused, and any notice shown on the site.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     run: () => statusAnswer(),
+  },
+  {
+    name: 'solana_watch',
+    title: 'Solana-wide watch',
+    description:
+      "Open signs on staking tokens across Solana that Hermes's routes hold or lend against: a value that moved more than staking explains, in the last day (inside one epoch is the signature of the Hylo exploit), with the Hermes routes exposed to each and what Hermes did there (paused deposits, alerted, or recorded). live says whether the watch is reading now.",
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    run: () => watchAnswer(),
   },
   {
     name: 'service_health',
@@ -319,7 +331,7 @@ async function handleMessage(message: unknown, client: string) {
 // ---------- HTTP ----------
 
 const router = Router();
-router.use(identify);
+router.use(identifyAgent);
 router.use(limiter);
 router.use((_req: Request, res: Response, next: NextFunction) => {
   res.set('X-Hermes-Api', 'mcp');

@@ -28,6 +28,7 @@ export interface Rate {
   withdrawable?: number; // lending only: share of the supply that can be withdrawn right now
   deposits?: number; // in the route's token (SOL for LSTs), for Hermes's own history
   tokenValue?: number; // LSTs: SOL per token. Vaults: tokens per share. The value APY compounds on.
+  epoch?: number; // stake pools: the epoch of the pool's last update, so a move inside an epoch can be told apart
   source?: string; // where the APY came from, when not the source's usual label
   apyWindow?: string; // how far back an APY measured from past values looks: "the last epoch", "the last 10 epochs", "14 days"
   updatedAt: number; // ms timestamp of the fetch
@@ -176,6 +177,7 @@ const stakePoolRates = rateSource('stake pools on chain', async () => {
       tvl: (lamports / 1e9) * price,
       deposits: lamports / 1e9,
       tokenValue: current,
+      epoch,
       updatedAt: now,
     });
   });

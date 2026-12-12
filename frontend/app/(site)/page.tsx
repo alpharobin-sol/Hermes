@@ -100,6 +100,7 @@ const SCORE_ROWS = [
   { label: "Outflows", detail: "What left in the last 30 days, counted in tokens.", points: "25" },
   { label: "Exit", detail: "The borrowed share, or a 10,000-token sale against pool value.", points: "25" },
   { label: "Backing", detail: "Less behind a token or share than holders are owed, checked on chain.", points: "−25", deduction: true },
+  { label: "Watch", detail: "Deposits paused by Hermes's watch: a value pushed up or down, a run, or collateral off its price.", points: "−25", deduction: true },
   { label: "Validator spread", detail: "One validator holding most of a pool's stake.", points: "up to −10", deduction: true },
   { label: "Incidents", detail: "A hack of the protocol or its team.", points: "up to −25", deduction: true },
 ]
@@ -114,6 +115,9 @@ const ALERT_KINDS = [
   { title: "Terms changed", body: "A deposit limit, what borrowers may take, a fee or the price feed changes." },
   { title: "Backing check failed", body: "Less is behind a token or share than its holders are owed." },
   { title: "Pools emptying", body: "A staking token's trading pools lose 35% or more of their liquidity in a day." },
+  { title: "Value jump or fall", body: "At once: a token's or share's value moves more than staking explains, and Hermes pauses deposits." },
+  { title: "Collateral off its price", body: "At once: collateral behind a route's loans trades well under what the protocol counts." },
+  { title: "A token it holds moved", body: "At once: a staking token a route holds or lends against is pushed up or down anywhere on Solana." },
 ]
 
 const AUDIENCES: { icon: LucideIcon; title: string; body: string }[] = [
@@ -130,7 +134,7 @@ const AUDIENCES: { icon: LucideIcon; title: string; body: string }[] = [
   {
     icon: CircleDollarSign,
     title: "Stablecoin savers",
-    body: "Lend USDC on Kamino, Jupiter Lend and Project 0, or through a curated Kamino vault. No impermanent loss, and you see how much can be withdrawn.",
+    body: "Lend USDC on Kamino Lend, Jupiter Lend and Project 0. No impermanent loss, and you see how much can be withdrawn.",
   },
   {
     icon: Activity,
@@ -193,7 +197,7 @@ const FAQS = [
   {
     question: "Which routes can I use?",
     answer:
-      "Ten liquid staking tokens, including JitoSOL, mSOL and INF, Kamino Lend and Jupiter Lend for SOL and USDC, Project 0 (formerly marginfi) for USDC, and Kamino's Steakhouse USDC vault. Every route on Hermes deposits inside Hermes. They are in beta, capped at 50 SOL or 10,000 USDC per deposit.",
+      "Five liquid staking tokens (JitoSOL, mSOL, INF, jupSOL and hSOL), Kamino Lend and Jupiter Lend for SOL and USDC, and Project 0 (formerly marginfi) for USDC. Every route on Hermes deposits inside Hermes. They are in beta, capped at 50 SOL or 10,000 USDC per deposit.",
   },
   {
     question: "What can go wrong?",

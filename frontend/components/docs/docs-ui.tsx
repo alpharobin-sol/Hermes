@@ -69,10 +69,11 @@ export function Callout({ tone = "note", children }: { tone?: "note" | "warning"
 }
 
 // A table in a frame: the head in small capitals, rows split by hairlines. Wide tables scroll inside their frame.
-export function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
+// wide: a table with four long columns keeps 640px on a phone and scrolls inside its box, so no column shrinks to a word
+export function Table({ head, rows, wide }: { head: string[]; rows: ReactNode[][]; wide?: boolean }) {
   return (
     <div className="overflow-x-auto rounded-field border border-hairline">
-      <table className="w-full border-collapse text-left text-small">
+      <table className={cn("w-full border-collapse text-left text-small", wide && "min-w-[640px] sm:min-w-0")}>
         <thead className="bg-secondary/50">
           <tr>
             {head.map((cell) => (

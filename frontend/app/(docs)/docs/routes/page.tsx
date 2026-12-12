@@ -8,7 +8,7 @@ export default function Routes() {
   return (
     <>
       <DocTitle slug="routes">
-        <p>Every route Hermes lists is one it can deposit into. There are three kinds.</p>
+        <p>Every route Hermes lists is one it can deposit into. There are two kinds.</p>
       </DocTitle>
 
       <Section slug="routes" id="types">
@@ -24,22 +24,17 @@ export default function Routes() {
           yield is the interest borrowers pay, so it moves as they borrow more or less. You withdraw at the protocol
           whenever the reserve has room.
         </p>
-        <p>
-          USDT routes are off Hermes for now. If you hold one, it still shows in{" "}
-          <Link href="/app/portfolio" className={LINK}>
-            Portfolio
-          </Link>
-          , where you can withdraw it.
-        </p>
         <Callout tone="warning">
           <p>A rate far above the others usually means nearly everything is borrowed, so getting out may wait.</p>
         </Callout>
-        <H3>Lending vault</H3>
+        <H3>Routes Hermes no longer offers</H3>
         <p>
-          A Kamino vault lends your USDC across several Kamino reserves. Its curator picks the reserves and how much goes
-          to each: Steakhouse Financial for the Steakhouse USDC vault. You hold vault shares, staked in Kamino for your
-          wallet, and they grow as interest comes in. The vault takes a share of the interest as its fee, and its APY on
-          Hermes is after that fee.
+          Hermes no longer offers Binance (BNSOL), Drift (dSOL), Bybit (bbSOL), JPool (JSOL), BlazeStake (bSOL), the
+          Steakhouse USDC vault, or any USDT route. If you hold one through Hermes, it still shows in{" "}
+          <Link href="/app/portfolio" className={LINK}>
+            Portfolio
+          </Link>
+          , where you can withdraw it. Withdrawals never stop.
         </p>
       </Section>
 
@@ -65,21 +60,15 @@ export default function Routes() {
         <Table
           head={["Routes", "APY window"]}
           rows={[
-            ["Jito, Binance, JPool, BlazeStake", "The last epoch"],
-            ["Sanctum Infinity, Jupiter, Drift, Helius, Bybit", "The last 10 epochs, Sanctum's window"],
+            ["Jito", "The last epoch"],
+            ["Sanctum Infinity, Jupiter, Helius", "The last 10 epochs, Sanctum's window"],
             ["Marinade", "14 days"],
             ["Lending", "Today's rate"],
           ]}
         />
-        <p>Three apps show their rate another way:</p>
-        <Table
-          head={["App", "Shows", "Hermes shows"]}
-          rows={[
-            ["Binance", "An APR, which reads lower for the same rate", "Every rate as an APY"],
-            ["BlazeStake", "An estimate", "What bSOL earned"],
-            ["Kamino", "Extra rewards beside the supply APY", "The supply APY"],
-          ]}
-        />
+        <p>
+          Kamino&apos;s app lists extra rewards beside the supply APY. Hermes shows the supply APY, and every rate as an APY.
+        </p>
       </Section>
 
       <Section slug="routes" id="picked">

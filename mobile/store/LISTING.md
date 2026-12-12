@@ -31,7 +31,7 @@ fees, outcomes and errors.
 - Name (25 at most): Hermes: Solana Yield
 - Subtitle (50 at most): Earn on SOL & USDC. Every route rated live.
 - Icon: `icon-512.png` (512 square, no transparency)
-- Banner: `hermes-web-banner-1200x600.png`
+- Banner: `hermes-seeker-banner-1200x600.png` (12 Dec 2026: the subtitle beside the app on live data, over the fresco)
 - Screenshots: 4 to 8 phone screenshots, 9:16, under 3 MB each, at least 1080 wide, all the same size as the first,
   taken on the phone (Home, a route's Details, its year on the market, a deposit, Portfolio). A video can take a slot
   (mp4, 30 MB at most).

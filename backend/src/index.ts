@@ -7,7 +7,7 @@ import { createApp } from './api';
 import { logger } from './utils/logger';
 import { solanaNetwork } from './config/runtime';
 import { startRateRefresh } from './services/yields';
-import { checkAlerts } from './services/alerts';
+import { checkAlerts, checkAlertsNow } from './services/alerts';
 import { readExitLiquidity } from './services/market-check';
 import { startTala } from './tala';
 import { loadControls } from './services/controls';
@@ -16,7 +16,9 @@ import { sweepSendOutcomes } from './services/send-outcomes';
 import { flushWalletCounts } from './services/wallets';
 import { loadFits } from './services/fuse';
 import { flushApiUsage, loadApiKeys } from './services/api-keys';
-import { checkWebhooks } from './services/webhooks';
+import { checkWebhooks, checkWebhooksNow } from './services/webhooks';
+import { isRouteSubject, onWatchEvent } from './services/watch';
+import { startSolanaWatch } from './services/solana-watch';
 import { markUptime } from './services/uptime';
 import { adminEmails, adminSetupProblems } from './admin/auth';
 import { COMMIT } from './config/runtime';
@@ -43,7 +45,17 @@ function main() {
   void loadFits().then((count) => count && logger.info(`Read ${count} learned transaction fits`));
   // Public API keys made in the admin (PUBLIC_API_KEYS on Render need no load)
   void loadApiKeys();
+  // The minute watch (services/watch.ts, after Hylo): a new sign on a route goes to alerts and webhooks at once
+  onWatchEvent((event) => {
+    // A token Hermes doesn't route to reaches people through the routes exposed to it, which get their own event. A
+    // program's change is for the admin only.
+    if (!isRouteSubject(event.routeId)) return;
+    void checkAlertsNow();
+    void checkWebhooksNow();
+  });
   const refreshTimer = startRateRefresh();
+  // The Solana-wide watch: every staking token's value every 15 seconds, and the routes exposed to one that moves
+  const solanaWatchTimer = startSolanaWatch();
   // Phone alerts for watched routes and the public API's webhooks. Both checks run every 10 minutes and need
   // DATABASE_URL. Usage builds no one reported go after two hours, the public API's call counts are written, and the
   // uptime record is marked.
@@ -65,6 +77,7 @@ function main() {
     logger.info(`${signal} received: closing HTTP server`);
     clearInterval(refreshTimer);
     clearInterval(alertsTimer);
+    clearInterval(solanaWatchTimer);
     void flushApiUsage();
     void flushWalletCounts();
     server.close(() => {

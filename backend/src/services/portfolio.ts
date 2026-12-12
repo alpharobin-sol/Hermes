@@ -2,7 +2,7 @@ import axios, { AxiosInstance } from 'axios';
 import { AccountInfo, PublicKey } from '@solana/web3.js';
 import { getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID, unpackAccount } from '@solana/spl-token';
 import { logger } from '../utils/logger';
-import { Category, InputToken, KAMINO_MAIN_MARKET, ROUTES, RouteConfig, TokenInfo, TOKENS } from '../registry/routes';
+import { Category, InputToken, KAMINO_MAIN_MARKET, offHermes, ROUTES, RouteConfig, TokenInfo, TOKENS } from '../registry/routes';
 import { cached, Cached } from './cache';
 import { connection, getRate, http, solPrice, tokenPrices } from './rates';
 import { coingeckoPlan, usdPrices, UsdPrice } from './coingecko';
@@ -794,7 +794,9 @@ async function readPortfolio(address: string): Promise<Portfolio> {
     if (rest.earned !== null && Math.abs(rest.earned) < unit * 1.5) rest.earned = 0;
     // Paused or delisted in the admin: say so on the position, and that Withdraw still works
     const listing =
-      live?.status === 'delisted'
+      live?.status === 'delisted' && offHermes(route) && live.statusReason
+        ? `${live.statusReason}. You can still withdraw.`
+        : live?.status === 'delisted'
         ? `No longer listed on Hermes${live.statusReason ? `: ${live.statusReason.replace(/\.$/, '')}` : ''}. You can still withdraw.`
         : live?.status === 'paused'
           ? `New deposits are paused${live.statusReason ? `: ${live.statusReason.replace(/\.$/, '')}` : ''}. You can still withdraw.`

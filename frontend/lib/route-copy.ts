@@ -33,6 +33,17 @@ export function exitTight(route: YieldRoute): boolean {
   return typeof route.withdrawable === "number" && route.withdrawable <= 1 - HIGH_UTILIZATION
 }
 
+// What the minute watch sees on a route, in one line: a hold on new deposits, or a sign it is watching
+export function watchNote(route: YieldRoute): { text: string; tone: "critical" | "warning" } | null {
+  const watch = route.watch
+  if (!watch) return null
+  if (watch.depositsPaused && watch.reason) {
+    return { text: `Hermes paused new deposits into ${route.name}: ${watch.reason.replace(/\.$/, "")}. Withdrawals stay open.`, tone: "critical" }
+  }
+  const event = watch.events[0]
+  return event ? { text: `${event.title}. Hermes is watching it.`, tone: "warning" } : null
+}
+
 export function hostOf(url: string): string {
   try {
     return new URL(url).host.replace(/^www\./, "")
