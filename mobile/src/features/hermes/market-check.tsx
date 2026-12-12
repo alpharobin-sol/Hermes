@@ -207,7 +207,9 @@ export function PriceCheckRow({ from, to }: { from: PriceSide | null; to: PriceS
       <Row
         label="Price check"
         value={priceCheckText(gap)}
-        valueStyle={gap <= -0.01 ? { color: colors.destructive } : gap <= -0.005 ? { color: colors.warning } : undefined}
+        valueStyle={
+          gap <= -0.01 ? { color: colors.destructive } : gap <= -0.005 ? { color: colors.warning } : undefined
+        }
       />
       <View style={{ alignItems: 'flex-end' }}>
         <CoinGeckoCredit />

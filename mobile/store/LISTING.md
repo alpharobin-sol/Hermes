@@ -1,8 +1,7 @@
 # Solana dApp Store listing
 
 One app: Hermes, the native Android app in `mobile/`. The Publisher Portal is at publish.solanamobile.com. Checked
-against Solana Mobile's docs, the Publisher Policy (21 Jul 2026) and the Developer Agreement (30 Jun 2026) on 11 Dec
-2026.
+against Solana Mobile's docs, the Publisher Policy (21 Jul 2026) and the Developer Agreement (30 Jun 2026) on 11 Dec 2026.
 
 1. The publisher signs up and passes KYC (Sumsub; 18 or older). No app can be added before approval.
 2. Connect a publishing wallet: a new wallet used only for publishing Hermes, kept for every future update. Hold at
@@ -38,8 +37,8 @@ fees, outcomes and errors.
 
 Long description:
 
-> Hermes is a guide to Solana yield. It shows live rates for staking and lending routes side by side, rates every route
-> with a Safety Score built from live data, and leads with the routes that score well.
+> Hermes is a guide to Solana yield. It shows live rates for Solana yield routes side by side, rates every route with a
+> Safety Score built from live data, and leads with the routes that score well.
 >
 > Each route shows how it trades on the market, from CoinGecko: a staking token's price against the SOL behind it, its
 > worst close in a year, the pools it trades in and who holds it, and for USDC routes, USDC against $1.
@@ -94,4 +93,12 @@ A release, step by step:
 4. Publish a GitHub release tagged `hermes-android-vX.Y.Z` with the signed APK, then upload the same APK to the
    Publisher Portal.
 
-Releases: [1.0.0](https://github.com/alpharobin-sol/Hermes/releases/tag/hermes-android-v1.0.0) (9 Dec 2026).
+What's New for 1.0.1 (versionCode 2), for the portal's release form:
+
+> A home screen widget with SOL's price, your positions and the best top rated route for SOL and USDC. A Market check on
+> each route: who can mint or freeze its token, the markets it trades on, and a price check against CoinGecko before you
+> swap. An alert when a staking token's trading pools empty fast. App data is no longer copied to backups.
+
+Releases: [1.0.0](https://github.com/alpharobin-sol/Hermes/releases/tag/hermes-android-v1.0.0) (9 Dec 2026),
+[1.0.1](https://github.com/alpharobin-sol/Hermes/releases/tag/hermes-android-v1.0.1) (once the owner signs and publishes
+it).
