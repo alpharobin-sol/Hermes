@@ -327,9 +327,10 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "fair-use", title: "Fair use" },
           { id: "brand", title: "Name, logo and code" },
           { id: "liability", title: "No promises, limited liability" },
+          { id: "app-stores", title: "The Android app and app stores" },
           { id: "changes", title: "Changes and ending" },
         ],
-        keywords: "terms of service terms of use tos legal agreement liability sanctions",
+        keywords: "terms of service terms of use tos legal agreement liability sanctions eula android app solana dapp store seeker solana mobile",
       },
       {
         slug: "privacy",

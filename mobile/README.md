@@ -7,9 +7,9 @@ route you pick. Your wallet signs it. Routed deposits never touch Hermes.
 The same Hermes as [hermesagg.xyz](https://www.hermesagg.xyz), on the same API, with CoinGecko's market data woven into
 every route. Built for the Long Tail hackathon (Superteam Earn x CoinGecko), Seeker Mobile Apps track.
 
-- Download the APK: [Hermes for Android 1.0.0](https://github.com/alpharobin-sol/Hermes/releases/tag/hermes-android-v1.0.0)
-  ([hermes-android-1.0.0.apk](https://github.com/alpharobin-sol/Hermes/releases/download/hermes-android-v1.0.0/hermes-android-1.0.0.apk),
-  44.8 MB). Open it on your phone, and Android asks once to allow installs from your browser.
+- Download the APK: [Hermes for Android 1.0.1](https://github.com/alpharobin-sol/Hermes/releases/tag/hermes-android-v1.0.1)
+  ([hermes-android-1.0.1.apk](https://github.com/alpharobin-sol/Hermes/releases/download/hermes-android-v1.0.1/hermes-android-1.0.1.apk),
+  about 47 MB). Open it on your phone, and Android asks once to allow installs from your browser.
 - Real funds: the app runs on Solana mainnet, in beta, capped at 50 SOL or 10,000 USDC per deposit. Start small.
 
 ## What it does
@@ -32,7 +32,7 @@ every route. Built for the Long Tail hackathon (Superteam Earn x CoinGecko), See
   leaves Top rated, its APY drops sharply, a lending reserve runs nearly dry, a staking token sells under its value or
   its trading pools empty, or USDC trades under $1. At most once a day per route and kind, and the list never leaves the phone.
 - Seeker: your `.skr` name and a Seeker Genesis badge on the wallet card.
-- Home screen widget (from 1.0.1): SOL's price and its move over 24 hours from CoinGecko, what your wallet holds across
+- Home screen widget: SOL's price and its move over 24 hours from CoinGecko, what your wallet holds across
   Hermes's routes and its move over 24 hours, and the top rated route with the best APY for SOL and for USDC. It follows
   the phone's dark mode (Night or Aurora), shows the routes when it is tall enough, and refreshes every 30 minutes (every
   15 or so with alerts on). Tap a route to open it.
@@ -68,8 +68,8 @@ hold actually trades at, and how it has traded. Each use answers a question a de
 | Are its trading pools emptying?                | Its pools' liquidity in SOL, and an alert when it falls 35% or more within a day                                                 | `/onchain/networks/solana/tokens/{mint}/pools`, read every 10 minutes                                 |
 | Who just bought the Hermes token?              | Tala, Hermes's Telegram bot, posts each buy seconds after it lands                                                               | WebSocket, the `OnchainTrade` channel for the token's pools                                           |
 
-The year chart, the live price, the holders and the yield split show on the website today and come to this app in
-1.0.1 with the widget.
+Four rows show on the website only for now: the year chart, the live price, the largest 10 holders and the yield
+split. The app shows every other row, the holder count included, and the widget carries SOL's price and the portfolio.
 
 A staking token's value in SOL only rises, so a close under an earlier high is a fall under its value. The worst close
 is a floor on how far it fell. A price over 6 hours old is shown but not judged, so a token nobody trades never reads as
@@ -154,7 +154,7 @@ built without a signature and signed with the owner's release key, which stays o
 [store/LISTING.md](store/LISTING.md#signing-key)). To check a download is Hermes's own:
 
 ```bash
-apksigner verify --print-certs hermes-android-1.0.0.apk
+apksigner verify --print-certs hermes-android-1.0.1.apk
 # Signer #1 certificate SHA-256 digest: 93452cc4728987dfd8d2879e95207233990b8c8fb8352593badd74cd448cb433
 ```
 

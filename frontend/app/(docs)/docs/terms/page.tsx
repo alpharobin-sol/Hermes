@@ -5,7 +5,7 @@ import { Callout, DocTitle, LINK, List, Section, docMetadata } from "@/component
 export const metadata = docMetadata("terms")
 
 // The date these terms last changed. Change it with the words, and say so on X and in Telegram when a change matters.
-const UPDATED = "9 December 2026"
+const UPDATED = "12 December 2026"
 
 export default function Terms() {
   return (
@@ -168,6 +168,25 @@ export default function Terms() {
         <Callout>
           <p>Where the law doesn&apos;t allow these limits, they apply as far as it does. Nothing here takes away rights the law says you can&apos;t give up.</p>
         </Callout>
+      </Section>
+
+      <Section slug="terms" id="app-stores">
+        <p>
+          Hermes for Android is the Hermes app for Android phones and the Solana Seeker. You may get it from the Solana
+          dApp Store or from Hermes&apos;s GitHub releases. These terms are its end user license.
+        </p>
+        <List>
+          <li>
+            These terms are between you and Hermes. Solana Mobile, Inc. and its affiliates, who run the Solana dApp
+            Store, are not a party to them, and have no responsibility or liability to you for Hermes for Android.
+          </li>
+          <li>
+            As far as the law allows, Solana Mobile makes no promise about Hermes for Android and is not liable for any
+            loss of any kind that comes from it. The limits under No promises, limited liability apply to Solana Mobile
+            as they apply to Hermes.
+          </li>
+          <li>Questions or complaints about the app come to Hermes, not to Solana Mobile.</li>
+        </List>
       </Section>
 
       <Section slug="terms" id="changes">

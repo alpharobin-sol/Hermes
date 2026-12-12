@@ -67,8 +67,8 @@ export default function RoutesScreen() {
         <Eyebrow>Hermes · Mainnet beta</Eyebrow>
         <Heading>Compare routes</Heading>
         <Txt muted style={type.small}>
-          Live rates across Solana staking and lending, each rated by a Safety Score from live data. You sign every
-          deposit in your own wallet.
+          Live Solana yield rates, each rated by a Safety Score from live data. You sign every deposit in your own
+          wallet.
         </Txt>
       </View>
 

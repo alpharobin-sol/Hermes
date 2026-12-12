@@ -1,11 +1,27 @@
 # Solana dApp Store listing
 
-One app: Hermes, the native Android app in `mobile/`. The Publisher Portal is at publish.solanamobile.com. The
-publisher finishes KYC there first, then connects a publishing wallet with about 0.05 SOL. Review takes about 3 to 4
-business days.
+One app: Hermes, the native Android app in `mobile/`. The Publisher Portal is at publish.solanamobile.com. Checked
+against Solana Mobile's docs, the Publisher Policy (21 Jul 2026) and the Developer Agreement (30 Jun 2026) on 11 Dec 2026.
 
-The listing needs a website (https://www.hermesagg.xyz), a support email, the terms
-(https://www.hermesagg.xyz/docs/terms) and the privacy policy (https://www.hermesagg.xyz/docs/privacy).
+1. The publisher signs up and passes KYC (Sumsub; 18 or older). No app can be added before approval.
+2. Connect a publishing wallet: a new wallet used only for publishing Hermes, kept for every future update. Hold at
+   least 0.15 SOL: the portal asks for 0.05 SOL to mint the App NFT and 0.1 SOL for each Release NFT. Approve every
+   signing request.
+3. Fill in the app details (below) and save, which mints the App NFT. Then Releases, New Version: upload the signed APK
+   and write What's New, which mints the Release NFT.
+4. Review takes 3 to 4 business days for a new app and 1 to 2 for an update. Results come by email. After 5 business
+   days, ask in Solana Mobile's Discord, `#dev-answers`.
+
+The listing needs a website (https://www.hermesagg.xyz), a support and contact email (team@hermesagg.xyz), the terms
+(https://www.hermesagg.xyz/docs/terms) and the privacy policy (https://www.hermesagg.xyz/docs/privacy). The portal
+opens every link: a broken or private page is the most common reason for a rejection. The terms carry the clause the
+Developer Agreement asks of every app's license (The Android app and app stores: Solana Mobile is not a party and has no
+liability), and the app's Settings links both pages.
+
+What review checks, from the portal's moderator list: the pages above, no suggestion of an affiliation (protocols are
+named as routes, never partners), a production build that installs, permissions that the app needs (Hermes asks only
+for notifications), no crash at launch or in basic use, and the wallet flows: connect, disconnect, transaction prompts,
+fees, outcomes and errors.
 
 ## Hermes
 
@@ -14,14 +30,15 @@ The listing needs a website (https://www.hermesagg.xyz), a support email, the te
 - Short description (50 at most): Compare Solana yields. Deposit from your wallet.
 - Icon: `icon-512.png` (512 square, no transparency)
 - Banner: `hermes-web-banner-1200x600.png`
-- Screenshots: 4 to 8 phone screenshots, 9:16, under 3 MB each, taken on the phone (Routes, a route page, its year on
-  the market, a deposit, Portfolio)
-- Category: Finance
+- Screenshots: 4 to 8 phone screenshots, 9:16, under 3 MB each, at least 1080 wide, all the same size as the first,
+  taken on the phone (Routes, a route page, its year on the market, a deposit, Portfolio). A video can take a slot
+  (mp4, 30 MB at most).
+- Category: Solana Mobile picks it on approval (Finance fits). Countries: all.
 
 Long description:
 
-> Hermes is a guide to Solana yield. It shows live rates for staking and lending routes side by side, rates every route
-> with a Safety Score built from live data, and leads with the routes that score well.
+> Hermes is a guide to Solana yield. It shows live rates for Solana yield routes side by side, rates every route with a
+> Safety Score built from live data, and leads with the routes that score well.
 >
 > Each route shows how it trades on the market, from CoinGecko: a staking token's price against the SOL behind it, its
 > worst close in a year, the pools it trades in and who holds it, and for USDC routes, USDC against $1.
@@ -76,4 +93,12 @@ A release, step by step:
 4. Publish a GitHub release tagged `hermes-android-vX.Y.Z` with the signed APK, then upload the same APK to the
    Publisher Portal.
 
-Releases: [1.0.0](https://github.com/alpharobin-sol/Hermes/releases/tag/hermes-android-v1.0.0) (9 Dec 2026).
+What's New for 1.0.1 (versionCode 2), for the portal's release form:
+
+> A home screen widget with SOL's price, your positions and the best top rated route for SOL and USDC. A Market check on
+> each route: who can mint or freeze its token, the markets it trades on, and a price check against CoinGecko before you
+> swap. An alert when a staking token's trading pools empty fast. App data is no longer copied to backups.
+
+Releases: [1.0.0](https://github.com/alpharobin-sol/Hermes/releases/tag/hermes-android-v1.0.0) (9 Dec 2026),
+[1.0.1](https://github.com/alpharobin-sol/Hermes/releases/tag/hermes-android-v1.0.1) (once the owner signs and publishes
+it).
