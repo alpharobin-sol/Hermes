@@ -32,10 +32,22 @@ fees, outcomes and errors.
 - Subtitle (50 at most): Earn on SOL & USDC. Every route rated live.
 - Icon: `icon-512.png` (512 square, no transparency)
 - Banner: `hermes-seeker-banner-1200x600.png` (12 Dec 2026: the subtitle beside the app on live data, over the fresco)
-- Screenshots: 4 to 8 phone screenshots, 9:16, under 3 MB each, at least 1080 wide, all the same size as the first,
-  taken on the phone (Home, a route's Details, its year on the market, a deposit, Portfolio). A video can take a slot
-  (mp4, 30 MB at most).
+- Screenshots: 4 to 8 phone screenshots, 9:16, under 3 MB each, at least 1080 wide, all the same size as the first.
+  A video can take a slot (mp4, 30 MB at most). In `screenshots/`, upload in this order: `1-home` (Home), `2-quotes`
+  (live quotes for an amount), `3-split` (Split across top rated routes), `4-details` (a route's Details),
+  `5-score` (its Safety Score part by part), `6-year` (its year on the market), `7-deposit` (the deposit review) and
+  `8-aurora` (Home in Aurora). Taken on 12 Dec 2026 from the app's web preview at phone size on live mainnet data,
+  after six routes and USDT came off: 1080 by 1920, about 220 to 265 KB each. Retake them when the app's screens change.
 - Category: Solana Mobile picks it on approval (Finance fits). Countries: all.
+
+Editor's Choice (the portal's section for a feature in the store; 12 Dec 2026):
+
+- Headline (50 at most): Know the risk before you chase the yield
+- Tag (12 at most): Safety Score
+- Graphic (1200 square): `hermes-editors-choice-1200x1200.png` (Jito's Safety Score, part by part with its sources,
+  beside the app's live quotes, under the fresco's arch with the wordmark; the foot is kept quiet in case the store
+  sets the headline over it). Solana Mobile's docs don't say where the headline sits, so check the portal's Listing
+  Preview after upload. The numbers are that night's live data, so redo the graphic if it is used long after.
 
 Description (one paragraph; 12 Dec 2026, after the App Store copy of Robinhood, Coinbase, Phantom, Revolut,
 Wealthfront, Kraken, Cash App and Betterment: a verb and the tickers in the subtitle, an outcome first, trust early, the
