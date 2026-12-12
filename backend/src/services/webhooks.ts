@@ -47,7 +47,7 @@ export const WEBHOOK_EVENTS = {
   'terms.changed': 'A market parameter changed in the last day: limits, LTVs, fees, the rate curve, the price feed',
   'backing.failed': "Hermes's check of the chain found less behind the token than holders are owed, or its value fell",
   'watch.flagged':
-    "Hermes's watch saw the token's or share's value move more than staking or lending explains, or deposits leave far faster than usual, or a staking token the route holds or lends against move (kind exposure). Says whether Hermes paused new deposits. Sent at once",
+    "Hermes's watch saw the token's or share's value move more than its yield explains, or deposits leave far faster than usual, or a staking token the route holds or lends against move (kind exposure). Says whether Hermes paused new deposits. Sent at once",
   'collateral.flagged':
     "Collateral behind a lending route's loans fell well off its price, or the protocol values it above the market. Sent at once",
 } as const;

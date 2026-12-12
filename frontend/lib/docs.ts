@@ -83,7 +83,7 @@ export const DOC_GROUPS: DocGroup[] = [
       {
         slug: "routes",
         title: "Routes",
-        summary: "Liquid staking and lending",
+        summary: "Every kind of route and its APY",
         description:
           "The kinds of route Hermes deposits into, how each deposit is built, and the window behind every APY.",
         icon: Route,

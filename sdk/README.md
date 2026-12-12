@@ -100,7 +100,7 @@ With a key, Hermes posts to your HTTPS address when something changes on a route
 | `deposits.outflow` | 15% or more of the route's deposits left in a day |
 | `terms.changed` | A market parameter changed in the last day |
 | `backing.failed` | Hermes's check of the chain found less than holders are owed, or the value fell |
-| `watch.flagged` | The token's or share's value moved more than staking or lending explains, or deposits left far faster than usual, or a staking token the route holds or lends against moved. Says whether Hermes paused new deposits |
+| `watch.flagged` | The token's or share's value moved more than its yield explains, or deposits left far faster than usual, or a staking token the route holds or lends against moved. Says whether Hermes paused new deposits |
 | `collateral.flagged` | Collateral behind a lending route's loans fell well off its price, or the protocol values it above the market |
 
 ```ts
