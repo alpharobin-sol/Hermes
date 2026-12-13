@@ -15,12 +15,13 @@ Light is the default theme. Dark is ink-based, never brown (December 2026 overha
 | `components/<Name>/` | One card per component: `preview.html` (open it in a browser, light and dark side by side) and `README.md`, what it is, its sizes and states, its rules and where its code lives |
 | `assets/Logos` | The logo's SVG masters, copied to `frontend/public/brand` by `npm run tokens` |
 | `assets/ascii` | Every picture, drawn in characters: the sources, the scripts that redraw them, and provenance |
+| `assets/Mascot` | Tala the mascot: renders, flat masters, states, the sheet and the rig. Its images are copied to `frontend/public/brand/mascot` by `npm run tokens` for the brand page and its kit |
 | `assets/Art` | Notes on every other piece of art and where it's used |
 | `hermesagg.xyz/brand` | The public brand guide: logo, colour, type, shape, art, voice and every file, with a zip of them all. Its files are listed once in `frontend/lib/brand-kit.json`; `frontend/scripts/brand-kit.mjs` zips them before every build |
 
 ---
 
-Hermes compares Solana staking and lending routes before you deposit: today's APY, what each would leave after costs,
+Hermes compares Solana yield routes before you deposit: today's APY, what each would leave after costs,
 how you get out, and a Route score from live data. The deposit is built for your own wallet to sign. The look is an
 editorial one: parchment and ink, thin rules, real product panels, and one classical figure on a warm field at the top
 of the homepage.
@@ -154,7 +155,7 @@ the page (`.glass-bar`), with a solid fallback; every other surface is one fill 
 - Two subjects so far: rolling hills at dusk (the hero) and a seated marble Hermes with a caduceus (the hero's faint
   statues, the footer, the share images, the brand kit).
 - Never behind numbers, and never in a dialog where someone connects a wallet or signs.
-- A new picture goes through the same scripts before it ships. No photographs, stock, coins or gold.
+- A new picture goes through the same scripts before it ships. No photographs, stock, coins or gold. The one exception is Tala, the mascot (below).
 - Emails still use a Roman marble of Hermes (`email-hermes.jpg`, The Metropolitan Museum of Art, open access); see
   `assets/Art`.
 
@@ -165,6 +166,15 @@ the page (`.glass-bar`), with a solid fallback; every other surface is one fill 
   headline and one line under it, with a view fading in from the right. No figures on a card.
 - `node guide/render.mjs` (with `PLAYWRIGHT_CORE` pointing at playwright-core) prints both with the site's own fonts,
   logo files and views; the brand kit picks them up from `frontend/assets`.
+
+## Mascot
+
+- Tala is the one mascot (owner's call, 9 Dec 2026): a terracotta felt egg in Hermes's winged hat, holding one letter sealed with the Hermes wing. Tala carries news, never money, and is also the Telegram group's bot.
+- Felt renders for the landing page, X and launches. The flat master in the app, emails and anything under 120px. The small master under 48px, the avatar in round slots and profile pictures, the logo wing alone under 20px.
+- Each state has one place: wave on the welcome card, think while Match ranks, walk while something loads, cheer on the finish card, worry when status degrades, empty in an empty Portfolio, sleep in maintenance.
+- Tala's colours (terracotta, cream, gilt, vellum, wax and umber) stay the same in both themes. Never teal.
+- Never in the deposit dialog or anywhere a wallet signs, never with coins or charts, never saying anything about returns, one per screen.
+- Files, palette, rules and the rig that draws a new pose: `assets/Mascot` (open `tala-sheet.html` in a browser).
 
 ## Iconography
 

@@ -217,6 +217,7 @@ export interface RoutePoint {
   apy: number; // decimal, the bin's median reading
   tvlUsd: number;
   deposits: number | null; // in the route's token
+  score: number | null; // the bin's lowest Safety Score, null while the route had none
 }
 
 export interface RouteHistory {
@@ -233,7 +234,7 @@ const HISTORY_TTL_MS = 10 * 60 * 1000; // a new snapshot lands every 10 minutes
 const historyCache = new Map<string, { at: number; value: RouteHistory }>();
 
 /**
- * A route's APY, TVL and deposits over the last 7, 30 or 90 days, for the app's chart. Public: rates only, no one's
+ * A route's APY, TVL, deposits and Safety Score over the last 7, 30 or 90 days, for the app's chart and the public API. Public: rates only, no one's
  * data. Kept 10 minutes per route and range. Null when history is off or unreachable.
  */
 export async function routeHistory(routeId: string, days: HistoryRange): Promise<RouteHistory | null> {
@@ -248,7 +249,8 @@ export async function routeHistory(routeId: string, days: HistoryRange): Promise
         `select date_bin($3::interval, taken_at, timestamptz '2020-01-01') as at,
                 percentile_cont(0.5) within group (order by apy) as apy,
                 percentile_cont(0.5) within group (order by tvl_usd) as tvl,
-                percentile_cont(0.5) within group (order by deposits) as deposits
+                percentile_cont(0.5) within group (order by deposits) as deposits,
+                min(safety_score) as score
          from rate_snapshots
          where route_id = $1 and taken_at > now() - ($2::int * interval '1 day')
          group by 1 order by 1`,
@@ -265,12 +267,37 @@ export async function routeHistory(routeId: string, days: HistoryRange): Promise
         apy: Number(row.apy),
         tvlUsd: Number(row.tvl),
         deposits: row.deposits === null ? null : Number(row.deposits),
+        score: row.score === null ? null : Number(row.score),
       })),
     };
     historyCache.set(key, { at: Date.now(), value });
     return value;
   } catch (error) {
     logger.warn(`Could not read the history of ${routeId}: ${error instanceof Error ? error.message : error}`);
+    return null;
+  }
+}
+
+export const HISTORY_BINS = BINS;
+
+/**
+ * A staking token's value in its pool (SOL per token) over the last 7, 30 or 90 days, one median per bin (an hour, 6
+ * hours or a day), for a staking token's market price against its value. Null when history is off or unreachable.
+ */
+export async function tokenValueSeries(routeId: string, days: HistoryRange): Promise<{ at: number; value: number }[] | null> {
+  if (!(await dbReady())) return null;
+  try {
+    const result = await pool!.query(
+      `select date_bin($3::interval, taken_at, timestamptz '2020-01-01') as at,
+              percentile_cont(0.5) within group (order by token_value) as value
+       from rate_snapshots
+       where route_id = $1 and token_value is not null and taken_at > now() - ($2::int * interval '1 day')
+       group by 1 order by 1`,
+      [routeId, days, BINS[days]]
+    );
+    return result.rows.map((row) => ({ at: new Date(row.at).getTime(), value: Number(row.value) }));
+  } catch (error) {
+    logger.warn(`Could not read the value history of ${routeId}: ${error instanceof Error ? error.message : error}`);
     return null;
   }
 }

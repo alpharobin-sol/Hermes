@@ -16,6 +16,7 @@ import {
 } from '../services/controls';
 import { adminRoutes } from '../services/yields';
 import { usageDays, usageFailures, usageTotals } from '../services/usage';
+import { walletStats } from '../services/wallets';
 import { checkAlertsNow } from '../services/alerts';
 import { DepositError } from '../services/errors';
 import { audit, auditRows, verifyChain } from './audit';
@@ -39,19 +40,25 @@ import {
   startEmailSignIn,
 } from './auth';
 import { dataHealth } from './health';
-import { fillStats, MIN_FILLS } from '../services/fills';
+import { feeLevels, fillStats, MIN_FILLS, MIN_SENDS, sendStats } from '../services/fills';
+import { sendOutcomeStats } from '../services/send-outcomes';
 import { fitsLearned } from '../services/fuse';
+import { liftHold, openWatchEvents, subjectName, watchReport, watchState } from '../services/watch';
+import { activeHolds } from '../services/holds';
+import { intelReport } from '../services/intel';
 import { alertStats, broadcast, broadcastReach, testSend } from './alerts-admin';
 import { buildBurn, burnHistory, burnStatus, creatorFees } from './burn';
+import { apiUsageSummary, createApiKey, DEFAULT_KEYED_PER_MINUTE, envClients, listApiKeys, revokeApiKey } from '../services/api-keys';
+import { adminWebhooks, deleteWebhook, EVENT_NAMES, webhooksOn } from '../services/webhooks';
 
 /**
  * The admin API, under /api/admin, for the dashboard at admin.hermesagg.xyz. Every read needs a session; every change
  * needs the role it names and goes into the audit log with what it was before.
  *   viewer:   reads everything
  *   operator: pauses and resumes routes and deposits, maintenance, the banner, Top rated, incidents, rate checks,
- *             test sends
+ *             test sends, lifting a hold the minute watch put on a route
  *   owner:    all that, plus delisting, caps, the Safety Score's settings, the outlier check, broadcasts, sessions,
- *             authenticator resets and burns
+ *             authenticator resets, burns and the public API's keys and webhooks
  */
 
 const router = Router();
@@ -150,7 +157,7 @@ router.get('/me', requireAdmin('viewer'), (req: AdminRequest, res) => res.json({
 
 router.get('/overview', requireAdmin('viewer'), async (_req, res) => {
   try {
-    const [routes, totals, days, health] = await Promise.all([adminRoutes(), usageTotals(), usageDays(30), dataHealth()]);
+    const [routes, totals, days, health, wallets] = await Promise.all([adminRoutes(), usageTotals(), usageDays(30), dataHealth(), walletStats(30).catch(() => null)]);
     return res.json({
       success: true,
       data: {
@@ -172,11 +179,17 @@ router.get('/overview', requireAdmin('viewer'), async (_req, res) => {
           apy: r.route?.apy ?? null,
         })),
         usage: { totals, days },
+        wallets: wallets && { on: wallets.on, today: wallets.today, week: wallets.week, month: wallets.month, allTime: wallets.allTime.active, since: wallets.since },
         health: {
           failing: health.sources.filter((s) => s.lastFailureAt && (!s.lastSuccessAt || s.lastFailureAt > s.lastSuccessAt)).map((s) => s.name),
           rpc: health.rpc,
           jupiter: health.jupiter,
           history: health.history,
+        },
+        // The watch now (services/watch.ts, services/solana-watch.ts): routes paused by it and every open sign
+        watch: {
+          holds: activeHolds().map((hold) => ({ routeId: hold.routeId, kind: hold.kind, reason: hold.reason, until: new Date(hold.until).toISOString() })),
+          signs: openWatchEvents().map((event) => ({ subject: event.routeId, name: subjectName(event.routeId), kind: event.kind, title: event.title, hold: event.hold })),
         },
       },
     });
@@ -269,6 +282,21 @@ router.delete('/routes/:id/incident', requireAdmin('operator'), async (req: Admi
     const after: RouteControl = { ...before, incident: null };
     await change(req, 'safety.incident-cleared', route.id, before.incident, null, () => saveRouteControl(route.id, after, req.admin!.email));
     return res.json({ success: true, data: routeStamp(route.id) });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// Lift a hold the minute watch put on a route: deposits open again until the watch sees a new sign
+router.delete('/routes/:id/hold', requireAdmin('operator'), async (req: AdminRequest, res) => {
+  try {
+    const route = getRoute(req.params.id);
+    if (!route) throw new DepositError('Unknown route', 404);
+    const before = watchState(route.id);
+    if (!before.held && before.events.length === 0) throw new DepositError('The watch holds nothing on this route', 404);
+    const summary = (state: typeof before) => ({ held: state.held, reason: state.hold?.reason ?? null, events: state.events.map((e) => e.kind) });
+    await change(req, 'watch.hold-lifted', route.id, summary(before), { held: false, reason: null, events: [] }, () => liftHold(route.id, req.admin!.email));
+    return res.json({ success: true, data: summary(watchState(route.id)) });
   } catch (error) {
     return fail(res, error);
   }
@@ -450,7 +478,17 @@ router.put('/controls/outliers', requireAdmin('owner'), async (req: AdminRequest
 
 router.get('/data', requireAdmin('viewer'), async (_req, res) => {
   try {
-    const [health, routes, failures, days, fills] = await Promise.all([dataHealth(), adminRoutes(), usageFailures(7), usageDays(7), fillStats()]);
+    const [health, routes, failures, days, fills, sends, fees, outcomes, watch] = await Promise.all([
+      dataHealth(),
+      adminRoutes(),
+      usageFailures(7),
+      usageDays(7),
+      fillStats(),
+      sendStats(),
+      feeLevels(),
+      sendOutcomeStats(7),
+      watchReport(),
+    ]);
     return res.json({
       success: true,
       data: {
@@ -473,8 +511,25 @@ router.get('/data', requireAdmin('viewer'), async (_req, res) => {
         // Engine IV: what swaps filled at against their quotes (30 days), and which chains fit one transaction (a day)
         fills: { minFills: MIN_FILLS, pairs: fills },
         fits: fitsLearned(),
+        // How swaps went out and landed (7 days), and the fee levels Hermes builds at now from them
+        sends: { minSends: MIN_SENDS, rows: sends, fees },
+        // How every send went in the browser (7 days), why the rest failed, and the send plan learned from them
+        outcomes,
+        // The minute watch (after Hylo): holds now, events in 30 days, and each route's normal with its lines
+        watch,
       },
     });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// ---------- Intelligence (12 Dec 2026, after Hylo) ----------
+
+// Every check Hermes runs around the clock, where each protocol stands on it, and a report for every sign in 30 days
+router.get('/intelligence', requireAdmin('viewer'), async (_req, res) => {
+  try {
+    return res.json({ success: true, data: await intelReport() });
   } catch (error) {
     return fail(res, error);
   }
@@ -560,6 +615,81 @@ router.get('/usage', requireAdmin('viewer'), async (req, res) => {
         routes: ROUTES.map((r) => ({ id: r.id, name: r.name, protocol: r.protocol, token: r.token, category: r.category })),
       },
     });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// ---------- Users: distinct wallets, from sketches that keep no wallet ----------
+
+router.get('/users', requireAdmin('viewer'), async (req, res) => {
+  try {
+    const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
+    return res.json({ success: true, data: await walletStats(days) });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// ---------- Public API: keys, usage, webhooks ----------
+
+router.get('/api', requireAdmin('viewer'), async (_req, res) => {
+  try {
+    const [keys, usage, webhooks] = await Promise.all([listApiKeys(), apiUsageSummary(), adminWebhooks()]);
+    return res.json({
+      success: true,
+      data: {
+        keys,
+        envKeys: envClients().map((c) => ({ id: c.id, name: c.name, perMinute: c.perMinute })),
+        usage,
+        webhooks,
+        webhooksOn: webhooksOn(),
+        events: EVENT_NAMES,
+        limits: { keyless: Number(process.env.PUBLIC_API_PER_MINUTE || 60), keyedDefault: DEFAULT_KEYED_PER_MINUTE },
+      },
+    });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// A new key: shown in this answer once, then only its first characters
+router.post('/api/keys', requireAdmin('owner'), async (req: AdminRequest, res) => {
+  try {
+    const body = z
+      .object({
+        name: z.string().trim().min(2, 'Name the team or app').max(60),
+        perMinute: z.number().int().min(60).max(6000).default(DEFAULT_KEYED_PER_MINUTE),
+      })
+      .parse(req.body);
+    const made = await change(req, 'api.key-created', body.name, null, { name: body.name, perMinute: body.perMinute }, () =>
+      createApiKey(body.name, body.perMinute, req.admin!.email)
+    );
+    return res.json({ success: true, data: made });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.post('/api/keys/:id/revoke', requireAdmin('owner'), async (req: AdminRequest, res) => {
+  try {
+    const id = String(req.params.id).slice(0, 40);
+    const key = (await listApiKeys()).find((k) => k.id === id && !k.revokedAt);
+    if (!key) throw new DepositError('No such key, or it was revoked already', 404);
+    await change(req, 'api.key-revoked', id, { name: key.name, perMinute: key.perMinute }, null, () => revokeApiKey(id));
+    return res.json({ success: true });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.delete('/api/webhooks/:id', requireAdmin('owner'), async (req: AdminRequest, res) => {
+  try {
+    const id = String(req.params.id).slice(0, 40);
+    const hook = (await adminWebhooks()).find((w) => w.id === id);
+    if (!hook) throw new DepositError('No such webhook', 404);
+    await change(req, 'api.webhook-deleted', id, { client: hook.client, url: hook.url, events: hook.events }, null, () => deleteWebhook(null, id));
+    return res.json({ success: true });
   } catch (error) {
     return fail(res, error);
   }

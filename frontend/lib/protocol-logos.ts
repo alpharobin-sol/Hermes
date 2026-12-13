@@ -42,6 +42,9 @@ export const PROTOCOL_LABEL: Record<string, string> = {
   project0: "Project 0",
   "jupiter-lend": "Jupiter Lend",
   kamino: "Kamino",
+  steakhouse: "Steakhouse",
 }
 
 export const protocolLabel = (id: string) => PROTOCOL_LABEL[id] ?? id
+// The same name, under the name the admin's Intelligence page and the mainnet page use
+export const protocolName = protocolLabel

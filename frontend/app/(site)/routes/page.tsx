@@ -14,9 +14,9 @@ import { RoutesTable } from "@/components/site/routes-table"
 export const revalidate = 60
 
 export const metadata: Metadata = {
-  title: "Solana Yield Routes: Live Staking and Lending APYs · Hermes",
+  title: "Solana Yield Routes: Live APYs and Route Scores · Hermes",
   description:
-    "Every Solana staking and lending route Hermes deposits into, for SOL and USDC, with today's APY, what it leaves after costs and a Route score from live data.",
+    "Every Solana yield route Hermes deposits into, for SOL and USDC, with today's APY, what it leaves after costs and a Route score from live data.",
   alternates: { canonical: "/routes" },
 }
 
@@ -58,7 +58,7 @@ export default async function RoutesIndex() {
           <span className="eyebrow">Routes</span>
           <h1 className="text-balance font-display text-display font-medium md:text-display-lg">Every route, with the facts first.</h1>
           <p className="text-body text-muted-foreground md:text-lead">
-            The staking and lending routes Hermes deposits into, with today&apos;s APY, what one token would leave after a
+            The Solana yield routes Hermes deposits into, with today&apos;s APY, what one token would leave after a
             year, the Route score and the exit. Open one for every part of its score and what can go wrong.
           </p>
         </div>

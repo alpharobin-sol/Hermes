@@ -1,6 +1,7 @@
 import type { DepthPoint, MarketChange, YieldRoute } from "@/lib/api/yield-api"
 import { routeLabel } from "@/lib/route-copy"
 import { cn } from "@/lib/utils"
+import { LivePegFact } from "./live-peg"
 
 // A route's market today and the changes to its terms (Engine I, 7 Dec 2026): room left under a deposit limit, what
 // borrowers may take against their collateral and where they are liquidated, the borrow limit, a withdrawal cap and
@@ -33,6 +34,7 @@ export interface MarketFact {
   value: string
   note: string
   tone?: "warning" | "critical"
+  live?: { routeId: string } // a staking token's market price, kept live on screen (live-peg.tsx)
 }
 
 export function marketFacts(route: YieldRoute): MarketFact[] {
@@ -86,7 +88,7 @@ export function marketFacts(route: YieldRoute): MarketFact[] {
   }
 
   if (terms.fee) {
-    const who = route.category === "liquid-staking" ? "Pool's cut" : route.curator ? "Vault's cut" : `${route.protocol}'s cut`
+    const who = route.category === "liquid-staking" ? "Pool's cut" : route.curator ? "Vault's cut" : `${route.name}'s cut`
     facts.push({
       label: who,
       value: percent(terms.fee.share),
@@ -121,7 +123,10 @@ export function marketSources(route: YieldRoute): string {
 export function MarketFacts({ facts, className }: { facts: MarketFact[]; className?: string }) {
   return (
     <dl className={cn("m-0 grid gap-2", className)}>
-      {facts.map((fact) => (
+      {facts.map((fact) =>
+        fact.live ? (
+          <LivePegFact key={fact.label} fact={fact} routeId={fact.live.routeId} />
+        ) : (
         <div key={fact.label} className="flex min-w-0 flex-col gap-1 rounded-field bg-plate px-4 py-3">
           <dt className="label-caps text-micro">{fact.label}</dt>
           <dd
@@ -135,7 +140,8 @@ export function MarketFacts({ facts, className }: { facts: MarketFact[]; classNa
           </dd>
           <dd className="m-0 text-small text-muted-foreground">{fact.note}</dd>
         </div>
-      ))}
+        )
+      )}
     </dl>
   )
 }
@@ -247,6 +253,99 @@ export function SwapDepth({ route, className }: { route: YieldRoute; className?:
       <p className="m-0 text-micro text-muted-foreground">
         Size is SOL paid when buying and {token} sold when selling. Each cost is what the swap loses against {token}&apos;s value in its
         pool, price impact and any discount together. Below zero: the market pays more than the pool.
+      </p>
+    </div>
+  )
+}
+
+// ---------- Collateral (12 Dec 2026, after the Hylo exploit) ----------
+
+// $65.1M, $88K, $1,250
+const dollars = (value: number) => `$${compactAmount(value)}`
+
+// A price as people read it: $0.998, $76.25, $47,846
+function price(value: number): string {
+  if (value >= 1000) return `$${Math.round(value).toLocaleString("en-US")}`
+  if (value >= 10) return `$${value.toFixed(2)}`
+  if (value >= 0.01) return `$${value.toFixed(3)}`
+  // A meme token's price: two significant figures, never "$0.000"
+  return `$${value.toLocaleString("en-US", { maximumSignificantDigits: 2 })}`
+}
+
+// How the protocol's price sits against the market's: "+0.02%", "−0.05%", "+29%"
+function gap(protocolPrice: number, marketPrice: number): string {
+  const diff = protocolPrice / marketPrice - 1
+  const abs = Math.abs(diff)
+  const text = abs < 0.0001 ? "0%" : abs >= 0.1 ? `${Math.round(abs * 100)}%` : `${trim((abs * 100).toFixed(2))}%`
+  return abs < 0.0001 ? text : `${diff < 0 ? "−" : "+"}${text}`
+}
+
+// One line over the table: how much collateral, how many kinds, and what Hermes flags
+export function collateralSummary(route: YieldRoute): string | null {
+  const collateral = route.collateral
+  if (!collateral) return null
+  const flagged = collateral.items.filter((item) => item.flag).length
+  const kinds = `${collateral.kinds} ${collateral.kinds === 1 ? "kind" : "kinds"}`
+  return `${dollars(collateral.depositedUsd)} of collateral in ${kinds} may back loans of the ${route.token} ${route.name} lends.${
+    flagged ? ` Hermes flags ${flagged === 1 ? "one" : flagged} of them.` : " None is off its price."
+  }`
+}
+
+// What borrowers post against the reserve, how much of it, and its price on the market and at the protocol. Hylo lost
+// 9.86M hyUSD on 11 Dec when it valued hyloSOL at a price the market didn't pay: a lending market that values
+// collateral above the market can lend more than the collateral covers.
+export function Collateral({ route, limit = 6, className }: { route: YieldRoute; limit?: number; className?: string }) {
+  const collateral = route.collateral
+  if (!collateral || collateral.items.length === 0) return null
+  const shown = collateral.items.filter((item, index) => index < limit || item.flag)
+  const largest = Math.min(limit, collateral.items.length)
+  const flaggedBeyond = shown.length > largest
+  return (
+    <div className={cn("flex flex-col gap-2", className)}>
+      <div className="rounded-field bg-plate px-4 py-3">
+        <table className="w-full border-collapse text-small tabular-nums">
+          <caption className="sr-only">
+            Collateral borrowers post where it can back loans of the {route.token} {route.name} lends, with its price on the market and at{" "}
+            {collateral.protocol}
+          </caption>
+          <thead>
+            <tr className="label-caps text-micro text-muted-foreground">
+              <th scope="col" className="pb-1 text-left font-semibold">Token</th>
+              <th scope="col" className="pb-1 text-right font-semibold">Posted</th>
+              <th scope="col" className="pb-1 text-right font-semibold">Price</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((item) => (
+              <tr key={item.mint} className="align-top">
+                <th scope="row" className="py-1.5 pr-3 text-left font-medium">
+                  <span className={cn(item.flag && "text-warning")}>{item.symbol}</span>
+                  {item.flag && <span className="mt-0.5 block text-micro font-normal text-muted-foreground">{item.flag}</span>}
+                </th>
+                <td className="py-1.5 text-right">
+                  {dollars(item.depositedUsd)}
+                  <span className="block text-micro text-muted-foreground">
+                    {item.share >= 1 ? `${trim(item.share.toFixed(1))}× the reserve` : `${percent(item.share)} of the reserve`}
+                  </span>
+                </td>
+                <td className="py-1.5 pl-3 text-right">
+                  {item.price !== null ? price(item.price) : "–"}
+                  {item.price !== null && item.protocolPrice !== null && (
+                    <span className={cn("block text-micro", item.flag && item.protocolPrice > item.price ? "text-warning" : "text-muted-foreground")}>
+                      {collateral.protocol} {gap(item.protocolPrice, item.price)}
+                    </span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="m-0 text-micro text-muted-foreground">
+        {collateral.kinds > largest ? `The largest ${largest} of ${collateral.kinds}${flaggedBeyond ? ", and every one Hermes flags" : ""}. ` : ""}
+        Posted is what borrowers hold where it can back these loans, at the market&apos;s price, against the {route.token} in the reserve.
+        Price is the market&apos;s (Jupiter), and beside it how {collateral.protocol} values it. Hermes flags collateral well off its peg or valued above the market, and pauses new deposits when flagged
+        collateral is a large share of the reserve.
       </p>
     </div>
   )

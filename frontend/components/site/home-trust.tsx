@@ -26,7 +26,7 @@ export function StatsBand({ routes }: { routes: YieldRoute[] }) {
   const held = live.reduce((sum, route) => sum + (Number.isFinite(route.tvl) ? route.tvl : 0), 0)
   const stats: { value: string; label: string }[] = [
     { value: String(live.length), label: "routes compared, read live" },
-    { value: String(protocols), label: "protocols on Solana, staking and lending" },
+    { value: String(protocols), label: "protocols on Solana" },
     { value: String(topRated), label: "top rated today, scored 80 or more at low risk" },
     { value: usd(held), label: "deposited across those routes, by the protocols" },
   ]

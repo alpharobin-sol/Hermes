@@ -8,7 +8,7 @@ export default function Routes() {
   return (
     <>
       <DocTitle slug="routes">
-        <p>Every route Hermes lists is one it can deposit into. There are three kinds.</p>
+        <p>Every route Hermes lists is one it can deposit into. There are two kinds.</p>
       </DocTitle>
 
       <Section slug="routes" id="types">
@@ -24,22 +24,17 @@ export default function Routes() {
           yield is the interest borrowers pay, so it moves as they borrow more or less. You withdraw at the protocol
           whenever the reserve has room.
         </p>
-        <p>
-          USDT routes are off Hermes for now. If you hold one, it still shows in{" "}
-          <Link href="/app/portfolio" className={LINK}>
-            Portfolio
-          </Link>
-          , where you can withdraw it.
-        </p>
         <Callout tone="warning">
           <p>A rate far above the others usually means nearly everything is borrowed, so getting out may wait.</p>
         </Callout>
-        <H3>Lending vault</H3>
+        <H3>Routes Hermes no longer offers</H3>
         <p>
-          A Kamino vault lends your USDC across several Kamino reserves. Its curator picks the reserves and how much goes
-          to each: Steakhouse Financial for the Steakhouse USDC vault. You hold vault shares, staked in Kamino for your
-          wallet, and they grow as interest comes in. The vault takes a share of the interest as its fee, and its APY on
-          Hermes is after that fee.
+          Hermes no longer offers Binance (BNSOL), Drift (dSOL), Bybit (bbSOL), JPool (JSOL), BlazeStake (bSOL), the
+          Steakhouse USDC vault, or any USDT route. If you hold one through Hermes, it still shows in{" "}
+          <Link href="/app/portfolio" className={LINK}>
+            Portfolio
+          </Link>
+          , where you can withdraw it. Withdrawals never stop.
         </p>
       </Section>
 
@@ -65,21 +60,15 @@ export default function Routes() {
         <Table
           head={["Routes", "APY window"]}
           rows={[
-            ["Jito, Binance, JPool, BlazeStake", "The last epoch"],
-            ["Sanctum Infinity, Jupiter, Drift, Helius, Bybit", "The last 10 epochs, Sanctum's window"],
+            ["Jito", "The last epoch"],
+            ["Sanctum Infinity, Jupiter, Helius", "The last 10 epochs, Sanctum's window"],
             ["Marinade", "14 days"],
             ["Lending", "Today's rate"],
           ]}
         />
-        <p>Three apps show their rate another way:</p>
-        <Table
-          head={["App", "Shows", "Hermes shows"]}
-          rows={[
-            ["Binance", "An APR, which reads lower for the same rate", "Every rate as an APY"],
-            ["BlazeStake", "An estimate", "What bSOL earned"],
-            ["Kamino", "Extra rewards beside the supply APY", "The supply APY"],
-          ]}
-        />
+        <p>
+          Kamino&apos;s app lists extra rewards beside the supply APY. Hermes shows the supply APY, and every rate as an APY.
+        </p>
       </Section>
 
       <Section slug="routes" id="picked">
@@ -94,7 +83,11 @@ export default function Routes() {
           spike. A gap means Hermes has no reading for that stretch. A route Hermes started reading recently shows only
           the days it has.
         </p>
-        <p>On phones, Why under the route shows the score, and the route&apos;s own page shows the rest.</p>
+        <p>
+          On phones and tablets, tap Details beside Into on the deposit card. The same view opens inside the card: the
+          four numbers, the chart, why the route scores what it does, the route on the market and its terms today. Tap
+          it again to close it. Once you type an amount, the same Details sits under the list of routes.
+        </p>
       </Section>
 
       <Section slug="routes" id="route-pages">
@@ -109,6 +102,12 @@ export default function Routes() {
           </Link>
           ) shows its live APY, its Route score part by part, what can go wrong, how to get out and the other routes for
           the same token. Launch app there opens Hermes on that route.
+        </p>
+        <p>
+          Each page also shows the route on the market, from CoinGecko. For a staking token: what it sells for against the
+          SOL behind it in its pool, its worst close in a year under its own earlier high, what holding it earned in SOL
+          and how many wallets hold it. For a USDC route: USDC against $1, since the route pays you back in USDC, and
+          Hermes warns before a deposit when it trades 0.5% or more under. The Hermes app for Android shows the same.
         </p>
       </Section>
     </>

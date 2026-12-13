@@ -262,7 +262,7 @@ export function DocsPager() {
   const next = DOC_PAGES[i + 1]
   const card = "flex flex-col gap-1 rounded-field border border-hairline bg-card px-4 py-3 hover:border-frame hover:bg-secondary/60"
   return (
-    <nav aria-label="Previous and next" className="mt-16 grid gap-3 border-t border-hairline pt-8 sm:grid-cols-2">
+    <nav aria-label="Previous and next" className="mt-16 grid grid-cols-1 gap-3 border-t border-hairline pt-8 sm:grid-cols-2">
       {prev ? (
         <Link href={docHref(prev.slug)} className={card}>
           <span className="flex items-center gap-1 text-small text-muted-foreground">
@@ -351,6 +351,7 @@ export function DocsSearch() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
+        phoneSheet={false}
         showCloseButton={false}
         className="top-[12vh] max-w-[560px] translate-y-0 gap-0 rounded-card border-gilt bg-card p-1 shadow-dialog sm:max-w-[560px]"
       >
@@ -378,7 +379,7 @@ export function DocsSearch() {
               placeholder="Search Docs"
               aria-label="Search Docs"
               aria-controls="docs-search-results"
-              className="h-14 min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-placeholder"
+              className="h-14 min-w-0 flex-1 bg-transparent text-lead outline-none placeholder:text-placeholder"
             />
             <kbd className="rounded-tile border border-hairline px-1.5 font-sans text-micro text-muted-foreground">Esc</kbd>
           </div>

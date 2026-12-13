@@ -6,7 +6,8 @@ import { dbReady, pool } from './db';
 import { connection, tokenPrices } from './rates';
 import { depositCap, getRoute, InputToken } from '../registry/routes';
 import { solanaNetwork } from '../config/runtime';
-import { expectationFor, measure, recordFill, SentVia, SwapExpect } from './fills';
+import { expectationFor, measure, recordFill, recordSend, SentVia, SwapExpect } from './fills';
+import { markWallet, WalletAction } from './wallets';
 
 /**
  * USAGE
@@ -14,7 +15,9 @@ import { expectationFor, measure, recordFill, SentVia, SwapExpect } from './fill
  * (built, signed, confirmed), the value routed into each protocol, how close deposits come to their cap, and why
  * builds fail. Never the wallet, never per-user rows: a build waits in usage_pending only until its transaction is
  * matched on chain or two hours pass, and then it is a count in usage_daily. Failure reasons lose their numbers and
- * addresses before they are counted. Starts counting the day it ships: there is nothing to count before.
+ * addresses before they are counted. Starts counting the day it ships: there is nothing to count before. The wallet
+ * that asked for a build, and the one that paid for a transaction that landed, go into the Users page's distinct
+ * wallet count (services/wallets.ts), a sketch that keeps no wallet.
  *
  * A build is confirmed when the browser reports a signature and Hermes finds that transaction on chain, succeeded,
  * carrying every instruction Hermes built (compute budget aside: a wallet may set its own fees and add checks).
@@ -45,12 +48,24 @@ function fingerprintOf(programs: string[], instructions: { programIdIndex: numbe
 }
 
 export function fingerprintTransaction(base64: string): string[] {
-  const tx = VersionedTransaction.deserialize(Buffer.from(base64, 'base64'));
-  return fingerprintOf(
-    tx.message.staticAccountKeys.map((key) => key.toBase58()),
-    tx.message.compiledInstructions.map((ix) => ({ programIdIndex: ix.programIdIndex, data: ix.data }))
-  );
+  return readTransaction(base64).fingerprint;
 }
+
+// Its instructions' fingerprint, and its fee payer: the user's wallet, since Hermes makes the user the fee payer
+function readTransaction(base64: string): { fingerprint: string[]; feePayer: string | null } {
+  const tx = VersionedTransaction.deserialize(Buffer.from(base64, 'base64'));
+  const keys = tx.message.staticAccountKeys.map((key) => key.toBase58());
+  return {
+    fingerprint: fingerprintOf(
+      keys,
+      tx.message.compiledInstructions.map((ix) => ({ programIdIndex: ix.programIdIndex, data: ix.data }))
+    ),
+    feePayer: keys[0] ?? null,
+  };
+}
+
+// What a landed transaction counts as for the Users page: a deposit, a withdrawal or a finished Reroute
+const LANDED_AS: Partial<Record<string, WalletAction>> = { deposit: 'deposited', split: 'deposited', withdraw: 'withdrew', move: 'rerouted' };
 
 async function priceOf(token: InputToken): Promise<number | null> {
   try {
@@ -118,8 +133,10 @@ export async function recordBuild(input: {
   transaction: string; // base64, the one whose landing settles the build
 }): Promise<string | null> {
   try {
+    const { fingerprint, feePayer } = readTransaction(input.transaction);
+    // A wallet that asked for a transaction, for the Users page: counted as a keyed sketch, never kept
+    markWallet(feePayer, 'built');
     if (!(await on())) return null;
-    const fingerprint = fingerprintTransaction(input.transaction);
     if (fingerprint.length === 0) return null;
     // The swap in it, if any, so what it fills at can be measured when it lands (Engine IV)
     const expect = expectationFor(fingerprint);
@@ -224,20 +241,33 @@ const checking = new Set<string>();
 // How each build's transaction was last sent, by build id. A swap sent to Jito alone first can go through the RPC too
 // after 20 seconds, so a later report updates it while the first report's check is still running.
 const lastVia = new Map<string, SentVia>();
+// How long each build's transaction took from the send to the browser seeing it land, by build id: reported once it
+// landed, usually while the first report's check is still running (Engine IV, fees from what landed)
+const landedIn = new Map<string, number>();
+// Builds whose swap was counted as never landing, so a later report can't count it twice
+const dropped = new Set<string>();
+
+function remember<V>(map: Map<string, V>, id: string, value: V) {
+  map.delete(id);
+  map.set(id, value);
+  if (map.size > 2_000) map.delete(map.keys().next().value as string);
+}
 
 /**
  * The browser saw a signature for a build: count it signed, then look for it on chain until it lands or expires
  */
-export async function reportSignature(id: string, signature: string, via: SentVia | null = null): Promise<'ok' | 'unknown'> {
+export async function reportSignature(
+  id: string,
+  signature: string,
+  via: SentVia | null = null,
+  landedMs: number | null = null
+): Promise<'ok' | 'unknown'> {
   if (!(await on())) return 'unknown';
   if (!/^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(signature)) return 'unknown';
   const row: Pending | undefined = (await pool!.query('select * from usage_pending where id = $1', [id])).rows[0];
   if (!row) return 'unknown';
-  if (via) {
-    lastVia.delete(id);
-    lastVia.set(id, via);
-    if (lastVia.size > 2_000) lastVia.delete(lastVia.keys().next().value as string);
-  }
+  if (via) remember(lastVia, id, via);
+  if (landedMs !== null) remember(landedIn, id, landedMs);
   if (!row.signed) {
     const updated = await pool!.query('update usage_pending set signed = true where id = $1 and signed = false', [id]);
     if (updated.rowCount && counts(row.kind)) await addDaily(dayOf(row), row.kind, row.route_id, row.from_route_id, row.token, { signed: 1 });
@@ -265,15 +295,33 @@ export async function reportRefusal(id: string, reason: 'slippage' | 'other'): P
 const dayOf = (row: Pending) => new Date(row.built_at).toISOString().slice(0, 10);
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Look now, then after 15 seconds, a minute and three minutes
+// Look now, then after 15 seconds, a minute and three minutes. A signature still missing at the last look, read
+// cleanly, never landed: its blockhash is long past (about a minute), so it can't. Its swap counts as dropped.
 async function follow(id: string, signature: string): Promise<void> {
+  let missing = false;
   for (const wait of [0, 15_000, 45_000, 120_000]) {
     if (wait) await sleep(wait);
     try {
       if (await settle(id, signature)) return;
+      missing = true;
     } catch (error) {
+      missing = false;
       logger.info(`Usage check for a build failed: ${error instanceof Error ? error.message : error}`);
     }
+  }
+  if (missing) await neverLanded(id);
+}
+
+async function neverLanded(id: string): Promise<void> {
+  try {
+    if (dropped.has(id)) return;
+    const row: Pending | undefined = (await pool!.query('select * from usage_pending where id = $1', [id])).rows[0];
+    if (!row?.expect || !row.signed) return;
+    dropped.add(id);
+    if (dropped.size > 2_000) dropped.delete(dropped.values().next().value as string);
+    await recordSend(row.expect, lastVia.get(id) ?? null, 'dropped', null);
+  } catch (error) {
+    logger.info(`Dropped send not counted: ${error instanceof Error ? error.message : error}`);
   }
 }
 
@@ -301,11 +349,20 @@ async function settle(id: string, signature: string): Promise<boolean> {
 
   // What the swap in it filled at, against its quote, and how it was sent (Engine IV)
   const via = lastVia.get(id) ?? null;
+  const ms = landedIn.get(id) ?? null;
   lastVia.delete(id);
-  if (row.expect) await recordFill(row.expect, measure(row.expect, tx), via);
+  landedIn.delete(id);
+  if (row.expect) {
+    await recordFill(row.expect, measure(row.expect, tx), via);
+    // How it went out and how long it took to land, for the fee levels. A swap counted as dropped that lands after all
+    // (a late report of a refreshed blockhash) is not counted again.
+    if (!dropped.has(id)) await recordSend(row.expect, via, 'landed', ms);
+  }
   if (!counts(row.kind)) return true;
 
   const failed = tx.meta?.err != null;
+  const landedAs = LANDED_AS[row.kind];
+  if (!failed && landedAs) markWallet(message.staticAccountKeys[0]?.toBase58(), landedAs);
   await addDaily(
     dayOf(row),
     row.kind,
@@ -326,7 +383,7 @@ async function settle(id: string, signature: string): Promise<boolean> {
 }
 
 // Builds no one reported within two hours stay counted as built, and the rest goes. Seen signatures go after a week,
-// swap fill counts after 90 days.
+// swap fill and send counts after 90 days.
 export async function sweepUsage(): Promise<void> {
   try {
     if (!(await on())) return;
@@ -334,6 +391,7 @@ export async function sweepUsage(): Promise<void> {
     await pool!.query(`delete from usage_seen where seen_at < now() - interval '7 days'`);
     // Swap fills (Engine IV): counts per day, pair and size, read 30 days back, kept 90
     await pool!.query(`delete from swap_fills where day < current_date - 90`);
+    await pool!.query(`delete from swap_sends where day < current_date - 90`);
   } catch (error) {
     logger.warn(`Usage sweep failed: ${error instanceof Error ? error.message : error}`);
   }

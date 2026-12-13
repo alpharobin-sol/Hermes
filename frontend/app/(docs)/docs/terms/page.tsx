@@ -5,14 +5,14 @@ import { Callout, DocTitle, LINK, List, Section, docMetadata } from "@/component
 export const metadata = docMetadata("terms")
 
 // The date these terms last changed. Change it with the words, and say so on X and in Telegram when a change matters.
-const UPDATED = "5 December 2026"
+const UPDATED = "12 December 2026"
 
 export default function Terms() {
   return (
     <>
       <DocTitle slug="terms">
         <p>
-          These terms cover hermesagg.xyz, the Hermes app on the web and on phones, its API, alerts and Herald. By using
+          These terms cover hermesagg.xyz, the Hermes app on the web and on phones, its API, alerts and Tala. By using
           Hermes you agree to them. Last updated {UPDATED}.
         </p>
       </DocTitle>
@@ -27,6 +27,16 @@ export default function Terms() {
           <li>Hermes doesn&apos;t run the protocols. It routes to them, and it isn&apos;t partnered with them.</li>
           <li>Hermes isn&apos;t a bank, a broker, an exchange or an adviser.</li>
         </List>
+      </Section>
+
+      <Section slug="terms" id="contact">
+        <p>
+          To reach Hermes about these terms, email{" "}
+          <a href="mailto:team@hermesagg.xyz" className={LINK}>
+            team@hermesagg.xyz
+          </a>
+          .
+        </p>
       </Section>
 
       <Section slug="terms" id="who">
@@ -101,6 +111,10 @@ export default function Terms() {
             explains each part.
           </li>
           <li>Sources can be wrong or late. Hermes shows where each number comes from so you can check it.</li>
+          <li>
+            Market prices, price history, pools and holder counts come from the CoinGecko API, which is CoinGecko&apos;s
+            property. CoinGecko bears no responsibility for any financial decision you make with them.
+          </li>
         </List>
       </Section>
 
@@ -136,8 +150,8 @@ export default function Terms() {
         <List>
           <li>Don&apos;t attack, overload or probe Hermes, or try to get around its limits.</li>
           <li>Don&apos;t use Hermes to break the law, move stolen funds or evade sanctions.</li>
-          <li>Don&apos;t pretend to be Hermes, its team or Herald.</li>
-          <li>In the Telegram group, Herald removes scams and spam, and may mute or ban.</li>
+          <li>Don&apos;t pretend to be Hermes, its team or Tala.</li>
+          <li>In the Telegram group, Tala removes scams and spam, and may mute or ban.</li>
         </List>
       </Section>
 
@@ -164,6 +178,25 @@ export default function Terms() {
         <Callout>
           <p>Where the law doesn&apos;t allow these limits, they apply as far as it does. Nothing here takes away rights the law says you can&apos;t give up.</p>
         </Callout>
+      </Section>
+
+      <Section slug="terms" id="app-stores">
+        <p>
+          Hermes for Android is the Hermes app for Android phones and the Solana Seeker. You may get it from the Solana
+          dApp Store or from Hermes&apos;s GitHub releases. These terms are its end user license.
+        </p>
+        <List>
+          <li>
+            These terms are between you and Hermes. Solana Mobile, Inc. and its affiliates, who run the Solana dApp
+            Store, are not a party to them, and have no responsibility or liability to you for Hermes for Android.
+          </li>
+          <li>
+            As far as the law allows, Solana Mobile makes no promise about Hermes for Android and is not liable for any
+            loss of any kind that comes from it. The limits under No promises, limited liability apply to Solana Mobile
+            as they apply to Hermes.
+          </li>
+          <li>Questions or complaints about the app come to Hermes, not to Solana Mobile.</li>
+        </List>
       </Section>
 
       <Section slug="terms" id="changes">

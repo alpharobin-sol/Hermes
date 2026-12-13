@@ -257,7 +257,8 @@ export function ErrorNote({ error }: { error: unknown }) {
 // on a phone, never the page.
 export function Table({ head, children, className, align }: { head: ReactNode[]; children: ReactNode; className?: string; align?: ("left" | "right")[] }) {
   return (
-    <div className={cn("min-w-0 overflow-x-auto", className)}>
+    // relative: a screen reader's label (sr-only, absolute) stays inside the scroll box instead of widening the page
+    <div className={cn("relative min-w-0 overflow-x-auto", className)}>
       <table className="w-full min-w-max border-collapse text-small">
         <thead>
           <tr>

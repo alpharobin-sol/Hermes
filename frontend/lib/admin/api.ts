@@ -296,5 +296,26 @@ export interface AuditRow {
   hash: string
 }
 
+// GET /api/admin/users: distinct wallets, from sketches that keep no wallet (backend services/wallets.ts)
+export type WalletAction = "connected" | "portfolio" | "built" | "deposited" | "withdrew" | "rerouted"
+
+export interface WalletStats {
+  on: boolean // false while the API has no ADMIN_SECRET or database
+  since: string | null // the first day counted
+  today: number
+  week: number // the last 7 days, today included
+  month: number // the last 30 days
+  stickiness: number | null // the average day's active wallets over 30 days, as a share of the month's
+  allTime: { active: number; actions: Record<WalletAction, number>; landed: number }
+  range: {
+    days: number
+    active: number
+    landed: number // wallets with a deposit, withdrawal or Reroute that landed
+    actions: { action: WalletAction; wallets: number; times: number; first: number }[]
+  }
+  days: { day: string; active: number; new: number; times: number }[]
+  weeks: { from: string; to: string; active: number; new: number; back: number | null; before: number | null }[]
+}
+
 // The route inflows count as value routed: a deposit, a split's part, a Reroute's deposit
 export const INFLOW_KINDS = new Set(["deposit", "split", "move"])

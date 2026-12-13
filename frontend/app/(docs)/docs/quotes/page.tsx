@@ -60,13 +60,13 @@ export default function Quotes() {
               "Sets slippage from Jupiter's live estimate, or from what its own swaps really filled at (below), never above 0.5%",
               "The tighter the limit, the less a trade ahead of yours can take.",
             ],
-            ["Caps the priority fee at 0.001 SOL", "So the SOL Hermes keeps back for fees is always enough."],
+            ["Caps the priority fee at 0.0002 SOL", "About ten times what its swaps pay, so the SOL kept back for fees stays small and always enough."],
           ]}
         />
         <p>
-          Swap depth, on each staking token&apos;s route page and under the picked route on a laptop, shows what a swap costs
+          Swap depth, on each staking token&apos;s route page and under the picked route (Details on a phone), shows what a swap costs
           at six sizes from 0.1 to 10,000, buying the token with SOL and selling it back, against the token&apos;s value in
-          its pool. Hermes quotes it on Jupiter every 30 minutes.
+          its pool, quoted on Jupiter through the day.
         </p>
         <p>
           Jupiter also offers swaps through its own sender and other venues. On 7 December 2026, for all ten staking tokens
@@ -78,33 +78,63 @@ export default function Quotes() {
       <Section slug="quotes" id="learning">
         <p>
           Hermes measures every swap it builds. When the transaction lands, Hermes reads what reached your wallet and
-          compares it with the quote. It counts the gap in basis points by day, pair (SOL to JitoSOL), size and the venues
-          the swap went through, and how it was sent: through Jito, Jito then the network after 20 seconds, the network, or
-          your wallet. It keeps only those counts, never your wallet or the transaction.
-        </p>
-        <p>
-          A swap the network refuses before it goes out, because its price moved past the slippage limit, counts too. Sizes
-          are under $10, $10 to $100, $100 to $1,000, $1,000 to $10,000 and over $10,000.
+          compares it with the quote. It counts the gap by day, pair (SOL to JitoSOL), size and the venues the swap went
+          through, and how it was sent. It keeps only those counts, never your wallet or the transaction. A swap the
+          network refuses because its price moved past the slippage limit counts too.
         </p>
         <Table
-          head={["What Hermes has seen", "The slippage it sets"]}
+          head={["What Hermes learns", "What it changes"]}
           rows={[
-            ["Fewer than 20 landed swaps for that pair and size", "Jupiter's live estimate, never above 0.5%"],
             [
-              "20 or more, and under 2% refused for slippage",
-              "The most that 95 in 100 of them fell short, plus 0.05%, between 0.1% and 0.5%",
+              "How far swaps of a pair and size really fall short of their quotes",
+              "Their slippage limit: tight enough that little is left for a trade ahead of yours, loose enough that swaps aren't refused. Never above 0.5%. Until Hermes has seen enough, Jupiter's live estimate",
             ],
             [
-              "Too few at that size",
-              "The same pair's larger sizes, when they have enough. A larger swap falls short at least as much",
+              "Which paths land short on average",
+              "Whether your deposit goes straight into the protocol or through a Jupiter swap, and which route is Best quote",
             ],
-            ["2% or more refused", "Jupiter's estimate again, until refusals fall"],
+            ["How quickly swaps land, and which never do", "The Jito tip and the priority fee, always under their caps"],
           ]}
         />
         <p>
-          It counts the last 30 days, so a pair that changes is learned again. A limit set too loose leaves room for a
-          trade ahead of yours, and one set too tight gets swaps refused. Hermes watches both and shows its reasons as
-          plain counts, never a model it can&apos;t explain.
+          Say a Jupiter swap into JitoSOL quotes 0.02% more than Jito&apos;s stake pool, but Hermes&apos;s recent swaps
+          like it landed 0.04% short. Hermes builds the stake pool deposit. It counts recent weeks only, so a pair that
+          changes is learned again, and it pays a higher fee only while the lower one keeps failing. Every choice comes
+          from plain counts, never a model Hermes can&apos;t explain. The caps: 0.0001 SOL for the tip and 0.0002 SOL for
+          the priority fee.
+        </p>
+      </Section>
+
+      <Section slug="quotes" id="sends">
+        <p>
+          Hermes also learns from sends that fail. Your browser tells Hermes how each send went: whether your wallet
+          signed it, whether the network&apos;s test run refused it, whether Jito took it, whether your wallet&apos;s own
+          send worked, and how it ended. With it go the reason the wallet, the network or Jito gave, the way it was sent,
+          your wallet app&apos;s name (Phantom, Solflare) and the kind of screen: a phone, a phone in desktop mode, a tablet
+          or a computer. Hermes takes addresses and amounts out of the reason and keeps a count per day. Never your
+          wallet&apos;s address or the transaction.
+        </p>
+        <p>From those counts Hermes changes how every browser sends, for everyone, within a minute.</p>
+        <Table
+          head={["When", "What changes"]}
+          rows={[
+            [
+              "Jito keeps refusing sends or not answering",
+              "Swaps go straight to the network, still after its test run, and a few keep trying Jito until it takes one again. The review stops saying MEV protection while it lasts",
+            ],
+            [
+              "A wallet app's own send keeps failing on one kind of screen",
+              "That wallet signs only there, and Hermes sends the signed transaction itself until it lands. The Android wallet connection keeps its own send",
+            ],
+            [
+              "The network's test run can't find the transaction's blockhash",
+              "Your browser's network node may be a moment behind, so the test run is tried again before it counts as refused. Nothing is sent by a refused one",
+            ],
+          ]}
+        />
+        <p>
+          Only a report tied to a transaction Hermes built counts toward these changes, once per transaction and step,
+          so made-up reports can&apos;t steer them.
         </p>
       </Section>
 
@@ -132,14 +162,13 @@ export default function Quotes() {
           ]}
         />
         <p>
-          The tip is what Jito&apos;s recent bundles paid to land (the 75th percentile), at least 0.000001 SOL and at most
-          0.0001 SOL. It goes to Jito&apos;s validators, not to Hermes, and the review shows it as MEV protection before you
+          The tip is set from what Jito&apos;s recent bundles paid to land, at most 0.0001 SOL. It goes to Jito&apos;s validators, not to Hermes, and the review shows it as MEV protection before you
           sign. On 7 December 2026 it ran from about 0.000003 to 0.0001 SOL.
         </p>
         <List>
           <li>
-            If Jito hasn&apos;t landed your swap within 20 seconds, Hermes sends it the usual way too, so a slow auction
-            never costs you the swap. The marker stays in it.
+            If Jito hasn&apos;t landed your swap quickly, Hermes sends it the usual way too, so a slow auction never costs
+            you the swap. The marker stays in it.
           </li>
           <li>If Jito can&apos;t be reached, the swap goes the usual way at once.</li>
           <li>

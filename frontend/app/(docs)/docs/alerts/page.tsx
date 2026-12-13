@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { DocTitle, LINK, Section, Table, docMetadata } from "@/components/docs/docs-ui"
+import { Callout, DocTitle, LINK, Section, Table, docMetadata } from "@/components/docs/docs-ui"
 
 export const metadata = docMetadata("alerts")
 
@@ -23,7 +23,9 @@ export default function AlertsDocs() {
       </Section>
 
       <Section slug="alerts" id="when">
-        <p>Hermes checks every 10 minutes and sends at most one alert per route and kind a day.</p>
+        <p>
+          Hermes sends at most one alert per route and kind a day. The watch, below, sends at once.
+        </p>
         <Table
           head={["Signal", "When it fires"]}
           rows={[
@@ -41,8 +43,47 @@ export default function AlertsDocs() {
               "The protocol changes a route's terms: its deposit or borrow limit, what borrowers may take or where they are liquidated, a fee, the rate curve or the price feed.",
             ],
             ["Backing check failed", "Hermes's check of the chain finds less behind a token or share than holders are owed, or its value fell."],
+            [
+              "Pools emptying",
+              "A staking token's trading pools against SOL and dollars hold 35% or more less than at their high in the last day (GeckoTerminal, through the Market check).",
+            ],
           ]}
         />
+      </Section>
+
+      <Section slug="alerts" id="watch">
+        <p>
+          On 11 December 2026 an attacker pushed the value of hyloSOL up 14% inside one epoch, in 12 seconds, and Hylo lost
+          9.86M hyUSD from its Earn Pool. Hylo paused 13 minutes after the first transaction. A day later the hacks list
+          Hermes reads still did not list it. So Hermes now watches every route around the clock for what that looked like,
+          and alerts at once.
+        </p>
+        <Table
+          head={["Sign", "When it fires"]}
+          rows={[
+            ["Value jump", "A staking token's or vault share's value rises more than any normal day moves it. Staking adds about 0.04% an epoch."],
+            ["Value fall", "The value falls. A token loses value only when its pool loses what backs it."],
+            ["Deposits running", "A route's deposits leave far faster than they normally do."],
+            ["Collateral off its price", "Collateral behind a lending route's loans trades well off its peg, or the protocol values it above the market."],
+            ["A token it holds moved", "A staking token anywhere on Solana that the route holds or lends against jumps or falls."],
+          ]}
+        />
+        <p>
+          A sign pauses new deposits into the route at once when it is serious enough. Withdrawals never stop. A paused route
+          leaves Top rated, loses 25 points of its Route score while the pause lasts, and says why where its deposit button
+          was. A pause ends a day after the last sign, or sooner once the flag clears, and Hermes can lift one after a look.
+        </p>
+        <Callout tone="note">
+          <p>
+            Replayed against Hylo&apos;s real readings, Hermes flagged hyloSOL&apos;s jump seconds after the first transaction
+            and paused deposits into Sanctum Infinity, which held hyloSOL, more than 12 minutes before Hylo&apos;s own pause.
+            Every check is on{" "}
+            <Link href="/docs/checks" className={LINK}>
+              What Hermes checks
+            </Link>
+            .
+          </p>
+        </Callout>
       </Section>
 
       <Section slug="alerts" id="channels">
@@ -60,7 +101,7 @@ export default function AlertsDocs() {
             ],
             [
               "Telegram",
-              "Tap Open Telegram, then Start in the chat with Herald, the Hermes bot. Send him /alerts to see what he watches and /stop to end it.",
+              "Tap Open Telegram, then Start in the chat with Tala, the Hermes bot. Send /alerts there to see what Tala watches and /stop to end it.",
             ],
           ]}
         />

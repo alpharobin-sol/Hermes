@@ -41,7 +41,7 @@ Beta caps limit what any one deposit can risk: 10 SOL, and 1,000 USDC or USDT on
 
 - Rate limits per client and across everyone on the endpoints that read the chain or call Jupiter.
 - CORS limited to the Hermes site.
-- Herald's Telegram webhook checks a secret header before anything else, and catches every error so it can't stop the API.
+- Tala's Telegram webhook checks a secret header before anything else, and catches every error so it can't stop the API.
 
 ## Reporting a vulnerability
 

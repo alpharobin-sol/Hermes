@@ -8,13 +8,18 @@ import depositRouter from './deposit';
 import alertsRouter from './alerts';
 import namesRouter from './names';
 import portfolioRouter from './portfolio';
+import widgetRouter from './widget';
 import withdrawRouter from './withdraw';
 import moveRouter from './move';
+import pegRouter from './peg';
+import marketCheckRouter from './market-check';
+import accessRouter from './access';
 import { apiLimiter, expensiveGlobalLimiter, expensivePerClientLimiter, EXPENSIVE_PATHS } from './rate-limit';
 import { historyEnabled, lastSnapshot } from '../services/history';
-import { heraldWebhook } from '../herald';
+import { talaWebhook } from '../tala';
 import statusRouter from './status';
 import v1Router from './v1';
+import mcpRouter, { mcpParseError } from './mcp';
 import adminRouter from '../admin/router';
 import { COMMIT } from '../config/runtime';
 
@@ -36,8 +41,23 @@ export function createApp(): Express {
   });
   // The public API (/v1) is read only and keyless by default, so any site may call it, never with credentials
   const openCors = cors({ origin: '*', methods: ['GET', 'OPTIONS'], allowedHeaders: ['Content-Type', 'x-api-key'], maxAge: 86_400 });
+  // The MCP server (/mcp) is as open, with the headers MCP clients send and POST for its JSON-RPC
+  const mcpCors = cors({
+    origin: '*',
+    methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Accept', 'Authorization', 'x-api-key', 'Mcp-Session-Id', 'MCP-Protocol-Version', 'Last-Event-ID'],
+    exposedHeaders: ['Mcp-Session-Id'],
+    maxAge: 86_400,
+  });
+  const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
   app.use((req: Request, res: Response, next: NextFunction) =>
-    req.path.startsWith('/api/admin') ? next() : req.path === '/v1' || req.path.startsWith('/v1/') ? openCors(req, res, next) : publicCors(req, res, next)
+    req.path.startsWith('/api/admin')
+      ? next()
+      : under(req.path, '/v1')
+        ? openCors(req, res, next)
+        : under(req.path, '/mcp')
+          ? mcpCors(req, res, next)
+          : publicCors(req, res, next)
   );
   
   // Compression
@@ -67,18 +87,20 @@ export function createApp(): Express {
     });
   });
   
-  // Herald, the Telegram group's bot: Telegram posts updates here, checked by a secret header. It sits outside /api,
+  // Tala, the Telegram group's bot: Telegram posts updates here, checked by a secret header. It sits outside /api,
   // so the API's rate limits never hold Telegram back.
-  const herald = heraldWebhook();
-  if (herald) app.post(herald.path, herald.handler);
+  const tala = talaWebhook();
+  if (tala) app.post(tala.path, tala.handler);
 
   // Rate limits: every /api endpoint per client, and a tighter per-client plus a global cap on the ones that
   // read the chain or call Jupiter. /health is above this line, so UptimeRobot's pings are never limited.
   app.use('/api', apiLimiter);
   app.use(EXPENSIVE_PATHS, expensiveGlobalLimiter, expensivePerClientLimiter);
 
-  // The public API, with its own limits (api/v1.ts)
+  // The public API, with its own limits (api/v1.ts), and the same answers as MCP tools for AI agents (api/mcp.ts)
   app.use('/v1', v1Router);
+  app.use('/mcp', mcpRouter);
+  app.use('/mcp', mcpParseError);
 
   // API routes
   app.use('/api/yields', yieldsRouter);
@@ -86,8 +108,13 @@ export function createApp(): Express {
   app.use('/api/alerts', alertsRouter);
   app.use('/api/names', namesRouter);
   app.use('/api/portfolio', portfolioRouter);
+  app.use('/api/widget', widgetRouter);
   app.use('/api/withdraw', withdrawRouter);
   app.use('/api/move', moveRouter);
+  app.use('/api/peg', pegRouter);
+  app.use('/api/market-check', marketCheckRouter);
+  // Private beta gate: each access code opens Hermes in one browser (remove at launch)
+  app.use('/api/access', accessRouter);
   app.use('/api', statusRouter);
   // The admin dashboard (admin.hermesagg.xyz): off unless ADMIN_EMAILS, ADMIN_SECRET, RESEND_API_KEY and DATABASE_URL are set
   app.use('/api/admin', adminRouter);

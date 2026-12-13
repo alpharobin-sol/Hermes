@@ -313,6 +313,8 @@ function describe(row: AuditRow): string {
       return `Incident flagged: ${(after as { note?: string })?.note ?? ""}`
     case "safety.incident-cleared":
       return "Incident flag cleared"
+    case "watch.hold-lifted":
+      return "Watch hold lifted"
     case "route.pause":
       return `Paused: ${after?.reason ?? ""}`
     case "route.resume":

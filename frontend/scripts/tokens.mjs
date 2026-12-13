@@ -3,7 +3,8 @@
 //                                    the same colours, shadows, corners and type, and that every transition runs
 //                                    on a motion token (150, 200 or 250ms, all under 300)
 //   node scripts/tokens.mjs --write  rewrites the generated part of design-system/tokens.css from tokens.json, and
-//                                    copies the tokens to the brand kit and the logo SVGs to frontend/public/brand
+//                                    copies the tokens to the brand kit, the logo SVGs to frontend/public/brand and
+//                                    Tala's files to frontend/public/brand/mascot
 // Change a value in globals.css first, then in tokens.json, then run --write (AGENTS.md, Brand).
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
@@ -66,14 +67,22 @@ const LOGOS = join(DS, "assets", "Logos")
 for (const name of readdirSync(LOGOS).filter((n) => n.endsWith(".svg"))) {
   copies.push([join(LOGOS, name), join(FRONTEND, "public", "brand", name)])
 }
+// Tala's renders, flat masters and states live in design-system/assets/Mascot; the brand page and its kit serve
+// copies from public/brand/mascot
+const MASCOT = join(DS, "assets", "Mascot")
+for (const name of readdirSync(MASCOT).filter((n) => /\.(svg|png|jpg)$/.test(n))) {
+  copies.push([join(MASCOT, name), join(FRONTEND, "public", "brand", "mascot", name)])
+}
 
 if (process.argv.includes("--write")) {
   const head = "/* Hermes design tokens, for the brand book and the component cards. The site's own values live in frontend/app/globals.css. */\n\n"
   const tail = at >= 0 ? current.slice(end + END.length) : `\n${current.slice(current.search(/^\.headline\b/m))}`
   writeFileSync(cssPath, `${at >= 0 ? current.slice(0, at) : head}${generate()}${tail}`)
-  mkdirSync(KIT, { recursive: true })
-  for (const [from, to] of copies) copyFileSync(from, to)
-  console.log("Wrote design-system/tokens.css from tokens.json, the brand kit's copies and the logo SVGs.")
+  for (const [from, to] of copies) {
+    mkdirSync(dirname(to), { recursive: true })
+    copyFileSync(from, to)
+  }
+  console.log("Wrote design-system/tokens.css from tokens.json, the brand kit's copies, the logo SVGs and Tala's files.")
   process.exit(0)
 }
 
@@ -82,7 +91,7 @@ if (at < 0 || end < 0 || current.slice(at, end + END.length) !== generate()) {
   problems.push("design-system/tokens.css is out of step with tokens.json: run `npm run tokens` in frontend")
 }
 for (const [from, to] of copies) {
-  if (!existsSync(to) || readFileSync(to, "utf8") !== readFileSync(from, "utf8")) {
+  if (!existsSync(to) || !readFileSync(to).equals(readFileSync(from))) {
     problems.push(`${to.slice(FRONTEND.length + 1)} is out of step with design-system: run \`npm run tokens\` in frontend`)
   }
 }
@@ -192,4 +201,4 @@ if (problems.length) {
   console.error(`\n${problems.length} token problem(s).`)
   process.exit(1)
 }
-console.log("Tokens: tokens.css, tokens.json and globals.css agree, the logo SVGs match the design system, every shadow is a token and every transition runs on one.")
+console.log("Tokens: tokens.css, tokens.json and globals.css agree, the logo SVGs and Tala's files match the design system, every shadow is a token and every transition runs on one.")

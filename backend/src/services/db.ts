@@ -52,6 +52,13 @@ const SCHEMA = `
     value text not null
   );
 
+  -- Private beta gate (remove at launch with services/access.ts): each access code opens Hermes in one browser.
+  -- A hash of the code and when it was first used, nothing about who used it.
+  create table if not exists access_claims (
+    code_hash text primary key,
+    claimed_at timestamptz not null default now()
+  );
+
   create table if not exists push_subscriptions (
     endpoint text primary key,
     p256dh text not null,
@@ -78,7 +85,7 @@ const SCHEMA = `
   );
   create index if not exists email_alerts_email on email_alerts (email);
 
-  -- Alerts on Telegram: a link token made in Hermes, the chat that opened it with Herald, and the same two lists
+  -- Alerts on Telegram: a link token made in Hermes, the chat that opened it with Tala, and the same two lists
   create table if not exists telegram_alerts (
     token text primary key,
     chat_id bigint unique,
@@ -283,6 +290,21 @@ const SCHEMA = `
     via_wallet integer not null default 0,
     primary key (day, pair, size, path)
   );
+  -- Engine IV (services/fills.ts feeLevels): how each swap Hermes built went out and whether it landed, per day, send
+  -- path (Jito, Jito then the RPC, the RPC, the wallet) and the fee levels it was built at. hist counts landings by the
+  -- time from the send to the browser seeing them land (fills.ts LAND_EDGES). Never the wallet or the signature.
+  create table if not exists swap_sends (
+    day date not null,
+    via text not null,
+    cu text not null,
+    tip text not null,
+    landed integer not null default 0,
+    dropped integer not null default 0,
+    timed integer not null default 0,
+    sum_ms double precision not null default 0,
+    hist integer[] not null,
+    primary key (day, via, cu, tip)
+  );
   -- Which chains of legs fit one transaction (services/fuse.ts), kept a day, so a restart keeps what builds found
   create table if not exists engine_fits (
     key text primary key,
@@ -290,6 +312,27 @@ const SCHEMA = `
     at timestamptz not null default now()
   );
   alter table usage_pending add column if not exists expect jsonb;
+  -- Which steps of a build the browser already reported (services/send-outcomes.ts), so one build feeds the send plan
+  -- once per step
+  alter table usage_pending add column if not exists reported text[];
+  -- How each send went (services/send-outcomes.ts): per day, flow, route, step and result, the classified cause, the
+  -- reason without addresses or amounts, the send path, the wallet app's name and the kind of screen. Never the wallet
+  -- address or the signature. verified: tied to a build Hermes made, once per build and step; only those feed the plan.
+  create table if not exists send_outcomes (
+    day date not null,
+    kind text not null,
+    route_id text not null,
+    step text not null,
+    result text not null,
+    cause text not null,
+    reason text not null,
+    via text not null,
+    wallet text not null,
+    device text not null,
+    verified boolean not null,
+    count integer not null default 0,
+    primary key (day, kind, route_id, step, result, cause, reason, via, wallet, device, verified)
+  );
 
   create table if not exists stake_pool_epochs (
     pool text not null,
@@ -297,6 +340,114 @@ const SCHEMA = `
     token_value double precision not null,
     primary key (pool, epoch)
   );
+
+  -- Public API keys made in the admin (services/api-keys.ts): only a hash of each key, never the key
+  create table if not exists api_keys (
+    id text primary key,
+    name text not null,
+    hash text not null unique,
+    prefix text not null,
+    per_minute integer not null,
+    created_at timestamptz not null default now(),
+    created_by text,
+    revoked_at timestamptz,
+    last_used_at timestamptz
+  );
+
+  -- Public API calls per day, client (a key's id, or keyless for everyone without one) and endpoint. Counts only:
+  -- no IP, no query, no answer. Kept 90 days.
+  create table if not exists api_usage (
+    day date not null,
+    client text not null,
+    endpoint text not null,
+    calls integer not null default 0,
+    primary key (day, client, endpoint)
+  );
+
+  -- Webhooks a key registered (services/webhooks.ts). The signing secret is kept encrypted.
+  create table if not exists api_webhooks (
+    id text primary key,
+    client text not null,
+    url text not null,
+    events text[] not null,
+    routes text[],
+    secret text not null,
+    created_at timestamptz not null default now(),
+    disabled_at timestamptz,
+    disabled_reason text,
+    failures integer not null default 0,
+    last_attempt_at timestamptz,
+    last_status integer,
+    last_error text
+  );
+  create index if not exists api_webhooks_client on api_webhooks (client);
+
+  -- Which events each webhook was sent, so a route's signal goes once a day. Kept 30 days.
+  create table if not exists api_webhook_log (
+    webhook_id text not null,
+    route_id text not null,
+    kind text not null,
+    sent_at timestamptz not null default now()
+  );
+  create index if not exists api_webhook_log_lookup on api_webhook_log (webhook_id, route_id, kind, sent_at);
+
+  -- Deliveries per day and webhook, for the admin
+  create table if not exists api_webhook_daily (
+    day date not null,
+    webhook_id text not null,
+    sent integer not null default 0,
+    failed integer not null default 0,
+    primary key (day, webhook_id)
+  );
+
+  -- Distinct wallets per day and action (services/wallets.ts): a HyperLogLog sketch of keyed hashes, never a wallet or
+  -- a hash, how many times the action happened, and how many wallets did it for the first time. Kept 400 days. The
+  -- all-time sketch per action counts every wallet since counting began.
+  create table if not exists wallet_sketches (
+    day date not null,
+    action text not null,
+    registers bytea not null,
+    events integer not null default 0,
+    new_wallets double precision not null default 0,
+    primary key (day, action)
+  );
+  create table if not exists wallet_sketch_total (
+    action text primary key,
+    registers bytea not null,
+    since date not null
+  );
+
+  -- Hermes's own uptime record (services/uptime.ts): one mark per 5 minutes the API ran, 90 days
+  create table if not exists uptime_slots (
+    slot timestamptz primary key,
+    routes_live integer not null,
+    routes_listed integer not null,
+    deposits_open boolean not null
+  );
+
+  -- The minute watch (services/watch.ts, 12 Dec 2026, after Hylo): each sign it saw on a route, or on a staking token
+  -- anywhere on Solana ("sol:<mint>", services/solana-watch.ts), the reading against its normal, and whether it paused
+  -- new deposits. Routes, tokens and numbers only, 90 days.
+  create table if not exists watch_events (
+    id bigserial primary key,
+    route_id text not null,
+    kind text not null,
+    title text not null,
+    detail text not null,
+    reason text not null,
+    measured double precision not null,
+    normal double precision,
+    threshold double precision not null,
+    hold boolean not null default false,
+    first_at timestamptz not null default now(),
+    last_at timestamptz not null default now(),
+    cleared_at timestamptz,
+    cleared_by text,
+    in_epoch boolean
+  );
+  alter table watch_events add column if not exists in_epoch boolean;
+  create index if not exists watch_events_route on watch_events (route_id, last_at desc);
+  delete from watch_events where first_at < now() - interval '90 days';
 `;
 
 let ready: Promise<boolean> | null = null;

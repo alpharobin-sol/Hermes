@@ -16,11 +16,12 @@ import { explorerTxUrl } from "@/lib/network"
 import { JitoRow, Notice, Row, base64ToBytes } from "./deposit-dialog"
 import { formatTokenAmount } from "./tokens"
 import type { Position } from "./portfolio"
-import { isDeclined, notSentText, sendAndWatch, sendSigned, useSlowWallet } from "@/lib/send-transaction"
+import { isDeclined, notSentText, sendAndWatch, sendSigned, signAllReported, useSlowWallet } from "@/lib/send-transaction"
 import { RouteLogo } from "@/components/route-logo"
 import { reportUsage } from "@/lib/api/usage"
 import { TokenToggle, tokenChoices } from "./token-toggle"
 import { ApprovalSteps, ChangeNote, LaterText, PartWay, amountText as partAmount, groupsAfter, stepStates, type Phase } from "./approval-steps"
+import { PriceCheck } from "./price-check"
 
 // Reroute: move a position into another route. Hermes proposes, the wallet signs. For the same token, a staking token to
 // a staking token is one Jupiter swap, and anything with lending in it is a withdrawal and a deposit. Into another token
@@ -231,6 +232,9 @@ export function MoveDialog({
     setAll(true)
   }
 
+  // How each send goes is reported for this Reroute, under the route it moves into (Engine IV)
+  const sendReport = { kind: "move" as const, routeId: to ?? position.routeId, wallet: connected?.adapter.name }
+
   // Send one built transaction through the wallet and follow it to the chain, from the wallet's answer or the chain,
   // whichever comes first. Null when the dialog closed first.
   const sendAndConfirm = async (
@@ -249,6 +253,7 @@ export function MoveDialog({
       lastValidBlockHeight,
       signal,
       usageId,
+      report: sendReport,
       onSigned: (sig) => {
         setSignature(sig)
         setStatus(confirmingStatus)
@@ -316,7 +321,7 @@ export function MoveDialog({
       const encoded = built.transactions?.length ? built.transactions : [built.transaction]
       const transactions = encoded.map((tx) => VersionedTransaction.deserialize(base64ToBytes(tx)))
       // More than one transaction (a stake pool update first) is signed up front and sent in order
-      const signed = transactions.length > 1 && signAllTransactions ? await signAllTransactions(transactions) : null
+      const signed = transactions.length > 1 && signAllTransactions ? await signAllReported(signAllTransactions, transactions, sendReport) : null
       let last: string | null = null
       for (let i = 0; i < transactions.length; i++) {
         if (!signed) {
@@ -333,7 +338,7 @@ export function MoveDialog({
         }
         // Sent through the app's connection, then followed on the chain like a wallet's send
         const raw = signed[i].serialize()
-        const sig = await sendSigned(connection, signed[i], i === transactions.length - 1 ? built.usageId : null)
+        const sig = await sendSigned(connection, signed[i], i === transactions.length - 1 ? built.usageId : null, sendReport)
         last = sig
         setSignature(sig)
         setStatus("next-confirming")
@@ -346,6 +351,8 @@ export function MoveDialog({
           lastValidBlockHeight: built.lastValidBlockHeight,
           signal,
           rebroadcast: raw,
+          usageId: i === transactions.length - 1 ? built.usageId : null,
+          report: sendReport,
         })
         if (outcome.kind === "stopped") return
         if (outcome.kind !== "landed") throw new Error(`Step ${step} didn't land. ${nothing}`)
@@ -625,6 +632,11 @@ export function MoveDialog({
                         ? formatPercent(costShare * 100)
                         : `${formatPercent(costShare * 100)} (${formatTokenAmount(cost, quote.token)} ${quote.token})`}
                 </Row>
+                {/* What lands against what leaves, at CoinGecko's prices: a move between positions in one token has nothing to price */}
+                <PriceCheck
+                  from={{ mint: quote.inputToken.mint, symbol: quote.inputToken.symbol, amount: Number(quote.inAmount) }}
+                  to={{ mint: quote.outputToken.mint, symbol: quote.outputToken.symbol, amount: Number(quote.outAmount) }}
+                />
                 <Row label="A year at today's rates" className={cn(extra < 0 && "text-warning")}>
                   {formatTokenAmount(Math.abs(extra), quote.token)} {quote.token} {extra >= 0 ? "more" : "less"}
                 </Row>

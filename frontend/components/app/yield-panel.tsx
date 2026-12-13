@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useWallet } from "@solana/wallet-adapter-react"
 import { useWalletModal } from "@solana/wallet-adapter-react-ui"
 
-import { YieldAPI, type YieldRoute } from "@/lib/api/yield-api"
+import { YieldAPI, type SolReserveDetail, type YieldRoute } from "@/lib/api/yield-api"
 import { SOL_FEE_RESERVE, useTokenBalances } from "@/hooks/use-token-balances"
 import { useLoading } from "./layout/loading-context"
 import { useLiveQuotes, type Horizon } from "./live-quotes"
@@ -150,14 +150,29 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
   const selectedToken = tokens.find((token) => token.symbol === selectedSymbol) ?? tokens[0]
 
   useEffect(() => setMatchPrefs(readMatch()), [])
+  // What a deposit keeps back in SOL for the connected wallet: no rent for accounts it already holds. Read again when the
+  // wallet or its SOL changes (after a deposit or a withdrawal). Until it loads, each route's first-deposit figure holds.
+  const holdBacks = useHoldBacks(publicKey?.toBase58() ?? null, balances.SOL)
+  const walletRoutes = useMemo(
+    () =>
+      holdBacks
+        ? routes.map((route) =>
+            holdBacks[route.id]
+              ? { ...route, solReserveFirst: route.solReserve, solReserve: holdBacks[route.id].total, solReserveParts: holdBacks[route.id].parts }
+              : route
+          )
+        : routes,
+    [routes, holdBacks]
+  )
+
   // Match shows only the routes that fit the answers, in place of the Top rated and All routes views
   const match = sortBy === "match" ? matchPrefs : null
   const forToken = useMemo(
     () =>
-      routes
+      walletRoutes
         .filter((route) => route.token === selectedToken.symbol)
         .sort(match ? compareMatch(horizon) : compareRoutes(sortBy === "apy" ? "apy" : "safety")),
-    [routes, selectedToken.symbol, sortBy, match, horizon]
+    [walletRoutes, selectedToken.symbol, sortBy, match, horizon]
   )
   const visibleRoutes = match ? forToken.filter((route) => fitsMatch(route, match)) : view === "all" ? forToken : forToken.filter(isTopRated)
   const selectedRoute = visibleRoutes.find((route) => route.id === selectedId) ?? visibleRoutes[0] ?? null
@@ -461,7 +476,7 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
       // One column on phones and small tablets: the query and the list, then the picked route as its own step. From
       // 1024px two columns that aren't equal: the query, the list and the picked route's numbers on the left, the
       // deposit preview on the right, in view while the left column scrolls (sticky-column, above).
-      className="app-frame grid items-start gap-4 pb-8 pt-4 md:gap-5 md:pb-12 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6 lg:pt-8 xl:grid-cols-[minmax(0,1fr)_384px] 2xl:grid-cols-[minmax(0,1fr)_408px]"
+      className="app-frame grid grid-cols-1 items-start gap-4 pb-8 pt-4 md:gap-5 md:pb-12 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6 lg:pt-8 xl:grid-cols-[minmax(0,1fr)_384px] 2xl:grid-cols-[minmax(0,1fr)_408px]"
     >
       <QueryBar
         tokens={tokens}
@@ -592,4 +607,21 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
       )}
     </section>
   )
+}
+
+// The connected wallet's hold-back per route, from the API. Null without a wallet, while loading, or when the API can't
+// say: then each route's first-deposit figure holds, the larger one, so nothing is allowed that the API would refuse.
+function useHoldBacks(address: string | null, solBalance: number | undefined): Record<string, SolReserveDetail> | null {
+  const [value, setValue] = useState<{ address: string; data: Record<string, SolReserveDetail> } | null>(null)
+  useEffect(() => {
+    if (!address) return
+    const controller = new AbortController()
+    YieldAPI.getHoldBacks(address, { signal: controller.signal })
+      .then((data) => setValue({ address, data }))
+      .catch(() => {
+        if (!controller.signal.aborted) setValue(null)
+      })
+    return () => controller.abort()
+  }, [address, solBalance])
+  return value && value.address === address ? value.data : null
 }

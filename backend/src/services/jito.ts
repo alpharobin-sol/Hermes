@@ -17,7 +17,8 @@ import { cached } from './cache';
  *   block engine as a bundle of one (`bundleOnly`): it lands only through Jito's auction, off the public path, and if it
  *   would fail it doesn't land at all (no fee).
  * The tip is the 75th percentile of the tips that landed lately (Jito's tip floor), between 1,000 lamports (Jito's
- * minimum) and 0.0001 SOL. On 7 Dec it was 0.0000028 SOL.
+ * minimum) and 0.0001 SOL. On 7 Dec it was 0.0000028 SOL. When Hermes's own swaps sent at that tip often need the RPC
+ * after 20 seconds, it pays the 95th percentile instead, under the same cap (Engine IV, services/fills.ts feeLevels).
  *
  * Not covered: a validator that runs its own private mempool sees whatever its leader slots receive. Hermes doesn't
  * keep a list of them (no public list is reliable), so the slippage cap is the backstop there.
@@ -68,14 +69,18 @@ const tipAccounts = cached(
   { ttlMs: 60 * 60 * 1000, maxStaleMs: 7 * 24 * 60 * 60 * 1000 }
 );
 
-// Tips that landed lately, in SOL
+// Which of Jito's landed-tip percentiles a swap pays (Engine IV picks it from how Hermes's swaps land)
+export type TipLevel = 'p75' | 'p95';
+
+// Tips that landed lately, in SOL, at the 75th and 95th percentiles
 const tipFloor = cached(
   'Jito tip floor',
   async () => {
     const { data } = await axios.get(TIP_FLOOR, { timeout: 5_000 });
-    const sol = Number(data?.[0]?.landed_tips_75th_percentile);
-    if (!Number.isFinite(sol) || sol <= 0) throw new Error('no tip floor');
-    return sol;
+    const p75 = Number(data?.[0]?.landed_tips_75th_percentile);
+    const p95 = Number(data?.[0]?.landed_tips_95th_percentile);
+    if (!Number.isFinite(p75) || p75 <= 0) throw new Error('no tip floor');
+    return { p75, p95: Number.isFinite(p95) && p95 >= p75 ? p95 : p75 };
   },
   { ttlMs: 60 * 1000, maxStaleMs: 10 * 60 * 1000 }
 );
@@ -86,9 +91,9 @@ export function mevProtection(): boolean {
 }
 
 /** The tip for a swap built now, in lamports. Reads the tip floor at most once a minute and never waits on it long. */
-export async function tipLamports(): Promise<number> {
-  const sol = (await tipFloor.get()) ?? null;
-  const lamports = sol === null ? DEFAULT_TIP_LAMPORTS : Math.ceil(sol * 1e9);
+export async function tipLamports(level: TipLevel = 'p75'): Promise<number> {
+  const floor = (await tipFloor.get()) ?? null;
+  const lamports = floor === null ? DEFAULT_TIP_LAMPORTS : Math.ceil(floor[level] * 1e9);
   return Math.min(MAX_TIP_LAMPORTS, Math.max(MIN_TIP_LAMPORTS, lamports));
 }
 

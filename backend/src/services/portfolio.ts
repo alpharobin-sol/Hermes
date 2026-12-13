@@ -2,9 +2,11 @@ import axios, { AxiosInstance } from 'axios';
 import { AccountInfo, PublicKey } from '@solana/web3.js';
 import { getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID, unpackAccount } from '@solana/spl-token';
 import { logger } from '../utils/logger';
-import { Category, InputToken, KAMINO_MAIN_MARKET, ROUTES, RouteConfig, TokenInfo, TOKENS } from '../registry/routes';
+import { Category, InputToken, KAMINO_MAIN_MARKET, offHermes, ROUTES, RouteConfig, TokenInfo, TOKENS } from '../registry/routes';
 import { cached, Cached } from './cache';
 import { connection, getRate, http, solPrice, tokenPrices } from './rates';
+import { coingeckoPlan, usdPrices, UsdPrice } from './coingecko';
+import { solUsdAt } from './sol-history';
 import { createJupiterClient } from './jupiter';
 import { getYieldRoutes } from './yields';
 import { Project0Deposit, project0Account, PROJECT0_PROGRAM, readBank, readPosition } from './project0';
@@ -51,6 +53,12 @@ export interface Position {
   website: string; // where to manage it
   source: string; // where the numbers come from
   note: string | null; // anything else the holder should know
+  // A SOL position's dollar change since the deposits it holds, in two parts: the yield it earned (at SOL's price now)
+  // and what SOL's own price did to what went in (each deposit at SOL's price the hour it landed, from CoinGecko).
+  // The two add up to the value now less what went in, in dollars. Null for USDC and USDT positions, whose price barely
+  // moves, and when Hermes can't tell (then `sinceDepositNote` says why).
+  sinceDeposit: { costUsd: number; yieldUsd: number; solPriceUsd: number } | null;
+  sinceDepositNote: string | null;
 }
 
 export interface Portfolio {
@@ -59,9 +67,94 @@ export interface Portfolio {
   totalUsd: number | null; // null when a position's value can't be priced right now, never a short total
   earnedUsd: number | null; // positions with a known earned, null when none
   prices: Partial<Record<InputToken, number>>; // USD, for the wallet's own SOL, USDC and USDT too
+  priceSources: Partial<Record<InputToken, PriceSource>>; // where each price came from
+  change24h: Partial<Record<InputToken, number>>; // each price's move over 24 hours, a share, CoinGecko's only
+  totalChange24h: { usd: number; share: number } | null; // what the positions' value moved in 24 hours from prices alone
+  solPriceUsd: number | null; // what SOL's price did to the SOL positions since their deposits, summed; null when none can tell
+  solPriceMissing: string[]; // SOL positions left out of it (their names)
   unavailable: string[]; // sources that didn't answer, so their positions are missing
   history: boolean; // whether Hermes can read wallet history, which liquid staking's earned needs
   updatedAt: string;
+}
+
+export type PriceSource = 'CoinGecko' | 'Jupiter';
+
+// CoinGecko's coin ids for the tokens routes take
+const COINGECKO_IDS: Record<InputToken, string> = { SOL: 'solana', USDC: 'usd-coin', USDT: 'tether' };
+// A CoinGecko price older than this gives way to Jupiter's
+const PRICE_STALE_MS = 15 * 60_000;
+
+/**
+ * USD prices for Portfolio from CoinGecko, with their 24-hour move. Jupiter's price stands in for any token CoinGecko
+ * doesn't answer for, or answers with an old price. Keyless, CoinGecko allows a few calls a minute from a shared address,
+ * so it asks less often.
+ */
+const coingeckoPrices: Cached<Map<string, UsdPrice>> = cached(
+  'Portfolio prices from CoinGecko',
+  () => usdPrices(Object.values(COINGECKO_IDS)),
+  { ttlMs: coingeckoPlan() === 'keyless' ? 5 * 60_000 : 60_000, maxStaleMs: PRICE_STALE_MS, retryAfterMs: 60_000 }
+);
+
+interface Prices {
+  usd: Map<InputToken, number>;
+  sources: Map<InputToken, PriceSource>;
+  change24h: Map<InputToken, number>;
+}
+
+async function portfolioPrices(): Promise<Prices> {
+  const [gecko, jupiter] = await Promise.all([coingeckoPrices.get(), tokenPrices.get()]);
+  const prices: Prices = { usd: new Map(), sources: new Map(), change24h: new Map() };
+  const now = Date.now();
+  for (const symbol of Object.keys(COINGECKO_IDS) as InputToken[]) {
+    const row = gecko?.get(COINGECKO_IDS[symbol]);
+    if (row && (row.updatedAt === null || now - row.updatedAt < PRICE_STALE_MS)) {
+      prices.usd.set(symbol, row.usd);
+      prices.sources.set(symbol, 'CoinGecko');
+      if (row.change24h !== null) prices.change24h.set(symbol, row.change24h);
+      continue;
+    }
+    const fallback = jupiter?.get(symbol);
+    if (fallback) {
+      prices.usd.set(symbol, fallback);
+      prices.sources.set(symbol, 'Jupiter');
+    }
+  }
+  // Jupiter refuses some price calls from a shared IP. SOL falls back to the price the rates already use.
+  if (!prices.usd.has('SOL')) {
+    const sol = await solPrice.get();
+    if (sol) {
+      prices.usd.set('SOL', sol);
+      prices.sources.set('SOL', 'Jupiter');
+    }
+  }
+  return prices;
+}
+
+/**
+ * SOL's USD price for the Android widget: CoinGecko's with its 24-hour move, Jupiter's when CoinGecko has none fresh.
+ */
+export async function solMarketPrice(): Promise<{ usd: number; change24h: number | null; source: PriceSource } | null> {
+  const prices = await portfolioPrices();
+  const usd = prices.usd.get('SOL');
+  if (!usd) return null;
+  return { usd, change24h: prices.change24h.get('SOL') ?? null, source: prices.sources.get('SOL') ?? 'Jupiter' };
+}
+
+/**
+ * What the positions' value moved in 24 hours from prices alone, holding today's amounts: a position worth V now, whose
+ * price moved by c, was worth V / (1 + c) a day ago. Null unless every priced position has its price's move.
+ */
+function change24hOf(positions: Position[], change24h: Map<InputToken, number>): Portfolio['totalChange24h'] {
+  const priced = positions.filter((p) => p.valueUsd !== null);
+  if (!priced.length || priced.some((p) => !change24h.has(p.token))) return null;
+  let before = 0;
+  let now = 0;
+  for (const p of priced) {
+    now += p.valueUsd!;
+    before += p.valueUsd! / (1 + change24h.get(p.token)!);
+  }
+  if (!(before > 0)) return null;
+  return { usd: now - before, share: (now - before) / before };
 }
 
 const CACHE_MS = 60_000;
@@ -189,6 +282,8 @@ interface Earned {
   earned: number | null;
   note: string | null;
   since: number | null;
+  // What was paid for what is held, in the route's token and, priced at each deposit's hour, in USD
+  basis?: { cost: number; costUsd: number | null } | null;
 }
 
 /**
@@ -204,6 +299,8 @@ async function earnedFromHistory(owner: string, account: PublicKey, route: Route
   if (signatures.length >= MAX_HISTORY) {
     return { earned: null, note: `Earned unknown: too much ${symbol} history to add up.`, since: null };
   }
+  // SOL's price at each deposit, for the yield-or-price split. A failed read only leaves the split out.
+  const priceAt = route.token === 'SOL' ? await solUsdAt().catch(() => null) : null;
   const ordered = signatures.filter((s) => !s.err).reverse();
   const found: (Change | null)[] = new Array(ordered.length).fill(null);
   let next = 0;
@@ -216,7 +313,7 @@ async function earnedFromHistory(owner: string, account: PublicKey, route: Route
     })
   );
 
-  const basis = costBasis(found, tokenValue, receipt.decimals);
+  const basis = costBasis(found, tokenValue, receipt.decimals, priceAt ?? undefined);
   const dust = 10 ** -receipt.decimals;
   if (Math.abs(basis.held - balance) > Math.max(dust * 10, balance * 1e-6)) {
     return { earned: null, note: `Earned unknown: the ${symbol} history doesn't match the balance.`, since: null };
@@ -224,7 +321,12 @@ async function earnedFromHistory(owner: string, account: PublicKey, route: Route
   if (basis.unknownCost) {
     return { earned: null, note: `Earned unknown: some ${symbol} came from another wallet or token.`, since: basis.since };
   }
-  return { earned: balance * tokenValue - basis.cost, note: null, since: basis.since };
+  return {
+    earned: balance * tokenValue - basis.cost,
+    note: null,
+    since: basis.since,
+    basis: { cost: basis.cost, costUsd: basis.costUsd },
+  };
 }
 
 /**
@@ -232,10 +334,12 @@ async function earnedFromHistory(owner: string, account: PublicKey, route: Route
  * cost with it, and selling everything starts over. Tokens that didn't come for about their value in the route's
  * token (from another wallet, or swapped from another token) make the cost unknown.
  */
-export function costBasis(found: (Change | null)[], tokenValue: number, decimals: number) {
+export function costBasis(found: (Change | null)[], tokenValue: number, decimals: number, priceAt?: (at: number | null) => number | null) {
   const dust = 10 ** -decimals;
   let held = 0;
   let cost = 0;
+  // The same cost in USD, each deposit at its token's price when it landed: null once a deposit has no price
+  let costUsd: number | null = priceAt ? 0 : null;
   let since: number | null = null;
   let unknownCost = false;
   for (const change of found) {
@@ -243,28 +347,40 @@ export function costBasis(found: (Change | null)[], tokenValue: number, decimals
     if (change.tokens > dust) {
       // Paid at about the token's value in the route's token: a stake, a deposit or a swap from that token
       const perToken = -change.paid / change.tokens;
-      if (perToken >= 0.5 * tokenValue && perToken <= 1.5 * tokenValue) cost += -change.paid;
-      else unknownCost = true;
+      if (perToken >= 0.5 * tokenValue && perToken <= 1.5 * tokenValue) {
+        cost += -change.paid;
+        const price = priceAt?.(change.at) ?? null;
+        costUsd = costUsd !== null && price !== null ? costUsd + -change.paid * price : null;
+      } else unknownCost = true;
       if (held <= dust) since = change.at;
       held += change.tokens;
     } else if (change.tokens < -dust) {
-      if (held > dust) cost *= Math.max(0, held + change.tokens) / held;
+      // A sale takes its share of the cost, in tokens and in dollars alike
+      if (held > dust) {
+        const kept = Math.max(0, held + change.tokens) / held;
+        cost *= kept;
+        if (costUsd !== null) costUsd *= kept;
+      }
       held += change.tokens;
       if (held <= dust) {
         held = 0;
         cost = 0;
+        costUsd = priceAt ? 0 : null;
         since = null;
         unknownCost = false;
       }
     }
   }
-  return { held, cost, since, unknownCost };
+  return { held, cost, costUsd, since, unknownCost };
 }
 
 // ---------- Sources ----------
 
-type Found = Omit<Position, 'name' | 'category' | 'token' | 'valueUsd' | 'earnedUsd' | 'apy' | 'safety' | 'website'> & {
+type Found = Omit<Position, 'name' | 'category' | 'token' | 'valueUsd' | 'earnedUsd' | 'apy' | 'safety' | 'website' | 'sinceDeposit' | 'sinceDepositNote'> & {
   route: RouteConfig;
+  basis?: Earned['basis'];
+  // Why the yield-or-price split can't be told for this position, when its source has no deposit dates
+  noSplit?: string;
 };
 
 async function liquidStaking(owner: PublicKey): Promise<Found[]> {
@@ -304,6 +420,7 @@ async function liquidStaking(owner: PublicKey): Promise<Found[]> {
         earned: earned.earned,
         earnedNote: earned.note,
         since: earned.since ? new Date(earned.since).toISOString() : null,
+        basis: earned.basis,
         source: historyRpc ? 'On-chain: your token account and its history' : 'On-chain: your token account',
         note: null,
       };
@@ -382,12 +499,29 @@ async function kamino(owner: string): Promise<Found[]> {
         earned: (current?.earned ?? 0) + earned,
         earnedNote: null,
         since: null,
+        noSplit: "Kamino's record of this position has no deposit dates, so SOL's price part isn't known.",
         source: 'Kamino',
         note: current?.note ?? (borrows ? 'This Kamino account also borrows. Kamino shows the full position.' : null),
       });
     }
   }
   return [...byRoute.values()];
+}
+
+/**
+ * The Kamino reserves the wallet already has a deposit in through its main Kamino account: a deposit into one of them
+ * opens no new account, so it pays no rent
+ */
+export async function kaminoMainReserves(owner: string): Promise<Set<string>> {
+  const { data } = await http.get(`${kaminoApi}/kamino-market/${KAMINO_MAIN_MARKET}/users/${owner}/obligations`, {
+    params: { env: 'mainnet-beta' },
+  });
+  const main = (Array.isArray(data) ? data : []).find((obligation: any) => Number(obligation.obligationTag) === 0);
+  return new Set(
+    (main?.state?.deposits ?? [])
+      .filter((d: any) => typeof d.depositReserve === 'string' && Number(d.depositedAmount) > 0)
+      .map((d: any) => d.depositReserve as string)
+  );
 }
 
 /**
@@ -451,6 +585,7 @@ async function jupiterLend(owner: string): Promise<Found[]> {
         earned: earned.earned,
         earnedNote: earned.note,
         since: earned.since ? new Date(earned.since).toISOString() : null,
+        basis: earned.basis,
         source: historyRpc ? 'Jupiter Lend, and your token account history' : 'Jupiter Lend',
         note: null,
       };
@@ -632,18 +767,13 @@ async function readPortfolio(address: string): Promise<Portfolio> {
     ['Project 0', project0(owner)],
     ['Jupiter Lend', jupiterLend(address)],
   ];
-  const [settled, routes, fetched] = await Promise.all([
+  const [settled, routes, priced] = await Promise.all([
     Promise.allSettled(sources.map(([, promise]) => promise)),
     // Delisted routes too: a position there still needs its rate, and Withdraw
     getYieldRoutes(undefined, true, { includeDelisted: true }),
-    tokenPrices.get(),
+    portfolioPrices(),
   ]);
-  // Jupiter refuses some price calls from a shared IP. SOL falls back to the price the rates already use.
-  const prices = new Map(fetched ?? []);
-  if (!prices.has('SOL')) {
-    const sol = await solPrice.get();
-    if (sol) prices.set('SOL', sol);
-  }
+  const prices = priced.usd;
 
   const unavailable: string[] = [];
   const found: Found[] = [];
@@ -655,7 +785,7 @@ async function readPortfolio(address: string): Promise<Portfolio> {
     }
   });
 
-  const positions = found.map(({ route, ...rest }): Position => {
+  const positions = found.map(({ route, basis, noSplit, ...rest }): Position => {
     const live = routes.find((r) => r.id === route.id);
     const price = prices.get(route.token) ?? null;
     // A protocol rounds a position's value down to its token's smallest unit, so a fresh deposit can read one unit
@@ -664,7 +794,9 @@ async function readPortfolio(address: string): Promise<Portfolio> {
     if (rest.earned !== null && Math.abs(rest.earned) < unit * 1.5) rest.earned = 0;
     // Paused or delisted in the admin: say so on the position, and that Withdraw still works
     const listing =
-      live?.status === 'delisted'
+      live?.status === 'delisted' && offHermes(route) && live.statusReason
+        ? `${live.statusReason}. You can still withdraw.`
+        : live?.status === 'delisted'
         ? `No longer listed on Hermes${live.statusReason ? `: ${live.statusReason.replace(/\.$/, '')}` : ''}. You can still withdraw.`
         : live?.status === 'paused'
           ? `New deposits are paused${live.statusReason ? `: ${live.statusReason.replace(/\.$/, '')}` : ''}. You can still withdraw.`
@@ -680,21 +812,55 @@ async function readPortfolio(address: string): Promise<Portfolio> {
       apy: live?.apy ?? null,
       safety: live?.safety?.score ?? null,
       website: route.website,
+      ...sinceDeposit(route.token, rest.earned, basis, price, noSplit),
     };
   });
   positions.sort((a, b) => (b.valueUsd ?? 0) - (a.valueUsd ?? 0));
 
   const known = positions.filter((p) => p.earnedUsd !== null);
   const unpriced = positions.some((p) => p.value !== null && p.valueUsd === null);
+  const solPositions = positions.filter((p) => p.token === 'SOL');
+  const split = solPositions.filter((p) => p.sinceDeposit !== null);
   return {
     address,
     positions,
     totalUsd: unpriced ? null : positions.reduce((sum, p) => sum + (p.valueUsd ?? 0), 0),
     earnedUsd: known.length ? known.reduce((sum, p) => sum + p.earnedUsd!, 0) : null,
     prices: Object.fromEntries(prices),
+    priceSources: Object.fromEntries(priced.sources),
+    change24h: Object.fromEntries(priced.change24h),
+    totalChange24h: change24hOf(positions, priced.change24h),
+    solPriceUsd: split.length ? split.reduce((sum, p) => sum + p.sinceDeposit!.solPriceUsd, 0) : null,
+    solPriceMissing: solPositions.filter((p) => p.sinceDeposit === null).map((p) => p.name),
     unavailable,
     history: historyRpc !== null,
     updatedAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * A SOL position's dollar change since its deposits, split into the yield and SOL's own price: what was paid for what
+ * is held is worth `cost × price now` today against `costUsd` when it went in, and the yield on top is `earned × price
+ * now`. Together they are the value now less what went in, in dollars.
+ */
+export function sinceDeposit(
+  token: InputToken,
+  earned: number | null,
+  basis: Earned['basis'],
+  price: number | null,
+  noSplit?: string
+): Pick<Position, 'sinceDeposit' | 'sinceDepositNote'> {
+  if (token !== 'SOL' || earned === null || !price) return { sinceDeposit: null, sinceDepositNote: null };
+  if (noSplit) return { sinceDeposit: null, sinceDepositNote: noSplit };
+  if (!basis || basis.costUsd === null) {
+    return {
+      sinceDeposit: null,
+      sinceDepositNote: basis ? "SOL's price part isn't known: CoinGecko has no SOL price for a deposit's hour." : null,
+    };
+  }
+  return {
+    sinceDeposit: { costUsd: basis.costUsd, yieldUsd: earned * price, solPriceUsd: basis.cost * price - basis.costUsd },
+    sinceDepositNote: null,
   };
 }
 

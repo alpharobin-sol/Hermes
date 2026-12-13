@@ -79,7 +79,7 @@ export default async function Image() {
               </div>
             ) : (
               <div style={{ display: "flex", marginTop: "auto", fontFamily: "Onest", fontSize: 22, color: OG.ivoryMuted }}>
-                Live staking and lending rates, after costs.
+                Live Solana yield rates, after costs.
               </div>
             )}
           </div>

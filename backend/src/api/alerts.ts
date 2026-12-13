@@ -112,7 +112,7 @@ router.get('/channels', async (_req: Request, res: Response) => {
 /**
  * POST /api/alerts/telegram { token?, routes, held }
  * Save what this device wants on Telegram. Without a token it starts a link, which the user opens in Telegram:
- * Herald ties the chat to it. Returns the token, whether a chat has it yet, and the link.
+ * Tala ties the chat to it. Returns the token, whether a chat has it yet, and the link.
  */
 router.post('/telegram', async (req: Request, res: Response) => {
   const parsed = z.object({ token: tokenSchema.nullish(), ...listsSchema }).safeParse(req.body);
@@ -146,7 +146,7 @@ router.post('/telegram/save', async (req: Request, res: Response) => {
 
 /**
  * POST /api/alerts/telegram/unlink { token }
- * Stop Telegram alerts for this device. Herald tells the chat.
+ * Stop Telegram alerts for this device. Tala tells the chat.
  */
 router.post('/telegram/unlink', async (req: Request, res: Response) => {
   const parsed = z.object({ token: tokenSchema }).safeParse(req.body);

@@ -13,6 +13,8 @@ const COLUMNS = [
       { href: "/routes", label: "Routes" },
       { href: "/app/portfolio", label: "Portfolio" },
       { href: "/docs", label: "Docs" },
+      { href: "/docs/api#start", label: "SDK" },
+      { href: "/status", label: "Status" },
     ],
   },
   {
@@ -88,7 +90,7 @@ export function SiteFooter({ wide = false }: { wide?: boolean }) {
             <div className="flex flex-col items-start gap-5">
               <Wordmark tone="dark" className="h-[24px]" />
               <p className="max-w-[360px] text-body text-hero-ivory-muted md:text-lead">
-                Live Solana staking and lending rates side by side, with what each would leave you and how you get out.
+                Live Solana yield rates side by side, with what each would leave you and how you get out.
               </p>
               <SocialLinks tone="field" className="mt-2" />
             </div>

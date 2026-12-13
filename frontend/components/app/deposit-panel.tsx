@@ -31,6 +31,7 @@ export function AmountMessages({
   solShort,
   route,
   overCap,
+  atMax = false,
 }: {
   token: Token
   spendable: number
@@ -38,21 +39,24 @@ export function AmountMessages({
   solShort: number | null
   route: YieldRoute | null
   overCap: boolean
+  atMax?: boolean // the amount is Max, so say what Max keeps back
 }) {
   const reserve = route?.solReserve ?? SOL_FEE_RESERVE
+  // One line at Max. What makes it up is in the route's details (the picked route's column, or Details on the card).
+  const atMaxNote = token.symbol === "SOL" && route?.solReserve != null && atMax && !balanceIssue
   return (
     <>
       {balanceIssue && (
         <p className="text-small text-destructive">
           {balanceIssue === "insufficient"
             ? `Insufficient ${token.symbol} balance. You have ${formatTokenAmount(token.balance, token.symbol)} ${token.symbol}.`
-            : `Keep ${reserve} SOL for fees and the accounts this deposit opens. You can deposit up to ${formatTokenAmount(spendable, "SOL")} SOL.`}
+            : `Keep ${reserve} SOL for fees and accounts. You can deposit up to ${formatTokenAmount(spendable, "SOL")} SOL.`}
         </p>
       )}
+      {atMaxNote && <p className="text-small text-muted-foreground">Max keeps {reserve} SOL for fees and accounts.</p>}
       {solShort !== null && route && (
         <p className="text-small text-warning">
-          A first deposit here needs about {reserve} SOL for fees and account rent. You have{" "}
-          {formatTokenAmount(solShort, "SOL")} SOL.
+          This deposit needs about {reserve} SOL for fees and accounts. You have {formatTokenAmount(solShort, "SOL")} SOL.
         </p>
       )}
       {overCap && route?.depositCap != null && (

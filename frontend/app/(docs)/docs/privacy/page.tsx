@@ -6,7 +6,7 @@ export const metadata = docMetadata("privacy")
 
 // The date this policy last changed. If Hermes starts collecting anything new, change this page first, and bump
 // CONSENT_VERSION in lib/consent.ts when it touches the cookie banner's answer.
-const UPDATED = "7 December 2026"
+const UPDATED = "12 December 2026"
 
 export default function Privacy() {
   return (
@@ -14,7 +14,7 @@ export default function Privacy() {
       <DocTitle slug="privacy">
         <p>
           What Hermes keeps about you, why, and for how long. It covers hermesagg.xyz, the Hermes app on the web and on
-          phones, its API, alerts and Herald. Last updated {UPDATED}.
+          phones, its API, alerts and Tala. Last updated {UPDATED}.
         </p>
       </DocTitle>
 
@@ -22,7 +22,10 @@ export default function Privacy() {
         <List>
           <li>Hermes has no accounts. It never asks for your name, your keys or your seed phrase.</li>
           <li>Hermes doesn&apos;t keep your wallet address in its database.</li>
-          <li>What it keeps is for the alerts you turn on, and counts of deposits per route, never per wallet.</li>
+          <li>
+            What it keeps is for the alerts you turn on, counts of deposits per route, and a count of how many different
+            wallets use Hermes. None of it is per wallet.
+          </li>
           <li>Hermes doesn&apos;t sell data, show ads or follow you across other sites.</li>
         </List>
       </Section>
@@ -44,8 +47,8 @@ export default function Privacy() {
             ],
             [
               "Telegram chat id",
-              "So Herald can send your alerts",
-              "You send /stop, press Unlink in Settings, or block Herald. A link never opened goes after a day",
+              "So Tala can send your alerts",
+              "You send /stop, press Unlink in Settings, or block Tala. A link never opened goes after a day",
             ],
             [
               "Routes you watch or hold",
@@ -63,6 +66,11 @@ export default function Privacy() {
               "Kept",
             ],
             [
+              "Wallet counts",
+              "How many different wallets used Hermes each day, and how many connected, built, deposited, withdrew or rerouted, with how often. Each wallet goes through a keyed hash into a count that keeps no wallet or hash and can't give one back",
+              "400 days. A running total since counting began is kept",
+            ],
+            [
               "Transaction fingerprints",
               "A hash of each transaction Hermes builds (its programs and instructions) and the quote of the swap in it, then a hash of its signature, to count it once when it lands on chain",
               "2 hours if it never lands. The signature hash, a week",
@@ -72,25 +80,63 @@ export default function Privacy() {
               "How far each swap Hermes built landed from its quote, and how your browser sent it (Jito, the network or your wallet), counted per day, pair, size and venue. They name no wallet or transaction",
               "90 days",
             ],
+            [
+              "Swap landings",
+              "Whether each swap Hermes built landed, how it was sent, the fee levels it was built at, and how many seconds it took from the send to your browser seeing it land, counted per day. Your browser reports the seconds with the signature. They name no wallet or transaction",
+              "90 days",
+            ],
+            [
+              "How sends went",
+              "For each transaction Hermes built, how each step went in your browser or the Android app (signed, refused by the network's test run, taken by Jito, sent by your wallet, landed or not), the reason given with addresses and amounts taken out, how it was sent, your wallet app's name (such as Phantom) and the kind of screen (a phone, a phone in desktop mode, a tablet or a computer), counted per day. Which steps of a build were reported is kept with the build until it is counted. They name no wallet or transaction",
+              "90 days",
+            ],
+            [
+              "Public API keys",
+              "For teams that use the public API: the team's name, the key's limit, a hash of the key (never the key) and when it was last used",
+              "Until the key is revoked, then kept as revoked",
+            ],
+            [
+              "Public API calls",
+              "Calls per day, key and endpoint (or MCP tool), to see how the API is used. No IP, no query or tool arguments, no answer",
+              "90 days",
+            ],
+            [
+              "Access codes used",
+              "Private beta only: a hash of each access code once it has been used, and when, so each code opens Hermes in one browser. Nothing about who used it",
+              "Launch, when the private beta ends",
+            ],
+            [
+              "Webhooks",
+              "A team's webhook address, the events and routes it follows, its signing secret (encrypted), its last answer and which events it was sent",
+              "Until the team deletes it. Sent events, 30 days",
+            ],
           ]}
         />
         <p>
           The rate history Hermes records every 10 minutes, its record of each route&apos;s market terms and their changes,
-          the swap depth it quotes every 30 minutes and which chains of steps fit one transaction are about routes, not
-          people.
+          the swap depth it quotes every 30 minutes, which chains of steps fit one transaction, its uptime record (a
+          mark every 5 minutes the API runs, with how many routes had a live rate, kept 90 days) and its watch&apos;s
+          record (each sign it saw on a route, on a staking token anywhere on Solana or in a protocol&apos;s program code,
+          the reading against its normal, and whether it paused deposits, kept 90 days) are about routes, tokens,
+          protocols and Hermes itself, not people.
         </p>
       </Section>
 
       <Section slug="privacy" id="passes">
         <p>
           Some requests carry your wallet address, because the answer depends on it. Hermes uses it for that request and
-          doesn&apos;t store it.
+          doesn&apos;t store it. It also adds it to the day&apos;s wallet count above, which keeps no wallet.
         </p>
         <Table
           head={["Request", "What happens", "Held"]}
           rows={[
             ["Portfolio", "Reads what your wallet holds in each route", "In memory for a minute, so a refresh doesn't read the chain again"],
             ["Wallet name", "Looks up your wallet's SNS or AllDomains name", "In memory for an hour"],
+            [
+              "SOL kept back",
+              "Checks which accounts a deposit would open that your wallet already holds, so Max keeps back no rent for them",
+              "In memory for 15 seconds",
+            ],
             ["Deposits and withdrawals", "Builds each deposit, withdrawal or Reroute for your wallet to sign", "Not kept"],
             [
               "Your IP address",
@@ -112,23 +158,46 @@ export default function Privacy() {
       <Section slug="privacy" id="device">
         <p>
           Hermes keeps your settings in your browser: the theme, your wallet&apos;s name, Match answers, Getting started,
-          how the sidebar is folded and alerts. With your OK, Vercel Web Analytics counts visits. The{" "}
+          how the sidebar is folded and alerts. While the app is in private beta, a cookie keeps a pass Hermes signed
+          when you entered your access code, never the code, and Hermes checks it on each visit to the app. With your OK, Vercel
+          Web Analytics counts visits. The{" "}
           <Link href="/docs/cookies" className={LINK}>
             Cookie policy
           </Link>{" "}
           lists each one and how to change your answer.
         </p>
+        <p>
+          The Hermes app for Android keeps the routes you follow, today&apos;s alerts, your Match answers and how far
+          Getting started got on the phone. About every 15 minutes it reads Hermes&apos;s public route data and notifies
+          you from the phone itself, so for the phone&apos;s own notifications no push service and no server holds your
+          list. With email or Telegram alerts on, the app sends the address or the Telegram link and the routes you
+          follow or hold, as the site does, and Hermes keeps and deletes them the same way. When you connect a wallet, the app sends its address to Hermes to read what it
+          holds and to build the deposits and withdrawals you ask for, the same reads and builds as the site, and Hermes
+          doesn&apos;t keep it. The phone keeps the address while the wallet is connected, so the home screen widget
+          can show your positions, and sends it to Hermes for that read about every 30 minutes. Disconnect forgets it.
+          For each transaction it builds, the app reports how the send went (sent by your wallet, landed or not, and the
+          reason given) and whether the screen is a phone or a tablet: the same counts as the site&apos;s, with no wallet
+          app name, address or transaction.
+        </p>
       </Section>
 
       <Section slug="privacy" id="telegram">
         <p>
-          Herald reads messages in the Hermes group to remove scams and spam. Each removal counts as a strike, held in
-          memory for a week. When Herald removes, mutes or bans someone, the log notes their Telegram id and name, kept 7
+          Tala reads messages in the Hermes group to remove scams and spam, and to answer requests for links and the keywords admins set (Tala keeps the keywords and their replies, never who asked). Each removal counts as a strike, held in
+          memory for a week. When Tala removes, mutes or bans someone, the log notes their Telegram id and name, kept 7
           days.
         </p>
         <p>
-          When Herald&apos;s answers are on, a question you ask him goes to Anthropic&apos;s Claude to write the reply.
-          Telegram&apos;s own privacy policy covers the group.
+          When Tala&apos;s answers are on, Tala answers questions in the group without being tagged. A question you post
+          in the group, or a message that mentions or replies to Tala, goes to Anthropic&apos;s Claude with your first
+          name, and Claude decides whether to reply. Messages that reply to or tag another member are not sent. Hermes
+          keeps no copy. Telegram&apos;s own privacy policy covers the group.
+        </p>
+        <p>
+          In the group&apos;s buys topic, Tala posts every buy of the token the admins set up: the amount, about what it
+          cost, the buyer&apos;s wallet address shortened, and the transaction, all public on the chain. Tala reads them
+          from the chain and keeps nothing about the buyer. CoinGecko&apos;s trade stream tells Tala when a trade lands in
+          the token&apos;s pools, so it reads that trade sooner: Hermes sends CoinGecko only the pools&apos; addresses.
         </p>
       </Section>
 
@@ -141,25 +210,30 @@ export default function Privacy() {
             ["Render", "Runs the API"],
             ["Supabase", "Holds the database, in the United States (Oregon)"],
             ["Resend", "Sends alert emails: your address and the alert"],
-            ["Telegram", "Carries Herald's messages"],
+            ["Telegram", "Carries Tala's messages"],
             ["Push services", "Google, Apple or Mozilla, whichever your browser uses: carry notifications to this device"],
             [
               "Solana RPCs",
-              "PublicNode and Helius read the chain. Your browser reads your balances, and the API reads a wallet's history for what Portfolio says it earned",
+              "Solana RPC providers read the chain. Your browser reads your balances through one, and the API reads a wallet's history through one for what Portfolio says it earned",
             ],
             [
               "Jupiter",
-              "Your browser asks it for swap quotes and prices. The API asks it to build swaps for your wallet and reads Jupiter Lend positions",
+              "Your browser asks it for swap quotes and prices. The API asks it to build swaps for your wallet and reads Jupiter Lend positions, and the price of the token whose buys Tala posts",
             ],
+            ["DexScreener", "Lists the pools of the token whose buys Tala posts. No wallet or other data about you goes to it"],
             [
               "Jito",
               "Your browser sends it the swaps you sign, to land them away from front-running. The API reads Jito's recent tips to price each swap's tip",
             ],
             [
               "Protocol APIs",
-              "Kamino and others. The API asks them to build deposits and withdrawals for your wallet, and reads your Kamino positions for Portfolio",
+              "Kamino and others. The API asks them to build deposits and withdrawals for your wallet, and reads your Kamino positions for Portfolio and for the SOL a deposit keeps back",
             ],
-            ["Anthropic", "Writes Herald's answers, when they are on"],
+            [
+              "CoinGecko",
+              "The API reads market prices (live while a route page is open) and price history, DEX pools, holders, token authorities and where tokens trade, for the route pages, the price check, Portfolio and the Android app, and the trades in the Hermes token's pools for Tala's buys. No wallet or other data about you goes to it",
+            ],
+            ["Anthropic", "Writes Tala's answers, when they are on"],
           ]}
         />
         <p>
@@ -185,17 +259,17 @@ export default function Privacy() {
               "Delete your alert data",
               "Turn off all alerts in Settings. It deletes this device's notification address, your email address and your Telegram link. The record of alerts already sent goes after 30 days.",
             ],
-            ["Stop one channel", "Use the link in any alert email, or send /stop to Herald."],
+            ["Stop one channel", "Use the link in any alert email, or send /stop to Tala."],
             ["Stop analytics", "Turn Analytics off in Settings or in Cookie settings at the foot of any page."],
             ["Clear this device", "Clear this site's data in your browser."],
             [
               "Ask about your data",
               <>
-                Reach Hermes through{" "}
-                <Link key="contact" href="/docs/contact" className={LINK}>
-                  Contact
-                </Link>
-                {" "}to ask what Hermes keeps or to have something deleted. With no accounts, the email address or Telegram chat you used is how Hermes finds your data.
+                Email{" "}
+                <a key="email" href="mailto:team@hermesagg.xyz" className={LINK}>
+                  team@hermesagg.xyz
+                </a>{" "}
+                to ask what Hermes keeps or to have something deleted. With no accounts, the email address or Telegram chat you used is how Hermes finds your data.
               </>,
             ],
           ]}

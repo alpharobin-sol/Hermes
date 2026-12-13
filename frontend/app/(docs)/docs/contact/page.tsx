@@ -16,11 +16,18 @@ export default function Contact() {
           Find Hermes on <Out href="https://x.com/Hermes_agg">X</Out> or{" "}
           <Out href="https://t.me/+I2pSaIdIykgwMDQ0">Telegram</Out>.
         </p>
+        <p>
+          Email{" "}
+          <a href="mailto:team@hermesagg.xyz" className={LINK}>
+            team@hermesagg.xyz
+          </a>{" "}
+          for partnerships, questions about your data or anything that shouldn&apos;t go in a public chat.
+        </p>
       </Section>
 
-      <Section slug="contact" id="herald">
+      <Section slug="contact" id="tala">
         <p>
-          In the Telegram group, Herald, Hermes&apos;s bot, welcomes new members and removes scams. He also sends{" "}
+          In the Telegram group, Tala, Hermes&apos;s bot, welcomes new members, removes scams, posts the token&apos;s buys and answers requests for links: send /links for every Hermes link, or /app, /docs, /sdk, /routes or /x for one. Tala also sends{" "}
           <Link href="/docs/alerts" className={LINK}>
             alerts
           </Link>{" "}

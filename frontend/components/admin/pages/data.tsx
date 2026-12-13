@@ -17,6 +17,69 @@ interface DataHealth {
   builds: UsageDay[]
   fills?: { minFills: number; pairs: FillStats[] }
   fits?: { key: string; fits: boolean; at: string }[]
+  sends?: { minSends: number; rows: SendStats[]; fees: FeeLevels }
+  outcomes?: SendOutcomes
+  watch?: WatchReport
+}
+
+// The minute watch (12 Dec 2026, after the Hylo exploit): holds now, events in 30 days, each route's normal and lines
+interface WatchReport {
+  holds: { routeId: string; kind: string; reason: string; since: number; until: number }[]
+  events: {
+    id: number | null
+    routeId: string
+    name: string
+    kind: "value-jump" | "value-fall" | "fast-outflow" | "collateral" | "exposure" | "program"
+    title: string
+    detail: string
+    measured: number
+    normal: number | null
+    threshold: number
+    hold: boolean
+    firstAt: string
+    lastAt: string
+    clearedAt: string | null
+    clearedBy: string | null
+  }[]
+  normals: { routeId: string; name: string; normal: { up: number | null; down: number | null; outflow: number | null; readings: number } | null; lines: { jump: number; fall: number; outflow: number } }[]
+  rules: { jumpFloor: number; jumpFactor: number; fallFloor: number; outflowFloor: number; outflowFactor: number; collateralAlert: number; collateralHold: number }
+}
+
+// How every send went in the browser over 7 days (Engine IV, 11 Dec 2026), and the send plan learned from it
+interface SendOutcomes {
+  days: number
+  ends: { total: number; landed: number; failed: number; declined: number }
+  causes: { cause: string; count: number; reason: string }[]
+  wallets: { wallet: string; device: string; total: number; landed: number; failed: number; declined: number }[]
+  paths: { via: string; total: number; landed: number; failed: number }[]
+  jito: { accepted: number; refused: number; unreachable: number }
+  walletSends: { sent: number; failed: number; declined: number }
+  routes: { routeId: string; kind: string; total: number; failed: number }[]
+  reasons: { result: string; cause: string; reason: string; count: number }[]
+  plan: {
+    jito: { mode: "on" | "probe"; attempts: number; failed: number; why: string }
+    signOnly: { wallet: string; device: string; sends: number; failed: number; why: string }[]
+  }
+}
+
+// How swaps Hermes built went out and landed over 7 days, per send path and fee level (Engine IV)
+interface SendStats {
+  via: SentVia
+  cu: "high" | "veryHigh"
+  tip: "p75" | "p95" | "none"
+  landed: number
+  dropped: number
+  timed: number
+  meanMs: number | null
+  p50Ms: number | null
+  p90Ms: number | null
+}
+
+// The fee levels swaps are built at now, each with the counts behind it
+interface FeeLevels {
+  cu: "high" | "veryHigh"
+  tip: "p75" | "p95"
+  why: { cu: string; tip: string }
 }
 
 type SentVia = "jito" | "jito-rpc" | "rpc" | "wallet"
@@ -50,11 +113,14 @@ function sourceState(s: SourceHealth): { tone: "good" | "warning" | "critical"; 
 }
 
 export function DataPage() {
-  const { data, error } = useAdminData<DataHealth>("/data", 20_000)
+  const { data, error, reload } = useAdminData<DataHealth>("/data", 20_000)
   const routeOf = new Map((data?.routes ?? []).map((r) => [r.id, r]))
-  const routeCell = (id: string) => {
+  const routeCell = (id: string, sub?: ReactNode) => {
     const r = routeOf.get(id)
-    return r ? <RouteName id={r.id} name={r.name} token={r.token} /> : <span className="font-medium">{id}</span>
+    if (r) return <RouteName id={r.id} name={r.name} token={r.token} sub={sub} />
+    // A staking token Hermes doesn't route to, from the Solana-wide watch ("sol:<mint>")
+    const named = data?.watch?.events.find((event) => event.routeId === id)?.name
+    return <span className="font-medium">{named ? (id.startsWith("sol:") ? `${named}, across Solana` : id.startsWith("prog:") ? `${named}, program` : named) : id}</span>
   }
   const problems = (data?.sources ?? []).filter((s) => sourceState(s).tone !== "good").length
   const hidden = (data?.routes ?? []).filter((r) => r.suspect).length
@@ -127,6 +193,8 @@ export function DataPage() {
             <OutlierSettings />
           </div>
 
+          {data.watch && <WatchPanel watch={data.watch} routeCell={routeCell} onChange={() => void reload()} />}
+
           <SourcesPanel sources={data.sources} />
 
           <Panel title="Rates" note="Each route's APY against its 24-hour median. A suspect rate is hidden until it settles or you trust it on Routes">
@@ -183,10 +251,109 @@ export function DataPage() {
             </Panel>
             <BuildFailures failures={data.failures} builds={data.builds} routeCell={routeCell} nameOf={new Map([...routeOf].map(([id, r]) => [id, `${r.name} ${r.token}`]))} />
             {data.fills && <FillsPanel minFills={data.fills.minFills} pairs={data.fills.pairs} fits={data.fits ?? []} />}
+            {data.sends && <SendsPanel minSends={data.sends.minSends} rows={data.sends.rows} fees={data.sends.fees} />}
+            {data.outcomes && <SendOutcomesPanel outcomes={data.outcomes} routeCell={routeCell} />}
           </div>
         </>
       )}
     </div>
+  )
+}
+
+const WATCH_KINDS: Record<WatchReport["events"][number]["kind"], string> = {
+  "value-jump": "Value jump",
+  "value-fall": "Value fall",
+  "fast-outflow": "Fast outflow",
+  collateral: "Collateral",
+  exposure: "Exposure",
+  program: "Program code",
+}
+
+function WatchPanel({ watch, routeCell, onChange }: { watch: WatchReport; routeCell: (id: string, sub?: ReactNode) => ReactNode; onChange: () => void }) {
+  const operator = useCan("operator")
+  const { busy, error, run } = useAdminAction()
+  const lift = async (routeId: string) => {
+    if (await run(`/routes/${encodeURIComponent(routeId)}/hold`, "DELETE")) onChange()
+  }
+  const r = watch.rules
+  const learned = watch.normals.filter((n) => n.normal && n.normal.readings >= 1000).length
+  return (
+    <Panel
+      title="Minute watch"
+      note={`Every minute, after the rates: a value jump of ${pct(r.jumpFloor, 2)} or ${r.jumpFactor} times the route's largest in 30 days, a fall of ${pct(r.fallFloor, 2)}, ${pct(r.outflowFloor, 0)} of deposits gone in 30 minutes, collateral off its price worth ${pct(r.collateralAlert, 1)} of the route (a hold from ${pct(r.collateralHold, 0)}). Added after Hylo, 11 Dec`}
+    >
+      <div className="flex flex-col gap-5">
+        <ErrorNote error={error} />
+        {watch.holds.length ? (
+          <ul className="-my-3 divide-y divide-row-line text-small">
+            {watch.holds.map((hold) => (
+              <li key={hold.routeId} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                <div className="min-w-0 flex-1">{routeCell(hold.routeId, hold.reason)}</div>
+                <div className="text-muted-foreground">Until {new Date(hold.until).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" })} UTC</div>
+                <Badge tone="critical">Deposits held</Badge>
+                {operator && (
+                  <button type="button" disabled={busy} onClick={() => void lift(hold.routeId)} className="btn-frame pill-32 text-small">
+                    Lift hold
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Notice tone="good">No route is held. Deposits are open wherever the admin's controls allow</Notice>
+        )}
+        <RoleNote min="operator" />
+        {watch.events.length ? (
+          <Table head={["Route", "Sign", "Measured", "Normal", "Line", "First seen", "State"]}>
+            {watch.events.map((event) => (
+              <tr key={event.id ?? `${event.routeId}-${event.kind}-${event.firstAt}`}>
+                <Td>{routeCell(event.routeId)}</Td>
+                <Td>
+                  <div className="font-medium">{WATCH_KINDS[event.kind]}</div>
+                  <div className="max-w-[360px] truncate text-muted-foreground" title={event.detail}>
+                    {event.title}
+                  </div>
+                </Td>
+                <Td className="tabular-nums">{pct(event.measured, 2)}</Td>
+                <Td className="tabular-nums text-muted-foreground">{event.normal != null ? pct(event.normal, 3) : "–"}</Td>
+                <Td className="tabular-nums text-muted-foreground">{pct(event.threshold, 2)}</Td>
+                <Td>{ago(event.firstAt)}</Td>
+                <Td>
+                  {event.clearedAt ? (
+                    <Badge tone="info">Lifted{event.clearedBy ? ` by ${event.clearedBy}` : ""}</Badge>
+                  ) : event.hold ? (
+                    <Badge tone="warning">Held deposits</Badge>
+                  ) : (
+                    <Badge tone="info">Alert only</Badge>
+                  )}
+                </Td>
+              </tr>
+            ))}
+          </Table>
+        ) : (
+          <EmptyNote>Nothing seen in 30 days</EmptyNote>
+        )}
+        <details className="text-small">
+          <summary className="cursor-pointer text-muted-foreground">
+            Each route's lines ({learned} of {watch.normals.length} learned from 30 days of readings, the rest on the floors)
+          </summary>
+          <Table className="mt-3" head={["Route", "Largest rise", "Largest fall", "Largest 30 min outflow", "Readings", "Jump line", "Fall line", "Outflow line"]}>
+            {watch.normals.map((n) => (
+              <tr key={n.routeId}>
+                <Td>{routeCell(n.routeId)}</Td>
+                <Td className="tabular-nums">{n.normal?.up != null ? pct(n.normal.up, 3) : "–"}</Td>
+                <Td className="tabular-nums">{n.normal?.down != null ? pct(n.normal.down, 3) : "–"}</Td>
+                <Td className="tabular-nums">{n.normal?.outflow != null ? pct(n.normal.outflow, 2) : "–"}</Td>
+                <Td className="tabular-nums text-muted-foreground">{n.normal ? num(n.normal.readings) : "–"}</Td>
+                <Td className="tabular-nums">{pct(n.lines.jump, 2)}</Td>
+                <Td className="tabular-nums">{pct(n.lines.fall, 2)}</Td>
+                <Td className="tabular-nums">{pct(n.lines.outflow, 0)}</Td>
+              </tr>
+            ))}
+          </Table>
+        </details>
+      </div>
+    </Panel>
   )
 }
 
@@ -317,6 +484,212 @@ function FillsPanel({ minFills, pairs, fits }: { minFills: number; pairs: FillSt
           <EmptyNote>No chain built in the last day</EmptyNote>
         )}
       </div>
+    </Panel>
+  )
+}
+
+const CU_LABEL = { high: "High", veryHigh: "Very high" } as const
+const TIP_LABEL = { p75: "75th percentile", p95: "95th percentile", none: "No tip" } as const
+const seconds = (ms: number | null) => (ms == null ? "–" : `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)} s`)
+
+// Engine IV: how each swap went out and whether it landed, and the fee levels Hermes picked from that
+function SendsPanel({ minSends, rows, fees }: { minSends: number; rows: SendStats[]; fees: FeeLevels }) {
+  const landed = rows.reduce((s, r) => s + r.landed, 0)
+  const dropped = rows.reduce((s, r) => s + r.dropped, 0)
+  return (
+    <Panel
+      title="How swaps land"
+      note={`Last 7 days. Time: from the send to the browser seeing it land, the median and 9 in 10 as the upper edge of their bin. Each fee level is judged after ${minSends} sends at the lower one`}
+    >
+      <div className="mb-4 grid gap-3 text-small sm:grid-cols-2">
+        <div className="rounded-field bg-plate p-4">
+          <div className="label-caps text-muted-foreground">Jito tip now</div>
+          <div className="mt-1 font-medium">{TIP_LABEL[fees.tip]}</div>
+          <div className="mt-1 text-muted-foreground">{fees.why.tip}</div>
+        </div>
+        <div className="rounded-field bg-plate p-4">
+          <div className="label-caps text-muted-foreground">Priority fee now</div>
+          <div className="mt-1 font-medium">Jupiter&apos;s {CU_LABEL[fees.cu].toLowerCase()} level</div>
+          <div className="mt-1 text-muted-foreground">{fees.why.cu}</div>
+        </div>
+      </div>
+      {rows.length ? (
+        <>
+          <div className="mb-4 text-small text-muted-foreground">
+            {num(landed)} landed, {num(dropped)} never landed.
+          </div>
+          <Table head={["Sent", "Tip", "Priority fee", "Landed", "Never landed", "Median", "9 in 10"]}>
+            {rows.map((r) => (
+              <tr key={`${r.via}|${r.cu}|${r.tip}`}>
+                <Td className="font-medium">{VIA_LABEL[r.via] ?? r.via}</Td>
+                <Td>{TIP_LABEL[r.tip] ?? r.tip}</Td>
+                <Td>{CU_LABEL[r.cu] ?? r.cu}</Td>
+                <Td className="tabular-nums">{num(r.landed)}</Td>
+                <Td className="tabular-nums">{num(r.dropped)}</Td>
+                <Td className="tabular-nums">{r.p50Ms == null ? "–" : `Within ${seconds(r.p50Ms)}`}</Td>
+                <Td className="tabular-nums">{r.p90Ms == null ? (r.timed ? "Over a minute" : "–") : `Within ${seconds(r.p90Ms)}`}</Td>
+              </tr>
+            ))}
+          </Table>
+        </>
+      ) : (
+        <EmptyNote>No swap has gone out since sends started counting</EmptyNote>
+      )}
+    </Panel>
+  )
+}
+
+const RESULT_LABEL: Record<string, string> = {
+  landed: "Landed",
+  failed: "Failed on chain",
+  declined: "Declined in the wallet",
+  refused: "Test run refused it",
+  "sign-failed": "Wallet couldn't sign",
+  "wallet-failed": "Wallet's send failed",
+  "send-failed": "Hermes's send failed",
+  "not-landed": "Sent, never landed",
+  "no-answer": "Wallet never answered",
+}
+const CAUSE_LABEL: Record<string, string> = {
+  slippage: "Price moved past slippage",
+  blockhash: "Blockhash not found",
+  balance: "Balance too low",
+  compute: "Compute limit",
+  size: "Too large",
+  account: "Account",
+  program: "Program error",
+  "wallet-internal": "Wallet internal error",
+  "wallet-connection": "Wallet connection",
+  network: "Network",
+  "not-landed": "Not landed",
+  "no-answer": "No answer",
+  other: "Other",
+}
+const DEVICE_LABEL: Record<string, string> = {
+  phone: "Phone",
+  "phone-desktop": "Phone, desktop mode",
+  tablet: "Tablet",
+  "tablet-desktop": "Tablet, desktop mode",
+  computer: "Computer",
+  unknown: "Unknown",
+}
+const KIND_LABEL: Record<string, string> = { deposit: "Deposit", pay: "Pay with", split: "Split", withdraw: "Withdraw", move: "Reroute" }
+const share = (part: number, whole: number) => (whole ? pct(part / whole, 0) : "–")
+
+// Engine IV: how every send went in the browser, where the failed ones stopped and why, and how Hermes sends now.
+// Rows that stack, not tables: on a phone the reason and the counts stay in view without scrolling sideways.
+function SendOutcomesPanel({ outcomes, routeCell }: { outcomes: SendOutcomes; routeCell: (id: string, sub?: ReactNode) => ReactNode }) {
+  const { ends, jito, walletSends, plan } = outcomes
+  const jitoTried = jito.accepted + jito.refused + jito.unreachable
+  const walletTried = walletSends.sent + walletSends.failed
+  return (
+    <Panel
+      title="Why sends fail"
+      note={`Last ${outcomes.days} days, from the browser: how each send ended, where the rest stopped and why, by wallet app and screen. Never the wallet address`}
+    >
+      <div className="mb-4 grid grid-cols-1 gap-3 text-small sm:grid-cols-2">
+        <div className="rounded-field bg-plate p-4">
+          <div className="label-caps text-muted-foreground">Jito now</div>
+          <div className="mt-1 font-medium">{plan.jito.mode === "on" ? "Every swap tries Jito first" : "Most swaps skip Jito"}</div>
+          <div className="mt-1 text-muted-foreground">{plan.jito.why}</div>
+        </div>
+        <div className="rounded-field bg-plate p-4">
+          <div className="label-caps text-muted-foreground">Wallets that sign only</div>
+          {plan.signOnly.length ? (
+            <ul className="mt-1 flex flex-col gap-2">
+              {plan.signOnly.map((w) => (
+                <li key={`${w.wallet}|${w.device}`}>
+                  <div className="font-medium">
+                    {w.wallet} · {DEVICE_LABEL[w.device] ?? w.device}
+                  </div>
+                  <div className="text-muted-foreground">{w.why}</div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <>
+              <div className="mt-1 font-medium">None</div>
+              <div className="mt-1 text-muted-foreground">No wallet app&apos;s own send failed more than 1 in 10 times on a kind of screen this week.</div>
+            </>
+          )}
+        </div>
+      </div>
+      {ends.total ? (
+        <>
+          <div className="mb-4 text-small text-muted-foreground">
+            {num(ends.total)} sends: {num(ends.landed)} landed, {num(ends.failed)} failed ({share(ends.failed, ends.total - ends.declined)} of those not declined),{" "}
+            {num(ends.declined)} declined in the wallet.
+            {jitoTried > 0 && ` Jito took ${num(jito.accepted)} of ${num(jitoTried)}, refused ${num(jito.refused)}, didn't answer ${num(jito.unreachable)}.`}
+            {walletTried > 0 && ` Wallets' own sends: ${num(walletSends.sent)} sent, ${num(walletSends.failed)} failed.`}
+          </div>
+          <div className="text-small font-medium">Where they stopped</div>
+          {outcomes.reasons.length ? (
+            <ul className="mb-5 divide-y divide-row-line text-small">
+              {outcomes.reasons.map((r) => (
+                <li key={`${r.result}|${r.cause}|${r.reason}`} className="flex items-start justify-between gap-4 py-3">
+                  <div className="min-w-0">
+                    <div className="font-medium">
+                      {RESULT_LABEL[r.result] ?? r.result} · {CAUSE_LABEL[r.cause] ?? r.cause}
+                    </div>
+                    <div className="mt-0.5 break-words text-muted-foreground">{r.reason || "No reason given"}</div>
+                  </div>
+                  <div className="shrink-0 text-right font-medium tabular-nums">{num(r.count)}</div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyNote>Every send that wasn&apos;t declined landed</EmptyNote>
+          )}
+          <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
+            <div className="min-w-0">
+              <div className="text-small font-medium">By wallet app and screen</div>
+              <ul className="mb-5 divide-y divide-row-line text-small">
+                {outcomes.wallets.map((w) => (
+                  <li key={`${w.wallet}|${w.device}`} className="flex items-start justify-between gap-4 py-3">
+                    <div className="min-w-0">
+                      <div className="font-medium">{w.wallet}</div>
+                      <div className="mt-0.5 text-muted-foreground">{DEVICE_LABEL[w.device] ?? w.device}</div>
+                    </div>
+                    {w.total > w.declined ? (
+                      <div className="shrink-0 text-right tabular-nums">
+                        <div className={w.failed ? "font-medium" : undefined}>
+                          {num(w.failed)} of {num(w.total - w.declined)} failed
+                        </div>
+                        <div className="mt-0.5 text-muted-foreground">
+                          {share(w.failed, w.total - w.declined)}
+                          {w.declined > 0 && `, ${num(w.declined)} declined`}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="shrink-0 text-right tabular-nums">
+                        <div>{num(w.declined)} declined</div>
+                        <div className="mt-0.5 text-muted-foreground">None sent</div>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            {outcomes.routes.length > 0 && (
+              <div className="min-w-0">
+                <div className="text-small font-medium">Routes with failed sends</div>
+                <ul className="divide-y divide-row-line text-small">
+                  {outcomes.routes.map((r) => (
+                    <li key={`${r.kind}|${r.routeId}`} className="flex items-center justify-between gap-4 py-3">
+                      <div className="min-w-0">{routeCell(r.routeId, KIND_LABEL[r.kind] ?? r.kind)}</div>
+                      <div className="shrink-0 text-right tabular-nums">
+                        {num(r.failed)} of {num(r.total)} failed
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </>
+      ) : (
+        <EmptyNote>No send reported since sends started counting</EmptyNote>
+      )}
     </Panel>
   )
 }

@@ -15,8 +15,8 @@ const README = `Hermes brand kit
 https://www.hermesagg.xyz/brand
 
 Hermes compares Solana yield before you deposit. This kit holds the brand guidelines (a 16:9 PDF), the logo, the app
-icons, the profile photo, the X header, three announcement cards, the hero art, the views drawn in characters and the
-design tokens. The brand page shows how to use each one.
+icons, the profile photo, the X header, three announcement cards, the hero art, the views drawn in characters, Tala
+the mascot and the design tokens. The brand page shows how to use each one.
 
 The logo
 - The lockup is the teal wing and the word Hermes. Each comes as an SVG, sharp at any size, and a large PNG.
@@ -26,6 +26,18 @@ The logo
   One-colour lockups are for places that can only print one colour.
 - Clear space on every side: the height of the word's capital H. Smallest lockup: 96px wide on screen, 20mm in print.
 - Below 24px use the wing alone; from 16 to 24px use the small cut, which keeps the gaps between the feathers open.
+- The Android app icon is the wing on Night in a square, the icon of Hermes for Android and its dApp Store listing.
+  Use it as it is, for the app only.
+
+Tala, the mascot
+- Tala carries Hermes's news, never money: a terracotta felt egg in Hermes's winged hat, holding one letter sealed
+  with the wing.
+- The felt renders suit posts and launches. The flat files suit apps and emails: the flat master from 48px, the small
+  master below it, the avatar in round slots and the profile picture where a site crops it round.
+- Use the files as they are. Never redraw, recolour or stretch Tala, or take off the winged hat. Its colours stay the
+  same on dark and light grounds.
+- Never put Tala beside coins, charts or a promised return, and never where a wallet signs.
+- One Tala at a time.
 
 Colour
 - Parchment #F7F5F0 (ground) and ink #15171B (text and the main button) carry almost everything.
@@ -50,8 +62,11 @@ The hero figure is original art made for Hermes (an open-weight image model unde
 alone). It may be used with Hermes, cropped but not recoloured, and never behind numbers or in a place where someone
 signs a transaction.
 
-The Hermes name and logo may be used to write about Hermes or link to it, not to suggest that Hermes runs, endorses
-or partners with anything else. Questions: x.com/Hermes_agg or the Telegram group linked on the site.
+Tala is Hermes's own: the felt renders were made with an image model, and the flat files are drawn in SVG to match
+them.
+
+The Hermes name, logo and Tala may be used to write about Hermes or link to it, not to suggest that Hermes runs,
+endorses or partners with anything else. Questions: x.com/Hermes_agg or the Telegram group linked on the site.
 `
 
 // CRC-32, as zip needs it
@@ -131,10 +146,9 @@ for (const group of kit.groups) {
         const [, , w, h] = svg.toString().match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number)
         const density = 72 * (file.render.width ? file.render.width / w : file.render.height / h)
         mkdirSync(dirname(target), { recursive: true })
-        await sharp(svg, { density })
-          .resize(file.render.width ? { width: file.render.width } : { height: file.render.height })
-          .png({ compressionLevel: 9 })
-          .toFile(target)
+        // An app icon goes to stores that refuse transparency (`opaque`), so its PNG keeps no alpha channel
+        const image = sharp(svg, { density }).resize(file.render.width ? { width: file.render.width } : { height: file.render.height })
+        await (file.render.opaque ? image.removeAlpha() : image).png({ compressionLevel: 9 }).toFile(target)
       }
       statSync(target) // a missing file stops the build here, not on the page
       entries.push({ name: `hermes-brand-kit/${file.zip}`, data: readFileSync(target) })

@@ -8,10 +8,22 @@ export type Network = 'mainnet-beta' | 'devnet';
 export type RouteType = 'liquid-staking' | 'lending' | 'lending-vault';
 export type RiskTier = 'low' | 'moderate' | 'high';
 
+/**
+ * The Route score's method: a version that changes when what it measures changes, and a hash of the live settings
+ * (the Top rated line, weights, deductions). Store both with a score: two scores compare only while both match.
+ */
+export interface ScoreMethod {
+  /** The day the method last changed, YYYY-MM-DD */
+  version: string;
+  /** A hash of the live settings */
+  settings: string;
+}
+
 export interface Meta {
   network: Network;
   /** When Hermes answered, ISO time */
   asOf: string;
+  scoreMethod: ScoreMethod;
   [key: string]: unknown;
 }
 
@@ -31,7 +43,7 @@ export interface SafetyPart {
 }
 
 export interface SafetyDeduction {
-  key: 'validator-spread' | 'incident' | 'backing';
+  key: 'validator-spread' | 'incident' | 'backing' | 'watch';
   label: string;
   /** 0 or less: 0 when the check found nothing to take off */
   points: number;
@@ -109,8 +121,12 @@ export interface Route {
   type: RouteType;
   /** What you deposit */
   token: Token | 'USDT';
-  /** The token you receive, for liquid staking */
+  /** The deposit token's mint address */
+  mint: string;
+  /** The token you receive, for liquid staking and Jupiter Lend */
   receipt: string | null;
+  /** The mint of the token you receive. null when the deposit is a position in the protocol's accounts */
+  receiptMint: string | null;
   /** A lending vault's curator */
   curator: string | null;
   /** Today's APY, a decimal. Never a promise of returns */
@@ -131,6 +147,8 @@ export interface Route {
   safety: Safety | null;
   backing: Backing | null;
   market: { terms: MarketTerms; sources: string[] } | null;
+  /** What Hermes's watch sees on the route now. null when nothing */
+  watch: Watch | null;
   deposit: {
     /** Deposit status on Hermes: beta routes are capped per deposit */
     status: 'live' | 'beta' | null;
@@ -154,8 +172,58 @@ export interface Route {
   };
 }
 
-/** A route from /v1/routes/{id}, with its swap depth (liquid staking) */
+/** exposure: a staking token the route holds (Sanctum Infinity) or lends against jumped or fell, anywhere on Solana */
+export type WatchKind = 'value-jump' | 'value-fall' | 'fast-outflow' | 'collateral' | 'exposure';
+
+/** What Hermes's watch (12 Dec 2026, after the Hylo exploit) sees on a route */
+export interface Watch {
+  /** Whether Hermes paused new deposits into the route. Withdrawals never pause */
+  depositsPaused: boolean;
+  reason: string | null;
+  /** When the hold ends unless the watch sees the sign again */
+  until: string | null;
+  events: {
+    kind: WatchKind;
+    title: string;
+    detail: string;
+    /** Whether this event paused new deposits */
+    hold: boolean;
+    since: string;
+    lastSeen: string;
+  }[];
+}
+
+export interface CollateralItem {
+  mint: string;
+  symbol: string;
+  /** Deposited where it may back loans of the route's token, USD */
+  depositedUsd: number;
+  /** depositedUsd over the route's reserve: the most of it this collateral could back */
+  share: number;
+  /** The market's price now, USD (Jupiter's price API) */
+  price: number | null;
+  /** The price the protocol values it at, USD, when Hermes can read it */
+  protocolPrice: number | null;
+  /** What it should hold: a dollar, or its usual price in SOL */
+  peg: 'usd' | 'sol' | null;
+  /** Why Hermes flags it now: 5% or more off its peg, or valued 5% or more above the market */
+  flag: string | null;
+}
+
+/** Lending: what borrowers post against the reserve the route lends into */
+export interface Collateral {
+  /** The largest 12 and every flagged one */
+  items: CollateralItem[];
+  kinds: number;
+  depositedUsd: number;
+  protocol: string;
+  source: string;
+  readAt: string;
+}
+
+/** A route from /v1/routes/{id}, with its swap depth (liquid staking) and collateral (lending) */
 export interface RouteDetail extends Route {
+  collateral: Collateral | null;
   depth: Depth | null;
 }
 
@@ -172,12 +240,14 @@ export interface HistoryPoint {
   tvlUsd: number;
   /** In the route's token */
   deposits: number | null;
+  /** The bin's lowest Route score. null while the route had none */
+  score: number | null;
 }
 
 export interface History {
   routeId: string;
   days: 7 | 30 | 90;
-  /** '1 hour', '6 hours' or '1 day' */
+  /** '1 hour', '6 hours' or '1 day': APY, TVL and deposits are the bin's median, the score its lowest */
   bin: string;
   /** Hermes's first reading of this route, kept up to 90 days */
   since: string | null;
@@ -260,12 +330,179 @@ export interface Fills {
   fits: { key: string; fits: boolean; at: string }[];
 }
 
+/** A part of the Route score or a deduction, as /v1/methodology describes it */
+export interface MethodItem {
+  key: string;
+  /** Points at most */
+  max: number;
+  measures: string;
+  scale: string;
+  source: string;
+}
+
+export interface Methodology {
+  version: string;
+  settings: { hash: string; values: Record<string, unknown> };
+  scale: string;
+  tiers: { low: string; moderate: string; high: string; reserveRule: string; unscored: string };
+  topRated: string;
+  parts: MethodItem[];
+  deductions: MethodItem[];
+  notCovered: string[];
+  /** Newest first */
+  changes: { version: string; changes: string[] }[];
+}
+
 export interface Status {
   deposits: { open: boolean; reason: string | null };
   maintenance: boolean;
   banner: { level: 'info' | 'warning' | 'critical'; message: string; link: string | null; linkLabel: string | null } | null;
   /** The Route score a route needs to be Top rated */
   topRatedMin: number;
+}
+
+export interface UptimeDay {
+  /** YYYY-MM-DD, UTC */
+  day: string;
+  /** Share of the day's 5-minute slots the API ran */
+  api: number | null;
+  /** Share of listed routes with a live rate over the day, a slot the API missed counting as none */
+  rates: number | null;
+  /** Share of the day deposits were open, a slot the API missed counting as closed */
+  deposits: number | null;
+  slots: number;
+  expected: number;
+}
+
+/** Whether Hermes is working right now, and its uptime from its own record */
+export interface Health {
+  /** degraded: a listed route has no live rate, or rate history is behind. paused: deposits are paused */
+  status: 'normal' | 'degraded' | 'paused';
+  api: { up: boolean; startedAt: string };
+  /** missing: listed routes with no live rate right now */
+  rates: { live: number; listed: number; missing: string[] };
+  history: { recording: boolean; lastRecorded: string | null; behind: boolean };
+  deposits: { open: boolean; maintenance: boolean; reason: string | null };
+  banner: Status['banner'];
+  /** A mark every 5 minutes the API ran, 90 days. null while the record can't be read */
+  uptime: {
+    since: string | null;
+    slotMinutes: number;
+    days: UptimeDay[];
+    total: { api: number | null; rates: number | null; deposits: number | null; days: number };
+  } | null;
+}
+
+// ---------- The Solana-wide watch ----------
+
+/** A route exposed to a staking token, and what a sign on that token does there */
+export interface WatchExposure {
+  route: string;
+  name: string;
+  /** Sanctum Infinity holds it, or borrowers post it against the route */
+  how: 'infinity' | 'collateral';
+  /** The token's share of the route, decimal */
+  share: number;
+  action: 'pause' | 'alert' | 'record';
+}
+
+/** An open sign on a staking token: a value that moved more than staking explains, in the last day */
+export interface WatchSign {
+  token: string;
+  mint: string | null;
+  /** The Hermes route whose token this is, when it is one */
+  route: string | null;
+  kind: 'value-jump' | 'value-fall';
+  title: string;
+  detail: string;
+  /** The move in value, decimal */
+  move: number;
+  /** Between two readings of the same epoch: the signature of the Hylo exploit */
+  inEpoch: boolean | null;
+  depositsPaused: boolean;
+  since: string;
+  lastSeen: string;
+  exposure: WatchExposure[];
+}
+
+/** The open signs on staking tokens across Solana that Hermes's routes hold or lend against */
+export interface SolanaWatch {
+  /** Whether the watch is reading now */
+  live: boolean;
+  signs: WatchSign[];
+}
+
+// ---------- Webhooks ----------
+
+export type WebhookEventName =
+  | 'score.dropped'
+  | 'apy.dropped'
+  | 'liquidity.low'
+  | 'depeg'
+  | 'deposits.outflow'
+  | 'terms.changed'
+  | 'backing.failed'
+  | 'watch.flagged'
+  | 'collateral.flagged';
+
+export interface WebhookEventInfo {
+  name: WebhookEventName;
+  /** When Hermes sends it */
+  when: string;
+}
+
+export interface Webhook {
+  id: string;
+  url: string;
+  events: WebhookEventName[];
+  /** Route ids followed, or null for every route */
+  routes: string[] | null;
+  createdAt: string;
+  /** false once 50 sends in a row failed, or the key was revoked. A test ping that lands turns it back on */
+  active: boolean;
+  disabledReason: string | null;
+  lastAttemptAt: string | null;
+  lastStatus: number | null;
+  /** Failed sends in a row */
+  failures: number;
+}
+
+/** A new webhook, with the secret that signs its posts. Shown in this answer only: keep it */
+export interface NewWebhook extends Webhook {
+  secret: string;
+}
+
+export interface WebhookTest {
+  delivered: boolean;
+  /** Your server's answer, or null when none came */
+  status: number | null;
+  error: string | null;
+}
+
+/** What Hermes posts to a webhook */
+export interface WebhookEvent {
+  /** evt_…: the same id on a retry, so you can drop a repeat */
+  id: string;
+  type: WebhookEventName | 'ping';
+  createdAt: string;
+  network: string;
+  /** The route it is about, or null for a ping */
+  route: {
+    id: string;
+    slug: string;
+    name: string;
+    protocol: string;
+    token: Token;
+    mint: string | null;
+    receiptMint: string | null;
+    apy: number;
+    safety: { score: number } | null;
+    topRated: boolean;
+    links: { page: string; api: string };
+  } | null;
+  /** What changed: before and now, the changes, the exit cost... (see /v1/webhooks/events) */
+  data: Record<string, unknown>;
+  scoreMethod: ScoreMethod;
 }
 
 export interface ApiErrorBody {

@@ -74,8 +74,9 @@ export async function walletBalance(mint: string, user: PublicKey): Promise<{ ac
 }
 
 /**
- * A jl token sold whole leaves its account empty, so it closes and its rent comes back, the way a plain full Jupiter
- * Lend exit does. Staking tokens keep their account, as a plain exit to SOL does.
+ * A staking token or a jl token sold whole leaves its account empty, so it closes in the same transaction and its rent
+ * comes back, the way a full Kamino, Project 0 or Jupiter Lend exit does. Nothing to close by hand. (Staking tokens kept
+ * their empty account until 11 Dec 2026.)
  */
 export function closeEmptied(
   route: RouteConfig,
@@ -83,7 +84,8 @@ export function closeEmptied(
   held: Awaited<ReturnType<typeof walletBalance>>,
   sold: bigint
 ): { after: TransactionInstruction[]; rentBack: Decimal | null } {
-  if (route.direct?.kind !== 'jupiter-lend' || sold !== held.amount || !held.program || held.lamports === null) return { after: [], rentBack: null };
+  const ownAccount = route.category === 'liquid-staking' || route.direct?.kind === 'jupiter-lend';
+  if (!ownAccount || sold !== held.amount || !held.program || held.lamports === null) return { after: [], rentBack: null };
   return {
     after: [createCloseAccountInstruction(held.account, user, user, [], held.program)],
     rentBack: new Decimal(ui(BigInt(held.lamports), 9)),

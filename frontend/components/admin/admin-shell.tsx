@@ -8,6 +8,7 @@ import {
   Activity,
   BarChart3,
   Bell,
+  Braces,
   ChevronRight,
   CircleUserRound,
   CornerDownLeft,
@@ -18,12 +19,14 @@ import {
   LogOut,
   Menu,
   Moon,
+  Radar,
   Route,
   ScrollText,
   Search,
   ShieldCheck,
   Siren,
   Sun,
+  Users,
   type LucideIcon,
 } from "lucide-react"
 
@@ -51,7 +54,7 @@ import { Dot, toneDot, toneText, type Tone } from "./ui"
 // on the page's own ground (folding to a rail of icons), the pages on a raised plate, one keyline for the top bar and
 // the page (24px in), and the state users see always in the sidebar's foot. Every motion here is 150 to 200ms.
 
-type Key = "overview" | "data" | "usage" | "alerts" | "routes" | "controls" | "safety" | "burn" | "vault" | "audit" | "access"
+type Key = "overview" | "intelligence" | "data" | "users" | "usage" | "alerts" | "routes" | "controls" | "safety" | "api" | "burn" | "vault" | "audit" | "access"
 interface NavItem {
   key: Key
   href: string
@@ -64,7 +67,9 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
     label: "Monitor",
     items: [
       { key: "overview", href: "/", label: "Overview", icon: LayoutDashboard },
+      { key: "intelligence", href: "/intelligence", label: "Intelligence", icon: Radar },
       { key: "data", href: "/data", label: "Data health", icon: Activity },
+      { key: "users", href: "/users", label: "Users", icon: Users },
       { key: "usage", href: "/usage", label: "Usage", icon: BarChart3 },
       { key: "alerts", href: "/alerts", label: "Alerts", icon: Bell },
     ],
@@ -75,6 +80,7 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
       { key: "routes", href: "/routes", label: "Routes", icon: Route },
       { key: "controls", href: "/controls", label: "Controls", icon: Siren },
       { key: "safety", href: "/safety", label: "Route score", icon: ShieldCheck },
+      { key: "api", href: "/api", label: "API", icon: Braces },
       { key: "burn", href: "/burn", label: "Burns", icon: Flame },
       { key: "vault", href: "/vault", label: "Vault", icon: Landmark },
     ],
@@ -160,6 +166,13 @@ function useNavMarks(): Partial<Record<Key, { count?: number; tone?: Tone; label
     return {
       overview: attention.length
         ? { count: attention.length, tone: attention.some((a) => a.tone === "critical") ? "critical" : "warning", label: `${attention.length} to look at` }
+        : undefined,
+      intelligence: data.watch?.signs.length
+        ? {
+            count: data.watch.signs.length,
+            tone: data.watch.holds.length ? "critical" : "warning",
+            label: data.watch.holds.length ? `${data.watch.holds.length} paused by the watch` : `${data.watch.signs.length} open signs`,
+          }
         : undefined,
       data: failing ? { count: failing, tone: "warning", label: `${failing} failing` } : undefined,
       routes: { count: listed.length, tone: paused ? "warning" : undefined, label: paused ? `${paused} paused or hidden` : `${listed.length} listed` },

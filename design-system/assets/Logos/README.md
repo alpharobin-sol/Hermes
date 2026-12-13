@@ -17,6 +17,8 @@ as they were drawn; in December 2026 the wing was resharpened and the word moved
 The site draws the logo inline from the same paths (`frontend/components/app/layout/wordmark.tsx` and `mark.tsx`), so
 it is sharp at every size.
 
+- `hermes-app-icon.svg` (11 Dec 2026): the Android app's icon, the wing 560 tall and centred on a 1024 Night square (`#160B08`), drawn from `hermes-wing.svg`. It matches the app's `mobile/assets/images/icon.png` and the dApp Store's `mobile/store/icon-512.png`: of 1,048,576 pixels, 564 differ at all, all at the wing's edges, and none by more than a sliver. The brand kit draws it as PNGs 1024 and 512 wide.
+
 - `hermes-wordmark-light.svg`: teal wing, ink word. Light grounds; the default.
 - `hermes-wordmark-dark.svg`: teal wing, parchment word. Ink, the dark theme and the hero field.
 - `hermes-lockup-ink.svg`, `hermes-lockup-parchment.svg`: the lockup in one colour, for print and single-ink use.

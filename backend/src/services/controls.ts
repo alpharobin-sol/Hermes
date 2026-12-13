@@ -1,5 +1,6 @@
 import { logger } from '../utils/logger';
 import { dbReady, pool } from './db';
+import { activeHold } from './holds';
 
 /**
  * CONTROLS
@@ -198,6 +199,9 @@ export function depositBlock(routeId: string, routeName: string): string | null 
   if (route.status === 'paused') {
     return route.reason ? `${routeName} deposits are paused: ${route.reason}` : `${routeName} deposits are paused for now.`;
   }
+  // The minute watch saw a sign of trouble (services/watch.ts)
+  const hold = activeHold(routeId);
+  if (hold) return `${routeName} deposits are paused: ${hold.reason}. Withdrawals stay open.`;
   return null;
 }
 

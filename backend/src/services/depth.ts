@@ -1,5 +1,5 @@
 import { solanaNetwork } from '../config/runtime';
-import { depositStatus, ROUTES, RouteConfig, TOKENS } from '../registry/routes';
+import { depositStatus, HERMES_ROUTES, RouteConfig, TOKENS } from '../registry/routes';
 import { logger } from '../utils/logger';
 import { cached, Cached } from './cache';
 import { dbReady, pool } from './db';
@@ -147,7 +147,7 @@ let refreshing: Promise<void> | null = null;
 export function refreshDepth(): Promise<void> {
   if (refreshing) return refreshing;
   const network = solanaNetwork();
-  const routes = ROUTES.filter((route) => depthApplies(route) && depositStatus(route, network) !== null);
+  const routes = HERMES_ROUTES.filter((route) => depthApplies(route) && depositStatus(route, network) !== null);
   const run = (async () => {
     for (const direction of ['out', 'in'] as const) {
       for (const route of routes) await depthSweep(route, direction).get();

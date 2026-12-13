@@ -13,8 +13,8 @@ import { Mark } from "@/components/app/layout/mark"
 import { Wordmark } from "@/components/app/layout/wordmark"
 
 // The brand guide: the logo as it was resharpened in December 2026 (same wing, cleaner, the word now in Onest), its clear
-// space, sizes and misuse, the colours with their contrast, the two typefaces, shape and motion, the hero art, the
-// voice, every file and a zip of them all, and how the name and logo may be used. Every value is read from the design
+// space, sizes and misuse, the colours with their contrast, the two typefaces, shape and motion, the hero art, Tala
+// the mascot, the voice, every file and a zip of them all, and how the name and logo may be used. Every value is read from the design
 // system's tokens (design-system/tokens.json, copied into public/brand/kit by `npm run tokens`), and every file from
 // lib/brand-kit.json, the list scripts/brand-kit.mjs zips before each build.
 export const dynamic = "force-static"
@@ -32,6 +32,7 @@ const SECTIONS = [
   { id: "type", label: "Type" },
   { id: "shape", label: "Shape and motion" },
   { id: "imagery", label: "Imagery" },
+  { id: "mascot", label: "Mascot" },
   { id: "voice", label: "Voice" },
   { id: "downloads", label: "Downloads" },
   { id: "use", label: "Use" },
@@ -116,6 +117,37 @@ const CORNER_CLASS: Record<string, string> = {
   "radius-panel": "rounded-panel",
 }
 
+// Tala's colours stay the same in light and dark (design-system/assets/Mascot)
+const TALA_COLOURS = [
+  { name: "terracotta", label: "Terracotta", hex: "#d2693f", role: "The body" },
+  { name: "terracotta-shade", label: "Terracotta shade", hex: "#b9552f", role: "The body away from the light" },
+  { name: "band", label: "Band", hex: "#c0532c", role: "The hat band" },
+  { name: "cream", label: "Cream", hex: "#f5e6c6", role: "The hat" },
+  { name: "cream-shade", label: "Cream shade", hex: "#e2c99f", role: "Under the brim" },
+  { name: "tala-gilt", label: "Gilt", hex: "#f0b84f", role: "The hat's wings" },
+  { name: "vellum", label: "Vellum", hex: "#fbf2de", role: "The letter" },
+  { name: "wax", label: "Wax", hex: "#e3a23b", role: "The seal" },
+  { name: "wax-press", label: "Wax press", hex: "#b97a22", role: "The wing pressed into the seal" },
+  { name: "umber", label: "Umber", hex: "#2b140e", role: "Every line and the eyes" },
+]
+
+// Each state has one place in Hermes, and waits until that place is built
+const TALA_STATES = [
+  { file: "tala-master.svg", label: "Stand", place: "The master: wherever Tala simply appears" },
+  { file: "tala-wave.svg", label: "Wave", place: "The welcome card on a first visit" },
+  { file: "tala-think.svg", label: "Think", place: "Match and Find your route while they rank" },
+  { file: "tala-walk-a.svg", label: "Walk", place: "Loading, in two frames of 250ms" },
+  { file: "tala-cheer.svg", label: "Cheer", place: "Getting started, once all four steps are done" },
+  { file: "tala-worry.svg", label: "Worry", place: "Hermes running with gaps" },
+  { file: "tala-empty.svg", label: "Empty", place: "An empty Portfolio, or deposits paused" },
+  { file: "tala-sleep.svg", label: "Sleep", place: "Maintenance, or the API not answering" },
+]
+
+const TALA_RENDERS = [
+  { file: "tala-render-think.jpg", title: "Thinking", alt: "Tala thinking, a hand to its chin, the sealed letter held close", use: "Explainers, Docs and threads that walk through the data." },
+  { file: "tala-render-delivering.jpg", title: "Delivering", alt: "Tala holding out the sealed letter", use: "Announcements and alerts." },
+]
+
 const VOICE = [
   { write: "Compare today's rates side by side", not: "Earn insane yields" },
   { write: "What you could earn after costs", not: "Maximise your returns" },
@@ -193,6 +225,7 @@ const items = (kit.groups as { id: string; title: string; items: KitItem[] }[]).
 // The guidelines PDF, printed from design-system/guide/guide.html
 const GUIDE = items.find((item) => item.label === "Brand guidelines")?.files[0]?.src ?? "/brand/kit/guide/hermes-brand-guidelines.pdf"
 const filesOf = (label: string) => items.find((item) => item.label === label)?.files ?? []
+const talaColours: Swatch[] = TALA_COLOURS.map(({ hex: value, ...colour }) => ({ ...colour, light: value, dark: value }))
 
 export default function BrandPage() {
   const zipHref = `/brand/kit/${kit.name}`
@@ -497,6 +530,115 @@ export default function BrandPage() {
         </div>
       </Section>
 
+      <Section id="mascot" eyebrow="Mascot" title="Tala carries the news.">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-16">
+          <figure className="m-0 overflow-hidden rounded-card border border-border">
+            <Image
+              src="/brand/mascot/tala-render-master.jpg"
+              alt="Tala, a terracotta felt egg in a cream winged hat, holding a letter sealed with the Hermes wing"
+              width={1344}
+              height={756}
+              sizes="(min-width: 1024px) 720px, 100vw"
+              className="h-auto w-full"
+            />
+          </figure>
+          <div className="flex flex-col gap-4">
+            <p className="text-body text-muted-foreground md:text-lead">
+              A terracotta felt egg in Hermes&apos;s winged hat, holding one letter sealed with the wing. Hermes was the
+              messenger first, so its mascot is one too. Tala also runs the Telegram group. Tala is the one picture that
+              isn&apos;t drawn in characters.
+            </p>
+            <ul className="m-0 flex list-none flex-col border-b border-hairline p-0">
+              {[
+                "The hat is Hermes's own winged petasos, so the myth reads at a glance.",
+                "The letter is the job: every alert is a letter Tala carries.",
+                "The seal is the logo wing. Hermes hands a deposit over sealed: only your wallet opens it.",
+                "News, never money. Routed deposits never touch Hermes, so Tala never holds money either.",
+              ].map((line) => (
+                <li key={line} className="border-t border-hairline py-3 text-body">
+                  {line}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <div className="mt-12 grid gap-4 md:grid-cols-2">
+          {TALA_RENDERS.map((render) => (
+            <figure key={render.file} className="m-0 flex flex-col overflow-hidden rounded-card border border-border bg-card">
+              <Image src={`/brand/mascot/${render.file}`} alt={render.alt} width={1344} height={756} sizes="(min-width: 768px) 560px, 100vw" className="h-auto w-full" />
+              <figcaption className="p-4">
+                <span className="block text-body font-semibold">{render.title}</span>
+                <span className="block text-small text-muted-foreground">{render.use}</span>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+
+        <div className="mt-4 grid gap-4 lg:grid-cols-3">
+          <LogoTile label="Flat master" note="Apps and emails, 48px and up" ground={PARCHMENT} files={filesOf("Flat master")}>
+            <TalaImage file="tala-master.svg" alt="Tala, flat" className="h-28" />
+          </LogoTile>
+          <LogoTile label="Avatar" note="Round slots and profile pictures" ground={PARCHMENT} files={filesOf("Avatar")}>
+            <TalaImage file="tala-avatar.svg" alt="Tala's avatar: the hat and face in a ring" className="h-28" />
+          </LogoTile>
+          <LogoTile label="Small master" note="Under 48px: thicker lines, no shading" ground={PARCHMENT} files={filesOf("Small master")}>
+            <span className="flex items-end gap-4">
+              <TalaImage file="tala-small.svg" alt="Tala, small, at 40px" className="h-10" />
+              <TalaImage file="tala-small.svg" alt="Tala, small, at 24px" className="h-6" />
+            </span>
+          </LogoTile>
+        </div>
+
+        <h3 className="mt-16 text-title font-semibold">One place for each state</h3>
+        <p className="mt-2 max-w-[640px] text-body text-muted-foreground">
+          Every state shares one frame, so a swap never jumps. A state goes into Hermes once its place is built.
+        </p>
+        <ul className="m-0 mt-5 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-4">
+          {TALA_STATES.map((state) => (
+            <li key={state.file} className="flex flex-col overflow-hidden rounded-card border border-border bg-card">
+              <span className="grid h-32 place-items-center border-b border-border" style={{ background: PARCHMENT }}>
+                <TalaImage file={state.file} alt="" className="h-24" />
+              </span>
+              <span className="p-3">
+                <span className="block text-body font-semibold">{state.label}</span>
+                <span className="block text-small text-muted-foreground">{state.place}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+
+        <h3 className="mt-16 text-title font-semibold">Tala&apos;s colours</h3>
+        <p className="mt-2 mb-5 max-w-[640px] text-body text-muted-foreground">
+          The same in light and dark, and never teal: teal is the signal. Click a colour to copy it.
+        </p>
+        <BrandColors swatches={talaColours} themed={false} />
+
+        <div className="mt-16 grid gap-10 lg:grid-cols-2 lg:gap-16">
+          <Rules
+            title="Do"
+            lines={[
+              "Use the files as they are. Scale them, never redraw them.",
+              "One Tala per screen, facing what it points to: a route, a number, an alert.",
+              "Keep motion under 300ms, and only while something is live.",
+            ]}
+          />
+          <Rules
+            title="Never"
+            lines={[
+              "Where a wallet signs, such as the deposit dialog.",
+              "Beside coins, charts or money. Tala carries news.",
+              "Saying anything about returns. Tala never promises a yield.",
+              "Recoloured, stretched or with effects added.",
+            ]}
+          />
+        </div>
+        <p className="mt-6 text-small text-muted-foreground">
+          The felt renders were made with an image model on 9 Dec 2026 from one master, and the flat files are drawn in SVG
+          to match them. Tala is Hermes&apos;s own.
+        </p>
+      </Section>
+
       <Section id="voice" eyebrow="Voice" title="Plain, exact, never a promise.">
         <p className="max-w-[640px] text-body text-muted-foreground md:text-lead">
           Say what a route pays, what it would leave after costs and what it takes to get out. Name the source. Leave out the
@@ -692,5 +834,19 @@ function Misuse({ label, ground, children }: { label: string; ground?: string; c
       </div>
       <span className="text-small text-muted-foreground">{label}</span>
     </li>
+  )
+}
+
+function TalaImage({ file, alt, className }: { file: string; alt: string; className: string }) {
+  const square = file.startsWith("tala-avatar")
+  return (
+    <Image
+      src={`/brand/mascot/${file}`}
+      alt={alt}
+      width={square ? 536 : 630}
+      height={square ? 536 : 660}
+      unoptimized
+      className={`w-auto ${className}`}
+    />
   )
 }

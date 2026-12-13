@@ -15,6 +15,7 @@ Every picture is ASCII: original sources made for Hermes, redrawn in Onest chara
   Metropolitan Museum of Art, open access, object 254925). Still the header of every email
   (`backend/src/services/email.ts`); it is a photograph with a gold frame from the old look, and the template wants a
   redraw on parchment and ink with the ASCII art. Kept until that's done.
+- Tala, the mascot (`../Mascot`), is the one exception to ASCII: felt renders and flat masters, owner's call, 9 Dec 2026.
 
 Rules: never behind numbers, never in a dialog where someone connects a wallet or signs. A new picture goes through
 `../ascii` before it ships.

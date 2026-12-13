@@ -8,10 +8,17 @@ import { AlertTriangle, ArrowRight, RotateCw } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { YieldAPI, type HistoryRange, type RouteChanges, type RouteHistory, type YieldRoute } from "@/lib/api/yield-api"
 import { isTopRated, TOP_RATED_MIN_SCORE } from "@/lib/top-rated"
-import { apyWindowText, exitStat, exitTight, ordinal, routeLabel, routePath, sourceName, typeLabel, usd } from "@/lib/route-copy"
-import { LineChart, type Point } from "@/components/charts/chart-kit"
+import { apyWindowText, exitStat, exitTight, ordinal, routeLabel, routePath, sourceName, typeLabel, usd, watchNote } from "@/lib/route-copy"
+import { LineChart, niceRange, type Point } from "@/components/charts/chart-kit"
 import { SlidingToggle } from "@/components/ui/sliding-toggle"
-import { depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "./market"
+import { Collateral, collateralSummary, depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "./market"
+import { DepositCosts } from "./hold-back"
+import { CoinGeckoCredits, coingeckoFacts } from "./coingecko-market"
+import { WhoHolds } from "./who-holds"
+import { YearInRoute } from "./year-in-route"
+import { routeMarketData, type RouteMarketData } from "@/lib/api/market-data-api"
+import { MarketCheckAPI, type MarketCheck } from "@/lib/api/market-check-api"
+import { MarketCheckCredits, tokenControlFacts, venuesSummary, VenuesTable } from "./market-check"
 import { Medallion, formatApy } from "./rate-board"
 import { SCORE_EXCLUDES, SafetyBreakdown, SafetyParts, riskLevel } from "./safety"
 
@@ -66,22 +73,6 @@ function useHistory(routeId: string | null, days: HistoryRange) {
 }
 
 // Round axis ends a quarter apart, close around the line: an APY that moves between 5.1% and 5.4% fills the chart
-function niceRange(values: number[]): { min: number; max: number } {
-  let lo = Math.min(...values)
-  let hi = Math.max(...values)
-  const flat = Math.abs(hi) * 0.02 || 1e-4
-  if (hi - lo < flat) {
-    lo -= flat
-    hi += flat
-  }
-  const power = 10 ** Math.floor(Math.log10((hi - lo) / 4))
-  for (const multiple of [1, 2, 2.5, 5, 10, 20]) {
-    const step = multiple * power
-    const min = Math.max(0, Math.floor(lo / step) * step)
-    if (min + 4 * step >= hi) return { min, max: min + 4 * step }
-  }
-  return { min: 0, max: hi }
-}
 
 // Each point at its bin, with a gap where Hermes has no reading (the API asleep, a source down), so the line never
 // draws across hours it didn't read
@@ -118,6 +109,7 @@ export function RouteDetail({
   sameToken,
   split,
   loading,
+  inCard = false,
   className,
 }: {
   id?: string
@@ -125,17 +117,24 @@ export function RouteDetail({
   sameToken: YieldRoute[] // every route for the token, for the APY's rank
   split: YieldRoute[] | null // the routes a Top rated split spreads across, while it's on
   loading: boolean
+  // Inside the phone and tablet deposit card, opened from its Details arrow: a box on the page's fill, not a panel,
+  // without the header the card's own Into tile already shows, and the route page's link at its foot
+  inCard?: boolean
   className?: string
 }) {
   return (
-    <section id={id} aria-label={split ? "Split routes" : "Route details"} className={cn("panel @container min-w-0 overflow-hidden", className)}>
+    <section
+      id={id}
+      aria-label={split ? "Split routes" : route ? `${route.name} in detail` : "Route details"}
+      className={cn("@container min-w-0 overflow-hidden", inCard ? "rounded-field bg-background" : "panel", className)}
+    >
       <div>
         {loading ? (
           <DetailSkeleton />
         ) : split ? (
           <SplitDetail routes={split} />
         ) : route ? (
-          <Detail key={route.id} route={route} sameToken={sameToken} />
+          <Detail key={route.id} route={route} sameToken={sameToken} inCard={inCard} />
         ) : (
           <p className="px-6 py-10 text-center text-body text-muted-foreground">Pick a route to see its numbers.</p>
         )}
@@ -144,11 +143,12 @@ export function RouteDetail({
   )
 }
 
-function Detail({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[] }) {
+function Detail({ route, sameToken, inCard }: { route: YieldRoute; sameToken: YieldRoute[]; inCard: boolean }) {
   const best = Math.max(...sameToken.map((candidate) => candidate.apy))
   const rank = [...sameToken].sort((a, b) => b.apy - a.apy).findIndex((candidate) => candidate.id === route.id) + 1
   const exit = exitStat(route)
   const level = riskLevel(route)
+  const watch = watchNote(route)
   const stats: { label: string; value: React.ReactNode; note: React.ReactNode }[] = [
     {
       label: "Current APY",
@@ -182,24 +182,26 @@ function Detail({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute
 
   return (
     <>
-      <div className="flex items-center gap-4 px-5 py-4 @2xl:px-6">
-        <Medallion route={route} className="size-12" />
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h2 className="truncate text-title font-semibold">{route.name}</h2>
-          <p className="truncate text-small text-muted-foreground">
-            {typeLabel(route)}
-            {route.curator && ` · curated by ${route.curator}`}
-          </p>
+      {!inCard && (
+        <div className="flex items-center gap-4 px-4 py-4 @md:px-5 @2xl:px-6">
+          <Medallion route={route} className="size-12" />
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <h2 className="truncate text-title font-semibold">{route.name}</h2>
+            <p className="truncate text-small text-muted-foreground">
+              {typeLabel(route)}
+              {route.curator && ` · curated by ${route.curator}`}
+            </p>
+          </div>
+          <Link href={routePath(route)} className="btn-soft pill-36 shrink-0 text-small">
+            <span>Route page</span>
+            <ArrowRight className="size-3.5" aria-hidden="true" />
+          </Link>
         </div>
-        <Link href={routePath(route)} className="btn-soft pill-36 shrink-0 text-small">
-          <span>Route page</span>
-          <ArrowRight className="size-3.5" aria-hidden="true" />
-        </Link>
-      </div>
+      )}
 
       <dl className={cn("m-0 grid grid-cols-2 border-y border-hairline bg-plate", stats.length === 4 ? "@2xl:grid-cols-4" : "@2xl:grid-cols-3")}>
         {stats.map((stat) => (
-          <div key={stat.label} className="flex min-w-0 flex-col gap-1 px-5 py-4 @2xl:px-6">
+          <div key={stat.label} className="flex min-w-0 flex-col gap-1 px-4 py-4 @md:px-5 @2xl:px-6">
             <dt className="label-caps text-micro">{stat.label}</dt>
             <dd className="m-0 text-heading font-semibold tabular-nums">{stat.value}</dd>
             <dd className="m-0 text-small text-muted-foreground">{stat.note}</dd>
@@ -207,22 +209,36 @@ function Detail({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute
         ))}
       </dl>
 
+      {watch && (
+        <p
+          className={cn(
+            "mx-4 mt-4 flex items-start gap-2.5 rounded-row border px-4 py-3 text-small @md:mx-5 @2xl:mx-6",
+            watch.tone === "critical" ? "border-destructive-line bg-destructive-surface" : "border-warning-line bg-warning-surface"
+          )}
+        >
+          <AlertTriangle className={cn("mt-0.5 size-4 shrink-0", watch.tone === "critical" ? "text-destructive" : "text-warning")} aria-hidden="true" />
+          {watch.text}
+        </p>
+      )}
+
       {exitTight(route) && (
-        <p className="mx-5 mt-4 flex items-start gap-2.5 rounded-row border border-warning-line bg-warning-surface px-4 py-3 text-small @2xl:mx-6">
+        <p className="mx-4 mt-4 flex items-start gap-2.5 rounded-row border border-warning-line bg-warning-surface px-4 py-3 text-small @md:mx-5 @2xl:mx-6">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
           Almost all of this reserve is borrowed right now, so a withdrawal may wait until borrowers repay.
         </p>
       )}
 
+      <DepositCosts route={route} />
+
       <History route={route} />
 
-      <div data-tour="score" className="px-5 pb-6 pt-3 @2xl:px-6">
+      <div data-tour={inCard ? undefined : "score"} className="px-4 pb-6 pt-3 @md:px-5 @2xl:px-6">
         {route.safety ? (
           <>
             <h3 className="flex items-baseline gap-2 text-lead font-semibold">
               Why {route.name} scores <span className={level.text}>{route.safety.score}</span>
             </h3>
-            <div className="mt-4 grid gap-x-8 gap-y-4 @2xl:grid-cols-2 [&>p]:col-span-full">
+            <div className="mt-4 grid grid-cols-1 gap-x-8 gap-y-4 @2xl:grid-cols-2 [&>p]:col-span-full">
               <SafetyParts route={route} />
             </div>
           </>
@@ -231,8 +247,121 @@ function Detail({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute
         )}
       </div>
 
+      <OnTheMarket route={route} />
+
+      <MarketCheckBlock route={route} />
+
       <Market route={route} />
+
+      {inCard && (
+        <div className="px-4 pb-4 @md:px-5">
+          <Link href={routePath(route)} className="btn-soft pill-44 w-full text-body">
+            <span>Open {route.name}&apos;s route page</span>
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+        </div>
+      )}
     </>
+  )
+}
+
+// CoinGecko's market data, kept for the visit like the history: the API keeps the record 6 hours and prices a minute
+const seenMarketData = new Map<string, { at: number; value: RouteMarketData | null }>()
+const MARKET_DATA_MS = 60 * 1000
+
+function useMarketData(route: YieldRoute) {
+  const [state, setState] = useState<{ id: string | null; data: RouteMarketData | null }>({ id: null, data: null })
+  const { id, category, token } = route
+  useEffect(() => {
+    const hit = seenMarketData.get(id)
+    if (hit && Date.now() - hit.at < MARKET_DATA_MS) {
+      setState({ id, data: hit.value })
+      return
+    }
+    const controller = new AbortController()
+    routeMarketData({ id, category, token }, { signal: controller.signal }).then((data) => {
+      if (controller.signal.aborted) return
+      seenMarketData.set(id, { at: Date.now(), value: data })
+      setState({ id, data })
+    })
+    return () => controller.abort()
+  }, [id, category, token])
+  return { loading: state.id !== id, data: state.id === id ? state.data : null }
+}
+
+// A staking token's price against its value and its year on the market, or a stablecoin route's token against $1
+function OnTheMarket({ route }: { route: YieldRoute }) {
+  const { loading, data } = useMarketData(route)
+  const symbol = route.receipt ?? route.token
+  const facts = data ? coingeckoFacts(data, symbol) : []
+  if (!loading && facts.length === 0) return null
+  const staking = route.category === "liquid-staking"
+  return (
+    <div className="px-4 pb-6 pt-3 @md:px-5 @2xl:px-6">
+      <h3 className="text-lead font-semibold">{staking ? `${symbol} on the market` : `${route.token} against $1`}</h3>
+      {loading ? (
+        <span aria-hidden="true" className="mt-4 block h-24 animate-pulse rounded-field bg-hairline" />
+      ) : (
+        <MarketFacts facts={facts} className="mt-4 @lg:grid-cols-2" />
+      )}
+      {data?.record?.record && <YearInRoute record={data.record.record} symbol={symbol} className="mt-6" />}
+      {data?.record?.holders?.top?.length ? <WhoHolds holders={data.record.holders} symbol={symbol} className="mt-6" /> : null}
+      {data && <CoinGeckoCredits data={data} className="mt-3 text-micro text-muted-foreground" />}
+    </div>
+  )
+}
+
+// The Market check, kept for the visit like the market data: who controls the route's tokens and where it trades
+const seenChecks = new Map<string, { at: number; value: MarketCheck | null }>()
+
+function useMarketCheck(routeId: string) {
+  const [state, setState] = useState<{ id: string | null; check: MarketCheck | null }>({ id: null, check: null })
+  useEffect(() => {
+    const hit = seenChecks.get(routeId)
+    if (hit && Date.now() - hit.at < MARKET_DATA_MS) {
+      setState({ id: routeId, check: hit.value })
+      return
+    }
+    const controller = new AbortController()
+    MarketCheckAPI.check(routeId, { signal: controller.signal })
+      .then((check) => {
+        seenChecks.set(routeId, { at: Date.now(), value: check })
+        setState({ id: routeId, check })
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setState({ id: routeId, check: null })
+      })
+    return () => controller.abort()
+  }, [routeId])
+  return { loading: state.id !== routeId, check: state.id === routeId ? state.check : null }
+}
+
+function MarketCheckBlock({ route }: { route: YieldRoute }) {
+  const { loading, check } = useMarketCheck(route.id)
+  const facts = check ? tokenControlFacts(check, route.name) : []
+  if (!loading && facts.length === 0 && !check?.venues) return null
+  const symbol = route.receipt ?? route.token
+  return (
+    <div className="px-4 pb-6 pt-3 @md:px-5 @2xl:px-6">
+      <h3 className="text-lead font-semibold">Market check</h3>
+      <p className="mt-1 text-small text-muted-foreground">
+        Who can mint or freeze the tokens{route.category === "liquid-staking" ? `, and where ${symbol} trades` : ""}.
+      </p>
+      {loading ? (
+        <span aria-hidden="true" className="mt-4 block h-24 animate-pulse rounded-field bg-hairline" />
+      ) : (
+        <>
+          {facts.length > 0 && <MarketFacts facts={facts} className="mt-4 @lg:grid-cols-2" />}
+          {check?.venues && (
+            <>
+              <p className="mt-4 text-small text-muted-foreground">{venuesSummary(check.venues, symbol)}</p>
+              <VenuesTable venues={check.venues} symbol={symbol} className="mt-3" />
+            </>
+          )}
+        </>
+      )}
+      {check && <MarketCheckCredits check={check} className="mt-3 text-micro text-muted-foreground" />}
+    </div>
   )
 }
 
@@ -268,7 +397,7 @@ function Market({ route }: { route: YieldRoute }) {
   const sources = marketSources(route)
   if (!route.market) return null
   return (
-    <div className="px-5 pb-6 pt-3 @2xl:px-6">
+    <div className="px-4 pb-6 pt-3 @md:px-5 @2xl:px-6">
       <h3 className="text-lead font-semibold">The market today</h3>
       {facts.length > 0 ? (
         <MarketFacts facts={facts} className="mt-4 @lg:grid-cols-2" />
@@ -280,6 +409,13 @@ function Market({ route }: { route: YieldRoute }) {
           <h4 className="mt-6 text-body font-semibold">Swap depth</h4>
           <p className="mt-1 text-small text-muted-foreground">{depthSummary(route)}</p>
           <SwapDepth route={route} className="mt-3" />
+        </>
+      )}
+      {route.collateral && route.collateral.items.length > 0 && (
+        <>
+          <h4 className="mt-6 text-body font-semibold">What backs the loans</h4>
+          <p className="mt-1 text-small text-muted-foreground">{collateralSummary(route)}</p>
+          <Collateral route={route} className="mt-3" />
         </>
       )}
       <h4 className="mt-6 text-body font-semibold">Changes to its terms</h4>
@@ -316,7 +452,7 @@ function History({ route }: { route: YieldRoute }) {
   const metricName = metric === "apy" ? "APY" : "Deposits"
 
   return (
-    <div className="px-5 py-5 @2xl:px-6">
+    <div className="px-4 py-5 @md:px-5 @2xl:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SlidingToggle
           label="Chart"
@@ -410,7 +546,7 @@ function History({ route }: { route: YieldRoute }) {
 // A split has no single route: each part side by side with the numbers that matter for it
 function SplitDetail({ routes }: { routes: YieldRoute[] }) {
   return (
-    <div className="px-5 py-5 @2xl:px-6">
+    <div className="px-4 py-5 @md:px-5 @2xl:px-6">
       <h2 className="text-title font-semibold">Split across {routes.length} top rated routes</h2>
       <p className="mt-1 text-small text-muted-foreground">An even share in each. Pick one route in the list to end the split.</p>
       <div className="mt-4 overflow-x-auto">

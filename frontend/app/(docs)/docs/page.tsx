@@ -18,8 +18,8 @@ export default function DocsOverview() {
 
       <Section slug="" id="what-hermes-is">
         <p>
-          Hermes compares yield on Solana. It shows live rates from staking and lending protocols side by side, scores
-          each route for safety, and builds the deposit for the route you pick.
+          Hermes compares yield on Solana. It shows live rates from Solana protocols side by side, scores each route for
+          safety, and builds the deposit for the route you pick.
         </p>
         <p>
           You sign every deposit in your own wallet. Your funds go straight to the protocol. Hermes never holds them and
@@ -39,7 +39,7 @@ export default function DocsOverview() {
       </Section>
 
       <Section slug="" id="quick-links">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <QuickLink href="/app" title="Launch app" line="Compare the routes and deposit" />
           <QuickLink href="/routes" title="Every route" line="Today's APY and Route score for each" />
           <QuickLink href="/app/portfolio" title="Portfolio" line="What your wallet holds and earned" />

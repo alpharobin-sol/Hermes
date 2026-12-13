@@ -36,7 +36,7 @@ const FAQS = [
   {
     question: "What is Hermes?",
     answer:
-      "A way to compare yield on Solana before you deposit. Hermes shows live staking and lending rates side by side, what each route would leave after costs, a Route score, and what it takes to withdraw. When you pick a route, it builds the deposit and you sign it in your own wallet.",
+      "A way to compare yield on Solana before you deposit. Hermes shows live Solana yield rates side by side, what each route would leave after costs, a Route score, and what it takes to withdraw. When you pick a route, it builds the deposit and you sign it in your own wallet.",
   },
   {
     question: "Does Hermes hold my funds?",
@@ -135,7 +135,7 @@ function Hero({ routes }: { routes: YieldRoute[] | null }) {
         <div className="relative z-10 flex flex-col items-center px-5 pt-[104px] text-center md:pt-[136px]">
           <p className="pill pill-28 m-0 gap-2 border border-hero-ivory/20 bg-hero-ivory/5 text-small font-medium text-hero-ivory-muted">
             <span aria-hidden="true" className="size-1.5 rounded-full bg-hero-ivory/70" />
-            Solana staking and lending, side by side
+            Solana yield, side by side
           </p>
           <h1
             id="hero-title"
@@ -144,7 +144,7 @@ function Hero({ routes }: { routes: YieldRoute[] | null }) {
             Compare Solana yield <span className="text-hero-ivory-muted">before you deposit.</span>
           </h1>
           <p className="mt-5 max-w-[520px] text-pretty text-body text-hero-ivory-muted md:mt-6 md:text-lead">
-            Live staking and lending rates, what you could earn after costs, and what it takes to withdraw.
+            Live yield rates, what you could earn after costs, and what it takes to withdraw.
           </p>
           <div className="mt-8 flex w-full max-w-[320px] flex-col gap-3 min-[480px]:w-auto min-[480px]:max-w-none min-[480px]:flex-row">
             <Link
