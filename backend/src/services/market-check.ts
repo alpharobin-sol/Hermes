@@ -29,7 +29,7 @@ import { connection } from './rates';
  * - Can you get out? Where a staking token trades, on exchanges and onchain, with the selling that moves each market's
  *   price 2% (CoinGecko's tickers with depth), beside Hermes's own Jupiter quotes for the same exit.
  *
- * CoinGecko's terms keep this data on Hermes's own pages and apps: it never goes into /v1, MCP, the SDKs, webhooks or
+ * CoinGecko's terms keep this data on Hermes's own pages and apps: it never goes into /v1, MCP, webhooks or
  * the Safety Score (which /v1 serves). It is kept in memory and refreshed within the day.
  */
 

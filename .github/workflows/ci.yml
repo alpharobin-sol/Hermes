@@ -71,31 +71,6 @@ jobs:
       - name: Build
         run: npm run build
 
-  sdk:
-    name: SDK build and tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: sdk
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Install
-        run: npm install --no-audit --no-fund
-
-      - name: Build
-        run: npm run build
-
-      - name: Test
-        run: npm test
-
   mobile:
     name: Android app checks
     runs-on: ubuntu-latest
@@ -123,24 +98,3 @@ jobs:
 
       - name: Format
         run: npx prettier --check .
-
-  sdk-python:
-    name: Python client tests (${{ matrix.python }})
-    runs-on: ubuntu-latest
-    # Python's official images: setup-python has no 3.9 for the newest runner (Ubuntu 26.04)
-    container: python:${{ matrix.python }}-slim
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        python: ['3.9', '3.13']
-    defaults:
-      run:
-        working-directory: sdk-python
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - name: Test
-        run: python -m unittest discover -s tests -v
