@@ -5,6 +5,7 @@ import { solanaNetwork } from '../config/runtime';
 import { depositCap, depositStatus, getRoute, RouteConfig, TokenInfo, TOKENS } from '../registry/routes';
 import { connection, getRate } from './rates';
 import { DepositError } from './errors';
+import { assertFeeSol } from './fee-sol';
 import depositService, { DepositQuote, DepositTransaction } from './deposit';
 import { buildSwap, quoteSwap } from './swap';
 import { solReserve } from './sol-reserve';
@@ -804,8 +805,14 @@ async function finishInOne(
 
 // ---------- Entry points ----------
 
+// The account a move opens for sure when the wallet doesn't hold one: the new route's token (mSOL, jlUSDC). A first
+// deposit into a position opens more, which its own build counts (the hold-back).
+const landsIn = (to: RouteConfig) => (holdsToken(to) && to.receipt ? [to.receipt.mint] : []);
+
 export async function quoteMove(request: MoveRequest): Promise<MoveQuote> {
   const { from, to, user } = resolve(request);
+  // The wallet pays every fee: a wallet with no SOL is told what to send before anything is built (services/fee-sol.ts)
+  await assertFeeSol(user, landsIn(to), 1, 'this reroute');
   if (from.token !== to.token) {
     const exit = holdsToken(from) ? null : await quoteWithdrawal({ routeId: from.id, amount: request.amount, all: request.all, userPublicKey: request.userPublicKey });
     return (await crossQuote(from, to, request, user, exit)).quote;
@@ -824,6 +831,7 @@ export async function quoteMove(request: MoveRequest): Promise<MoveQuote> {
  */
 export async function buildMove(request: MoveRequest): Promise<MoveTransaction> {
   const { from, to, user } = resolve(request);
+  await assertFeeSol(user, landsIn(to), 1, 'this reroute');
   if (from.token !== to.token) return buildCross(from, to, request, user);
   if (isSwap(from, to)) return buildSwapMove(from, to, request, user);
   if (heldPair(from, to) && (await heldPairWay(from, to, request, user)).swap) return buildCross(from, to, request, user);

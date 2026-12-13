@@ -1,6 +1,6 @@
 /**
- * The public API's OpenAPI 3.1 description, served at /v1/openapi.json. Keep it in step with api/v1.ts and the SDK
- * (sdk/src/types.ts).
+ * The public API's OpenAPI 3.1 description, served at /v1/openapi.json. Keep it in step with api/v1.ts and the Docs
+ * page (frontend/app/(docs)/docs/api/page.tsx).
  */
 
 const num = { type: 'number' } as const;

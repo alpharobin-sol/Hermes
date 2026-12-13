@@ -74,7 +74,7 @@ const PILLARS = [
   {
     eyebrow: "Compare",
     title: "Every rate, side by side",
-    body: "Staking and lending routes for SOL and USDC, read from the chain and the protocols every minute.",
+    body: "Yield routes for SOL and USDC, read from the chain and the protocols every minute.",
     href: "/app",
     cta: "See the rates",
   },
@@ -162,7 +162,7 @@ const ROADMAP = [
   {
     status: "Live",
     title: "The Index",
-    body: "Live rates and a Safety Score for every staking and lending route Hermes lists.",
+    body: "Live rates and a Safety Score for every yield route Hermes lists.",
   },
   {
     status: "Live",
@@ -187,7 +187,7 @@ const FAQS = [
   {
     question: "What is Hermes?",
     answer:
-      "Hermes is a guide to yield on Solana. It shows live rates from staking and lending protocols side by side, rates every route with a Safety Score, and builds the deposit for the route you pick. You sign it in your own wallet.",
+      "Hermes is a guide to yield on Solana. It shows live rates from Solana protocols side by side, rates every route with a Safety Score, and builds the deposit for the route you pick. You sign it in your own wallet.",
   },
   {
     question: "Does Hermes hold my funds?",
@@ -353,7 +353,7 @@ function Hero({ routes }: { routes: YieldRoute[] | null }) {
                 columns.length === 0 && "mx-auto"
               )}
             >
-              Live rates from Solana staking and lending, side by side. A Safety Score on every route. The deposit built
+              Live Solana yield rates, side by side. A Safety Score on every route. The deposit built
               for the one you pick.
             </p>
             <div className={cn("mt-6 flex flex-wrap items-center gap-3 md:mt-7", columns.length === 0 && "justify-center")}>

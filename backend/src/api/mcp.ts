@@ -41,7 +41,7 @@ export const MCP_PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', 
 const LATEST = MCP_PROTOCOL_VERSIONS[0];
 
 const INSTRUCTIONS = [
-  "Hermes compares Solana yield routes (liquid staking and lending, for SOL and USDC) and rates each with a Safety Score from 0 to 100 built from live data: size, track record, 30-day outflows and how easily a deposit can leave, less deductions for a failed backing check, a pause by Hermes's minute watch, validator concentration and past incidents.",
+  "Hermes compares Solana yield routes for SOL and USDC and rates each with a Safety Score from 0 to 100 built from live data: size, track record, 30-day outflows and how easily a deposit can leave, less deductions for a failed backing check, a pause by Hermes's minute watch, validator concentration and past incidents.",
   "Every minute Hermes also watches each route for a token's value jumping or falling more than it ever does, deposits running and collateral off its price (after the Hylo exploit of 11 Dec 2026). A route's watch field says what it sees and whether Hermes paused new deposits: tell people when it is set.",
   "Hermes also watches the staking tokens its routes hold or lend against, across Solana, around the clock. A value that moves inside one epoch is the Hylo signature. solana_watch lists the open signs and the Hermes routes exposed to each.",
   'These tools are read only. They never move funds, build a transaction or read a wallet.',

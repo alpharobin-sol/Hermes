@@ -52,6 +52,15 @@ export function routeLabel(route: Route): string {
   return route.name.toLowerCase().includes(route.token.toLowerCase()) ? route.name : `${route.name} ${route.token}`
 }
 
+// The route's page on the website, at the name people search for (frontend/lib/route-copy.ts routeSlug): /routes/jitosol,
+// /routes/kamino-lend-usdc
+export function routeSlug(route: Route): string {
+  return routeLabel(route)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+}
+
 export function hostOf(url: string): string {
   try {
     return new URL(url).host.replace(/^www\./, '')

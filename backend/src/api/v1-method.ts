@@ -40,7 +40,7 @@ const CHANGES: MethodChange[] = [
   {
     version: '2026-12-12',
     changes: [
-      "Watch deduction (after the Hylo exploit of 11 Dec): 25 points while Hermes's watch holds new deposits into the route. The watch runs around the clock on every route and on the staking tokens across Solana that a route holds or lends against. It holds a route when the route's token or share moves in value more than staking or lending explains, when deposits leave far faster than usual, when collateral behind its loans falls well off its price or is valued above the market, or when a token it holds or lends against is pushed up inside one epoch, as hyloSOL was.",
+      "Watch deduction (after the Hylo exploit of 11 Dec): 25 points while Hermes's watch holds new deposits into the route. The watch runs around the clock on every route and on the staking tokens across Solana that a route holds or lends against. It holds a route when the route's token or share moves in value more than its yield explains, when deposits leave far faster than usual, when collateral behind its loans falls well off its price or is valued above the market, or when a token it holds or lends against is pushed up inside one epoch, as hyloSOL was.",
     ],
   },
 ];
@@ -141,7 +141,7 @@ export function methodology() {
         key: 'watch',
         max: 25,
         measures:
-          "Whether Hermes's watch holds new deposits into the route: its token's or share's value moved more than staking or lending explains, its deposits left far faster than usual, collateral behind its loans fell well off its price or is valued above the market, or a staking token the route holds or lends against was pushed up inside one epoch, the signature of the Hylo exploit",
+          "Whether Hermes's watch holds new deposits into the route: its token's or share's value moved more than its yield explains, its deposits left far faster than usual, collateral behind its loans fell well off its price or is valued above the market, or a staking token the route holds or lends against was pushed up inside one epoch, the signature of the Hylo exploit",
         scale: '25 points while the hold lasts',
         source: "Hermes's own readings of the chain and the protocols, around the clock",
       },

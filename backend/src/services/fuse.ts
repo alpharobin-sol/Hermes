@@ -12,6 +12,7 @@ import { DirectDeposit, RouteConfig, TOKENS } from '../registry/routes';
 import { connection } from './rates';
 import { dbReady, pool } from './db';
 import { DepositError, SimulationError } from './errors';
+import { feeSol, lacksSol, noSolError } from './fee-sol';
 import { priorityFeeMicroLamports } from './compute-budget';
 import { tokenAmount } from './jupiter-lend-deposit';
 import { DONT_FRONT, mevProtection, tipInstruction } from './jito';
@@ -171,6 +172,8 @@ export async function fuse(
   if (simulation.value.err) {
     const logs = simulation.value.logs ?? [];
     logger.warn(`One-signature chain failed simulation: ${JSON.stringify({ err: simulation.value.err, logs: logs.slice(-4) })}`);
+    // The wallet couldn't pay the fee: say what to send (services/fee-sol.ts)
+    if (lacksSol(simulation.value.err, logs)) throw noSolError(await feeSol(user, []));
     throw new SimulationError(describe(logs.concat(JSON.stringify(simulation.value.err))), 422);
   }
   const after = simulation.value.accounts ?? [];

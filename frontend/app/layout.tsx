@@ -21,9 +21,9 @@ const inter = Inter({
   axes: ["opsz"],
 })
 
-const TITLE = "Hermes: Compare Live Solana Staking and Lending APYs"
+const TITLE = "Hermes: Compare Live Solana Yields"
 const DESCRIPTION =
-  "Compare live Solana staking and lending APYs, from JitoSOL and mSOL to Kamino and Jupiter Lend. Safety Score on every route. Deposit from your own wallet."
+  "Compare live Solana yields, from JitoSOL and mSOL to Kamino and Jupiter Lend. Safety Score on every route. Deposit from your own wallet."
 const X_HANDLE = "@Hermes_agg"
 
 // Phones: the keyboard shrinks the page on Android (as Safari already does), so a sheet with a field (a withdrawal's

@@ -23,8 +23,8 @@ import { solDailyUsd } from './sol-history';
 /**
  * MARKET RECORD
  * What CoinGecko's market data adds to Hermes's judgement of a route, in plain statistics with their source. Shown in
- * Hermes's own apps only: CoinGecko's terms bar passing its data on, so none of this goes into /v1, the MCP server,
- * the SDKs or webhooks. Kept in memory and read again at least daily (CoinGecko's terms ask for a refresh within 24
+ * Hermes's own apps only: CoinGecko's terms bar passing its data on, so none of this goes into /v1, the MCP server
+ * or webhooks. Kept in memory and read again at least daily (CoinGecko's terms ask for a refresh within 24
  * hours), never stored.
  *
  * - A staking token's record on the market over the last year, from the daily candles of its deepest pool against SOL

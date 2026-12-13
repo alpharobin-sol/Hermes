@@ -5,11 +5,13 @@ import { useFonts } from 'expo-font'
 import * as Notifications from 'expo-notifications'
 import { router, Stack } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
+import { StatusBar } from 'expo-status-bar'
+import * as SystemUI from 'expo-system-ui'
 import { useEffect } from 'react'
-import { Platform } from 'react-native'
+import { Platform, View } from 'react-native'
 
 import { AppProviders } from '@/features/core/data-access/app-providers'
-import { colors, fontFiles, fonts } from '@/features/hermes/theme'
+import { fontFiles, motion, useTheme } from '@/features/hermes/theme'
 
 void SplashScreen.preventAutoHideAsync()
 
@@ -20,12 +22,12 @@ export default function Layout() {
     if (loaded || error) void SplashScreen.hideAsync()
   }, [loaded, error])
 
-  // A tapped alert opens its route, whether it started the app or found it open
+  // A tapped alert opens its route on Home, in detail, whether it started the app or found it open
   useEffect(() => {
     if (Platform.OS === 'web') return
     const open = (response: Notifications.NotificationResponse | null) => {
       const id = response?.notification.request.content.data?.id
-      if (typeof id === 'string' && id) router.push({ pathname: '/route/[id]', params: { id } })
+      if (typeof id === 'string' && id) router.navigate({ pathname: '/', params: { route: id } })
     }
     void Notifications.getLastNotificationResponseAsync().then(open)
     const subscription = Notifications.addNotificationResponseReceivedListener(open)
@@ -36,22 +38,41 @@ export default function Layout() {
 
   return (
     <AppProviders>
+      <Themed />
+    </AppProviders>
+  )
+}
+
+// The pages, on the theme's ground, with the status bar's icons set to read on it
+function Themed() {
+  const { c, name } = useTheme()
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(c.background)
+  }, [c.background])
+  return (
+    <View style={{ flex: 1, backgroundColor: c.background }}>
       <Stack
         screenOptions={{
-          contentStyle: { backgroundColor: colors.background },
-          headerStyle: { backgroundColor: colors.background },
-          headerShadowVisible: false,
-          headerTintColor: colors.foreground,
-          headerTitleStyle: { fontFamily: fonts.semibold, color: colors.foreground },
+          headerShown: false,
+          contentStyle: { backgroundColor: c.background },
           animation: 'fade',
-          animationDuration: 200,
+          animationDuration: motion.fade,
         }}
       >
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="route/[id]" options={{ title: '', headerBackTitle: 'Routes' }} />
-        <Stack.Screen name="deposit/[id]" options={{ title: 'Deposit', presentation: 'modal' }} />
-        <Stack.Screen name="withdraw/[id]" options={{ title: 'Withdraw', presentation: 'modal' }} />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen
+          name="deposit/[id]"
+          options={{ animation: 'slide_from_bottom', animationDuration: motion.travel }}
+        />
+        <Stack.Screen
+          name="withdraw/[id]"
+          options={{ animation: 'slide_from_bottom', animationDuration: motion.travel }}
+        />
+        <Stack.Screen name="split" options={{ animation: 'slide_from_bottom', animationDuration: motion.travel }} />
+        <Stack.Screen name="pay/[id]" options={{ animation: 'slide_from_bottom', animationDuration: motion.travel }} />
+        <Stack.Screen name="move/[id]" options={{ animation: 'slide_from_bottom', animationDuration: motion.travel }} />
       </Stack>
-    </AppProviders>
+      <StatusBar style={name === 'night' ? 'light' : 'dark'} />
+    </View>
   )
 }

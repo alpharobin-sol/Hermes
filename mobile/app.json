@@ -7,6 +7,7 @@
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
+      "allowBackup": false,
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
@@ -15,7 +16,7 @@
       "package": "xyz.hermesagg.app",
       "predictiveBackGestureEnabled": false,
       "permissions": ["android.permission.POST_NOTIFICATIONS"],
-      "versionCode": 1
+      "versionCode": 3
     },
     "experiments": {
       "reactCompiler": true,
@@ -78,15 +79,16 @@
             }
           ]
         }
-      ]
+      ],
+      "./plugins/no-force-dark"
     ],
     "scheme": "hermes",
     "slug": "hermes",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "web": {
       "favicon": "./assets/images/favicon.png",
       "output": "single"
     },
-    "version": "1.0.0"
+    "version": "1.0.2"
   }
 }

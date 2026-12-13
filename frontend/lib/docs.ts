@@ -83,7 +83,7 @@ export const DOC_GROUPS: DocGroup[] = [
       {
         slug: "routes",
         title: "Routes",
-        summary: "Liquid staking and lending",
+        summary: "Every kind of route and its APY",
         description:
           "The kinds of route Hermes deposits into, how each deposit is built, and the window behind every APY.",
         icon: Route,
@@ -250,11 +250,12 @@ export const DOC_GROUPS: DocGroup[] = [
         icon: ArrowDownToLine,
         sections: [
           { id: "how", title: "How to withdraw" },
+          { id: "sol-for-fees", title: "Keep a little SOL" },
           { id: "by-route", title: "By route type" },
           { id: "other-token", title: "In another token" },
           { id: "elsewhere", title: "In each protocol's app" },
         ],
-        keywords: "exit max rent usdc sol swap receive",
+        keywords: "exit max rent usdc sol swap receive fee no sol network fee",
       },
       {
         slug: "rerouting",
@@ -311,7 +312,7 @@ export const DOC_GROUPS: DocGroup[] = [
         title: "Public API",
         summary: "Hermes's routes and scores for your app",
         description:
-          "The Hermes public API, its TypeScript and Python clients and its MCP server for AI agents: every Solana yield route Hermes routes to with its live rate, Safety Score, market terms, backing check and exit cost. Read only.",
+          "The Hermes public API and its MCP server for AI agents: every Solana yield route Hermes routes to with its live rate, Safety Score, market terms, backing check and exit cost. Read only.",
         icon: Braces,
         sections: [
           { id: "what", title: "What it gives you" },
@@ -326,7 +327,7 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "errors", title: "Errors" },
           { id: "data", title: "Using the data" },
         ],
-        keywords: "api sdk developers typescript npm openapi rest json integrate partner key rate limit agents mint badge svg embed methodology score history webhooks webhook signature hmac events push notify python pip mcp model context protocol ai agent claude grok xai cursor tools",
+        keywords: "api developers http rest json curl fetch javascript typescript python openapi integrate partner key rate limit agents mint badge svg embed methodology score history webhooks webhook signature hmac events push notify mcp model context protocol ai agent claude grok xai cursor tools",
       },
       {
         slug: "terms",
@@ -337,6 +338,7 @@ export const DOC_GROUPS: DocGroup[] = [
         icon: Scale,
         sections: [
           { id: "what", title: "What Hermes is" },
+          { id: "contact", title: "Contact" },
           { id: "who", title: "Who may use Hermes" },
           { id: "beta", title: "Beta" },
           { id: "wallet", title: "Your wallet and transactions" },
@@ -347,9 +349,10 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "fair-use", title: "Fair use" },
           { id: "brand", title: "Name, logo and code" },
           { id: "liability", title: "No promises, limited liability" },
+          { id: "app-stores", title: "The Android app and app stores" },
           { id: "changes", title: "Changes and ending" },
         ],
-        keywords: "terms of service terms of use tos legal agreement liability sanctions",
+        keywords: "terms of service terms of use tos legal agreement liability sanctions eula android app solana dapp store seeker solana mobile contact email",
       },
       {
         slug: "privacy",

@@ -77,7 +77,6 @@ router.get('/', (_req, res) => {
       openapi: '/v1/openapi.json',
       // The same answers as tools for AI agents (api/mcp.ts)
       mcp: '/mcp',
-      clients: { typescript: '@hermesagg/sdk', python: 'hermesagg' },
       endpoints: [
         'GET /v1/routes',
         'GET /v1/routes/{id}',
