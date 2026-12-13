@@ -12,6 +12,7 @@ import {
 import { logger } from '../utils/logger';
 import { PRIORITY_FEE_CAP_LAMPORTS } from './compute-budget';
 import { DepositError, SimulationError } from './errors';
+import { feeSol, lacksSol, noSolError } from './fee-sol';
 import { DONT_FRONT, mevProtection, tipInstruction, tipLamports } from './jito';
 import { createJupiterClient, JupiterLane } from './jupiter';
 import { expectSwap, feeLevels, inputSize, learnedSlippageBps, SwapFee, swapSize } from './fills';
@@ -270,7 +271,7 @@ export async function buildSwap(
   const inTables = new Set(Object.values(build.addressesByLookupTableAddress ?? {}).flat());
   let tip = quote.tipLamports > 0 ? await tipInstruction(user, quote.tipLamports, inTables) : null;
   const recentBlockhash = bs58.encode(Uint8Array.from(build.blockhashWithMetadata.blockhash));
-  const price = unitPrice(build.computeBudgetInstructions);
+  let price = unitPrice(build.computeBudgetInstructions);
 
   const assemble = (limit: number, microLamports: number) => {
     const message = new TransactionMessage({
@@ -295,10 +296,20 @@ export async function buildSwap(
     trial = assemble(MAX_COMPUTE_UNITS, price);
   }
   if (!fits(trial)) throw new DepositError('This swap route is too large for one transaction. Try again shortly or try a smaller amount.', 502);
-  const simulation = await connection.simulateTransaction(trial, { sigVerify: false, replaceRecentBlockhash: true });
+  let simulation = await connection.simulateTransaction(trial, { sigVerify: false, replaceRecentBlockhash: true });
+  // A wallet short of SOL for the fee tries once more with the base fee alone: no priority fee and no Jito tip, so the
+  // swap goes the usual way, a little slower in a busy block, rather than not at all (services/fee-sol.ts)
+  if (simulation.value.err && lacksSol(simulation.value.err, simulation.value.logs) && (price > 0 || tip)) {
+    logger.warn(`Swap short of SOL for its fees (${quote.inputMint} -> ${quote.outputMint}): trying the base fee alone`);
+    price = 0;
+    tip = null;
+    trial = assemble(MAX_COMPUTE_UNITS, 0);
+    simulation = await connection.simulateTransaction(trial, { sigVerify: false, replaceRecentBlockhash: true });
+  }
   if (simulation.value.err) {
     const logs = simulation.value.logs ?? [];
     logger.warn(`Swap failed simulation (${quote.inputMint} -> ${quote.outputMint}): ${JSON.stringify({ err: simulation.value.err, logs: logs.slice(-4) })}`);
+    if (lacksSol(simulation.value.err, logs)) throw noSolError(await feeSol(user, [quote.outputMint]));
     throw new SimulationError(describe(logs.concat(JSON.stringify(simulation.value.err))), 422);
   }
   const used = simulation.value.unitsConsumed ?? MAX_COMPUTE_UNITS;

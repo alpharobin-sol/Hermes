@@ -139,6 +139,7 @@ export default function PortfolioScreen() {
       <WalletCard
         address={address as Address}
         prices={data?.prices ?? null}
+        holds={(data?.positions.length ?? 0) > 0}
         onDisconnect={() => {
           forgetWidgetWallet()
           void disconnect()
@@ -379,13 +380,20 @@ function PriceCredit({ sources, attribution }: { sources: HeldPortfolio['priceSo
   )
 }
 
+// Solana takes every fee in SOL from the wallet that signs. Selling a staking token back to SOL needs about 0.0008
+// SOL at the start (the fee and a wrapped SOL account it closes again), so a wallet below this can't withdraw. The
+// website's Portfolio says the same (frontend/components/app/portfolio-page.tsx).
+const SOL_TO_WITHDRAW = 0.001
+
 function WalletCard({
   address,
   prices,
+  holds,
   onDisconnect,
 }: {
   address: Address
   prices: HeldPortfolio['prices'] | null
+  holds: boolean
   onDisconnect: () => void
 }) {
   const { c } = useTheme()
@@ -423,6 +431,11 @@ function WalletCard({
               },
             ]}
           />
+          {holds && sol.data !== undefined && sol.data < SOL_TO_WITHDRAW ? (
+            <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+              <Notice>{`${sol.data > 0 ? 'This wallet has almost no SOL.' : 'This wallet has no SOL.'} Solana takes a small fee in SOL for every transaction, so withdrawing needs about ${SOL_TO_WITHDRAW} SOL here. Send a little SOL to this wallet first.`}</Notice>
+            </View>
+          ) : null}
           <View style={{ padding: 16, paddingTop: 4 }}>
             <Button kind="frame" size={40} onPress={onDisconnect}>
               Disconnect
