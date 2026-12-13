@@ -6,34 +6,38 @@ export const metadata = docMetadata("api")
 
 const API = "https://api.hermesagg.xyz"
 
-const SDK_EXAMPLE = `import { Hermes } from "@hermesagg/sdk"
-
-const hermes = new Hermes()
+const JS_EXAMPLE = `const API = "${API}"
+const get = (path) => fetch(API + path).then((r) => r.json())
 
 // Top rated SOL routes, Safety Score first
-const { data: routes } = await hermes.routes({ token: "SOL", topRated: true })
+const { data: routes } = await get("/v1/routes?token=SOL&topRated=true")
 for (const r of routes) console.log(r.name, r.safety?.score, r.apy)
 
 // One route by id, page slug or the mint of its token, with its swap depth
-const { data: jito } = await hermes.route("jitosol")
+const { data: jito } = await get("/v1/routes/jitosol")
 console.log(jito.backing?.status, jito.exitCost, jito.market?.terms)
 
 // What 5 SOL leaves after a month, the exit cost taken off
-const { data: matches } = await hermes.match({
-  token: "SOL", risk: "any", horizon: "1m", amount: 5,
-})
+const { data: matches } = await get(
+  "/v1/match?token=SOL&risk=any&horizon=1m&amount=5",
+)
 console.log(matches[0].route.name, matches[0].leaves)`
 
-const PY_EXAMPLE = `from hermesagg import Hermes
+const PY_EXAMPLE = `import json
+from urllib.request import urlopen
 
-hermes = Hermes()
+API = "${API}"
+
+def get(path):
+    with urlopen(API + path) as answer:
+        return json.load(answer)["data"]
 
 # Top rated SOL routes, Safety Score first
-for r in hermes.routes(token="SOL", top_rated=True)["data"]:
+for r in get("/v1/routes?token=SOL&topRated=true"):
     print(r["name"], r["safety"]["score"], r["apy"])
 
 # What 5 SOL leaves after a month, the exit cost taken off
-best = hermes.match("SOL", risk="any", horizon="1m", amount=5)["data"][0]
+best = get("/v1/match?token=SOL&risk=any&horizon=1m&amount=5")[0]
 print(best["route"]["name"], best["leaves"])`
 
 const MCP_CURSOR = `{
@@ -71,40 +75,25 @@ const MCP_TOOLS: [string, string][] = [
   ["service_health", "Whether Hermes is working right now, and its uptime over 90 days"],
 ]
 
-// Each endpoint, the SDK method that calls it, and what it returns
-const ENDPOINTS: [string, string, string][] = [
-  ["GET /v1/routes", "routes()", "Every live route, Safety Score first, then APY. token, topRated=true and mint narrow it."],
-  ["GET /v1/routes/:id", "route(id)", "One route, with its swap depth"],
+// Each endpoint and what it returns
+const ENDPOINTS: [string, string][] = [
+  ["GET /v1/routes", "Every live route, Safety Score first, then APY. token, topRated=true and mint narrow it."],
+  ["GET /v1/routes/:id", "One route, with its swap depth"],
   [
     "GET /v1/routes/:id/history",
-    "history(id)",
     "APY, TVL, deposits and the Safety Score over 7, 30 or 90 days (days=), one point an hour, 6 hours or a day",
   ],
-  ["GET /v1/routes/:id/changes", "changes(id)", "Every change to its terms in the last 90 days"],
-  ["GET /v1/protocols", "protocols()", "Each protocol's routes, score range, worst backing check and incidents"],
-  ["GET /v1/match", "match()", "The routes that fit, ranked by what they leave"],
-  ["GET /v1/swaps/fills", "fills()", "Hermes's swap fills against their quotes over 30 days"],
-  ["GET /v1/methodology", "methodology()", "How the Safety Score is worked out today, its live settings and every change to the method"],
-  ["GET /v1/status", "status()", "Whether Hermes takes deposits right now, and its banner"],
-  ["GET /v1/health", "health()", "Whether Hermes is working right now (API, live rates, history, deposits), and 90 days of uptime"],
-  [
-    "GET /v1/watch",
-    "solanaWatch()",
-    "Open signs on staking tokens across Solana, and the routes exposed to each",
-  ],
-  ["GET /v1/badge/:id.svg", "badgeUrl(id)", "The route's Safety Score as an SVG for any page"],
-  ["POST /v1/webhooks", "webhooks.create()", "With a key: Hermes posts to your server when something changes on a route you follow"],
+  ["GET /v1/routes/:id/changes", "Every change to its terms in the last 90 days"],
+  ["GET /v1/protocols", "Each protocol's routes, score range, worst backing check and incidents"],
+  ["GET /v1/match", "The routes that fit, ranked by what they leave"],
+  ["GET /v1/swaps/fills", "Hermes's swap fills against their quotes over 30 days"],
+  ["GET /v1/methodology", "How the Safety Score is worked out today, its live settings and every change to the method"],
+  ["GET /v1/status", "Whether Hermes takes deposits right now, and its banner"],
+  ["GET /v1/health", "Whether Hermes is working right now (API, live rates, history, deposits), and 90 days of uptime"],
+  ["GET /v1/watch", "Open signs on staking tokens across Solana, and the routes exposed to each"],
+  ["GET /v1/badge/:id.svg", "The route's Safety Score as an SVG for any page"],
+  ["POST /v1/webhooks", "With a key: Hermes posts to your server when something changes on a route you follow"],
 ]
-
-// The endpoint over the SDK method, so the table keeps two columns on a phone
-function Endpoint({ path, sdk }: { path: string; sdk: string }) {
-  return (
-    <span className="flex flex-col items-start gap-1">
-      <C>{path}</C>
-      <span className="font-mono text-small font-normal text-muted-foreground">hermes.{sdk}</span>
-    </span>
-  )
-}
 
 const ERROR_SHAPE = `{ "error": { "code": "not_found", "message": "Unknown route." } }`
 
@@ -115,49 +104,78 @@ const METHOD_EXAMPLE = `"meta": {
   }
 }`
 
-const WEBHOOK_CREATE = `const hermes = new Hermes({
-  apiKey: process.env.HERMES_API_KEY,
-})
+const WEBHOOK_CREATE = `curl -X POST ${API}/v1/webhooks \\
+  -H "x-api-key: $HERMES_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "url": "https://yourapp.com/hermes",
+    "events": ["score.dropped", "backing.failed", "liquidity.low"],
+    "routes": ["jitosol", "kamino-lend-usdc"]
+  }'`
 
-const { data: hook } = await hermes.webhooks.create({
-  url: "https://yourapp.com/hermes",
-  events: [
-    "score.dropped",
-    "backing.failed",
-    "liquidity.low",
-  ],
-  // Leave routes out to follow every route
-  routes: ["jitosol", "kamino-lend-usdc"],
-})
-// Keep hook.secret: it signs every post, shown only now`
+const WEBHOOK_RECEIVE = `import crypto from "node:crypto"
+import express from "express"
 
-const WEBHOOK_RECEIVE = `import { verifyWebhook } from "@hermesagg/sdk"
+// A post from Hermes, signed with your secret and
+// under 5 minutes old, or null
+function verify(rawBody, header, secret) {
+  const parts = Object.fromEntries(
+    String(header ?? "").split(",").map((p) => p.trim().split("=")),
+  )
+  const t = Number(parts.t)
+  if (!t || Math.abs(Date.now() / 1000 - t) > 300) return null
+  const expected = crypto
+    .createHmac("sha256", secret)
+    .update(\`\${t}.\${rawBody}\`)
+    .digest()
+  const given = Buffer.from(parts.v1 ?? "", "hex")
+  if (given.length !== expected.length) return null
+  if (!crypto.timingSafeEqual(given, expected)) return null
+  return JSON.parse(rawBody)
+}
 
-// Express: read the body raw, so the signature
-// checks the exact bytes Hermes sent
+const app = express()
+
+// Read the body raw, so the signature checks
+// the exact bytes Hermes sent
 app.post(
   "/hermes",
   express.text({ type: "application/json" }),
-  async (req, res) => {
-    try {
-      const event = await verifyWebhook(
-        req.body,
-        req.get("Hermes-Signature"),
-        process.env.HERMES_WEBHOOK_SECRET,
-      )
-      if (
-        event.type === "score.dropped" ||
-        (event.type === "watch.flagged" && event.data.depositsPaused)
-      ) {
-        pauseDeposits(event.route.id)
-      }
-      res.sendStatus(200)
-    } catch {
-      // Not from Hermes, or too old
-      res.sendStatus(400)
+  (req, res) => {
+    const event = verify(
+      req.body,
+      req.get("Hermes-Signature"),
+      process.env.HERMES_WEBHOOK_SECRET,
+    )
+    // Not from Hermes, or too old
+    if (!event) return res.sendStatus(400)
+    if (
+      event.type === "score.dropped" ||
+      (event.type === "watch.flagged" && event.data.depositsPaused)
+    ) {
+      pauseDeposits(event.route.id)
     }
+    res.sendStatus(200)
   },
 )`
+
+const WEBHOOK_RECEIVE_PY = `import hashlib, hmac, json, time
+
+def verify(raw_body: bytes, header: str, secret: str):
+    """A post from Hermes, signed with your secret and
+    under 5 minutes old, or None"""
+    parts = dict(
+        p.strip().split("=", 1) for p in (header or "").split(",") if "=" in p
+    )
+    t = parts.get("t", "")
+    if not t.isdigit() or abs(time.time() - int(t)) > 300:
+        return None
+    expected = hmac.new(
+        secret.encode(), t.encode() + b"." + raw_body, hashlib.sha256
+    ).hexdigest()
+    if not hmac.compare_digest(expected, parts.get("v1", "")):
+        return None
+    return json.loads(raw_body)`
 
 const WEBHOOK_EVENT = `{
   "id": "evt_6Rk2…",
@@ -228,12 +246,11 @@ export default function ApiDocs() {
         <p>One request, no key:</p>
         <Code label="Shell">{`curl "${API}/v1/routes?token=SOL&topRated=true"`}</Code>
         <p>
-          Or the TypeScript SDK: typed, no dependencies, for Node 20 and later, browsers, Deno, Bun and edge runtimes.
+          It is plain HTTP and JSON, so any language reads it with nothing to install. In JavaScript, in a browser,
+          Node 18 and later, Deno, Bun or an edge runtime:
         </p>
-        <Code label="Shell">npm install @hermesagg/sdk</Code>
-        <Code label="TypeScript">{SDK_EXAMPLE}</Code>
-        <p>Or the Python client: standard library only, for Python 3.9 and later.</p>
-        <Code label="Shell">pip install hermesagg</Code>
+        <Code label="JavaScript">{JS_EXAMPLE}</Code>
+        <p>In Python, with the standard library:</p>
         <Code label="Python">{PY_EXAMPLE}</Code>
         <p>
           AI agents can read the same data with no code, through the MCP server (For AI agents, below).
@@ -241,9 +258,8 @@ export default function ApiDocs() {
         <p>
           Every answer is <C>{"{ data, meta }"}</C>. <C>meta.asOf</C> says when Hermes answered, and <C>meta.network</C>{" "}
           is <C>mainnet-beta</C>. The full description is in OpenAPI 3.1 at{" "}
-          <Out href={`${API}/v1/openapi.json`}>/v1/openapi.json</Out>, and both clients&apos; code is on GitHub (
-          <Out href="https://github.com/alpharobin-sol/Hermes/tree/main/sdk">TypeScript</Out>,{" "}
-          <Out href="https://github.com/alpharobin-sol/Hermes/tree/main/sdk-python">Python</Out>).
+          <Out href={`${API}/v1/openapi.json`}>/v1/openapi.json</Out>. Feed it to an OpenAPI code generator if you want
+          typed code in your language.
         </p>
       </Section>
 
@@ -257,7 +273,7 @@ export default function ApiDocs() {
         </p>
         <Table
           head={["Endpoint", "What it returns"]}
-          rows={ENDPOINTS.map(([path, sdk, what]) => [<Endpoint key={path} path={path} sdk={sdk} />, what])}
+          rows={ENDPOINTS.map(([path, what]) => [<C key={path}>{path}</C>, what])}
         />
         <p>
           Match asks what the{" "}
@@ -301,10 +317,10 @@ export default function ApiDocs() {
             ["utilization, withdrawable", "Lending: the share borrowed, and the share that can leave now"],
             ["mint, receiptMint", "The deposit token's mint, and the mint of the token you receive. receiptMint is null when the deposit is a position in the protocol's accounts"],
             ["exitCost", "The share lost leaving today: a swap back to SOL for staking tokens, 0 for lending"],
-            ["depth", "In route(id) only: what buying and selling a staking token costs at 0.1 to 10,000"],
+            ["depth", "On /v1/routes/:id only: what buying and selling a staking token costs at 0.1 to 10,000"],
             [
               "collateral",
-              "In route(id) only, lending: what borrowers post where it can back the reserve's loans, each with its USD value, its share of the reserve, the market's price, the protocol's price and a flag when it is well off its peg or valued above the market",
+              "On /v1/routes/:id only, lending: what borrowers post where it can back the reserve's loans, each with its USD value, its share of the reserve, the market's price, the protocol's price and a flag when it is well off its peg or valued above the market",
             ],
             [
               "watch",
@@ -356,7 +372,7 @@ export default function ApiDocs() {
           ]}
         />
         <p>
-          Send a key in the <C>x-api-key</C> header, or pass <C>apiKey</C> to the SDK. A key also lets you register webhooks.
+          Send a key in the <C>x-api-key</C> header. A key also lets you register webhooks.
           Ask for one on <Out href="https://x.com/Hermes_agg">X</Out> or in the{" "}
           <Out href="https://t.me/+I2pSaIdIykgwMDQ0">Telegram group</Out>. Hermes keeps only a hash of each key, so a lost key
           is replaced, never sent again.
@@ -405,15 +421,23 @@ export default function ApiDocs() {
             ],
           ]}
         />
-        <Code label="TypeScript">{WEBHOOK_CREATE}</Code>
+        <p>Register one from your server with your key:</p>
+        <Code label="Shell">{WEBHOOK_CREATE}</Code>
+        <p>
+          Leave <C>routes</C> out to follow every route, and <C>events</C> out to follow every event. The answer holds the
+          webhook&apos;s <C>secret</C>, shown only this once: keep it, since it signs every post.{" "}
+          <C>GET /v1/webhooks/events</C> lists the events.
+        </p>
         <p>Each post is JSON, with the route as the API describes it and what changed:</p>
         <Code label="JSON">{WEBHOOK_EVENT}</Code>
         <p>
           Every post carries <C>Hermes-Signature: t=…,v1=…</C>, an HMAC-SHA256 of the time, a dot and the raw body, keyed
-          with your webhook&apos;s secret. Check it before you act, and refuse a post more than 5 minutes old.{" "}
-          <C>verifyWebhook</C> does both:
+          with your webhook&apos;s secret. Check it before you act, and refuse a post more than 5 minutes old. In Node,
+          with nothing to install beyond your server:
         </p>
-        <Code label="TypeScript">{WEBHOOK_RECEIVE}</Code>
+        <Code label="JavaScript">{WEBHOOK_RECEIVE}</Code>
+        <p>In Python, with the standard library. Pass the body as the bytes that arrived:</p>
+        <Code label="Python">{WEBHOOK_RECEIVE_PY}</Code>
         <List>
           <li>Answer with any 2xx within 10 seconds. Hermes doesn&apos;t follow redirects.</li>
           <li>
@@ -425,13 +449,13 @@ export default function ApiDocs() {
             signal holds, with the same event type, so key your handling on <C>route.id</C> and <C>type</C>.
           </li>
           <li>
-            50 failures in a row turn a webhook off. <C>webhooks.test(id)</C> sends a signed ping, and turns it back on when
-            it lands.
+            50 failures in a row turn a webhook off. <C>POST /v1/webhooks/:id/test</C> sends a signed ping, and turns it
+            back on when it lands.
           </li>
           <li>Up to 5 webhooks a key, HTTPS only, never to a private or local address.</li>
           <li>
-            List and delete them with <C>webhooks.list()</C> and <C>webhooks.delete(id)</C>. Revoking a key stops its webhooks
-            at once.
+            List them with <C>GET /v1/webhooks</C> and delete one with <C>DELETE /v1/webhooks/:id</C>. Revoking a key stops
+            its webhooks at once.
           </li>
         </List>
         <Callout tone="warning">
@@ -460,10 +484,11 @@ export default function ApiDocs() {
         <Code label="Shell">{`grok mcp add --transport http hermes ${API}/mcp`}</Code>
         <p>
           Through xAI&apos;s API, give the request an <C>mcp</C> tool with the address. Grok calls Hermes from xAI&apos;s
-          servers, so your app needs no MCP client of its own. In xAI&apos;s Python SDK the tool is{" "}
-          <C>{`mcp(server_url="${API}/mcp", server_label="hermes")`}</C>.
+          servers, so your app needs no MCP client of its own.
         </p>
         <Code label="Shell">{MCP_GROK_API}</Code>
+        <p>In xAI&apos;s Python SDK the tool is:</p>
+        <Code label="Python">{`mcp(server_url="${API}/mcp", server_label="hermes")`}</Code>
         <H3>Cursor</H3>
         <p>
           Put it in <C>.cursor/mcp.json</C>:
@@ -508,11 +533,7 @@ export default function ApiDocs() {
             ["503", "unavailable", "History, changes or webhooks can't be reached right now"],
           ]}
         />
-        <p>
-          The SDK throws a <C>HermesError</C> with <C>status</C>, <C>code</C> and <C>message</C>, and <C>retryAfter</C> on a
-          429. The Python client raises the same <C>HermesError</C>, with <C>retry_after</C>. When no answer comes,{" "}
-          <C>status</C> is 0 and <C>code</C> is <C>timeout</C> or <C>network</C>.
-        </p>
+        <p>On a 429, <C>RateLimit-Reset</C> gives the seconds until you can call again.</p>
       </Section>
 
       <Section slug="api" id="data">

@@ -28,7 +28,7 @@ import { oldSettings, talaEnv } from './settings';
  *   question or is stuck. Claude stays quiet when an untagged question isn't for Tala. Answers come from Claude
  *   (answers.ts).
  * - Buys: once an admin sends /buys in a topic, Tala posts each buy of the Hermes token there (buys.ts).
- * - Links: /links, /app, /docs, /sdk, /routes, /x and /ca, and the same from a member's short request ("link?",
+ * - Links: /links, /app, /docs, /api, /routes, /x and /ca, and the same from a member's short request ("link?",
  *   "where are the docs"). Admins add their own keyword replies with /filter (keywords.ts).
  *
  * Telegram delivers updates to a webhook on the API (POST /telegram/webhook), checked by a secret header, so a
@@ -194,7 +194,7 @@ function helpText(answering: boolean): string {
     answering
       ? 'Ask anything about Hermes in the group and I\'ll answer. No need to tag me. To be sure I see it, mention me, reply to me or use /ask.'
       : 'For questions about Hermes, start with the Docs.',
-    '/links has every Hermes link. /app, /docs, /sdk, /routes and /x send one.',
+    '/links has every Hermes link. /app, /docs, /api, /routes and /x send one.',
     '/rules shows the group rules.',
     'Admins: /status checks my setup, /buys posts token buys in a topic, /filter <word> <reply> adds a keyword reply (/filters lists them, /unfilter <word> removes one).',
     '',
@@ -637,7 +637,7 @@ export function createTalaBot(options: TalaOptions): Bot {
     );
   });
 
-  // Links on request: /links, /app, /docs, /sdk (/api), /routes, /x (/twitter), /ca
+  // Links on request: /links, /app, /docs, /api (/sdk), /routes, /x (/twitter), /ca
   bot.command(Object.keys(LINK_COMMANDS), async (ctx) => {
     if (!inGroup(ctx.chat.id)) return;
     const said = linkText(LINK_COMMANDS[ctx.message!.text.slice(1).split(/[@\s]/)[0].toLowerCase()], mintNow());
@@ -866,7 +866,7 @@ const GROUP_MENU = [
   { command: 'links', description: 'Every Hermes link' },
   { command: 'app', description: 'The Hermes app' },
   { command: 'docs', description: 'Hermes Docs' },
-  { command: 'sdk', description: 'The API and SDK' },
+  { command: 'api', description: 'The Hermes API' },
   { command: 'routes', description: 'Live rates and Safety Scores' },
   { command: 'x', description: 'Hermes on X' },
   { command: 'rules', description: 'The group rules' },
