@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { ArrowUpRight, CalendarPlus } from "lucide-react"
+import { ArrowRight, ArrowUpRight, CalendarPlus } from "lucide-react"
 
 import { SITE_URL } from "@/lib/site"
-import { LaunchApp } from "@/components/site/launch-app"
 import { LiveDot } from "@/components/site/live-dot"
 import {
   googleCalendarUrl,
@@ -136,7 +135,10 @@ export function MainnetCountdown({ initialNow }: { initialNow: number }) {
 
       <div className="mt-7 flex w-full max-w-[460px] flex-wrap justify-center gap-3 lg:justify-start">
         {live ? (
-          <LaunchApp className="pill-48 flex-1 whitespace-nowrap text-body max-sm:[--pill-px:4px] sm:flex-none" />
+          <Link href="/app" className="btn-primary pill-48 flex-1 whitespace-nowrap text-body max-sm:[--pill-px:4px] sm:flex-none">
+            Launch app
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
         ) : (
           <a
             href={MAINNET_ICS}
