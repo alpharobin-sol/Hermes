@@ -32,6 +32,7 @@ import { KAMINO_VAULT_COMPUTE_UNITS, KaminoVault, kaminoVaultInstructions } from
 import { expectOne, FusePart, fuseSwap, keepBack, learnFit } from './fuse';
 import { closeInstruction, Project0Deposit, project0Position, withdrawInstruction } from './project0';
 import { closeEmptied, costShare, down, heldSale, holdsToken, landed, RECEIVE_TOKENS, swapLanded, walletBalance } from './cross-token';
+import { assertFeeSol, feeSol, lacksSol, noSolError } from './fee-sol';
 
 /**
  * HERMES WITHDRAWALS
@@ -290,6 +291,8 @@ async function simulateWithdrawal(
   if (simulation.value.err) {
     const logs = simulation.value.logs ?? [];
     logger.warn(`${token.symbol} withdrawal failed simulation: ${JSON.stringify(simulation.value.err)} ${logs.slice(-4).join(' | ')}`);
+    // The wallet couldn't pay the fee: say what to send, not "try a smaller amount" (services/fee-sol.ts)
+    if (lacksSol(simulation.value.err, logs)) throw noSolError(await feeSol(user, [token.mint]), 'withdrawing');
     throw new SimulationError(describe(logs), 422);
   }
   const lamportsAfter = simulation.value.accounts?.[0]?.lamports;
@@ -776,6 +779,7 @@ export async function finishWithdrawal(request: WithdrawRequest & { signature: s
   const { route, user, receive } = resolve(request);
   if (!receive || holdsToken(route)) throw new DepositError('This withdrawal is a single transaction. There is no second step.');
   const token = TOKENS[route.token];
+  await assertFeeSol(user, [receive.mint], 1, 'the swap');
   const { amount: received, blockTime } = await landed(
     request.signature,
     user,
@@ -811,6 +815,18 @@ export async function finishWithdrawal(request: WithdrawRequest & { signature: s
 
 // ---------- Entry points ----------
 
+/**
+ * The wallet pays every fee, so a withdrawal from a wallet with no SOL can't go through. Refused first, with what to
+ * send, from the least it needs: the base fee, and an account for what lands when the wallet doesn't hold one (wrapped
+ * SOL when a staking token is sold for SOL, opened and closed again). Kamino's own transaction may not open one, so
+ * only the fee counts there. A simulation that still fails for SOL says the same (simulateWithdrawal, swap.ts).
+ */
+function solFloor(route: RouteConfig, user: PublicKey, receive: TokenInfo | null) {
+  const own = route.source.kind === 'kamino' || route.source.kind === 'kamino-vault' ? [] : [TOKENS[route.token].mint];
+  const lands = receive ? (holdsToken(route) ? [receive.mint] : [...own, receive.mint]) : own;
+  return assertFeeSol(user, lands, 1, 'withdrawing');
+}
+
 async function quoteOwn(route: RouteConfig, request: WithdrawRequest, user: PublicKey): Promise<WithdrawQuote> {
   if (route.category === 'liquid-staking') return (await quoteStaked(route, request, user)).quote;
   if (route.source.kind === 'kamino') return quoteKamino(route, request, user);
@@ -839,6 +855,7 @@ async function buildOwn(route: RouteConfig, request: WithdrawRequest, user: Publ
 
 export async function quoteWithdrawal(request: WithdrawRequest): Promise<WithdrawQuote> {
   const { route, user, receive } = resolve(request);
+  await solFloor(route, user, receive);
   if (!receive) return quoteOwn(route, request, user);
   if (holdsToken(route)) return (await quoteHeldSwap(route, request, user, receive)).quote;
   return withSwap(route, await quoteOwn(route, request, user), receive);
@@ -850,6 +867,7 @@ export async function quoteWithdrawal(request: WithdrawRequest): Promise<Withdra
  */
 export async function buildWithdrawal(request: WithdrawRequest): Promise<WithdrawTransaction> {
   const { route, user, receive } = resolve(request);
+  await solFloor(route, user, receive);
   if (!receive) return withoutPart(await buildOwn(route, request, user));
   if (holdsToken(route)) return buildHeldSwap(route, request, user, receive);
   const exit = await buildOwn(route, request, user);

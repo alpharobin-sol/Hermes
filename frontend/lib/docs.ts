@@ -266,11 +266,12 @@ export const DOC_GROUPS: DocGroup[] = [
         icon: ArrowDownToLine,
         sections: [
           { id: "how", title: "How to withdraw" },
+          { id: "sol-for-fees", title: "Keep a little SOL" },
           { id: "by-route", title: "By route type" },
           { id: "other-token", title: "In another token" },
           { id: "elsewhere", title: "In each protocol's app" },
         ],
-        keywords: "exit max rent usdc sol swap receive",
+        keywords: "exit max rent usdc sol swap receive fee no sol network fee",
       },
       {
         slug: "rerouting",

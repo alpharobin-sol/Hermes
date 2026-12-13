@@ -6,6 +6,7 @@ import { useWallet } from "@solana/wallet-adapter-react"
 import { Check, Copy, Wallet } from "lucide-react"
 
 import { useTokenBalances } from "@/hooks/use-token-balances"
+import { Notice } from "./deposit-dialog"
 import { PortfolioSection, formatUsd, usePortfolio, type Portfolio } from "./portfolio"
 import { BASE_TOKENS, formatTokenAmount } from "./tokens"
 import { ConnectWalletDialog } from "./wallet-connect/CustomConnectKit"
@@ -96,7 +97,7 @@ export function PortfolioPage() {
                 </span>
               </div>
 
-            <WalletBalances key={balancesKey} prices={portfolio?.prices ?? null} />
+            <WalletBalances key={balancesKey} prices={portfolio?.prices ?? null} holds={(portfolio?.positions.length ?? 0) > 0} />
           </div>
         </section>
 
@@ -123,8 +124,14 @@ export function PortfolioPage() {
   )
 }
 
-// The SOL and USDC in the wallet itself, ready to deposit. Read in the browser from the wallet's accounts.
-function WalletBalances({ prices }: { prices: Portfolio["prices"] | null }) {
+// Solana takes every fee in SOL from the wallet that signs. Selling a staking token back to SOL needs about 0.0008
+// SOL at the start (the fee and a wrapped SOL account it closes again), so a wallet below this can't withdraw.
+const SOL_TO_WITHDRAW = 0.001
+
+// The SOL and USDC in the wallet itself, ready to deposit. Read in the browser from the wallet's accounts. A wallet
+// with positions and almost no SOL is told before Withdraw, not after (13 Dec 2026: a tester's wallet held JitoSOL
+// and 0 SOL, and its withdrawal failed with a message about the amount).
+function WalletBalances({ prices, holds }: { prices: Portfolio["prices"] | null; holds: boolean }) {
   const { balances } = useTokenBalances()
   const known = BASE_TOKENS.filter((token) => typeof balances[token.symbol] === "number")
   // No total unless every token held has a price: a short total would read as less money
@@ -155,6 +162,12 @@ function WalletBalances({ prices }: { prices: Portfolio["prices"] | null }) {
             </li>
           ))}
         </ul>
+      )}
+      {holds && typeof balances.SOL === "number" && balances.SOL < SOL_TO_WITHDRAW && (
+        <Notice tone="warning">
+          {balances.SOL > 0 ? "This wallet has almost no SOL." : "This wallet has no SOL."} Solana takes a small fee in SOL for
+          every transaction, so withdrawing needs about {SOL_TO_WITHDRAW} SOL here. Send a little SOL to this wallet first.
+        </Notice>
       )}
     </section>
   )
