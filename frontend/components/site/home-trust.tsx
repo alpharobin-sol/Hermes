@@ -1,6 +1,6 @@
 import type React from "react"
 import Link from "next/link"
-import { ArrowRight, ArrowUpRight, Code2, FileCheck2, KeyRound, Route } from "lucide-react"
+import { ArrowRight, Code2, FileCheck2, KeyRound, Route } from "lucide-react"
 
 import type { YieldRoute } from "@/lib/api/yield-api"
 import { isTopRated, routePaused } from "@/lib/top-rated"
@@ -8,8 +8,6 @@ import { isTopRated, routePaused } from "@/lib/top-rated"
 // Three landing sections that say what Hermes is as a company would: how much it covers, in live numbers; how it
 // treats your funds; and how other apps can use its judgement. Every figure comes from the live routes or the code;
 // none is Hermes's own deposits, and none is rounded up.
-
-const REPO = "https://github.com/alpharobin-sol/Hermes"
 
 function usd(value: number): string {
   if (value >= 1e9) return `$${(value / 1e9).toFixed(1)}B`
@@ -150,7 +148,7 @@ export function DevelopersSection({ route }: { route: YieldRoute | null }) {
           Hermes&apos;s judgement, <span className="text-muted-foreground">in your app.</span>
         </h2>
         <p className="max-w-[440px] text-body text-muted-foreground md:text-lead">
-          A read-only public API and a TypeScript SDK: every route with its live rate, Route score part by part, backing
+          A read-only public API for apps and AI agents: every route with its live rate, Route score part by part, backing
           check, market terms and exit cost. One request, no key.
         </p>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -158,10 +156,6 @@ export function DevelopersSection({ route }: { route: YieldRoute | null }) {
             Read the API docs
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
-          <a href={`${REPO}/tree/main/sdk`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-body font-semibold hover:text-teal">
-            SDK on GitHub
-            <ArrowUpRight className="size-4" aria-hidden="true" />
-          </a>
         </div>
       </div>
       <figure className="dark m-0 overflow-hidden rounded-panel border border-border bg-background text-foreground shadow-dialog">

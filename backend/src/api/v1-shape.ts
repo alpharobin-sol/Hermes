@@ -5,7 +5,7 @@ import { globalControls } from '../services/controls';
 
 /**
  * The public shape of a route, shared by the public API (api/v1.ts) and its webhooks (services/webhooks.ts).
- * Keep it in step with v1-openapi.ts and the SDK's types (sdk/src/types.ts).
+ * Keep it in step with v1-openapi.ts and the Docs page (frontend/app/(docs)/docs/api/page.tsx).
  */
 
 export const SITE = 'https://www.hermesagg.xyz';

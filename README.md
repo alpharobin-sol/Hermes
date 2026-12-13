@@ -132,7 +132,7 @@ Base URL: `https://api.hermesagg.xyz` (on Render: `hermes-api-pyw9.onrender.com`
 
 ### Public API, for other apps
 
-Read only, open to any site: 60 requests a minute without a key, 600 with a key. A key also registers signed webhooks: Hermes posts to your server when a route you follow changes (score, APY, liquidity, depeg, outflows, terms, backing). Every route with its live rate, Route score part by part, market terms, backing check and exit cost. OpenAPI at `/v1/openapi.json`, docs at [hermesagg.xyz/docs/api](https://www.hermesagg.xyz/docs/api), a typed client in [sdk/](sdk/README.md) (`@hermesagg/sdk`), a Python client in [sdk-python/](sdk-python/README.md) (`hermesagg`, standard library only), and an MCP server at `/mcp` so AI agents (Claude, Grok, Cursor) can call the same data as tools. `GET /v1/health` and [hermesagg.xyz/status](https://www.hermesagg.xyz/status) say whether Hermes is working right now, with 90 days of uptime from its own record.
+Read only, open to any site: 60 requests a minute without a key, 600 with a key. A key also registers signed webhooks: Hermes posts to your server when a route you follow changes (score, APY, liquidity, depeg, outflows, terms, backing). Every route with its live rate, Route score part by part, market terms, backing check and exit cost. OpenAPI at `/v1/openapi.json`, docs at [hermesagg.xyz/docs/api](https://www.hermesagg.xyz/docs/api) with examples in any language (plain HTTP and JSON, nothing to install), and an MCP server at `/mcp` so AI agents (Claude, Grok, Cursor) can call the same data as tools. `GET /v1/health` and [hermesagg.xyz/status](https://www.hermesagg.xyz/status) say whether Hermes is working right now, with 90 days of uptime from its own record.
 
 | Endpoint | What it does |
 | --- | --- |
@@ -197,7 +197,7 @@ Set `SOLANA_NETWORK=devnet` (API) and `NEXT_PUBLIC_SOLANA_NETWORK=devnet` (app) 
 | Doc | For |
 | --- | --- |
 | [hermesagg.xyz/docs](https://www.hermesagg.xyz/docs) | Users: how Hermes works, in plain words |
-| [hermesagg.xyz/docs/api](https://www.hermesagg.xyz/docs/api) | Developers: the public API, the TypeScript and Python clients and the MCP server |
+| [hermesagg.xyz/docs/api](https://www.hermesagg.xyz/docs/api) | Developers and AI agents: the public API and the MCP server |
 | [hermesagg.xyz/status](https://www.hermesagg.xyz/status) | Whether Hermes is working right now, and 90 days of uptime |
 | [AGENTS.md](AGENTS.md) | What is live, every decision and the rules |
 | [docs/VISION.md](docs/VISION.md) | What Hermes is for and where it's going |
@@ -223,8 +223,6 @@ X [@Hermes_agg](https://x.com/Hermes_agg) · Telegram [group](https://t.me/+I2pS
 ## License
 
 Copyright © 2026 Hermes. All rights reserved. The code is public to read, not to reuse: see [LICENSE](LICENSE).
-
-The SDKs in [sdk/](sdk/) and [sdk-python/](sdk-python/) are MIT licensed, so other apps can use them.
 
 Third-party parts keep their own terms. The fonts (Onest, Source Serif 4) are free under the [SIL Open Font License](frontend/assets/fonts), the ASCII art is drawn from original sources (see [design-system/assets/ascii](design-system/assets/ascii)), and each protocol's logo belongs to that protocol.
 

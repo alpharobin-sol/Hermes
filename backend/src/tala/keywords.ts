@@ -5,25 +5,25 @@ import { groupLink } from './spam';
 
 /**
  * Links on request. Members ask "link?", "where are the docs?" or "CA?" all day, so Tala answers with the right
- * link: from a command (/links, /app, /docs, /sdk, /routes, /x, /ca) or from a short request in a member's own words.
+ * link: from a command (/links, /app, /docs, /api, /routes, /x, /ca) or from a short request in a member's own words.
  * Admins add replies of their own with /filter <word> <reply>, the way Rose and Combot do it. Their replies are kept
  * in the database (app_settings, tala_filters), so a restart keeps them.
  *
  * Every check here is plain text matching, so it can be tested without Telegram.
  */
 
-export type LinkKey = 'links' | 'app' | 'routes' | 'docs' | 'sdk' | 'x' | 'ca';
+export type LinkKey = 'links' | 'app' | 'routes' | 'docs' | 'api' | 'x' | 'ca';
 
 const SITE = 'https://hermesagg.xyz';
 
-// Each command and the reply it names. /api is /sdk, /twitter is /x.
+// Each command and the reply it names. /sdk (from before 13 Dec 2026) is /api, /twitter is /x.
 export const LINK_COMMANDS: Record<string, LinkKey> = {
   links: 'links',
   app: 'app',
   routes: 'routes',
   docs: 'docs',
-  sdk: 'sdk',
-  api: 'sdk',
+  api: 'api',
+  sdk: 'api',
   x: 'x',
   twitter: 'x',
   ca: 'ca',
@@ -38,8 +38,8 @@ export function linkText(key: LinkKey, mint: string | null): string | null {
       return `Every route with its live APY and Route score: ${SITE}/routes`;
     case 'docs':
       return `Hermes Docs: ${SITE}/docs`;
-    case 'sdk':
-      return `Hermes API and SDK: ${SITE}/docs/api\nnpm install @hermesagg/sdk\npip install hermesagg`;
+    case 'api':
+      return `The Hermes API, for developers and AI agents: ${SITE}/docs/api`;
     case 'x':
       return 'Hermes on X: https://x.com/Hermes_agg';
     case 'ca':
@@ -51,7 +51,7 @@ export function linkText(key: LinkKey, mint: string | null): string | null {
         `App: ${SITE}/app`,
         `Routes and live rates: ${SITE}/routes`,
         `Docs: ${SITE}/docs`,
-        `API and SDK: ${SITE}/docs/api`,
+        `API: ${SITE}/docs/api`,
         `Status: ${SITE}/status`,
         'X: https://x.com/Hermes_agg',
         `Telegram: https://${groupLink()}`,
@@ -65,9 +65,9 @@ export function linkText(key: LinkKey, mint: string | null): string | null {
 
 // Words that ask for a link outright
 const LINK_WORD = /\b(links?|urls?|website|site|socials?)\b/i;
-// Words that name what the link is for. Checked in this order, so "app link" is the app and "sdk docs" the SDK.
+// Words that name what the link is for. Checked in this order, so "app link" is the app and "api docs" the API.
 const TOPICS: [LinkKey, RegExp][] = [
-  ['sdk', /\b(sdk|api)\b/i],
+  ['api', /\b(api|sdk|mcp)\b/i],
   ['docs', /\b(docs?|documentation|gitbook|whitepaper)\b/i],
   ['x', /\b(twitter|x\s+(account|handle|page|link|profile))\b/i],
   ['routes', /\broutes\b/i],
@@ -80,7 +80,7 @@ const ASKING = /\?|\b(where|wheres|where's|what|whats|what's|drop|send|share|pos
 
 /**
  * Which link a message asks for, or null when it isn't asking for one. Only short messages count, and none that
- * already carry a link: "link?", "links pls", "drop the app link", "where are the docs", "sdk?", "CA?". A message
+ * already carry a link: "link?", "links pls", "drop the app link", "where are the docs", "api?", "CA?". A message
  * that only mentions a link ("I clicked the link and it worked") doesn't.
  */
 export function linkRequest(text: string): LinkKey | null {
@@ -92,7 +92,7 @@ export function linkRequest(text: string): LinkKey | null {
   const topic = TOPICS.find(([, pattern]) => pattern.test(clean))?.[0] ?? null;
   // Asking for the X account is asking for its link
   if ((LINK_WORD.test(clean) || topic === 'x') && (ASKING.test(clean) || words <= 4)) return topic ?? 'links';
-  // A topic alone needs a plain ask ("where are the docs", "sdk pls") or to be nearly the whole message ("docs?")
+  // A topic alone needs a plain ask ("where are the docs", "api pls") or to be nearly the whole message ("docs?")
   if (topic && (words <= 2 || /\b(where|wheres|where's|drop|send|share|pls|plz|please|gimme|give\s+me)\b/i.test(clean))) return topic;
   return null;
 }

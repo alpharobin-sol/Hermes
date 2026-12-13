@@ -153,8 +153,8 @@ export default function MarketCheck() {
         />
         <p>
           Price data by <Out href={COINGECKO}>CoinGecko</Out>. On-chain data provided by <Out href={GECKOTERMINAL}>GeckoTerminal</Out>.
-          CoinGecko&apos;s terms keep this data on Hermes&apos;s own pages and apps, so it is never part of the public API, the SDKs,
-          the MCP server or webhooks.
+          CoinGecko&apos;s terms keep this data on Hermes&apos;s own pages and apps, so it is never part of the public API, the MCP
+          server or webhooks.
         </p>
       </Section>
     </>

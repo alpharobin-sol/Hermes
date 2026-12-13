@@ -75,14 +75,14 @@ What each route's market looks like right now, read live, so the router and the 
 
 ## Judgement out: the public API (built 7 Dec 2026)
 
-Outside apps asked to use Hermes's judgement the day the engine was built, so it goes out through a public API and a TypeScript SDK as well as the app (owner, 7 Dec 2026).
+Outside apps asked to use Hermes's judgement the day the engine was built, so it goes out through a public API as well as the app (owner, 7 Dec 2026). A TypeScript SDK and a Python client wrapped it until 13 Dec 2026, when they came out (owner's call: "We don't need the sdk, I think just the API is what we actually need"): the API is plain HTTP and JSON, and its Docs show calls in JavaScript, Python and the shell.
 
 - What (built). `GET /v1/routes`, `/v1/routes/{id}` (with swap depth), `/history`, `/changes`, `/v1/protocols`, `/v1/match`, `/v1/swaps/fills` and `/v1/status` on the API host. Each route carries its APY and window, TVL, the Route score part by part with sources and deductions, the backing check, market terms, utilization and what can leave, exit cost, whether Hermes takes deposits and the beta cap, its source and read time, and links to its page and the app. Match ranks the way the app does. Code: `backend/src/api/v1.ts`, `v1-openapi.ts`.
 - Read only. Nothing builds a transaction, reads a wallet or takes a key from a user. A route whose source fails leaves the answer, as it leaves the app.
 - Fills are published only for a pair and size with 5 or more landed swaps, so no single trade can be picked out.
 - Open to any site (CORS *, GET only, no credentials). 60 requests a minute per client without a key; a partner key in `x-api-key` gets 600 of its own. Keys are `PUBLIC_API_KEYS` on Render (`name:key` pairs, each key 16 characters or more), compared in constant time. The `/api` routes the app uses keep their own origin rule and limits.
 - Described in OpenAPI 3.1 at `/v1/openapi.json`. Checked on 7 Dec: every endpoint's live answer (SOL and USDC routes, a staking token, a lending reserve, a vault, history, changes, protocols, Match, fills, status) validated against it with every listed field required, and the error shape on a 404 and a 400.
-- SDK (built). `sdk/`, `@hermesagg/sdk`: typed, no dependencies, ESM and CommonJS, Node 18 and later, browsers and edge runtimes; `HermesError` with the status, code and `retryAfter` on a 429; a timeout. MIT, so other apps can use it. Eight offline tests in CI; checked against a local API on live data from both module systems and from TypeScript (nodenext and bundler). Publishing to npm is the owner's step.
+- SDK (built 7 Dec, removed 13 Dec 2026, owner's call). The packages `@hermesagg/sdk` on npm and `hermesagg` on PyPI were thin clients over `/v1`, with no judgement of their own; the API, its OpenAPI description and the MCP server replace them.
 - Docs: `/docs/api`.
 - Next, once a partner uses it: webhooks for the alerts' signals (a backing check failing, a route's terms changing, a reserve nearly all borrowed), so an app can act the moment Hermes sees it, and keys per partner with their own usage counts in the admin.
 

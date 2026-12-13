@@ -13,7 +13,7 @@ const COLUMNS = [
       { href: "/routes", label: "Routes" },
       { href: "/app/portfolio", label: "Portfolio" },
       { href: "/docs", label: "Docs" },
-      { href: "/docs/api#start", label: "SDK" },
+      { href: "/docs/api", label: "API" },
       { href: "/status", label: "Status" },
     ],
   },
