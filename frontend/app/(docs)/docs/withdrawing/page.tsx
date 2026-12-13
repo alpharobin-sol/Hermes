@@ -29,6 +29,28 @@ export default function Withdrawing() {
         />
       </Section>
 
+      <Section slug="withdrawing" id="sol-for-fees">
+        <p>
+          Solana takes a small fee in SOL for every transaction, from the wallet that signs it. With Hermes that is always
+          your wallet, so a withdrawal needs a little SOL in it, even when you take out USDC.
+        </p>
+        <Table
+          head={["Withdrawal", "SOL it needs at the start"]}
+          rows={[
+            ["A staking token back to SOL", "About 0.0008 SOL: the fee, and a wrapped SOL account the swap opens and closes again, so that part comes back"],
+            ["Into USDC", "The fee, and about 0.0008 SOL for your USDC account if the wallet doesn't have one yet"],
+            ["Lending", "The fee, usually under 0.0001 SOL"],
+          ]}
+        />
+        <Callout>
+          <p>
+            Keep about 0.001 SOL in your wallet while you hold a position. Max on a deposit keeps that back for you, but
+            spending your SOL elsewhere later can leave none. If your wallet has too little, Portfolio says so, and Hermes
+            tells you how much to send before anything is signed. Nothing moves until you add it.
+          </p>
+        </Callout>
+      </Section>
+
       <Section slug="withdrawing" id="by-route">
         <Table
           head={["Route", "What happens"]}
