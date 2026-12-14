@@ -129,11 +129,6 @@ export default function Privacy() {
               "90 days",
             ],
             [
-              "Access codes used",
-              "Private beta only: a hash of each access code once it has been used, and when, so each code opens Hermes in one browser. Nothing about who used it",
-              "Launch, when the private beta ends",
-            ],
-            [
               "Webhooks",
               "A team's webhook address, the events and routes it follows, its signing secret (encrypted), its last answer and which events it was sent",
               "Until the team deletes it. Sent events, 30 days",
@@ -191,8 +186,7 @@ export default function Privacy() {
       <Section slug="privacy" id="device">
         <p>
           Hermes keeps your settings in your browser: the theme, your wallet&apos;s name, Match answers, Getting started,
-          how the sidebar is folded and alerts. While the app is in private beta, a cookie keeps a pass Hermes signed
-          when you entered your access code, never the code, and Hermes checks it on each visit to the app. With your OK, Vercel
+          how the sidebar is folded and alerts. With your OK, Vercel
           Web Analytics counts visits, and the app sends Hermes what you do in it (above), with a random id for the visit
           kept in your browser until you close the tab. The{" "}
           <Link href="/docs/cookies" className={LINK}>
