@@ -114,7 +114,11 @@ function SummaryBody({ data, loading, book }: { data: InsightsSummary; loading: 
       <StatStrip label="Money moved" className="md:grid-cols-3 xl:grid-cols-6">
         <Stat label="Deposits" value={num(flows.deposits)} sub={usd(flows.depositUsd)} />
         <Stat label="Withdrawals" value={num(flows.withdrawals)} sub={usd(flows.withdrawalUsd)} />
-        <Stat label="Verified volume" value={usd(flows.volumeUsd, true)} sub={flows.reroutes ? `${num(flows.reroutes)} Reroutes not added` : "Deposits and withdrawals"} />
+        <Stat
+          label={data.history.countsTo ? "Volume" : "Verified volume"}
+          value={usd(flows.volumeUsd, true)}
+          sub={flows.reroutes ? `${num(flows.reroutes)} ${flows.reroutes === 1 ? "Reroute" : "Reroutes"} not added` : "Deposits and withdrawals"}
+        />
         <Stat label="Net flow" value={usd(flows.netUsd, true)} sub="Deposits less withdrawals" />
         <Stat
           label="Success rate"
