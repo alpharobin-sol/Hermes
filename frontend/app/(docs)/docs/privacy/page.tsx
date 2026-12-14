@@ -221,6 +221,13 @@ export default function Privacy() {
           app&apos;s memory and renewed after 30 idle minutes. Apps have no cookies, so the app asks nothing first:
           Analytics in its Settings turns this off, and the app then sends none of it.
         </p>
+        <p>
+          Each time it opens, the app asks hermesagg.xyz whether a newer build of its own code is out, with the
+          app&apos;s version, the platform and the ids of the build it runs and the one it shipped with. Nothing about you
+          or your wallet goes with it, and Hermes keeps no record of the request. When one is out, the app downloads its
+          files from GitHub, where Hermes keeps them, checks each against the fingerprint Hermes published, and runs it
+          from the next time it opens. Like any request, these show your IP address to Vercel and GitHub.
+        </p>
       </Section>
 
       <Section slug="privacy" id="telegram">
@@ -248,7 +255,8 @@ export default function Privacy() {
         <Table
           head={["Service", "What it does for Hermes"]}
           rows={[
-            ["Vercel", "Serves the site, and counts visits with your OK"],
+            ["Vercel", "Serves the site, counts visits with your OK, and tells the Android app when an update is out"],
+            ["GitHub", "Holds the files of the Android app's updates, which the app downloads"],
             ["Render", "Runs the API"],
             ["Supabase", "Holds the database, in the United States (Oregon)"],
             ["Resend", "Sends alert emails: your address and the alert"],

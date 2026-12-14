@@ -82,8 +82,16 @@
       ],
       "./plugins/no-force-dark"
     ],
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "scheme": "hermes",
     "slug": "hermes",
+    "updates": {
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0,
+      "url": "https://www.hermesagg.xyz/android/updates"
+    },
     "userInterfaceStyle": "automatic",
     "web": {
       "favicon": "./assets/images/favicon.png",

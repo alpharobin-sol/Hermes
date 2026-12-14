@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import Constants from 'expo-constants'
+import * as Updates from 'expo-updates'
 import { useEffect, useState, type ReactNode } from 'react'
 import { AppState, Linking, View } from 'react-native'
 
@@ -118,11 +119,19 @@ export default function SettingsScreen() {
           no fee today. Nothing here is a promise of a return.
         </Txt>
         <Txt muted style={{ ...type.micro, textAlign: 'center' }}>
-          {`Version ${Constants.expoConfig?.version ?? '1.0.0'} · Mainnet beta, real funds`}
+          {`Version ${Constants.expoConfig?.version ?? '1.0.0'}${updatedText()} · Mainnet beta, real funds`}
         </Txt>
       </Plaque>
     </Screen>
   )
+}
+
+// The over-the-air update the app runs, when one has replaced the code the APK shipped with: its date, so support can
+// tell which code a phone has
+function updatedText(): string {
+  if (!Updates.isEnabled || Updates.isEmbeddedLaunch || !Updates.createdAt) return ''
+  const day = Updates.createdAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+  return `, updated ${day}`
 }
 
 const DENIED = 'Notifications are off for Hermes. Turn them on in Android settings, then try again.'

@@ -45,6 +45,9 @@ every route. Built for the Long Tail hackathon (Superteam Earn x CoinGecko), See
   Hermes's routes and its move over 24 hours, and the top rated route with the best APY for SOL and for USDC. It follows
   the phone's dark mode (Night or Aurora), shows the routes when it is tall enough, and refreshes every 30 minutes (every
   15 or so with alerts on). Tap a route to open it.
+- Updates without a new download: from 1.0.3 the app checks hermesagg.xyz when it opens, downloads any newer build of
+  its own code in the background, checks every file against its SHA-256 and runs it the next time it opens. Settings
+  says when an update runs. Anything native still comes as a new APK.
 
 Hermes never holds your funds or your keys, and charges no fee.
 
@@ -173,8 +176,10 @@ The app talks to Hermes's live API at `https://api.hermesagg.xyz` by default. To
 ## Privacy
 
 What you follow stays on the phone. Connecting a wallet sends its address to Hermes to read what it holds and to build
-the transactions you ask for, and Hermes doesn't keep it. The phone keeps the address while the wallet is connected, so
-the home screen widget can show your positions; Disconnect forgets it. Every transaction you sign is public on Solana. Full policy:
+the transactions you ask for, and Hermes keeps it with the transactions it builds. While Analytics is on in Settings,
+the app also tells Hermes what you do in it, with that address. The phone keeps the address while the wallet is
+connected, so the home screen widget can show your positions; Disconnect forgets it. The check for updates sends only
+the app's version and the ids of its builds. Every transaction you sign is public on Solana. Full policy:
 [hermesagg.xyz/docs/privacy](https://www.hermesagg.xyz/docs/privacy). Terms:
 [hermesagg.xyz/docs/terms](https://www.hermesagg.xyz/docs/terms).
 
