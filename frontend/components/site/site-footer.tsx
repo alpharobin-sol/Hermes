@@ -5,6 +5,7 @@ import { SocialLinks } from "@/components/app/layout/social-links"
 import { Wordmark } from "@/components/app/layout/wordmark"
 import { CookieSettingsButton } from "@/components/consent/consent-banner"
 import { FooterArt } from "./footer-art"
+import { TokenAddress } from "./token-address"
 
 const COLUMNS = [
   {
@@ -44,7 +45,7 @@ const COLUMNS = [
 
 // The landing page's footer, in the Night colors whatever the theme, set inside its art (footer-art.tsx): the line and
 // the links in the print's dark sky, the temple rising beside them on the right, and the beta note in Night ink on the
-// light at the bottom. The app keeps its own short footer.
+// light at the bottom with $HERMES's address. The app keeps its own short footer.
 // wide: the app's frame, as on Docs
 export function SiteFooter({ wide = false }: { wide?: boolean }) {
   return (
@@ -94,10 +95,17 @@ export function SiteFooter({ wide = false }: { wide?: boolean }) {
         </div>
         {/* The temple's room: under the links on phones, beside them on desktop */}
         <div aria-hidden="true" className="h-[calc(min(86vw,360px)*0.912+16px)] lg:h-auto lg:min-h-[200px] lg:flex-1" />
-        <p className="m-0 pb-6 pt-2 text-small font-medium text-background lg:max-w-[calc(100%-480px)]">
-          © {new Date().getFullYear()} Hermes. Beta: real funds on Solana mainnet, capped per deposit. Rates move, and
-          nothing here is investment advice.
-        </p>
+        {/* The beta note and $HERMES's address, as Gloam's footer sets $GLOAM's beside its copyright */}
+        <div
+          data-footer-note
+          className="flex flex-col gap-1 pb-6 pt-2 text-small font-medium text-background lg:max-w-[calc(100%-480px)]"
+        >
+          <p className="m-0">
+            © {new Date().getFullYear()} Hermes. Beta: real funds on Solana mainnet, capped per deposit. Rates move, and
+            nothing here is investment advice.
+          </p>
+          <TokenAddress addressClassName="hover:underline" />
+        </div>
       </div>
     </footer>
   )

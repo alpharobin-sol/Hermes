@@ -10,24 +10,36 @@ import temple from "@/public/brand/footer-temple.webp"
 // the bottom edge into a vellum glow, and the temple printed in the same dots, its stairs dissolving into the light.
 // Beside the links at the right on desktop, centred under them below 1024px. The duotone temple image is laid out by
 // CSS and shows on its own over a plain glow until WebGL draws the halftone over it (footer-engine.ts, loaded once the
-// image arrives).
+// image arrives). Below 1024px the temple stands on the note at the foot (the beta line and $HERMES's address,
+// [data-footer-note]), its faded stairs reaching 36px into it, so it follows the note's height as the lines wrap.
 // wide: the temple keeps to the app's frame (up to 1920px) in place of the landing page's (1440, 1600 from 1800)
 export function FooterArt({ wide = false }: { wide?: boolean }) {
+  const boxRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const imageRef = useRef<HTMLImageElement>(null)
 
   useEffect(() => {
+    const box = boxRef.current
     const canvas = canvasRef.current
     const image = imageRef.current
-    if (!canvas || !image) return
+    if (!box || !canvas || !image) return
     let art: Art | null = null
     let cancelled = false
     let frame = 0
+    const note = canvas.closest("footer")?.querySelector<HTMLElement>("[data-footer-note]")
+    const place = () => {
+      if (note) box.style.setProperty("--footer-note", `${note.offsetHeight}px`)
+    }
     const redraw = () => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => art?.draw())
     }
-    const resize = new ResizeObserver(redraw)
+    const resize = new ResizeObserver(() => {
+      place()
+      redraw()
+    })
+    place()
+    if (note) resize.observe(note)
 
     const start = async () => {
       const engine = import("./footer-engine")
@@ -68,7 +80,11 @@ export function FooterArt({ wide = false }: { wide?: boolean }) {
   }, [])
 
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+    <div
+      ref={boxRef}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 overflow-hidden [--footer-note:164px] sm:[--footer-note:104px]"
+    >
       {/* Without WebGL: a plain glow and the duotone temple, its stairs faded into it */}
       <div className="absolute inset-x-0 bottom-0 h-[50%] bg-linear-to-b lg:h-[36%] from-transparent via-[#f2c585]/70 to-[#f7e6c4]" />
       <Image
@@ -76,7 +92,7 @@ export function FooterArt({ wide = false }: { wide?: boolean }) {
         src={temple}
         alt=""
         sizes="(min-width: 1024px) 440px, 86vw"
-        className={`absolute bottom-[56px] left-1/2 h-auto w-[min(86vw,360px)] -translate-x-1/2 [mask-image:linear-gradient(to_bottom,#000_50%,transparent_86%)] lg:bottom-0 lg:left-auto lg:w-[440px] lg:translate-x-0 ${
+        className={`absolute bottom-[calc(var(--footer-note)-36px)] left-1/2 h-auto w-[min(86vw,360px)] -translate-x-1/2 [mask-image:linear-gradient(to_bottom,#000_50%,transparent_86%)] lg:bottom-0 lg:left-auto lg:w-[440px] lg:translate-x-0 ${
           wide ? "lg:right-[max(32px,calc(50%-928px))]" : "lg:right-[max(32px,calc(50%-688px))] min-[112.5rem]:right-[calc(50%-768px)]"
         }`}
       />
