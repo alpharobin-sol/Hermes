@@ -91,7 +91,9 @@ A release, step by step:
 2. Build without a signature: `npx expo prebuild -p android --clean`, then in `android/app/build.gradle` delete the
    `signingConfig signingConfigs.debug` line inside `buildTypes { release { ... } }`, then
    `./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a`. The APK is
-   `android/app/build/outputs/apk/release/app-release-unsigned.apk`.
+   `android/app/build/outputs/apk/release/app-release-unsigned.apk`. Record the version's native fingerprint in
+   `store/runtimes.json` (`node node_modules/expo-updates/bin/cli fingerprint:generate --platform android`, its `hash`),
+   with the versionCode: updates for that version are checked against it (below).
 3. The owner signs it, outside the repo, in the folder that holds the keystore:
 
    ```bash
@@ -120,9 +122,41 @@ What's New for 1.0.2 (versionCode 3):
 
 What's New for 1.0.3 (versionCode 4):
 
-> The app tells Hermes how you use it, as the website does: the routes you open, the amounts you type and the quotes you
-> ask for, with your wallet's address, so Hermes can see which routes people pick and where they stop. Never a balance
-> or a key. Turn it off any time in Settings, under Analytics.
+> Fixes and new features now reach the app without a new download: it checks for them when it opens and runs them the
+> next time. The app also tells Hermes how you use it, as the website does: the routes you open, the amounts you type
+> and the quotes you ask for, with your wallet's address, so Hermes can see which routes people pick and where they
+> stop. Never a balance or a key. Turn it off any time in Settings, under Analytics.
+
+Notes for review, from 1.0.3:
+
+> From 1.0.3 the app updates its own JavaScript and images over the air (Expo Updates): on launch it asks
+> https://www.hermesagg.xyz/android/updates, downloads the files the answer names and checks each against its SHA-256
+> before running it. Native code, permissions and the signing key change only through a new APK submitted here.
+
+## Updates without a new APK
+
+From 1.0.3 the app runs expo-updates. On each launch it asks https://www.hermesagg.xyz/android/updates with its
+runtime version (its `version`), downloads the newest update for that version in the background and runs it from the
+next launch. An update carries only JavaScript and images: anything native (a new package with native code, a plugin, a
+permission, `app.json`'s Android settings, Expo's own version) needs a new APK with a higher version, and phones on the
+old version keep the old code. Settings shows "updated" and the date beside the version while an update runs.
+
+1. Merge the change to `main` as usual, and check it in the web preview.
+2. On a checkout of `main`, in `mobile/`: `node scripts/publish-update.mjs --dry-run` exports the bundle and says what
+   would go out. It refuses when the checkout's native fingerprint differs from the APK's in `store/runtimes.json`: then
+   the change needs a new APK.
+3. `node scripts/publish-update.mjs` uploads the files to the GitHub pre-release `hermes-android-updates-<version>`
+   (named by SHA-256, only those it lacks), reads each back and checks its hash, then writes the manifest into
+   `frontend/lib/android-updates.json`. Needs `gh` signed in with write access to the repo.
+4. Commit that file on a branch and merge it through a PR. Phones get the update once Vercel deploys it.
+5. To undo: `node scripts/publish-update.mjs --rollback`, then merge that file the same way. Phones go back to the code
+   their APK shipped with, at their next two launches. Publishing again moves them forward.
+
+An update counts only when it is newer than the APK's own build: the app runs whichever is newest. So publish after the
+APK is built, never from a build older than it.
+
+The trust root is the site's deploy: the manifest names each file's SHA-256, and the app refuses a file that doesn't
+match. Updates are not code-signed: that needs a certificate inside the APK and its key kept outside the repo.
 
 Releases: [1.0.0](https://github.com/alpharobin-sol/Hermes/releases/tag/hermes-android-v1.0.0) (9 Dec 2026),
 [1.0.1](https://github.com/alpharobin-sol/Hermes/releases/tag/hermes-android-v1.0.1) (once the owner signs and publishes

@@ -5,6 +5,8 @@
 //   node scripts/publish-update.mjs --dry-run   # build it and show what would go out, change nothing
 //   node scripts/publish-update.mjs             # upload the files, then write the manifest
 //   node scripts/publish-update.mjs --rollback  # phones on an update go back to their APK's own code
+//   node scripts/publish-update.mjs --stage <dir> # the files and manifest.json in <dir>, for a test server
+//                                                 # (HERMES_UPDATE_FILES_URL sets where the manifest says they are)
 //
 // The files go to a GitHub release of their own (hermes-android-updates-<version>, a pre-release), named by their
 // SHA-256. The manifest that says what runs goes in frontend/lib/android-updates.json, and reaches phones only once
@@ -17,7 +19,7 @@
 
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -30,6 +32,12 @@ const CLI = join(MOBILE, 'node_modules', 'expo-updates', 'bin', 'cli')
 
 const args = new Set(process.argv.slice(2))
 const dryRun = args.has('--dry-run')
+const stageAt = process.argv.indexOf('--stage')
+const stage = stageAt > 0 ? process.argv[stageAt + 1] : null
+if (stageAt > 0 && !stage) {
+  console.error('--stage needs a folder')
+  process.exit(1)
+}
 const rollback = args.has('--rollback')
 
 const CONTENT_TYPES = {
@@ -111,7 +119,10 @@ const files = metadata.fileMetadata?.android
 if (!files?.bundle) fail('The export has no Android bundle.')
 
 const tag = `hermes-android-updates-${runtime}`
-const base = `https://github.com/${REPO}/releases/download/${tag}`
+const base = (process.env.HERMES_UPDATE_FILES_URL || `https://github.com/${REPO}/releases/download/${tag}`).replace(
+  /\/$/,
+  '',
+)
 
 function describe(path, ext, launch) {
   const bytes = readFileSync(join(out, path))
@@ -154,6 +165,15 @@ console.log(
 )
 if (readUpdates()[runtime]?.manifest?.id === manifest.id)
   console.log('It is the update already published for this version.')
+
+if (stage) {
+  mkdirSync(stage, { recursive: true })
+  all.forEach((file) => copyFileSync(file.path, join(stage, file.name)))
+  writeFileSync(join(stage, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
+  console.log(`Staged in ${stage}: ${all.length} files and manifest.json. Nothing uploaded or written.`)
+  rmSync(out, { recursive: true, force: true })
+  process.exit(0)
+}
 
 if (dryRun) {
   console.log(`Dry run: nothing uploaded or written. The bundle would be ${launch.asset.url}`)
