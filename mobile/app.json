@@ -16,7 +16,7 @@
       "package": "xyz.hermesagg.app",
       "predictiveBackGestureEnabled": false,
       "permissions": ["android.permission.POST_NOTIFICATIONS"],
-      "versionCode": 3
+      "versionCode": 4
     },
     "experiments": {
       "reactCompiler": true,
@@ -89,6 +89,6 @@
       "favicon": "./assets/images/favicon.png",
       "output": "single"
     },
-    "version": "1.0.2"
+    "version": "1.0.3"
   }
 }

@@ -26,8 +26,9 @@ export default function Privacy() {
             says happened to it.
           </li>
           <li>
-            Only if you accept analytics, Hermes also keeps what you do in the app with your wallet&apos;s address: the
-            routes and tokens you look at, the amounts you type, the quotes you ask for.
+            Hermes also keeps what you do in the app with your wallet&apos;s address: the routes and tokens you look
+            at, the amounts you type, the quotes you ask for. On the website only if you accept analytics. In the
+            Android app until you turn Analytics off in its Settings.
           </li>
           <li>
             The rest is for the alerts you turn on, and counts of deposits per route and of how many wallets use Hermes,
@@ -69,7 +70,7 @@ export default function Privacy() {
             ],
             [
               "Your wallet address",
-              "Your wallet's public address on Solana, with when Hermes first and last saw it, once Hermes builds a transaction for it or, if you accept analytics, once you connect it in the app. It isn't tied to a name, an email or a person",
+              "Your wallet's public address on Solana, with when Hermes first and last saw it, once Hermes builds a transaction for it, or once you connect it in the app while analytics is on (after Accept All on the website, unless you turn it off in the Android app). It isn't tied to a name, an email or a person",
               "400 days after it was last active, and as long as a transaction for it is kept",
             ],
             [
@@ -78,8 +79,8 @@ export default function Privacy() {
               "2 years",
             ],
             [
-              "What you do in the app (with your OK)",
-              "Only after Accept All: the app pages you open, the token, sort, view and route you pick, the amounts you type, your Match answers, opening a route's details, the quotes you ask for and the dialogs you close, the alerts you turn on, and your wallet connecting or disconnecting, with your wallet app's name. Each comes with a random id for the visit and, once you connect, your wallet's address. Never a balance, a key or anything else you type",
+              "What you do in the app",
+              "On the website only after Accept All, in the Android app until you turn Analytics off in its Settings: the app pages you open, the token, sort, view and route you pick, the amounts you type, your Match answers, opening a route's details, the quotes you ask for and the dialogs you close, the alerts you turn on, and your wallet connecting or disconnecting (with your wallet app's name on the website). Each comes with a random id for the visit and, once you connect, your wallet's address. Never a balance, a key or anything else you type",
               "400 days",
             ],
             [
@@ -206,11 +207,19 @@ export default function Privacy() {
           list. With email or Telegram alerts on, the app sends the address or the Telegram link and the routes you
           follow or hold, as the site does, and Hermes keeps and deletes them the same way. When you connect a wallet, the app sends its address to Hermes to read what it
           holds and to build the deposits and withdrawals you ask for, the same reads and builds as the site. Hermes keeps it
-          only with the transactions it builds for it, as the site does. The phone keeps the address while the wallet is connected, so the home screen widget
+          with the transactions it builds for it and, while Analytics is on, with what you do in the app (below), as the site does. The phone keeps the address while the wallet is connected, so the home screen widget
           can show your positions, and sends it to Hermes for that read about every 30 minutes. Disconnect forgets it.
           For each transaction it builds, the app reports how the send went (sent by your wallet, landed or not, and the
           reason given) and whether the screen is a phone or a tablet: the same counts as the site&apos;s, with no wallet
           app name, address or transaction.
+        </p>
+        <p>
+          The Android app also sends Hermes what you do in it, the same events as the website (above), with your
+          wallet&apos;s address once you connect: the screens you open, the token, sort, view and route you pick, the
+          amounts you type, your Match answers, the quotes you ask for and the review screens you leave, and the alerts
+          you turn on. It never sends your wallet app&apos;s name. Each comes with a random id for the visit, kept in the
+          app&apos;s memory and renewed after 30 idle minutes. Apps have no cookies, so the app asks nothing first:
+          Analytics in its Settings turns this off, and the app then sends none of it.
         </p>
       </Section>
 
@@ -295,7 +304,7 @@ export default function Privacy() {
             ["Stop one channel", "Use the link in any alert email, or send /stop to Tala."],
             [
               "Stop analytics",
-              "Turn Analytics off in Settings or in Cookie settings at the foot of any page. It stops Vercel's counts and stops the app sending Hermes what you do in it. Transactions Hermes builds for you are still recorded.",
+              "Turn Analytics off in Settings or in Cookie settings at the foot of any page. It stops Vercel's counts and stops the app sending Hermes what you do in it. In the Android app, turn Analytics off in its Settings. Transactions Hermes builds for you are still recorded.",
             ],
             ["Clear this device", "Clear this site's data in your browser."],
             [

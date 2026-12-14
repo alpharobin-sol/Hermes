@@ -6,6 +6,7 @@ import { useRef, useState } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 
 import { syncHeld } from '@/features/hermes/alerts'
+import { useQuoteTracking } from '@/features/hermes/analytics'
 import { Hermes, type DepositQuote, type Route, type SplitBuild } from '@/features/hermes/api'
 import { useRoutes } from '@/features/hermes/data'
 import { amountText, pctText } from '@/features/hermes/format'
@@ -58,6 +59,8 @@ export default function SplitScreen() {
       .filter(Boolean),
   }))
   const [status, setStatus] = useState<SplitStatus>('ready')
+  // In-app events (features/hermes/analytics.ts): a quote asked for, and left unsigned if it closes before signing
+  useQuoteTracking('split', undefined, status)
   const [error, setError] = useState<string | null>(null)
   const [parts, setParts] = useState<PartState[]>(() =>
     ids.map(() => ({ status: 'waiting', signature: null, quote: null, note: null })),

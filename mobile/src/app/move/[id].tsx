@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Linking, Pressable, Text, View } from 'react-native'
 
 import { syncHeld } from '@/features/hermes/alerts'
+import { useQuoteTracking } from '@/features/hermes/analytics'
 import { HERMES_SITE } from '@/features/hermes/api'
 import { useRoutes, useStable, useStatus } from '@/features/hermes/data'
 import { pctText } from '@/features/hermes/format'
@@ -117,6 +118,8 @@ export default function MoveScreen() {
   const [typed, setTyped] = useState('')
   const [all, setAll] = useState(true)
   const [step, setStep] = useState<Status>('ready')
+  // In-app events (features/hermes/analytics.ts): a quote asked for, and left unsigned if it closes before signing
+  useQuoteTracking('reroute', id, step)
   const [error, setError] = useState<string | null>(null)
   const [signature, setSignature] = useState<string | null>(null)
   const [built, setBuilt] = useState<MoveQuote | null>(null) // the quote the first step was built from

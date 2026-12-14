@@ -28,6 +28,7 @@ import {
   type AlertPick,
   type AlertState,
 } from './alerts'
+import { track } from './analytics'
 import type { Route } from './api'
 import { fonts, radius, tabular, type, useTheme } from './theme'
 import { Button, Notice, Sheet, Txt } from './ui'
@@ -100,6 +101,13 @@ export interface AlertChannelsProps {
 
 const errorText = (error: unknown) => (error instanceof Error && error.message ? error.message : FALLBACK_ERROR)
 
+// In-app events (features/hermes/analytics.ts): a way turned on for a route or for the wallet's positions, as on the
+// website. Email counts when its link is asked for, Telegram once Tala has the chat.
+function trackAlerts(channel: 'push' | 'email' | 'telegram', routeId: string | null, heldKey: string | null) {
+  if (routeId) track('alerts_enabled', { channel, scope: 'route', route: routeId })
+  else if (heldKey !== null) track('alerts_enabled', { channel, scope: 'positions' })
+}
+
 function pickOf(routeId: string | null, heldKey: string | null): AlertPick {
   if (routeId) return { routes: [routeId] }
   if (heldKey !== null) return { held: heldKey ? heldKey.split(',') : [] }
@@ -144,6 +152,7 @@ export function AlertChannels({ open, onClose, route = null, positions = null, s
     try {
       const result = await turnDeviceAlertsOn(pick)
       if (result === 'denied') return setStep('denied')
+      trackAlerts('push', routeId, heldKey)
       setRestricted(result === 'restricted')
       setStep('device-on')
     } catch {
@@ -157,6 +166,7 @@ export function AlertChannels({ open, onClose, route = null, positions = null, s
     setMessage(null)
     try {
       const { confirmed } = await startEmailAlerts(address, pick)
+      trackAlerts('email', routeId, heldKey)
       setStep(confirmed ? 'email-on' : 'email-sent')
     } catch (error) {
       setMessage(errorText(error))
@@ -182,8 +192,10 @@ export function AlertChannels({ open, onClose, route = null, positions = null, s
     startTelegramAlerts(pickOf(routeId, heldKey))
       .then((made) => {
         if (gone) return
-        if (made.linked) setStep('telegram-on')
-        else setLink(made.url)
+        if (made.linked) {
+          trackAlerts('telegram', routeId, heldKey)
+          setStep('telegram-on')
+        } else setLink(made.url)
       })
       .catch((error) => {
         if (!gone) setMessage(errorText(error))
@@ -233,6 +245,7 @@ export function AlertChannels({ open, onClose, route = null, positions = null, s
       if (done) return
       if (status === 'linked') {
         done = true
+        trackAlerts('telegram', routeId, heldKey)
         setStep('telegram-on')
       } else if (status === 'gone') {
         done = true
@@ -249,7 +262,7 @@ export function AlertChannels({ open, onClose, route = null, positions = null, s
       clearInterval(timer)
       subscription.remove()
     }
-  }, [waitingTelegram])
+  }, [waitingTelegram, routeId, heldKey])
 
   // Notifications allowed in Android's settings: carry on by itself once the user comes back
   const blocked = open && step === 'denied'
@@ -264,6 +277,7 @@ export function AlertChannels({ open, onClose, route = null, positions = null, s
         setStep('working')
         try {
           const result = await turnDeviceAlertsOn(pickOf(routeId, heldKey))
+          if (result !== 'denied') trackAlerts('push', routeId, heldKey)
           setRestricted(result === 'restricted')
           setStep(result === 'denied' ? 'denied' : 'device-on')
         } catch {

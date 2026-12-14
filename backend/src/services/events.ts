@@ -7,7 +7,8 @@ import { solanaNetwork } from '../config/runtime';
 /**
  * ADMIN INTELLIGENCE: EVENTS
  * What people do in the app, for the admin (14 Dec 2026, owner's call: keep addresses, with consent). The browser
- * sends events only after Accept All (frontend/lib/analytics.ts); the API checks each one against this list and
+ * sends events only after Accept All (frontend/lib/analytics.ts), the Android app until Analytics is off in its
+ * Settings (mobile/src/features/hermes/analytics.ts, as disclosed on the Privacy page); the API checks each one against this list and
  * refuses anything it doesn't know. The API records each transaction's stages itself (services/transactions.ts), for
  * every wallet, as a service record. Never a balance, a key, a signature from the browser or free text: only the
  * fields below. Protocols come from the route registry, never from the browser. Ingestion never holds up a request:
