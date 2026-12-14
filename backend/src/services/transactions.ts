@@ -32,6 +32,8 @@ const PROVIDER = (() => {
     return 'rpc';
   }
 })();
+// The RPC host that reads transactions for the records: a hostname only, never its key
+export const verificationProvider = () => PROVIDER;
 const MAX_ATTEMPTS = 6;
 const SOL_MINT = TOKENS.SOL.mint;
 
@@ -426,6 +428,43 @@ async function retry(): Promise<void> {
       );
     }
   }
+}
+
+/**
+ * An admin asked for one transaction to be read again now: one the usage check couldn't settle, or one that expired
+ * and may have landed late. Settled rows are left alone; a confirmed one is checked for finality.
+ */
+export async function reverifyTransaction(id: number): Promise<{ result: 'settled' | 'not_found' | 'no_signature' | 'unchanged'; status: string }> {
+  const row: Row | undefined = (
+    await pool!.query(`select t.*, w.address from transactions t left join wallets w on w.id = t.wallet_id where t.id = $1`, [id])
+  ).rows[0];
+  if (!row) throw new RangeError('Unknown transaction');
+  if (!row.signature) return { result: 'no_signature', status: row.status };
+  if (['finalized', 'failed', 'mismatch'].includes(row.status)) return { result: 'unchanged', status: row.status };
+  if (row.status === 'confirmed') {
+    const status = (await historyConnection.getSignatureStatuses([row.signature], { searchTransactionHistory: true })).value[0];
+    if (status?.confirmationStatus === 'finalized' && !status.err) {
+      await pool!.query(`update transactions set status = 'finalized', updated_at = now() where id = $1 and status = 'confirmed'`, [row.id]);
+      noteHealth('tx_finalized', row.kind);
+      stage(row, 'finalized');
+      return { result: 'settled', status: 'finalized' };
+    }
+    return { result: 'unchanged', status: row.status };
+  }
+  let tx: VersionedTransactionResponse | null;
+  try {
+    tx = await historyConnection.getTransaction(row.signature, { maxSupportedTransactionVersion: 0, commitment: 'confirmed' });
+  } catch (error) {
+    if (error instanceof Error && /Transaction version \(\d+\) is not supported/.test(error.message)) {
+      await markMismatch(row, row.signature);
+      return { result: 'settled', status: 'mismatch' };
+    }
+    throw error;
+  }
+  if (!tx) return { result: 'not_found', status: row.status };
+  await settleRow(row, row.signature, tx, fingerprintMatches(row.fingerprint, tx));
+  const after = (await pool!.query(`select status from transactions where id = $1`, [row.id])).rows[0]?.status ?? row.status;
+  return { result: 'settled', status: after };
 }
 
 // Set by services/usage.ts, which owns how a build's instructions are fingerprinted

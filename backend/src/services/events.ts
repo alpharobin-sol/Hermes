@@ -342,6 +342,11 @@ let writing: Promise<void> | null = null;
  * Write the queued events. Wallets are made or touched first; a browser event already written (the same id sent
  * twice) is skipped and counted as a duplicate. A failed write keeps the events for up to three tries.
  */
+// Events waiting to be written, for the admin's pipeline health
+export function eventBufferSize(): number {
+  return buffer.length;
+}
+
 export function flushEvents(): Promise<void> {
   if (flushTimer) clearTimeout(flushTimer);
   flushTimer = null;
