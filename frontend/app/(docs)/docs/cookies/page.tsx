@@ -12,16 +12,15 @@ export default function Cookies() {
       </DocTitle>
 
       <Section slug="cookies" id="cookies">
-        <p>Hermes sets one cookie of its own, and a second while the app is in private beta.</p>
+        <p>Hermes sets one cookie of its own.</p>
         <Table
           head={["Cookie", "What it does", "Kept for"]}
           rows={[
             ["hermes_consent", "Remembers your answer to the cookie banner, so Hermes asks once.", "12 months"],
-            ["hermes_access", "Private beta only: keeps a pass Hermes signed when you entered your access code (never the code), so the app opens in this browser without asking again. Each code works in one browser. It goes away at launch.", "30 days"],
           ]}
         />
         <p>
-          They go only to hermesagg.xyz. The requests your browser makes to the Hermes API, to Jupiter for swap quotes and
+          It goes only to hermesagg.xyz. The requests your browser makes to the Hermes API, to Jupiter for swap quotes and
           to a Solana RPC to read your wallet carry no cookies.
         </p>
         <p>Your wallet runs its own code in your browser, under its own policy.</p>
