@@ -1,13 +1,14 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import Link from "next/link"
 import { Check, Copy } from "lucide-react"
 
-import { HERMES_TOKEN } from "@/lib/token"
+import { HERMES_TOKEN, TOKEN_PATH } from "@/lib/token"
 import { cn } from "@/lib/utils"
 
 // The browser's clipboard, or the old way where a browser refuses it (some wallets' in-app browsers)
-async function copyText(value: string): Promise<boolean> {
+export async function copyText(value: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(value)
     return true
@@ -32,7 +33,8 @@ async function copyText(value: string): Promise<boolean> {
 
 // $HERMES's address, the way Gloam's footer shows $GLOAM's: the token and its chain, then the whole address, so anyone
 // can check it character by character. A click or a tap copies it, and the icon turns to a check for a moment. Both
-// footers use it: the landing page's in Night ink on its light glow, the app's in its muted text.
+// footers use it: the landing page's in Night ink on its light glow, the app's in its muted text. "$HERMES on Solana"
+// opens the token's page (/token), as Gloam's footer opens /token.
 export function TokenAddress({ className, addressClassName }: { className?: string; addressClassName?: string }) {
   const [copied, setCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -48,9 +50,9 @@ export function TokenAddress({ className, addressClassName }: { className?: stri
   const Icon = copied ? Check : Copy
   return (
     <p className={cn("m-0 flex flex-wrap items-center gap-x-2", className)}>
-      <span className="whitespace-nowrap">
+      <Link href={TOKEN_PATH} className={cn("whitespace-nowrap py-1 underline-offset-2 transition-colors duration-150 hover:underline", addressClassName)}>
         ${HERMES_TOKEN.symbol} on {HERMES_TOKEN.chain}
-      </span>
+      </Link>
       <button
         type="button"
         onClick={copy}
