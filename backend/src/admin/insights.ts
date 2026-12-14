@@ -984,9 +984,9 @@ export async function protocolInsights(filters: Filters) {
     const [series, routes] = await Promise.all([
       pool!.query(
         `with days as (select generate_series(${d1}::date, ${d2}::date, interval '1 day')::date as day),
-         x as (select (t.created_at at time zone 'UTC')::date as day, count(distinct t.wallet_id) as wallets, ${txSums()}
+         x as (select (t.created_at at time zone 'UTC')::date as x_day, count(distinct t.wallet_id) as wallets, ${txSums()}
                from transactions t left join wallets w on w.id = t.wallet_id where ${twd} group by 1)
-         select days.day, x.* from days left join x using (day) order by days.day`,
+         select days.day, x.* from days left join x on x.x_day = days.day order by days.day`,
         pd.values
       ),
       (() => {

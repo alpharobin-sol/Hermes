@@ -55,7 +55,7 @@ export function Panel({
             {title && <h2 className="text-body font-semibold">{title}</h2>}
             {note && <div className="mt-0.5 text-small text-muted-foreground">{note}</div>}
           </div>
-          {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
+          {action && <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{action}</div>}
         </div>
       )}
       <div className={cn("min-w-0 flex-1 p-5", (title || action) && "pt-4", bodyClassName)}>{children}</div>

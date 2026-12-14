@@ -126,7 +126,7 @@ export function FilterBar({
           label="Range"
           size="sm"
           value={filters.range}
-          onChange={(range) => set({ range: range === "30" ? null : range, ...(range === "custom" ? {} : { from: null, to: null }) })}
+          onChange={(range) => set({ range, ...(range === "custom" ? {} : { from: null, to: null }) })}
           options={RANGES}
         />
         {filters.range === "custom" && (
@@ -260,7 +260,7 @@ export function WalletLink({ address, walletClass, className }: { address: strin
   const href = useAdminHref()
   if (!address) return <span className={cn("text-muted-foreground", className)}>Before connecting</span>
   return (
-    <span className={cn("inline-flex min-w-0 items-center gap-0.5", className)}>
+    <span className={cn("inline-flex min-w-0 flex-wrap items-center gap-x-0.5 gap-y-1", className)}>
       <Link href={href(`/wallets?address=${address}`)} className="truncate font-mono text-small font-medium underline-offset-4 hover:underline" title={address}>
         {shortAddress(address)}
       </Link>
