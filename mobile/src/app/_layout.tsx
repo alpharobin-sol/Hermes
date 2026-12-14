@@ -1,6 +1,7 @@
 import '../global.css'
 import '@/features/hermes/alerts' // defines the background route check before anything else runs
 
+import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { useFonts } from 'expo-font'
 import * as Notifications from 'expo-notifications'
 import { router, Stack } from 'expo-router'
@@ -11,6 +12,7 @@ import { useEffect } from 'react'
 import { Platform, View } from 'react-native'
 
 import { AppProviders } from '@/features/core/data-access/app-providers'
+import { useWalletAnalytics } from '@/features/hermes/analytics'
 import { fontFiles, motion, useTheme } from '@/features/hermes/theme'
 
 void SplashScreen.preventAutoHideAsync()
@@ -46,6 +48,9 @@ export default function Layout() {
 // The pages, on the theme's ground, with the status bar's icons set to read on it
 function Themed() {
   const { c, name } = useTheme()
+  // In-app events (features/hermes/analytics.ts) carry the connected wallet, and count its connections
+  const { account } = useMobileWallet()
+  useWalletAnalytics(account?.address ?? null)
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(c.background)
   }, [c.background])

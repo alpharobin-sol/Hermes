@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Image from "next/image"
 import { useWallet } from "@solana/wallet-adapter-react"
 import { Check, Copy, Wallet } from "lucide-react"
@@ -11,6 +11,7 @@ import { PortfolioSection, formatUsd, usePortfolio, type Portfolio } from "./por
 import { BASE_TOKENS, formatTokenAmount } from "./tokens"
 import { ConnectWalletDialog } from "./wallet-connect/CustomConnectKit"
 import { useWalletName } from "./wallet-connect/use-wallet-name"
+import { track } from "@/lib/analytics"
 
 // The portfolio page, like Titan's profile and Gloam's portfolio: the wallet and what it holds, what it is earning in
 // Hermes's routes and each position, then Disconnect
@@ -24,6 +25,16 @@ export function PortfolioPage() {
   // Bumped after a withdrawal, so the wallet's balances read again
   const [balancesKey, setBalancesKey] = useState(0)
   const short = address ? `${address.slice(0, 4)}...${address.slice(-4)}` : ""
+
+  // In-app events (lib/analytics.ts, after Accept All): the page once per visit, and what the wallet holds once its
+  // positions first load, once per wallet
+  useEffect(() => track("page_viewed", { page: "portfolio" }), [])
+  const viewedFor = useRef<string | null>(null)
+  useEffect(() => {
+    if (status !== "ready" || !portfolio || !address || viewedFor.current === address) return
+    viewedFor.current = address
+    track("portfolio_viewed", { positions: portfolio.positions.length })
+  }, [status, portfolio, address])
 
   const copy = async () => {
     if (!address) return

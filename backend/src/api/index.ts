@@ -14,6 +14,7 @@ import moveRouter from './move';
 import pegRouter from './peg';
 import marketCheckRouter from './market-check';
 import accessRouter from './access';
+import analyticsRouter from './analytics';
 import { apiLimiter, expensiveGlobalLimiter, expensivePerClientLimiter, EXPENSIVE_PATHS } from './rate-limit';
 import { historyEnabled, lastSnapshot } from '../services/history';
 import { talaWebhook } from '../tala';
@@ -115,6 +116,8 @@ export function createApp(): Express {
   app.use('/api/market-check', marketCheckRouter);
   // Private beta gate: each access code opens Hermes in one browser (remove at launch)
   app.use('/api/access', accessRouter);
+  // The app's in-app events for the admin, sent only after Accept All (services/events.ts)
+  app.use('/api/analytics', analyticsRouter);
   app.use('/api', statusRouter);
   // The admin dashboard (admin.hermesagg.xyz): off unless ADMIN_EMAILS, ADMIN_SECRET, RESEND_API_KEY and DATABASE_URL are set
   app.use('/api/admin', adminRouter);

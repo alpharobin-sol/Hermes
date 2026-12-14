@@ -21,6 +21,7 @@ import { reportUsage } from "@/lib/api/usage"
 import { MarketDataAPI, type StablePeg } from "@/lib/api/market-data-api"
 import { stableWarningText } from "./coingecko-market"
 import { PriceCheck } from "./price-check"
+import { useQuoteTracking } from "./use-quote-tracking"
 
 type DepositStatus = "quoting" | "ready" | "signing" | "confirming" | "success" | "unconfirmed" | "error"
 
@@ -70,6 +71,7 @@ export function DepositDialog({
 
   const { addHeld } = useAlerts()
   const [status, setStatus] = useState<DepositStatus>("quoting")
+  useQuoteTracking(open, "deposit", route.id, status)
   const [quote, setQuote] = useState<DepositQuote | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [signature, setSignature] = useState<string | null>(null)

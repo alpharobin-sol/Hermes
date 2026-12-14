@@ -22,6 +22,7 @@ export const SORT_OPTIONS: { value: SortBy; label: string }[] = [
 export type View = "top-rated" | "all"
 
 import { TOP_RATED_MIN_SCORE } from "@/lib/top-rated"
+import { track } from "@/lib/analytics"
 export { TOP_RATED_MIN_SCORE, isTopRated } from "@/lib/top-rated"
 
 // The way out of an empty Top rated view, with the count so it's clear routes exist
@@ -144,7 +145,11 @@ export function SafetyBreakdown({ route, className }: { route: YieldRoute; class
     <details
       data-tour="score"
       // Opening Why is the Getting started checklist's Safety Score step
-      onToggle={(event) => event.currentTarget.open && markStep("safety")}
+      onToggle={(event) => {
+        if (!event.currentTarget.open) return
+        markStep("safety")
+        track("protocol_detail_viewed", { route: route.id, part: "why" })
+      }}
       className={cn("group rounded-field bg-card", className)}
     >
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-2.5 [&::-webkit-details-marker]:hidden">

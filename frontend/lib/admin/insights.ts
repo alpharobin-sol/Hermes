@@ -1,0 +1,355 @@
+// The admin's insights on the intelligence records: the shapes /api/admin/insights/* returns (backend
+// src/admin/insights.ts). Keep the two in step.
+
+export type Token = "SOL" | "USDC" | "USDT"
+export type Include = "users" | "all"
+export type WalletClass = "user" | "internal" | "test"
+export type TxStatus =
+  | "initiated"
+  | "signature_received"
+  | "verification_error"
+  | "confirmed"
+  | "finalized"
+  | "failed"
+  | "expired"
+  | "abandoned"
+  | "mismatch"
+export type TxFamily = "deposit" | "withdrawal" | "reroute"
+export type Category = "wallet" | "discovery" | "decision" | "transaction" | "other"
+
+export interface InsightWindow {
+  from: string
+  to: string
+  days: number
+  fromDay: string
+  toDay: string
+}
+
+export type Definitions = Record<
+  | "timezone"
+  | "active"
+  | "daw"
+  | "new"
+  | "returning"
+  | "deposits"
+  | "withdrawals"
+  | "volume"
+  | "net"
+  | "success"
+  | "tvl"
+  | "internal"
+  | "consent"
+  | "counts",
+  string
+>
+
+export interface Flows {
+  deposits: number
+  depositUsd: number
+  withdrawals: number
+  withdrawalUsd: number
+  reroutes: number
+  succeeded: number
+  failed: number
+}
+
+export interface InsightEvent {
+  id: number
+  name: string
+  category: Category
+  at: string
+  clientAt: string | null
+  wallet: string | null
+  walletClass: WalletClass | null
+  visit: string | null
+  route: string | null
+  protocol: string | null
+  token: string | null
+  amount: number | null
+  properties: Record<string, unknown>
+  source: "web" | "android" | "api"
+  surface: string | null
+  transaction: { id: number; signature: string | null; status: TxStatus; explorer: string | null } | null
+}
+
+export interface InsightTx {
+  id: number
+  createdAt: string
+  updatedAt: string
+  kind: string
+  family: TxFamily | null
+  route: string
+  fromRoute: string | null
+  protocol: string | null
+  token: string
+  mint: string | null
+  requested: number
+  usd: number | null
+  priceSource: string | null
+  priceAt: string | null
+  status: TxStatus
+  signature: string | null
+  explorer: string | null
+  wallet: string | null
+  walletClass: WalletClass | null
+  slot: number | null
+  blockTime: string | null
+  feeLamports: number | null
+  verifiedAmount: number | null
+  verifiedUsd: number | null
+  amountMismatch: boolean | null
+  provider: string | null
+  verifiedAt: string | null
+  attempts: number
+  failure: string | null
+  sentVia: string | null
+  landedSeconds: number | null
+}
+
+// Where the transactions come from: the days before the records' first full day (countsFrom to countsTo, null when the
+// range has none) take them from the daily counts Overview shows, which hold no wallet
+export interface InsightsHistory {
+  recordsFrom: string | null
+  countsFrom: string | null
+  countsTo: string | null
+}
+
+export interface InsightsSummary {
+  window: InsightWindow
+  definitions: Definitions
+  history: InsightsHistory
+  freshness: { lastEvent: string | null; lastTransaction: string | null; lastVerified: string | null }
+  wallets: { total: number; daw: number; waw: number; maw: number; active: number; new: number; returning: number }
+  flows: Flows & { volumeUsd: number; netUsd: number }
+  outcomes: {
+    built: number
+    succeeded: number
+    failed: number
+    pending: number
+    abandoned: number
+    mismatch: number
+    amountMismatch: number
+    successRate: number | null
+  }
+  days: (Flows & { day: string; active: number; returning: number; new: number })[]
+  categories: { category: Category; events: number; names: { name: string; events: number; wallets: number }[] }[]
+  protocols: (Flows & { protocol: string; wallets: number })[]
+  assets: (Flows & { token: string; depositAmount: number; withdrawalAmount: number })[]
+  recentEvents: InsightEvent[]
+  recentTransactions: InsightTx[]
+}
+
+export interface WalletListItem extends Flows {
+  address: string
+  class: WalletClass
+  classNote: string | null
+  firstSeen: string
+  lastActive: string
+  walletApp: string | null
+  interactions: number
+  transactions: number
+  protocols: number
+  lastEvent: string | null
+  volumeUsd: number
+}
+
+export interface WalletDirectory {
+  page: number
+  pageSize: number
+  total: number
+  wallets: WalletListItem[]
+}
+
+export interface WalletProfile {
+  address: string
+  network: string
+  class: WalletClass
+  classNote: string | null
+  firstSeen: string
+  lastActive: string
+  summary: Flows & { volumeUsd: number; netUsd: number; transactions: number; statuses: Partial<Record<TxStatus, number>> }
+  protocols: (Flows & { protocol: string; transactions: number; views: number; interactions: number; lastAt: string | null })[]
+  assets: (Flows & { token: string; depositAmount: number; withdrawalAmount: number })[]
+  walletApps: { app: string; times: number; firstAt: string; lastAt: string }[]
+  timeline: InsightEvent[]
+  timelineMore: number | null // pass as ?before= for the next 100
+  transactions: (InsightTx & { transfers: { mint: string; amount: number; direction: "in" | "out" }[] })[]
+  explorer: string
+}
+
+export interface FunnelStep {
+  key: string
+  label: string
+  events: string[]
+  wallets: number
+  fromPrevious: number | null
+  dropped: number | null
+}
+
+export interface ActivityData {
+  window: InsightWindow
+  events: InsightEvent[]
+  next: number | null // pass as ?before= for the next page
+  names: string[]
+  definitions: Definitions
+  // Left out (null) on a next page
+  insights: {
+    window: InsightWindow
+    definitions: Definitions
+    funnel: FunnelStep[]
+    days: ({ day: string } & Record<Category, number>)[]
+    categories: Category[]
+  } | null
+}
+
+export interface TransactionsData {
+  window: InsightWindow
+  definitions: Definitions
+  summary: {
+    byStatus: Partial<Record<TxStatus, number>>
+    total: number
+    succeeded: number
+    pending: number
+    successRate: number | null
+    amountMismatch: number
+    retries: number
+    landedMedianSeconds: number | null
+  }
+  transactions: InsightTx[]
+  next: number | null
+}
+
+export interface TransactionDetail extends InsightTx {
+  buildId: string | null
+  fingerprintSize: number
+  transfers: { mint: string; raw: string; decimals: number; amount: number; direction: "in" | "out" }[]
+  events: InsightEvent[]
+}
+
+export interface ProtocolInsight extends Flows {
+  protocol: string
+  routes: string[] // the routes Hermes offers for it today
+  offered: boolean // false: Hermes no longer offers it, shown while it has records
+  wallets: number
+  returning: number
+  interactions: number
+  views: number
+  built: number
+  volumeUsd: number
+  successRate: number | null
+  assets: (Flows & { token: string })[]
+}
+
+export interface ProtocolsData {
+  window: InsightWindow
+  definitions: Definitions
+  history: InsightsHistory
+  protocols: ProtocolInsight[]
+  detail: {
+    protocol: string
+    days: (Flows & { day: string; wallets: number })[]
+    routes: (Flows & { route: string; built: number; wallets: number; successRate: number | null })[]
+  } | null
+}
+
+export interface PipelineHealth {
+  days: number
+  provider: string
+  buffer: number
+  counts: { day: string; metric: string; detail: string; count: number }[]
+  queue: {
+    initiated: number
+    awaiting: number
+    errors: number
+    oldestPending: string | null
+    lastVerified: string | null
+    lastFinalized: string | null
+    retried: number
+    attempts: number
+    unfinalized: number
+    lastRecorded: string | null
+  }
+  events: { lastClient: string | null; lastServer: string | null; clientHour: number; serverHour: number }
+  unlinked: number
+}
+
+export const TX_STATUS_LABEL: Record<TxStatus, string> = {
+  initiated: "Built",
+  signature_received: "Signed, checking",
+  verification_error: "Check failed, retrying",
+  confirmed: "Confirmed",
+  finalized: "Finalized",
+  failed: "Failed on chain",
+  expired: "Never landed",
+  abandoned: "Never signed",
+  mismatch: "Not this build",
+}
+
+export const TX_STATUS_TONE: Record<TxStatus, "good" | "warning" | "critical" | "info"> = {
+  initiated: "info",
+  signature_received: "info",
+  verification_error: "warning",
+  confirmed: "good",
+  finalized: "good",
+  failed: "critical",
+  expired: "warning",
+  abandoned: "info",
+  mismatch: "critical",
+}
+
+export const KIND_LABEL: Record<string, string> = {
+  deposit: "Deposit",
+  split: "Split part",
+  withdraw: "Withdrawal",
+  move: "Reroute",
+  "move-out": "Reroute, first step",
+  step: "Step of a flow",
+}
+
+export const CATEGORY_LABEL: Record<Category, string> = {
+  wallet: "Wallet",
+  discovery: "Discovery",
+  decision: "Decision",
+  transaction: "Transaction",
+  other: "Other",
+}
+
+// Plain names for each event, in the feed and filters
+export const EVENT_LABEL: Record<string, string> = {
+  wallet_connected: "Connected a wallet",
+  wallet_disconnected: "Disconnected",
+  page_viewed: "Opened a page",
+  opportunity_list_viewed: "Viewed the routes",
+  opportunity_viewed: "Picked a route",
+  protocol_detail_viewed: "Opened a route's details",
+  asset_selected: "Chose a token",
+  sort_changed: "Changed the sort",
+  filter_applied: "Changed a filter",
+  risk_preference_selected: "Answered Match",
+  strategy_selected: "Chose a strategy",
+  amount_entered: "Typed an amount",
+  quote_received: "Got quotes",
+  quote_requested: "Opened a review",
+  quote_rejected: "Closed a review unsigned",
+  portfolio_viewed: "Opened Portfolio",
+  alerts_enabled: "Turned on alerts",
+}
+
+export function eventLabel(name: string): string {
+  if (EVENT_LABEL[name]) return EVENT_LABEL[name]
+  const [family, ...rest] = name.split("_")
+  const stage = rest.join("_") as TxStatus
+  const what = family === "deposit" ? "Deposit" : family === "withdrawal" ? "Withdrawal" : family === "reroute" ? "Reroute" : family
+  return TX_STATUS_LABEL[stage] ? `${what}: ${TX_STATUS_LABEL[stage].toLowerCase()}` : name
+}
+
+// Query strings from filter objects, leaving out empty values, so filters stay in the page's address
+export function query(params: Record<string, string | number | null | undefined | false>): string {
+  const search = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value === null || value === undefined || value === "" || value === false) continue
+    search.set(key, String(value))
+  }
+  const text = search.toString()
+  return text ? `?${text}` : ""
+}

@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react"
 import type { GlobalControls, JupiterStats, Outliers, RpcProbe, SourceHealth, Stamped, Suspect, UsageDay, UsageFailure } from "@/lib/admin/api"
 import { ago, duration, num, pct } from "@/lib/admin/format"
 import { Badge, EmptyNote, ErrorNote, Field, GUTTER, inputClass, Notice, PageHeader, Panel, RoleNote, RouteName, Segmented, Stat, StatStrip, Switch, Table, Td, Updated, useAdminAction, useAdminData, useCan } from "../ui"
+import { PipelineHealth } from "../pipeline-health"
 
 interface DataHealth {
   sources: SourceHealth[]
@@ -256,6 +257,7 @@ export function DataPage() {
           </div>
         </>
       )}
+      <PipelineHealth />
     </div>
   )
 }

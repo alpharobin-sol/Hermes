@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import Constants from 'expo-constants'
+import * as Updates from 'expo-updates'
 import { useEffect, useState, type ReactNode } from 'react'
 import { AppState, Linking, View } from 'react-native'
 
@@ -18,6 +19,7 @@ import {
   unlinkTelegramAlerts,
   unwatch,
 } from '@/features/hermes/alerts'
+import { useAnalyticsPage, useAnalyticsSetting } from '@/features/hermes/analytics'
 import { HERMES_SITE } from '@/features/hermes/api'
 import { OnboardingSettings } from '@/features/hermes/onboarding'
 import { usePeg, useRoutes } from '@/features/hermes/data'
@@ -46,6 +48,11 @@ const LINKS: [string, string][] = [
   ['Privacy policy', `${HERMES_SITE}/docs/privacy`],
 ]
 
+const ANALYTICS: { value: 'on' | 'off'; label: string }[] = [
+  { value: 'on', label: 'On' },
+  { value: 'off', label: 'Off' },
+]
+
 const THEMES: { value: ThemeChoice; label: string }[] = [
   { value: 'system', label: 'System' },
   { value: 'night', label: 'Night' },
@@ -56,6 +63,8 @@ const THEMES: { value: ThemeChoice; label: string }[] = [
 // follow, and analytics. Then the links and what Hermes is.
 export default function SettingsScreen() {
   const { choice, setChoice } = useTheme()
+  const [analytics, setAnalytics] = useAnalyticsSetting()
+  useAnalyticsPage('settings')
   return (
     <Screen>
       <SectionHead eyebrow="Hermes" title="Settings" />
@@ -80,9 +89,16 @@ export default function SettingsScreen() {
         <View style={{ gap: 4 }}>
           <Txt style={{ fontFamily: fonts.semibold }}>Analytics</Txt>
           <Txt muted style={type.small}>
-            None. The app counts no visits or taps, so there is nothing to turn on or off.
+            What you do in the app goes to Hermes with your wallet’s address, as on the website: the routes you open,
+            the amounts you type, the quotes you ask for. Never a balance or a key. Off stops it at once.
           </Txt>
         </View>
+        <Segmented
+          options={ANALYTICS}
+          value={analytics ? 'on' : 'off'}
+          onChange={(next) => setAnalytics(next === 'on')}
+          label="Analytics"
+        />
       </Plaque>
 
       <Plaque innerStyle={{ paddingHorizontal: 8, paddingBottom: 8, gap: 4 }}>
@@ -103,11 +119,19 @@ export default function SettingsScreen() {
           no fee today. Nothing here is a promise of a return.
         </Txt>
         <Txt muted style={{ ...type.micro, textAlign: 'center' }}>
-          {`Version ${Constants.expoConfig?.version ?? '1.0.0'} · Mainnet beta, real funds`}
+          {`Version ${Constants.expoConfig?.version ?? '1.0.0'}${updatedText()} · Mainnet beta, real funds`}
         </Txt>
       </Plaque>
     </Screen>
   )
+}
+
+// The over-the-air update the app runs, when one has replaced the code the APK shipped with: its date, so support can
+// tell which code a phone has
+function updatedText(): string {
+  if (!Updates.isEnabled || Updates.isEmbeddedLaunch || !Updates.createdAt) return ''
+  const day = Updates.createdAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+  return `, updated ${day}`
 }
 
 const DENIED = 'Notifications are off for Hermes. Turn them on in Android settings, then try again.'

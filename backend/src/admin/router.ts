@@ -19,7 +19,7 @@ import { usageDays, usageFailures, usageTotals } from '../services/usage';
 import { walletStats } from '../services/wallets';
 import { checkAlertsNow } from '../services/alerts';
 import { DepositError } from '../services/errors';
-import { audit, auditRows, verifyChain } from './audit';
+import { audit, auditQuietly, auditRows, verifyChain } from './audit';
 import {
   AdminRequest,
   adminGate,
@@ -50,6 +50,25 @@ import { alertStats, broadcast, broadcastReach, testSend } from './alerts-admin'
 import { buildBurn, burnHistory, burnStatus, creatorFees } from './burn';
 import { apiUsageSummary, createApiKey, DEFAULT_KEYED_PER_MINUTE, envClients, listApiKeys, revokeApiKey } from '../services/api-keys';
 import { adminWebhooks, deleteWebhook, EVENT_NAMES, webhooksOn } from '../services/webhooks';
+import { reverifyTransaction } from '../services/transactions';
+import {
+  activityFeed,
+  activityInsights,
+  activitySchema,
+  classSchema,
+  filtersSchema,
+  insightsSummary,
+  pipelineHealth,
+  protocolInsights,
+  setWalletClass,
+  transactionDetail,
+  transactionList,
+  transactionsSchema,
+  walletClass,
+  walletDirectory,
+  walletProfile,
+  walletsSchema,
+} from './insights';
 
 /**
  * The admin API, under /api/admin, for the dashboard at admin.hermesagg.xyz. Every read needs a session; every change
@@ -626,6 +645,147 @@ router.get('/users', requireAdmin('viewer'), async (req, res) => {
   try {
     const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
     return res.json({ success: true, data: await walletStats(days) });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// ---------- Insights: wallets, activity, transactions and protocols from the intelligence records ----------
+
+// The records need the database; without it each insight page says so
+async function recordsOn(res: Response): Promise<boolean> {
+  if (pool && (await dbReady())) return true;
+  res.status(503).json({ success: false, error: 'The records need DATABASE_URL' });
+  return false;
+}
+
+function badRange(res: Response, error: unknown): boolean {
+  if (error instanceof RangeError) {
+    res.status(400).json({ success: false, error: error.message });
+    return true;
+  }
+  return false;
+}
+
+router.get('/insights/summary', requireAdmin('viewer'), async (req, res) => {
+  try {
+    if (!(await recordsOn(res))) return;
+    return res.json({ success: true, data: await insightsSummary(filtersSchema.parse(req.query)) });
+  } catch (error) {
+    if (badRange(res, error)) return;
+    return fail(res, error);
+  }
+});
+
+router.get('/insights/wallets', requireAdmin('viewer'), async (req, res) => {
+  try {
+    if (!(await recordsOn(res))) return;
+    return res.json({ success: true, data: await walletDirectory(walletsSchema.parse(req.query)) });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// A wallet's own records are the most personal thing the admin shows: each admin's look at one is logged, once in
+// ten minutes per wallet
+const walletViews = new Map<string, number>();
+router.get('/insights/wallets/:address', requireAdmin('viewer'), async (req: AdminRequest, res) => {
+  try {
+    if (!(await recordsOn(res))) return;
+    const address = wallet.parse(req.params.address);
+    const before = req.query.before ? z.coerce.number().int().positive().parse(req.query.before) : null;
+    const profile = await walletProfile(address, before);
+    if (!profile) return res.status(404).json({ success: false, error: 'Hermes has no record of this wallet' });
+    const key = `${req.admin!.email}:${address}`;
+    if ((walletViews.get(key) ?? 0) < Date.now() - 10 * 60_000) {
+      walletViews.set(key, Date.now());
+      if (walletViews.size > 5_000) walletViews.clear();
+      auditQuietly({ actor: req.admin!.email, role: req.admin!.role, ip: clientIp(req), action: 'wallet.view', target: address });
+    }
+    return res.json({ success: true, data: profile });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// Internal and test wallets leave the counts; their records stay
+router.put('/insights/wallets/:address/class', requireAdmin('operator'), async (req: AdminRequest, res) => {
+  try {
+    if (!(await recordsOn(res))) return;
+    const address = wallet.parse(req.params.address);
+    const next = classSchema.parse(req.body);
+    const before = await walletClass(address);
+    if (!before) throw new DepositError('Hermes has no record of this wallet', 404);
+    const after = { class: next.class, note: next.note || null };
+    await change(req, 'wallet.class', address, before, after, () => setWalletClass(address, next));
+    return res.json({ success: true, data: after });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.get('/insights/activity', requireAdmin('viewer'), async (req, res) => {
+  try {
+    if (!(await recordsOn(res))) return;
+    const query = activitySchema.parse(req.query);
+    const [feed, insights] = await Promise.all([activityFeed(query), query.before ? Promise.resolve(null) : activityInsights(query)]);
+    return res.json({ success: true, data: { ...feed, insights } });
+  } catch (error) {
+    if (badRange(res, error)) return;
+    return fail(res, error);
+  }
+});
+
+router.get('/insights/transactions', requireAdmin('viewer'), async (req, res) => {
+  try {
+    if (!(await recordsOn(res))) return;
+    return res.json({ success: true, data: await transactionList(transactionsSchema.parse(req.query)) });
+  } catch (error) {
+    if (badRange(res, error)) return;
+    return fail(res, error);
+  }
+});
+
+router.get('/insights/transactions/:key', requireAdmin('viewer'), async (req, res) => {
+  try {
+    if (!(await recordsOn(res))) return;
+    const key = z.string().trim().min(1).max(100).parse(req.params.key);
+    const detail = await transactionDetail(key);
+    if (!detail) return res.status(404).json({ success: false, error: 'No transaction with that id or signature' });
+    return res.json({ success: true, data: detail });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// Read one transaction from the chain again now
+router.post('/insights/transactions/:id/verify', requireAdmin('operator'), async (req: AdminRequest, res) => {
+  try {
+    if (!(await recordsOn(res))) return;
+    const id = z.coerce.number().int().positive().parse(req.params.id);
+    const result = await change(req, 'transaction.verify', String(id), null, null, () => reverifyTransaction(id));
+    return res.json({ success: true, data: result });
+  } catch (error) {
+    if (error instanceof RangeError) return res.status(404).json({ success: false, error: error.message });
+    return fail(res, error);
+  }
+});
+
+router.get('/insights/protocols', requireAdmin('viewer'), async (req, res) => {
+  try {
+    if (!(await recordsOn(res))) return;
+    return res.json({ success: true, data: await protocolInsights(filtersSchema.parse(req.query)) });
+  } catch (error) {
+    if (badRange(res, error)) return;
+    return fail(res, error);
+  }
+});
+
+router.get('/insights/pipeline', requireAdmin('viewer'), async (req, res) => {
+  try {
+    if (!(await recordsOn(res))) return;
+    const days = [7, 14, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 14;
+    return res.json({ success: true, data: await pipelineHealth(days) });
   } catch (error) {
     return fail(res, error);
   }
