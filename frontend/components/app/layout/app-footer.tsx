@@ -3,6 +3,7 @@ import Link from "next/link"
 import { Mark } from "./mark"
 import { SocialLinks } from "./social-links"
 import { CookieSettingsButton } from "@/components/consent/consent-banner"
+import { TokenAddress } from "@/components/site/token-address"
 
 export function AppFooter() {
   return (
@@ -31,6 +32,7 @@ export function AppFooter() {
               Status
             </Link>
           </div>
+          <TokenAddress className="text-small text-muted-foreground" addressClassName="hover:text-foreground" />
         </div>
 
         <SocialLinks />

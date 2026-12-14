@@ -30,6 +30,8 @@ const nextConfig = {
       // /docs to /app/docs redirect and loops.
       { source: '/app/docs', missing: ADMIN_HOST, destination: '/docs', permanent: true },
       { source: '/app/docs/:path*', missing: ADMIN_HOST, destination: '/docs/:path*', permanent: true },
+      // The private beta's code page came off at launch (14 Dec 2026): a saved link to it opens the app.
+      { source: '/access', missing: ADMIN_HOST, destination: '/app', permanent: false },
     ]
   },
   // The service worker must never be cached, so a new version reaches phones right away
