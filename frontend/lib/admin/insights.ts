@@ -26,7 +26,20 @@ export interface InsightWindow {
 }
 
 export type Definitions = Record<
-  "timezone" | "active" | "daw" | "new" | "returning" | "deposits" | "withdrawals" | "volume" | "net" | "success" | "tvl" | "internal" | "consent",
+  | "timezone"
+  | "active"
+  | "daw"
+  | "new"
+  | "returning"
+  | "deposits"
+  | "withdrawals"
+  | "volume"
+  | "net"
+  | "success"
+  | "tvl"
+  | "internal"
+  | "consent"
+  | "counts",
   string
 >
 
@@ -93,9 +106,18 @@ export interface InsightTx {
   landedSeconds: number | null
 }
 
+// Where the transactions come from: the days before the records' first full day (countsFrom to countsTo, null when the
+// range has none) take them from the daily counts Overview shows, which hold no wallet
+export interface InsightsHistory {
+  recordsFrom: string | null
+  countsFrom: string | null
+  countsTo: string | null
+}
+
 export interface InsightsSummary {
   window: InsightWindow
   definitions: Definitions
+  history: InsightsHistory
   freshness: { lastEvent: string | null; lastTransaction: string | null; lastVerified: string | null }
   wallets: { total: number; daw: number; waw: number; maw: number; active: number; new: number; returning: number }
   flows: Flows & { volumeUsd: number; netUsd: number }
@@ -221,6 +243,7 @@ export interface ProtocolInsight extends Flows {
 export interface ProtocolsData {
   window: InsightWindow
   definitions: Definitions
+  history: InsightsHistory
   protocols: ProtocolInsight[]
   detail: {
     protocol: string

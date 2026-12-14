@@ -10,6 +10,7 @@ import { CATEGORY_LABEL, eventLabel, KIND_LABEL, query, type InsightsSummary } f
 import { useAdminHref } from "../admin-shell"
 import { ColumnChart, RankedBars, ViewToggle, type ChartView, type Column } from "../charts"
 import {
+  CountsNote,
   DefinitionsNote,
   EventProps,
   FilterBar,
@@ -99,6 +100,7 @@ function SummaryBody({ data, loading, book }: { data: InsightsSummary; loading: 
           ]}
         />
       </div>
+      <CountsNote history={data.history} />
 
       <StatStrip label="Wallets" className="md:grid-cols-3 xl:grid-cols-6">
         <Stat label="Wallets seen" value={num(w.total)} sub="Since Hermes began keeping them" />
@@ -112,7 +114,11 @@ function SummaryBody({ data, loading, book }: { data: InsightsSummary; loading: 
       <StatStrip label="Money moved" className="md:grid-cols-3 xl:grid-cols-6">
         <Stat label="Deposits" value={num(flows.deposits)} sub={usd(flows.depositUsd)} />
         <Stat label="Withdrawals" value={num(flows.withdrawals)} sub={usd(flows.withdrawalUsd)} />
-        <Stat label="Verified volume" value={usd(flows.volumeUsd, true)} sub={flows.reroutes ? `${num(flows.reroutes)} Reroutes not added` : "Deposits and withdrawals"} />
+        <Stat
+          label={data.history.countsTo ? "Volume" : "Verified volume"}
+          value={usd(flows.volumeUsd, true)}
+          sub={flows.reroutes ? `${num(flows.reroutes)} ${flows.reroutes === 1 ? "Reroute" : "Reroutes"} not added` : "Deposits and withdrawals"}
+        />
         <Stat label="Net flow" value={usd(flows.netUsd, true)} sub="Deposits less withdrawals" />
         <Stat
           label="Success rate"
@@ -273,14 +279,18 @@ function SummaryBody({ data, loading, book }: { data: InsightsSummary; loading: 
               ))}
             </Table>
           ) : (
-            <EmptyNote>No transaction in this range</EmptyNote>
+            <EmptyNote>
+              {data.history.countsTo
+                ? "No transaction recorded one by one in this range yet. The totals above include the daily counts"
+                : "No transaction in this range"}
+            </EmptyNote>
           )}
         </Panel>
       </div>
 
       <DefinitionsNote
         definitions={data.definitions}
-        keys={["timezone", "active", "daw", "new", "returning", "deposits", "withdrawals", "volume", "net", "success", "tvl", "internal", "consent"]}
+        keys={["timezone", "active", "daw", "new", "returning", "deposits", "withdrawals", "volume", "net", "success", "tvl", "internal", "consent", "counts"]}
       />
     </div>
   )

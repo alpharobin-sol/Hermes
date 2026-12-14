@@ -8,11 +8,20 @@ import { Check, Copy, ExternalLink } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { protocolName } from "@/lib/protocol-logos"
 import type { AdminRoute } from "@/lib/admin/api"
-import { ago, dateTime, shortAddress } from "@/lib/admin/format"
-import { query, TX_STATUS_LABEL, TX_STATUS_TONE, type Definitions, type Include, type Token, type TxStatus } from "@/lib/admin/insights"
+import { ago, dateTime, shortAddress, shortDay } from "@/lib/admin/format"
+import {
+  query,
+  TX_STATUS_LABEL,
+  TX_STATUS_TONE,
+  type Definitions,
+  type Include,
+  type InsightsHistory,
+  type Token,
+  type TxStatus,
+} from "@/lib/admin/insights"
 import { RouteLogo } from "@/components/route-logo"
 import { useAdminHref } from "./admin-shell"
-import { Badge, inputClass, Segmented, Switch, useAdminData } from "./ui"
+import { Badge, inputClass, Notice, Segmented, Switch, useAdminData } from "./ui"
 
 // The pieces every insights page shares: filters kept in the page's address (so a view can be shared), the wallet,
 // route and protocol labels, status badges, copy buttons and the metric definitions.
@@ -335,6 +344,18 @@ export function Freshness({ items }: { items: { label: string; at: string | null
         </span>
       ))}
     </p>
+  )
+}
+
+// Days before the transaction records began read the daily counts Overview shows: say which, and what they lack
+export function CountsNote({ history }: { history: InsightsHistory | undefined }) {
+  if (!history?.countsTo) return null
+  return (
+    <Notice tone="info">
+      Transactions through {shortDay(history.countsTo)} come from the daily counts Overview shows, kept before Hermes
+      recorded each transaction. Those days have no wallets, so they can&apos;t leave out internal or test wallets, and the
+      lists of wallets and transactions start {history.recordsFrom ? `on ${shortDay(history.recordsFrom)}` : "with the first record"}.
+    </Notice>
   )
 }
 
