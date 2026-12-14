@@ -19,6 +19,7 @@ import { markPortfolioChanged } from "@/lib/portfolio-changed"
 import { markStep } from "@/lib/onboarding"
 import { reportUsage } from "@/lib/api/usage"
 import { PriceCheck } from "./price-check"
+import { useQuoteTracking } from "./use-quote-tracking"
 
 // A deposit paid with another token than the route's own (Pay with). One swap when Jupiter reaches the token the route
 // holds in the wallet (staking tokens, Jupiter Lend). Into a position, the swap and the deposit share one transaction
@@ -67,6 +68,7 @@ export function PayDialog({
   const { addHeld } = useAlerts()
 
   const [status, setStatus] = useState<Status>("quoting")
+  useQuoteTracking(open, "pay", route.id, status)
   const [quote, setQuote] = useState<DepositQuote | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [signature, setSignature] = useState<string | null>(null)

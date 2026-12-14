@@ -18,6 +18,7 @@ import { RouteLogo } from "@/components/route-logo"
 import { reportUsage } from "@/lib/api/usage"
 import { TokenToggle, tokenChoices } from "./token-toggle"
 import { PriceCheck } from "./price-check"
+import { useQuoteTracking } from "./use-quote-tracking"
 
 // Withdraw from a position in the wallet, the way a deposit works in reverse: Hermes builds the transaction and the
 // wallet signs it. Staking tokens swap back to SOL on Jupiter. Kamino Lend and Jupiter Lend pay the token back.
@@ -75,6 +76,7 @@ export function WithdrawDialog({
   const [all, setAll] = useState(false)
   const [receive, setReceive] = useState(position.token)
   const [status, setStatus] = useState<Status>("idle")
+  useQuoteTracking(open, "withdraw", position.routeId, status)
   const [quote, setQuote] = useState<WithdrawQuote | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [signature, setSignature] = useState<string | null>(null)

@@ -24,6 +24,7 @@ import { compareRoutes, isTopRated, type SortBy, type View } from "./safety"
 import { Onboarding } from "./onboarding"
 import { SplitDialog, SplitToggle, splitAmounts, splitCandidates, splitCap, splitReserve, type SplitSize, type SplitState } from "./split"
 import { MatchDialog, compareMatch, fitsMatch, readMatch, saveMatch, type MatchPrefs } from "./match"
+import { track } from "@/lib/analytics"
 
 const RATE_REFRESH_MS = 60 * 1000
 
@@ -211,6 +212,45 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
     .sort()
   const live = useLiveQuotes(selectedToken.symbol, numericAmount, quoteIds, reviewOpen || splitReviewOpen)
 
+  // In-app events (lib/analytics.ts, after Accept All). The page once per visit; the list each time its token or view
+  // settles (a link that opens on another token or Match moves it once, not twice); an amount once typing has settled;
+  // and the live quotes the first time they arrive for that amount, never on the 15-second refresh.
+  useEffect(() => track("page_viewed", { page: "app" }), [])
+  const listView = match ? "match" : view === "all" ? "all" : "top_rated"
+  const listedKey = useRef("")
+  useEffect(() => {
+    const key = `${selectedToken.symbol}:${listView}`
+    const timer = setTimeout(() => {
+      if (listedKey.current === key) return
+      listedKey.current = key
+      track("opportunity_list_viewed", { token: selectedToken.symbol, view: listView, sort: sortBy })
+    }, 600)
+    return () => clearTimeout(timer)
+  }, [selectedToken.symbol, listView, sortBy])
+  const [settledAmount, setSettledAmount] = useState<string | null>(null)
+  const enteredKey = useRef("")
+  useEffect(() => {
+    if (!(numericAmount > 0)) return
+    const key = `${selectedToken.symbol}:${numericAmount}`
+    const timer = setTimeout(() => {
+      setSettledAmount(key)
+      if (enteredKey.current === key) return
+      enteredKey.current = key
+      track("amount_entered", { token: selectedToken.symbol, amount: numericAmount })
+    }, 1500)
+    return () => clearTimeout(timer)
+  }, [selectedToken.symbol, numericAmount])
+  const quotedKey = useRef("")
+  useEffect(() => {
+    const key = `${selectedToken.symbol}:${numericAmount}`
+    if (settledAmount !== key || live.status !== "ready" || quotedKey.current === key) return
+    const quoted = Object.values(live.byRoute).filter((entry) => entry.quote).length
+    if (quoted === 0) return
+    quotedKey.current = key
+    const best = boardBest(visibleRoutes, numericAmount, live, horizon, match).quoted?.id
+    track("quote_received", { token: selectedToken.symbol, amount: numericAmount, best, quoted })
+  }, [settledAmount, live, selectedToken.symbol, numericAmount, visibleRoutes, horizon, match])
+
   // The split's routes and parts, and quotes for one part's amount
   const candidates = useMemo(() => splitCandidates(forToken), [forToken])
   const splitActive = splitOn && candidates.length >= 2
@@ -273,6 +313,9 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
           options: [selectedToken, ...tokens.filter((token) => token.symbol !== selectedToken.symbol)],
           pay: payToken,
           onPay: (symbol) => {
+            const next = symbol && symbol !== selectedToken.symbol ? symbol : null
+            if (next !== (payToken?.symbol ?? null))
+              track("strategy_selected", next ? { strategy: "pay_with", pay: next } : { strategy: "single" })
             setPaySymbol(symbol)
             setPayQuick(null)
           },
@@ -293,11 +336,14 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
       setHorizon(matchPrefs.horizon)
       setSelectedId(null)
     }
+    if (sort !== sortBy) track("sort_changed", { sort })
     setSortBy(sort)
   }
 
   // New answers show their best route: it becomes the pick, and a split ends
   const applyMatch = (prefs: MatchPrefs) => {
+    track("risk_preference_selected", { risk: prefs.risk, horizon: prefs.horizon, liquidity: prefs.access })
+    if (sortBy !== "match") track("sort_changed", { sort: "match" })
     saveMatch(prefs)
     setMatchPrefs(prefs)
     setHorizon(prefs.horizon)
@@ -310,6 +356,7 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
 
   // While Match sorts, the time is one of the answers, so a new horizon is saved with them
   const handleHorizon = (next: Horizon) => {
+    if (next !== horizon) track("filter_applied", { filter: "horizon", value: next })
     setHorizon(next)
     if (match) {
       const prefs = { ...match, horizon: next }
@@ -321,9 +368,15 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
   const split: SplitState = {
     available: candidates.length >= 2,
     on: splitActive,
-    onChange: setSplitOn,
+    onChange: (on: boolean) => {
+      if (on !== splitActive) track("strategy_selected", on ? { strategy: "split", parts: Math.min(splitSize, candidates.length) } : { strategy: "single" })
+      setSplitOn(on)
+    },
     size: splitSize,
-    onSize: setSplitSize,
+    onSize: (size: SplitSize) => {
+      if (size !== splitSize && splitActive) track("strategy_selected", { strategy: "split", parts: Math.min(size, candidates.length) })
+      setSplitSize(size)
+    },
     maxSize: Math.min(3, candidates.length),
     routes: splitRoutes,
     amounts: splitParts,
@@ -358,8 +411,14 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
     numericAmount > 0 &&
     (payToken ? payQuick?.pct === pct && payQuick.amount === numericAmount : numericAmount === quickAmount(pct))
 
+  const handleView = (next: View) => {
+    if (next !== view) track("filter_applied", { filter: "view", value: next === "all" ? "all" : "top_rated" })
+    setView(next)
+  }
+
   const handleToken = (symbol: string) => {
     if (symbol === selectedToken.symbol) return
+    track("asset_selected", { token: symbol })
     // An amount typed for one token means nothing for another, nor what it was paid with
     setSelectedSymbol(symbol)
     setPaySymbol(null)
@@ -372,6 +431,7 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
   // On phones the list sits under the deposit card, so picking a route brings the card back into view. Picking one
   // route means a single deposit, so it ends a split.
   const handleSelect = (id: string) => {
+    if (id !== selectedRoute?.id) track("opportunity_viewed", { route: id })
     setSelectedId(id)
     setSplitOn(false)
     if (window.matchMedia("(max-width: 1023px)").matches) {
@@ -465,7 +525,7 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
         totalForToken={forToken.length}
         sameToken={forToken}
         view={view}
-        onView={setView}
+        onView={handleView}
         expanded={expanded}
         onExpandedChange={setExpanded}
         sortBy={sortBy}
@@ -476,6 +536,7 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
         onHorizon={handleHorizon}
         route={loading || error ? null : selectedRoute}
         onSelectRoute={(id) => {
+          if (id !== selectedRoute?.id) track("opportunity_viewed", { route: id })
           setSelectedId(id)
           setSplitOn(false)
         }}
@@ -490,7 +551,7 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
         live={live}
         token={selectedToken.symbol}
         view={view}
-        onView={setView}
+        onView={handleView}
         expanded={expanded}
         onExpandedChange={setExpanded}
         sortBy={sortBy}

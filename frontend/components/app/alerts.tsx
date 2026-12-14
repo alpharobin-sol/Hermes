@@ -40,6 +40,7 @@ import {
   type Platform,
   type TelegramLink,
 } from "@/lib/alerts"
+import { track } from "@/lib/analytics"
 
 // Alerts: the routes this device watches and the routes its wallet holds, and the three ways they arrive: this
 // browser's notifications, email, or Telegram through Tala. Shared by the route bells, Portfolio and Settings.
@@ -104,6 +105,13 @@ const EMAIL_POLL_MS = 3000
 const TELEGRAM_POLL_MS = 2500
 
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id))
+
+// In-app events (lib/analytics.ts, after Accept All): a channel turned on for a route or for the wallet's positions.
+// Email counts when its link is asked for, Telegram once Tala has the chat.
+function trackAlerts(channel: "push" | "email" | "telegram", route: YieldRoute | null, positions: string[] | null) {
+  if (route) track("alerts_enabled", { channel, scope: "route", route: route.id })
+  else if (positions) track("alerts_enabled", { channel, scope: "positions" })
+}
 
 export function AlertsProvider({ children }: { children: React.ReactNode }) {
   const [support, setSupport] = useState<AlertsSupport>("unsupported")
@@ -236,6 +244,7 @@ export function AlertsProvider({ children }: { children: React.ReactNode }) {
         setWatched(saved.routes)
         setHeld(saved.held)
         setPush(true)
+        trackAlerts("push", route, positions)
         show(id, "on", route, positions)
       } catch (err) {
         subscribingFor.current = -1
@@ -314,6 +323,7 @@ export function AlertsProvider({ children }: { children: React.ReactNode }) {
           setWatched(saved.routes)
           setHeld(saved.held)
         }
+        trackAlerts("email", route, positions)
         show(id, started.confirmed ? "email-on" : "email-sent", route, positions)
       } catch (err) {
         show(id, guide.step === "email-sent" ? "email-sent" : "email", route, positions, err instanceof Error ? err.message : FALLBACK_ERROR)
@@ -395,6 +405,7 @@ export function AlertsProvider({ children }: { children: React.ReactNode }) {
       await saveAlerts(lists).catch(() => {})
       setWatched(lists.routes)
       setHeld(lists.held)
+      trackAlerts("telegram", guideRoute, guidePositions)
       show(id, "telegram-on", guideRoute, guidePositions)
     }
     const timer = setInterval(check, TELEGRAM_POLL_MS)

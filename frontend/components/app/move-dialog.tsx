@@ -21,6 +21,7 @@ import { RouteLogo } from "@/components/route-logo"
 import { reportUsage } from "@/lib/api/usage"
 import { TokenToggle, tokenChoices } from "./token-toggle"
 import { PriceCheck } from "./price-check"
+import { useQuoteTracking } from "./use-quote-tracking"
 
 // Reroute: move a position into another route. Hermes proposes, the wallet signs. For the same token, a staking token to
 // a staking token is one Jupiter swap, and anything with lending in it is a withdrawal and a deposit. Into another token
@@ -123,6 +124,7 @@ export function MoveDialog({
   const [amount, setAmount] = useState("")
   const [all, setAll] = useState(true)
   const [status, setStatus] = useState<Status>("idle")
+  useQuoteTracking(open, "reroute", position.routeId, status)
   const [quote, setQuote] = useState<MoveQuote | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [signature, setSignature] = useState<string | null>(null)
