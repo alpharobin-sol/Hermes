@@ -262,9 +262,9 @@ export default function Privacy() {
             ],
             [
               "Jupiter",
-              "Your browser asks it for swap quotes and prices. The API asks it to build swaps for your wallet and reads Jupiter Lend positions, and the price of the token whose buys Tala posts",
+              "Your browser asks it for swap quotes and prices. The API asks it to build swaps for your wallet and reads Jupiter Lend positions, and the price of $HERMES for its page and for the buys Tala posts",
             ],
-            ["DexScreener", "Lists the pools of the token whose buys Tala posts. No wallet or other data about you goes to it"],
+            ["DexScreener", "Lists the pools of $HERMES for its page and for the buys Tala posts. No wallet or other data about you goes to it"],
             [
               "Jito",
               "Your browser sends it the swaps you sign, to land them away from front-running. The API reads Jito's recent tips to price each swap's tip",

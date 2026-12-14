@@ -37,6 +37,7 @@ const COLUMNS = [
     links: [
       { href: "https://x.com/Hermes_agg", label: "X", external: true },
       { href: "https://t.me/+I2pSaIdIykgwMDQ0", label: "Telegram", external: true },
+      { href: "/token", label: "$HERMES token" },
       { href: "/brand", label: "Brand" },
     ],
   },

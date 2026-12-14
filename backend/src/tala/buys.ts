@@ -3,6 +3,7 @@ import { Connection, ParsedTransactionWithMeta, PublicKey } from '@solana/web3.j
 import type { Api } from 'grammy';
 import { CoinGeckoStream, StreamState } from '../services/coingecko-stream';
 import { dbReady, pool } from '../services/db';
+import { HERMES_MINT } from '../services/hermes-mint';
 import { logger } from '../utils/logger';
 import { renameRow, talaEnv } from './settings';
 
@@ -80,9 +81,9 @@ export function validMint(value: string | undefined | null): string | null {
   }
 }
 
-// The mint Tala uses when /buys names none: the Hermes token Hermes burns
+// The mint Tala uses when /buys names none and /ca answers with: TALA_BUYS_MINT or BURN_MINT when set, else $HERMES
 export function defaultMint(): string | null {
-  return validMint(talaEnv('BUYS_MINT')) ?? validMint(process.env.BURN_MINT);
+  return validMint(talaEnv('BUYS_MINT')) ?? validMint(process.env.BURN_MINT) ?? HERMES_MINT;
 }
 
 // ---------- Reading a buy from a transaction ----------
