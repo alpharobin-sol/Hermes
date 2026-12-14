@@ -24,6 +24,7 @@ import { useAlerts } from "./alerts"
 import { HorizonToggle, LiveBadge, estimatedReturn, formatEarned, horizonSuffix, type Horizon, type LiveQuotes } from "./live-quotes"
 import { JitoRow, Notice, Row, base64ToBytes } from "./deposit-dialog"
 import type { BalanceIssue } from "./deposit-panel"
+import { useQuoteTracking } from "./use-quote-tracking"
 
 // TOP RATED SPLIT
 // One deposit spread evenly across the two or three highest-scoring top rated routes for the token, in the app's
@@ -389,6 +390,7 @@ export function SplitDialog({
   // The parts as they stood when the dialog opened: what the user reviews is what gets built
   const [{ routes, amounts }] = useState(() => ({ routes: openedRoutes, amounts: openedAmounts }))
   const [status, setStatus] = useState<SplitStatus>("ready")
+  useQuoteTracking(open, "split", undefined, status)
   const [error, setError] = useState<string | null>(null)
   const [parts, setParts] = useState<PartState[]>(() => routes.map(() => ({ status: "waiting", signature: null, quote: null, note: null })))
   const inFlight = useRef<AbortController | null>(null)

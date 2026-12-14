@@ -1,8 +1,8 @@
 "use client"
 
-import { ReactNode, useMemo } from "react"
+import { ReactNode, useEffect, useMemo, useRef } from "react"
 import { WalletAdapterNetwork } from "@solana/wallet-adapter-base"
-import { ConnectionProvider, WalletProvider } from "@solana/wallet-adapter-react"
+import { ConnectionProvider, WalletProvider, useWallet } from "@solana/wallet-adapter-react"
 import { WalletModalProvider } from "@solana/wallet-adapter-react-ui"
 import { PhantomWalletAdapter } from "@solana/wallet-adapter-phantom"
 import { SolflareWalletAdapter } from "@solana/wallet-adapter-solflare"
@@ -15,6 +15,7 @@ import {
   registerMwa,
 } from "@solana-mobile/wallet-standard-mobile"
 import { IS_DEVNET } from "@/lib/network"
+import { setAnalyticsWallet, track } from "@/lib/analytics"
 
 import "@solana/wallet-adapter-react-ui/styles.css"
 
@@ -37,6 +38,52 @@ if (IN_WEB_SHELL && typeof window !== "undefined") {
     chainSelector: createDefaultChainSelector(),
     onWalletNotFound: createDefaultWalletNotFoundHandler(),
   })
+}
+
+// The tab's last connected wallet, so a reload that restores the same wallet (autoConnect) isn't a new connection
+const CONNECTED_KEY = "hermes.analytics.connected"
+
+function readConnected(): string | null {
+  try {
+    return sessionStorage.getItem(CONNECTED_KEY)
+  } catch {
+    return null
+  }
+}
+
+function writeConnected(address: string | null) {
+  try {
+    if (address) sessionStorage.setItem(CONNECTED_KEY, address)
+    else sessionStorage.removeItem(CONNECTED_KEY)
+  } catch {
+    // Storage is off: the next reload counts as a new connection
+  }
+}
+
+// In-app events (lib/analytics.ts): the connected wallet goes with each event, and a connection or a disconnection
+// is an event of its own. Sent only after Accept All; tracking never touches the wallet itself.
+function WalletAnalytics() {
+  const { publicKey, wallet } = useWallet()
+  const address = publicKey?.toBase58() ?? null
+  const previous = useRef<string | null>(null)
+
+  useEffect(() => {
+    const before = previous.current
+    previous.current = address
+    if (address === before) return
+    if (before && address !== before) {
+      track("wallet_disconnected", {})
+      writeConnected(null)
+    }
+    setAnalyticsWallet(address)
+    if (address && readConnected() !== address) {
+      const walletApp = wallet?.adapter.name.replace(/[^A-Za-z0-9 .+_-]/g, "").trim().slice(0, 40)
+      track("wallet_connected", walletApp ? { walletApp } : {})
+      writeConnected(address)
+    }
+  }, [address, wallet])
+
+  return null
 }
 
 export default function WalletAdapterProvider({
@@ -64,6 +111,7 @@ export default function WalletAdapterProvider({
     <ConnectionProvider endpoint={endpoint}>
       {/* autoConnect lets select() connect the chosen wallet, and restores it on reload */}
       <WalletProvider wallets={wallets} autoConnect>
+        <WalletAnalytics />
         <WalletModalProvider>{children}</WalletModalProvider>
       </WalletProvider>
     </ConnectionProvider>

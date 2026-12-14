@@ -45,6 +45,10 @@ export default function Cookies() {
               "The routes this device watches or holds, and the codes Hermes knows your email or Telegram link by.",
             ],
             [
+              "Visit id (with your OK)",
+              "Only after Accept All: a random id for this visit, kept for the tab until you close it or leave it 30 minutes, so Hermes can tell one visit's steps apart. With it, a note that this tab already said your wallet connected, so a reload doesn't say it twice.",
+            ],
+            [
               "Alert worker",
               "In the app, a small script your browser keeps so it can show alerts while Hermes is closed. It only shows notifications, and nothing reaches it until you turn alerts on.",
             ],
@@ -71,8 +75,19 @@ export default function Cookies() {
           alert emails. <Out href="https://vercel.com/docs/analytics/privacy-policy">Vercel&apos;s analytics privacy page</Out>{" "}
           says more.
         </p>
+        <p>
+          With your OK, the app also sends Hermes what you do in it, with your wallet&apos;s address once you connect: the
+          pages you open, the token, sort and route you pick, the amounts you type, the quotes you ask for. The{" "}
+          <Link href="/docs/privacy#keeps" className={LINK}>
+            Privacy policy
+          </Link>{" "}
+          lists each one and how long Hermes keeps it.
+        </p>
         <Callout>
-          <p>Deny All keeps analytics off. Nothing else on Hermes changes.</p>
+          <p>
+            Deny All keeps analytics off. Nothing else on Hermes changes: the transactions Hermes builds for you are
+            recorded either way, as the Privacy policy says.
+          </p>
         </Callout>
       </Section>
 

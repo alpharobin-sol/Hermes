@@ -448,6 +448,110 @@ const SCHEMA = `
   alter table watch_events add column if not exists in_epoch boolean;
   create index if not exists watch_events_route on watch_events (route_id, last_at desc);
   delete from watch_events where first_at < now() - interval '90 days';
+
+  -- Admin intelligence (14 Dec 2026, owner's call: keep addresses, with consent; services/events.ts and
+  -- services/transactions.ts). A wallet is its public address on one network, never a person: no accounts, no names.
+  -- class marks the owner's internal and test wallets so the admin's numbers can leave them out without deleting them.
+  create table if not exists wallets (
+    id bigserial primary key,
+    address text not null,
+    network text not null,
+    first_seen_at timestamptz not null default now(),
+    last_active_at timestamptz not null default now(),
+    class text not null default 'user',
+    class_note text,
+    unique (address, network)
+  );
+  create index if not exists wallets_last_active on wallets (last_active_at desc);
+
+  -- What a wallet did in the app: events the browser sent after Accept All (source web or android), and each
+  -- transaction's stages, which the API records itself (source api). Checked against services/events.ts. Kept 400 days.
+  create table if not exists activity_events (
+    id bigserial primary key,
+    client_event_id text unique,
+    event_name text not null,
+    event_version smallint not null default 1,
+    wallet_id bigint references wallets(id) on delete cascade,
+    session_id text,
+    client_occurred_at timestamptz,
+    received_at timestamptz not null default now(),
+    surface text,
+    route_id text,
+    protocol_id text,
+    token text,
+    amount numeric,
+    transaction_id bigint,
+    properties jsonb not null default '{}',
+    source text not null,
+    app_version text
+  );
+  create index if not exists activity_events_received on activity_events (received_at desc);
+  create index if not exists activity_events_wallet on activity_events (wallet_id, received_at desc);
+  create index if not exists activity_events_name on activity_events (event_name, received_at desc);
+  create index if not exists activity_events_protocol on activity_events (protocol_id, received_at desc);
+  create index if not exists activity_events_session on activity_events (session_id) where wallet_id is null;
+
+  -- Every transaction Hermes built, from the build to what the chain says. The browser only reports a signature: the
+  -- status, amounts and transfers come from the chain (services/transactions.ts). Kept two years.
+  create table if not exists transactions (
+    id bigserial primary key,
+    build_id text unique,
+    signature text unique,
+    wallet_id bigint references wallets(id) on delete cascade,
+    network text not null,
+    kind text not null,
+    route_id text not null,
+    from_route_id text,
+    protocol_id text,
+    token text not null,
+    asset_mint text,
+    requested_amount numeric not null,
+    usd_value numeric,
+    price_source text,
+    price_at timestamptz,
+    fingerprint text[],
+    status text not null,
+    slot bigint,
+    block_time timestamptz,
+    fee_lamports bigint,
+    verified_amount numeric,
+    verified_usd numeric,
+    amount_mismatch boolean,
+    verification_provider text,
+    verified_at timestamptz,
+    verify_attempts integer not null default 0,
+    failure_reason text,
+    sent_via text,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now()
+  );
+  create index if not exists transactions_created on transactions (created_at desc);
+  create index if not exists transactions_wallet on transactions (wallet_id, created_at desc);
+  create index if not exists transactions_status on transactions (status, updated_at);
+  create index if not exists transactions_protocol on transactions (protocol_id, created_at desc);
+
+  -- What moved in or out of the wallet in a verified transaction, net per token, in raw units and decimals. One row per
+  -- token, so a route with several legs counts once.
+  create table if not exists transaction_transfers (
+    id bigserial primary key,
+    transaction_id bigint not null references transactions(id) on delete cascade,
+    token_mint text not null,
+    amount_raw numeric not null,
+    decimals smallint not null,
+    amount_decimal numeric not null,
+    direction text not null,
+    unique (transaction_id, token_mint)
+  );
+
+  -- How the intelligence pipeline itself is doing, per day: events received, refused and why, duplicates, write
+  -- failures, transactions verified and verification errors. Counts only, 90 days.
+  create table if not exists analytics_health (
+    day date not null,
+    metric text not null,
+    detail text not null default '',
+    count integer not null default 0,
+    primary key (day, metric, detail)
+  );
 `;
 
 let ready: Promise<boolean> | null = null;

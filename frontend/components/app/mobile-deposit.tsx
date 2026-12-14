@@ -28,6 +28,7 @@ import { HorizonToggle, LiveBadge, bestQuoteRoute, type Horizon, type LiveQuotes
 import { SplitAction, SplitCard, SplitMessages, type SplitState } from "./split"
 import { PayMessages, PayWithPicker, type PayWithState } from "./pay-with"
 import { MatchChip, type MatchPrefs } from "./match"
+import { track } from "@/lib/analytics"
 
 interface MobileDepositProps {
   tokens: Token[]
@@ -112,6 +113,10 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
   // there was no way to see a route's history, score parts or market). Opened from the Details arrow, kept open while
   // the amount changes or another route is picked.
   const [details, setDetails] = useState(false)
+  const toggleDetails = () => {
+    if (!details && route) track("protocol_detail_viewed", { route: route.id, part: "details" })
+    setDetails(!details)
+  }
   const splitting = !!split?.on
   // Paid with another token, the balance shown is that token's
   const paying = !splitting && !!payWith?.pay
@@ -238,7 +243,7 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
             match={match}
             onChangeMatch={onChangeMatch}
             details={details}
-            onDetails={() => setDetails((open) => !open)}
+            onDetails={toggleDetails}
           />
         )}
 
@@ -246,7 +251,7 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
         {route && !splitting && showRoutes && (
           <button
             type="button"
-            onClick={() => setDetails((open) => !open)}
+            onClick={toggleDetails}
             aria-expanded={details}
             aria-controls={DETAILS_ID}
             aria-label={`${details ? "Hide" : "Show"} ${route.name} in detail`}

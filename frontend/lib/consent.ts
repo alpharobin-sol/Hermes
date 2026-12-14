@@ -14,7 +14,8 @@ import { useEffect, useState } from "react"
 const COOKIE = "hermes_consent"
 const EVENT = "hermes:consent"
 const OPEN_EVENT = "hermes:consent-open"
-export const CONSENT_VERSION = 1
+// 2 (14 Dec 2026): Accept All also sends Hermes what you do in the app, with your wallet's address
+export const CONSENT_VERSION = 2
 const MAX_AGE_S = 365 * 24 * 60 * 60
 
 type Source = "banner" | "settings" | "gpc"

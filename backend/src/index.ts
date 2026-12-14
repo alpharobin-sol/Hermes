@@ -14,6 +14,8 @@ import { loadControls } from './services/controls';
 import { sweepUsage } from './services/usage';
 import { sweepSendOutcomes } from './services/send-outcomes';
 import { flushWalletCounts } from './services/wallets';
+import { flushEvents, runEventsMaintenance } from './services/events';
+import { runTransactionsMaintenance } from './services/transactions';
 import { loadFits } from './services/fuse';
 import { flushApiUsage, loadApiKeys } from './services/api-keys';
 import { checkWebhooks, checkWebhooksNow } from './services/webhooks';
@@ -67,6 +69,10 @@ function main() {
     void flushApiUsage();
     // Distinct wallets per day, for the admin's Users page
     void flushWalletCounts();
+    // The admin's intelligence: in-app events written, transactions finalized or read again (services/events.ts,
+    // services/transactions.ts)
+    void runEventsMaintenance();
+    void runTransactionsMaintenance();
     // Hermes's own uptime record, a mark every 5 minutes (the status page)
     void markUptime();
     // Each staking token's DEX liquidity in SOL, every 10 minutes in memory, for the liquidity drain alert
@@ -80,6 +86,7 @@ function main() {
     clearInterval(solanaWatchTimer);
     void flushApiUsage();
     void flushWalletCounts();
+    void flushEvents();
     server.close(() => {
       logger.info('HTTP server closed');
       process.exit(0);

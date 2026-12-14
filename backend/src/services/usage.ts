@@ -8,6 +8,13 @@ import { depositCap, getRoute, InputToken } from '../registry/routes';
 import { solanaNetwork } from '../config/runtime';
 import { expectationFor, measure, recordFill, recordSend, SentVia, SwapExpect } from './fills';
 import { markWallet, WalletAction } from './wallets';
+import {
+  recordTransactionBuild,
+  recordTransactionLanded,
+  recordTransactionMissing,
+  recordTransactionSignature,
+  useFingerprint,
+} from './transactions';
 
 /**
  * USAGE
@@ -46,6 +53,14 @@ function fingerprintOf(programs: string[], instructions: { programIdIndex: numbe
     .filter((ix) => ix.program && ix.program !== COMPUTE_BUDGET)
     .map((ix) => createHash('sha256').update(ix.program).update(':').update(bs58.encode(ix.data)).digest('hex').slice(0, 24));
 }
+
+// How a landed transaction's instructions read, for the transaction records' own checks (services/transactions.ts)
+useFingerprint((tx) =>
+  fingerprintOf(
+    tx.transaction.message.staticAccountKeys.map((key) => key.toBase58()),
+    tx.transaction.message.compiledInstructions.map((ix) => ({ programIdIndex: ix.programIdIndex, data: ix.data }))
+  )
+);
 
 export function fingerprintTransaction(base64: string): string[] {
   return readTransaction(base64).fingerprint;
@@ -159,6 +174,18 @@ export async function recordBuild(input: {
       ]
     );
     if (counts(input.kind)) await addDaily(today(), input.kind, input.routeId, input.fromRouteId ?? '', input.token, { built: 1 });
+    // The admin's record of this transaction, with the wallet that pays for it (services/transactions.ts)
+    void recordTransactionBuild({
+      buildId: id,
+      kind: input.kind,
+      routeId: input.routeId,
+      fromRouteId: input.fromRouteId ?? null,
+      token: input.token,
+      amount: input.amount,
+      usd: price !== null ? input.amount * price : null,
+      feePayer,
+      fingerprint,
+    });
     return id;
   } catch (error) {
     logger.warn(`Usage build not counted: ${error instanceof Error ? error.message : error}`);
@@ -268,6 +295,7 @@ export async function reportSignature(
   if (!row) return 'unknown';
   if (via) remember(lastVia, id, via);
   if (landedMs !== null) remember(landedIn, id, landedMs);
+  void recordTransactionSignature(id, signature, via);
   if (!row.signed) {
     const updated = await pool!.query('update usage_pending set signed = true where id = $1 and signed = false', [id]);
     if (updated.rowCount && counts(row.kind)) await addDaily(dayOf(row), row.kind, row.route_id, row.from_route_id, row.token, { signed: 1 });
@@ -309,7 +337,10 @@ async function follow(id: string, signature: string): Promise<void> {
       logger.info(`Usage check for a build failed: ${error instanceof Error ? error.message : error}`);
     }
   }
-  if (missing) await neverLanded(id);
+  if (missing) {
+    await neverLanded(id);
+    await recordTransactionMissing(id);
+  }
 }
 
 async function neverLanded(id: string): Promise<void> {
@@ -331,7 +362,10 @@ async function settle(id: string, signature: string): Promise<boolean> {
   const tx = await historyConnection.getTransaction(signature, { maxSupportedTransactionVersion: 0, commitment: 'confirmed' });
   if (!tx) return false;
   // Landed before Hermes built it: not this build
-  if (tx.blockTime && tx.blockTime * 1000 < new Date(row.built_at).getTime() - 60_000) return true;
+  if (tx.blockTime && tx.blockTime * 1000 < new Date(row.built_at).getTime() - 60_000) {
+    await recordTransactionLanded(id, signature, tx, false);
+    return true;
+  }
   const message = tx.transaction.message;
   const landed = new Set(
     fingerprintOf(
@@ -339,13 +373,18 @@ async function settle(id: string, signature: string): Promise<boolean> {
       message.compiledInstructions.map((ix) => ({ programIdIndex: ix.programIdIndex, data: ix.data }))
     )
   );
-  if (!row.fingerprint.every((entry) => landed.has(entry))) return true;
+  if (!row.fingerprint.every((entry) => landed.has(entry))) {
+    await recordTransactionLanded(id, signature, tx, false);
+    return true;
+  }
 
   const sigHash = createHash('sha256').update(signature).digest('hex');
   const first = await pool!.query('insert into usage_seen (sig_hash) values ($1) on conflict do nothing', [sigHash]);
   if (!first.rowCount) return true;
   const gone = await pool!.query('delete from usage_pending where id = $1', [id]);
   if (!gone.rowCount) return true;
+  // The admin's record: status, amounts and what moved in and out of the wallet, from the chain
+  await recordTransactionLanded(id, signature, tx, true);
 
   // What the swap in it filled at, against its quote, and how it was sent (Engine IV)
   const via = lastVia.get(id) ?? null;
