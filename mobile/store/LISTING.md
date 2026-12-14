@@ -89,8 +89,9 @@ A release, step by step:
 
 1. Raise `version` and `android.versionCode` in `app.json` (1.0.0 was versionCode 1).
 2. Build without a signature: `npx expo prebuild -p android --clean`, then in `android/app/build.gradle` delete the
-   `signingConfig signingConfigs.debug` line inside `buildTypes { release { ... } }`, then
-   `./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a`. The APK is
+   `signingConfig signingConfigs.debug` line inside `buildTypes { release { ... } }`, raise Gradle's class memory in
+   `android/gradle.properties` (`org.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=1536m`: since expo-updates the
+   default 512m runs out), then `./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a`. The APK is
    `android/app/build/outputs/apk/release/app-release-unsigned.apk`. Record the version's native fingerprint in
    `store/runtimes.json` (`node node_modules/expo-updates/bin/cli fingerprint:generate --platform android`, its `hash`),
    with the versionCode: updates for that version are checked against it (below).
