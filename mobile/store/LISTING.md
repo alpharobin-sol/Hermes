@@ -11,8 +11,11 @@ against Solana Mobile's docs, the Publisher Policy (21 Jul 2026) and the Develop
    and write What's New, which mints the Release NFT.
 4. Review takes 3 to 4 business days for a new app and 1 to 2 for an update. Results come by email. After 5 business
    days, ask in Solana Mobile's Discord, `#dev-answers`.
-5. Once approved, set `SEEKER_STORE_URL` on Vercel to the app's dApp Store link and redeploy: the line over the
-   site's header turns from "Hermes for Android is coming to Seeker" to "Hermes is live on Seeker" with Get the app.
+5. Approved and published on 13 Dec 2026. The line over the site's header says "Hermes is live on Seeker", and Get the
+   app opens hermesagg.xyz/seeker. A listing has no web page, only `solanadappstore://details?id=xyz.hermesagg.app`,
+   which opens it on a phone with the dApp Store: the page offers that link on Android and the steps to find Hermes
+   by name everywhere. Its screenshots are copies of `screenshots/1-home`, `2-quotes` and `5-score`
+   (`frontend/public/seeker`): retake them together.
 
 The listing needs a website (https://www.hermesagg.xyz), a support and contact email (team@hermesagg.xyz), the terms
 (https://www.hermesagg.xyz/docs/terms) and the privacy policy (https://www.hermesagg.xyz/docs/privacy). The portal

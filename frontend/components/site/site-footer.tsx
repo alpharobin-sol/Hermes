@@ -11,6 +11,7 @@ const COLUMNS = [
     title: "Product",
     links: [
       { href: "/app", label: "Launch app" },
+      { href: "/seeker", label: "Android app" },
       { href: "/routes", label: "Routes" },
       { href: "/app/portfolio", label: "Portfolio" },
       { href: "/docs", label: "Docs" },
