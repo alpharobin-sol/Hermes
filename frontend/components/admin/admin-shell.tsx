@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
 import {
   Activity,
+  ArrowLeftRight,
   BarChart3,
   Bell,
   Braces,
@@ -13,12 +14,15 @@ import {
   CircleUserRound,
   CornerDownLeft,
   Flame,
+  Gauge,
   KeyRound,
   Landmark,
   LayoutDashboard,
   LogOut,
   Menu,
   Moon,
+  MousePointerClick,
+  Network,
   Radar,
   Route,
   ScrollText,
@@ -27,6 +31,7 @@ import {
   Siren,
   Sun,
   Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react"
 
@@ -54,7 +59,26 @@ import { Dot, toneDot, toneText, type Tone } from "./ui"
 // on the page's own ground (folding to a rail of icons), the pages on a raised plate, one keyline for the top bar and
 // the page (24px in), and the state users see always in the sidebar's foot. Every motion here is 150 to 200ms.
 
-type Key = "overview" | "intelligence" | "data" | "users" | "usage" | "alerts" | "routes" | "controls" | "safety" | "api" | "burn" | "vault" | "audit" | "access"
+type Key =
+  | "overview"
+  | "intelligence"
+  | "data"
+  | "users"
+  | "usage"
+  | "alerts"
+  | "insights"
+  | "wallets"
+  | "activity"
+  | "transactions"
+  | "protocols"
+  | "routes"
+  | "controls"
+  | "safety"
+  | "api"
+  | "burn"
+  | "vault"
+  | "audit"
+  | "access"
 interface NavItem {
   key: Key
   href: string
@@ -72,6 +96,16 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
       { key: "users", href: "/users", label: "Users", icon: Users },
       { key: "usage", href: "/usage", label: "Usage", icon: BarChart3 },
       { key: "alerts", href: "/alerts", label: "Alerts", icon: Bell },
+    ],
+  },
+  {
+    label: "Insights",
+    items: [
+      { key: "insights", href: "/insights", label: "Summary", icon: Gauge },
+      { key: "wallets", href: "/wallets", label: "Wallets", icon: Wallet },
+      { key: "activity", href: "/activity", label: "Activity", icon: MousePointerClick },
+      { key: "transactions", href: "/transactions", label: "Transactions", icon: ArrowLeftRight },
+      { key: "protocols", href: "/protocols", label: "Protocols", icon: Network },
     ],
   },
   {
