@@ -8,7 +8,7 @@ import { protocolName } from "@/lib/protocol-logos"
 import { query, type ProtocolInsight, type ProtocolsData } from "@/lib/admin/insights"
 import { cn } from "@/lib/utils"
 import { ColumnChart, RankedBars, ViewToggle, type ChartView, type Column } from "../charts"
-import { DefinitionsNote, FilterBar, ProtocolLabel, RouteLabel, useInsightFilters, useRouteBook } from "../insights-kit"
+import { CountsNote, DefinitionsNote, FilterBar, ProtocolLabel, RouteLabel, useInsightFilters, useRouteBook } from "../insights-kit"
 import { EmptyNote, ErrorNote, GUTTER, Notice, PageHeader, Panel, Segmented, Table, Td, useAdminData } from "../ui"
 
 // Every protocol Hermes routes to, side by side: who used it, what went in and out, and how its transactions ended.
@@ -44,6 +44,7 @@ export function ProtocolsPage() {
       {off ? <Notice tone="info">The records need DATABASE_URL on the API. Nothing is recorded until it is set.</Notice> : <ErrorNote error={error} />}
       {!off && (
         <div className={cn(`flex flex-col ${GUTTER} transition-opacity duration-150`, loading && "opacity-60")}>
+          <CountsNote history={data?.history} />
           {data?.detail && <Detail data={data} protocol={selected} book={book} onClose={() => set({ protocol: null })} />}
           <Panel title="Every protocol" note="Open one for its days, routes and tokens">
             {data ? (
@@ -99,7 +100,7 @@ export function ProtocolsPage() {
               A transaction&apos;s protocol comes from Hermes&apos;s route registry when the API builds it, never from the browser
             </p>
           </Panel>
-          <DefinitionsNote definitions={data?.definitions} keys={["active", "returning", "deposits", "withdrawals", "volume", "success", "internal", "timezone"]} />
+          <DefinitionsNote definitions={data?.definitions} keys={["active", "returning", "deposits", "withdrawals", "volume", "success", "internal", "counts", "timezone"]} />
         </div>
       )}
     </div>

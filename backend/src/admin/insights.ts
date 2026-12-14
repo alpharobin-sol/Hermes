@@ -33,6 +33,8 @@ export const DEFINITIONS = {
   tvl: 'TVL is not shown: Hermes doesn’t read every position a wallet holds, and cumulative deposits are not TVL.',
   internal: 'Wallets marked internal or test are left out of counts unless you include them. Their records stay.',
   consent: 'In-app events come only from visitors who chose Accept All. Transactions are recorded for every wallet.',
+  counts:
+    'Before the transaction records began (14 Dec 2026), Hermes kept daily counts only, the ones Overview shows: deposits, withdrawals and Reroutes per route, with no wallet or signature. Days before the records’ first full day take their transactions from those counts, so these totals match Overview’s. Those days can’t leave out internal or test wallets, and their dollars are the amount asked for at Jupiter’s price when Hermes built it.',
 } as const;
 
 const OK = ['confirmed', 'finalized'];
@@ -126,6 +128,109 @@ function txWhere(filters: Filters, window: Window, p: Params, alias = 't'): stri
   parts.push(`(${alias}.wallet_id is null or ${classOk(filters)})`);
   return parts.join(' and ');
 }
+
+// ---------- Before the records: the daily counts ----------
+
+// The first UTC day the transaction records cover whole: the day after the first record. Until a record exists, none.
+async function recordsFrom(): Promise<string | null> {
+  const row = (await pool!.query(`select min(created_at) as first from transactions where network = $1`, [solanaNetwork()])).rows[0];
+  if (!row?.first) return null;
+  return isoDay(startOfDay(new Date(row.first).getTime()) + DAY_MS);
+}
+
+interface Split {
+  // Records count from here (ISO): the window's start, or the records' first full day if later
+  recordsWindow: Window;
+  // Days before it, inside the window, taken from the daily counts
+  countsFrom: string | null;
+  countsTo: string | null; // the last such day
+  recordsFrom: string | null;
+}
+
+async function splitWindow(window: Window): Promise<Split> {
+  const first = await recordsFrom();
+  // Without a record yet, every day so far comes from the counts
+  const cut = first ?? isoDay(startOfDay(Date.now()) + DAY_MS);
+  const cutMs = Date.parse(`${cut}T00:00:00Z`);
+  const fromMs = Date.parse(window.from);
+  const toMs = Date.parse(window.to);
+  const recordsStart = Math.min(Math.max(fromMs, cutMs), toMs);
+  const countsEnd = Math.min(cutMs, toMs); // exclusive
+  return {
+    recordsWindow: { ...window, from: new Date(recordsStart).toISOString() },
+    countsFrom: countsEnd > fromMs ? window.fromDay : null,
+    countsTo: countsEnd > fromMs ? isoDay(countsEnd - DAY_MS) : null,
+    recordsFrom: first,
+  };
+}
+
+interface CountRow extends Flows {
+  day: string;
+  route: string;
+  protocol: string | null;
+  token: string;
+  built: number;
+  ended: number;
+  depositAmount: number;
+  withdrawalAmount: number;
+}
+
+// usage_daily rows for the days before the records, with the request's token and protocol. They hold no wallet, so the
+// wallet-class filter can't apply.
+async function dailyCounts(filters: Filters, split: Split): Promise<CountRow[]> {
+  if (!split.countsFrom || !split.countsTo) return [];
+  const p = new Params();
+  const where = [`day >= ${p.add(split.countsFrom)}::date`, `day <= ${p.add(split.countsTo)}::date`, `kind <> 'step'`];
+  if (filters.token) where.push(`token = ${p.add(filters.token)}`);
+  const rows = (
+    await pool!.query(
+      `select day, kind, route_id, token, sum(built) as built, sum(confirmed) as confirmed, sum(failed) as failed,
+              sum(volume) as volume, sum(volume_usd) as volume_usd
+       from usage_daily where ${where.join(' and ')} group by 1, 2, 3, 4`,
+      p.values
+    )
+  ).rows;
+  const out: CountRow[] = [];
+  for (const row of rows) {
+    const protocol = getRoute(row.route_id)?.protocol ?? null;
+    if (filters.protocol && protocol !== filters.protocol) continue;
+    const confirmed = num(row.confirmed);
+    const deposit = DEPOSIT_KINDS.includes(row.kind);
+    const withdraw = WITHDRAW_KINDS.includes(row.kind);
+    out.push({
+      day: isoDay(new Date(row.day).getTime()),
+      route: row.route_id,
+      protocol,
+      token: row.token,
+      built: num(row.built),
+      ended: confirmed + num(row.failed),
+      deposits: deposit ? confirmed : 0,
+      depositUsd: deposit ? num(row.volume_usd) : 0,
+      withdrawals: withdraw ? confirmed : 0,
+      withdrawalUsd: withdraw ? num(row.volume_usd) : 0,
+      reroutes: REROUTE_KINDS.includes(row.kind) ? confirmed : 0,
+      succeeded: confirmed,
+      failed: num(row.failed),
+      depositAmount: deposit ? num(row.volume) : 0,
+      withdrawalAmount: withdraw ? num(row.volume) : 0,
+    });
+  }
+  return out;
+}
+
+const FLOW_KEYS = ['deposits', 'depositUsd', 'withdrawals', 'withdrawalUsd', 'reroutes', 'succeeded', 'failed'] as const;
+
+// Flows plus the counts' rows that match
+function addFlows<T extends Flows>(into: T, rows: CountRow[]): T {
+  const out = { ...into };
+  for (const row of rows) for (const key of FLOW_KEYS) out[key] += row[key];
+  return out;
+}
+
+const sumOf = (rows: CountRow[], key: 'built' | 'ended' | 'depositAmount' | 'withdrawalAmount') => rows.reduce((total, row) => total + row[key], 0);
+
+// What the page says about where its numbers come from
+const historyOf = (split: Split) => ({ recordsFrom: split.recordsFrom, countsFrom: split.countsFrom, countsTo: split.countsTo });
 
 function eventWhere(filters: Filters, window: Window, p: Params, alias = 'e'): string {
   const parts = [`${alias}.received_at >= ${p.add(window.from)}`, `${alias}.received_at < ${p.add(window.to)}`];
@@ -309,6 +414,9 @@ function txRow(row: Record<string, any>): TxRow {
 export async function insightsSummary(filters: Filters) {
   const window = windowOf(filters);
   const now = startOfDay(Date.now());
+  // Transactions come from the records from their first full day, and from the daily counts before it
+  const split = await splitWindow(window);
+  const rw = split.recordsWindow;
 
   // Active today, in 7 and in 30 days, whatever the window
   const pa = new Params();
@@ -350,7 +458,7 @@ export async function insightsSummary(filters: Filters) {
 
   // Transactions in the window
   const pt = new Params();
-  const tw = txWhere(filters, window, pt);
+  const tw = txWhere(filters, rw, pt);
   const txQ = pool!.query(
     `select ${txSums()},
             count(*) filter (where t.status in (${list(PENDING)})) as pending,
@@ -371,7 +479,7 @@ export async function insightsSummary(filters: Filters) {
   const nf2 = pd.add(window.from);
   const nt2 = pd.add(window.to);
   const net2 = pd.add(solanaNetwork());
-  const twD = txWhere(filters, window, pd);
+  const twD = txWhere(filters, rw, pd);
   const daysQ = pool!.query(
     `with days as (select generate_series(${d1}::date, ${d2}::date, interval '1 day')::date as day),
      a as (
@@ -403,14 +511,14 @@ export async function insightsSummary(filters: Filters) {
 
   // Protocols and assets
   const pp = new Params();
-  const tp = txWhere(filters, window, pp);
+  const tp = txWhere(filters, rw, pp);
   const protocolsQ = pool!.query(
     `select t.protocol_id, count(distinct t.wallet_id) filter (where t.status in (${list(OK)})) as wallets, ${txSums()}
      from transactions t left join wallets w on w.id = t.wallet_id where ${tp} group by 1`,
     pp.values
   );
   const pas = new Params();
-  const tas = txWhere(filters, window, pas);
+  const tas = txWhere(filters, rw, pas);
   const assetsQ = pool!.query(
     `select t.token, ${txSums()},
             coalesce(sum(t.verified_amount) filter (where t.kind in (${list(DEPOSIT_KINDS)}) and t.status in (${list(OK)})), 0) as deposit_amount,
@@ -433,7 +541,7 @@ export async function insightsSummary(filters: Filters) {
             (select max(verified_at) from transactions where status in ('confirmed', 'finalized', 'failed')) as last_verified`
   );
 
-  const [rolling, wallets, fresh, tx, days, events, protocols, assets, recentEvents, recentTx, freshness] = await Promise.all([
+  const [rolling, wallets, fresh, tx, days, events, protocols, assets, recentEvents, recentTx, freshness, counted] = await Promise.all([
     rollingQ,
     walletsQ,
     newQ,
@@ -445,10 +553,13 @@ export async function insightsSummary(filters: Filters) {
     recentEventsQ,
     recentTxQ,
     freshnessQ,
+    dailyCounts(filters, split),
   ]);
 
   const t = tx.rows[0] ?? {};
-  const flows = flowsOf(t);
+  const flows = addFlows(flowsOf(t), counted);
+  const built = num(t.built) + sumOf(counted, 'built');
+  const ended = num(t.ended) + sumOf(counted, 'ended');
   const categories = new Map<string, { category: string; events: number; names: { name: string; events: number; wallets: number }[] }>();
   for (const category of CATEGORIES) categories.set(category, { category, events: 0, names: [] });
   for (const row of events.rows) {
@@ -460,9 +571,33 @@ export async function insightsSummary(filters: Filters) {
   }
   for (const entry of categories.values()) entry.names.sort((a, b) => b.events - a.events);
 
+  // Protocols and assets: the records' rows with the counts' added, and any the counts alone have
+  const protocolRows = new Map<string, { protocol: string; wallets: number } & Flows>();
+  for (const row of protocols.rows) {
+    if (!row.protocol_id) continue;
+    protocolRows.set(row.protocol_id, { protocol: row.protocol_id as string, wallets: num(row.wallets), ...flowsOf(row) });
+  }
+  for (const row of counted) {
+    if (!row.protocol) continue;
+    const entry = protocolRows.get(row.protocol) ?? { protocol: row.protocol, wallets: 0, ...flowsOf(undefined) };
+    protocolRows.set(row.protocol, addFlows(entry, [row]));
+  }
+  const assetRows = new Map<string, { token: string; depositAmount: number; withdrawalAmount: number } & Flows>();
+  for (const row of assets.rows) {
+    assetRows.set(row.token, { token: row.token as string, depositAmount: num(row.deposit_amount), withdrawalAmount: num(row.withdrawal_amount), ...flowsOf(row) });
+  }
+  for (const row of counted) {
+    const entry = assetRows.get(row.token) ?? { token: row.token, depositAmount: 0, withdrawalAmount: 0, ...flowsOf(undefined) };
+    const next = addFlows(entry, [row]);
+    next.depositAmount += row.depositAmount;
+    next.withdrawalAmount += row.withdrawalAmount;
+    assetRows.set(row.token, next);
+  }
+
   return {
     window,
     definitions: DEFINITIONS,
+    history: historyOf(split),
     freshness: {
       lastEvent: iso(freshness.rows[0]?.last_event),
       lastTransaction: iso(freshness.rows[0]?.last_transaction),
@@ -483,30 +618,30 @@ export async function insightsSummary(filters: Filters) {
       netUsd: flows.depositUsd - flows.withdrawalUsd,
     },
     outcomes: {
-      built: num(t.built),
+      built,
       succeeded: flows.succeeded,
       failed: flows.failed,
       pending: num(t.pending),
       abandoned: num(t.abandoned),
       mismatch: num(t.mismatch),
       amountMismatch: num(t.amount_mismatch),
-      successRate: num(t.ended) > 0 ? flows.succeeded / num(t.ended) : null,
+      successRate: ended > 0 ? flows.succeeded / ended : null,
     },
-    days: days.rows.map((row) => ({
-      day: isoDay(new Date(row.day).getTime()),
-      active: num(row.active),
-      returning: num(row.returning),
-      new: num(row.new),
-      ...flowsOf(row),
-    })),
+    days: days.rows.map((row) => {
+      const day = isoDay(new Date(row.day).getTime());
+      return {
+        day,
+        active: num(row.active),
+        returning: num(row.returning),
+        new: num(row.new),
+        ...addFlows(flowsOf(row), counted.filter((entry) => entry.day === day)),
+      };
+    }),
     categories: [...categories.values()],
-    protocols: protocols.rows
-      .filter((row) => row.protocol_id)
-      .map((row) => ({ protocol: row.protocol_id as string, wallets: num(row.wallets), ...flowsOf(row) }))
-      .sort((a, b) => b.depositUsd + b.withdrawalUsd - (a.depositUsd + a.withdrawalUsd) || b.succeeded - a.succeeded),
-    assets: assets.rows
-      .map((row) => ({ token: row.token as string, depositAmount: num(row.deposit_amount), withdrawalAmount: num(row.withdrawal_amount), ...flowsOf(row) }))
-      .sort((a, b) => b.depositUsd + b.withdrawalUsd - (a.depositUsd + a.withdrawalUsd)),
+    protocols: [...protocolRows.values()].sort(
+      (a, b) => b.depositUsd + b.withdrawalUsd - (a.depositUsd + a.withdrawalUsd) || b.succeeded - a.succeeded
+    ),
+    assets: [...assetRows.values()].sort((a, b) => b.depositUsd + b.withdrawalUsd - (a.depositUsd + a.withdrawalUsd)),
     recentEvents: recentEvents.rows.map(eventRow),
     recentTransactions: recentTx.rows.map(txRow),
   };
@@ -909,8 +1044,10 @@ export async function transactionDetail(key: string) {
 
 export async function protocolInsights(filters: Filters) {
   const window = windowOf(filters);
+  const split = await splitWindow(window);
+  const rw = split.recordsWindow;
   const p = new Params();
-  const tw = txWhere({ ...filters, protocol: undefined }, window, p);
+  const tw = txWhere({ ...filters, protocol: undefined }, rw, p);
   const txQ = pool!.query(
     `select t.protocol_id, count(distinct t.wallet_id) as tx_wallets, count(*) as built, ${txSums()},
             count(*) filter (where t.status in (${list(ENDED)})) as ended
@@ -941,22 +1078,29 @@ export async function protocolInsights(filters: Filters) {
     pu.values
   );
   const pa = new Params();
-  const ta = txWhere({ ...filters, protocol: undefined }, window, pa);
+  const ta = txWhere({ ...filters, protocol: undefined }, rw, pa);
   const assetsQ = pool!.query(
     `select t.protocol_id, t.token, ${txSums()} from transactions t left join wallets w on w.id = t.wallet_id
      where ${ta} and t.protocol_id is not null group by 1, 2`,
     pa.values
   );
-  const [tx, ev, unique, assets] = await Promise.all([txQ, evQ, uniqueQ, assetsQ]);
+  const [tx, ev, unique, assets, countedAll] = await Promise.all([txQ, evQ, uniqueQ, assetsQ, dailyCounts({ ...filters, protocol: undefined }, split)]);
+  const counted = countedAll.filter((row) => row.protocol);
 
   const ids = new Set<string>(OFFERED);
   for (const row of [...tx.rows, ...ev.rows, ...unique.rows]) if (row.protocol_id) ids.add(row.protocol_id);
+  for (const row of counted) ids.add(row.protocol!);
   const get = (rows: Record<string, any>[], id: string) => rows.find((row) => row.protocol_id === id);
   const protocols = [...ids].map((id) => {
     const t = get(tx.rows, id);
     const e = get(ev.rows, id);
     const u = get(unique.rows, id);
-    const flows = flowsOf(t);
+    const mine = counted.filter((row) => row.protocol === id);
+    const flows = addFlows(flowsOf(t), mine);
+    const ended = num(t?.ended) + sumOf(mine, 'ended');
+    const tokens = new Map<string, { token: string } & Flows>();
+    for (const row of assets.rows.filter((row) => row.protocol_id === id)) tokens.set(row.token, { token: row.token as string, ...flowsOf(row) });
+    for (const row of mine) tokens.set(row.token, addFlows(tokens.get(row.token) ?? { token: row.token, ...flowsOf(undefined) }, [row]));
     return {
       protocol: id,
       routes: HERMES_ROUTES.filter((route) => route.protocol === id).map((route) => route.id),
@@ -965,11 +1109,11 @@ export async function protocolInsights(filters: Filters) {
       returning: num(u?.returning),
       interactions: num(e?.interactions),
       views: num(e?.views),
-      built: num(t?.built),
+      built: num(t?.built) + sumOf(mine, 'built'),
       ...flows,
       volumeUsd: flows.depositUsd + flows.withdrawalUsd,
-      successRate: num(t?.ended) > 0 ? flows.succeeded / num(t?.ended) : null,
-      assets: assets.rows.filter((row) => row.protocol_id === id).map((row) => ({ token: row.token as string, ...flowsOf(row) })),
+      successRate: ended > 0 ? flows.succeeded / ended : null,
+      assets: [...tokens.values()],
     };
   });
   protocols.sort((a, b) => b.volumeUsd - a.volumeUsd || b.wallets - a.wallets || b.interactions - a.interactions || a.protocol.localeCompare(b.protocol));
@@ -978,7 +1122,7 @@ export async function protocolInsights(filters: Filters) {
   let detail = null;
   if (filters.protocol) {
     const pd = new Params();
-    const twd = txWhere(filters, window, pd);
+    const twd = txWhere(filters, rw, pd);
     const d1 = pd.add(window.fromDay);
     const d2 = pd.add(window.toDay);
     const [series, routes] = await Promise.all([
@@ -991,7 +1135,7 @@ export async function protocolInsights(filters: Filters) {
       ),
       (() => {
         const pr = new Params();
-        const twr = txWhere(filters, window, pr);
+        const twr = txWhere(filters, rw, pr);
         return pool!.query(
           `select t.route_id, count(*) as built, count(distinct t.wallet_id) as wallets, ${txSums()}, count(*) filter (where t.status in (${list(ENDED)})) as ended
            from transactions t left join wallets w on w.id = t.wallet_id where ${twr} group by 1`,
@@ -999,19 +1143,28 @@ export async function protocolInsights(filters: Filters) {
         );
       })(),
     ]);
+    const mine = counted.filter((row) => row.protocol === filters.protocol);
+    const routeRows = new Map<string, { route: string; built: number; wallets: number; ended: number } & Flows>();
+    for (const row of routes.rows) {
+      routeRows.set(row.route_id, { route: row.route_id as string, built: num(row.built), wallets: num(row.wallets), ended: num(row.ended), ...flowsOf(row) });
+    }
+    for (const row of mine) {
+      const entry = routeRows.get(row.route) ?? { route: row.route, built: 0, wallets: 0, ended: 0, ...flowsOf(undefined) };
+      const next = addFlows(entry, [row]);
+      next.built += row.built;
+      next.ended += row.ended;
+      routeRows.set(row.route, next);
+    }
     detail = {
       protocol: filters.protocol,
-      days: series.rows.map((row) => ({ day: isoDay(new Date(row.day).getTime()), wallets: num(row.wallets), ...flowsOf(row) })),
-      routes: routes.rows.map((row) => ({
-        route: row.route_id as string,
-        built: num(row.built),
-        wallets: num(row.wallets),
-        ...flowsOf(row),
-        successRate: num(row.ended) > 0 ? num(row.succeeded) / num(row.ended) : null,
-      })),
+      days: series.rows.map((row) => {
+        const day = isoDay(new Date(row.day).getTime());
+        return { day, wallets: num(row.wallets), ...addFlows(flowsOf(row), mine.filter((entry) => entry.day === day)) };
+      }),
+      routes: [...routeRows.values()].map(({ ended, ...row }) => ({ ...row, successRate: ended > 0 ? row.succeeded / ended : null })),
     };
   }
-  return { window, definitions: DEFINITIONS, protocols, detail };
+  return { window, definitions: DEFINITIONS, history: historyOf(split), protocols, detail };
 }
 
 function activitySqlByProtocol(filters: Filters, from: string, to: string, p: Params): string {
