@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
+import * as Clipboard from 'expo-clipboard'
 import Constants from 'expo-constants'
 import * as Updates from 'expo-updates'
 import { useEffect, useState, type ReactNode } from 'react'
-import { AppState, Linking, View } from 'react-native'
+import { AppState, Linking, Pressable, View } from 'react-native'
 
 import { AlertChannels, useAlertChannelsOffered, useAlertState } from '@/features/hermes/alert-channels'
 import { FALLBACK_ERROR } from '@/features/hermes/alert-server'
@@ -23,7 +24,8 @@ import { useAnalyticsPage, useAnalyticsSetting } from '@/features/hermes/analyti
 import { HERMES_SITE } from '@/features/hermes/api'
 import { OnboardingSettings } from '@/features/hermes/onboarding'
 import { usePeg, useRoutes } from '@/features/hermes/data'
-import { fonts, radius, type, useTheme, type ThemeChoice } from '@/features/hermes/theme'
+import { fonts, radius, tabular, type, useTheme, type ThemeChoice } from '@/features/hermes/theme'
+import { HERMES_TOKEN } from '@/features/hermes/token'
 import {
   Button,
   Diamond,
@@ -108,6 +110,8 @@ export default function SettingsScreen() {
         ))}
       </Plaque>
 
+      <TokenAddress />
+
       <Plaque arch={96} innerStyle={{ alignItems: 'center', paddingTop: 32 }}>
         <Diamond />
         <Serif size="title" style={{ textAlign: 'center' }}>
@@ -123,6 +127,44 @@ export default function SettingsScreen() {
         </Txt>
       </Plaque>
     </Screen>
+  )
+}
+
+// $HERMES's address, as the website's footers show it: the token and its chain, then the whole address, so anyone can
+// check it character by character. A tap copies it.
+function TokenAddress() {
+  const { c } = useTheme()
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), 1600)
+    return () => clearTimeout(timer)
+  }, [copied])
+  return (
+    <Plaque>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Copy the $${HERMES_TOKEN.symbol} token address, ${HERMES_TOKEN.mint}`}
+        onPress={() => {
+          void Clipboard.setStringAsync(HERMES_TOKEN.mint)
+          setCopied(true)
+        }}
+        style={{ gap: 4 }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <Txt style={{ fontFamily: fonts.semibold }}>{`$${HERMES_TOKEN.symbol} on ${HERMES_TOKEN.chain}`}</Txt>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={14} color={c.muted} />
+            <Txt muted style={type.small}>
+              {copied ? 'Copied' : 'Copy'}
+            </Txt>
+          </View>
+        </View>
+        <Txt muted style={[type.small, tabular]}>
+          {HERMES_TOKEN.mint}
+        </Txt>
+      </Pressable>
+    </Plaque>
   )
 }
 
