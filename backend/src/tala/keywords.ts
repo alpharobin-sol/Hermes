@@ -1,4 +1,5 @@
 import { dbReady, pool } from '../services/db';
+import { HERMES_MINT } from '../services/hermes-mint';
 import { logger } from '../utils/logger';
 import { renameRow } from './settings';
 import { groupLink } from './spam';
@@ -43,7 +44,10 @@ export function linkText(key: LinkKey, mint: string | null): string | null {
     case 'x':
       return 'Hermes on X: https://x.com/Hermes_agg';
     case 'ca':
-      return mint ? `The Hermes token's mint (CA):\n${mint}\n\nCheck every character before you trade. Admins never DM first.` : null;
+      if (!mint) return null;
+      return mint === HERMES_MINT
+        ? `The Hermes token's mint (CA):\n${mint}\n\nCheck every character before you trade: ${SITE}/token. Admins never DM first.`
+        : `The Hermes token's mint (CA):\n${mint}\n\nCheck every character before you trade. Admins never DM first.`;
     default:
       return [
         'Hermes links',
@@ -53,6 +57,7 @@ export function linkText(key: LinkKey, mint: string | null): string | null {
         `Docs: ${SITE}/docs`,
         `API: ${SITE}/docs/api`,
         `Status: ${SITE}/status`,
+        `$HERMES token: ${SITE}/token`,
         'X: https://x.com/Hermes_agg',
         `Telegram: https://${groupLink()}`,
         '',

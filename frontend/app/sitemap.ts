@@ -17,6 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/status`, lastModified: new Date(), changeFrequency: "hourly", priority: 0.3 },
     { url: `${SITE_URL}/mainnet`, lastModified: new Date(), changeFrequency: "daily", priority: 0.6 },
     { url: `${SITE_URL}/seeker`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.6 },
+    { url: `${SITE_URL}/token`, lastModified: new Date(), changeFrequency: "hourly", priority: 0.5 },
     ...routes.map((route) => ({
       url: `${SITE_URL}${routePath(route)}`,
       lastModified: new Date(),
