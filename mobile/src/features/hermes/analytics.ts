@@ -1,5 +1,6 @@
 import Constants from 'expo-constants'
 import { useFocusEffect } from 'expo-router'
+import * as Updates from 'expo-updates'
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 import { AppState } from 'react-native'
 import { createMMKV } from 'react-native-mmkv'
@@ -61,8 +62,15 @@ const SESSION_IDLE_MS = 30 * 60 * 1000
 const FLUSH_MS = 4000
 const MAX_QUEUE = 50
 const MAX_BATCH = 20
-// The app's version as the API keeps it (letters, digits, dots and dashes, up to 20)
-const VERSION = (Constants.expoConfig?.version ?? '').replace(/[^\w.-]/g, '').slice(0, 20) || null
+// The app's version as the API keeps it (letters, digits, dots and dashes, up to 20), with the over-the-air update it
+// runs, if any: 1.0.3, or 1.0.3-1a2b3c4d once an update has replaced the code the APK shipped with
+const UPDATE = Updates.isEnabled && !Updates.isEmbeddedLaunch && Updates.updateId ? Updates.updateId.slice(0, 8) : null
+const VERSION =
+  [Constants.expoConfig?.version ?? '', UPDATE]
+    .filter(Boolean)
+    .join('-')
+    .replace(/[^\w.-]/g, '')
+    .slice(0, 20) || null
 
 let wallet: string | null = null
 let surface: string | null = null
