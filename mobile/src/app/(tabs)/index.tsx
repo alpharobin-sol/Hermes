@@ -6,6 +6,7 @@ import { Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, View 
 
 import { AlertChannels, followRoute, useAlertState } from '@/features/hermes/alert-channels'
 import { unwatch } from '@/features/hermes/alerts'
+import { track, useAnalyticsPage } from '@/features/hermes/analytics'
 import { type Route } from '@/features/hermes/api'
 import { useBalance, useRoutes, useStatus } from '@/features/hermes/data'
 import { amountText, pctText } from '@/features/hermes/format'
@@ -183,6 +184,45 @@ export default function HomeScreen() {
   const best = quoted ?? (match ? (inView[0] ?? null) : bestApyRoute(inView))
   const bestLabel = quoted ? 'Best quote' : match ? 'Best match' : 'Best APY'
 
+  // In-app events (features/hermes/analytics.ts), as the website sends them: the page each time its tab comes into
+  // view; the list each time its token or view settles; an amount once typing has settled; and the live quotes the
+  // first time they arrive for that amount, never on the 15-second refresh.
+  useAnalyticsPage('app')
+  const listView = match ? 'match' : view === 'all' ? 'all' : 'top_rated'
+  const listedKey = useRef('')
+  useEffect(() => {
+    const key = `${token}:${listView}`
+    const timer = setTimeout(() => {
+      if (listedKey.current === key) return
+      listedKey.current = key
+      track('opportunity_list_viewed', { token, view: listView, sort: sortBy })
+    }, 600)
+    return () => clearTimeout(timer)
+  }, [token, listView, sortBy])
+  const [settledAmount, setSettledAmount] = useState<string | null>(null)
+  const enteredKey = useRef('')
+  useEffect(() => {
+    if (!valid) return
+    const key = `${token}:${value}`
+    const timer = setTimeout(() => {
+      setSettledAmount(key)
+      if (enteredKey.current === key) return
+      enteredKey.current = key
+      track('amount_entered', { token, amount: value })
+    }, 1500)
+    return () => clearTimeout(timer)
+  }, [token, value, valid])
+  const quotedKey = useRef('')
+  const quotedId = quoted?.id
+  useEffect(() => {
+    const key = `${token}:${value}`
+    if (settledAmount !== key || live.status !== 'ready' || quotedKey.current === key) return
+    const count = Object.values(live.byRoute).filter((entry) => entry.quote).length
+    if (count === 0) return
+    quotedKey.current = key
+    track('quote_received', { token, amount: value, best: quotedId, quoted: count })
+  }, [settledAmount, live, token, value, quotedId])
+
   // The split: the two or three highest-scoring top rated routes, the amount cut evenly between them
   const candidates = splitCandidates(forToken)
   const splitting = splitOn && candidates.length >= 2
@@ -277,6 +317,7 @@ export default function HomeScreen() {
 
   // Picking one route means a single deposit, so it ends a split, and brings the card back into view
   function pick(id: string) {
+    if (id !== picked?.id) track('opportunity_viewed', { route: id })
     setPickedId(id)
     setSplitOn(false)
     scroll.current?.scrollTo({ y: 0, animated: false })
@@ -288,6 +329,7 @@ export default function HomeScreen() {
   }
 
   function changeToken(next: DepositToken) {
+    if (next !== token) track('asset_selected', { token: next })
     // An amount typed for one token means nothing for another, nor what it was paid with
     setToken(next)
     setPaySymbol(null)
@@ -309,11 +351,14 @@ export default function HomeScreen() {
       setHorizon(matchPrefs.horizon)
       setPickedId(null)
     }
+    if (next !== sortBy) track('sort_changed', { sort: next })
     setSortBy(next)
   }
 
   // New answers show their best route: it becomes the pick, and a split ends
   function applyMatch(prefs: MatchPrefs) {
+    track('risk_preference_selected', { risk: prefs.risk, horizon: prefs.horizon, liquidity: prefs.access })
+    if (sortBy !== 'match') track('sort_changed', { sort: 'match' })
     saveMatch(prefs)
     setMatchPrefs(prefs)
     setHorizon(prefs.horizon)
@@ -326,6 +371,7 @@ export default function HomeScreen() {
 
   // While Match sorts, the time is one of the answers, so a new horizon is saved with them
   function changeHorizon(next: Horizon) {
+    if (next !== horizon) track('filter_applied', { filter: 'horizon', value: next })
     setHorizon(next)
     if (match) {
       const prefs = { ...match, horizon: next }
@@ -334,9 +380,42 @@ export default function HomeScreen() {
     }
   }
 
+  function changeView(next: Shown) {
+    if (next !== view) track('filter_applied', { filter: 'view', value: next === 'all' ? 'all' : 'top_rated' })
+    setView(next)
+  }
+
   function showAll() {
-    setView('all')
+    changeView('all')
     setExpanded(false)
+  }
+
+  // A split, or one route: the strategy is an event of its own, as is the number of parts while it splits
+  function toggleSplit() {
+    const on = !splitOn
+    if (on !== splitting)
+      track(
+        'strategy_selected',
+        on ? { strategy: 'split', parts: Math.min(splitSize, candidates.length) } : { strategy: 'single' },
+      )
+    setSplitOn(on)
+  }
+
+  function changeSplitSize(size: SplitSize) {
+    if (size !== splitSize && splitting)
+      track('strategy_selected', { strategy: 'split', parts: Math.min(size, candidates.length) })
+    setSplitSize(size)
+  }
+
+  // The picked route in detail, and its Why: each opening is an event, as on the website
+  function toggleDetails() {
+    if (!details && picked) track('protocol_detail_viewed', { route: picked.id, part: 'details' })
+    setDetails((open) => !open)
+  }
+
+  function toggleWhy(open: boolean) {
+    if (open && !whyOpen && picked) track('protocol_detail_viewed', { route: picked.id, part: 'why' })
+    setWhyOpen(open)
   }
 
   const blocked = !open
@@ -417,7 +496,7 @@ export default function HomeScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <NetworkPill />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            {candidates.length >= 2 ? <SplitChip on={splitOn} onPress={() => setSplitOn((on) => !on)} /> : null}
+            {candidates.length >= 2 ? <SplitChip on={splitOn} onPress={toggleSplit} /> : null}
             <IconButton icon="refresh" label="Refresh rates" size={32} onPress={refresh} />
           </View>
         </View>
@@ -552,6 +631,9 @@ export default function HomeScreen() {
               options={[token, ...TOKENS.filter((t) => t !== token)]}
               pay={payToken}
               onPay={(next) => {
+                const nextPay = next && next !== token ? next : null
+                if (nextPay !== payToken)
+                  track('strategy_selected', nextPay ? { strategy: 'pay_with', pay: nextPay } : { strategy: 'single' })
                 setPaySymbol(next)
                 setPayQuick(null)
                 setQuick(null)
@@ -613,7 +695,7 @@ export default function HomeScreen() {
               token={token}
               size={splitSize}
               maxSize={Math.min(3, candidates.length)}
-              onSize={setSplitSize}
+              onSize={changeSplitSize}
               live={splitLive}
               horizon={horizon}
               onHorizon={changeHorizon}
@@ -644,7 +726,7 @@ export default function HomeScreen() {
                   <MatchChip prefs={match} onChange={() => setMatchOpen(true)} fill={c.card} />
                 ) : (
                   <View ref={viewTarget} collapsable={false}>
-                    <ViewToggle value={view} onChange={setView} fill={c.card} />
+                    <ViewToggle value={view} onChange={changeView} fill={c.card} />
                   </View>
                 )}
               </View>
@@ -706,7 +788,7 @@ export default function HomeScreen() {
               onShowAll={showAll}
               onChangeMatch={() => setMatchOpen(true)}
               details={details}
-              onDetails={() => setDetails((open) => !open)}
+              onDetails={toggleDetails}
             />
           ) : null}
 
@@ -716,7 +798,7 @@ export default function HomeScreen() {
               accessibilityRole="button"
               accessibilityState={{ expanded: details }}
               accessibilityLabel={`${details ? 'Hide' : 'Show'} ${picked.name} in detail`}
-              onPress={() => setDetails((open) => !open)}
+              onPress={toggleDetails}
               style={({ pressed }) => ({
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -743,7 +825,7 @@ export default function HomeScreen() {
                 route={picked}
                 open={whyOpen}
                 onToggle={(open) => {
-                  setWhyOpen(open)
+                  toggleWhy(open)
                   if (open) markStep('safety')
                 }}
               />
@@ -796,7 +878,7 @@ export default function HomeScreen() {
                   <ViewToggle
                     value={view}
                     onChange={(next) => {
-                      setView(next)
+                      changeView(next)
                       setExpanded(false)
                     }}
                   />
@@ -867,7 +949,7 @@ export default function HomeScreen() {
         following={!!picked && alerts.watched.includes(picked.id)}
         targets={tourTargets}
         scrollBy={(dy) => scroll.current?.scrollTo({ y: Math.max(0, scrollY.current + dy), animated: false })}
-        openScore={setWhyOpen}
+        openScore={toggleWhy}
         onConnect={() => void connect().catch(() => {})}
         onDeposit={focusAmount}
         onAlerts={(route) => void askAlerts(route)}

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { Platform, TextInput, View } from 'react-native'
 
 import { syncHeld } from '@/features/hermes/alerts'
+import { useQuoteTracking } from '@/features/hermes/analytics'
 import { Hermes } from '@/features/hermes/api'
 import { useBalance, useRoutes, useStable, useStatus } from '@/features/hermes/data'
 import { stableWarning } from '@/features/hermes/market-cards'
@@ -62,6 +63,8 @@ export default function DepositScreen() {
   const [input, setInput] = useState(preset ?? '')
   const [amount, setAmount] = useState(preset ?? '') // the typed amount, settled for quoting
   const [step, setStep] = useState<Step>({ kind: 'review' })
+  // In-app events (features/hermes/analytics.ts): a quote asked for, and left unsigned if it closes before signing
+  useQuoteTracking('deposit', id, step.kind === 'failed' && step.signature ? 'landing' : step.kind)
   const [connectError, setConnectError] = useState<string | null>(null)
 
   // Quote once typing pauses

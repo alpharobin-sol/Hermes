@@ -118,6 +118,12 @@ What's New for 1.0.2 (versionCode 3):
 > as on the phone, and Getting started on a first launch. Details on the card opens each route in full: the year in the
 > route, the live market price, who holds it and what a deposit costs your wallet.
 
+What's New for 1.0.3 (versionCode 4):
+
+> The app tells Hermes how you use it, as the website does: the routes you open, the amounts you type and the quotes you
+> ask for, with your wallet's address, so Hermes can see which routes people pick and where they stop. Never a balance
+> or a key. Turn it off any time in Settings, under Analytics.
+
 Releases: [1.0.0](https://github.com/alpharobin-sol/Hermes/releases/tag/hermes-android-v1.0.0) (9 Dec 2026),
 [1.0.1](https://github.com/alpharobin-sol/Hermes/releases/tag/hermes-android-v1.0.1) (once the owner signs and publishes
 it).

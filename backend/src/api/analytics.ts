@@ -2,8 +2,10 @@ import express, { Router, Request, Response, NextFunction } from 'express';
 import { ingest } from '../services/events';
 
 /**
- * POST /api/analytics/events: the app's in-app events, sent only after Accept All (frontend/lib/analytics.ts). Sent as
- * text/plain so the browser needs no preflight and can send them as a tab closes; JSON is read too. Up to 20 events
+ * POST /api/analytics/events: the app's in-app events, from the website only after Accept All (frontend/lib/analytics.ts)
+ * and from the Android app until Analytics is off in its Settings (mobile/src/features/hermes/analytics.ts, source
+ * 'android'). The website sends text/plain so the browser needs no preflight and can send them as a tab closes; JSON is
+ * read too. Up to 20 events
  * a batch, 32 KB a request, under the API's per-client limit. Each event is checked against services/events.ts; the
  * answer says how many were taken and why any were refused. Never touches a transaction.
  */

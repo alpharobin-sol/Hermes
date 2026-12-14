@@ -4,11 +4,12 @@ import type { Address } from '@solana/kit'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as Clipboard from 'expo-clipboard'
 import { router } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Linking, Pressable, RefreshControl, Text, View } from 'react-native'
 
 import { AlertChannels, useAlertState } from '@/features/hermes/alert-channels'
 import { followPositions, stopFollowingPositions, syncHeld } from '@/features/hermes/alerts'
+import { track, useAnalyticsPage } from '@/features/hermes/analytics'
 import { HERMES_SITE, type Attribution, type PegToken, type Route } from '@/features/hermes/api'
 import { useBalance, usePeg, useRoutes } from '@/features/hermes/data'
 import { amountText, gapText, pctText, shortAddress, usdText } from '@/features/hermes/format'
@@ -67,6 +68,16 @@ export default function PortfolioScreen() {
   }, [address])
 
   const portfolio = usePortfolio(address)
+  // In-app events (features/hermes/analytics.ts), as the website sends them: the page each time its tab comes into
+  // view, and what the wallet holds once its positions first load, once per wallet
+  useAnalyticsPage('portfolio')
+  const viewedFor = useRef<string | null>(null)
+  const positionCount = portfolio.data?.positions.length
+  useEffect(() => {
+    if (positionCount === undefined || !address || viewedFor.current === address) return
+    viewedFor.current = address
+    track('portfolio_viewed', { positions: positionCount })
+  }, [positionCount, address])
   const peg = usePeg()
   const pegById = new Map((peg.data?.tokens ?? []).map((t) => [t.id, t]))
   // Live routes, for Reroute and its proposals

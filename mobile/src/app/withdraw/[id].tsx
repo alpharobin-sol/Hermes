@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { Linking, Text, View } from 'react-native'
 
+import { useQuoteTracking } from '@/features/hermes/analytics'
 import { HERMES_SITE } from '@/features/hermes/api'
 import { usePeg } from '@/features/hermes/data'
 import { gapText } from '@/features/hermes/format'
@@ -102,6 +103,8 @@ export default function WithdrawScreen() {
   const other = position ? into !== position.token : false
 
   const [status, setStatus] = useState<Status>('ready')
+  // In-app events (features/hermes/analytics.ts): a quote asked for, and left unsigned if it closes before signing
+  useQuoteTracking('withdraw', id, status)
   const [error, setError] = useState<string | null>(null)
   const [signature, setSignature] = useState<string | null>(null)
   const [step1, setStep1] = useState<string | null>(null) // step 1's signature, once it is confirmed

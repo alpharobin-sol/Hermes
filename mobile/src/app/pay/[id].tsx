@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 
 import { syncHeld } from '@/features/hermes/alerts'
+import { useQuoteTracking } from '@/features/hermes/analytics'
 import { markStep } from '@/features/hermes/onboarding'
 import { Hermes, type DepositFinish } from '@/features/hermes/api'
 import { useRoutes, useStable } from '@/features/hermes/data'
@@ -58,6 +59,8 @@ export default function PayScreen() {
   const route = routes.data?.routes.find((r) => r.id === id)
 
   const [status, setStatus] = useState<Status>('ready')
+  // In-app events (features/hermes/analytics.ts): a quote asked for, and left unsigned if it closes before signing
+  useQuoteTracking('pay', id, status)
   const [error, setError] = useState<string | null>(null)
   const [signature, setSignature] = useState<string | null>(null)
   const [step1, setStep1] = useState<string | null>(null) // the swap's signature, once it is confirmed
