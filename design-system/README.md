@@ -146,10 +146,10 @@ Hermes frames content the way a fresco frames a scene, and rounds it the way the
 
 - The hero is `aurora-banner.jpg`: Reni's Aurora with the Hermes mark as Apollo. No protocol marks on it.
 - On the landing page the hero is drawn live. At rest it is the colour painting. Under the pointer it turns into a four-tone dither, from Night's background to its gold (umber to vellum in Aurora), and a depth map (`aurora-banner-depth.jpg`, Depth Anything V2 Small) turns it toward the pointer. The Hermes mark keeps its own colours, and the top rated routes ride figures on it as small tags.
-- The footer is a halftone dawn: gold dots on Night, 6px apart, that grow toward the bottom edge into vellum, and a temple with stairs and statues (`footer-temple.webp`, the owner's pick, toned Night to gold) printed in the same dots, its stairs dissolving into the light. No text on the art and no dots behind the links. The beta note sits on the light in Night ink.
+- The footer carries no art (owner's call, 14 Dec 2026): Night colours on the card's fill, the line and the links, then the beta note in the muted text.
 - Share images set Hermes in flight with his caduceus (`hermes-caduceus.jpg`) in an arch, on vellum in a gilt frame.
 - Emails use a Roman marble of Hermes (`email-hermes.jpg`, The Metropolitan Museum of Art, open access) in a gilt double arch, in Night colours.
-- Use classical art only: frescoes and marbles, public domain or open access. No stock photos, 3D renders or illustrated mascots, with one exception: Tala (below). The footer's temple photo is the owner's own pick (5 Dec 2026), shown only as a halftone.
+- Use classical art only: frescoes and marbles, public domain or open access. No stock photos, 3D renders or illustrated mascots, with one exception: Tala (below).
 
 ## Mascot
 

@@ -14,7 +14,6 @@ import { Mark } from "@/components/app/layout/mark"
 import { Wordmark } from "@/components/app/layout/wordmark"
 import aurora from "@/public/brand/aurora-banner.jpg"
 import marble from "@/public/brand/email-hermes.jpg"
-import temple from "@/public/brand/footer-temple.webp"
 import caduceus from "@/assets/images/hermes-caduceus.jpg"
 import talaRender from "@/public/brand/mascot/tala-render-master.jpg"
 import talaThink from "@/public/brand/mascot/tala-render-think.jpg"
@@ -450,9 +449,9 @@ export default function BrandPage() {
           Public domain or open access, toned to the palette and set inside an arch or a plaque. No stock photos, and no
           character but Tala, below.
         </p>
-        <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
           <Art
-            className="md:col-span-3"
+            className="md:col-span-2"
             image={aurora}
             alt="Guido Reni's Aurora fresco with the Hermes wing as Apollo"
             title="Aurora"
@@ -465,23 +464,17 @@ export default function BrandPage() {
             alt="A fresco of Hermes in flight with his caduceus raised"
             title="Hermes in flight"
             credit="A fresco, public domain. Every share image."
-            fit="aspect-[4/5]"
+            fit="aspect-square"
+            top
+            sizes="(min-width: 768px) 50vw, 100vw"
           />
           <Art
             image={marble}
             alt="A Roman marble head of Hermes"
             title="The marble"
             credit="Roman, 1st or 2nd century CE. The Metropolitan Museum of Art, open access, object 254925. Every email."
-            fit="aspect-[4/5]"
-          />
-          <Art
-            image={temple}
-            alt="A Greek temple with stairs and statues, cut out and toned gold"
-            title="The temple"
-            credit="From the owner&apos;s photo, printed in gold dots at the foot of the landing page. Not in the kit."
-            fit="aspect-[4/5]"
-            ground={NIGHT}
-            contain
+            fit="aspect-square"
+            sizes="(min-width: 768px) 50vw, 100vw"
           />
         </div>
       </Section>
@@ -858,8 +851,7 @@ function Art({
   credit,
   fit,
   className = "",
-  ground,
-  contain = false,
+  top = false,
   sizes = "(min-width: 768px) 380px, 100vw",
 }: {
   image: Parameters<typeof Image>[0]["src"]
@@ -868,15 +860,15 @@ function Art({
   credit: string
   fit: string
   className?: string
-  ground?: string
-  contain?: boolean
+  // Crop from the bottom, so the top of a tall picture stays in the arch
+  top?: boolean
   sizes?: string
 }) {
   return (
     <figure className={`m-0 flex flex-col ${className}`}>
       <div className="plaque arch [--arch:72px]">
-        <div className={`plaque-inner relative ${fit}`} style={ground ? { background: ground } : undefined}>
-          <Image src={image} alt={alt} fill sizes={sizes} className={contain ? "object-contain p-4" : "object-cover"} />
+        <div className={`plaque-inner relative ${fit}`}>
+          <Image src={image} alt={alt} fill sizes={sizes} className={top ? "object-cover object-top" : "object-cover"} />
         </div>
       </div>
       <figcaption className="mt-3 px-1">
