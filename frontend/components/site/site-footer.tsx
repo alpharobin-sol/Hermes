@@ -4,7 +4,6 @@ import { ArrowUpRight } from "lucide-react"
 import { SocialLinks } from "@/components/app/layout/social-links"
 import { Wordmark } from "@/components/app/layout/wordmark"
 import { CookieSettingsButton } from "@/components/consent/consent-banner"
-import { FooterArt } from "./footer-art"
 import { TokenAddress } from "./token-address"
 
 const COLUMNS = [
@@ -44,20 +43,15 @@ const COLUMNS = [
   },
 ]
 
-// The landing page's footer, in the Night colors whatever the theme, set inside its art (footer-art.tsx): the line and
-// the links in the print's dark sky, the temple rising beside them on the right, and the beta note in Night ink on the
-// light at the bottom with $HERMES's address. The app keeps its own short footer.
+// The landing page's footer, in the Night colors whatever the theme, on the card's fill so it parts from a Night page
+// by fill alone, the way the app's panels do: the line and the links, then the beta note with $HERMES's address. The app
+// keeps its own short footer.
 // wide: the app's frame, as on Docs
 export function SiteFooter({ wide = false }: { wide?: boolean }) {
   return (
-    <footer className="dark relative mt-auto overflow-hidden bg-background text-foreground">
-      <FooterArt wide={wide} />
-      <div className={`relative ${wide ? "app-frame" : "site-frame"} flex flex-col lg:min-h-[620px]`}>
-        {/* The dots start under this block, so the line and the links stay on Night */}
-        <div
-          data-footer-sky
-          className="grid gap-10 pt-12 md:pt-16 lg:max-w-[min(560px,calc(100%-480px))] xl:max-w-[min(720px,calc(100%-500px))]"
-        >
+    <footer className="dark mt-auto bg-card text-foreground">
+      <div className={`${wide ? "app-frame" : "site-frame"} flex flex-col gap-12 pb-8 pt-12 md:pt-16 lg:gap-16`}>
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,640px)] lg:gap-16">
           <div className="flex flex-col items-start gap-5">
             <Wordmark className="h-[24px]" />
             <p className="max-w-[340px] font-display text-heading font-semibold">Your guide to Solana yield.</p>
@@ -94,18 +88,13 @@ export function SiteFooter({ wide = false }: { wide?: boolean }) {
             ))}
           </nav>
         </div>
-        {/* The temple's room: under the links on phones, beside them on desktop */}
-        <div aria-hidden="true" className="h-[calc(min(86vw,360px)*0.912+16px)] lg:h-auto lg:min-h-[200px] lg:flex-1" />
         {/* The beta note and $HERMES's address, as Gloam's footer sets $GLOAM's beside its copyright */}
-        <div
-          data-footer-note
-          className="flex flex-col gap-1 pb-6 pt-2 text-small font-medium text-background lg:max-w-[calc(100%-480px)]"
-        >
+        <div className="flex flex-col gap-1 text-small text-muted-foreground">
           <p className="m-0">
             © {new Date().getFullYear()} Hermes. Beta: real funds on Solana mainnet, capped per deposit. Rates move, and
             nothing here is investment advice.
           </p>
-          <TokenAddress addressClassName="hover:underline" />
+          <TokenAddress addressClassName="hover:text-foreground" />
         </div>
       </div>
     </footer>
