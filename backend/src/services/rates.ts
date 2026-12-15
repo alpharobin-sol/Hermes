@@ -5,7 +5,8 @@ import { StakePoolLayout } from '@solana/spl-stake-pool';
 import { logger } from '../utils/logger';
 import { cached } from './cache';
 import { KAMINO_MAIN_MARKET, PROJECT0_GROUP, RateSource, ROUTES, SANCTUM_EPOCHS, TOKENS } from '../registry/routes';
-import { EpochValue, recentEpochValues, recordEpochValues, tokenValueNear } from './history';
+import { epochStarts } from './epochs';
+import { epochEndValues, EpochValue, recordEpochEnds } from './history';
 import { jupiterBase, jupiterHeaders } from './jupiter';
 import { readBank } from './project0';
 
@@ -98,9 +99,10 @@ export const tokenPrices = cached(
   { ttlMs: MINUTE_MS, maxStaleMs: 15 * MINUTE_MS }
 );
 
-const YEAR_SECONDS = 365.25 * 24 * 60 * 60;
+const YEAR_MS = 365.25 * 24 * 60 * MINUTE_MS;
 
-// How long an epoch takes, measured from recent slots rather than assumed
+// The epoch now and how long an epoch takes at the network's speed today, from recent slots. Only a fallback for APYs:
+// each epoch's real length, from when it began and ended (services/epochs.ts), is what they are measured over.
 const epochTiming = cached(
   'epoch timing',
   async () => {
@@ -109,71 +111,132 @@ const epochTiming = cached(
     const seconds = samples.reduce((sum, sample) => sum + sample.samplePeriodSecs, 0);
     if (slots <= 0 || seconds <= 0) throw new Error('no slot timing');
     const epochSeconds = (epochInfo.slotsInEpoch * seconds) / slots;
-    return { epochSeconds, epochsPerYear: YEAR_SECONDS / epochSeconds };
+    return { epoch: epochInfo.epoch, epochMs: epochSeconds * 1000 };
   },
   { ttlMs: MINUTE_MS, maxStaleMs: 60 * MINUTE_MS }
 );
 
-const windowLabel = (epochs: number) => (epochs === 1 ? 'the last epoch' : `the last ${epochs} epochs`);
+// Waits for a slow read only so long: the rates go out without it and pick it up on a later read
+const within = <T>(promise: Promise<T>, ms: number): Promise<T | undefined> =>
+  Promise.race([promise, new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), ms).unref())]);
 
-// Stake pools whose protocol's app shows APY over several epochs, and how many
-const POOL_EPOCHS = new Map(
-  ROUTES.flatMap((route) => (route.source.kind === 'stake-pool' && route.source.epochs ? [[route.source.pool, route.source.epochs]] : []))
+// A growth over one epoch as an APY, compounded over a year of epochs as long as this one
+const epochApy = (growth: number, epochMs: number) => Math.pow(growth, YEAR_MS / epochMs) - 1;
+
+// Routes whose protocol's app shows the average APY of its last finished epochs (Sanctum's apps: 10), keyed by stake
+// pool address, or by route id for INF
+const EPOCH_WINDOWS = ROUTES.flatMap((route) =>
+  route.source.kind === 'stake-pool' && route.source.epochs
+    ? [{ key: route.source.pool, routeId: route.id, pool: route.source.pool as string | null, epochs: route.source.epochs }]
+    : route.source.kind === 'infinity'
+      ? [{ key: 'infinity', routeId: route.id, pool: null, epochs: SANCTUM_EPOCHS }]
+      : []
 );
-// Hermes's record of each pool's SOL per token by epoch, read every 10 minutes: values change once an epoch
-const poolEpochHistory = cached('stake pool epochs', () => recentEpochValues(Math.max(SANCTUM_EPOCHS, ...POOL_EPOCHS.values())), {
-  ttlMs: 10 * MINUTE_MS,
-  maxStaleMs: 6 * 60 * MINUTE_MS,
-});
-const recordedEpochs = new Set<string>();
 
-// Keyed by stake pool address. APY compounds the pool's own record of SOL per token at its latest update against an
-// earlier epoch's: the last epoch's (kept on the pool account), or for pools whose app shows several epochs, the
-// oldest within that many that Hermes has recorded. TVL is the SOL the pool holds.
+interface EpochWindow {
+  apy: number; // the average of each epoch's APY
+  epochs: number; // finished epochs counted
+  of: number; // the window: how many the protocol's app counts
+}
+
+/**
+ * The APY over the last finished epochs, the way Sanctum's apps work it out: each epoch's APY is the token's value at
+ * its end against the one before, compounded over a year of epochs as long as that one really was, and the window's
+ * APY is their average. Values at each end come from the stake pool's own record (kept below) or Hermes's last reading
+ * before the epoch ended; an epoch Hermes has neither for is left out. Read every 10 minutes: values change once an
+ * epoch. Checked on 15 Dec 2026: Hermes's readings put epochs 1109 to 1113 of INF at 5.51%, Sanctum's app at 5.52%.
+ */
+const epochWindows = cached(
+  'epoch APYs',
+  async () => {
+    const windows = new Map<string, EpochWindow>();
+    const timing = await epochTiming.get();
+    if (!timing || EPOCH_WINDOWS.length === 0) return windows;
+    const current = timing.epoch;
+    const longest = Math.max(...EPOCH_WINDOWS.map((window) => window.epochs));
+    // An epoch ends when the next begins: the starts of the window's first epoch to the current one
+    const starts = await epochStarts(
+      Array.from({ length: longest + 1 }, (_, i) => current - longest + i),
+      connection
+    );
+    for (const window of EPOCH_WINDOWS) {
+      const ends: { epoch: number; at: Date }[] = [];
+      for (let epoch = current - window.epochs - 1; epoch < current; epoch++) {
+        const next = starts.get(epoch + 1);
+        if (next) ends.push({ epoch, at: new Date(next) });
+      }
+      const values = await epochEndValues(window.routeId, window.pool, ends);
+      if (!values) continue;
+      const apys: number[] = [];
+      for (let epoch = current - window.epochs; epoch < current; epoch++) {
+        const end = values.get(epoch);
+        const before = values.get(epoch - 1);
+        const from = starts.get(epoch);
+        const to = starts.get(epoch + 1);
+        if (!end || !before || !from || !to || to <= from) continue;
+        const apy = epochApy(end / before, to - from);
+        if (Number.isFinite(apy)) apys.push(apy);
+      }
+      if (apys.length > 0) {
+        windows.set(window.key, { apy: apys.reduce((sum, apy) => sum + apy, 0) / apys.length, epochs: apys.length, of: window.epochs });
+      }
+    }
+    return windows;
+  },
+  { ttlMs: 10 * MINUTE_MS, maxStaleMs: 6 * 60 * MINUTE_MS }
+);
+
+const windowLabel = (window: EpochWindow) =>
+  window.epochs === window.of ? `the last ${window.of} epochs` : `${window.epochs} of the last ${window.of} epochs`;
+const recordedEnds = new Set<string>();
+
+// Keyed by stake pool address. TVL is the SOL the pool holds. APY, for a pool whose app shows the last epoch: what the
+// pool's latest update added to SOL per token (the pool keeps the value before it), compounded over a year of epochs as
+// long as the one that earned it. For a pool whose app shows several epochs: the average of their APYs (above), or the
+// last epoch's until Hermes has one of them.
 const stakePoolRates = rateSource('stake pools on chain', async () => {
   const pools = [...new Set(ROUTES.flatMap((route) => (route.source.kind === 'stake-pool' ? [route.source.pool] : [])))];
-  const [accounts, timing, price, history] = await Promise.all([
+  const [accounts, timing, price, windows] = await Promise.all([
     connection.getMultipleAccountsInfo(pools.map((pool) => new PublicKey(pool))),
     epochTiming.get(),
     solPrice.get(),
-    POOL_EPOCHS.size > 0 ? poolEpochHistory.get() : Promise.resolve(null),
+    within(epochWindows.get(), 20 * 1000),
   ]);
   if (!price) throw new Error('no SOL price');
   if (!timing) throw new Error('no epoch timing');
 
+  const decoded = accounts.map((account) => (account ? StakePoolLayout.decode(account.data) : null));
+  // The rewards an update adds were earned over the epoch before it: from its start to the update's epoch's start
+  const updated = [...new Set(decoded.flatMap((pool) => (pool ? [Number(pool.lastUpdateEpoch.toString())] : [])))];
+  const starts =
+    (await within(
+      epochStarts(
+        updated.flatMap((epoch) => [epoch - 1, epoch]),
+        connection
+      ),
+      10 * 1000
+    )) ?? new Map<number, number>();
+
   const rates: RateMap = new Map();
   const toRecord: EpochValue[] = [];
   const now = Date.now();
-  accounts.forEach((account, i) => {
-    if (!account) return;
-    const pool = StakePoolLayout.decode(account.data);
+  decoded.forEach((pool, i) => {
+    if (!pool) return;
     const lamports = Number(pool.totalLamports.toString());
     const current = lamports / Number(pool.poolTokenSupply.toString());
     const previous = Number(pool.lastEpochTotalLamports.toString()) / Number(pool.lastEpochPoolTokenSupply.toString());
     if (!(current > 0) || !(previous > 0) || !Number.isFinite(current) || !Number.isFinite(previous)) return;
-    // The pool's last update set `current` for this epoch and kept the one before it as `previous`
+    // The pool's last update kept SOL per token just before it as `previous`: the value at the end of the epoch before
     const epoch = Number(pool.lastUpdateEpoch.toString());
-    for (const row of [
-      { pool: pools[i], epoch, value: current },
-      { pool: pools[i], epoch: epoch - 1, value: previous },
-    ]) {
-      if (!recordedEpochs.has(`${row.pool}:${row.epoch}`)) toRecord.push(row);
-    }
+    if (!recordedEnds.has(`${pools[i]}:${epoch - 1}`)) toRecord.push({ pool: pools[i], epoch: epoch - 1, value: previous });
 
-    let from = { epoch: epoch - 1, value: previous };
-    const window = POOL_EPOCHS.get(pools[i]) ?? 1;
-    const recorded = history?.get(pools[i]);
-    for (let past = epoch - window; past < epoch - 1 && recorded; past++) {
-      const value = recorded.get(past);
-      if (value && value > 0) {
-        from = { epoch: past, value };
-        break;
-      }
-    }
-    const epochs = epoch - from.epoch;
+    const begun = starts.get(epoch - 1);
+    const ended = starts.get(epoch);
+    const lastEpochMs = begun && ended && ended > begun ? ended - begun : timing.epochMs;
+    const window = windows?.get(pools[i]);
     rates.set(pools[i], {
-      apy: Math.pow(current / from.value, timing.epochsPerYear / epochs) - 1,
-      apyWindow: windowLabel(epochs),
+      apy: window ? window.apy : epochApy(current / previous, lastEpochMs),
+      apyWindow: window ? windowLabel(window) : 'the last epoch',
       tvl: (lamports / 1e9) * price,
       deposits: lamports / 1e9,
       tokenValue: current,
@@ -184,8 +247,8 @@ const stakePoolRates = rateSource('stake pools on chain', async () => {
 
   // Kept in the background: a failed write is tried again on the next read
   if (toRecord.length > 0) {
-    void recordEpochValues(toRecord).then((ok) => {
-      if (ok) for (const row of toRecord) recordedEpochs.add(`${row.pool}:${row.epoch}`);
+    void recordEpochEnds(toRecord).then((ok) => {
+      if (ok) for (const row of toRecord) recordedEnds.add(`${row.pool}:${row.epoch}`);
     });
   }
   return rates;
@@ -242,24 +305,11 @@ const [INFINITY_STATE] = PublicKey.findProgramAddressSync([Buffer.from('state')]
 // Pool state layout: total SOL value (u64) first, the INF mint at byte 144
 const INFINITY_MINT_OFFSET = 144;
 const DAY_MS = 24 * 60 * MINUTE_MS;
-const INFINITY_ROUTE = ROUTES.find((route) => route.source.kind === 'infinity');
 
-// INF's SOL value 10 epochs ago, the window Sanctum's app shows, from Hermes's history: the oldest reading while history
-// is shorter, at least a day old. Checked every 30 minutes.
-const infinityPastValue = cached(
-  'INF value history',
-  async () => {
-    const timing = await epochTiming.get();
-    if (!INFINITY_ROUTE || !timing) return null;
-    const target = new Date(Date.now() - SANCTUM_EPOCHS * timing.epochSeconds * 1000);
-    return tokenValueNear(INFINITY_ROUTE.id, target, new Date(Date.now() - DAY_MS));
-  },
-  { ttlMs: 30 * MINUTE_MS, maxStaleMs: 6 * 60 * MINUTE_MS }
-);
-
-// Keyed "infinity". TVL is the SOL value Sanctum Infinity's pool records on chain. APY compounds INF's SOL value
-// against Hermes's own reading from 10 epochs ago (Sanctum's window), or its oldest while history is shorter. Until that
-// history is a day old, DefiLlama's APY stands in.
+// Keyed "infinity". TVL is the SOL value Sanctum Infinity's pool records on chain. APY: the average of INF's APY in each
+// of its last 10 finished epochs, from Hermes's readings of its SOL value as each ended (Sanctum's window and way, above).
+// Until Hermes has one of them, DefiLlama's APY stands in. A window that ended now would count a part epoch: INF's value
+// rises about an hour after an epoch ends, when the pools it holds pay their rewards, so it read low until then.
 const infinityRates = rateSource('Sanctum Infinity on chain', async () => {
   const [state, price] = await Promise.all([connection.getAccountInfo(INFINITY_STATE), solPrice.get()]);
   if (!state || state.data.length < INFINITY_MINT_OFFSET + 32) throw new Error('no Infinity pool state');
@@ -272,14 +322,13 @@ const infinityRates = rateSource('Sanctum Infinity on chain', async () => {
   if (!(solValue > 0) || !(supply > 0)) throw new Error('empty Infinity pool');
   const tokenValue = solValue / supply;
 
-  const [past, timing] = await Promise.all([infinityPastValue.get(), epochTiming.get()]);
+  const window = (await within(epochWindows.get(), 20 * 1000))?.get('infinity');
   let apy: number | undefined;
   let source: string | undefined;
   let apyWindow: string | undefined;
-  if (past && past.value > 0 && Date.now() - past.at >= DAY_MS) {
-    apy = Math.pow(tokenValue / past.value, (365.25 * DAY_MS) / (Date.now() - past.at)) - 1;
-    const epochs = timing ? Math.round((Date.now() - past.at) / 1000 / timing.epochSeconds) : 0;
-    apyWindow = epochs >= 1 ? windowLabel(epochs) : `${Math.round((Date.now() - past.at) / DAY_MS)} days`;
+  if (window) {
+    apy = window.apy;
+    apyWindow = windowLabel(window);
   } else {
     apy = (await defillamaRates.get())?.get('sanctum-infinity:INF')?.apy;
     source = 'DefiLlama';
