@@ -5,7 +5,7 @@ import { dbReady, pool } from './db';
  * HERMES HISTORY
  * Hermes records every route's rate and deposits every 10 minutes in its own Postgres (DATABASE_URL, Supabase
  * in production), so history comes from Hermes's own live reads instead of an aggregator.
- * It feeds the Safety Score's outflows, INF's APY and each stake pool's value by epoch (APYs over several epochs).
+ * It feeds the Safety Score's outflows and each token's value at the end of each epoch (APYs over several epochs).
  * Without DATABASE_URL it stays off and nothing else changes.
  * Never in the quote path: rates and quotes are live reads held in memory, and history writes run in the background.
  */
@@ -103,36 +103,17 @@ export async function depositHistory(routeId: string, since: Date): Promise<Hist
   }
 }
 
-/**
- * The route's token value from the snapshot closest to `target`, no newer than `newest`. Null when there is none.
- */
-export async function tokenValueNear(routeId: string, target: Date, newest: Date): Promise<HistoryPoint | null> {
-  if (!(await dbReady())) return null;
-  try {
-    const result = await pool!.query(
-      `select taken_at, token_value from rate_snapshots
-       where route_id = $1 and token_value is not null and taken_at <= $3
-       order by abs(extract(epoch from taken_at - $2)) limit 1`,
-      [routeId, target, newest]
-    );
-    const row = result.rows[0];
-    return row ? { at: new Date(row.taken_at).getTime(), value: Number(row.token_value) } : null;
-  } catch (error) {
-    logger.warn(`Could not read token value history for ${routeId}: ${error instanceof Error ? error.message : error}`);
-    return null;
-  }
-}
-
 export interface EpochValue {
   pool: string; // stake pool address
   epoch: number;
-  value: number; // SOL per token after that epoch's update
+  value: number; // SOL per token at the end of that epoch
 }
 
 /**
- * Record stake pools' SOL per token by epoch. A value already recorded for an epoch stays.
+ * Record stake pools' SOL per token at the end of each epoch, as each pool kept it at its next update. A value already
+ * recorded for an epoch stays.
  */
-export async function recordEpochValues(rows: EpochValue[]): Promise<boolean> {
+export async function recordEpochEnds(rows: EpochValue[]): Promise<boolean> {
   if (rows.length === 0 || !(await dbReady())) return false;
   const values: unknown[] = [];
   const placeholders = rows.map((row, i) => {
@@ -141,36 +122,52 @@ export async function recordEpochValues(rows: EpochValue[]): Promise<boolean> {
   });
   try {
     await pool!.query(
-      `insert into stake_pool_epochs (pool, epoch, token_value) values ${placeholders.join(', ')} on conflict do nothing`,
+      `insert into stake_pool_epoch_ends (pool, epoch, token_value) values ${placeholders.join(', ')} on conflict do nothing`,
       values
     );
     return true;
   } catch (error) {
-    logger.warn(`Could not record stake pool epochs: ${error instanceof Error ? error.message : error}`);
+    logger.warn(`Could not record stake pool epoch ends: ${error instanceof Error ? error.message : error}`);
     return false;
   }
 }
 
+// Snapshots run every 10 minutes: the last one before an epoch ends is at most that old, unless Hermes was down
+const EPOCH_END_READING_S = 30 * 60;
+
 /**
- * Each stake pool's SOL per token for the last `epochs` epochs Hermes recorded, by pool then epoch. Null when history
- * is off or unreachable.
+ * A route's token value at the end of each epoch, by epoch: the stake pool's own record of it when Hermes kept one
+ * (`stakePool`), else Hermes's last reading before the epoch ended (`at`, when the next epoch began), no more than 30
+ * minutes before. Epochs with neither are left out. Null when history is off or unreachable.
  */
-export async function recentEpochValues(epochs: number): Promise<Map<string, Map<number, number>> | null> {
+export async function epochEndValues(
+  routeId: string,
+  stakePool: string | null,
+  ends: { epoch: number; at: Date }[]
+): Promise<Map<number, number> | null> {
+  if (ends.length === 0) return new Map();
   if (!(await dbReady())) return null;
   try {
     const result = await pool!.query(
-      `select pool, epoch, token_value from stake_pool_epochs
-       where epoch >= (select max(epoch) from stake_pool_epochs) - $1`,
-      [epochs]
+      `select b.epoch, coalesce(e.token_value, s.token_value) as value
+       from unnest($2::int[], $3::timestamptz[]) as b(epoch, ends_at)
+       left join stake_pool_epoch_ends e on e.pool = $4 and e.epoch = b.epoch
+       left join lateral (
+         select token_value from rate_snapshots
+         where route_id = $1 and token_value is not null
+           and taken_at <= b.ends_at and taken_at > b.ends_at - make_interval(secs => $5)
+         order by taken_at desc limit 1
+       ) s on true`,
+      [routeId, ends.map((end) => end.epoch), ends.map((end) => end.at), stakePool, EPOCH_END_READING_S]
     );
-    const byPool = new Map<string, Map<number, number>>();
+    const values = new Map<number, number>();
     for (const row of result.rows) {
-      if (!byPool.has(row.pool)) byPool.set(row.pool, new Map());
-      byPool.get(row.pool)!.set(Number(row.epoch), Number(row.token_value));
+      const value = Number(row.value);
+      if (row.value !== null && value > 0) values.set(Number(row.epoch), value);
     }
-    return byPool;
+    return values;
   } catch (error) {
-    logger.warn(`Could not read stake pool epochs: ${error instanceof Error ? error.message : error}`);
+    logger.warn(`Could not read epoch end values for ${routeId}: ${error instanceof Error ? error.message : error}`);
     return null;
   }
 }
