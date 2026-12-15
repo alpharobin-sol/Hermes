@@ -4,7 +4,7 @@ import { Linking, Text, View } from 'react-native'
 import type { Attribution, Route } from './api'
 import type { DepthPoint, RouteFull } from './route-data'
 import { fonts, radius, tabular, type, useTheme } from './theme'
-import { LabelCaps, Txt } from './ui'
+import { DataPoweredBy, LabelCaps, Txt } from './ui'
 
 // The website's market facts on the phone (frontend/components/app/market.tsx and coingecko-market.tsx): each a box on
 // the plate's fill with its label in capitals, its value and a line on what it means, in the site's words.
@@ -245,7 +245,6 @@ export function SubHead({ children, line }: { children: string; line?: ReactNode
 
 // ---- Credits ----
 
-const COINGECKO_URL = 'https://www.coingecko.com/en/api/?utm_source=hermes&utm_medium=referral'
 const GECKOTERMINAL_URL = 'https://www.geckoterminal.com/?utm_source=hermes&utm_medium=referral'
 
 function CreditLink({ label, url }: { label: string; url: string }) {
@@ -262,8 +261,9 @@ function CreditLink({ label, url }: { label: string; url: string }) {
 }
 
 /**
- * The credits CoinGecko's attribution guide asks for, next to the data: "Price data by CoinGecko. On-chain data
- * provided by GeckoTerminal." Each name opens its site. tail: a sentence after them, as the Market check's.
+ * The credits CoinGecko's attribution guide asks for, next to the data: "Data powered by" beside CoinGecko's logo, and
+ * "On-chain data provided by GeckoTerminal" beside its onchain data. Each opens its site. tail: a sentence after them,
+ * as the Market check's.
  */
 export function Credits({
   coingecko,
@@ -275,21 +275,19 @@ export function Credits({
   tail?: string
 }) {
   return (
-    <Txt muted style={type.micro}>
-      {coingecko !== false ? (
-        <>
-          {'Price data by '}
-          <CreditLink label="CoinGecko" url={coingecko?.url ?? COINGECKO_URL} />
-        </>
-      ) : null}
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, rowGap: 4 }}>
+      {coingecko !== false ? <DataPoweredBy url={coingecko?.url} /> : null}
       {geckoterminal !== false && geckoterminal !== undefined ? (
-        <>
-          {coingecko !== false ? '. On-chain data provided by ' : 'On-chain data provided by '}
+        <Txt muted style={type.micro}>
+          {'On-chain data provided by '}
           <CreditLink label="GeckoTerminal" url={geckoterminal?.url ?? GECKOTERMINAL_URL} />
-        </>
+        </Txt>
       ) : null}
-      {'.'}
-      {tail ? ` ${tail}` : ''}
-    </Txt>
+      {tail ? (
+        <Txt muted style={type.micro}>
+          {tail}
+        </Txt>
+      ) : null}
+    </View>
   )
 }

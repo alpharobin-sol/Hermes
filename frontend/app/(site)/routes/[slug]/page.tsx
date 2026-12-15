@@ -416,7 +416,7 @@ async function OnTheMarket({ route }: { route: YieldRoute }) {
             ? `Its value only rises, so a close under an earlier high is a fall under its value: the worst close is a floor on how far it fell. Hermes reads the pool value on chain and the market price from CoinGecko, live while it is on your screen, and warns from 0.5% under.`
             : `Prices from CoinGecko every minute. Hermes warns before a deposit when ${route.token} trades 0.5% or more under $1.`}
         </p>
-        <CoinGeckoCredits data={data} className="mt-4 text-small text-muted-foreground" />
+        <CoinGeckoCredits data={data} size="small" className="mt-4 text-small text-muted-foreground" />
       </div>
       <MarketFacts facts={facts} className="content-start sm:grid-cols-2" />
       {data.record?.record && <YearInRoute record={data.record.record} symbol={symbol} className="lg:col-span-2" />}
@@ -454,7 +454,7 @@ async function MarketCheckSection({ route }: { route: YieldRoute }) {
         </p>
         {check.venues && <p className="mt-4 text-body text-muted-foreground">{venuesSummary(check.venues, symbol)}</p>}
         {!check.venues && check.venuesNote && staking && <p className="mt-4 text-body text-muted-foreground">{check.venuesNote}</p>}
-        <MarketCheckCredits check={check} className="mt-4 text-small text-muted-foreground" />
+        <MarketCheckCredits check={check} size="small" className="mt-4 text-small text-muted-foreground" />
       </div>
       <div className="flex min-w-0 flex-col gap-4">
         {facts.length > 0 && <MarketFacts facts={facts} className="content-start sm:grid-cols-2" />}

@@ -6,6 +6,7 @@ import { ArrowUpRight } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { ActivityAPI, type GlobePool, type PoolLink, type RouteActivity } from "@/lib/api/intelligence-api"
 import { change, countryName, DASH, share, sol, usd } from "@/lib/intelligence-format"
+import { DataPoweredBy } from "@/components/app/coingecko-credit"
 import { GlobeCanvas } from "./globe-canvas"
 import type { GlobeTarget, Layer } from "./globe-view"
 
@@ -149,20 +150,17 @@ export function RouteGlobe({ routeId, routeName }: { routeId: string; routeName:
       ) : null}
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className="text-micro text-muted-foreground">
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-micro text-muted-foreground">
           {showStake ? (
             <>
-              From Solana’s validator list.{" "}
+              <span>From Solana’s validator list</span>
               <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
                 IP Geolocation by DB-IP
               </a>
             </>
           ) : (
             <>
-              <a href={data.attribution.price.url} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
-                Price data by CoinGecko
-              </a>
-              {" · "}
+              <DataPoweredBy url={data.attribution.price.url} />
               <a href={data.attribution.onchain.url} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
                 {data.attribution.onchain.text}
               </a>

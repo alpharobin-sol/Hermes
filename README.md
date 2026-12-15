@@ -86,6 +86,11 @@ Where: **Android** is the native app in [`mobile/`](mobile), **Site** is [hermes
 | **Solana activity** | [hermesagg.xyz/intelligence](https://www.hermesagg.xyz/intelligence): Solana's stake by country on a globe, and the DEX pools Hermes tracks from CoinGecko's onchain data, with every formula in Docs | Site, API | 15 Dec |
 | **Buys feed** | Tala posts each $HERMES buy seconds after CoinGecko's trade stream names it | Telegram | 10 Dec |
 
+<p>
+  Data powered by
+  <a href="https://www.coingecko.com/en/api/?utm_source=hermes&utm_medium=referral"><picture><source media="(prefers-color-scheme: dark)" srcset="frontend/public/brand-logos/coingecko/coingecko-on-dark.svg"><img src="frontend/public/brand-logos/coingecko/coingecko-on-light.svg" alt="CoinGecko" height="20"></picture></a>
+</p>
+
 ### Safety and intelligence
 
 | Feature | What it does | Where | From |

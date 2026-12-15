@@ -1,4 +1,6 @@
 import { cn } from "@/lib/utils"
+import { DataPoweredBy } from "./coingecko-credit"
+import { GeckoTerminalCredit } from "./coingecko-market"
 import type { MarketFact } from "./market"
 import type { Authority, MarketCheck, TokenControl, Venues } from "@/lib/api/market-check-api"
 
@@ -150,20 +152,23 @@ export function VenuesTable({ venues, symbol, className }: { venues: Venues; sym
   )
 }
 
-// The credits CoinGecko's attribution guide asks for, next to the data
-export function MarketCheckCredits({ check, className }: { check: MarketCheck; className?: string }) {
+// The credits CoinGecko's attribution guide asks for, next to the data: "Data powered by" beside CoinGecko's logo,
+// GeckoTerminal by name, and Hermes's own chain read
+export function MarketCheckCredits({
+  check,
+  className,
+  size,
+}: {
+  check: MarketCheck
+  className?: string
+  size?: "micro" | "small"
+}) {
   return (
-    <p className={className ?? "text-small text-muted-foreground"}>
-      Price data by{" "}
-      <a href={check.attribution.url} target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-2">
-        CoinGecko
-      </a>
-      {". On-chain data provided by "}
-      <a href={check.onchainAttribution.url} target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-2">
-        GeckoTerminal
-      </a>
-      . Mint and freeze authorities read on chain by Hermes.
-    </p>
+    <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-1", className ?? "text-small text-muted-foreground")}>
+      <DataPoweredBy url={check.attribution.url} size={size} />
+      <GeckoTerminalCredit url={check.onchainAttribution.url} />
+      <span>Mint and freeze authorities read on chain by Hermes</span>
+    </div>
   )
 }
 

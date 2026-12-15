@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils"
+import { DataPoweredBy } from "./coingecko-credit"
 import type { MarketFact } from "./market"
 import type { PegToken, RouteMarketData, StablePeg } from "@/lib/api/market-data-api"
 
@@ -116,29 +118,33 @@ export function stableWarningText(stable: StablePeg | null): string | null {
   return `${stable.symbol} trades at $${stable.price?.toFixed(4)}, ${signedPercent(stable.gap).replace("−", "")} under $1 (CoinGecko). This route pays in ${stable.symbol}.`
 }
 
-// The credits CoinGecko's attribution guide asks for, next to the data
-export function CoinGeckoCredits({ data, className }: { data: RouteMarketData; className?: string }) {
-  const url = data.attribution?.url ?? "https://www.coingecko.com/en/api/?utm_source=hermes&utm_medium=referral"
+// The credits CoinGecko's attribution guide asks for, next to the data: "Data powered by" beside CoinGecko's logo, and
+// GeckoTerminal by name beside its onchain data
+export function CoinGeckoCredits({
+  data,
+  className,
+  size,
+}: {
+  data: RouteMarketData
+  className?: string
+  size?: "micro" | "small"
+}) {
   return (
-    <p className={className ?? "text-small text-muted-foreground"}>
-      Price data by{" "}
+    <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-1", className ?? "text-small text-muted-foreground")}>
+      <DataPoweredBy url={data.attribution?.url} size={size} />
+      {data.record?.record || data.record?.holders ? <GeckoTerminalCredit url={data.record.onchainAttribution.url} /> : null}
+    </div>
+  )
+}
+
+// "On-chain data provided by GeckoTerminal", the name linked to GeckoTerminal
+export function GeckoTerminalCredit({ url }: { url: string }) {
+  return (
+    <span>
+      On-chain data provided by{" "}
       <a href={url} target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-2">
-        CoinGecko
+        GeckoTerminal
       </a>
-      {data.record?.record || data.record?.holders ? (
-        <>
-          {". On-chain data provided by "}
-          <a
-            href={data.record.onchainAttribution.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-foreground underline underline-offset-2"
-          >
-            GeckoTerminal
-          </a>
-        </>
-      ) : null}
-      .
-    </p>
+    </span>
   )
 }

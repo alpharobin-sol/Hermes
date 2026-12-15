@@ -3,13 +3,13 @@
 import { useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
 import { MarketCheckAPI, type MarketPrice } from "@/lib/api/market-check-api"
+import { DataPoweredBy } from "./coingecko-credit"
 
 // The price check before every swap Hermes builds: what leaves the wallet and what lands, both valued at CoinGecko's
 // prices. A swap within 0.5% of them is fair; from 0.5% under it says so, and from 1% under it warns. Fees aside.
 
 export const PRICE_WATCH = -0.005
 export const PRICE_WARN = -0.01
-const COINGECKO_URL = "https://www.coingecko.com/en/api/?utm_source=hermes&utm_medium=referral"
 
 export interface PriceSide {
   mint: string
@@ -71,7 +71,8 @@ export function priceCheckText(gap: number): string {
 }
 
 /**
- * A row in a dialog's details: "Price check   Within 0.08% of CoinGecko's price". Left out when the check can't be made.
+ * A row in a dialog's details: "Price check   Within 0.08% of the market price", with "Data powered by" and CoinGecko's
+ * logo right under the number, as CoinGecko's guide asks. Left out when the check can't be made.
  */
 export function PriceCheck({ from, to }: { from: PriceSide | null; to: PriceSide | null }) {
   const { prices } = usePrices(from && to && from.mint !== to.mint ? [from.mint, to.mint] : [])
@@ -81,12 +82,11 @@ export function PriceCheck({ from, to }: { from: PriceSide | null; to: PriceSide
   return (
     <div className="flex justify-between gap-4">
       <dt className="shrink-0 text-muted-foreground">Price check</dt>
-      <dd className={cn("m-0 text-right font-medium", gap <= PRICE_WARN ? "text-destructive" : gap <= PRICE_WATCH && "text-warning")}>
-        {priceCheckText(gap)}{" "}
-        <a href={COINGECKO_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-          CoinGecko
-        </a>
-        &apos;s price
+      <dd className="m-0 flex flex-col items-end gap-1 text-right">
+        <span className={cn("font-medium", gap <= PRICE_WARN ? "text-destructive" : gap <= PRICE_WATCH && "text-warning")}>
+          {priceCheckText(gap)} the market price
+        </span>
+        <DataPoweredBy className="text-micro text-muted-foreground" />
       </dd>
     </div>
   )

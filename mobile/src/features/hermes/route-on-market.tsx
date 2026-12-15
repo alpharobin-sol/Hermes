@@ -211,7 +211,7 @@ function MarketPrice({ route, live }: { route: Route; live: LivePeg | null }) {
               ))}
             </View>
           ) : null}
-          <CoinGeckoCredit attribution={detail.data?.attribution} extra={`price ${agoText(now.marketAt)}`} />
+          <CoinGeckoCredit attribution={detail.data?.attribution} extra={`Price read ${agoText(now.marketAt)}`} />
         </>
       ) : null}
     </Plaque>

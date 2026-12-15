@@ -18,6 +18,7 @@ import {
   type StakeGeography,
 } from "@/lib/api/intelligence-api"
 import { ago, change, count, countryName, DASH, day, price, share, shortAddress, sol, usd, when, WINDOW_LABEL } from "@/lib/intelligence-format"
+import { DataPoweredBy } from "@/components/app/coingecko-credit"
 import { GlobeCanvas } from "./globe-canvas"
 import type { GlobeTarget, Layer } from "./globe-view"
 
@@ -655,7 +656,7 @@ function Legend({ layer }: { layer: Layer }) {
 
 function Credits({ layer, board, geo }: { layer: Layer; board: Dashboard | null; geo: StakeGeography | null }) {
   return (
-    <p className="flex flex-wrap gap-x-4 gap-y-1 px-4 pb-4 text-micro text-muted-foreground sm:px-6">
+    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 pb-4 text-micro text-muted-foreground sm:px-6">
       {layer === "stake" ? (
         <>
           <span>Stake from Solana’s validator list</span>
@@ -668,9 +669,7 @@ function Credits({ layer, board, geo }: { layer: Layer; board: Dashboard | null;
         <>
           {board && (
             <>
-              <a href={board.attribution.price.url} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
-                Price data by CoinGecko
-              </a>
+              <DataPoweredBy url={board.attribution.price.url} />
               <a href={board.attribution.onchain.url} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
                 {board.attribution.onchain.text}
               </a>
