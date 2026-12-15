@@ -22,6 +22,8 @@ import { flushPartnerUsage } from './services/partners';
 import { checkWebhooks, checkWebhooksNow } from './services/webhooks';
 import { isRouteSubject, onWatchEvent } from './services/watch';
 import { startSolanaWatch } from './services/solana-watch';
+import { startSolanaActivity } from './services/solana-activity';
+import { warmStakeGeography } from './services/stake-geo';
 import { markUptime } from './services/uptime';
 import { adminEmails, adminSetupProblems } from './admin/auth';
 import { COMMIT } from './config/runtime';
@@ -59,6 +61,10 @@ function main() {
   const refreshTimer = startRateRefresh();
   // The Solana-wide watch: every staking token's value every 15 seconds, and the routes exposed to one that moves
   const solanaWatchTimer = startSolanaWatch();
+  // The Solana activity page: Hermes's tracked Solana pools from CoinGecko, on a schedule set by the plan, and where
+  // Solana's stake runs by country (read once now, then on the first visit after each hour)
+  const solanaActivityTimer = startSolanaActivity();
+  warmStakeGeography();
   // Phone alerts for watched routes and the public API's webhooks. Both checks run every 10 minutes and need
   // DATABASE_URL. Usage builds no one reported go after two hours, the public API's call counts are written, and the
   // uptime record is marked.
@@ -86,6 +92,7 @@ function main() {
     clearInterval(refreshTimer);
     clearInterval(alertsTimer);
     clearInterval(solanaWatchTimer);
+    clearInterval(solanaActivityTimer);
     // Counts kept in memory are written before the process exits (at most 5 seconds), so a deploy loses none
     const flushed = Promise.allSettled([flushApiUsage(), flushPartnerUsage(), flushWalletCounts(), flushEvents()]);
     server.close(() => {

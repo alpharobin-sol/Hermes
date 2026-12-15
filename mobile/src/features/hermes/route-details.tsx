@@ -5,6 +5,7 @@ import { HERMES_SITE, type Route } from './api'
 import { pctText } from './format'
 import { MarketCheckCard } from './market-check'
 import { DepositCosts } from './route-costs'
+import { RouteGlobe } from './route-globe'
 import { HistorySection } from './route-history'
 import { MarketSection } from './route-market'
 import { OnTheMarket } from './route-on-market'
@@ -124,6 +125,7 @@ export function RouteDetails({ route, sameToken }: { route: Route; sameToken: Ro
           <DepositCosts route={route} />
           <HistorySection route={route} />
           <ScoreSection route={route} />
+          <RouteGlobe route={route} />
           <OnTheMarket route={route} />
           <MarketCheckCard route={route} />
           <MarketSection route={route} />

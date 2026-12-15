@@ -7,6 +7,7 @@ import { LaunchApp } from "./launch-app"
 // No wallet here: the app is where you connect.
 const LINKS = [
   { href: "/routes", label: "Routes" },
+  { href: "/intelligence", label: "Intelligence" },
   { href: "/#how", label: "How it works" },
   { href: "/#safety", label: "Safety Score" },
   { href: "/#alerts", label: "Alerts" },
@@ -23,7 +24,7 @@ export function SiteHeader({ wide = false }: { wide?: boolean }) {
           <Wordmark className="h-[22px] md:h-[26px]" />
         </Link>
         <nav aria-label="Hermes" className="hidden lg:block">
-          <ul className="m-0 flex list-none items-center gap-7 p-0">
+          <ul className="m-0 flex list-none items-center gap-5 p-0 xl:gap-7">
             {LINKS.map((link) => (
               <li key={link.href}>
                 <Link href={link.href} className="text-body font-medium text-muted-foreground transition-colors hover:text-foreground">

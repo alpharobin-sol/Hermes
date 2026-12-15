@@ -16,6 +16,7 @@ import { DepositCosts } from "./hold-back"
 import { CoinGeckoCredits, coingeckoFacts } from "./coingecko-market"
 import { WhoHolds } from "./who-holds"
 import { YearInRoute } from "./year-in-route"
+import { RouteGlobe } from "@/components/intelligence/route-globe"
 import { routeMarketData, type RouteMarketData } from "@/lib/api/market-data-api"
 import { MarketCheckAPI, type MarketCheck } from "@/lib/api/market-check-api"
 import { MarketCheckCredits, tokenControlFacts, venuesSummary, VenuesTable } from "./market-check"
@@ -252,6 +253,8 @@ function Detail({ route, sameToken, inCard }: { route: YieldRoute; sameToken: Yi
           <SafetyBreakdown route={route} />
         )}
       </div>
+
+      <RouteGlobe routeId={route.id} routeName={route.name} />
 
       <OnTheMarket route={route} />
 

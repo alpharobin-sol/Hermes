@@ -298,55 +298,97 @@ function exitPart(route: RouteConfig, rate: Rate): SafetyPart | undefined {
 }
 
 // Validator spread for liquid staking: how many validators hold the pool's stake and the largest one's share.
-// Read from the stake pool's validator list on chain, or Marinade's validator records through its SDK.
+// Read from the stake pool's validator list on chain, or Marinade's validator records through its SDK. The same list,
+// by vote account, tells the Solana activity page where a route's stake runs (services/stake-geo.ts).
 
 interface Spread {
   validators: number;
   largest: number; // share of the stake with the largest validator
 }
 
-const spreads = new Map<string, Cached<Spread>>();
+// Lamports staked with each validator, by vote account
+export type ValidatorStakes = Map<string, number>;
 
-function spreadOf(stakes: number[]): Spread {
-  const held = stakes.filter((stake) => stake > 0);
+const validatorLists = new Map<string, Cached<ValidatorStakes>>();
+
+function spreadOf(stakes: Iterable<number>): Spread {
+  const held = [...stakes].filter((stake) => stake > 0);
   const total = held.reduce((sum, stake) => sum + stake, 0);
   if (total <= 0) throw new Error('no validator stake');
   return { validators: held.length, largest: Math.max(...held) / total };
 }
 
-async function marinadeSpread(): Promise<Spread> {
+function addStake(stakes: ValidatorStakes, vote: string, lamports: number): void {
+  if (!Number.isFinite(lamports) || lamports <= 0) return;
+  stakes.set(vote, (stakes.get(vote) ?? 0) + lamports);
+}
+
+async function marinadeStakes(): Promise<ValidatorStakes> {
   const { Marinade, MarinadeConfig } = await import('@marinade.finance/marinade-ts-sdk');
   const state = await new Marinade(new MarinadeConfig({ connection })).getMarinadeState();
   const { validatorRecords } = await state.getValidatorRecords();
-  return spreadOf(validatorRecords.map((record) => Number(record.activeBalance.toString())));
+  const stakes: ValidatorStakes = new Map();
+  for (const record of validatorRecords) addStake(stakes, record.validatorAccount.toBase58(), Number(record.activeBalance.toString()));
+  return stakes;
 }
 
-function validatorSpread(route: RouteConfig): Cached<Spread> | undefined {
-  const source = route.source;
-  if (route.category !== 'liquid-staking' || (source.kind !== 'stake-pool' && source.kind !== 'marinade')) return undefined;
+/** Whether a route stakes with validators of its own Hermes can read (an SPL stake pool or Marinade) */
+export function hasValidatorList(route: RouteConfig): boolean {
+  return route.category === 'liquid-staking' && (route.source.kind === 'stake-pool' || route.source.kind === 'marinade');
+}
 
-  let entry = spreads.get(route.id);
+/** The stake a route's pool holds with each validator, kept 6 hours. Undefined for routes without a validator list. */
+export function routeValidatorStakes(route: RouteConfig): Cached<ValidatorStakes> | undefined {
+  const source = route.source;
+  if (!hasValidatorList(route) || (source.kind !== 'stake-pool' && source.kind !== 'marinade')) return undefined;
+
+  let entry = validatorLists.get(route.id);
   if (!entry) {
     entry = cached(
-      `validator spread for ${route.id}`,
+      `validator list for ${route.id}`,
       async () => {
-        if (source.kind === 'marinade') return marinadeSpread();
+        if (source.kind === 'marinade') return marinadeStakes();
         const poolAccount = await connection.getAccountInfo(new PublicKey(source.pool));
         if (!poolAccount) throw new Error('stake pool account not found');
         const pool = StakePoolLayout.decode(poolAccount.data);
         const listAccount = await connection.getAccountInfo(pool.validatorList);
         if (!listAccount) throw new Error('validator list not found');
         const list = ValidatorListLayout.decode(listAccount.data) as {
-          validators: { activeStakeLamports: unknown; transientStakeLamports: unknown }[];
+          validators: { voteAccountAddress: PublicKey; activeStakeLamports: unknown; transientStakeLamports: unknown }[];
         };
-        return spreadOf(list.validators.map((v) => Number(v.activeStakeLamports) + Number(v.transientStakeLamports)));
+        const stakes: ValidatorStakes = new Map();
+        for (const v of list.validators) {
+          addStake(stakes, v.voteAccountAddress.toBase58(), Number(v.activeStakeLamports) + Number(v.transientStakeLamports));
+        }
+        return stakes;
       },
       { ttlMs: 6 * HOUR_MS, maxStaleMs: 2 * DAY_MS, retryAfterMs: 15 * 60 * 1000 }
     );
-    spreads.set(route.id, entry);
+    validatorLists.set(route.id, entry);
   }
   return entry;
 }
+
+// The spread, from the validator list; undefined until the list is read
+const validatorSpread = (route: RouteConfig) => {
+  const list = routeValidatorStakes(route);
+  if (!list) return undefined;
+  return {
+    get: async () => {
+      const stakes = await list.get();
+      return stakes ? spreadOf(stakes.values()) : undefined;
+    },
+    peek: () => {
+      const stakes = list.peek();
+      if (!stakes) return undefined;
+      try {
+        return spreadOf(stakes.values());
+      } catch {
+        return undefined;
+      }
+    },
+  };
+};
 
 
 function spreadDeduction(route: RouteConfig): SafetyDeduction | undefined {

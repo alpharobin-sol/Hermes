@@ -5,6 +5,7 @@ import type { GlobalControls, JupiterStats, Outliers, RpcProbe, SourceHealth, St
 import { ago, duration, num, pct } from "@/lib/admin/format"
 import { Badge, EmptyNote, ErrorNote, Field, GUTTER, inputClass, Notice, PageHeader, Panel, RoleNote, RouteName, Segmented, Stat, StatStrip, Switch, Table, Td, Updated, useAdminAction, useAdminData, useCan } from "../ui"
 import { PipelineHealth } from "../pipeline-health"
+import { MarketData } from "../market-data"
 
 interface DataHealth {
   sources: SourceHealth[]
@@ -258,6 +259,7 @@ export function DataPage() {
         </>
       )}
       <PipelineHealth />
+      <MarketData />
     </div>
   )
 }
