@@ -20,7 +20,10 @@ export default function Privacy() {
 
       <Section slug="privacy" id="short">
         <List>
-          <li>Hermes has no accounts. It never asks for your name, your keys or your seed phrase.</li>
+          <li>
+            Hermes has no accounts. It never asks for your name, your keys or your seed phrase. A developer who gets an
+            API key gives an email address and an app name.
+          </li>
           <li>
             Hermes keeps your wallet&apos;s public address with each transaction it builds for you, and what the chain
             says happened to it.
@@ -124,12 +127,17 @@ export default function Privacy() {
             ],
             [
               "Public API keys",
-              "For teams that use the public API: the team's name, the key's limit, a hash of the key (never the key) and when it was last used",
-              "Until the key is revoked, then kept as revoked",
+              "For teams that use the public API: the app's or team's name, the key's limit, a hash of the key (never the key) and when it was last used. A developer who gets a key on the API page also gives an email address, to get the code that makes the key and so Hermes can reach them about it, and may give the app's website",
+              "Until the key is revoked, then kept as revoked. The email address and website go 90 days after it is revoked",
             ],
             [
               "Public API calls",
-              "Calls per day, key and endpoint (or MCP tool), to see how the API is used. No IP, no query or tool arguments, no answer",
+              "Calls per day, key and endpoint (or MCP tool), to see how the API is used. With each count, where the calls came from: the domain of the website that made them or shows a badge (such as example.com, never the page's full address), the kind of client (a browser, curl, Python, an AI agent), the name an AI agent gives itself when it connects, or Hermes's own pages. No IP, no query or tool arguments, no answer",
+              "90 days",
+            ],
+            [
+              "Public API callers",
+              "How many different callers used the API each day, in all and by where they came from. Each caller's IP address and client go through a keyed hash into a count that keeps no IP or hash and can't give one back",
               "90 days",
             ],
             [
@@ -189,8 +197,18 @@ export default function Privacy() {
             ],
             [
               "Your IP address",
-              "Counts requests to stop floods, and caps email sign-ups",
+              "Counts requests to stop floods, caps email sign-ups and API key requests, and goes into the day's count of API callers (above), which keeps no IP",
               "In memory only, gone when the API restarts",
+            ],
+            [
+              "An API key request",
+              "Emails a six-digit code to the address given. Only a hash of the code is held, tied to the request",
+              "In memory for 10 minutes",
+            ],
+            [
+              "An AI agent's name",
+              "When an agent connects to the MCP server, the name it gives (such as Claude or Cursor) is held under a keyed hash of its IP address and client, so its later calls count under that name",
+              "In memory for an hour",
             ],
           ]}
         />
@@ -301,7 +319,7 @@ export default function Privacy() {
             ["GitHub", "Holds the files of the Android app's updates, which the app downloads"],
             ["Render", "Runs the API"],
             ["Supabase", "Holds the database, in the United States (Oregon)"],
-            ["Resend", "Sends alert emails: your address and the alert"],
+            ["Resend", "Sends alert emails and API key codes: your address and the email"],
             ["Telegram", "Carries Tala's messages"],
             ["Push services", "Google, Apple or Mozilla, whichever your browser uses: carry notifications to this device"],
             [
@@ -361,6 +379,10 @@ export default function Privacy() {
               "Turn Analytics off in Settings or in Cookie settings at the foot of any page. It stops Vercel's counts and stops the app sending Hermes what you do in it. In the Android app, turn Analytics off in its Settings. Transactions Hermes builds for you are still recorded.",
             ],
             ["Clear this device", "Clear this site's data in your browser."],
+            [
+              "Remove an API key",
+              "Email team@hermesagg.xyz from the address the key was made with. Hermes revokes it, and its email address and website go 90 days later.",
+            ],
             [
               "Ask about your data",
               <>

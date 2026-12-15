@@ -41,7 +41,7 @@ export const OPENAPI = {
   servers: [{ url: 'https://api.hermesagg.xyz' }],
   components: {
     securitySchemes: {
-      partnerKey: { type: 'apiKey', in: 'header', name: 'x-api-key', description: 'Optional for reads: raises the limit to 600 a minute. Needed for webhooks.' },
+      partnerKey: { type: 'apiKey', in: 'header', name: 'x-api-key', description: 'Optional for reads: raises the limit to 600 a minute. Needed for webhooks. Get one at https://www.hermesagg.xyz/docs/api#keys.' },
     },
     schemas: {
       Meta: {
