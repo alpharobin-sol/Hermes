@@ -139,8 +139,7 @@ export default function HomeScreen() {
       match ? compareMatch(horizon) : sortBy === 'apy' ? (a, b) => b.apy - a.apy || compareRoutes(a, b) : compareRoutes,
     )
   const top = sorted.filter(isTopRated)
-  const inView = match ? sorted.filter((route) => fitsMatch(route, match)) : view === 'all' ? sorted : top
-  const picked = inView.find((r) => r.id === pickedId) ?? inView[0] ?? null
+  const viewRoutes = match ? sorted.filter((route) => fitsMatch(route, match)) : view === 'all' ? sorted : top
 
   // A route asked for by id (a tapped alert, the home screen widget, a position in Portfolio, a link from before the
   // route page left the app): its token, All routes when it isn't top rated, picked, with Details open. Applied once.
@@ -174,14 +173,24 @@ export default function HomeScreen() {
   const value = Number(input)
   const valid = input !== '' && Number.isFinite(value) && value > 0
 
-  // Live quotes for the amount on every route in view that Hermes deposits into, paused while a review screen is open
-  const quoteIds = inView
+  // Live quotes for the amount on every route for the token that Hermes deposits into (under Match, the routes that
+  // fit), so the best quote is known even when it isn't top rated. Paused while a review screen is open.
+  const pool = match ? viewRoutes : sorted
+  const quoteIds = pool
     .filter((route) => route.deposit)
     .map((route) => route.id)
     .sort()
   const live = useLiveQuotes(token, valid ? value : 0, quoteIds, !focused)
-  const quoted = valid ? bestQuoteRoute(inView, value, live, horizon) : null
-  const best = quoted ?? (match ? (inView[0] ?? null) : bestApyRoute(inView))
+  const quoted = valid ? bestQuoteRoute(pool, value, live, horizon) : null
+  const best = quoted ?? (match ? (viewRoutes[0] ?? null) : bestApyRoute(sorted))
+  // The best route always shows, the way Titan always shows its best quote (owner's call, 15 Dec 2026): the token's
+  // best APY, or its best quote once an amount is typed, joins Top rated in its sort place when it isn't top rated.
+  // Match keeps to the answers.
+  const inView =
+    !match && best && !viewRoutes.includes(best)
+      ? sorted.filter((route) => route === best || viewRoutes.includes(route))
+      : viewRoutes
+  const picked = inView.find((r) => r.id === pickedId) ?? inView[0] ?? null
   const bestLabel = quoted ? 'Best quote' : match ? 'Best match' : 'Best APY'
 
   // In-app events (features/hermes/analytics.ts), as the website sends them: the page each time its tab comes into
@@ -758,7 +767,7 @@ export default function HomeScreen() {
                   <RouteRows
                     token={token}
                     routes={inView}
-                    listed={listedRoutes(inView, expanded, picked?.id ?? null, quoted?.id)}
+                    listed={listedRoutes(inView, expanded, picked?.id ?? null, best?.id)}
                     best={best}
                     bestLabel={bestLabel}
                     live={live}
@@ -769,6 +778,7 @@ export default function HomeScreen() {
                     expanded={expanded}
                     onExpanded={setExpanded}
                     hidden={hidden}
+                    topView={view === 'top'}
                     match={match}
                     onChangeMatch={() => setMatchOpen(true)}
                     onShowAll={showAll}
@@ -779,7 +789,7 @@ export default function HomeScreen() {
           ) : ratesReady ? (
             <IntoTile
               route={picked}
-              best={!!picked && picked.id === best?.id && inView.length > 1}
+              best={!!picked && picked.id === best?.id && (inView.length > 1 || (!match && forToken.length > 1))}
               bestLabel={match ? 'Best match' : 'Best APY'}
               count={inView.length}
               token={token}
@@ -904,7 +914,7 @@ export default function HomeScreen() {
                 <RouteRows
                   token={token}
                   routes={inView}
-                  listed={listedRoutes(inView, expanded, splitting ? null : (picked?.id ?? null))}
+                  listed={listedRoutes(inView, expanded, splitting ? null : (picked?.id ?? null), best?.id)}
                   best={best}
                   bestLabel={bestLabel}
                   live={null}
@@ -915,6 +925,7 @@ export default function HomeScreen() {
                   expanded={expanded}
                   onExpanded={setExpanded}
                   hidden={hidden}
+                  topView={view === 'top'}
                   match={match}
                   onChangeMatch={() => setMatchOpen(true)}
                   onShowAll={showAll}

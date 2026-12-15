@@ -66,11 +66,12 @@ export function ViewToggle({ value, onChange, compact = false }: { value: View; 
   )
 }
 
-// Route lists open on the top three in the current sort, plus the selected route if it sits further down.
+// Route lists open on the top three in the current sort, plus the selected route and the best one if they sit further down.
 // "Show all" opens the rest.
 export const TOP_ROUTES = 3
 
-// The top routes in the current sort, plus the selected route and the best quote when they sit further down
+// The top routes in the current sort, plus the selected route and the best route (Best APY, Best quote or Best match)
+// when they sit further down, so the best always shows
 export function listedRoutes(routes: YieldRoute[], expanded: boolean, selectedId: string | null, bestId?: string | null): YieldRoute[] {
   if (expanded || routes.length <= TOP_ROUTES) return routes
   const top = routes.slice(0, TOP_ROUTES)

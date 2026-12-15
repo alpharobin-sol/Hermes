@@ -480,7 +480,7 @@ function RouteChoices({
   // The best quote once quotes are in. Until then the best APY, or under Match the top match.
   const quoted = bestQuoteRoute(routes, amount, live, horizon)
   const best = quoted ?? (match ? (routes[0] ?? null) : bestApyRoute(routes))
-  const listed = listedRoutes(routes, expanded, selectedId, quoted?.id)
+  const listed = listedRoutes(routes, expanded, selectedId, best?.id)
   const hidden = totalForToken - routes.length
 
   return (
@@ -535,6 +535,7 @@ function RouteChoices({
           hidden={hidden}
           match={match}
           onChangeMatch={onChangeMatch}
+          view={view}
           onView={onView}
         />
       )}
