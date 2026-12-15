@@ -87,8 +87,6 @@ export function YearInRoute({ record, symbol }: { record: YearRecord; symbol: st
           note: `Against holding ${AMOUNT} SOL since ${longDay(year.from)}`,
         },
       ]
-  const range = year.points.map((p) => p.value)
-  const step = (Math.max(...range, AMOUNT) - Math.min(...range, AMOUNT)) / 4
 
   return (
     <View style={{ gap: 16 }}>
@@ -100,8 +98,7 @@ export function YearInRoute({ record, symbol }: { record: YearRecord; symbol: st
       <LineChart
         points={year.points}
         format={sol}
-        axisFormat={(value) => value.toFixed(step < 0.1 ? 2 : 1)}
-        tagFormat={(value) => value.toFixed(2)}
+        extremes
         label={`${AMOUNT} SOL in ${symbol} since ${longDay(year.from)}, in SOL at each day's close`}
         reference={{ value: AMOUNT, label: `Held as SOL, ${AMOUNT}` }}
         when={longDay}

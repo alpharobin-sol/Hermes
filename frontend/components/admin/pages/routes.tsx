@@ -9,9 +9,14 @@ import { Badge, ErrorNote, Field, GUTTER, inputClass, Notice, PageHeader, Panel,
 
 const STATUS_TONE = { live: "good", paused: "warning", delisted: "critical" } as const
 const STATUS_LABEL = { live: "Live", paused: "Paused", delisted: "Delisted" } as const
+const STATUS_ICON = { live: "done", paused: "paused", delisted: "off" } as const
 
 export function statusBadge(status: RouteStatus) {
-  return <Badge tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Badge>
+  return (
+    <Badge tone={STATUS_TONE[status]} icon={STATUS_ICON[status]}>
+      {STATUS_LABEL[status]}
+    </Badge>
+  )
 }
 
 export function RoutesPage() {

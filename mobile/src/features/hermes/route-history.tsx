@@ -204,19 +204,6 @@ export function HistorySection({ route }: { route: Route }) {
         : inToken
           ? tokenAmount(value, route.token)
           : usdShort(value)
-  // The axis in as few decimals as its steps need, as the site's: 5.2%, 40%
-  const span = (() => {
-    const shownValues = points.map((point) => point.value).filter((value): value is number => value !== null)
-    return shownValues.length ? Math.max(...shownValues) - Math.min(...shownValues) : 0
-  })()
-  const axisFormat = (value: number) =>
-    shownMetric === 'apy'
-      ? `${(value * 100).toFixed(span * 25 < 0.1 ? 2 : span * 25 >= 5 ? 0 : 1)}%`
-      : shownMetric === 'score'
-        ? `${Math.round(value)}`
-        : inToken
-          ? tokenAmount(value, '')
-          : usdShort(value)
   const since = data?.since ? new Date(data.since) : null
   const partial = since !== null && history.dataUpdatedAt - since.getTime() < range * 86_400_000
   const metricName = shownMetric === 'apy' ? 'APY' : shownMetric === 'score' ? 'Safety Score' : 'Deposits'
@@ -313,8 +300,6 @@ export function HistorySection({ route }: { route: Route }) {
           <LineChart
             points={points}
             format={format}
-            axisFormat={axisFormat}
-            tagFormat={format}
             height={200}
             curve={shownMetric === 'score' ? 'step' : 'smooth'}
             extremes
@@ -349,38 +334,39 @@ export function HistorySection({ route }: { route: Route }) {
           </View>
         ) : null}
 
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-            flexWrap: 'wrap',
+        {/* The range under the chart across its width, the picked one in the text colour, as the reference has it */}
+        <Segmented
+          label="Range"
+          size={36}
+          strong
+          options={[...RANGES]}
+          value={String(range) as `${Range}`}
+          onChange={(value) => {
+            setRange(Number(value) as Range)
+            setActive(null)
+            setActiveEvent(null)
+            setAllEvents(false)
           }}
-        >
-          <Segmented
-            label="Range"
-            size={32}
-            fit
-            options={[...RANGES]}
-            value={String(range) as `${Range}`}
-            onChange={(value) => {
-              setRange(Number(value) as Range)
-              setActive(null)
-              setActiveEvent(null)
-              setAllEvents(false)
-            }}
-          />
-          {events.length > 0 ? (
-            <Txt muted style={type.micro}>
-              {events.length} {events.length === 1 ? 'event' : 'events'} pinned under the line
-            </Txt>
-          ) : null}
-        </View>
+        />
 
         {!history.isLoading && !history.isError ? (
           <View style={{ gap: 4 }}>
-            <LabelCaps>What happened</LabelCaps>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'baseline',
+                justifyContent: 'space-between',
+                gap: 12,
+                flexWrap: 'wrap',
+              }}
+            >
+              <LabelCaps>What happened</LabelCaps>
+              {events.length > 0 ? (
+                <Txt muted style={type.micro}>
+                  {events.length} {events.length === 1 ? 'event' : 'events'} pinned under the line
+                </Txt>
+              ) : null}
+            </View>
             {listed.length > 0 ? (
               visible.map((event) => {
                 const index = events.indexOf(event)

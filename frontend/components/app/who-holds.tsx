@@ -34,7 +34,7 @@ export function WhoHolds({
   const range = trend ? niceRange(trend.points.map((p) => p.count)) : null
 
   return (
-    <div className={`@container min-w-0 [--chart-1:#b5651d] dark:[--chart-1:#c98a3a]${className ? ` ${className}` : ""}`}>
+    <div className={`@container min-w-0${className ? ` ${className}` : ""}`}>
       <Heading className="text-lead font-semibold">Who holds {symbol}</Heading>
       <p className="mt-1 text-small text-muted-foreground">
         {holders.count.toLocaleString("en-US")} wallets hold {symbol}
@@ -50,14 +50,11 @@ export function WhoHolds({
             <LineChart
               data={trend.points.map((p) => ({ at: p.at, value: p.count }))}
               format={(v) => `${Math.round(v).toLocaleString("en-US")} holders`}
-              axisFormat={(v) => (v >= 10_000 ? `${Math.round(v / 1000)}K` : Math.round(v).toLocaleString("en-US"))}
               height={180}
               min={range.min}
               max={range.max}
               label={`${symbol} holders each day over ${trend.days} days`}
-              tag
-              tagFormat={(v) => (v >= 10_000 ? `${(v / 1000).toFixed(1)}K` : Math.round(v).toLocaleString("en-US"))}
-              area={false}
+              extremes
               tableHead={["Day", "Holders"]}
               when={day}
             />

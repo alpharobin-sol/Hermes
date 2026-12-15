@@ -7,8 +7,8 @@ import { DataTable, Hatch, Tooltip, arrowKeys, niceMax, usePatternId, useWidth, 
 
 export { DataTable, LineChart, type ChartView, type Point } from "@/components/charts/chart-kit"
 
-// Charts for the admin, one series each, in one hue (--chart-1, set on the admin's root: bronze on Aurora, amber on
-// Night, both checked for contrast and lightness on their surface). Bars are outlined and hatched, the one in focus
+// Charts for the admin, one series each, in one hue (--chart-1 in globals.css: teal, the same as the site's charts,
+// checked for contrast on both themes' cards). Bars are outlined and hatched, the one in focus
 // solid, so the eye lands on one figure at a time. Hairline grid, a dark tooltip on hover and on the arrow keys, and
 // every chart has a table view (the Chart and Table switch in its card's header), so no value needs the pointer.
 

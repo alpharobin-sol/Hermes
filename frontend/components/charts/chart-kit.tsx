@@ -2,9 +2,11 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react"
 
-// Chart parts shared by the app and the admin: one series in one hue (--chart-1, set by the page that holds the
-// chart: bronze on Aurora, amber on Night, both checked for contrast and lightness on their surface). Hairline grid,
-// a dark tooltip on hover and on the arrow keys, and a table of every value, so no value needs the pointer.
+import { cn } from "@/lib/utils"
+
+// Chart parts shared by the app and the admin: one series in one hue (--chart-1 in globals.css: teal, checked for
+// contrast on both themes' cards). Hairline rules, a dark tooltip on hover and on the arrow keys, and a table of every
+// value, so no value needs the pointer.
 
 export type ChartView = "chart" | "table"
 
@@ -141,20 +143,20 @@ function monotone(points: [number, number][]): string {
   return d
 }
 
-// A line over time: a route's APY, deposits or Safety Score, a staking token's year, a token's holders.
+// A line over time: a route's APY, deposits or Safety Score, a staking token's year, a token's holders. After the
+// owner's reference (15 Dec 2026): one teal line, a fade under it, a dashed crosshair and a ringed dot.
 // - The line is smooth but never overshoots a reading, with gaps where Hermes has no reading (a hatched band).
-// - The axis sits on the right, as trading charts put it, so the line gets the width, and a tag on it carries the
-//   latest value, or the one under the pointer.
-// - Under the line, a soft glow of fixed depth, never an area: over a cut axis (an APY between 4.6% and 5.4%) an area
-//   reads as an amount from the baseline and makes a small move look large (the audit of 6 Dec 2026). An axis that
-//   starts at zero gets its hatched area as before.
-// - Pointing or dragging along it reads each value: the line past that point dims, the way Coinbase's charts do, and
-//   onActive hands the point to a headline over the chart (then there is no floating tooltip).
+// - Under the line, a fade from the line's colour to nothing at the foot, never a solid area: over a cut axis (an APY
+//   between 4.6% and 5.4%) a solid area reads as an amount from the baseline and makes a small move look large.
+// - A hairline over the plot and one under it, nothing between. axis: the values on the right with dotted lines, for
+//   the admin's tools; tag puts the latest value (or the one under the pointer) in a pill on that axis.
+// - Pointing or dragging along it reads each value: a dashed crosshair and a ringed dot, and onActive hands the point
+//   to a headline over the chart (then there is no floating tooltip).
 // - events: pins on a rail under the line, each at its time. Pins closer than 12px merge into a count.
-// - extremes: the range's high and low, named on the line. tag: the latest value (or the one under the pointer) in
-//   a pill on the axis, in tagFormat.
+// - extremes: the range's high and low, named on the line.
 // - reference: a dashed line in the muted ink, named where it ends; between fills the gap between it and the line
 //   (what 10 SOL in a staking token made over holding it, say).
+// The ring and the pins' edges take --chart-bg, the ground the chart sits on (the card unless a page sets it).
 export function LineChart({
   data,
   format,
@@ -173,10 +175,11 @@ export function LineChart({
   onEventChange,
   onActive,
   extremes = false,
+  axis = false,
   tag = false,
   tagFormat,
   curve = "smooth",
-  area,
+  area = true,
   revealKey,
 }: {
   data: Point[]
@@ -196,20 +199,18 @@ export function LineChart({
   onEventChange?: (index: number | null) => void
   onActive?: (index: number | null) => void
   extremes?: boolean
+  axis?: boolean
   tag?: boolean
   tagFormat?: (v: number) => string
   curve?: "smooth" | "step"
-  area?: boolean // hatched area to the axis: by default only when the axis starts at zero
+  area?: boolean // the fade under the line
   revealKey?: string
 }) {
   const { ref, width } = useWidth<HTMLDivElement>()
   const [active, setActiveState] = useState<number | null>(null)
   const [hoverEvent, setHoverEvent] = useState<number | null>(null)
-  const hatch = usePatternId("area")
+  const fade = usePatternId("fade")
   const gapHatch = usePatternId("gap")
-  const under = usePatternId("under")
-  const soft = usePatternId("soft")
-  const upTo = usePatternId("upto")
 
   const setActive = setActiveState
   // Tell the headline after the render, never inside a state update
@@ -228,17 +229,17 @@ export function LineChart({
 
   const values = data.map((d) => d.value).filter((v): v is number => v != null)
   const lo = min ?? 0
-  const filled = (area ?? lo === 0) && !between
+  const withTag = axis && tag
   const { max, step } = fixedMax != null ? { max: fixedMax, step: (fixedMax - lo) / 4 } : niceMax(Math.max(lo + 1e-9, ...values) - lo)
   const top = fixedMax != null ? max : lo + max
   const ticks = Array.from({ length: Math.round((top - lo) / step) + 1 }, (_, i) => lo + i * step)
 
-  // The axis gutter fits its longest label: about 6.4px a character at 11px
+  // The axis gutter fits its longest label: about 6.4px a character at 11px. Without an axis, room for the ring.
   const tagText = (v: number) => (tagFormat ?? format)(v)
   const longest = Math.max(...ticks.map((t) => axisFormat(t).length), values.length ? tagText(values[values.length - 1]).length : 0)
-  const axisW = Math.max(30, Math.ceil(longest * 6.4) + (tag ? 18 : 10))
-  const padL = 2
-  const padT = extremes ? 20 : 10
+  const axisW = axis ? Math.max(30, Math.ceil(longest * 6.4) + (withTag ? 18 : 10)) : 8
+  const padL = axis ? 2 : 8
+  const padT = extremes ? 22 : 12
   const rail = events && events.length ? 22 : 0
   const padB = 22 + rail
   const plotW = Math.max(0, width - padL - axisW)
@@ -247,7 +248,7 @@ export function LineChart({
   const plotH = Math.max(1, plotBottom - plotTop)
   const right = padL + plotW
   // The latest reading sits a little in from the axis, so its dot and the tag beside it don't touch
-  const inset = tag ? 12 : 0
+  const inset = withTag ? 12 : 0
   const x = (i: number) => padL + (data.length > 1 ? (i / (data.length - 1)) * (plotW - inset) : plotW / 2)
   const y = (v: number) => plotTop + plotH - ((v - lo) / (top - lo || 1)) * plotH
 
@@ -263,17 +264,13 @@ export function LineChart({
   let points: [number, number][] = []
   let runStart = -1
   let lastValid = -1
+  const close = (to: number) => {
+    const line = draw(points)
+    runs.push({ line, area: `${line}L${points[points.length - 1][0].toFixed(1)},${plotBottom}L${points[0][0].toFixed(1)},${plotBottom}Z`, from: runStart, to })
+  }
   data.forEach((d, i) => {
     if (d.value == null) {
-      if (points.length) {
-        const line = draw(points)
-        runs.push({
-          line,
-          area: `${line}L${points[points.length - 1][0].toFixed(1)},${plotBottom}L${points[0][0].toFixed(1)},${plotBottom}Z`,
-          from: runStart,
-          to: i - 1,
-        })
-      }
+      if (points.length) close(i - 1)
       points = []
       return
     }
@@ -284,11 +281,14 @@ export function LineChart({
     points.push([x(i), y(d.value)])
     lastValid = i
   })
-  if (points.length) {
-    const line = draw(points)
-    runs.push({ line, area: `${line}L${points[points.length - 1][0].toFixed(1)},${plotBottom}L${points[0][0].toFixed(1)},${plotBottom}Z`, from: runStart, to: data.length - 1 })
+  if (points.length) close(data.length - 1)
+  let lastIndex = -1
+  for (let i = data.length - 1; i >= 0; i--) {
+    if (data[i].value != null) {
+      lastIndex = i
+      break
+    }
   }
-  const lastIndex = data.map((d) => d.value).findLastIndex((v) => v != null)
   const lastValue = lastIndex >= 0 ? data[lastIndex].value! : null
   const showReference = reference && reference.value >= lo && reference.value <= top
   const refY = showReference ? y(reference.value) : null
@@ -327,7 +327,7 @@ export function LineChart({
 
   const pickPoint = (clientX: number, rect: DOMRect) => {
     if (!data.length) return
-    const i = Math.round(((clientX - rect.left - padL) / Math.max(1, plotW)) * (data.length - 1))
+    const i = Math.round(((clientX - rect.left - padL) / Math.max(1, plotW - inset)) * (data.length - 1))
     setActive(Math.max(0, Math.min(data.length - 1, i)))
   }
   const pickPin = (clientX: number, rect: DOMRect) => {
@@ -375,9 +375,9 @@ export function LineChart({
   const tagIndex = current?.value != null ? active! : lastIndex
   const tagValue = tagIndex >= 0 ? data[tagIndex].value : null
   const tagY = tagValue != null ? Math.min(plotBottom - 9, Math.max(plotTop + 9, y(tagValue))) : null
-  const dimmed = active !== null || eventPin !== undefined
-  const cut = active !== null ? x(active) : eventPin ? eventPin.px : right
+  const busy = active !== null || eventPin !== undefined
   const lineColor = "var(--chart-1)"
+  const ground = "var(--chart-bg, var(--card))"
 
   return (
     <div ref={ref} className="relative select-none" style={{ height }}>
@@ -398,37 +398,38 @@ export function LineChart({
           className="touch-pan-y overflow-visible outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
           <defs>
-            <Hatch id={hatch} strength={0.35} />
+            {/* From the line's colour at its highest reading to nothing at the foot of the plot */}
+            <linearGradient id={fade} x1={0} y1={0} x2={0} y2={1}>
+              <stop offset="0" style={{ stopColor: lineColor, stopOpacity: 0.28 }} />
+              <stop offset="0.65" style={{ stopColor: lineColor, stopOpacity: 0.07 }} />
+              <stop offset="1" style={{ stopColor: lineColor, stopOpacity: 0 }} />
+            </linearGradient>
             <pattern id={gapHatch} width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
               <line x1={0} y1={0} x2={0} y2={6} stroke="var(--muted-foreground)" strokeOpacity={0.22} strokeWidth={1} />
             </pattern>
-            <clipPath id={under}>
-              {runs.map((run, i) => (
-                <path key={i} d={run.area} />
-              ))}
-            </clipPath>
-            <clipPath id={upTo}>
-              <rect x={0} y={0} width={Math.max(0, cut)} height={height} />
-            </clipPath>
-            <filter id={soft} x="-10%" y="-60%" width="120%" height="220%">
-              <feGaussianBlur stdDeviation={8} />
-            </filter>
           </defs>
 
-          {ticks.map((t) => {
-            const ty = y(t)
-            const hidden = tag && tagY != null && Math.abs(ty - tagY) < 14
-            return (
-              <g key={t}>
-                <line x1={padL} x2={right} y1={ty} y2={ty} stroke="var(--row-line)" strokeWidth={1} strokeDasharray={t === lo ? undefined : "1 4"} strokeLinecap="round" />
-                {!hidden && (
-                  <text x={right + 8} y={ty} dy="0.32em" className="fill-muted-foreground text-micro tabular-nums">
-                    {axisFormat(t)}
-                  </text>
-                )}
-              </g>
-            )
-          })}
+          {axis ? (
+            ticks.map((t) => {
+              const ty = y(t)
+              const hidden = withTag && tagY != null && Math.abs(ty - tagY) < 14
+              return (
+                <g key={t}>
+                  <line x1={padL} x2={right} y1={ty} y2={ty} stroke="var(--row-line)" strokeWidth={1} strokeDasharray={t === lo ? undefined : "1 4"} strokeLinecap="round" />
+                  {!hidden && (
+                    <text x={right + 8} y={ty} dy="0.32em" className="fill-muted-foreground text-micro tabular-nums">
+                      {axisFormat(t)}
+                    </text>
+                  )}
+                </g>
+              )
+            })
+          ) : (
+            <g aria-hidden="true">
+              <line x1={0} x2={width} y1={0.5} y2={0.5} stroke="var(--row-line)" strokeWidth={1} />
+              <line x1={0} x2={width} y1={plotBottom + 0.5} y2={plotBottom + 0.5} stroke="var(--row-line)" strokeWidth={1} />
+            </g>
+          )}
           {axisLabels.map(({ i, text }) => (
             <text key={data[i].at} x={x(i)} y={height - 6} textAnchor="middle" className="fill-muted-foreground text-micro">
               {text}
@@ -445,8 +446,7 @@ export function LineChart({
                 runs.map((run, i) => {
                   const startX = x(run.from)
                   const endX = x(run.to)
-                  const line = run.line
-                  return <path key={`b${i}`} d={`${line}L${endX.toFixed(1)},${refY!.toFixed(1)}L${startX.toFixed(1)},${refY!.toFixed(1)}Z`} fill={lineColor} fillOpacity={0.1} />
+                  return <path key={`b${i}`} d={`${run.line}L${endX.toFixed(1)},${refY!.toFixed(1)}L${startX.toFixed(1)},${refY!.toFixed(1)}Z`} fill={lineColor} fillOpacity={0.12} />
                 })}
               <line x1={padL} x2={right} y1={refY!} y2={refY!} stroke="var(--muted-foreground)" strokeOpacity={0.8} strokeWidth={1.5} strokeDasharray="5 4" />
               {/* Named at its end, on the side away from where the line finishes, unless that side is the axis */}
@@ -462,68 +462,31 @@ export function LineChart({
           )}
 
           <g key={revealKey} className={revealKey ? "chart-reveal" : undefined}>
-            {filled && runs.map((run, i) => <path key={`a${i}`} d={run.area} fill={`url(#${hatch})`} />)}
-            {!filled && !between && (
-              <g clipPath={`url(#${under})`} aria-hidden="true">
-                {runs.map((run, i) => (
-                  <path
-                    key={`g${i}`}
-                    d={run.line}
-                    fill="none"
-                    stroke={lineColor}
-                    strokeOpacity={dimmed ? 0.05 : 0.11}
-                    strokeWidth={22}
-                    transform="translate(0 11)"
-                    filter={`url(#${soft})`}
-                  />
-                ))}
-              </g>
-            )}
+            {area && !between && runs.map((run, i) => <path key={`a${i}`} d={run.area} fill={`url(#${fade})`} aria-hidden="true" />)}
             {runs.map((run, i) => (
-              <path
-                key={`l${i}`}
-                d={run.line}
-                fill="none"
-                stroke={lineColor}
-                strokeOpacity={dimmed ? 0.32 : 1}
-                strokeWidth={2}
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
+              <path key={`l${i}`} d={run.line} fill="none" stroke={lineColor} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
             ))}
-            {dimmed && (
-              <g clipPath={`url(#${upTo})`}>
-                {runs.map((run, i) => (
-                  <path key={`u${i}`} d={run.line} fill="none" stroke={lineColor} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-                ))}
-              </g>
-            )}
           </g>
 
-          {hiIndex >= 0 && (
-            <ExtremeLabel x={x(hiIndex)} y={y(data[hiIndex].value!)} above text={`High ${format(data[hiIndex].value!)}`} left={padL} right={right} top={plotTop} bottom={plotBottom} faded={dimmed} />
+          {/* A high or low on the reference line is named by it already ("Held as SOL, 10"), so its label steps aside */}
+          {hiIndex >= 0 && !(refY != null && Math.abs(y(data[hiIndex].value!) - refY) < 16) && (
+            <ExtremeLabel x={x(hiIndex)} y={y(data[hiIndex].value!)} above text={`High ${format(data[hiIndex].value!)}`} left={padL} right={right} top={plotTop} bottom={plotBottom} faded={busy} />
           )}
-          {loIndex >= 0 && (
-            <ExtremeLabel x={x(loIndex)} y={y(data[loIndex].value!)} text={`Low ${format(data[loIndex].value!)}`} left={padL} right={right} top={plotTop} bottom={plotBottom} faded={dimmed} />
+          {loIndex >= 0 && !(refY != null && Math.abs(y(data[loIndex].value!) - refY) < 16) && (
+            <ExtremeLabel x={x(loIndex)} y={y(data[loIndex].value!)} text={`Low ${format(data[loIndex].value!)}`} left={padL} right={right} top={plotTop} bottom={plotBottom} faded={busy} />
           )}
 
-          {lastIndex >= 0 && !dimmed && (
+          {lastIndex >= 0 && !busy && (
             <g>
-              <circle cx={x(lastIndex)} cy={y(lastValue!)} r={10} fill={lineColor} fillOpacity={0.16} />
-              <circle key={`ping-${revealKey ?? ""}`} cx={x(lastIndex)} cy={y(lastValue!)} r={6} fill="none" stroke={lineColor} strokeWidth={1.5} className="chart-ping" />
-              <circle cx={x(lastIndex)} cy={y(lastValue!)} r={4} fill={lineColor} stroke="var(--card)" strokeWidth={2} />
+              <circle key={`ping-${revealKey ?? ""}`} cx={x(lastIndex)} cy={y(lastValue!)} r={7} fill="none" stroke={lineColor} strokeWidth={1.5} className="chart-ping" />
+              <RingDot cx={x(lastIndex)} cy={y(lastValue!)} ground={ground} />
             </g>
           )}
 
           {current && (
             <>
-              <line x1={x(active!)} x2={x(active!)} y1={plotTop - 4} y2={plotBottom} stroke="var(--muted-foreground)" strokeOpacity={0.6} strokeWidth={1} strokeDasharray="1 3" strokeLinecap="round" />
-              {current.value != null && (
-                <>
-                  <circle cx={x(active!)} cy={y(current.value)} r={10} fill={lineColor} fillOpacity={0.16} />
-                  <circle cx={x(active!)} cy={y(current.value)} r={4} fill={lineColor} stroke="var(--card)" strokeWidth={2} />
-                </>
-              )}
+              <line x1={x(active!)} x2={x(active!)} y1={axis ? plotTop - 4 : 0.5} y2={plotBottom} stroke={lineColor} strokeWidth={1.25} strokeDasharray="4 4" />
+              {current.value != null && <RingDot cx={x(active!)} cy={y(current.value)} ground={ground} />}
             </>
           )}
 
@@ -534,18 +497,14 @@ export function LineChart({
               y1={data[eventPin.index].value != null ? y(data[eventPin.index].value!) : plotTop}
               y2={plotBottom + rail / 2 + 2}
               stroke={eventTone(events![eventPin.events[0]].tone)}
-              strokeWidth={1}
-              strokeDasharray="1 3"
-              strokeLinecap="round"
+              strokeWidth={1.25}
+              strokeDasharray="4 4"
             />
           )}
-          {eventPin && data[eventPin.index].value != null && (
-            <circle cx={eventPin.px} cy={y(data[eventPin.index].value!)} r={4} fill={lineColor} stroke="var(--card)" strokeWidth={2} />
-          )}
+          {eventPin && data[eventPin.index].value != null && <RingDot cx={eventPin.px} cy={y(data[eventPin.index].value!)} ground={ground} />}
 
           {rail > 0 && (
             <g aria-hidden="true">
-              <line x1={padL} x2={right} y1={plotBottom + rail / 2 + 2} y2={plotBottom + rail / 2 + 2} stroke="var(--row-line)" strokeWidth={1} />
               {pins.map((pin) => {
                 const first = events![pin.events[0]]
                 const tone = pin.events.some((e) => events![e].tone === "hold") ? "hold" : pin.events.some((e) => events![e].tone === "warn") ? "warn" : first.tone
@@ -557,13 +516,13 @@ export function LineChart({
                     {pin.events.length > 1 ? (
                       // Several events in one place: their count, ringed in the colour of the most serious
                       <>
-                        <circle cx={pin.px} cy={cy} r={8.5} fill="var(--card)" stroke={eventTone(tone)} strokeWidth={1.5} />
+                        <circle cx={pin.px} cy={cy} r={8.5} fill={ground} stroke={eventTone(tone)} strokeWidth={1.5} />
                         <text x={pin.px} y={cy} dy="0.34em" textAnchor="middle" className="fill-foreground text-micro font-semibold tabular-nums">
                           {pin.events.length}
                         </text>
                       </>
                     ) : (
-                      <PinMark cx={pin.px} cy={cy} tone={tone} />
+                      <PinMark cx={pin.px} cy={cy} tone={tone} ground={ground} />
                     )}
                   </g>
                 )
@@ -571,10 +530,10 @@ export function LineChart({
             </g>
           )}
 
-          {tag && tagValue != null && tagY != null && (
+          {withTag && tagValue != null && tagY != null && (
             <g aria-hidden="true">
               <rect x={right + 3} y={tagY - 9} width={axisW - 4} height={18} rx={9} fill={current ? "var(--foreground)" : lineColor} />
-              <text x={right + 3 + (axisW - 4) / 2} y={tagY} dy="0.34em" textAnchor="middle" className="fill-background text-micro font-semibold tabular-nums">
+              <text x={right + 3 + (axisW - 4) / 2} y={tagY} dy="0.34em" textAnchor="middle" className={cn("text-micro font-semibold tabular-nums", current ? "fill-background" : "fill-primary-foreground")}>
                 {tagText(tagValue)}
               </text>
             </g>
@@ -598,6 +557,17 @@ export function LineChart({
         </Tooltip>
       )}
     </div>
+  )
+}
+
+// The point being read, as the reference draws it: a dot in the line's colour inside a ring of it, the chart's ground
+// between them
+function RingDot({ cx, cy, ground }: { cx: number; cy: number; ground: string }) {
+  return (
+    <g aria-hidden="true">
+      <circle cx={cx} cy={cy} r={7} fill={ground} stroke="var(--chart-1)" strokeWidth={1.5} />
+      <circle cx={cx} cy={cy} r={3.5} fill="var(--chart-1)" />
+    </g>
   )
 }
 
@@ -636,7 +606,7 @@ function ExtremeLabel({
   }
   return (
     <g aria-hidden="true" opacity={faded ? 0.35 : 1}>
-      <circle cx={x} cy={y} r={2.5} fill="var(--card)" stroke="var(--chart-1)" strokeWidth={1.5} />
+      <circle cx={x} cy={y} r={2.5} fill="var(--chart-bg, var(--card))" stroke="var(--chart-1)" strokeWidth={1.5} />
       <text x={tx} y={ty} textAnchor={anchor} className="fill-muted-foreground text-micro tabular-nums">
         {text}
       </text>
@@ -646,7 +616,7 @@ function ExtremeLabel({
 
 // A pin's mark: a dot for a fact, a triangle pointing down for something that went the wrong way, a square for a sign
 // that paused deposits. Shape and colour both, so a pin reads without its colour.
-function PinMark({ cx, cy, tone, size = 4.5 }: { cx: number; cy: number; tone: ChartEvent["tone"]; size?: number }) {
+function PinMark({ cx, cy, tone, ground, size = 4.5 }: { cx: number; cy: number; tone: ChartEvent["tone"]; ground: string; size?: number }) {
   const fill = eventTone(tone)
   if (tone === "warn") {
     const h = size * 1.9
@@ -654,14 +624,14 @@ function PinMark({ cx, cy, tone, size = 4.5 }: { cx: number; cy: number; tone: C
       <path
         d={`M${cx - h / 1.6},${cy - h / 2.4}L${cx + h / 1.6},${cy - h / 2.4}L${cx},${cy + h / 1.9}Z`}
         fill={fill}
-        stroke="var(--card)"
+        stroke={ground}
         strokeWidth={1.5}
         strokeLinejoin="round"
       />
     )
   }
-  if (tone === "hold") return <rect x={cx - size} y={cy - size} width={size * 2} height={size * 2} rx={1.5} fill={fill} stroke="var(--card)" strokeWidth={1.5} />
-  return <circle cx={cx} cy={cy} r={size} fill={fill} stroke="var(--card)" strokeWidth={2} />
+  if (tone === "hold") return <rect x={cx - size} y={cy - size} width={size * 2} height={size * 2} rx={1.5} fill={fill} stroke={ground} strokeWidth={1.5} />
+  return <circle cx={cx} cy={cy} r={size} fill={fill} stroke={ground} strokeWidth={2} />
 }
 
 export function DataTable({ head, rows }: { head: [string, string]; rows: string[][] }) {

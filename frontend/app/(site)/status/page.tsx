@@ -3,6 +3,7 @@ import Link from "next/link"
 
 import { readHealth, type Health } from "@/lib/api/health"
 import { LiveDot } from "@/components/site/live-dot"
+import { StatusChip, StatusIcon, type StatusIconName, type StatusTone } from "@/components/ui/status-chip"
 import { UptimePanel } from "@/components/site/uptime-bars"
 import { cn } from "@/lib/utils"
 
@@ -19,18 +20,21 @@ export const metadata: Metadata = {
 
 type Tone = "good" | "warning" | "bad" | "off"
 
-const DOT: Record<Tone, string> = {
-  good: "bg-success",
-  warning: "bg-warning",
-  bad: "bg-destructive",
-  off: "bg-muted-foreground",
-}
+const CHIP: Record<Tone, StatusTone> = { good: "good", warning: "warning", bad: "critical", off: "info" }
+const ICON: Record<Tone, StatusIconName> = { good: "done", warning: "alert", bad: "failed", off: "off" }
+const TEXT: Record<Tone, string> = { good: "text-success", warning: "text-warning", bad: "text-destructive", off: "text-muted-foreground" }
 
-// A state is a dot and a word, never colour alone
+// A state is an icon and a word, never colour alone: the headline as its icon beside large type, each part as a chip
 function State({ tone, children, large }: { tone: Tone; children: React.ReactNode; large?: boolean }) {
+  if (!large)
+    return (
+      <StatusChip tone={CHIP[tone]} icon={ICON[tone]}>
+        {children}
+      </StatusChip>
+    )
   return (
-    <span className={cn("inline-flex items-center gap-2 whitespace-nowrap font-semibold", large ? "text-title" : "text-small")}>
-      <span aria-hidden="true" className={cn("shrink-0 rounded-full", large ? "size-2.5" : "size-2", DOT[tone])} />
+    <span className="inline-flex items-center gap-2.5 whitespace-nowrap text-title font-semibold">
+      <StatusIcon name={ICON[tone]} className={cn("size-6", TEXT[tone])} />
       {children}
     </span>
   )

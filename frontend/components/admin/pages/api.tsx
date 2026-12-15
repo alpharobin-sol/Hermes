@@ -253,7 +253,9 @@ function Keys({ data, reload, callsOf }: { data: ApiData; reload: () => Promise<
                 <Td>{row.createdAt ? dateTime(row.createdAt) : "–"}</Td>
                 <Td className="text-right">
                   {row.revokedAt ? (
-                    <Badge tone="info">Revoked</Badge>
+                    <Badge tone="info" icon="off">
+                      Revoked
+                    </Badge>
                   ) : row.kind === "env" ? (
                     <span className="text-small text-muted-foreground">Remove on Render</span>
                   ) : (
@@ -333,7 +335,9 @@ function Webhooks({ data, reload, names }: { data: ApiData; reload: () => Promis
               </Td>
               <Td>
                 {!hook.active ? (
-                  <Badge tone="info">{hook.disabledReason ?? "Off"}</Badge>
+                  <Badge tone="info" icon="off">
+                    {hook.disabledReason ?? "Off"}
+                  </Badge>
                 ) : hook.failures > 0 ? (
                   <Badge tone="warning">{hook.failures} failed in a row</Badge>
                 ) : (

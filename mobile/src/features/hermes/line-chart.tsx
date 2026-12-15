@@ -1,19 +1,31 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native'
-import Svg, { Circle, ClipPath, Defs, G, Line, Path, Pattern, Rect, Text as SvgText } from 'react-native-svg'
+import Svg, {
+  Circle,
+  Defs,
+  G,
+  Line,
+  LinearGradient,
+  Path,
+  Pattern,
+  Rect,
+  Stop,
+  Text as SvgText,
+} from 'react-native-svg'
 
 import { fonts, type, useTheme, type Palette } from './theme'
 import { Num, Txt } from './ui'
 
-// A line over time, drawn as the website draws it (frontend/components/charts/chart-kit.tsx):
+// A line over time, drawn as the website draws it (frontend/components/charts/chart-kit.tsx), after the owner's
+// reference (15 Dec 2026): one teal line, a fade under it, a dashed crosshair and a ringed dot.
 // - Smooth but never past a reading (monotone curves), or in steps for a score, with a hatched band where Hermes has
 //   no reading.
-// - The axis on the right, as trading charts put it, with dotted lines, and a tag on it with the latest value, or the
-//   one under the finger.
-// - A line only, never an area: over a cut axis (an APY between 4.6% and 5.4%) an area reads as an amount from the
-//   baseline and makes a small move look large. (The website adds a blurred glow; native SVG has no blur to match.)
-// - Drag along it to read each value: the line past the finger dims, and onActive hands the point to a headline over
-//   the chart (then the chart draws none of its own).
+// - A fade under the line from its colour to nothing at the foot, never a solid area: over a cut axis (an APY between
+//   4.6% and 5.4%) a solid area reads as an amount from the baseline and makes a small move look large.
+// - A hairline over the plot and one under it. axis: the values on the right with dotted lines and a tag with the
+//   latest value; a chart with guides always has it.
+// - Drag along it to read each value: a dashed crosshair and a ringed dot, and onActive hands the point to a headline
+//   over the chart (then the chart draws none of its own).
 // - events: pins on a rail under the line, each at its time (a dot, a triangle for a move the wrong way, a square for a
 //   sign that paused deposits). Pins closer than 12px merge into a count. A tap on the rail picks the nearest.
 // guides: values always drawn as dashed lines and kept in range (the gap chart's 0% and −1%).
@@ -109,7 +121,10 @@ export function LineChart({
   height = 180,
   curve = 'smooth',
   extremes = false,
+  axis = false,
   tag = true,
+  area = true,
+  ground,
   events,
   activeEvent = null,
   onEventChange,
@@ -127,7 +142,10 @@ export function LineChart({
   height?: number // the plot's own height, the rail and dates below it
   curve?: 'smooth' | 'step'
   extremes?: boolean // name the highest and lowest readings
-  tag?: boolean
+  axis?: boolean // the values on the right; a chart with guides always shows them
+  tag?: boolean // with the axis, the latest value in a pill on it
+  area?: boolean // the fade under the line
+  ground?: string // what the chart sits on, for the ring around the dots: the card unless given
   events?: ChartEvent[]
   activeEvent?: number | null
   onEventChange?: (index: number | null) => void
@@ -140,7 +158,10 @@ export function LineChart({
   const active = touched !== null && touched < points.length && points[touched]?.value != null ? touched : null
   // Ids per chart: several charts share a screen, and on the web one document
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
-  const ids = { upto: `upto${uid}`, gap: `gap${uid}` }
+  const ids = { fade: `fade${uid}`, gap: `gap${uid}` }
+  const showAxis = axis || guides.length > 0
+  const withTag = showAxis && tag
+  const bg = ground ?? c.card
 
   // Tell the headline after the render, never inside one
   const told = useRef<number | null>(null)
@@ -189,12 +210,14 @@ export function LineChart({
     const lastValue = values[values.length - 1]
     const longest = Math.max(
       ...(guides.length ? guides.map((g) => g.text.length) : ticks.map((t) => axisText(t).length)),
-      tag ? tagText(lastValue).length : 0,
+      withTag ? tagText(lastValue).length : 0,
     )
-    const axisW = Math.max(34, Math.ceil(longest * 6.6) + (tag ? 18 : 10))
+    // Without an axis, room each side for the ring around the first and last readings
+    const padL = showAxis ? 0 : 8
+    const axisW = showAxis ? Math.max(34, Math.ceil(longest * 6.6) + (withTag ? 18 : 10)) : 8
     const plotW = width - axisW
-    const usableW = plotW - (tag ? INSET : 0)
-    const x = (t: number) => (t1 === t0 ? 0 : ((t - t0) / (t1 - t0)) * usableW)
+    const usableW = plotW - padL - (withTag ? INSET : 0)
+    const x = (t: number) => padL + (t1 === t0 ? 0 : ((t - t0) / (t1 - t0)) * usableW)
     const y = (v: number) => padTop + ((hi - v) / (hi - lo || 1)) * height
 
     // Runs of readings, and the gaps between them
@@ -216,6 +239,10 @@ export function LineChart({
     if (run.length) runs.push(run)
     const draw = curve === 'step' ? stepPath : monotone
     const line = runs.map(draw).join('')
+    // Each run closed down to the foot of the plot, for the fade
+    const fill = runs
+      .map((r) => `${draw(r)}L${r[r.length - 1][0].toFixed(1)},${plotBottom}L${r[0][0].toFixed(1)},${plotBottom}Z`)
+      .join('')
 
     let hiIndex = -1
     let loIndex = -1
@@ -243,6 +270,8 @@ export function LineChart({
       hi,
       ticks,
       line,
+      fill,
+      padL,
       gaps,
       hiIndex,
       loIndex,
@@ -250,7 +279,23 @@ export function LineChart({
       tagText,
       axisText,
     }
-  }, [points, usable, width, guides, floor, reference, axisFormat, tagFormat, format, tag, curve, height, padTop])
+  }, [
+    points,
+    usable,
+    width,
+    guides,
+    floor,
+    reference,
+    axisFormat,
+    tagFormat,
+    format,
+    withTag,
+    showAxis,
+    curve,
+    height,
+    padTop,
+    plotBottom,
+  ])
 
   // Pins: each event at the reading nearest its time, merged when closer than 12px
   const pins = useMemo(() => {
@@ -351,11 +396,12 @@ export function LineChart({
         {geometry ? (
           <Svg width={width} height={total}>
             <Defs>
-              {active !== null ? (
-                <ClipPath id={ids.upto}>
-                  <Rect x={-4} y={0} width={geometry.x(geometry.times[active]) + 4} height={total} />
-                </ClipPath>
-              ) : null}
+              {/* From the line's colour at its highest reading to nothing at the foot of the plot */}
+              <LinearGradient id={ids.fade} x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={c.chart} stopOpacity={0.28} />
+                <Stop offset="0.65" stopColor={c.chart} stopOpacity={0.07} />
+                <Stop offset="1" stopColor={c.chart} stopOpacity={0} />
+              </LinearGradient>
               <Pattern id={ids.gap} width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
                 <Line x1={0} y1={0} x2={0} y2={6} stroke={c.muted} strokeOpacity={0.22} strokeWidth={1} />
               </Pattern>
@@ -374,14 +420,29 @@ export function LineChart({
               />
             ))}
 
-            {/* Grid and axis */}
-            {(guides.length
-              ? guides.map((g) => ({ value: g.value, warn: g.tone === 'warn', text: g.text }))
-              : geometry.ticks.map((t) => ({ value: t, warn: false, text: geometry.axisText(t) }))
+            {/* Grid and axis, or a hairline over the plot and one under it */}
+            {!showAxis ? (
+              <G>
+                <Line x1={0} x2={width} y1={0.5} y2={0.5} stroke={c.rowLine} strokeWidth={1} />
+                <Line
+                  x1={0}
+                  x2={width}
+                  y1={plotBottom + 0.5}
+                  y2={plotBottom + 0.5}
+                  stroke={c.rowLine}
+                  strokeWidth={1}
+                />
+              </G>
+            ) : null}
+            {(!showAxis
+              ? []
+              : guides.length
+                ? guides.map((g) => ({ value: g.value, warn: g.tone === 'warn', text: g.text }))
+                : geometry.ticks.map((t) => ({ value: t, warn: false, text: geometry.axisText(t) }))
             ).map((tick, i) => {
               const ty = geometry.y(tick.value)
               const base = !guides.length && i === 0
-              const hidden = tag && tagY !== null && Math.abs(ty - tagY) < 14
+              const hidden = withTag && tagY !== null && Math.abs(ty - tagY) < 14
               return (
                 <G key={`tick-${i}`}>
                   <Line
@@ -412,7 +473,7 @@ export function LineChart({
             {reference ? (
               <>
                 <Line
-                  x1={0}
+                  x1={geometry.padL}
                   x2={geometry.plotW}
                   y1={geometry.y(reference.value)}
                   y2={geometry.y(reference.value)}
@@ -439,27 +500,16 @@ export function LineChart({
               </>
             ) : null}
 
-            {/* The line: dimmed past the finger while reading */}
+            {/* The fade, then the line */}
+            {area && !guides.length ? <Path d={geometry.fill} fill={`url(#${ids.fade})`} /> : null}
             <Path
               d={geometry.line}
               stroke={c.chart}
-              strokeOpacity={active !== null ? 0.32 : 1}
               strokeWidth={2}
               fill="none"
               strokeLinejoin="round"
               strokeLinecap="round"
             />
-            {active !== null ? (
-              <Path
-                d={geometry.line}
-                clipPath={`url(#${ids.upto})`}
-                stroke={c.chart}
-                strokeWidth={2}
-                fill="none"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
-            ) : null}
 
             {/* High and low, named beside their readings */}
             {extremes &&
@@ -475,18 +525,15 @@ export function LineChart({
                 ).map(({ i, word, above }) => {
                   const px = geometry.x(geometry.times[i])
                   const py = geometry.y(points[i].value as number)
+                  // On the reference line, the line names it already ("Held as SOL, 10")
+                  if (reference && Math.abs(py - geometry.y(reference.value)) < 16) return null
                   const text = `${word} ${format(points[i].value as number)}`
                   const w = text.length * 6.2
                   // Above the high and under the low; beside the reading when that runs off the plot
                   const room = above ? py - 8 >= 11 : py + 16 <= plotBottom - 2
-                  const side = px > geometry.usableW / 2 ? 'end' : 'start'
-                  const anchor = !room
-                    ? side
-                    : px - w / 2 < 0
-                      ? 'start'
-                      : px + w / 2 > geometry.usableW
-                        ? 'end'
-                        : 'middle'
+                  const right = geometry.padL + geometry.usableW
+                  const side = px > right / 2 ? 'end' : 'start'
+                  const anchor = !room ? side : px - w / 2 < 0 ? 'start' : px + w / 2 > right ? 'end' : 'middle'
                   const ty = !room ? py + 4 : above ? py - 8 : py + 16
                   const tx = !room
                     ? side === 'end'
@@ -499,7 +546,7 @@ export function LineChart({
                         : px
                   return (
                     <G key={word}>
-                      <Circle cx={px} cy={py} r={2.5} fill={c.card} stroke={c.chart} strokeWidth={1.5} />
+                      <Circle cx={px} cy={py} r={2.5} fill={bg} stroke={c.chart} strokeWidth={1.5} />
                       <SvgText
                         x={tx}
                         y={ty}
@@ -523,18 +570,11 @@ export function LineChart({
                   x2={eventPin.px}
                   y1={geometry.y(points[eventIndex].value as number)}
                   y2={plotBottom + rail / 2}
-                  stroke={c.muted}
-                  strokeWidth={1}
-                  strokeDasharray="2 3"
+                  stroke={eventColor(c, events![activeEvent!].tone)}
+                  strokeWidth={1.25}
+                  strokeDasharray="4 4"
                 />
-                <Circle
-                  cx={eventPin.px}
-                  cy={geometry.y(points[eventIndex].value as number)}
-                  r={3.5}
-                  fill={c.chart}
-                  stroke={c.card}
-                  strokeWidth={1.5}
-                />
+                <RingDot c={c} bg={bg} cx={eventPin.px} cy={geometry.y(points[eventIndex].value as number)} />
               </G>
             ) : null}
 
@@ -544,50 +584,30 @@ export function LineChart({
                 <Line
                   x1={geometry.x(geometry.times[active])}
                   x2={geometry.x(geometry.times[active])}
-                  y1={padTop}
+                  y1={showAxis ? padTop : 0.5}
                   y2={plotBottom}
-                  stroke={c.muted}
-                  strokeWidth={1}
-                  strokeDasharray="2 3"
+                  stroke={c.chart}
+                  strokeWidth={1.25}
+                  strokeDasharray="4 4"
                 />
-                <Circle
+                <RingDot
+                  c={c}
+                  bg={bg}
                   cx={geometry.x(geometry.times[active])}
                   cy={geometry.y(points[active].value as number)}
-                  r={10}
-                  fill={c.chart}
-                  fillOpacity={0.18}
-                />
-                <Circle
-                  cx={geometry.x(geometry.times[active])}
-                  cy={geometry.y(points[active].value as number)}
-                  r={4.5}
-                  fill={c.chart}
-                  stroke={c.card}
-                  strokeWidth={2}
                 />
               </G>
-            ) : geometry.lastIndex >= 0 ? (
-              <G>
-                <Circle
-                  cx={geometry.x(geometry.times[geometry.lastIndex])}
-                  cy={geometry.y(points[geometry.lastIndex].value as number)}
-                  r={9}
-                  fill={c.chart}
-                  fillOpacity={0.16}
-                />
-                <Circle
-                  cx={geometry.x(geometry.times[geometry.lastIndex])}
-                  cy={geometry.y(points[geometry.lastIndex].value as number)}
-                  r={4}
-                  fill={c.chart}
-                  stroke={c.card}
-                  strokeWidth={2}
-                />
-              </G>
+            ) : geometry.lastIndex >= 0 && !eventPin ? (
+              <RingDot
+                c={c}
+                bg={bg}
+                cx={geometry.x(geometry.times[geometry.lastIndex])}
+                cy={geometry.y(points[geometry.lastIndex].value as number)}
+              />
             ) : null}
 
             {/* The tag on the axis: the latest value, or the one under the finger */}
-            {tag && tagValue != null && tagY !== null
+            {withTag && tagValue != null && tagY !== null
               ? (() => {
                   const text = geometry.tagText(tagValue)
                   const w = Math.ceil(text.length * 6.6) + 12
@@ -606,7 +626,7 @@ export function LineChart({
                         x={geometry.plotW + 4 + w / 2}
                         y={tagY + 4}
                         textAnchor="middle"
-                        fill={scrubbing ? c.background : c.card}
+                        fill={scrubbing ? c.background : c.tealInk}
                         fontSize={AXIS_FONT}
                         fontFamily={fonts.semibold}
                       >
@@ -620,14 +640,6 @@ export function LineChart({
             {/* The event rail */}
             {rail ? (
               <G>
-                <Line
-                  x1={0}
-                  x2={geometry.plotW}
-                  y1={plotBottom + rail / 2}
-                  y2={plotBottom + rail / 2}
-                  stroke={c.rowLine}
-                  strokeWidth={1}
-                />
                 {pins.map((pin, i) => {
                   const cy = plotBottom + rail / 2
                   const on = activeEvent !== null && pin.events.includes(activeEvent)
@@ -637,14 +649,7 @@ export function LineChart({
                     return (
                       <G key={`pin-${i}`}>
                         {on ? <Circle cx={pin.px} cy={cy} r={12} fill={c.chart} fillOpacity={0.2} /> : null}
-                        <Circle
-                          cx={pin.px}
-                          cy={cy}
-                          r={8}
-                          fill={c.card}
-                          stroke={eventColor(c, tone)}
-                          strokeWidth={1.5}
-                        />
+                        <Circle cx={pin.px} cy={cy} r={8} fill={bg} stroke={eventColor(c, tone)} strokeWidth={1.5} />
                         <SvgText
                           x={pin.px}
                           y={cy + 3.5}
@@ -710,5 +715,15 @@ export function LineChart({
         )}
       </View>
     </View>
+  )
+}
+
+// The point being read, as the reference draws it: a dot in the line's colour in a ring of it, the ground between
+function RingDot({ c, bg, cx, cy }: { c: Palette; bg: string; cx: number; cy: number }) {
+  return (
+    <G>
+      <Circle cx={cx} cy={cy} r={7} fill={bg} stroke={c.chart} strokeWidth={1.5} />
+      <Circle cx={cx} cy={cy} r={3.5} fill={c.chart} />
+    </G>
   )
 }
