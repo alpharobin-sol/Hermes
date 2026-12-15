@@ -41,8 +41,13 @@ const base = {
   skip: (req: Request) => req.method === 'OPTIONS',
 };
 
-// Every /api endpoint, per client
-export const apiLimiter = rateLimit({ ...base, limit: PER_IP, keyGenerator: clientKey });
+// Every /api endpoint, per client. The admin dashboard has its own budget (admin/router.ts).
+export const apiLimiter = rateLimit({
+  ...base,
+  limit: PER_IP,
+  keyGenerator: clientKey,
+  skip: (req: Request) => req.method === 'OPTIONS' || req.originalUrl.startsWith('/api/admin/'),
+});
 
 // The endpoints that read the chain or call Jupiter, per client (tighter than the all-/api limit)
 export const expensivePerClientLimiter = rateLimit({ ...base, limit: EXPENSIVE_PER_IP, keyGenerator: clientKey });

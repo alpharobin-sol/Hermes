@@ -103,15 +103,30 @@ import {
 
 const router = Router();
 
-router.use(
-  cors({
-    origin: (origin, done) => done(null, !origin || adminOrigins().includes(origin)),
-    allowedHeaders: ['Content-Type', 'Authorization'],
-    methods: ['GET', 'POST', 'PUT', 'DELETE'],
-    maxAge: 600,
-  })
-);
+// The dashboard's origin only. api/index.ts runs it ahead of every other middleware on /api/admin, so each answer
+// carries it, a refusal included: without it the browser drops the answer and the dashboard reads the API as down.
+export const adminCors = cors({
+  origin: (origin, done) => done(null, !origin || adminOrigins().includes(origin)),
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  maxAge: 600,
+});
+
+// The admin's own budget, apart from the public /api limit (rate-limit.ts), so an admin browsing the site from the
+// same address never runs the dashboard out of requests. Signed in or not, every request past it costs a lookup.
+const adminLimiter = rateLimit({
+  windowMs: 60_000,
+  limit: Number(process.env.ADMIN_RATE_LIMIT_PER_MINUTE || 600),
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => `admin-all:${clientIp(req)}`,
+  validate: { keyGeneratorIpFallback: false },
+  skip: (req) => req.method === 'OPTIONS',
+  handler: (_req, res) => res.status(429).json({ success: false, error: 'Too many requests from this address. Wait a minute.' }),
+});
+
 router.use(adminGate);
+router.use(adminLimiter);
 router.use((_req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();

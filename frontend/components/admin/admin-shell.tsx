@@ -37,11 +37,12 @@ import {
 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import { adminFetch, ROLE_LABEL } from "@/lib/admin/api"
+import { AdminApiError, adminFetch, ROLE_LABEL } from "@/lib/admin/api"
 import { ago } from "@/lib/admin/format"
 import { attentionItems, type Overview } from "@/lib/admin/summary"
 import { Mark } from "@/components/app/layout/mark"
 import WalletAdapterProvider from "@/components/app/providers/WalletAdapterProvider"
+import { ConfirmProvider } from "./confirm"
 import { AdminSessionProvider, useAdminSession } from "./session"
 import { SignIn } from "./sign-in"
 import {
@@ -161,6 +162,7 @@ function SummaryProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<Overview | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [readAt, setReadAt] = useState<number | null>(null)
+  const retry = useRef<ReturnType<typeof setTimeout> | null>(null)
   const reload = useCallback(async () => {
     try {
       setData(await adminFetch<Overview>("/overview"))
@@ -168,7 +170,17 @@ function SummaryProvider({ children }: { children: ReactNode }) {
       setReadAt(Date.now())
     } catch (err) {
       setError(err)
+      // A missed read is tried again in 5 seconds, not at the next 30-second round: a deploy or a dropped connection
+      // clears in seconds, and the top bar shouldn't say the API is down for half a minute after it is back
+      if (!retry.current)
+        retry.current = setTimeout(() => {
+          retry.current = null
+          if (document.visibilityState === "visible") void reload()
+        }, 5_000)
     }
+  }, [])
+  useEffect(() => () => {
+    if (retry.current) clearTimeout(retry.current)
   }, [])
   useEffect(() => {
     void reload()
@@ -438,13 +450,20 @@ function SyncState() {
     const timer = setInterval(() => tick((n) => n + 1), 5_000)
     return () => clearInterval(timer)
   }, [])
-  if (error)
+  if (error) {
+    // Say what happened: no answer at all (a deploy, a restart, the network), too many requests, or an answer that
+    // carried an error. The message is the API's own, in the tooltip.
+    const status = error instanceof AdminApiError ? error.status : 0
+    const label = status === 0 ? "API not answering" : status === 429 ? "Too many requests" : `API error ${status}`
+    const detail = error instanceof Error ? error.message : String(error)
     return (
-      <span className="inline-flex items-center gap-1.5 text-small font-medium text-destructive">
+      <span title={`${detail} Trying again in a few seconds.`} className="inline-flex min-w-0 items-center gap-1.5 text-small font-medium text-destructive">
         <Dot tone="critical" />
-        API not answering
+        <span className="truncate">{label}</span>
+        <span className="hidden font-normal text-muted-foreground sm:inline">· retrying</span>
       </span>
     )
+  }
   if (!readAt) return null
   return (
     <span className="inline-flex items-center gap-1.5 text-small text-muted-foreground">
@@ -668,25 +687,27 @@ function Shell({ children }: { children: ReactNode }) {
 
   return (
     <SummaryProvider>
-      <div className="min-h-screen bg-background lg:flex lg:gap-3 lg:p-3">
-        <aside className="hidden lg:sticky lg:top-3 lg:flex lg:h-[calc(100vh-24px)] lg:shrink-0 lg:flex-col">
-          <AdminSidebar
-            id="admin-sidebar"
-            rail={rail}
-            onToggleRail={toggleRail}
-            isClosed={isClosed}
-            onToggleSection={toggleSection}
-            onSearch={() => setSearch(true)}
-            className="-ml-(--sb-pad)"
-          />
-        </aside>
-        <div className="min-w-0 flex-1 lg:rounded-panel lg:border lg:border-hairline lg:bg-plate">
-          <TopBar onMenu={() => setMenu(true)} />
-          <main className="mx-auto max-w-[1520px] px-4 pb-10 pt-6 md:px-6">{children}</main>
+      <ConfirmProvider>
+        <div className="min-h-screen bg-background lg:flex lg:gap-3 lg:p-3">
+          <aside className="hidden lg:sticky lg:top-3 lg:flex lg:h-[calc(100vh-24px)] lg:shrink-0 lg:flex-col">
+            <AdminSidebar
+              id="admin-sidebar"
+              rail={rail}
+              onToggleRail={toggleRail}
+              isClosed={isClosed}
+              onToggleSection={toggleSection}
+              onSearch={() => setSearch(true)}
+              className="-ml-(--sb-pad)"
+            />
+          </aside>
+          <div className="min-w-0 flex-1 lg:rounded-panel lg:border lg:border-hairline lg:bg-plate">
+            <TopBar onMenu={() => setMenu(true)} />
+            <main className="mx-auto max-w-[1520px] px-4 pb-10 pt-6 md:px-6">{children}</main>
+          </div>
         </div>
-      </div>
-      <Drawer open={menu} onClose={() => setMenu(false)} onSearch={() => setSearch(true)} />
-      <Palette open={search} onClose={() => setSearch(false)} />
+        <Drawer open={menu} onClose={() => setMenu(false)} onSearch={() => setSearch(true)} />
+        <Palette open={search} onClose={() => setSearch(false)} />
+      </ConfirmProvider>
     </SummaryProvider>
   )
 }
