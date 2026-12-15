@@ -1,5 +1,6 @@
 import Link from "next/link"
 
+import { DataPoweredBy } from "@/components/app/coingecko-credit"
 import { Callout, DocTitle, LINK, List, Out, Section, Table, docMetadata } from "@/components/docs/docs-ui"
 
 export const metadata = docMetadata("market-check")
@@ -23,7 +24,10 @@ export default function MarketCheck() {
           The deposit, Pay with, withdraw and Reroute dialogs show it as Price check.
         </p>
         <List>
-          <li>Within 0.5% either way, it reads &ldquo;Within 0.08% of CoinGecko&apos;s price&rdquo;.</li>
+          <li>
+            Within 0.5% either way, it reads &ldquo;Within 0.08% of the market price&rdquo;, with &ldquo;Data powered by&rdquo; and
+            CoinGecko&apos;s logo under it.
+          </li>
           <li>From 0.5% under, it turns amber. From 1% under, red.</li>
           <li>Over means what lands is worth more than CoinGecko&apos;s price says.</li>
         </List>
@@ -151,8 +155,13 @@ export default function MarketCheck() {
             ["Mint and freeze authorities", "Hermes, on chain", "Hour"],
           ]}
         />
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <DataPoweredBy url={COINGECKO} size="small" />
+          <span>
+            On-chain data provided by <Out href={GECKOTERMINAL}>GeckoTerminal</Out>
+          </span>
+        </p>
         <p>
-          Price data by <Out href={COINGECKO}>CoinGecko</Out>. On-chain data provided by <Out href={GECKOTERMINAL}>GeckoTerminal</Out>.
           CoinGecko&apos;s terms keep this data on Hermes&apos;s own pages and apps, so it is never part of the public API, the MCP
           server or webhooks.
         </p>

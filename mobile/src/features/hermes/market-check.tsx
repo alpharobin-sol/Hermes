@@ -237,7 +237,7 @@ export function MarketCheckCard({ route }: { route: Route }) {
           <Credits
             coingecko={check.attribution}
             geckoterminal={check.onchainAttribution}
-            tail="Mint and freeze authorities read on chain by Hermes."
+            tail="Mint and freeze authorities read on chain by Hermes"
           />
         ) : null}
       </Plaque>
@@ -262,12 +262,13 @@ export function priceGap(from: PriceSide, to: PriceSide, prices: Record<string, 
 
 export function priceCheckText(gap: number): string {
   const pct = Math.abs(gap * 100)
-  if (gap > -0.005 && gap < 0.005) return `Within ${Math.max(0.01, pct).toFixed(2)}% of CoinGecko`
-  return `${pct.toFixed(2)}% ${gap < 0 ? 'under' : 'over'} CoinGecko`
+  if (gap > -0.005 && gap < 0.005) return `Within ${Math.max(0.01, pct).toFixed(2)}% of the market price`
+  return `${pct.toFixed(2)}% ${gap < 0 ? 'under' : 'over'} the market price`
 }
 
 /**
- * "Price check   Within 0.08% of CoinGecko": what lands against what leaves, at CoinGecko's prices. Left out when either
+ * "Price check   Within 0.08% of the market price": what lands against what leaves, at CoinGecko's prices, with
+ * "Data powered by" and CoinGecko's logo under it. Left out when either
  * token has no live price.
  */
 export function PriceCheckRow({ from, to }: { from: PriceSide | null; to: PriceSide | null }) {

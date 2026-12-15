@@ -14,6 +14,7 @@ import { WithdrawDialog } from "./withdraw-dialog"
 import { MoveDialog, moveTargets, moveTokens } from "./move-dialog"
 import { PositionAlertToggle, useAlerts } from "./alerts"
 import { signedPercent } from "./coingecko-market"
+import { DataPoweredBy } from "./coingecko-credit"
 
 // What the connected wallet holds in each route Hermes lists and what it has earned. The API reads it live from the
 // chain, Kamino and Jupiter Lend, and keeps each wallet's answer a minute.
@@ -148,26 +149,22 @@ function afterTransaction(refresh: () => void) {
 // number right-aligned in its own column, then the buttons. Safety gets its own column from 800px (50rem); narrower, it
 // sits under the route's name as on phones, so a long name like Sanctum Infinity keeps its room beside a wider wallet
 // card. One grid for the header and every row (subgrid), so the columns line up even when a row has one button.
-const COINGECKO_URL = "https://www.coingecko.com/en/api/?utm_source=hermes&utm_medium=referral"
-
 function hasPriceSource(portfolio: Portfolio): boolean {
   return Object.keys(portfolio.priceSources ?? {}).length > 0
 }
 
-// Where Portfolio's dollar values come from: CoinGecko, with Jupiter's price for any token CoinGecko didn't answer for
+// Where Portfolio's dollar values come from: CoinGecko, with Jupiter's price for any token CoinGecko didn't answer for.
+// "Data powered by" beside CoinGecko's logo, the attribution CoinGecko's guide asks for.
 function PriceCredit({ sources }: { sources: Portfolio["priceSources"] }) {
   const entries = Object.entries(sources ?? {})
   if (!entries.length) return null
   const jupiter = entries.filter(([, source]) => source === "Jupiter").map(([symbol]) => symbol)
-  if (jupiter.length === entries.length) return <>Prices from Jupiter.</>
+  if (jupiter.length === entries.length) return <p>Prices from Jupiter</p>
   return (
-    <>
-      Price data by{" "}
-      <a href={COINGECKO_URL} target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-2">
-        CoinGecko
-      </a>
-      {jupiter.length > 0 && `, with Jupiter's price for ${jupiter.join(" and ")}`}.
-    </>
+    <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+      <DataPoweredBy />
+      {jupiter.length > 0 && <span>Jupiter&apos;s price for {jupiter.join(" and ")}</span>}
+    </p>
   )
 }
 
@@ -453,17 +450,17 @@ export function PortfolioSection({
       {positions.length > 0 && <PositionAlertToggle routes={positions.map((p) => p.routeId)} />}
 
       {portfolio && (positions.length > 0 || hasPriceSource(portfolio)) && (
-        <p className="text-micro text-muted-foreground">
+        <div className="space-y-2 text-micro text-muted-foreground">
           {positions.length > 0 && (
-            <>
+            <p>
               Live from your wallet, Kamino, Jupiter Lend and Project 0. Earned is what a position is worth now minus what
               you paid in, network fees aside.
               {missingEarned && " Earned for staking tokens, Jupiter Lend and Project 0 is coming soon."}
-              {portfolio.totalChange24h && " The 24h move counts prices only, on what you hold now."}{" "}
-            </>
+              {portfolio.totalChange24h && " The 24h move counts prices only, on what you hold now."}
+            </p>
           )}
           <PriceCredit sources={portfolio.priceSources} />
-        </p>
+        </div>
       )}
       {moving && (
         <MoveDialog

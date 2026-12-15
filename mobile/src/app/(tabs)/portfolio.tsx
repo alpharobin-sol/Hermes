@@ -218,7 +218,7 @@ export default function PortfolioScreen() {
                 }${data.totalChange24h ? ' The 24h move counts prices only, on what you hold now.' : ''}`}
               </Txt>
               {held.some((p) => pegById.has(p.routeId)) ? (
-                <CoinGeckoCredit attribution={peg.data?.attribution} extra="market gap of staking tokens" />
+                <CoinGeckoCredit attribution={peg.data?.attribution} extra="For the market gap of staking tokens" />
               ) : null}
             </View>
           ) : null}
@@ -386,7 +386,7 @@ function PriceCredit({ sources, attribution }: { sources: HeldPortfolio['priceSo
   return (
     <CoinGeckoCredit
       attribution={attribution}
-      extra={jupiter.length ? `Jupiter's price for ${jupiter.join(' and ')}` : 'value in USD'}
+      extra={jupiter.length ? `Jupiter's price for ${jupiter.join(' and ')}` : undefined}
     />
   )
 }

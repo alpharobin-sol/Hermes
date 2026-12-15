@@ -143,7 +143,7 @@ export function StableCard({ route }: { route: Route }) {
           {stableWarning(query.data, route.token) ? (
             <Txt style={{ ...type.small, color: c.warning }}>{stableWarning(query.data, route.token)}</Txt>
           ) : null}
-          <CoinGeckoCredit attribution={query.data?.attribution} extra={`price ${agoText(stable.updatedAt)}`} />
+          <CoinGeckoCredit attribution={query.data?.attribution} extra={`Price read ${agoText(stable.updatedAt)}`} />
         </>
       ) : null}
     </Plaque>

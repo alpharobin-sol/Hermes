@@ -785,18 +785,57 @@ export function SectionHead({ eyebrow, title, line }: { eyebrow: string; title?:
   )
 }
 
-// CoinGecko's credit, placed with the prices it covers
-export function CoinGeckoCredit({ attribution, extra }: { attribution?: Attribution; extra?: string }) {
-  const { c } = useTheme()
-  const url = attribution?.url ?? 'https://www.coingecko.com/en/api/?utm_source=hermes&utm_medium=referral'
+// CoinGecko's attribution, the way the owner picked from CoinGecko's attribution guide (15 Dec 2026): "Data powered
+// by" beside CoinGecko's logo, linked to CoinGecko, close to the data it covers. The logos are CoinGecko's Brand Kit
+// files, unchanged: CG-Lockup.png (white wordmark) on Night and CG-Lockup-2.png (dark wordmark) on Aurora.
+export const COINGECKO_URL = 'https://www.coingecko.com/en/api/?utm_source=hermes&utm_medium=referral'
+const COINGECKO_ON_DARK = require('../../../assets/images/coingecko-on-dark.png')
+const COINGECKO_ON_LIGHT = require('../../../assets/images/coingecko-on-light.png')
+// The lockup is 2000 by 438. At 18 high its wordmark's lowercase letters sit level with 11px text
+const COINGECKO_RATIO = 2000 / 438
+
+export function CoinGeckoLogo({ height = 18 }: { height?: number }) {
+  const { name } = useTheme()
   return (
-    <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(url)} hitSlop={8}>
-      <Txt muted style={{ ...type.micro }}>
-        Price data by{' '}
-        <Txt style={{ ...type.micro, color: c.foreground, textDecorationLine: 'underline' }}>CoinGecko</Txt>
-        {extra ? ` · ${extra}` : ''}
+    <Image
+      source={name === 'aurora' ? COINGECKO_ON_LIGHT : COINGECKO_ON_DARK}
+      style={{ height, width: Math.round(height * COINGECKO_RATIO) }}
+      resizeMode="contain"
+      accessibilityLabel="CoinGecko"
+      accessibilityIgnoresInvertColors
+    />
+  )
+}
+
+/** "Data powered by [CoinGecko]": a tap opens CoinGecko */
+export function DataPoweredBy({ url }: { url?: string }) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel="Data powered by CoinGecko"
+      onPress={() => void Linking.openURL(url ?? COINGECKO_URL)}
+      hitSlop={8}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+    >
+      <Txt muted style={type.micro}>
+        Data powered by
       </Txt>
+      <CoinGeckoLogo />
     </Pressable>
+  )
+}
+
+// CoinGecko's credit, placed with the prices it covers. extra: what else the line says, after the credit
+export function CoinGeckoCredit({ attribution, extra }: { attribution?: Attribution; extra?: string }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, rowGap: 4 }}>
+      <DataPoweredBy url={attribution?.url} />
+      {extra ? (
+        <Txt muted style={type.micro}>
+          {extra}
+        </Txt>
+      ) : null}
+    </View>
   )
 }
 

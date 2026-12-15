@@ -97,8 +97,10 @@ their credit: `GET /api/peg`, `GET /api/peg/:id`, `GET /api/peg/:id/live`, `GET 
 Market check `GET /api/market-check/:id`, `GET /api/market-check/prices` and `GET /api/market-check/drains`. Portfolio's
 dollar values come with `GET /api/portfolio/:address`, which names each price's source: CoinGecko, or Jupiter for a token
 CoinGecko doesn't answer for. No key ships in
-the APK. Every screen with CoinGecko data says "Price data by CoinGecko", and "On-chain data provided by GeckoTerminal"
-beside onchain data, each linked. The website's route pages and app show the same data.
+the APK. Every screen with CoinGecko data says "Data powered by" beside CoinGecko's logo, the logo from CoinGecko's
+Brand Kit and linked to CoinGecko, and "On-chain data provided by GeckoTerminal" beside onchain data (in the app from
+1.0.3, through an over-the-air update; 1.0.2 says "Price data by CoinGecko"). The website's route pages and app show
+the same data.
 
 Code: [`backend/src/services/coingecko.ts`](../backend/src/services/coingecko.ts),
 [`peg.ts`](../backend/src/services/peg.ts), [`market-record.ts`](../backend/src/services/market-record.ts),
@@ -196,7 +198,11 @@ the app's version and the ids of its builds. Every transaction you sign is publi
 [hermesagg.xyz/docs/privacy](https://www.hermesagg.xyz/docs/privacy). Terms:
 [hermesagg.xyz/docs/terms](https://www.hermesagg.xyz/docs/terms).
 
-Price data by [CoinGecko](https://www.coingecko.com/en/api/?utm_source=hermes&utm_medium=referral). On-chain data
-provided by [GeckoTerminal](https://www.geckoterminal.com/?utm_source=hermes&utm_medium=referral).
+<p>
+  Data powered by
+  <a href="https://www.coingecko.com/en/api/?utm_source=hermes&utm_medium=referral"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/images/coingecko-on-dark.png"><img src="assets/images/coingecko-on-light.png" alt="CoinGecko" height="20"></picture></a>
+</p>
+
+On-chain data provided by [GeckoTerminal](https://www.geckoterminal.com/?utm_source=hermes&utm_medium=referral).
 
 Scaffolded from Solana Mobile's expo-kit-wallet template: see `TEMPLATE-LICENSE`.
