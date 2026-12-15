@@ -90,14 +90,15 @@ export async function adminFetch<T>(path: string, init: { method?: string; body?
   return json.data as T
 }
 
-// A CSV from the admin API, saved as a file. The session goes in the Authorization header, so a plain link can't
-// carry it: the file is fetched, then handed to the browser. Answers the number of data rows.
-export async function adminDownload(path: string, filename: string): Promise<number> {
+// A report from the admin API (Excel or CSV), saved as a file. The session goes in the Authorization header, so a
+// plain link can't carry it: the file is fetched, then handed to the browser under the name the API gives. Answers
+// that name and the number of rows.
+export async function adminDownload(path: string, fallbackName: string): Promise<{ name: string; rows: number }> {
   const session = readSession()
   let res: Response
   try {
     res = await fetch(getFullUrl(`/api/admin${path}`), {
-      headers: { ...(session ? { Authorization: `Bearer ${session.token}` } : {}), Accept: "text/csv" },
+      headers: session ? { Authorization: `Bearer ${session.token}` } : {},
       cache: "no-store",
     })
   } catch {
@@ -114,17 +115,19 @@ export async function adminDownload(path: string, filename: string): Promise<num
     }
     throw new AdminApiError(message, res.status)
   }
-  const text = await res.text()
-  const lines = text.split("\n").filter((line) => line && !line.startsWith("#"))
-  const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }))
+  const named = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1]
+  const name = named && /^[\w.-]+$/.test(named) ? named : fallbackName
+  const blob = await res.blob()
+  const rows = Number(res.headers.get("X-Rows"))
+  const url = URL.createObjectURL(blob)
   const a = document.createElement("a")
   a.href = url
-  a.download = filename
+  a.download = name
   document.body.appendChild(a)
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
-  return Math.max(0, lines.length - 1)
+  return { name, rows: Number.isFinite(rows) ? rows : 0 }
 }
 
 // ---------- Shapes the admin API returns ----------
