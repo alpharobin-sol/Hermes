@@ -9,8 +9,7 @@ import {
   activity,
   allTransactions,
   assets,
-  CSV_COLUMNS,
-  DEFINITIONS_VERSION,
+  dailyReport,
   meta,
   opportunities,
   overview,
@@ -18,11 +17,14 @@ import {
   reportWindow,
   ReportWindow,
   Scope,
-  toCsv,
   transactionBySignature,
   transactions,
+  transactionsReport,
   volume,
+  windowDays,
 } from '../services/reporting';
+import { plainCsv, Table, tableCsv } from '../services/report-table';
+import { tableXlsx, XLSX_TYPE } from '../services/xlsx';
 
 /**
  * THE PARTNER API
@@ -33,7 +35,8 @@ import {
  *   database on every request, so a revoked key or a suspended partner is refused at once.
  * - No CORS headers: it is for a partner's servers, never a browser page.
  * - Scope comes from the key. A protocol or route outside it answers 403 and counts nothing.
- * - CSV from the same endpoints with ?format=csv or Accept: text/csv. Every CSV is logged and audited.
+ * - CSV from the same endpoints with ?format=csv or Accept: text/csv, and an Excel workbook from /activity (the daily
+ *   report) and /transactions with ?format=xlsx: the table alone, nothing above its header. Every file is logged and audited.
  */
 
 const router = Router();
@@ -123,12 +126,17 @@ function scopeOf(req: Request, res: Response): Scope {
 
 const windowFrom = (req: Request): ReportWindow => reportWindow({ from: one(req.query.from), to: one(req.query.to), tz: one(req.query.tz) });
 
-function wantsCsv(req: Request): boolean {
+type Format = 'json' | 'csv' | 'xlsx';
+
+// JSON by default; CSV from every endpoint; an Excel workbook from /activity and /transactions, the two report tables
+function formatOf(req: Request, endpoint: string): Format {
   const format = one(req.query.format);
-  if (format !== undefined && format !== 'csv' && format !== 'json') throw new ReportError(400, 'bad_request', 'format is csv or json');
-  if (format === 'csv') return true;
-  if (format === 'json') return false;
-  return /text\/csv/i.test(String(req.headers.accept ?? ''));
+  if (format !== undefined && format !== 'csv' && format !== 'json' && format !== 'xlsx') throw new ReportError(400, 'bad_request', 'format is json, csv or xlsx');
+  if (format === 'xlsx' && endpoint !== 'activity' && endpoint !== 'transactions') {
+    throw new ReportError(400, 'bad_request', 'xlsx is for /activity and /transactions. Use csv here.');
+  }
+  if (format) return format;
+  return /text\/csv/i.test(String(req.headers.accept ?? '')) ? 'csv' : 'json';
 }
 
 const txQuery = z.object({
@@ -143,13 +151,13 @@ const txQuery = z.object({
   leg: z.enum(['in', 'out']).optional(),
 });
 
-function handle(endpoint: string, run: (req: Request, res: Response, scope: Scope, window: ReportWindow, csv: boolean) => Promise<void>) {
+function handle(endpoint: string, run: (req: Request, res: Response, scope: Scope, window: ReportWindow, format: Format) => Promise<void>) {
   return async (req: Request, res: Response) => {
     try {
-      const csv = wantsCsv(req);
-      countPartnerCall(clientOf(res).keyId, csv ? `${endpoint}.csv` : endpoint);
+      const format = formatOf(req, endpoint);
+      countPartnerCall(clientOf(res).keyId, format === 'json' ? endpoint : `${endpoint}.${format}`);
       const scope = scopeOf(req, res);
-      await run(req, res, scope, windowFrom(req), csv);
+      await run(req, res, scope, windowFrom(req), format);
       return undefined;
     } catch (error) {
       if (error instanceof ReportError) return fail(res, error.status, error.code, error.message);
@@ -160,39 +168,35 @@ function handle(endpoint: string, run: (req: Request, res: Response, scope: Scop
   };
 }
 
-/** A CSV answer: logged as an export and in the audit log first; an export the log can't record isn't served */
-async function sendCsv(req: Request, res: Response, kind: string, scope: Scope, window: ReportWindow, columns: string[], rows: Record<string, unknown>[]) {
+/**
+ * A download: logged as an export and in the audit log first; an export the log can't record isn't served. The file
+ * is the table alone, nothing above its header row: the period and freshness are in the JSON answer's meta.
+ */
+async function sendFile(req: Request, res: Response, kind: string, window: ReportWindow, file: { table: Table; format: 'csv' | 'xlsx' } | { csv: string; rows: number }) {
   const client = clientOf(res);
   const filters = Object.fromEntries(Object.entries(req.query).filter(([key]) => key !== 'format' && key !== 'cursor'));
-  const info = await meta(scope, window);
+  const rows = 'table' in file ? file.table.rows.length : file.rows;
+  const format = 'table' in file ? file.format : 'csv';
   await audit({
     actor: `partner:${client.partnerId}`,
     role: 'partner',
     action: 'partner.export',
     target: kind,
-    after: { key: client.keyId, rows: rows.length, filters, window },
+    after: { key: client.keyId, rows, format, filters, window },
   });
-  await recordExport(client, kind, { ...filters, window }, rows.length);
-  const header = {
-    'Hermes partner export': kind,
-    generated_at: info.generatedAt,
-    partner: client.partnerName,
-    protocols: scope.protocols.join(' '),
-    from: window.from,
-    to: window.to,
-    timezone: window.tz,
-    filters,
-    records_through: info.freshness.recordsThrough ?? '',
-    pending: info.freshness.pending,
-    unresolved: info.freshness.unresolved,
-    definitions_version: DEFINITIONS_VERSION,
-    definitions: 'https://www.hermesagg.xyz/docs/partner-api#definitions',
-    wallet_level: scope.walletLevel ? 'on' : 'off',
-  };
+  await recordExport(client, kind, { ...filters, format, window }, rows);
+  const { first, last } = windowDays(window);
+  res.set('Content-Disposition', `attachment; filename="hermes-${kind}-${first}-to-${last}.${format}"`);
+  if ('table' in file && file.format === 'xlsx') {
+    res.set('Content-Type', XLSX_TYPE);
+    return void res.send(tableXlsx(file.table, { title: `${file.table.name}, ${first} to ${last}` }));
+  }
   res.set('Content-Type', 'text/csv; charset=utf-8');
-  res.set('Content-Disposition', `attachment; filename="hermes-${kind}-${window.from.slice(0, 10)}.csv"`);
-  res.send(toCsv(header, columns, rows));
+  res.send('table' in file ? tableCsv(file.table) : file.csv);
 }
+
+/** One of the partner API's plain CSVs: its keys as the header */
+const csvOf = (columns: string[], rows: Record<string, unknown>[]) => ({ csv: plainCsv(columns, rows), rows: rows.length });
 
 // ---------- Endpoints ----------
 
@@ -209,43 +213,46 @@ router.get(
 
 router.get(
   '/overview',
-  handle('overview', async (req, res, scope, window, csv) => {
+  handle('overview', async (req, res, scope, window, format) => {
     const data = await overview(scope, window);
-    if (!csv) return void res.json({ data, meta: await meta(scope, window) });
+    if (format === 'json') return void res.json({ data, meta: await meta(scope, window) });
     const flat: Record<string, unknown>[] = [];
     const walk = (prefix: string, value: unknown) => {
       if (value && typeof value === 'object') for (const [k, v] of Object.entries(value)) walk(prefix ? `${prefix}.${k}` : k, v);
       else flat.push({ metric: prefix, value });
     };
     walk('', data);
-    await sendCsv(req, res, 'overview', scope, window, ['metric', 'value'], flat);
+    await sendFile(req, res, 'overview', window, csvOf(['metric', 'value'], flat));
   })
 );
 
 router.get(
   '/activity',
-  handle('activity', async (req, res, scope, window, csv) => {
-    const data = await activity(scope, window);
-    if (!csv) return void res.json({ data, meta: await meta(scope, window) });
-    const columns = ['day', 'transactingWallets', 'interactingWallets', 'interactions', 'routeOpens', 'deposits', 'withdrawals', 'reroutes'];
-    await sendCsv(req, res, 'activity', scope, window, columns, data.days);
+  handle('activity', async (req, res, scope, window, format) => {
+    if (format === 'json') {
+      const data = await activity(scope, window);
+      return void res.json({ data, meta: await meta(scope, window) });
+    }
+    // As a file, the daily report: a row per day with what came in, what left and what it was worth
+    const table = await dailyReport(scope, window, `${clientOf(res).partnerName} daily`);
+    await sendFile(req, res, 'daily', window, { table, format });
   })
 );
 
 router.get(
   '/volume',
-  handle('volume', async (req, res, scope, window, csv) => {
+  handle('volume', async (req, res, scope, window, format) => {
     const data = await volume(scope, window);
-    if (!csv) return void res.json({ data, meta: await meta(scope, window) });
-    await sendCsv(req, res, 'volume', scope, window, ['day', 'leg', 'method', 'asset', 'assetMint', 'transactions', 'amount', 'usd'], data.rows as unknown as Record<string, unknown>[]);
+    if (format === 'json') return void res.json({ data, meta: await meta(scope, window) });
+    await sendFile(req, res, 'volume', window, csvOf(['day', 'leg', 'method', 'asset', 'assetMint', 'transactions', 'amount', 'usd'], data.rows as unknown as Record<string, unknown>[]));
   })
 );
 
 router.get(
   '/assets',
-  handle('assets', async (req, res, scope, window, csv) => {
+  handle('assets', async (req, res, scope, window, format) => {
     const data = await assets(scope, window);
-    if (!csv) return void res.json({ data, meta: await meta(scope, window) });
+    if (format === 'json') return void res.json({ data, meta: await meta(scope, window) });
     const rows = data.map((a) => ({
       asset: a.asset,
       asset_mint: a.assetMint,
@@ -261,15 +268,15 @@ router.get(
       out_protocol_program_amount: a.outflow.protocolProgramAmount,
       out_market_sale_amount: a.outflow.marketSaleAmount,
     }));
-    await sendCsv(req, res, 'assets', scope, window, Object.keys(rows[0] ?? { asset: '', asset_mint: '' }), rows);
+    await sendFile(req, res, 'assets', window, csvOf(Object.keys(rows[0] ?? { asset: '', asset_mint: '' }), rows));
   })
 );
 
 router.get(
   '/opportunities',
-  handle('opportunities', async (req, res, scope, window, csv) => {
+  handle('opportunities', async (req, res, scope, window, format) => {
     const data = await opportunities(scope, window);
-    if (!csv) return void res.json({ data, meta: await meta(scope, window) });
+    if (format === 'json') return void res.json({ data, meta: await meta(scope, window) });
     const rows = data.map((o) => ({
       opportunity_id: o.opportunityId,
       name: o.name,
@@ -282,7 +289,6 @@ router.get(
       deposits: o.deposits,
       withdrawals: o.withdrawals,
       reroutes_in: o.reroutesIn,
-      reroutes_out: o.reroutesOut,
       in_usd: o.inflow.usd,
       in_protocol_program_usd: o.inflow.protocolProgram.usd,
       in_market_purchase_usd: o.inflow.marketPurchase.usd,
@@ -293,21 +299,22 @@ router.get(
       receipt_in: o.receipt?.in ?? null,
       receipt_out: o.receipt?.out ?? null,
     }));
-    await sendCsv(req, res, 'opportunities', scope, window, Object.keys(rows[0] ?? { opportunity_id: '' }), rows);
+    await sendFile(req, res, 'opportunities', window, csvOf(Object.keys(rows[0] ?? { opportunity_id: '' }), rows));
   })
 );
 
 router.get(
   '/transactions',
-  handle('transactions', async (req, res, scope, window, csv) => {
+  handle('transactions', async (req, res, scope, window, format) => {
     const query = txQuery.parse(Object.fromEntries(Object.entries(req.query).map(([k, v]) => [k, one(v)])));
-    if (!csv) {
+    if (format === 'json') {
       const page = await transactions(scope, window, query);
       return void res.json({ data: page.records, meta: { ...(await meta(scope, window)), nextCursor: page.nextCursor } });
     }
     const { cursor: _cursor, limit: _limit, ...filters } = query;
     const rows = await allTransactions(scope, window, filters, CSV_CAP);
-    await sendCsv(req, res, 'transactions', scope, window, CSV_COLUMNS, rows as unknown as Record<string, unknown>[]);
+    const table = transactionsReport(scope, rows, `${clientOf(res).partnerName} transactions`);
+    await sendFile(req, res, 'transactions', window, { table, format });
   })
 );
 

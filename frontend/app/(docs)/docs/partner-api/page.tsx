@@ -37,9 +37,8 @@ const OVERVIEW = `{
     "quotesLeftUnsigned": 11,
     "alertsOn": 2,
     "deposits": 37,
-    "withdrawals": 9,
+    "withdrawals": 11,
     "reroutesIn": 4,
-    "reroutesOut": 2,
     "inflow": {
       "usd": 18240.5,
       "protocolProgram": { "legs": 12, "usd": 7020 },
@@ -60,8 +59,8 @@ const OVERVIEW = `{
 }`
 
 const ENDPOINTS: [string, string][] = [
-  ["/overview", "Wallets, returning wallets, interactions on your routes, deposits, withdrawals, Reroutes in and out, verified volume in and out by how it reached you, and the success rate"],
-  ["/activity", "Day by day: wallets, interactions, route opens, deposits, withdrawals and Reroutes. And the funnel: opened your route, opened a deposit review, signed, verified"],
+  ["/overview", "Wallets, returning wallets, interactions on your routes, deposits, Reroutes in, withdrawals, verified volume in and out by how it reached you, and the success rate"],
+  ["/activity", "Day by day: wallets, interactions, route opens, deposits, Reroutes in and withdrawals. And the funnel: opened your route, opened a deposit review, signed, verified. As a file, the daily report"],
   ["/volume", "Day by day, verified volume by leg (in or out), method and asset, and transactions by state"],
   ["/assets", "Per asset: wallets, verified amounts in and out, each split by method, and USD"],
   ["/opportunities", "Per route of yours: opens, detail views, reviews opened and left unsigned, deposits, withdrawals, volume and your token in and out"],
@@ -135,7 +134,7 @@ export default function PartnerApiDocs() {
         <Table head={["Endpoint", "What it returns"]} rows={ENDPOINTS.map(([path, what]) => [<C key={path}>{path}</C>, what])} />
         <p>
           <C>/transactions</C> also filters by <C>asset</C> (SOL, USDC or a mint), <C>type</C> (deposit, withdrawal,
-          reroute), <C>status</C>, <C>attribution</C>, <C>method</C>, <C>leg</C> (in, out) and <C>opportunity</C> (a
+          or reroute for a Reroute in), <C>status</C>, <C>attribution</C>, <C>method</C>, <C>leg</C> (in, out) and <C>opportunity</C> (a
           route id).
         </p>
       </Section>
@@ -145,11 +144,10 @@ export default function PartnerApiDocs() {
         <Table
           head={["What happened", "Your legs"]}
           rows={[
-            ["A deposit into your route, or a split part, or a deposit paid with another token", "in"],
-            ["A withdrawal from your route", "out"],
-            ["A Reroute from another protocol into yours", "in. The other protocol sees its out"],
-            ["A Reroute from yours into another", "out"],
-            ["A Reroute between two of your routes", "out and in"],
+            ["A deposit into your route, or a split part, or a deposit paid with another token", "in, a deposit"],
+            ["A Reroute from another protocol into yours", "in, a Reroute in"],
+            ["Money taken out of your route", "out, a withdrawal"],
+            ["A Reroute between two of your routes", "out and in: a withdrawal from one, a Reroute in to the other"],
           ]}
         />
         <p>And each leg says how it reached you:</p>
@@ -186,7 +184,7 @@ export default function PartnerApiDocs() {
             ["hermes_record_id", "This leg's id in Hermes's records"],
             ["transaction_signature, wallet_address", "The transaction and the wallet that signed it, with wallet-level detail on"],
             ["protocol_id, opportunity_id", "Your protocol and the route (jito, kamino-usdc)"],
-            ["transaction_type, leg, method", "deposit, withdrawal or reroute; in or out; how it reached you"],
+            ["transaction_type, leg, method", "deposit, withdrawal or reroute (a Reroute in); in or out; how it reached you"],
             ["asset_symbol, token_mint, token_amount", "The route's token (SOL or USDC) and the amount"],
             ["amount_source", "chain: what the chain shows leaving or reaching the wallet. asked: the amount Hermes built, when the route's token itself didn't move"],
             ["receipt_symbol, receipt_mint, receipt_amount", "Your token that reached or left the wallet, from the chain. Empty for positions with no token in the wallet"],
@@ -206,14 +204,37 @@ export default function PartnerApiDocs() {
 
       <Section slug="partner-api" id="csv">
         <p>
-          <C>/overview</C>, <C>/activity</C>, <C>/volume</C>, <C>/assets</C>, <C>/opportunities</C> and{" "}
-          <C>/transactions</C> answer CSV with <C>?format=csv</C> or <C>Accept: text/csv</C>. Lines starting with{" "}
-          <C>#</C> say when it was made, the period, timezone, filters, freshness and the definitions version. A CSV of
-          transactions holds every record in the period, up to 100,000. Ask for a shorter period above that.
+          <C>/activity</C> and <C>/transactions</C> also come as the reports Hermes sends partners: as CSV with{" "}
+          <C>?format=csv</C> (or <C>Accept: text/csv</C>), or as an Excel workbook with <C>?format=xlsx</C>, where dates
+          read as dates, dollars as dollars and a Total row closes the daily report. Each file is the table alone, its
+          first row the column names. The period, freshness and definitions are in the JSON answer&apos;s{" "}
+          <C>meta</C>.
+        </p>
+        <Table
+          head={["Report", "Columns"]}
+          rows={[
+            [
+              <span key="d">Daily, from <C>/activity</C></span>,
+              "Date, Deposits, Deposited (USD), Reroutes in, Rerouted in (USD), Withdrawals, Withdrawn (USD), Net (USD), Wallets and Route views. Protocol when you have several, and Bought on market and Sold on market (USD) when the period has any. Rows start on the first day with any activity",
+            ],
+            [
+              <span key="t">Transactions, from <C>/transactions</C></span>,
+              "Time (UTC), Type (Deposit, Reroute in or Withdrawal), Amount, Token and Value (USD), oldest first. Protocol and Route when there are several, How when any was bought or sold on the market, Wallet and Transaction with wallet-level detail on (a link to Solscan in Excel), and Status when any hasn't landed",
+            ],
+          ]}
+        />
+        <p>
+          Wallets on a day read &quot;fewer than 5&quot; from 1 to 4. The Total row counts the period&apos;s distinct
+          wallets. Route views are the times a route of yours was opened in Hermes, by visitors who allowed analytics.
+        </p>
+        <p>
+          <C>/overview</C>, <C>/volume</C>, <C>/assets</C> and <C>/opportunities</C> answer CSV too, with the
+          JSON&apos;s fields as columns. A file of transactions holds every record in the period, up to 100,000. Ask for
+          a shorter period above that.
         </p>
         <Code label="Shell">{`curl -H "Authorization: Bearer $HERMES_PARTNER_KEY" \\
-  "${BASE}/transactions?from=2026-12-01&to=2026-12-16&format=csv" -o hermes.csv`}</Code>
-        <p>Every CSV is logged with your key, the filters and the number of rows.</p>
+  "${BASE}/activity?from=2026-12-01&to=2026-12-16&format=xlsx" -o hermes-daily.xlsx`}</Code>
+        <p>Every file is logged with your key, the filters and the number of rows.</p>
       </Section>
 
       <Section slug="partner-api" id="privacy">
