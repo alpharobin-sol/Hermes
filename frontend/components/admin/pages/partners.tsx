@@ -7,6 +7,7 @@ import { ago, dateTime, num, usd } from "@/lib/admin/format"
 import { protocolName } from "@/lib/protocol-logos"
 import { RankedBars } from "../charts"
 import { ProtocolLabel } from "../insights-kit"
+import { useConfirm } from "../confirm"
 import {
   Badge,
   EmptyNote,
@@ -289,6 +290,7 @@ function PartnerPanel({ id, protocols, defaultPerMinute, onChange }: { id: strin
   const { data, error, reload } = useAdminData<PartnerDetail>(`/partners/${encodeURIComponent(id)}`, 60_000)
   const owner = useCan("owner")
   const { busy, error: actionError, run } = useAdminAction()
+  const confirm = useConfirm()
   const [editing, setEditing] = useState<string[] | null>(null)
   const refresh = async () => {
     await Promise.all([reload(), onChange()])
@@ -304,21 +306,41 @@ function PartnerPanel({ id, protocols, defaultPerMinute, onChange }: { id: strin
   const { partner, preview } = data
 
   async function setWalletLevel(on: boolean) {
-    const text = on
-      ? `Turn on wallet-level detail for ${partner.name}? Its answers and CSVs will carry the wallet address and signature of each transaction Hermes built into its protocols.`
-      : `Turn off wallet-level detail for ${partner.name}? Its answers stop carrying addresses and signatures at once.`
-    if (!window.confirm(text)) return
-    if (await run(`/partners/${partner.id}`, "PUT", { walletLevel: on })) void refresh()
+    const ok = await confirm(
+      on
+        ? {
+            title: `Turn on wallet-level detail for ${partner.name}?`,
+            body: "Its answers and CSVs will carry the wallet address and signature of each transaction Hermes built into its protocols, and it can look a transaction up by signature.",
+            action: "Turn on",
+            tone: "sensitive",
+          }
+        : {
+            title: `Turn off wallet-level detail for ${partner.name}?`,
+            body: "Its answers stop carrying wallet addresses and signatures from its next request. Counts, volumes and assets stay.",
+            action: "Turn off",
+          }
+    )
+    if (!ok) return
+    if (await run(`/partners/${partner.id}`, "PUT", { walletLevel: on })) await refresh()
   }
   async function setStatus(status: "active" | "suspended") {
-    if (status === "suspended" && !window.confirm(`Suspend ${partner.name}? Every key it holds is refused from the next request.`)) return
-    if (await run(`/partners/${partner.id}`, "PUT", { status })) void refresh()
+    if (
+      status === "suspended" &&
+      !(await confirm({
+        title: `Suspend ${partner.name}?`,
+        body: "Every key it holds is refused from the next request, until you reactivate it.",
+        action: "Suspend",
+        tone: "danger",
+      }))
+    )
+      return
+    if (await run(`/partners/${partner.id}`, "PUT", { status })) await refresh()
   }
   async function saveProtocols() {
     if (!editing?.length) return
     if (await run(`/partners/${partner.id}/protocols`, "PUT", { protocols: editing })) {
       setEditing(null)
-      void refresh()
+      await refresh()
     }
   }
 
@@ -448,6 +470,7 @@ function PartnerPanel({ id, protocols, defaultPerMinute, onChange }: { id: strin
 function Keys({ partner, defaultPerMinute, onChange }: { partner: Partner; defaultPerMinute: number; onChange: () => Promise<void> }) {
   const owner = useCan("owner")
   const { busy, error, run } = useAdminAction()
+  const confirm = useConfirm()
   const [name, setName] = useState("Server")
   const [perMinute, setPerMinute] = useState(String(defaultPerMinute))
   const [made, setMade] = useState<string | null>(null)
@@ -463,8 +486,14 @@ function Keys({ partner, defaultPerMinute, onChange }: { partner: Partner; defau
     }
   }
   async function revoke(key: PartnerKey) {
-    if (!window.confirm(`Revoke ${partner.name}'s key "${key.name}"? It is refused from the next request.`)) return
-    if (await run(`/partners/${partner.id}/keys/${key.id}/revoke`, "POST")) void onChange()
+    const ok = await confirm({
+      title: `Revoke ${partner.name}'s key "${key.name}"?`,
+      body: "It is refused from the next request. A revoked key can't be turned back on: make a new one instead.",
+      action: "Revoke key",
+      tone: "danger",
+    })
+    if (!ok) return
+    if (await run(`/partners/${partner.id}/keys/${key.id}/revoke`, "POST")) await onChange()
   }
   async function copy() {
     if (!made) return

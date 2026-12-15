@@ -56,6 +56,7 @@ Two themes. Night (dark) is the default: umber night with parchment and gold. Au
 - Set the page on `background`. Put panels, plaques and dialogs on `card`.
 - Set text in `foreground`. Set labels, sources, units and read times in `muted-foreground`.
 - Teal (`primary`) marks only three things: the main button, the best rate and the selected route. One teal button per screen. Text on teal is `primary-foreground` (umber), never white.
+- A switch that is on is teal too (owner's call, 15 Dec 2026), its thumb `primary-foreground`. Off, its track is a quiet fill (`secondary` or `background`) and its thumb `card` or `frame`.
 - Charts are teal too (owner's call, 15 Dec 2026): `chart-1`, the logo teal on Night and a deeper `#0d9294` on Aurora so the line holds 3:1 on plaster. One hue per chart: the line, bars and meters, with nothing filled under a line (owner's call, 15 Dec 2026). Never text.
 - Set the best APY in `ink`, the teal made dark enough to read as text. Links and "This route" use `ink` too.
 - Use `ornament` (terracotta, gold at night) for eyebrows, Roman numerals and section pills.

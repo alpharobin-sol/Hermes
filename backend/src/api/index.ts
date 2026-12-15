@@ -21,7 +21,7 @@ import { talaWebhook } from '../tala';
 import statusRouter from './status';
 import v1Router from './v1';
 import mcpRouter, { mcpParseError } from './mcp';
-import adminRouter from '../admin/router';
+import adminRouter, { adminCors } from '../admin/router';
 import partnerRouter from './partner';
 import { COMMIT } from '../config/runtime';
 
@@ -52,15 +52,18 @@ export function createApp(): Express {
     maxAge: 86_400,
   });
   const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
-  // The partner API sends no CORS headers at all: it is for partners' servers, never a browser page (api/partner.ts)
+  // The partner API sends no CORS headers at all: it is for partners' servers, never a browser page (api/partner.ts).
+  // The admin's own CORS goes first on its paths, so a refusal from any layer below still reaches the dashboard.
   app.use((req: Request, res: Response, next: NextFunction) =>
-    req.path.startsWith('/api/admin') || under(req.path, '/partner-api')
-      ? next()
-      : under(req.path, '/v1')
-        ? openCors(req, res, next)
-        : under(req.path, '/mcp')
-          ? mcpCors(req, res, next)
-          : publicCors(req, res, next)
+    under(req.path, '/api/admin')
+      ? adminCors(req, res, next)
+      : under(req.path, '/partner-api')
+        ? next()
+        : under(req.path, '/v1')
+          ? openCors(req, res, next)
+          : under(req.path, '/mcp')
+            ? mcpCors(req, res, next)
+            : publicCors(req, res, next)
   );
   
   // Compression

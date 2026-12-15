@@ -129,13 +129,13 @@ export function SplitToggle({ split, className }: { split: SplitState; className
         aria-hidden="true"
         className={cn(
           "pill-end relative ml-0.5 w-[30px] transition-colors",
-          split.on ? "bg-foreground" : "bg-background"
+          split.on ? "bg-primary" : "bg-background"
         )}
       >
         <span
           className={cn(
             "absolute left-0.5 top-1/2 size-3 -translate-y-1/2 rounded-full transition-[translate,background-color]",
-            split.on ? "translate-x-3 bg-card" : "bg-frame"
+            split.on ? "translate-x-3 bg-primary-foreground" : "bg-frame"
           )}
         />
       </span>
