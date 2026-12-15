@@ -61,11 +61,17 @@ export default function Routes() {
           head={["Routes", "APY window"]}
           rows={[
             ["Jito", "The last epoch"],
-            ["Sanctum Infinity, Jupiter, Helius", "The last 10 epochs, Sanctum's window"],
+            ["Sanctum Infinity, Jupiter, Helius", "The average of the last 10 finished epochs, Sanctum's window"],
             ["Marinade", "14 days"],
             ["Lending", "Today's rate"],
           ]}
         />
+        <p>
+          An epoch&apos;s APY is what the token&apos;s value grew in that epoch, compounded over a year of epochs as long as
+          that one. Epochs run about 25 to 26 hours, and Hermes reads when each one began from the chain, so every APY is
+          measured over how long its epochs really lasted. If Hermes has no reading for one of the 10 epochs, it leaves
+          that epoch out and the Why line says so: &quot;over 9 of the last 10 epochs&quot;.
+        </p>
         <p>
           Kamino&apos;s app lists extra rewards beside the supply APY. Hermes shows the supply APY, and every rate as an APY.
         </p>

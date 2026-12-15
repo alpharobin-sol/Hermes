@@ -60,12 +60,15 @@ Deposits run in Hermes with real funds. The site labels the route Beta.
 
 Every beta route was checked against its protocol's own app on 25 Oct 2026 (above), read in a browser at the same quarter hour as Hermes.
 
-## APY windows (25 Oct)
+## APY windows (25 Oct, measured epochs from 15 Dec)
 
 Each APY matches what the protocol's own app shows, over the same window:
 
-- The last epoch: Jito, Binance, JPool, BlazeStake (each pool's own record, on chain)
-- The last 10 epochs: Sanctum Infinity, Jupiter, Drift, Helius, Bybit (Sanctum's window). Hermes records each pool's SOL per token at every epoch (`stake_pool_epochs`), so the window grows from the last epoch to 10 as the record fills, by about 5 Nov. INF uses Hermes's rate history, which already spans a few epochs.
+- The last epoch: Jito, Binance, JPool, BlazeStake (each pool's own record, on chain): what the pool's latest update added, compounded over a year of epochs as long as the one that earned it
+- The last 10 finished epochs: Sanctum Infinity, Jupiter, Drift, Helius, Bybit (Sanctum's window and way): each epoch's APY is the token's value at its end against the one before, over that epoch's length, and the route's APY is their average. Ends come from the pool's own record at its next update (`stake_pool_epoch_ends`) or Hermes's last reading before the epoch ended (INF). An epoch Hermes has no end for is left out, and the window says so ("9 of the last 10 epochs").
+- Each epoch's length is its real one: when it began is its first block's time, read once from the chain and kept (`epoch_starts`). Until 15 Dec Hermes took every epoch to be as long as the network's speed that hour suggested.
+
+Rate check, 15 Dec 2026, read about 00:30 UTC beside app.sanctum.so/explore. Before: mSOL 5.20% on both, jupSOL 5.29% against 5.32%, hSOL 5.11% against 5.15%, JitoSOL 4.98% against 5.08% (Sanctum averages 10 epochs, Jito's app shows the last), INF 5.53% against 5.84%. INF's gap was the window: Hermes measured 10 epochs of time up to the minute, counting the epoch in progress before its rewards arrived, while Sanctum averages the last 10 finished epochs, which then started in INF's best epoch of the stretch (1104, 7.03%). The rest was the epoch length: the network ran at 26.0-hour epochs that day, and epoch 1113 took 25.8 hours. After, on a local API with Hermes's own readings of epochs 1109 to 1113 against Sanctum's numbers for the same epochs: hSOL 5.170% and 5.170%, jupSOL 5.320% and 5.321%, INF 5.509% and 5.522%. JitoSOL's last epoch reads 5.02% (Jito's own API: 5.04% for 14 Dec).
 - 14 days: Marinade (the point its app shows)
 - Today's rate: lending (Kamino Lend, Jupiter Lend compounded as its app does, Project 0, Steakhouse USDC)
 

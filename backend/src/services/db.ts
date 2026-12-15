@@ -331,12 +331,21 @@ const SCHEMA = `
     primary key (day, kind, route_id, step, result, cause, reason, via, wallet, device, verified)
   );
 
-  create table if not exists stake_pool_epochs (
+  -- When each epoch began: its first block's time (services/epochs.ts). APYs are measured over each epoch's real length.
+  create table if not exists epoch_starts (
+    epoch integer primary key,
+    started_at timestamptz not null
+  );
+
+  -- Each stake pool's SOL per token at the end of an epoch, as the pool kept it at its next update (services/rates.ts).
+  -- Replaced stake_pool_epochs on 15 Dec 2026, which kept each pool's value after its update, not at the epoch's end.
+  create table if not exists stake_pool_epoch_ends (
     pool text not null,
     epoch integer not null,
     token_value double precision not null,
     primary key (pool, epoch)
   );
+  drop table if exists stake_pool_epochs;
 
   -- Public API keys made in the admin (services/api-keys.ts): only a hash of each key, never the key
   create table if not exists api_keys (
