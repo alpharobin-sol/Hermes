@@ -748,6 +748,42 @@
     }
   }
 
+  /* Charts: the latest reading rings once when a chart draws (250ms, the motion rule: nothing loops unless it is live),
+     and a line draws in from the left in 250ms when its range or metric changes */
+  @keyframes chart-ping {
+    from {
+      transform: scale(0.6);
+      opacity: 0.7;
+    }
+    to {
+      transform: scale(2.4);
+      opacity: 0;
+    }
+  }
+  .chart-ping {
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0;
+    animation: chart-ping 250ms ease-out 1;
+  }
+  @keyframes chart-reveal {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  .chart-reveal {
+    animation: chart-reveal 250ms ease-out 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .chart-ping,
+    .chart-reveal {
+      animation: none;
+    }
+  }
+
   @keyframes scan {
     0% {
       left: -10%;

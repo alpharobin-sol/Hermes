@@ -189,7 +189,9 @@ export interface RouteHistory {
   days: 7 | 30 | 90
   bin: string
   since: string | null
-  points: { at: string; apy: number; tvlUsd: number; deposits: number | null }[]
+  points: { at: string; apy: number; tvlUsd: number; deposits: number | null; score?: number | null }[] // score: the lowest in its bin
+  watch?: { at: string; until: string | null; kind: string; title: string; hold: boolean }[] // the watch's signs in the range
+  watchSince?: string // when Hermes began keeping them
 }
 
 export interface Status {

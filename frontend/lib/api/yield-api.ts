@@ -252,5 +252,8 @@ export interface RouteHistory {
   days: HistoryRange;
   bin: string; // "1 hour", "6 hours" or "1 day": each point is the median of its bin
   since: string | null; // Hermes's first reading of the route
-  points: { at: string; apy: number; tvlUsd: number; deposits: number | null }[];
+  points: { at: string; apy: number; tvlUsd: number; deposits: number | null; score?: number | null }[]; // score: the lowest in its bin
+  // The minute watch's signs on the route in the same days (absent from an API older than 14 Dec 2026)
+  watch?: { at: string; until: string | null; kind: string; title: string; hold: boolean }[];
+  watchSince?: string; // the watch began recording signs then
 }

@@ -100,6 +100,10 @@ export function YearInRoute({
           min={min}
           max={max}
           reference={{ value: AMOUNT, label: `Held as SOL, ${AMOUNT}` }}
+          between
+          tag
+          tagFormat={(value) => value.toFixed(2)}
+          area={false}
           label={`${AMOUNT} SOL in ${symbol} since ${longDay(year.from)}, in SOL at each day's close`}
           tableHead={["Day", `In ${symbol}`]}
           when={longDay}

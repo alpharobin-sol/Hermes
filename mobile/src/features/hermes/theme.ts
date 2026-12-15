@@ -32,6 +32,7 @@ const night = {
   inkSurface: '#14282a',
   inkLine: '#1d5557',
   scrim: 'rgba(8, 4, 3, 0.62)',
+  chart: '#c98a3a', // a chart's one line: amber, as the site's --chart-1
 }
 
 export type Palette = typeof night
@@ -64,6 +65,7 @@ const aurora: Palette = {
   inkSurface: '#ddefe9',
   inkLine: '#8ccfc8',
   scrim: 'rgba(43, 20, 14, 0.42)',
+  chart: '#b5651d', // bronze
 }
 
 export const palettes = { night, aurora } as const

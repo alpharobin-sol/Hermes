@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 import { YieldAPI, type HistoryRange, type RouteChanges, type RouteHistory, type YieldRoute } from "@/lib/api/yield-api"
 import { isTopRated, TOP_RATED_MIN_SCORE } from "@/lib/top-rated"
 import { apyWindowText, exitStat, exitTight, ordinal, routeLabel, routePath, sourceName, typeLabel, usd, watchNote } from "@/lib/route-copy"
-import { LineChart, niceRange, type Point } from "@/components/charts/chart-kit"
+import { eventTone, LineChart, niceRange, type ChartEvent, type Point } from "@/components/charts/chart-kit"
 import { SlidingToggle } from "@/components/ui/sliding-toggle"
 import { Collateral, collateralSummary, depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "./market"
 import { DepositCosts } from "./hold-back"
@@ -32,7 +32,7 @@ const RANGES: { value: `${HistoryRange}`; label: string; long: string }[] = [
   { value: "30", label: "30D", long: "30 days" },
   { value: "90", label: "90D", long: "90 days" },
 ]
-type Metric = "apy" | "deposits"
+type Metric = "apy" | "deposits" | "score"
 const BIN_MS: Record<HistoryRange, number> = { 7: 3_600_000, 30: 21_600_000, 90: 86_400_000 }
 const BIN_WORDS: Record<HistoryRange, string> = { 7: "each hour", 30: "each 6 hours", 90: "each day" }
 
@@ -84,7 +84,7 @@ function series(history: RouteHistory, metric: Metric, inToken: boolean): Point[
   for (const point of history.points) {
     const at = Date.parse(point.at)
     if (last !== null && at - last > bin * 1.5) out.push({ at: new Date(last + bin).toISOString(), value: null })
-    out.push({ at: point.at, value: metric === "apy" ? point.apy : inToken ? point.deposits : point.tvlUsd })
+    out.push({ at: point.at, value: metric === "apy" ? point.apy : metric === "score" ? (point.score ?? null) : inToken ? point.deposits : point.tvlUsd })
     last = at
   }
   return out
@@ -373,6 +373,7 @@ function MarketCheckBlock({ route }: { route: YieldRoute }) {
 
 // Changes to a route's terms, kept for the visit like the history
 const seenChanges = new Map<string, { at: number; value: RouteChanges | null }>()
+const askingChanges = new Map<string, Promise<RouteChanges | null>>()
 
 function useChanges(routeId: string) {
   const [state, setState] = useState<{ id: string | null; changes: RouteChanges | null }>({ id: null, changes: null })
@@ -382,16 +383,23 @@ function useChanges(routeId: string) {
       setState({ id: routeId, changes: hit.value })
       return
     }
-    const controller = new AbortController()
-    YieldAPI.getChanges(routeId, { signal: controller.signal })
-      .then((changes) => {
-        seenChanges.set(routeId, { at: Date.now(), value: changes })
-        setState({ id: routeId, changes })
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setState({ id: routeId, changes: null })
-      })
-    return () => controller.abort()
+    // The chart and the market section both ask: one request answers both
+    let live = true
+    let request = askingChanges.get(routeId)
+    if (!request) {
+      request = YieldAPI.getChanges(routeId)
+        .then((changes) => {
+          seenChanges.set(routeId, { at: Date.now(), value: changes })
+          return changes
+        })
+        .catch(() => null)
+        .finally(() => askingChanges.delete(routeId))
+      askingChanges.set(routeId, request)
+    }
+    request.then((changes) => live && setState({ id: routeId, changes }))
+    return () => {
+      live = false
+    }
   }, [routeId])
   return { loading: state.id !== routeId, changes: state.id === routeId ? state.changes : null }
 }
@@ -439,43 +447,171 @@ function Market({ route }: { route: YieldRoute }) {
   )
 }
 
+// What happened on the route in the chart's days, from Hermes's own records: the watch's signs, changes to its terms
+// and the Safety Score crossing the Top rated line or moving 10 points. Facts to trace a move back to, never a signal.
+function routeEvents(history: RouteHistory | null, changes: RouteChanges | null): ChartEvent[] {
+  if (!history) return []
+  const from = history.points.length ? Date.parse(history.points[0].at) : Date.now() - history.days * 86_400_000
+  const out: ChartEvent[] = []
+  for (const sign of history.watch ?? []) {
+    out.push({
+      at: sign.at,
+      title: sign.title,
+      detail: `${sign.hold ? "Deposits paused" : "Alert sent"} · ${sign.until ? `cleared ${shortDay(sign.until)}` : "still open"}`,
+      tone: sign.hold ? "hold" : "warn",
+    })
+  }
+  for (const change of changes?.changes ?? []) {
+    if (Date.parse(change.at) < from) continue
+    out.push({ at: change.at, title: change.label, detail: `${change.before} → ${change.after}`, tone: "info" })
+  }
+  // The score's moves across the Top rated line, and moves of 10 points or more. A dip below the line that recovers
+  // within a day is one event, so a score that flickers reads as one fact, not a column of pins.
+  let previous: number | null = null
+  let dip: { at: string; from: number; low: number } | null = null
+  for (const point of history.points) {
+    const score = point.score
+    if (score == null) continue
+    if (previous != null && score !== previous) {
+      if (previous >= TOP_RATED_MIN_SCORE && score < TOP_RATED_MIN_SCORE) {
+        dip = { at: point.at, from: previous, low: score }
+      } else if (dip && score < TOP_RATED_MIN_SCORE) {
+        dip.low = Math.min(dip.low, score)
+      } else if (previous < TOP_RATED_MIN_SCORE && score >= TOP_RATED_MIN_SCORE) {
+        if (dip) {
+          const hours = Math.max(1, Math.round((Date.parse(point.at) - Date.parse(dip.at)) / 3_600_000))
+          out.push(
+            hours < 24
+              ? { at: dip.at, title: `Out of Top rated for ${hours === 1 ? "an hour" : `${hours} hours`}`, detail: `Safety ${dip.from} → ${dip.low} → ${score}`, tone: "warn" }
+              : { at: dip.at, title: "Left Top rated", detail: `Safety ${dip.from} → ${dip.low}`, tone: "warn" }
+          )
+          if (hours >= 24) out.push({ at: point.at, title: `Safety back to ${TOP_RATED_MIN_SCORE} or more`, detail: `Safety ${previous} → ${score}`, tone: "info" })
+          dip = null
+        } else {
+          out.push({ at: point.at, title: `Safety back to ${TOP_RATED_MIN_SCORE} or more`, detail: `Safety ${previous} → ${score}`, tone: "info" })
+        }
+      } else if (Math.abs(score - previous) >= 10) {
+        out.push({
+          at: point.at,
+          title: `Safety Score ${score < previous ? "fell" : "rose"} ${Math.abs(score - previous)} points`,
+          detail: `Safety ${previous} → ${score}`,
+          tone: score < previous ? "warn" : "info",
+        })
+      }
+    }
+    previous = score
+  }
+  // Still below the line at the last reading
+  if (dip) out.push({ at: dip.at, title: "Left Top rated", detail: `Safety ${dip.from} → ${dip.low}`, tone: "warn" })
+  return out.sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+}
+
+const shortDay = (at: string) => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+
+// The move from the range's first reading: APY in percentage points, a score in points, deposits as an amount and a
+// share. A neutral arrow, never green or red: a falling APY is not a loss.
+function changeText(metric: Metric, from: number, to: number, format: (v: number) => string): string {
+  const diff = to - from
+  if (Math.abs(diff) < 1e-12) return "No change"
+  const arrow = diff > 0 ? "▲" : "▼"
+  if (metric === "apy") return `${arrow} ${(Math.abs(diff) * 100).toFixed(2)} pts`
+  if (metric === "score") return `${arrow} ${Math.abs(diff)} ${Math.abs(diff) === 1 ? "point" : "points"}`
+  const share = from ? ` (${((Math.abs(diff) / from) * 100).toFixed(1)}%)` : ""
+  return `${arrow} ${format(Math.abs(diff))}${share}`
+}
+
+const EVENTS_SHOWN = 5
+
+// The pin's shape beside its row, so the list and the pins read alike: a dot, a triangle for a move the wrong way, a
+// square for a sign that paused deposits
+function EventMark({ tone }: { tone: ChartEvent["tone"] }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 12 12" className="size-3 shrink-0">
+      {tone === "warn" ? (
+        <path d="M1.5,2.5L10.5,2.5L6,10Z" fill={eventTone(tone)} strokeLinejoin="round" />
+      ) : tone === "hold" ? (
+        <rect x={1.5} y={1.5} width={9} height={9} rx={1.5} fill={eventTone(tone)} />
+      ) : (
+        <circle cx={6} cy={6} r={4} fill={eventTone(tone)} />
+      )}
+    </svg>
+  )
+}
+
 function History({ route }: { route: YieldRoute }) {
   const [range, setRange] = useState<HistoryRange>(30)
   const [metric, setMetric] = useState<Metric>("apy")
+  const [active, setActive] = useState<number | null>(null)
+  const [activeEvent, setActiveEvent] = useState<number | null>(null)
+  const [allEvents, setAllEvents] = useState(false)
   const { history, error, loading, retry } = useHistory(route.id, range)
+  const { changes } = useChanges(route.id)
   const inToken = !!history?.points.some((point) => point.deposits != null)
-  const data = history ? series(history, metric, inToken) : []
+  const scored = !!history?.points.some((point) => point.score != null)
+  const shownMetric: Metric = metric === "score" && !scored ? "apy" : metric
+  const data = history ? series(history, shownMetric, inToken) : []
   const values = data.map((point) => point.value).filter((value): value is number => value != null)
   const enough = values.length >= 2
   const { min, max } = enough ? niceRange(values) : { min: 0, max: 1 }
   const step = (max - min) / 4
   const format = (value: number) =>
-    metric === "apy" ? `${(value * 100).toFixed(2)}%` : inToken ? tokenAmount(value, route.token) : usd(value)
+    shownMetric === "apy" ? `${(value * 100).toFixed(2)}%` : shownMetric === "score" ? `${Math.round(value)}` : inToken ? tokenAmount(value, route.token) : usd(value)
   const axisFormat = (value: number) =>
-    metric === "apy" ? `${(value * 100).toFixed(step * 100 < 0.1 ? 2 : 1)}%` : inToken ? tokenAmount(value, "").trim() : usd(value)
+    shownMetric === "apy"
+      ? `${(value * 100).toFixed(step * 100 < 0.1 ? 2 : 1)}%`
+      : shownMetric === "score"
+        ? `${Math.round(value)}`
+        : inToken
+          ? tokenAmount(value, "").trim()
+          : usd(value)
+  const tagFormat = (value: number) =>
+    shownMetric === "apy" ? `${(value * 100).toFixed(2)}%` : shownMetric === "score" ? `${Math.round(value)}` : inToken ? tokenAmount(value, "").trim() : usd(value)
   const since = history?.since ? new Date(history.since) : null
   const partial = since && Date.now() - since.getTime() < range * 86_400_000
-  const metricName = metric === "apy" ? "APY" : "Deposits"
+  const metricName = shownMetric === "apy" ? "APY" : shownMetric === "score" ? "Safety Score" : "Deposits"
+  const events = routeEvents(history, changes)
+
+  // The headline: the latest reading, or the one under the pointer, and its move since the range began
+  const lastIndex = data.map((point) => point.value).findLastIndex((value) => value != null)
+  const firstIndex = data.findIndex((point) => point.value != null)
+  const shownIndex = active ?? lastIndex
+  const shown = shownIndex >= 0 ? data[shownIndex] : null
+  const first = firstIndex >= 0 ? data[firstIndex] : null
+  const move = shown?.value != null && first?.value != null ? changeText(shownMetric, first.value, shown.value, format) : null
+  const listed = [...events].reverse()
+  const visible = allEvents ? listed : listed.slice(0, EVENTS_SHOWN)
+  const termsSince = changes?.since ? shortDay(changes.since) : null
+
+  const pick = (next: Metric) => {
+    setMetric(next)
+    setActive(null)
+  }
 
   return (
-    <div className="px-4 py-5 @md:px-5 @2xl:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div data-history className="px-4 py-5 @md:px-5 @2xl:px-6">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+        <div className="min-w-0" aria-live="polite">
+          <p className="label-caps text-muted-foreground">{active != null && shown ? dateTime(shown.at, range) : `${metricName} now`}</p>
+          <p className="mt-1 text-display-sm font-semibold tabular-nums">{loading || !shown ? "–" : shown.value == null ? "No reading" : format(shown.value)}</p>
+          <p className="mt-1 text-small tabular-nums text-muted-foreground">
+            {move && first ? (
+              <>
+                <span className="text-foreground">{move}</span> since {shortDay(first.at)}
+              </>
+            ) : (
+              " "
+            )}
+          </p>
+        </div>
         <SlidingToggle
           label="Chart"
           options={[
             { value: "apy" as Metric, label: "APY" },
             { value: "deposits" as Metric, label: "Deposits" },
+            ...(scored ? [{ value: "score" as Metric, label: "Safety" }] : []),
           ]}
-          value={metric}
-          onChange={setMetric}
-          size="pill-32"
-          fill="bg-secondary text-foreground"
-        />
-        <SlidingToggle
-          label="Range"
-          options={RANGES.map((option) => ({ value: option.value, label: option.label, ariaLabel: option.long }))}
-          value={`${range}`}
-          onChange={(value) => setRange(Number(value) as HistoryRange)}
+          value={shownMetric}
+          onChange={pick}
           size="pill-32"
           fill="bg-secondary text-foreground"
         />
@@ -483,7 +619,7 @@ function History({ route }: { route: YieldRoute }) {
 
       <div className="mt-4">
         {error ? (
-          <div className="grid h-[240px] place-items-center rounded-field bg-plate text-center">
+          <div className="grid h-[260px] place-items-center rounded-field bg-plate text-center">
             <div className="flex flex-col items-center gap-3 px-4">
               <p className="text-small text-muted-foreground">{error}</p>
               <button type="button" onClick={retry} className="btn-soft pill-32 text-small">
@@ -493,9 +629,9 @@ function History({ route }: { route: YieldRoute }) {
             </div>
           </div>
         ) : loading ? (
-          <span aria-hidden="true" className="block h-[240px] animate-pulse rounded-field bg-hairline" />
+          <span aria-hidden="true" className="block h-[260px] animate-pulse rounded-field bg-hairline" />
         ) : !enough ? (
-          <p className="grid h-[240px] place-items-center rounded-field bg-plate px-4 text-center text-small text-muted-foreground">
+          <p className="grid h-[260px] place-items-center rounded-field bg-plate px-4 text-center text-small text-muted-foreground">
             Not enough readings yet. Hermes reads every route every 10 minutes, so the line fills in.
           </p>
         ) : (
@@ -504,9 +640,19 @@ function History({ route }: { route: YieldRoute }) {
               data={data}
               format={format}
               axisFormat={axisFormat}
-              height={240}
+              tagFormat={tagFormat}
+              height={260}
               min={min}
               max={max}
+              curve={shownMetric === "score" ? "step" : "smooth"}
+              extremes
+              tag
+              area={false}
+              events={events}
+              activeEvent={activeEvent}
+              onEventChange={setActiveEvent}
+              onActive={setActive}
+              revealKey={`${shownMetric}-${range}`}
               label={`${route.name} ${metricName.toLowerCase()} over the last ${range} days`}
               tableHead={["When", metricName]}
               when={(at) => dateTime(at, range)}
@@ -514,36 +660,115 @@ function History({ route }: { route: YieldRoute }) {
             {/* Every value as a table, for screen readers. In a div: a table ignores the 1px box sr-only sets. */}
             <div className="sr-only">
               <table>
-              <caption>
-                {route.name} {metricName} over the last {range} days
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">When</th>
-                  <th scope="col">{metricName}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data
-                  .filter((point) => point.value != null)
-                  .map((point) => (
-                    <tr key={point.at}>
-                      <td>{dateTime(point.at, range)}</td>
-                      <td>{format(point.value!)}</td>
-                    </tr>
-                  ))}
-              </tbody>
+                <caption>
+                  {route.name} {metricName} over the last {range} days
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">When</th>
+                    <th scope="col">{metricName}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data
+                    .filter((point) => point.value != null)
+                    .map((point) => (
+                      <tr key={point.at}>
+                        <td>{dateTime(point.at, range)}</td>
+                        <td>{format(point.value!)}</td>
+                      </tr>
+                    ))}
+                </tbody>
               </table>
             </div>
           </>
         )}
       </div>
 
-      <p className="mt-3 text-micro text-muted-foreground">
-        {metric === "apy"
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <SlidingToggle
+          label="Range"
+          options={RANGES.map((option) => ({ value: option.value, label: option.label, ariaLabel: option.long }))}
+          value={`${range}`}
+          onChange={(value) => {
+            setRange(Number(value) as HistoryRange)
+            setActive(null)
+            setActiveEvent(null)
+            setAllEvents(false)
+          }}
+          size="pill-32"
+          fill="bg-secondary text-foreground"
+        />
+        {events.length > 0 && (
+          <p className="text-micro text-muted-foreground">
+            {events.length} {events.length === 1 ? "event" : "events"} pinned under the line
+          </p>
+        )}
+      </div>
+
+      {!loading && !error && (
+        <div className="mt-5">
+          <h3 className="label-caps text-muted-foreground">What happened</h3>
+          {listed.length > 0 ? (
+            <ul className="mt-2 grid grid-cols-1 gap-1">
+              {visible.map((event) => {
+                const index = events.indexOf(event)
+                const on = activeEvent === index
+                return (
+                  <li key={`${event.at}-${event.title}`}>
+                    <button
+                      type="button"
+                      aria-pressed={on}
+                      onMouseEnter={() => setActiveEvent(index)}
+                      onMouseLeave={() => setActiveEvent(null)}
+                      onFocus={() => setActiveEvent(index)}
+                      onBlur={() => setActiveEvent(null)}
+                      onClick={() => setActiveEvent(on ? null : index)}
+                      className={cn(
+                        "flex w-full items-center gap-3 rounded-row px-2 py-2 text-left transition-colors duration-150 hover:bg-plate @sm:px-3",
+                        on && "bg-plate"
+                      )}
+                    >
+                      <EventMark tone={event.tone} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-small">{event.title}</span>
+                        <span className="block text-micro tabular-nums text-muted-foreground">
+                          {event.detail}
+                          {/* On a narrow card the date joins the second line, so the title keeps the width */}
+                          <span className="@sm:hidden">
+                            {event.detail ? " · " : ""}
+                            {shortDay(event.at)}
+                          </span>
+                        </span>
+                      </span>
+                      <span className="hidden shrink-0 text-micro tabular-nums text-muted-foreground @sm:block">{shortDay(event.at)}</span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <p className="mt-2 text-small text-muted-foreground">
+              Nothing to trace in these {range} days: no change to its terms, no sign from Hermes&apos;s watch and no move across the Top
+              rated line.
+            </p>
+          )}
+          {listed.length > EVENTS_SHOWN && (
+            <button type="button" onClick={() => setAllEvents((all) => !all)} className="btn-soft pill-32 mt-2 text-small">
+              <span>{allEvents ? "Show fewer" : `Show all ${listed.length}`}</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      <p className="mt-4 text-micro text-muted-foreground">
+        {shownMetric === "apy"
           ? `Hermes's own readings every 10 minutes, the middle reading of ${BIN_WORDS[range]}. Today's APY${apyWindowText(route)} from ${sourceName(route)}.`
-          : `What is deposited in ${route.name}${inToken ? ` in ${route.token}, so price moves don't count` : ""}: Hermes's own readings, the middle one of ${BIN_WORDS[range]}.`}
+          : shownMetric === "score"
+            ? `The Safety Score with every reading Hermes takes, the lowest of ${BIN_WORDS[range]}.`
+            : `What is deposited in ${route.name}${inToken ? ` in ${route.token}, so price moves don't count` : ""}: Hermes's own readings, the middle one of ${BIN_WORDS[range]}.`}
         {partial && since && ` Hermes has read this route since ${since.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}.`}
+        {` Events: the Safety Score with every reading${termsSince ? `, changes to its terms since ${termsSince}` : ""}${history?.watchSince ? `, the watch's signs since ${shortDay(history.watchSince)}` : ""}.`}
       </p>
     </div>
   )

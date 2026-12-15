@@ -101,6 +101,7 @@ export function YearInRoute({ record, symbol }: { record: YearRecord; symbol: st
         points={year.points}
         format={sol}
         axisFormat={(value) => value.toFixed(step < 0.1 ? 2 : 1)}
+        tagFormat={(value) => value.toFixed(2)}
         label={`${AMOUNT} SOL in ${symbol} since ${longDay(year.from)}, in SOL at each day's close`}
         reference={{ value: AMOUNT, label: `Held as SOL, ${AMOUNT}` }}
         when={longDay}

@@ -55,6 +55,9 @@ export function WhoHolds({
               min={range.min}
               max={range.max}
               label={`${symbol} holders each day over ${trend.days} days`}
+              tag
+              tagFormat={(v) => (v >= 10_000 ? `${(v / 1000).toFixed(1)}K` : Math.round(v).toLocaleString("en-US"))}
+              area={false}
               tableHead={["Day", "Holders"]}
               when={day}
             />

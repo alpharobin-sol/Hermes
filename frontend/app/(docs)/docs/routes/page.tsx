@@ -78,10 +78,17 @@ export default function Routes() {
           chart and why the route scores what it does.
         </p>
         <p>
-          The chart shows the route&apos;s APY or its deposits over 7, 30 or 90 days, from Hermes&apos;s own readings every
-          10 minutes. Each point is the middle reading of an hour, 6 hours or a day, so one odd reading doesn&apos;t make a
-          spike. A gap means Hermes has no reading for that stretch. A route Hermes started reading recently shows only
-          the days it has.
+          The chart shows the route&apos;s APY, its deposits or its Safety Score over 7, 30 or 90 days, from Hermes&apos;s own
+          readings every 10 minutes. Each point is the middle reading of an hour, 6 hours or a day (the lowest score, for
+          the Safety Score), so one odd reading doesn&apos;t make a spike. A hatched band means Hermes has no reading for
+          that stretch. A route Hermes started reading recently shows only the days it has. Drag along the line to read
+          any point: the number over the chart follows, with its move since the range began.
+        </p>
+        <p>
+          Under the line, pins mark what happened to the route, and What happened lists them: a sign from Hermes&apos;s
+          watch (a square when it paused deposits, a triangle when it sent an alert), a change to the route&apos;s terms,
+          and its Safety Score leaving or rejoining Top rated or moving 10 points or more. Tap a pin or a row to see it on
+          the line. So a move in the APY can be traced to what caused it, or to nothing Hermes saw.
         </p>
         <p>
           On phones and tablets, tap Details beside Into on the deposit card. The same view opens inside the card: the

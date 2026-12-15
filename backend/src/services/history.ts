@@ -278,6 +278,49 @@ export async function routeHistory(routeId: string, days: HistoryRange): Promise
   }
 }
 
+// The minute watch began recording signs on 12 Dec 2026 (services/watch.ts): an empty list before then means unknown,
+// not quiet.
+export const WATCH_SINCE = '2026-12-12T00:00:00.000Z';
+
+export interface RouteWatchEvent {
+  at: string; // when the watch first saw it
+  until: string | null; // when it cleared or was lifted, null while it lasts
+  kind: string;
+  title: string; // the same words the route shows while the sign lasts
+  hold: boolean; // it paused new deposits
+}
+
+/**
+ * The watch's signs on one route over the last 7, 30 or 90 days, for the app's chart: what Hermes saw and whether it
+ * paused deposits, never the lines it uses. Exposure signs come from tokens elsewhere on Solana. Null when history is off.
+ */
+export async function routeWatchHistory(routeId: string, days: HistoryRange): Promise<RouteWatchEvent[] | null> {
+  if (!(await dbReady())) return null;
+  try {
+    const result = await pool!.query(
+      `select kind, title, hold, first_at, last_at, cleared_at from watch_events
+       where route_id = $1 and last_at > now() - ($2::int * interval '1 day') order by first_at desc limit 50`,
+      [routeId, days]
+    );
+    // A sign ends when an operator lifts it, or as the watch ends it: a day after its last reading (an hour for collateral)
+    const now = Date.now();
+    return result.rows.reverse().map((row) => {
+      const ends = new Date(row.last_at).getTime() + (row.kind === 'collateral' ? 3_600_000 : 86_400_000);
+      const until = row.cleared_at ? new Date(row.cleared_at).getTime() : ends <= now ? ends : null;
+      return {
+        at: new Date(row.first_at).toISOString(),
+        until: until == null ? null : new Date(until).toISOString(),
+        kind: String(row.kind),
+        title: String(row.title),
+        hold: !!row.hold,
+      };
+    });
+  } catch (error) {
+    logger.warn(`Could not read the watch history of ${routeId}: ${error instanceof Error ? error.message : error}`);
+    return null;
+  }
+}
+
 export const HISTORY_BINS = BINS;
 
 /**
