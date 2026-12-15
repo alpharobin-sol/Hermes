@@ -5,7 +5,7 @@ import { ChevronDown } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { YieldRoute } from "@/lib/api/yield-api"
 import { markStep } from "@/lib/onboarding"
-import { apyWindowText, sourceName } from "@/lib/route-copy"
+import { apyWindowText, rewardNote, sourceName } from "@/lib/route-copy"
 import { RISK_LEVELS } from "./rate-board"
 
 // Match ranks the routes that fit the user's answers (match.tsx)
@@ -131,7 +131,7 @@ export function SortToggle({ value, onChange, compact = false }: { value: SortBy
 // Ends with where the APY and TVL come from: the route rows and cards leave the source out
 export function SafetyBreakdown({ route, className }: { route: YieldRoute; className?: string }) {
   const level = riskLevel(route)
-  const source = ` APY${apyWindowText(route)} and TVL from ${sourceName(route)}.`
+  const source = ` APY${apyWindowText(route)} and TVL from ${sourceName(route)}.${rewardNote(route)}`
 
   if (!route.safety) {
     return (
@@ -174,7 +174,7 @@ export function SafetyBreakdown({ route, className }: { route: YieldRoute; class
 // and what the score doesn't cover. Inside Why on phones and the deposit panel, open beside the routes on a wide screen.
 export function SafetyParts({ route }: { route: YieldRoute }) {
   if (!route.safety) return null
-  const source = ` APY${apyWindowText(route)} and TVL from ${sourceName(route)}.`
+  const source = ` APY${apyWindowText(route)} and TVL from ${sourceName(route)}.${rewardNote(route)}`
   return (
     <>
     {route.safety.parts.map((part) => (

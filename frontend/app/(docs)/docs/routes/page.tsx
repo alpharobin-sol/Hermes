@@ -27,6 +27,18 @@ export default function Routes() {
         <Callout tone="warning">
           <p>A rate far above the others usually means nearly everything is borrowed, so getting out may wait.</p>
         </Callout>
+        <H3>Lending vaults</H3>
+        <p>
+          A curator spreads your USDC across several Kamino reserves and picks how much goes to each. Hermes routes to
+          Nysa&apos;s RWA Prime vault, whose borrowers post tokenized real-world assets (USDY, nOPAL, sUSDai) as
+          collateral. You hold vault shares, which grow as interest comes in. Withdraw from Portfolio whenever the
+          reserves have room.
+        </p>
+        <p>
+          A curator can also pay a reward into the vault. Hermes counts it in the APY while it lasts, says how much of the
+          APY it is and when it runs out at today&apos;s pace, and counts it only until then when it works out what a
+          deposit leaves over 1 month, 6 months or a year.
+        </p>
         <H3>Routes Hermes no longer offers</H3>
         <p>
           Hermes no longer offers Binance (BNSOL), Drift (dSOL), Bybit (bbSOL), JPool (JSOL), BlazeStake (bSOL), the

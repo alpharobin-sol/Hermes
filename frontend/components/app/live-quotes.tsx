@@ -211,6 +211,20 @@ export function horizonSuffix(horizon: Horizon): string {
   return horizon === "1y" ? "/ yr" : horizon === "6m" ? "in 6 mo" : "in 1 mo"
 }
 
+const YEAR_MS = 365 * 86_400_000
+
+/**
+ * What one unit grows to over `years` at today's APY. A vault's reward (route.reward) is a fixed amount its curator
+ * pays in, so it counts only until what's left runs out at today's pace, and as a simple rate: the lending part
+ * compounds, the reward doesn't. Today's picture, not a promise.
+ */
+export function growth(route: Pick<YieldRoute, "apy" | "reward">, years: number, now = Date.now()): number {
+  const reward = route.reward
+  if (!reward) return (1 + route.apy) ** years
+  const left = Math.max(0, (Date.parse(reward.endsAt) - now) / YEAR_MS)
+  return (1 + route.apy - reward.apy) ** years + reward.apy * Math.min(years, left)
+}
+
 /**
  * What the route leaves over the horizon at today's APY: what the deposit is worth right after entry (the live
  * quote's entry cost taken off), grown at the APY, less the exit cost of selling back at today's price. Without a
@@ -221,7 +235,7 @@ export function estimatedReturn(route: YieldRoute, amount: number, quote: RouteQ
   // known, taking 0 would read optimistic (it can even flip a short horizon positive), so the figure is pending.
   if (route.category === "liquid-staking" && route.exitCost == null) return null
   const entered = quote?.value ? Number(quote.value) : amount
-  const grown = entered * (1 + route.apy) ** horizonYears(horizon)
+  const grown = entered * growth(route, horizonYears(horizon))
   // A missing exit cost (its quote still loading) counts as none, and the dialog says so
   return grown * (1 - (route.exitCost ?? 0)) - amount
 }

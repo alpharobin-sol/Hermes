@@ -54,6 +54,7 @@ export function publicRoute(route: YieldRoute, detail = false) {
     curator: route.curator,
     apy: route.apy,
     apyWindow: route.apyWindow ?? 'today',
+    reward: route.reward,
     tvlUsd: route.tvl,
     utilization: route.utilization,
     withdrawable: route.withdrawable,

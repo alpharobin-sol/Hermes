@@ -168,6 +168,9 @@ export interface YieldRoute {
   website: string;
   source: string; // where apy and tvl come from
   apyWindow?: string | null; // how far back the APY looks when measured from past values: "the last 10 epochs", "14 days"
+  // Part of apy a vault's curator pays into the vault as a reward, a simple yearly rate, until endsAt (ISO), when what's
+  // left runs out at today's pace. Null or absent when none.
+  reward?: { apy: number; endsAt: string } | null
   updatedAt: string;
   utilization?: number | null; // lending only: share of the supply that is borrowed, 1 = all of it
   withdrawable?: number | null; // lending only: share of the supply that can be withdrawn right now

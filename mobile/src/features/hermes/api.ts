@@ -159,6 +159,8 @@ export interface Route {
   receipt: string | null // what lands in the wallet, null for a position held in the protocol
   apy: number
   apyWindow?: string | null
+  // Part of apy a vault's curator pays into the vault as a reward, a simple yearly rate, until endsAt (ISO)
+  reward?: { apy: number; endsAt: string } | null
   tvl: number
   risk: 'low' | 'moderate' | 'high'
   safety?: { score: number; parts: SafetyPart[]; deductions?: SafetyDeduction[] } | null

@@ -156,6 +156,11 @@ export const OPENAPI = {
           curator: nstr,
           apy: { type: 'number', description: 'Decimal: 0.05 is 5%' },
           apyWindow: str,
+          reward: {
+            description:
+              "Part of apy a vault's curator pays into the vault as a reward: a simple yearly rate on today's deposits, and when what's left runs out at today's pace. Null when none",
+            oneOf: [{ type: 'object', properties: { apy: num, endsAt: { type: 'string', format: 'date-time' } }, required: ['apy', 'endsAt'] }, { type: 'null' }],
+          },
           tvlUsd: num,
           utilization: { ...nnum, description: 'Lending: share of the supply borrowed' },
           withdrawable: { ...nnum, description: 'Lending: share of the supply that can leave now' },

@@ -10,6 +10,8 @@ import { YieldAPI, type YieldRoute } from "@/lib/api/yield-api"
 import { isTopRated, TOP_RATED_MIN_SCORE } from "@/lib/top-rated"
 import {
   apyWindowText,
+  rewardNote,
+  rewardShort,
   exitStat,
   exitTight,
   watchNote,
@@ -120,7 +122,7 @@ function questions(route: YieldRoute): { question: string; answer: string }[] {
   return [
     {
       question: `What is the ${label} APY today?`,
-      answer: `${percent(route.apy)} as of ${readAt(route)}, from ${sourceName(route)}${route.apyWindow ? `, measured over ${route.apyWindow}` : ""}. ${moves} It is today's rate, not a promise of what you will earn.`,
+      answer: `${percent(route.apy)} as of ${readAt(route)}, from ${sourceName(route)}${route.apyWindow ? `, measured over ${route.apyWindow}` : ""}.${rewardNote(route)} ${moves} It is today's rate, not a promise of what you will earn.`,
     },
     {
       question: `What is ${label}'s Safety Score?`,
@@ -207,7 +209,12 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
     {
       label: "APY today",
       value: <span className={cn(route.apy === best && "text-ink")}>{percent(route.apy)}</span>,
-      note: route.apy === best ? `Highest of ${sameToken.length} ${route.token} routes` : `${ordinal(rank)} of ${sameToken.length} ${route.token} routes by APY`,
+      note: (
+        <>
+          {route.apy === best ? `Highest of ${sameToken.length} ${route.token} routes` : `${ordinal(rank)} of ${sameToken.length} ${route.token} routes by APY`}
+          {route.reward && <span className="block">{rewardShort(route)}</span>}
+        </>
+      ),
     },
     {
       label: "Safety Score",

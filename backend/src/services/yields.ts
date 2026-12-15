@@ -32,6 +32,9 @@ export interface YieldRoute {
   website: string;
   source: string; // where apy and tvl come from
   apyWindow: string | null; // how far back the APY looks, when it is measured from past values ("the last 10 epochs")
+  // Part of apy a vault's curator pays in as a reward, a simple yearly rate, and when what's left runs out at today's
+  // pace (ISO). Null when none.
+  reward: { apy: number; endsAt: string } | null;
   updatedAt: string;
   utilization: number | null; // lending only: share of the supply that is borrowed, 1 = all of it
   withdrawable: number | null; // lending only: share of the supply that can be withdrawn right now
@@ -176,6 +179,7 @@ async function buildRows(token?: InputToken, includeViewOnly = true): Promise<Ro
       website: route.website,
       source: rate.source ?? SOURCE_LABELS[route.source.kind],
       apyWindow: rate.apyWindow ?? null,
+      reward: rate.reward ? { apy: rate.reward.apy, endsAt: new Date(rate.reward.endsAt).toISOString() } : null,
       updatedAt: new Date(rate.updatedAt).toISOString(),
       utilization: rate.utilization ?? null,
       withdrawable: rate.withdrawable ?? null,

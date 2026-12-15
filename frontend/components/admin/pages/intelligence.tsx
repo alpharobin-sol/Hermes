@@ -638,7 +638,7 @@ function WatchPlaybook() {
           <Table head={["Route", "Exposed how", "What Hermes does"]}>
             {[
               ["Sanctum Infinity", "Holds the token and still takes it in", "Pauses deposits when the token jumps inside one epoch, at any share. Otherwise alerts from 0.5% of INF, pauses from 5%"],
-              ["Kamino Lend, Jupiter Lend, Project 0", "Borrowers may post the token as collateral, in any market the route lends into", "Pauses deposits when the token jumps inside one epoch, at any share. Otherwise alerts from 0.5% of the route, pauses from 5%"],
+              ["Kamino Lend, Jupiter Lend, Project 0, Nysa RWA Prime", "Borrowers may post the token as collateral, in any market the route lends into", "Pauses deposits when the token jumps inside one epoch, at any share. Otherwise alerts from 0.5% of the route, pauses from 5%"],
               ["Every staking route", "Its own token (stake pools, mSOL, INF)", "A jump of 0.25% or more (or 4 times its largest rise in 30 days) pauses at once; a fall of 0.05% or more pauses once the next reading holds it"],
               ["Any route", "Under 0.5%, any move but an in-epoch jump", "Recorded here, no alert"],
               ["Any route", "A program it runs on was upgraded or changed hands", "Recorded here for a day, no pause or alert"],

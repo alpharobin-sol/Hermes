@@ -74,7 +74,7 @@ export const CHECKS: CheckDef[] = [
     key: 'exposure',
     label: 'Exposure',
     every: 'Every 15 seconds',
-    what: "Every staking token on Solana over 1,000 SOL, every token Sanctum Infinity holds and every collateral token behind Kamino Lend, Jupiter Lend and Project 0, read from its stake pool, linked to the routes that take it in or lend against it.",
+    what: "Every staking token on Solana over 1,000 SOL, every token Sanctum Infinity holds and every collateral token behind Kamino Lend, Jupiter Lend, Project 0 and the Nysa RWA Prime vault, read from its stake pool, linked to the routes that take it in or lend against it.",
     acts: "One rule for every protocol: pauses deposits when a token the route takes in or accepts as collateral jumps inside one epoch, whatever its share. Otherwise alerts from 0.5% of the route and pauses from 5%.",
   },
   {

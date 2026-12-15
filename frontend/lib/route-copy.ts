@@ -58,12 +58,30 @@ export const sourceName = (route: YieldRoute) => (route.source === "On-chain" ? 
 // The window an APY measured from past values covers, the one the protocol's own app shows: " over the last 10 epochs"
 export const apyWindowText = (route: YieldRoute) => (route.apyWindow ? ` over ${route.apyWindow}` : "")
 
+// The day a vault's reward runs out at today's pace: "11 Jan 2027"
+export const rewardEnds = (route: YieldRoute) =>
+  route.reward ? new Date(route.reward.endsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : ""
+
+// Under a vault's APY when part of it is a reward: "7.30% of it a reward until 11 Jan 2027"
+export const rewardShort = (route: YieldRoute) =>
+  route.reward ? `${(route.reward.apy * 100).toFixed(2)}% of it a reward until ${rewardEnds(route)}` : ""
+
+// A vault's own reward, when part of its APY is one: " Of it, 7.30% is a reward Nysa pays into the vault, enough until
+// 11 Jan 2027 at today's pace." Empty when there is none.
+export function rewardNote(route: YieldRoute): string {
+  if (!route.reward) return ""
+  const who = route.curator ?? "the vault's curator"
+  return ` Of it, ${(route.reward.apy * 100).toFixed(2)}% is a reward ${who} pays into the vault, enough until ${rewardEnds(route)} at today's pace.`
+}
+
 // Plain labels for new users: what a route type is, where its yield comes from and how you get out
 export function explainRoute(route: YieldRoute): { what: string; yieldFrom: string; out: string } {
   if (route.curator) {
     return {
       what: `A Kamino vault lends your ${route.token} across several Kamino reserves. ${route.curator} picks the reserves and how much goes to each. You hold vault shares, which grow as interest comes in.`,
-      yieldFrom: "The interest borrowers pay in those reserves, less the vault's fee. It moves as they borrow more or less.",
+      yieldFrom: route.reward
+        ? `The interest borrowers pay in those reserves, less the vault's fee, and for now a reward ${route.curator} pays into the vault, enough until ${rewardEnds(route)} at today's pace. The interest moves as they borrow more or less.`
+        : "The interest borrowers pay in those reserves, less the vault's fee. It moves as they borrow more or less.",
       out: `Withdraw from your Portfolio or at ${hostOf(route.website)} whenever the reserves have room.`,
     }
   }

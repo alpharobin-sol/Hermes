@@ -8,7 +8,7 @@ import { AlertTriangle, ArrowRight, RotateCw } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { YieldAPI, type HistoryRange, type RouteChanges, type RouteHistory, type YieldRoute } from "@/lib/api/yield-api"
 import { isTopRated, TOP_RATED_MIN_SCORE } from "@/lib/top-rated"
-import { apyWindowText, exitStat, exitTight, ordinal, routeLabel, routePath, sourceName, typeLabel, usd, watchNote } from "@/lib/route-copy"
+import { apyWindowText, rewardNote, rewardShort, exitStat, exitTight, ordinal, routeLabel, routePath, sourceName, typeLabel, usd, watchNote } from "@/lib/route-copy"
 import { eventTone, LineChart, niceRange, type ChartEvent, type Point } from "@/components/charts/chart-kit"
 import { SlidingToggle } from "@/components/ui/sliding-toggle"
 import { Collateral, collateralSummary, depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "./market"
@@ -160,7 +160,12 @@ function Detail({ route, sameToken, inCard }: { route: YieldRoute; sameToken: Yi
       label: "APY today",
       // Teal only when it is the best rate for the token, like the board
       value: <span className={cn(route.apy === best && "text-ink")}>{formatApy(route)}</span>,
-      note: route.apy === best ? `Highest of ${sameToken.length} ${route.token} routes` : `${ordinal(rank)} of ${sameToken.length} by APY`,
+      note: (
+        <>
+          {route.apy === best ? `Highest of ${sameToken.length} ${route.token} routes` : `${ordinal(rank)} of ${sameToken.length} by APY`}
+          {route.reward && <span className="block">{rewardShort(route)}</span>}
+        </>
+      ),
     },
     {
       label: "Safety Score",
@@ -754,7 +759,7 @@ function History({ route }: { route: YieldRoute }) {
 
       <p className="mt-4 text-micro text-muted-foreground">
         {shownMetric === "apy"
-          ? `Hermes's own readings every 10 minutes, the middle reading of ${BIN_WORDS[range]}. Today's APY${apyWindowText(route)} from ${sourceName(route)}.`
+          ? `Hermes's own readings every 10 minutes, the middle reading of ${BIN_WORDS[range]}. Today's APY${apyWindowText(route)} from ${sourceName(route)}.${rewardNote(route)}`
           : shownMetric === "score"
             ? `The Safety Score with every reading Hermes takes, the lowest of ${BIN_WORDS[range]}.`
             : `What is deposited in ${route.name}${inToken ? ` in ${route.token}, so price moves don't count` : ""}: Hermes's own readings, the middle one of ${BIN_WORDS[range]}.`}

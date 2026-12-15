@@ -88,6 +88,7 @@ function routeRow(route: YieldRoute) {
     receipt: r.receipt,
     apy: r.apy,
     apyWindow: r.apyWindow,
+    reward: r.reward,
     tvlUsd: r.tvlUsd,
     safetyScore: r.safety?.score ?? null,
     topRated: r.topRated,

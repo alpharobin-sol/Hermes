@@ -196,5 +196,5 @@ Setting up a partner:
 
 A lost or leaked key: revoke it on the partner's page (refused on the next request) and make a new one. Ending a partnership: suspend the partner (every key refused at once); its records stay. A partner who says a number is wrong: ask for the signatures, find them in the admin's Transactions, and read them again from the chain with Read it again. Until a deal is agreed, Hermes "routes to" the protocol, never "partnered with".
 
-Nysa, the partner this API was first built for, stays off Hermes (owner's call, 15 Dec 2026: "Keep it off Hermes"): its terms exclude US and Canadian persons, and Hermes doesn't geo-block. It gets no partner or key while that holds.
+Nysa, the partner this API was first built for: Hermes kept it off while its terms excluded US and Canadian persons, since Hermes doesn't geo-block (owner's call, 15 Dec 2026: "Keep it off Hermes"). Nysa then confirmed in writing that Hermes may route any wallet into its RWA Prime vault, and the route went live the same day under protocol id `nysa`. To give Nysa its key: make the partner with the protocol `nysa` (the route `nysa-rwa-prime`), then follow the steps above.
 

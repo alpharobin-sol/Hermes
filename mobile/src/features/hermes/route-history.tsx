@@ -5,7 +5,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg'
 
 import { Hermes, type Route, type RouteHistory } from './api'
 import { eventColor, LineChart, type ChartEvent, type ChartPoint } from './line-chart'
-import { apyWindowText, sourceName } from './route-facts'
+import { apyWindowText, rewardNote, sourceName } from './route-facts'
 import { useChanges, type RouteChanges } from './route-data'
 import { TOP_RATED_MIN_SCORE } from './route-words'
 import { usdShort } from './routes'
@@ -416,7 +416,7 @@ export function HistorySection({ route }: { route: Route }) {
 
         <Txt muted style={type.micro}>
           {shownMetric === 'apy'
-            ? `Hermes’s own readings every 10 minutes, the middle reading of ${BIN_WORDS[range]}. Today’s APY${apyWindowText(route)} from ${sourceName(route)}.`
+            ? `Hermes’s own readings every 10 minutes, the middle reading of ${BIN_WORDS[range]}. Today’s APY${apyWindowText(route)} from ${sourceName(route)}.${rewardNote(route)}`
             : shownMetric === 'score'
               ? `The Safety Score with every reading Hermes takes, the lowest of ${BIN_WORDS[range]}.`
               : `What is deposited in ${route.name}${inToken ? ` in ${route.token}, so price moves don’t count` : ''}: Hermes’s own readings, the middle one of ${BIN_WORDS[range]}.`}

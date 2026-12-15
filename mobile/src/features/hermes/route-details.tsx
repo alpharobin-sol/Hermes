@@ -10,6 +10,7 @@ import { HistorySection } from './route-history'
 import { MarketSection } from './route-market'
 import { OnTheMarket } from './route-on-market'
 import { ScoreSection } from './route-sections'
+import { rewardShort } from './route-facts'
 import { exitStat, TOP_RATED_MIN_SCORE } from './route-words'
 import { exitTight, isTopRated, ordinal, routeLabel, routeSlug, usdShort } from './routes'
 import { fonts, radius, tabular, type, useTheme } from './theme'
@@ -38,10 +39,7 @@ export function RouteDetails({ route, sameToken }: { route: Route; sameToken: Ro
           {pctText(route.apy)}
         </Txt>
       ),
-      note:
-        route.apy === best
-          ? `Highest of ${list.length} ${route.token} routes`
-          : `${ordinal(rank)} of ${list.length} by APY`,
+      note: `${route.apy === best ? `Highest of ${list.length} ${route.token} routes` : `${ordinal(rank)} of ${list.length} by APY`}${route.reward ? `\n${rewardShort(route)}` : ''}`,
     },
     {
       label: 'Safety Score',
