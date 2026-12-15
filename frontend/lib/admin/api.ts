@@ -90,6 +90,43 @@ export async function adminFetch<T>(path: string, init: { method?: string; body?
   return json.data as T
 }
 
+// A CSV from the admin API, saved as a file. The session goes in the Authorization header, so a plain link can't
+// carry it: the file is fetched, then handed to the browser. Answers the number of data rows.
+export async function adminDownload(path: string, filename: string): Promise<number> {
+  const session = readSession()
+  let res: Response
+  try {
+    res = await fetch(getFullUrl(`/api/admin${path}`), {
+      headers: { ...(session ? { Authorization: `Bearer ${session.token}` } : {}), Accept: "text/csv" },
+      cache: "no-store",
+    })
+  } catch {
+    throw new AdminApiError("The API didn't answer. It may be asleep or down.", 0)
+  }
+  if (res.status === 401 && session) writeSession(null)
+  if (!res.ok) {
+    let message = `Download failed (${res.status})`
+    try {
+      const json = (await res.json()) as { error?: string }
+      if (json?.error) message = json.error
+    } catch {
+      // Not JSON
+    }
+    throw new AdminApiError(message, res.status)
+  }
+  const text = await res.text()
+  const lines = text.split("\n").filter((line) => line && !line.startsWith("#"))
+  const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }))
+  const a = document.createElement("a")
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  return Math.max(0, lines.length - 1)
+}
+
 // ---------- Shapes the admin API returns ----------
 
 export type RouteStatus = "live" | "paused" | "delisted"

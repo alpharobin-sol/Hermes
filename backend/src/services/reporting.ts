@@ -79,6 +79,7 @@ const NAMES: Record<string, string> = {
   'jupiter-lend': 'Jupiter Lend',
   kamino: 'Kamino',
   lulo: 'Lulo',
+  nysa: 'Nysa',
 };
 export const REGISTRY_PROTOCOLS = [...new Set(ROUTES.map((route) => route.protocol))];
 /** The protocols Hermes offers today: the admin's partner picker lists these */
@@ -411,6 +412,87 @@ async function funnelOf(scope: Scope, window: ReportWindow) {
     { key: 'signed', label: 'Signed a deposit', wallets: num(row?.s2) },
     { key: 'verified', label: 'Deposit verified on chain', wallets: num(row?.s3) },
   ];
+}
+
+/** The admin's Daily CSV: a row for every day and protocol in the window, zeros included. Exact for the admin, masked for a partner. */
+export const DAILY_COLUMNS = [
+  'day',
+  'protocol_id',
+  'protocol_name',
+  'partner',
+  'transacting_wallets',
+  'deposits',
+  'withdrawals',
+  'reroutes_in',
+  'reroutes_out',
+  'in_usd',
+  'in_protocol_program_usd',
+  'in_market_purchase_usd',
+  'out_usd',
+  'out_protocol_program_usd',
+  'out_market_sale_usd',
+  'net_usd',
+  'succeeded',
+  'failed',
+  'submitted',
+  'interacting_wallets',
+  'interactions',
+  'route_opens',
+] as const;
+
+export async function dailyByProtocol(scope: Scope, window: ReportWindow, partnerOf: (protocol: string) => string = () => '') {
+  const p = new Params();
+  const where = legWhere(scope, window, p);
+  const tz = p.add(window.tz);
+  const pe = new Params();
+  const ew = eventWhere(scope, window, pe);
+  const etz = pe.add(window.tz);
+  const [legs, events] = await Promise.all([
+    pool!.query(`select to_char(t.created_at at time zone ${tz}, 'YYYY-MM-DD') as day, l.protocol_id, ${sums} from ${LEG_FROM} where ${where} group by 1, 2`, p.values),
+    pool!.query(
+      `select to_char(e.received_at at time zone ${etz}, 'YYYY-MM-DD') as day, e.protocol_id, count(*) as interactions,
+         count(*) filter (where e.event_name = 'opportunity_viewed') as opens, count(distinct e.wallet_id) as wallets
+       from activity_events e left join wallets w on w.id = e.wallet_id where ${ew} group by 1, 2`,
+      pe.values
+    ),
+  ]);
+  const wallets = (n: number) => (scope.audience === 'partner' ? mask(n) : n);
+  const legRows = new Map(legs.rows.map((row) => [`${row.day}|${row.protocol_id}`, row]));
+  const eventRows = new Map(events.rows.map((row) => [`${row.day}|${row.protocol_id}`, row]));
+  const protocols = [...scope.protocols].sort((a, b) => protocolName(a).localeCompare(protocolName(b)));
+  const rows: Record<(typeof DAILY_COLUMNS)[number], string | number>[] = [];
+  for (const day of daysOf(window)) {
+    for (const protocol of protocols) {
+      const leg = legRows.get(`${day}|${protocol}`);
+      const ev = eventRows.get(`${day}|${protocol}`);
+      const f = flowsOf(leg);
+      rows.push({
+        day,
+        protocol_id: protocol,
+        protocol_name: protocolName(protocol),
+        partner: partnerOf(protocol),
+        transacting_wallets: wallets(num(leg?.wallets)),
+        deposits: f.deposits,
+        withdrawals: f.withdrawals,
+        reroutes_in: f.reroutesIn,
+        reroutes_out: f.reroutesOut,
+        in_usd: f.inflow.usd,
+        in_protocol_program_usd: f.inflow.protocolProgram.usd,
+        in_market_purchase_usd: f.inflow.marketPurchase.usd,
+        out_usd: f.outflow.usd,
+        out_protocol_program_usd: f.outflow.protocolProgram.usd,
+        out_market_sale_usd: f.outflow.marketSale.usd,
+        net_usd: f.netUsd,
+        succeeded: num(leg?.succeeded),
+        failed: num(leg?.failed),
+        submitted: num(leg?.submitted),
+        interacting_wallets: wallets(num(ev?.wallets)),
+        interactions: num(ev?.interactions),
+        route_opens: num(ev?.opens),
+      });
+    }
+  }
+  return rows;
 }
 
 export interface VolumeRow {

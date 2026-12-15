@@ -1,8 +1,9 @@
 "use client"
 
 import { useEffect, useMemo, useState, type FormEvent } from "react"
-import { Check, Copy } from "lucide-react"
+import { Check, Copy, Download } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { adminDownload } from "@/lib/admin/api"
 import { ago, dateTime, num, usd } from "@/lib/admin/format"
 import { protocolName } from "@/lib/protocol-logos"
 import { RankedBars } from "../charts"
@@ -20,6 +21,7 @@ import {
   PageHeader,
   Panel,
   RoleNote,
+  Segmented,
   Stat,
   StatStrip,
   Switch,
@@ -129,6 +131,15 @@ export function PartnersPage() {
             />
           </StatStrip>
 
+          <Panel
+            title="Exports"
+            note="Every protocol Hermes routes to, a partner or not. Daily: a row per day and protocol. Transactions: every leg with its wallet and signature. Users only, exact counts, days in UTC. Each download is in the audit log"
+            action={<CsvExports />}
+            bodyClassName="p-0 pb-5"
+          >
+            {null}
+          </Panel>
+
           <div className={`grid grid-cols-1 ${GUTTER} xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]`}>
             <div className={`flex min-w-0 flex-col ${GUTTER}`}>
               <Panel title="Partners" note="Pick one to see its keys and what it reads">
@@ -195,6 +206,66 @@ export function PartnersPage() {
 }
 
 // Every protocol in the registry, and any id typed in for a protocol Hermes doesn't route to yet
+// Gloam's two exports: Daily CSV (a row per day and protocol) and Transactions CSV (every leg). Every protocol Hermes
+// routes to, or one partner's. The period ends today, in UTC.
+type Period = "7" | "30" | "90"
+const PERIODS: { value: Period; label: string }[] = [
+  { value: "7", label: "7D" },
+  { value: "30", label: "30D" },
+  { value: "90", label: "90D" },
+]
+
+function CsvExports({ partner }: { partner?: { id: string; name: string } }) {
+  const [period, setPeriod] = useState<Period>("30")
+  const [busy, setBusy] = useState<"daily" | "transactions" | null>(null)
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
+
+  async function download(kind: "daily" | "transactions") {
+    const days = Number(period)
+    const today = new Date().toISOString().slice(0, 10)
+    const from = new Date(Date.parse(`${today}T00:00:00Z`) - (days - 1) * 86_400_000).toISOString().slice(0, 10)
+    const slug = partner ? `${partner.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}-` : ""
+    const filename = `hermes-${slug}${kind}-${from}-to-${today}.csv`
+    const query = new URLSearchParams({ from })
+    if (partner) query.set("partner", partner.id)
+    setBusy(kind)
+    setResult(null)
+    try {
+      const rows = await adminDownload(`/partners/export/${kind}?${query}`, filename)
+      setResult({ ok: true, text: `${filename} · ${num(rows)} ${rows === 1 ? "row" : "rows"}` })
+    } catch (error) {
+      setResult({ ok: false, text: error instanceof Error ? error.message : "Download failed" })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <div className="flex max-w-full flex-col items-end gap-1.5">
+      <div className="flex max-w-full flex-wrap items-center justify-end gap-2">
+        <Segmented label="Export period" size="sm" value={period} options={PERIODS} onChange={setPeriod} disabled={busy !== null} />
+        {(["daily", "transactions"] as const).map((kind) => (
+          <button
+            key={kind}
+            type="button"
+            disabled={busy !== null}
+            onClick={() => void download(kind)}
+            className="btn-frame pill-32 gap-1.5 text-small disabled:opacity-60"
+          >
+            <Download aria-hidden className="size-3.5" />
+            <span>{busy === kind ? "Preparing" : kind === "daily" ? "Daily CSV" : "Transactions CSV"}</span>
+          </button>
+        ))}
+      </div>
+      {result && (
+        <p role="status" className={cn("max-w-full text-right text-micro [overflow-wrap:anywhere]", result.ok ? "text-muted-foreground" : "text-destructive")}>
+          {result.ok ? `Downloaded ${result.text}` : result.text}
+        </p>
+      )}
+    </div>
+  )
+}
+
 function ProtocolPicker({ protocols, value, onChange }: { protocols: Protocol[]; value: string[]; onChange: (ids: string[]) => void }) {
   const [other, setOther] = useState("")
   const extra = value.filter((id) => !protocols.some((p) => p.id === id))
@@ -415,7 +486,11 @@ function PartnerPanel({ id, protocols, defaultPerMinute, onChange }: { id: strin
         </div>
       </Panel>
 
-      <Panel title="What its key reads" note="Last 30 days, the same answer its /overview gives">
+      <Panel
+        title="What its key reads"
+        note="Last 30 days, the same answer its /overview gives. The CSVs are its protocols alone, with exact counts"
+        action={partner.protocols.length ? <CsvExports partner={{ id: partner.id, name: partner.name }} /> : undefined}
+      >
         {preview ? (
           <Facts
             className="grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"
