@@ -40,7 +40,7 @@ export function WhoHolds({ holders, symbol }: { holders: Holders; symbol: string
         <LineChart
           points={trend.points.map((p) => ({ at: p.at, value: p.count }))}
           format={(v) => `${Math.round(v).toLocaleString('en-US')} holders`}
-          axisFormat={(v) => (v >= 10_000 ? `${Math.round(v / 1000)}K` : Math.round(v).toLocaleString('en-US'))}
+          axisFormat={(v) => (v >= 10_000 ? `${+(v / 1000).toFixed(1)}K` : Math.round(v).toLocaleString('en-US'))}
           label={`${symbol} holders each day over ${trend.days} days`}
           when={day}
         />

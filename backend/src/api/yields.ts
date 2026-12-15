@@ -3,7 +3,7 @@ import { logger } from '../utils/logger';
 import { solanaNetwork } from '../config/runtime';
 import { InputToken, TOKENS, getRoute } from '../registry/routes';
 import { getYieldRoutes } from '../services/yields';
-import { HISTORY_RANGES, HistoryRange, routeHistory } from '../services/history';
+import { HISTORY_RANGES, HistoryRange, routeHistory, routeWatchHistory, WATCH_SINCE } from '../services/history';
 import { marketChanges, marketTrackedSince } from '../services/market';
 
 const router = Router();
@@ -35,8 +35,9 @@ router.get('/', async (req: Request, res: Response) => {
 
 /**
  * GET /api/yields/:id/history?days=7|30|90
- * One route's APY, TVL and deposits over time, from Hermes's own readings every 10 minutes (the median of each
- * hour, 6 hours or day). Feeds the chart beside the routes on a wide screen. 503 when history is off.
+ * One route's APY, TVL, deposits and Safety Score over time, from Hermes's own readings every 10 minutes (the median
+ * of each hour, 6 hours or day; the score as its lowest), and the minute watch's signs on it in the same days. Feeds
+ * the route's chart in the app, where each sign is a pin under the line. 503 when history is off.
  */
 router.get('/:id/history', async (req: Request, res: Response) => {
   const route = getRoute(String(req.params.id));
@@ -45,10 +46,11 @@ router.get('/:id/history', async (req: Request, res: Response) => {
   if (!HISTORY_RANGES.includes(days)) {
     return res.status(400).json({ success: false, error: `days must be ${HISTORY_RANGES.join(', ')}` });
   }
-  const history = await routeHistory(route.id, days);
+  const [history, watch] = await Promise.all([routeHistory(route.id, days), routeWatchHistory(route.id, days)]);
   if (!history) return res.status(503).json({ success: false, error: 'Rate history is unavailable right now' });
   res.set('Cache-Control', 'public, max-age=300');
-  return res.json({ success: true, data: { routeId: route.id, ...history } });
+  // The watch's signs ride with the app's history for its chart; /v1 keeps its own shape
+  return res.json({ success: true, data: { routeId: route.id, ...history, watch: watch ?? [], watchSince: WATCH_SINCE } });
 });
 
 /**
