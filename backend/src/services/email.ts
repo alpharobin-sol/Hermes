@@ -244,6 +244,25 @@ ${paragraph(escape(asked))}`,
 }
 
 /**
+ * The code that makes a developer's API key (the Docs API page). Typed into the page that asked for it; the key itself
+ * is shown there once and never sent by email. The code never goes in the subject line, which shows on a locked phone.
+ */
+export async function sendKeyCode(address: string, code: string, app: string): Promise<boolean> {
+  const ignore = "If this wasn't you, ignore this email. No key is made without the code.";
+  const how = `Type it on the API page to get your Hermes API key for ${app}. It works once, for 10 minutes. The key shows once on that page, so copy it then.`;
+  const text = ['Your code for a Hermes API key:', '', code, '', how, '', ignore, '', SAFETY_LINE].join('\n');
+  const html = page({
+    preheader: 'Your code works once, for 10 minutes.',
+    eyebrow: 'API key',
+    title: 'Your code',
+    body: `<tr><td align="center" style="padding:24px 32px 0"><table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td style="border:1px solid ${C.line};border-radius:4px;padding:16px 28px;font-family:${SANS};font-size:34px;font-weight:bold;letter-spacing:10px;color:${C.text}">${escape(code)}</td></tr></table></td></tr>
+${paragraph(escape(how))}`,
+    footer: escape(ignore),
+  });
+  return send(address, 'Your Hermes API key code', text, html);
+}
+
+/**
  * One email with everything that changed for this address in a check. Each change is numbered like a tablet.
  */
 export async function sendAlertEmail(address: string, token: string, notices: Notice[]): Promise<boolean> {

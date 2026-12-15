@@ -2,6 +2,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { logger } from '../utils/logger';
 import { YieldRoute } from '../services/yields';
 import { countCall, KEYLESS } from '../services/api-keys';
+import { agentName, noteCall, rememberAgent } from '../services/api-callers';
 import { clientOf, identifyAgent, limiter } from './v1-access';
 import { SITE, publicRoute } from './v1-shape';
 import {
@@ -269,9 +270,16 @@ function checkArgs(tool: Tool, given: unknown): Record<string, unknown> {
   return args;
 }
 
-async function callTool(name: string, given: unknown, client: string) {
+// The client's key (or keyless), and the request, to name where the call came from (services/api-callers.ts)
+interface Caller {
+  client: string;
+  req: Request;
+}
+
+async function callTool(name: string, given: unknown, { client, req }: Caller) {
   const tool = BY_NAME.get(name)!;
   countCall(client, `MCP ${name}`);
+  noteCall(req, client, `MCP ${name}`);
   try {
     const answer = await tool.run(checkArgs(tool, given));
     // The JSON as text for every client, and as structured content for clients that read it (2025-06-18 and later)
@@ -291,7 +299,7 @@ const rpcError = (id: Id | null, code: number, message: string) => ({ jsonrpc: '
 const rpcResult = (id: Id, result: unknown) => ({ jsonrpc: '2.0' as const, id, result });
 
 /** One message: the answer to a request, or null for a notification or a response */
-async function handleMessage(message: unknown, client: string) {
+async function handleMessage(message: unknown, caller: Caller) {
   if (!message || typeof message !== 'object' || Array.isArray(message)) return rpcError(null, -32600, 'Invalid Request: a JSON-RPC message is an object');
   const msg = message as { jsonrpc?: unknown; id?: unknown; method?: unknown; params?: unknown };
   const hasId = 'id' in msg && msg.id !== undefined;
@@ -305,7 +313,12 @@ async function handleMessage(message: unknown, client: string) {
   const params = (msg.params && typeof msg.params === 'object' ? msg.params : {}) as Record<string, unknown>;
   switch (msg.method) {
     case 'initialize': {
-      countCall(client, 'MCP connect');
+      countCall(caller.client, 'MCP connect');
+      // The name the agent gives itself (Claude, Cursor, Grok), kept an hour for its later calls under a hash
+      const info = params.clientInfo && typeof params.clientInfo === 'object' ? (params.clientInfo as Record<string, unknown>) : {};
+      const agent = agentName(info.name);
+      if (agent) rememberAgent(caller.req, agent);
+      noteCall(caller.req, caller.client, 'MCP connect', agent);
       const asked = typeof params.protocolVersion === 'string' ? params.protocolVersion : '';
       return rpcResult(id, {
         protocolVersion: MCP_PROTOCOL_VERSIONS.includes(asked) ? asked : LATEST,
@@ -321,7 +334,7 @@ async function handleMessage(message: unknown, client: string) {
     case 'tools/call': {
       const name = params.name;
       if (typeof name !== 'string' || !BY_NAME.has(name)) return rpcError(id, -32602, `Unknown tool: ${String(name)}. Call tools/list for the tools.`);
-      return rpcResult(id, await callTool(name, params.arguments, client));
+      return rpcResult(id, await callTool(name, params.arguments, caller));
     }
     default:
       return rpcError(id, -32601, `Method not found: ${msg.method}`);
@@ -347,14 +360,14 @@ router.post('/', async (req: Request, res: Response) => {
     if (typeof version === 'string' && !MCP_PROTOCOL_VERSIONS.includes(version))
       return httpError(res, 400, `Bad Request: Unsupported protocol version: ${version} (supported versions: ${MCP_PROTOCOL_VERSIONS.join(', ')})`);
     if (!req.is('application/json')) return httpError(res, 415, 'Unsupported Media Type: Content-Type must be application/json');
-    const client = clientOf(res)?.id ?? KEYLESS;
+    const caller: Caller = { client: clientOf(res)?.id ?? KEYLESS, req };
     const body: unknown = req.body;
     if (Array.isArray(body)) {
       if (body.length === 0 || body.length > 20) return res.status(400).json(rpcError(null, -32600, 'Invalid Request: a batch holds 1 to 20 messages'));
-      const answers = (await Promise.all(body.map((message) => handleMessage(message, client)))).filter((a) => a !== null);
+      const answers = (await Promise.all(body.map((message) => handleMessage(message, caller)))).filter((a) => a !== null);
       return answers.length ? res.json(answers) : res.status(202).end();
     }
-    const answer = await handleMessage(body, client);
+    const answer = await handleMessage(body, caller);
     return answer ? res.json(answer) : res.status(202).end();
   } catch (error) {
     logger.error(`MCP request failed: ${error instanceof Error ? error.message : error}`);

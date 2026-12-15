@@ -24,6 +24,7 @@ import v1Router from './v1';
 import mcpRouter, { mcpParseError } from './mcp';
 import adminRouter, { adminCors } from '../admin/router';
 import partnerRouter from './partner';
+import keysRouter from './keys';
 import { COMMIT } from '../config/runtime';
 
 export function createApp(): Express {
@@ -126,6 +127,8 @@ export function createApp(): Express {
   app.use('/api/intelligence', intelligenceRouter);
   // The app's in-app events for the admin, sent only after Accept All (services/events.ts)
   app.use('/api/analytics', analyticsRouter);
+  // Public API keys a developer gets on the Docs API page, with a code by email
+  app.use('/api/keys', keysRouter);
   app.use('/api', statusRouter);
   // The admin dashboard (admin.hermesagg.xyz): off unless ADMIN_EMAILS, ADMIN_SECRET, RESEND_API_KEY and DATABASE_URL are set
   app.use('/api/admin', adminRouter);

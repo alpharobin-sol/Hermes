@@ -58,6 +58,7 @@ import { intelReport } from '../services/intel';
 import { alertStats, broadcast, broadcastReach, testSend } from './alerts-admin';
 import { buildBurn, burnHistory, burnStatus, creatorFees } from './burn';
 import { apiUsageSummary, createApiKey, DEFAULT_KEYED_PER_MINUTE, envClients, listApiKeys, revokeApiKey } from '../services/api-keys';
+import { apiCallersSummary } from '../services/api-callers';
 import { adminWebhooks, deleteWebhook, EVENT_NAMES, webhooksOn } from '../services/webhooks';
 import { reverifyTransaction } from '../services/transactions';
 import {
@@ -901,13 +902,14 @@ router.get('/insights/pipeline', requireAdmin('viewer'), async (req, res) => {
 
 router.get('/api', requireAdmin('viewer'), async (_req, res) => {
   try {
-    const [keys, usage, webhooks] = await Promise.all([listApiKeys(), apiUsageSummary(), adminWebhooks()]);
+    const [keys, usage, callers, webhooks] = await Promise.all([listApiKeys(), apiUsageSummary(), apiCallersSummary(), adminWebhooks()]);
     return res.json({
       success: true,
       data: {
         keys,
         envKeys: envClients().map((c) => ({ id: c.id, name: c.name, perMinute: c.perMinute })),
         usage,
+        callers,
         webhooks,
         webhooksOn: webhooksOn(),
         events: EVENT_NAMES,
