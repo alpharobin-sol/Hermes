@@ -40,6 +40,7 @@
   --destructive-line: #e3a898;
   --ink-surface: #ddefe9;
   --ink-line: #8ccfc8;
+  --chart-1: #0d9294; /* a chart's one hue: teal marks, 3.5:1 on vellum */
 
   --gilt: #b99467; /* frames, rules, ornament */
   --frame: #cdb185;
@@ -93,6 +94,7 @@
   --destructive-line: #6b2e22;
   --ink-surface: #14282a;
   --ink-line: #1d5557;
+  --chart-1: #1ab5b7; /* logo teal, 7.2:1 on the card */
 
   --gilt: #6b4a36; /* bronze */
   --frame: #6b4a36;

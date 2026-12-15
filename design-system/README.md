@@ -56,6 +56,7 @@ Two themes. Night (dark) is the default: umber night with parchment and gold. Au
 - Set the page on `background`. Put panels, plaques and dialogs on `card`.
 - Set text in `foreground`. Set labels, sources, units and read times in `muted-foreground`.
 - Teal (`primary`) marks only three things: the main button, the best rate and the selected route. One teal button per screen. Text on teal is `primary-foreground` (umber), never white.
+- Charts are teal too (owner's call, 15 Dec 2026): `chart-1`, the logo teal on Night and a deeper `#0d9294` on Aurora so the line holds 3:1 on plaster. One hue per chart: the line, the fade under it, bars and meters. Never text.
 - Set the best APY in `ink`, the teal made dark enough to read as text. Links and "This route" use `ink` too.
 - Use `ornament` (terracotta, gold at night) for eyebrows, Roman numerals and section pills.
 - Gilt is for frames and ornament, never text: `gilt`, `frame` and `hairline` all sit under 3:1 on `card`.
@@ -165,6 +166,7 @@ Hermes frames content the way a fresco frames a scene, and rounds it the way the
 - Icons come from Lucide (`lucide-react`), outline style, 14 to 16px, in `muted-foreground` or the text colour beside them.
 - The ones in use: Check, Loader2, ExternalLink, ArrowRight, Info, AlertTriangle, AlertCircle, X, Wallet, RotateCw, ChevronRight, ChevronDown, ArrowDown, Split.
 - A warning or error always pairs its icon with words.
+- States take a status icon of their own (`StatusIcon` in `frontend/components/ui/status-chip.tsx`, drawn on 20px): a dashed circle for not started, a half for in progress, three quarters for in review, a check in a filled circle for done, a cross for failed, a mark for an alert, two bars for paused, a dash for off, a clock for expired. An open ring for a state still open, a filled circle for one that ended. In a chip (`StatusChip`), the icon and the word sit on a 12% tint of the tone's colour (`success`, `warning`, `destructive`; `secondary` for info), a pill with the icon in its round end.
 - Ornament is the diamond and the ↗ arrow, never emoji.
 
 ## Motion

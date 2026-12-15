@@ -269,11 +269,11 @@ function RouteSafety({ route, onChanged }: { route: AdminRoute; onChanged: () =>
           <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-6 lg:grid-cols-2", history.loading && "opacity-60")}>
             <div>
               <div className="mb-3 text-small font-medium">Safety Score</div>
-              <LineChart view={view} data={history.data.series.map((p) => ({ at: p.at, value: p.score }))} min={0} max={100} curve="step" tag format={(v) => v.toFixed(0)} label="Safety Score over time" tableHead={["Time", "Score"]} when={when} />
+              <LineChart view={view} data={history.data.series.map((p) => ({ at: p.at, value: p.score }))} min={0} max={100} curve="step" axis tag format={(v) => v.toFixed(0)} label="Safety Score over time" tableHead={["Time", "Score"]} when={when} />
             </div>
             <div>
               <div className="mb-3 text-small font-medium">APY</div>
-              <LineChart view={view} data={history.data.series.map((p) => ({ at: p.at, value: p.apy }))} tag format={(v) => pct(v)} axisFormat={(v) => pct(v, 1)} label="APY over time" tableHead={["Time", "APY"]} when={when} />
+              <LineChart view={view} data={history.data.series.map((p) => ({ at: p.at, value: p.apy }))} axis tag format={(v) => pct(v)} axisFormat={(v) => pct(v, 1)} label="APY over time" tableHead={["Time", "APY"]} when={when} />
             </div>
           </div>
         ) : (

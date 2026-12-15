@@ -128,8 +128,8 @@ export function RouteDetail({
       id={id}
       aria-label={split ? "Split routes" : route ? `${route.name} in detail` : "Route details"}
       className={cn(
-        "@container min-w-0 overflow-hidden [--chart-1:#b5651d] dark:[--chart-1:#c98a3a]",
-        inCard ? "rounded-field bg-background" : "panel",
+        "@container min-w-0 overflow-hidden",
+        inCard ? "rounded-field bg-background [--chart-bg:var(--background)] [--chart-track:var(--secondary)]" : "panel",
         className,
       )}
     >
@@ -553,19 +553,8 @@ function History({ route }: { route: YieldRoute }) {
   const values = data.map((point) => point.value).filter((value): value is number => value != null)
   const enough = values.length >= 2
   const { min, max } = enough ? niceRange(values) : { min: 0, max: 1 }
-  const step = (max - min) / 4
   const format = (value: number) =>
     shownMetric === "apy" ? `${(value * 100).toFixed(2)}%` : shownMetric === "score" ? `${Math.round(value)}` : inToken ? tokenAmount(value, route.token) : usd(value)
-  const axisFormat = (value: number) =>
-    shownMetric === "apy"
-      ? `${(value * 100).toFixed(step * 100 < 0.1 ? 2 : 1)}%`
-      : shownMetric === "score"
-        ? `${Math.round(value)}`
-        : inToken
-          ? tokenAmount(value, "").trim()
-          : usd(value)
-  const tagFormat = (value: number) =>
-    shownMetric === "apy" ? `${(value * 100).toFixed(2)}%` : shownMetric === "score" ? `${Math.round(value)}` : inToken ? tokenAmount(value, "").trim() : usd(value)
   const since = history?.since ? new Date(history.since) : null
   const partial = since && Date.now() - since.getTime() < range * 86_400_000
   const metricName = shownMetric === "apy" ? "APY" : shownMetric === "score" ? "Safety Score" : "Deposits"
@@ -614,6 +603,7 @@ function History({ route }: { route: YieldRoute }) {
           onChange={pick}
           size="pill-32"
           fill="bg-secondary text-foreground"
+          className="bg-[var(--chart-track,var(--background))]"
         />
       </div>
 
@@ -639,15 +629,11 @@ function History({ route }: { route: YieldRoute }) {
             <LineChart
               data={data}
               format={format}
-              axisFormat={axisFormat}
-              tagFormat={tagFormat}
               height={260}
               min={min}
               max={max}
               curve={shownMetric === "score" ? "step" : "smooth"}
               extremes
-              tag
-              area={false}
               events={events}
               activeEvent={activeEvent}
               onEventChange={setActiveEvent}
@@ -685,30 +671,32 @@ function History({ route }: { route: YieldRoute }) {
         )}
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <SlidingToggle
-          label="Range"
-          options={RANGES.map((option) => ({ value: option.value, label: option.label, ariaLabel: option.long }))}
-          value={`${range}`}
-          onChange={(value) => {
-            setRange(Number(value) as HistoryRange)
-            setActive(null)
-            setActiveEvent(null)
-            setAllEvents(false)
-          }}
-          size="pill-32"
-          fill="bg-secondary text-foreground"
-        />
-        {events.length > 0 && (
-          <p className="text-micro text-muted-foreground">
-            {events.length} {events.length === 1 ? "event" : "events"} pinned under the line
-          </p>
-        )}
-      </div>
+      {/* The range under the chart across its width, the picked one filled in the text colour, as the reference has it */}
+      <SlidingToggle
+        label="Range"
+        options={RANGES.map((option) => ({ value: option.value, label: option.label, ariaLabel: option.long }))}
+        value={`${range}`}
+        onChange={(value) => {
+          setRange(Number(value) as HistoryRange)
+          setActive(null)
+          setActiveEvent(null)
+          setAllEvents(false)
+        }}
+        size="pill-36"
+        fill="bg-foreground text-background"
+        className="mt-4 grid w-full bg-[var(--chart-track,var(--background))]"
+      />
 
       {!loading && !error && (
         <div className="mt-5">
-          <h3 className="label-caps text-muted-foreground">What happened</h3>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <h3 className="label-caps text-muted-foreground">What happened</h3>
+            {events.length > 0 && (
+              <p className="text-micro text-muted-foreground">
+                {events.length} {events.length === 1 ? "event" : "events"} pinned under the line
+              </p>
+            )}
+          </div>
           {listed.length > 0 ? (
             <ul className="mt-2 grid grid-cols-1 gap-1">
               {visible.map((event) => {

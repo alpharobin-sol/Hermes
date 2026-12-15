@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils"
 import { adminFetch, AdminApiError, RANK, type Role } from "@/lib/admin/api"
 import { shortAddress } from "@/lib/admin/format"
 import { RouteLogo } from "@/components/route-logo"
+import { StatusChip, type StatusIconName } from "@/components/ui/status-chip"
 import { useAdminSession } from "./session"
 
 // The admin's building blocks. A bento of flat cards on a plate: one hairline per card, 20px inside every card so
@@ -146,20 +147,14 @@ export function Dot({ tone, className }: { tone: Tone; className?: string }) {
   return <span aria-hidden="true" className={cn("inline-block size-1.5 shrink-0 rounded-full", TONES[tone].dot, className)} />
 }
 
-// A state as a dot and a word, never colour alone. pill: the state of the whole page, in the top bar.
-export function Badge({ tone, children, className, pill }: { tone: Tone; children: ReactNode; className?: string; pill?: boolean }) {
+// A state as an icon and a word on a tint of its colour, never colour alone (StatusChip, after the owner's reference
+// of 15 Dec 2026). icon: where the thing stands, when the tone's own icon doesn't say it (a pause, a check still
+// running). pill: the state of a whole panel, a step larger.
+export function Badge({ tone, children, className, pill, icon }: { tone: Tone; children: ReactNode; className?: string; pill?: boolean; icon?: StatusIconName }) {
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap text-small",
-        pill && "h-7 rounded-full border border-hairline bg-card px-2.5 font-medium",
-        tone === "critical" && "font-medium text-destructive",
-        className
-      )}
-    >
-      <Dot tone={tone} />
+    <StatusChip tone={tone} icon={icon} size={pill ? 32 : 28} className={className}>
       {children}
-    </span>
+    </StatusChip>
   )
 }
 

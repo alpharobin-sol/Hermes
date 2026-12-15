@@ -7,7 +7,8 @@ import { cn } from "@/lib/utils"
 import { ago, dateTime, num, pct, solscanAccount } from "@/lib/admin/format"
 import { protocolName } from "@/lib/protocol-logos"
 import { RouteLogo } from "@/components/route-logo"
-import { Badge, Dot, EmptyNote, ErrorNote, Notice, PageHeader, Panel, RoleNote, RouteName, Stat, StatStrip, Table, Td, useAdminAction, useAdminData, useCan, type Tone } from "../ui"
+import { Badge, Dot, EmptyNote, ErrorNote, Notice, PageHeader, Panel, RoleNote, RouteName, Stat, StatStrip, Table, Td, toneText, useAdminAction, useAdminData, useCan, type Tone } from "../ui"
+import { StatusIcon, type StatusIconName } from "@/components/ui/status-chip"
 
 // The intelligence report (GET /api/admin/intelligence, the API's services/intel.ts): every check Hermes runs around
 // the clock, where each protocol stands on it, and a report for every sign the watch raised in 30 days. Added after
@@ -134,11 +135,11 @@ interface IntelReport {
   generatedAt: string
 }
 
-const STATUS: Record<CheckStatus, { tone: Tone; label: string }> = {
-  failing: { tone: "critical", label: "Failing" },
-  watching: { tone: "warning", label: "Watching" },
-  "no-data": { tone: "info", label: "Not read" },
-  ok: { tone: "good", label: "OK" },
+const STATUS: Record<CheckStatus, { tone: Tone; label: string; icon: StatusIconName }> = {
+  failing: { tone: "critical", label: "Failing", icon: "failed" },
+  watching: { tone: "warning", label: "Watching", icon: "progress" },
+  "no-data": { tone: "info", label: "Not read", icon: "pending" },
+  ok: { tone: "good", label: "OK", icon: "done" },
 }
 
 const KIND: Record<string, string> = {
@@ -209,7 +210,9 @@ export function IntelligencePage() {
                     <RouteName id={route.id} name={route.name} token={route.token} sub={label.get(check.key)} />
                   </div>
                   <div className="min-w-0 flex-1 text-muted-foreground">{check.detail}</div>
-                  <Badge tone={STATUS[check.status].tone}>{STATUS[check.status].label}</Badge>
+                  <Badge tone={STATUS[check.status].tone} icon={STATUS[check.status].icon}>
+                    {STATUS[check.status].label}
+                  </Badge>
                 </li>
               ))}
             </ul>
@@ -251,10 +254,16 @@ export function IntelligencePage() {
 
 // ---------- Protocols ----------
 
+function CheckIcon({ status, className }: { status: CheckStatus; className?: string }) {
+  const tone = STATUS[status].tone
+  return <StatusIcon name={STATUS[status].icon} className={cn("size-4", tone === "info" ? "text-muted-foreground/70" : toneText(tone), className)} />
+}
+
+// A check's state as its icon alone, in its tone's colour: the grid has a cell per check, too narrow for the word
 function StatusDot({ status, title }: { status: CheckStatus; title: string }) {
   return (
     <span className="inline-flex items-center justify-center" title={title}>
-      <Dot tone={STATUS[status].tone} className="size-2" />
+      <CheckIcon status={status} />
       <span className="sr-only">{STATUS[status].label}</span>
     </span>
   )
@@ -263,7 +272,7 @@ function StatusDot({ status, title }: { status: CheckStatus; title: string }) {
 function ProtocolsPanel({ protocols, checks }: { protocols: ProtocolIntel[]; checks: CheckDef[] }) {
   const [open, setOpen] = useState<string | null>(null)
   return (
-    <Panel title="By protocol" note="A dot per check on each route. Select a route for what each check found">
+    <Panel title="By protocol" note="An icon per check on each route. Select a route for what each check found">
       <Table head={["Route", "State", ...checks.map((c) => c.label)]}>
         {protocols.map((p) => (
           <Fragment key={p.protocol}>
@@ -271,7 +280,9 @@ function ProtocolsPanel({ protocols, checks }: { protocols: ProtocolIntel[]; che
               <Td colSpan={checks.length + 2} className="bg-plate/50">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="font-semibold">{protocolName(p.protocol)}</span>
-                  <Badge tone={STATUS[p.status].tone}>{STATUS[p.status].label}</Badge>
+                  <Badge tone={STATUS[p.status].tone} icon={STATUS[p.status].icon}>
+                    {STATUS[p.status].label}
+                  </Badge>
                   <span className="text-muted-foreground">
                     {p.failing ? `${p.failing} failing` : "Nothing failing"}
                     {p.watching ? `, ${p.watching} watching` : ""}
@@ -316,7 +327,7 @@ function ProtocolsPanel({ protocols, checks }: { protocols: ProtocolIntel[]; che
                           {r.checks.map((c) => (
                             <div key={c.key} className="min-w-0">
                               <dt className="flex items-center gap-2 font-medium">
-                                <Dot tone={STATUS[c.status].tone} />
+                                <CheckIcon status={c.status} />
                                 {checks.find((d) => d.key === c.key)?.label}
                                 <span className="font-normal text-muted-foreground">{STATUS[c.status].label}</span>
                               </dt>
@@ -345,7 +356,7 @@ function DependsOn({ depends }: { depends: Dependency[] }) {
       <ul className="mt-2 grid grid-cols-1 gap-x-8 gap-y-2 md:grid-cols-2">
         {depends.map((d, i) => (
           <li key={`${d.kind}-${d.name}-${i}`} className="flex min-w-0 items-start gap-2">
-            <Dot tone={STATUS[d.status].tone} className="mt-1.5" />
+            <CheckIcon status={d.status} className="mt-0.5" />
             <div className="min-w-0">
               <span className="font-medium">{d.name}</span>
               <span className="text-muted-foreground">
@@ -388,11 +399,17 @@ function ReportsPanel({ reports, onChange }: { reports: Report[]; onChange: () =
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                  {r.hold && !offRoute(r.subject) && <Badge tone={r.open ? "critical" : "info"}>Deposits paused</Badge>}
+                  {r.hold && !offRoute(r.subject) && <Badge tone={r.open ? "critical" : "info"} icon="paused">
+                      Deposits paused
+                    </Badge>}
                   {r.clearedAt ? (
-                    <Badge tone="info">Lifted{r.clearedBy ? ` by ${r.clearedBy}` : ""}</Badge>
+                    <Badge tone="info" icon="off">
+                      Lifted{r.clearedBy ? ` by ${r.clearedBy}` : ""}
+                    </Badge>
                   ) : r.open ? (
-                    <Badge tone="warning">Open</Badge>
+                    <Badge tone="warning" icon="progress">
+                      Open
+                    </Badge>
                   ) : (
                     <Badge tone="good">Closed</Badge>
                   )}

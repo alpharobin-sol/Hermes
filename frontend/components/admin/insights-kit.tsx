@@ -11,6 +11,7 @@ import type { AdminRoute } from "@/lib/admin/api"
 import { ago, dateTime, shortAddress, shortDay } from "@/lib/admin/format"
 import {
   query,
+  TX_STATUS_ICON,
   TX_STATUS_LABEL,
   TX_STATUS_TONE,
   type Definitions,
@@ -303,7 +304,11 @@ export function SignatureLink({ signature, explorer, className }: { signature: s
 }
 
 export function StatusBadge({ status }: { status: TxStatus }) {
-  return <Badge tone={TX_STATUS_TONE[status] ?? "info"}>{TX_STATUS_LABEL[status] ?? status}</Badge>
+  return (
+    <Badge tone={TX_STATUS_TONE[status] ?? "info"} icon={TX_STATUS_ICON[status]}>
+      {TX_STATUS_LABEL[status] ?? status}
+    </Badge>
+  )
 }
 
 // A protocol's logo and name. A route id shows the route's own logo.

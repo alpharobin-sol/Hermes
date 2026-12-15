@@ -292,7 +292,9 @@ function WatchPanel({ watch, routeCell, onChange }: { watch: WatchReport; routeC
               <li key={hold.routeId} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
                 <div className="min-w-0 flex-1">{routeCell(hold.routeId, hold.reason)}</div>
                 <div className="text-muted-foreground">Until {new Date(hold.until).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" })} UTC</div>
-                <Badge tone="critical">Deposits held</Badge>
+                <Badge tone="critical" icon="paused">
+                  Deposits held
+                </Badge>
                 {operator && (
                   <button type="button" disabled={busy} onClick={() => void lift(hold.routeId)} className="btn-frame pill-32 text-small">
                     Lift hold
@@ -322,11 +324,17 @@ function WatchPanel({ watch, routeCell, onChange }: { watch: WatchReport; routeC
                 <Td>{ago(event.firstAt)}</Td>
                 <Td>
                   {event.clearedAt ? (
-                    <Badge tone="info">Lifted{event.clearedBy ? ` by ${event.clearedBy}` : ""}</Badge>
+                    <Badge tone="info" icon="off">
+                      Lifted{event.clearedBy ? ` by ${event.clearedBy}` : ""}
+                    </Badge>
                   ) : event.hold ? (
-                    <Badge tone="warning">Held deposits</Badge>
+                    <Badge tone="warning" icon="paused">
+                      Held deposits
+                    </Badge>
                   ) : (
-                    <Badge tone="info">Alert only</Badge>
+                    <Badge tone="info" icon="alert">
+                      Alert only
+                    </Badge>
                   )}
                 </Td>
               </tr>
