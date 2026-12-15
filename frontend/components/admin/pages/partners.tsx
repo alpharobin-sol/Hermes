@@ -232,7 +232,7 @@ function ProtocolPicker({ protocols, value, onChange }: { protocols: Protocol[];
             }
           }}
           maxLength={40}
-          placeholder="Another protocol id, such as nysa"
+          placeholder="Another protocol id, such as lulo"
           aria-label="Another protocol id"
           className={cn(inputClass, "min-w-0 flex-1")}
         />
@@ -269,7 +269,7 @@ function NewPartner({ protocols, onMade }: { protocols: Protocol[]; onMade: (id:
       {error && <Notice tone="critical" className="mb-4">{error}</Notice>}
       <form onSubmit={(e) => void create(e)} className="flex flex-col gap-4">
         <Field label="Name" hint="The protocol's team, as you write to them">
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required minLength={2} className={inputClass} placeholder="Nysa" />
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required minLength={2} className={inputClass} placeholder="Lulo" />
         </Field>
         <div>
           <span className="label-caps">Protocols</span>

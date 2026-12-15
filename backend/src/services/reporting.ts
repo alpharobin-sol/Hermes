@@ -78,7 +78,7 @@ const NAMES: Record<string, string> = {
   project0: 'Project 0',
   'jupiter-lend': 'Jupiter Lend',
   kamino: 'Kamino',
-  nysa: 'Nysa',
+  lulo: 'Lulo',
 };
 export const REGISTRY_PROTOCOLS = [...new Set(ROUTES.map((route) => route.protocol))];
 /** The protocols Hermes offers today: the admin's partner picker lists these */

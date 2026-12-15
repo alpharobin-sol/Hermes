@@ -186,13 +186,15 @@ Funnel counts under 5 in any slice finer than the whole window show as "fewer th
 
 ## 10. Runbook
 
-Setting up a partner (Nysa first):
+Setting up a partner:
 
 1. Sign in to admin.hermesagg.xyz as an owner and open Partners.
-2. Make the partner: its name and its protocol ids. A registry protocol is picked from the list; a protocol Hermes doesn't route to yet (`nysa`) is typed in and shows as "not routed yet". Its key reads zeros until a route for it passes `docs/INTEGRATIONS.md` and goes live.
+2. Make the partner: its name and its protocol ids. A registry protocol is picked from the list; a protocol Hermes doesn't route to yet (`lulo`) is typed in and shows as "not routed yet". Its key reads zeros until a route for it passes `docs/INTEGRATIONS.md` and goes live.
 3. Leave wallet-level detail off unless the partner needs signatures to reconcile and the owner agrees. Turning it on asks to confirm and is audited.
 4. Make a key with a name (the team's server) and a limit. It shows once: send it to the partner privately, never in a group chat or an email thread with others.
 5. Point the partner to `https://www.hermesagg.xyz/docs/partner-api` and `team@hermesagg.xyz`.
 
 A lost or leaked key: revoke it on the partner's page (refused on the next request) and make a new one. Ending a partnership: suspend the partner (every key refused at once); its records stay. A partner who says a number is wrong: ask for the signatures, find them in the admin's Transactions, and read them again from the chain with Read it again. Until a deal is agreed, Hermes "routes to" the protocol, never "partnered with".
+
+Nysa, the partner this API was first built for, stays off Hermes (owner's call, 15 Dec 2026: "Keep it off Hermes"): its terms exclude US and Canadian persons, and Hermes doesn't geo-block. It gets no partner or key while that holds.
 
