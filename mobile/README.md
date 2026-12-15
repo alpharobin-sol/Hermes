@@ -1,7 +1,7 @@
 # Hermes for Android
 
-Hermes on Solana Seeker: your guide to Solana yield, as a native Android app. It shows live rates for staking and
-lending routes side by side, rates each one with a Safety Score built from live data, and builds the deposit for the
+Hermes on Solana Seeker: your guide to Solana yield, as a native Android app. It shows live rates for Solana yield
+routes side by side, rates each one with a Safety Score built from live data, and builds the deposit for the
 route you pick. Your wallet signs it. Routed deposits never touch Hermes.
 
 The same Hermes as [hermesagg.xyz](https://www.hermesagg.xyz), on the same API, with CoinGecko's market data woven into
