@@ -3,14 +3,15 @@
 import { useState, type ReactNode } from "react"
 import { cn } from "@/lib/utils"
 import { Segmented } from "./ui"
-import { DataTable, Hatch, Tooltip, arrowKeys, niceMax, usePatternId, useWidth, type ChartView } from "@/components/charts/chart-kit"
+import { DataTable, Hatch, arrowKeys, niceMax, usePatternId, useWidth, type ChartView } from "@/components/charts/chart-kit"
 
 export { DataTable, LineChart, type ChartView, type Point } from "@/components/charts/chart-kit"
 
 // Charts for the admin, one series each, in one hue (--chart-1 in globals.css: teal, the same as the site's charts,
-// checked for contrast on both themes' cards). Bars are outlined and hatched, the one in focus
-// solid, so the eye lands on one figure at a time. Hairline grid, a dark tooltip on hover and on the arrow keys, and
-// every chart has a table view (the Chart and Table switch in its card's header), so no value needs the pointer.
+// checked for contrast on both themes' cards). Columns are hatched capsules, the one in focus solid under a tag with
+// its figure, so the eye lands on one figure at a time; its day is the bold label under it. Hairline grid, the focus
+// moves with the pointer and the arrow keys, and every chart has a table view (the Chart and Table switch in its
+// card's header), so no value needs the pointer.
 
 export function ViewToggle({ value, onChange, label }: { value: ChartView; onChange: (view: ChartView) => void; label: string }) {
   return (
@@ -34,12 +35,14 @@ export interface Column {
   value: number
 }
 
-// Columns over time: value routed per day, builds per day. The last column (today) is solid until another is read.
+// Columns over time: value routed per day, builds per day. Capsules, after the payments dashboard the owner shared
+// (15 Dec 2026): hatched, the one in focus solid under a tag carrying its figure and day. The focus is the last
+// column (today) until the pointer or the arrow keys pick another.
 export function ColumnChart({
   data,
   format,
   axisFormat = format,
-  height = 220,
+  height = 240,
   label,
   tableHead,
   view = "chart",
@@ -62,16 +65,19 @@ export function ColumnChart({
 
   const padL = 52
   const padB = 24
+  const padT = 40 // room for the tag over the tallest column
   const plotW = Math.max(0, width - padL)
-  const plotH = height - padB
+  const plotH = height - padB - padT
   const peak = Math.max(0, ...data.map((d) => d.value))
   const { max, step } = niceMax(peak)
   const band = data.length ? plotW / data.length : 0
-  const barW = Math.max(2, Math.min(28, band - Math.max(2, band * 0.28)))
-  const y = (v: number) => plotH - (v / max) * plotH
+  const barW = Math.max(3, Math.min(28, band * 0.62))
+  const y = (v: number) => padT + plotH - (v / max) * plotH
   const ticks = Array.from({ length: Math.round(max / step) + 1 }, (_, i) => i * step)
   const labelEvery = Math.max(1, Math.ceil(data.length / Math.max(1, Math.floor(plotW / 56))))
   const focus = active ?? data.length - 1
+  const focused = peak > 0 ? data[focus] : undefined
+  const tagX = padL + focus * band + band / 2
 
   return (
     <div ref={ref} className="relative" style={{ height }}>
@@ -101,23 +107,34 @@ export function ColumnChart({
           {data.map((d, i) => {
             const x = padL + i * band + (band - barW) / 2
             const top = y(d.value)
-            const h = plotH - top
-            const r = Math.min(4, h, barW / 2)
+            const h = padT + plotH - top
             const solid = peak > 0 && i === focus
+            // A capsule: both ends round, the radius half its width, or half its height while it is shorter
+            const r = Math.min(barW / 2, h / 2)
             return (
               <g key={d.key} onPointerMove={() => setActive(i)}>
-                <rect x={padL + i * band} y={0} width={band} height={plotH} fill="transparent" />
+                <rect x={padL + i * band} y={0} width={band} height={height - padB} fill="transparent" />
                 {h > 0.5 && (
-                  <path
-                    d={`M${x + 0.5},${plotH} V${top + r} Q${x + 0.5},${top + 0.5} ${x + r},${top + 0.5} H${x + barW - r} Q${x + barW - 0.5},${top + 0.5} ${x + barW - 0.5},${top + r} V${plotH} Z`}
+                  <rect
+                    x={x + 0.5}
+                    y={top + 0.5}
+                    width={Math.max(0, barW - 1)}
+                    height={Math.max(0, h - 1)}
+                    rx={Math.max(0, r - 0.5)}
                     fill={solid ? "var(--chart-1)" : `url(#${hatch})`}
                     stroke="var(--chart-1)"
                     strokeWidth={1}
-                    strokeOpacity={solid ? 1 : 0.7}
+                    strokeOpacity={solid ? 1 : 0.6}
                   />
                 )}
-                {i % labelEvery === 0 && (
-                  <text x={padL + i * band + band / 2} y={height - 6} textAnchor="middle" className="fill-muted-foreground text-micro">
+                {(i % labelEvery === 0 || i === focus) && (
+                  <text
+                    x={padL + i * band + band / 2}
+                    y={height - 6}
+                    textAnchor="middle"
+                    className={cn("text-micro", i === focus && peak > 0 ? "fill-foreground font-semibold" : "fill-muted-foreground")}
+                    opacity={i !== focus && Math.abs(i - focus) * band < 44 && peak > 0 ? 0 : 1}
+                  >
                     {d.label}
                   </text>
                 )}
@@ -127,15 +144,24 @@ export function ColumnChart({
         </svg>
       )}
       {peak === 0 && empty && (
-        <div className="pointer-events-none absolute inset-x-0 top-0 grid place-items-center pl-[52px] text-small text-muted-foreground" style={{ height: plotH }}>
+        <div className="pointer-events-none absolute inset-x-0 grid place-items-center pl-[52px] text-small text-muted-foreground" style={{ top: padT, height: plotH }}>
           <span className="rounded-row bg-card px-3 py-1.5">{empty}</span>
         </div>
       )}
-      {active !== null && data[active] && (
-        <Tooltip x={padL + active * band + band / 2} y={y(data[active].value)} width={width}>
-          <div className="text-small font-semibold tabular-nums">{format(data[active].value)}</div>
-          <div className="text-micro opacity-70">{data[active].title}</div>
-        </Tooltip>
+      {focused && width > 0 && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute"
+          style={{
+            left: tagX,
+            top: y(focused.value) - 8,
+            transform: `translate(${tagX < padL + 64 ? "-16px" : tagX > width - 64 ? "calc(-100% + 16px)" : "-50%"}, -100%)`,
+          }}
+        >
+          <span className="pill pill-28 whitespace-nowrap bg-foreground text-small font-semibold tabular-nums text-background shadow-menu">
+            <span>{format(focused.value)}</span>
+          </span>
+        </div>
       )}
     </div>
   )
@@ -157,7 +183,7 @@ export function RankedBars({ data, format, ranked = true, className }: { data: B
     <ul className={cn("flex flex-col gap-4", className)}>
       {rows.map((row) => (
         <li key={row.key} className="min-w-0">
-          <div className="flex items-baseline gap-2 text-small">
+          <div className="flex items-center gap-2 text-small">
             <span className="min-w-0 truncate font-medium">{row.label}</span>
             {row.sub && <span className="min-w-0 shrink truncate text-muted-foreground">{row.sub}</span>}
             <span className="ml-auto shrink-0 font-semibold tabular-nums">{format(row.value)}</span>

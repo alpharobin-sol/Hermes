@@ -21,7 +21,6 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  Moon,
   MousePointerClick,
   Network,
   Radar,
@@ -30,7 +29,6 @@ import {
   Search,
   ShieldCheck,
   Siren,
-  Sun,
   Users,
   Wallet,
   type LucideIcon,
@@ -49,17 +47,17 @@ import {
   Sidebar,
   SidebarDrawer,
   SidebarDrawerClose,
-  SidebarRailToggle,
   SidebarRow,
   SidebarScroll,
   SidebarSection,
   useSidebarState,
 } from "@/components/sidebar/sidebar"
-import { Dot, toneDot, toneText, type Tone } from "./ui"
+import { Dot, Segmented, toneDot, toneText, type Tone } from "./ui"
 
-// The admin's frame, after a crypto dashboard's bento and a payments dashboard cleaned up step by step: the sidebar
-// on the page's own ground (folding to a rail of icons), the pages on a raised plate, one keyline for the top bar and
-// the page (24px in), and the state users see always in the sidebar's foot. Every motion here is 150 to 200ms.
+// The admin's frame, after a payments dashboard the owner shared (15 Dec 2026): a top bar with the four sections as
+// pills and round buttons on the right, a rail of the open section's pages as round icons beside the page, and cards
+// straight on the page's ground. Phones (and touch screens, where a rail's names can't show on hover) get every page
+// by name in the sidebar kit's drawer. Every motion here is 150 to 200ms.
 
 type Key =
   | "overview"
@@ -231,10 +229,9 @@ function useNavMarks(): Partial<Record<Key, { count?: number; tone?: Tone; label
   }, [data])
 }
 
-// ---------- Sidebar ----------
-// On the shared sidebar kit (components/sidebar): icons on the left spine, names on the text edge, counts and
-// chevrons on the right spine. Sections fold, and the whole sidebar folds to a rail of icons where a count that
-// needs a look becomes a dot and a name becomes a tooltip. Kept on this device.
+// ---------- The drawer's sidebar ----------
+// On the shared sidebar kit (components/sidebar), in the drawer: icons on the left spine, names on the text edge,
+// counts and chevrons on the right spine. Sections fold, kept on this device.
 
 function isMac() {
   return typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
@@ -375,9 +372,6 @@ function UserRow() {
 }
 
 function AdminSidebar({
-  id,
-  rail = false,
-  onToggleRail,
   isClosed,
   onToggleSection,
   onSearch,
@@ -386,9 +380,6 @@ function AdminSidebar({
   className,
   style,
 }: {
-  id?: string
-  rail?: boolean
-  onToggleRail?: () => void
   isClosed: (id: string) => boolean
   onToggleSection: (id: string) => void
   onSearch: () => void
@@ -401,7 +392,7 @@ function AdminSidebar({
   const [mac, setMac] = useState(false)
   useEffect(() => setMac(isMac()), [])
   return (
-    <Sidebar id={id} label="Admin" rail={rail} className={cn("flex h-full flex-col", className)} style={style}>
+    <Sidebar label="Admin" className={cn("flex h-full flex-col", className)} style={style}>
       {/* The band lines up with the top bar beside it: both 56px, their middles on one line */}
       <div className="flex h-14 shrink-0 items-center gap-2">
         <SidebarRow
@@ -430,18 +421,20 @@ function AdminSidebar({
         />
       </div>
       <SidebarScroll>
-        <Nav rail={rail} isClosed={isClosed} onToggle={onToggleSection} onNavigate={onNavigate} />
+        <Nav rail={false} isClosed={isClosed} onToggle={onToggleSection} onNavigate={onNavigate} />
       </SidebarScroll>
       <div className="flex shrink-0 flex-col pt-(--sb-section)">
         <StatusBlock onNavigate={onNavigate} />
         <UserRow />
-        {onToggleRail && <SidebarRailToggle rail={rail} onToggle={onToggleRail} controls={id} />}
       </div>
     </Sidebar>
   )
 }
 
 // ---------- Top bar ----------
+// After a payments dashboard the owner shared (15 Dec 2026): the logo over the rail, the four sections as pills in a
+// tray (the open one filled in the text colour, never teal), and round buttons on the right for the state of the API,
+// search, what needs you and the account. No line under it: it parts from the page by the blur alone.
 
 function SyncState() {
   const { readAt, error } = useAdminSummary()
@@ -457,69 +450,312 @@ function SyncState() {
     const label = status === 0 ? "API not answering" : status === 429 ? "Too many requests" : `API error ${status}`
     const detail = error instanceof Error ? error.message : String(error)
     return (
-      <span title={`${detail} Trying again in a few seconds.`} className="inline-flex min-w-0 items-center gap-1.5 text-small font-medium text-destructive">
-        <Dot tone="critical" />
-        <span className="truncate">{label}</span>
-        <span className="hidden font-normal text-muted-foreground sm:inline">· retrying</span>
+      <span
+        role="status"
+        title={`${detail} Trying again in a few seconds.`}
+        className="inline-flex h-9 min-w-0 items-center gap-2 rounded-full bg-destructive-surface px-3 text-small font-medium text-destructive md:h-10"
+      >
+        <Dot tone="critical" className="size-2" />
+        <span className="hidden truncate sm:inline">{label}</span>
+        <span className="sr-only sm:hidden">{label}</span>
+        <span className="hidden font-normal text-muted-foreground xl:inline">· retrying</span>
       </span>
     )
   }
   if (!readAt) return null
+  const read = `read ${ago(new Date(readAt).toISOString())}`
   return (
-    <span className="inline-flex items-center gap-1.5 text-small text-muted-foreground">
-      <Dot tone="good" />
-      <span>
-        <span className="font-medium text-foreground">Live</span> · read {ago(new Date(readAt).toISOString())}
+    <span role="status" title={`Live, ${read}`} className="inline-flex h-9 items-center gap-2 rounded-full px-2 text-small text-muted-foreground md:h-10 xl:px-3">
+      <Dot tone="good" className="size-2" />
+      <span className="sr-only xl:not-sr-only">
+        <span className="font-medium text-foreground">Live</span> · {read}
       </span>
     </span>
   )
 }
 
-function ThemeButton() {
-  const { resolvedTheme, setTheme } = useTheme()
-  const night = resolvedTheme !== "light"
+const roundButton =
+  "relative grid size-9 shrink-0 place-items-center rounded-full bg-card text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground aria-expanded:bg-secondary aria-expanded:text-foreground md:size-10"
+
+// A menu under the round buttons, anchored to their row's right edge so it never runs off a phone
+function useMenu() {
+  const [open, setOpen] = useState<"bell" | "account" | null>(null)
+  const box = useRef<HTMLDivElement>(null)
+  const pathname = usePathname()
+  useEffect(() => setOpen(null), [pathname])
+  useEffect(() => {
+    if (!open) return
+    const onDown = (event: MouseEvent | TouchEvent) => {
+      if (box.current && !box.current.contains(event.target as Node)) setOpen(null)
+    }
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(null)
+    }
+    document.addEventListener("mousedown", onDown)
+    document.addEventListener("touchstart", onDown)
+    document.addEventListener("keydown", onKey)
+    return () => {
+      document.removeEventListener("mousedown", onDown)
+      document.removeEventListener("touchstart", onDown)
+      document.removeEventListener("keydown", onKey)
+    }
+  }, [open])
+  return { open, setOpen, box }
+}
+
+function MenuCard({ children, label }: { children: ReactNode; label: string }) {
   return (
-    <button
-      type="button"
-      onClick={() => setTheme(night ? "light" : "dark")}
-      aria-label={night ? "Switch to Aurora" : "Switch to Night"}
-      title={night ? "Aurora" : "Night"}
-      className="grid size-9 place-items-center rounded-full border border-hairline bg-card text-muted-foreground transition-colors duration-150 hover:text-foreground"
+    <div
+      role="dialog"
+      aria-label={label}
+      className="absolute right-0 top-full z-40 mt-2 w-[min(360px,calc(100vw-32px))] rounded-card border border-hairline bg-card p-2 shadow-menu animate-in fade-in-0 duration-150 motion-reduce:animate-none"
     >
-      {night ? <Sun className="size-4" aria-hidden="true" /> : <Moon className="size-4" aria-hidden="true" />}
-    </button>
+      {children}
+    </div>
   )
 }
 
-function TopBar({ onMenu }: { onMenu: () => void }) {
-  const active = useActiveItem()
+function BellMenu({ onClose }: { onClose: () => void }) {
+  const { data } = useAdminSummary()
+  const href = useAdminHref()
+  const items = data ? attentionItems(data) : []
   return (
-    <div className="sticky top-0 z-30 border-b border-hairline bg-background/90 backdrop-blur lg:top-3 lg:rounded-t-panel lg:bg-plate/90">
-      <div className="mx-auto flex h-14 max-w-[1520px] items-center gap-3 px-4 md:px-6">
-        <button
-          type="button"
-          onClick={onMenu}
-          aria-label="Open the menu"
-          className="-ml-1.5 grid size-9 place-items-center rounded-full text-muted-foreground transition-colors duration-150 hover:text-foreground lg:hidden"
-        >
-          <Menu className="size-5" aria-hidden="true" />
-        </button>
-        <nav aria-label="Breadcrumb" className="min-w-0 text-small">
-          <ol className="flex items-center gap-2">
-            <li className="hidden text-muted-foreground sm:block">{active.group}</li>
-            <li aria-hidden="true" className="hidden text-muted-foreground/60 sm:block">
-              /
+    <MenuCard label="Needs attention">
+      <div className="flex items-center justify-between px-3 pb-1 pt-2">
+        <span className="text-body font-semibold">Needs attention</span>
+        <span className="text-small text-muted-foreground tabular-nums">{items.length ? `${items.length}, worst first` : "Nothing now"}</span>
+      </div>
+      {items.length ? (
+        <ul className="max-h-[min(420px,60vh)] overflow-y-auto">
+          {items.map((item) => (
+            <li key={item.key}>
+              <Link href={href(item.to)} onClick={onClose} className="group flex items-start gap-3 rounded-row px-3 py-2.5 text-small transition-colors duration-150 hover:bg-secondary">
+                <Dot tone={item.tone} className="mt-[7px]" />
+                <span className={cn("min-w-0 flex-1", item.tone === "critical" && "font-medium")}>{item.text}</span>
+                <ChevronRight className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-colors duration-150 group-hover:text-foreground" aria-hidden="true" />
+              </Link>
             </li>
-            <li aria-current="page" className="truncate font-medium">
-              {active.label}
-            </li>
-          </ol>
-        </nav>
-        <div className="ml-auto flex items-center gap-3">
+          ))}
+        </ul>
+      ) : (
+        <p className="px-3 pb-3 pt-1 text-small text-muted-foreground">Every listed route has a live rate, nothing is paused and every source answered on its last try.</p>
+      )}
+    </MenuCard>
+  )
+}
+
+function AccountMenu() {
+  const { session, signOut } = useAdminSession()
+  const { resolvedTheme, setTheme } = useTheme()
+  if (!session) return null
+  return (
+    <MenuCard label="Account">
+      <div className="flex items-center gap-3 px-3 pb-3 pt-2">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary text-body font-semibold uppercase text-foreground" aria-hidden="true">
+          {session.email.slice(0, 1)}
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate text-small font-semibold" title={session.email}>
+            {session.email}
+          </span>
+          <span className="block text-small text-muted-foreground">{ROLE_LABEL[session.role]}</span>
+        </span>
+      </div>
+      <div className="flex items-center justify-between gap-3 rounded-field bg-plate px-3 py-2">
+        <span className="text-small text-muted-foreground">Theme</span>
+        <Segmented
+          size="sm"
+          label="Theme"
+          value={resolvedTheme === "light" ? "light" : "dark"}
+          onChange={(value) => setTheme(value)}
+          options={[
+            { value: "dark", label: "Night" },
+            { value: "light", label: "Aurora" },
+          ]}
+        />
+      </div>
+      <button
+        type="button"
+        onClick={() => void signOut()}
+        className="mt-1 flex h-10 w-full items-center gap-3 rounded-row px-3 text-small font-medium text-foreground transition-colors duration-150 hover:bg-secondary"
+      >
+        <LogOut className="size-4 text-muted-foreground" aria-hidden="true" />
+        Sign out
+      </button>
+    </MenuCard>
+  )
+}
+
+// The four sections as pills in a tray. Each opens its first page; a dot says a page in it needs a look.
+function SectionNav({ className }: { className?: string }) {
+  const href = useAdminHref()
+  const active = useActiveItem()
+  const marks = useNavMarks()
+  return (
+    <nav aria-label="Sections" className={cn("segmented pill-40 border-hairline bg-card dark:border-transparent", className)}>
+      {GROUPS.map((group) => {
+        const current = group.label === active.group
+        const tones = group.items.map((item) => marks[item.key]?.tone).filter((t): t is Tone => !!t && t !== "info")
+        const tone: Tone | null = tones.includes("critical") ? "critical" : tones.length ? "warning" : null
+        return (
+          <Link
+            key={group.label}
+            href={href(group.items[0].href)}
+            aria-current={current ? "page" : undefined}
+            className={cn(
+              "pill text-small font-medium transition-colors duration-150",
+              current ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <span>{group.label}</span>
+            {tone && (
+              <>
+                <Dot tone={tone} />
+                <span className="sr-only">, something here needs a look</span>
+              </>
+            )}
+          </Link>
+        )
+      })}
+    </nav>
+  )
+}
+
+function TopBar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void }) {
+  const href = useAdminHref()
+  const { data } = useAdminSummary()
+  const { session } = useAdminSession()
+  const { open, setOpen, box } = useMenu()
+  const [mac, setMac] = useState(false)
+  useEffect(() => setMac(isMac()), [])
+  const attention = data ? attentionItems(data) : []
+  const worst: Tone | null = attention.some((a) => a.tone === "critical") ? "critical" : attention.length ? "warning" : null
+  return (
+    <header className="sticky top-0 z-30 bg-background/85 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-[1680px] items-center gap-2 px-4 md:h-[72px] md:gap-6 md:px-6 xl:grid xl:grid-cols-[1fr_auto_1fr]">
+        <div className="flex min-w-0 items-center gap-2 md:gap-0">
+          {/* Phones, and touch screens of any width: the pages by name, in the drawer */}
+          <button type="button" onClick={onMenu} aria-label="Open the menu" className={cn(roundButton, "bg-transparent md:hidden [@media(hover:none)]:grid")}>
+            <Menu className="size-5" aria-hidden="true" />
+          </button>
+          <Link href={href("/")} aria-label="Hermes admin, overview" className="flex h-10 items-center gap-2.5 md:w-14 md:justify-center xl:w-auto xl:justify-start">
+            <span className="grid size-10 place-items-center xl:size-14">
+              <Mark className="h-5 xl:h-6" />
+            </span>
+            <span className="hidden text-body font-semibold xl:inline">Hermes admin</span>
+          </Link>
+        </div>
+        <SectionNav className="hidden md:inline-flex" />
+        <div ref={box} className="relative ml-auto flex items-center gap-2 xl:justify-self-end">
           <SyncState />
-          <ThemeButton />
+          <button type="button" onClick={onSearch} aria-label="Search pages and routes" aria-keyshortcuts={mac ? "Meta+K" : "Control+K"} title={`Search · ${mac ? "⌘K" : "Ctrl K"}`} className={roundButton}>
+            <Search className="size-[18px]" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setOpen(open === "bell" ? null : "bell")}
+            aria-expanded={open === "bell"}
+            aria-label={attention.length ? `Needs attention: ${attention.length}` : "Needs attention: nothing now"}
+            className={roundButton}
+          >
+            <Bell className="size-[18px]" aria-hidden="true" />
+            {worst && (
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-micro font-semibold tabular-nums ring-2 ring-background",
+                  worst === "critical" ? "bg-destructive text-background" : "bg-warning text-background"
+                )}
+              >
+                {attention.length}
+              </span>
+            )}
+          </button>
+          {session && (
+            <button
+              type="button"
+              onClick={() => setOpen(open === "account" ? null : "account")}
+              aria-expanded={open === "account"}
+              aria-label={`Account: ${session.email}`}
+              className={cn(roundButton, "bg-secondary text-body font-semibold uppercase text-foreground")}
+            >
+              {session.email.slice(0, 1)}
+            </button>
+          )}
+          {open === "bell" && <BellMenu onClose={() => setOpen(null)} />}
+          {open === "account" && <AccountMenu />}
         </div>
       </div>
+    </header>
+  )
+}
+
+// ---------- The rail ----------
+// The open section's pages as round icons in a pill, the page you're on filled in the text colour, its name beside it
+// on hover or keyboard focus, and a dot on an icon whose page needs a look. Under it, what users see right now.
+
+function RailLink({ to, label, tip, icon: Icon, current, tone, onClick }: { to: string; label: string; tip: string; icon: LucideIcon | null; current?: boolean; tone?: Tone; onClick?: () => void }) {
+  return (
+    <Link
+      href={to}
+      onClick={onClick}
+      aria-current={current ? "page" : undefined}
+      aria-label={tip}
+      className={cn(
+        "group relative grid size-10 place-items-center rounded-full transition-colors duration-150",
+        current ? "bg-foreground text-background" : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+      )}
+    >
+      {Icon ? <Icon className="size-[18px]" aria-hidden="true" /> : tone && <Dot tone={tone} className="size-2.5" />}
+      {Icon && tone && <span aria-hidden="true" className={cn("absolute right-1.5 top-1.5 size-2 rounded-full ring-2 ring-card", toneDot(tone))} />}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute left-full top-1/2 z-40 ml-3 -translate-y-1/2 whitespace-nowrap rounded-tile border border-hairline bg-card px-2 py-1 text-small font-medium text-foreground opacity-0 shadow-menu transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+      >
+        {tip}
+      </span>
+    </Link>
+  )
+}
+
+function Rail() {
+  const href = useAdminHref()
+  const active = useActiveItem()
+  const marks = useNavMarks()
+  const { data } = useAdminSummary()
+  const group = GROUPS.find((g) => g.label === active.group) ?? GROUPS[0]
+  const c = data?.controls.value
+  const users: { tone: Tone; title: string } | null = !c
+    ? null
+    : c.maintenance
+      ? { tone: "critical", title: "Maintenance" }
+      : c.depositsPaused
+        ? { tone: "critical", title: "Deposits paused" }
+        : { tone: "good", title: c.banner ? `Deposits open, banner live` : "Deposits open" }
+  const pill = "flex flex-col items-center gap-1 rounded-full border border-hairline bg-card p-2 dark:border-transparent"
+  return (
+    <div className="flex flex-col gap-3">
+      <nav aria-label={`${group.label} pages`} className={pill}>
+        {group.items.map((item) => {
+          const mark = marks[item.key]
+          return (
+            <RailLink
+              key={item.key}
+              to={href(item.href)}
+              label={item.label}
+              tip={mark?.label ? `${item.label} · ${mark.label}` : item.label}
+              icon={item.icon}
+              current={item.key === active.key}
+              tone={mark?.tone && mark.tone !== "info" ? mark.tone : undefined}
+            />
+          )
+        })}
+      </nav>
+      {users && (
+        <div className={pill}>
+          <RailLink to={href("/controls")} label="What users see" tip={`What users see · ${users.title}`} icon={null} tone={users.tone} />
+        </div>
+      )}
     </div>
   )
 }
@@ -645,11 +881,12 @@ function Palette({ open, onClose }: { open: boolean; onClose: () => void }) {
 
 // ---------- The frame ----------
 
-// Phones and tablets: the same sidebar in the kit's drawer, sliding in from the left over the page
+// Phones, and touch screens of any width (the rail's names show on hover alone): every page by name in the kit's
+// drawer, sliding in from the left over the page
 function Drawer({ open, onClose, onSearch }: { open: boolean; onClose: () => void; onSearch: () => void }) {
   const { isClosed, toggleSection } = useSidebarState("admin", { clientOnly: true })
   return (
-    <SidebarDrawer open={open} onOpenChange={(next) => !next && onClose()} title="Menu">
+    <SidebarDrawer open={open} onOpenChange={(next) => !next && onClose()} title="Menu" wideFrom="(min-width: 48rem) and (hover: hover)">
       <AdminSidebar
         isClosed={isClosed}
         onToggleSection={toggleSection}
@@ -669,7 +906,6 @@ function Shell({ children }: { children: ReactNode }) {
   const { session, ready } = useAdminSession()
   const [search, setSearch] = useState(false)
   const [menu, setMenu] = useState(false)
-  const { rail, toggleRail, isClosed, toggleSection } = useSidebarState("admin", { clientOnly: true })
 
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
@@ -688,21 +924,16 @@ function Shell({ children }: { children: ReactNode }) {
   return (
     <SummaryProvider>
       <ConfirmProvider>
-        <div className="min-h-screen bg-background lg:flex lg:gap-3 lg:p-3">
-          <aside className="hidden lg:sticky lg:top-3 lg:flex lg:h-[calc(100vh-24px)] lg:shrink-0 lg:flex-col">
-            <AdminSidebar
-              id="admin-sidebar"
-              rail={rail}
-              onToggleRail={toggleRail}
-              isClosed={isClosed}
-              onToggleSection={toggleSection}
-              onSearch={() => setSearch(true)}
-              className="-ml-(--sb-pad)"
-            />
-          </aside>
-          <div className="min-w-0 flex-1 lg:rounded-panel lg:border lg:border-hairline lg:bg-plate">
-            <TopBar onMenu={() => setMenu(true)} />
-            <main className="mx-auto max-w-[1520px] px-4 pb-10 pt-6 md:px-6">{children}</main>
+        <div className="min-h-screen bg-background">
+          <TopBar onMenu={() => setMenu(true)} onSearch={() => setSearch(true)} />
+          {/* The rail is the logo's column: 56px, the page 24px beside it, so the section pills line up with the page */}
+          <div className="mx-auto flex max-w-[1680px] gap-6 px-4 pb-12 md:px-6">
+            <aside className="hidden w-14 shrink-0 md:block">
+              <div className="sticky top-[88px] z-20">
+                <Rail />
+              </div>
+            </aside>
+            <main className="min-w-0 flex-1 pt-2 md:pt-4">{children}</main>
           </div>
         </div>
         <Drawer open={menu} onClose={() => setMenu(false)} onSearch={() => setSearch(true)} />

@@ -116,7 +116,7 @@ export function MarketData() {
         }
       >
         {m.reason && <Notice tone={META_TONE[m.status]} className="mb-4">{m.reason}</Notice>}
-        <StatStrip label="Solana activity" className="grid-cols-2 md:grid-cols-4">
+        <StatStrip inset label="Solana activity" className="grid-cols-2 md:grid-cols-4">
           <Stat label="Tracked pools" value={num(data.counts.tracked)} sub={data.budget ? `Cap ${num(data.budget.maxPools)} on the ${m.plan} plan` : `No key: ${m.plan}`} />
           <Stat label="Read now" value={num(data.counts.observed)} sub={`Last ${ago(m.lastObservedAt)}`} />
           <Stat label="With daily candles" value={num(data.counts.withCandles)} sub={m.candlesThrough ? `Through ${dateTime(m.candlesThrough)}` : "None yet"} />

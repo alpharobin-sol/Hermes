@@ -151,7 +151,8 @@ export function PartnersPage() {
                           onClick={() => setPicked(partner.id)}
                           aria-current={partner.id === current ? "true" : undefined}
                           className={cn(
-                            "flex w-full min-w-0 items-center justify-between gap-3 rounded-row px-3 py-2.5 text-left transition-colors duration-150",
+                            // 24: the logo's 12 plus the 12px around it, so the picked row's curve and the logo's share a centre
+                            "flex w-full min-w-0 items-center justify-between gap-3 rounded-card px-3 py-2.5 text-left transition-colors duration-150",
                             partner.id === current ? "bg-secondary" : "hover:bg-plate"
                           )}
                         >

@@ -1,7 +1,8 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
-import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react"
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react"
+import Link from "next/link"
+import { AlertTriangle, ArrowUpRight, CheckCircle2, Info, XCircle } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { adminFetch, AdminApiError, RANK, type Role } from "@/lib/admin/api"
@@ -10,18 +11,24 @@ import { RouteLogo } from "@/components/route-logo"
 import { StatusChip, type StatusIconName } from "@/components/ui/status-chip"
 import { useAdminSession } from "./session"
 
-// The admin's building blocks. A bento of flat cards on a plate: one hairline per card, 20px inside every card so
-// titles, tables and figures share one keyline, one 16px gutter between cards, and cards in a row stretched to the
-// same height. Cormorant only for the page title; Inter for everything else, every number in tabular figures.
-// Motion stays under 300ms: hovers change colour only, at Tailwind's 150ms.
+// The admin's building blocks, after a payments dashboard the owner shared (15 Dec 2026): cards straight on the page's
+// ground, parted by fill (Aurora keeps a hairline, as the app's panels do), 20px inside every card so titles, tables
+// and figures share one keyline, a round ↗ in a card's corner to its page, one 16px gutter between cards, and cards
+// in a row stretched to the same height. Cormorant only for the page title; Inter for everything else, every number
+// in tabular figures. Motion stays under 300ms: hovers change colour only, at Tailwind's 150ms.
 
 export const GUTTER = "gap-4" // the one gap between cards, across and down
 
-export function PageHeader({ title, note, children }: { title: string; note?: ReactNode; children?: ReactNode }) {
+// The page's title, large, with a muted tail ("Overview · Tuesday 15 Dec"), its note under it, and the page's own
+// controls on the right
+export function PageHeader({ title, muted, note, children }: { title: string; muted?: ReactNode; note?: ReactNode; children?: ReactNode }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div className="min-w-0">
-        <h1 className="font-display text-display-sm font-bold">{title}</h1>
+        <h1 className="text-balance font-display text-display-sm font-bold">
+          {title}
+          {muted && <span className="text-muted-foreground"> {muted}</span>}
+        </h1>
         {note && <p className="mt-1 text-body text-muted-foreground">{note}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
@@ -29,12 +36,54 @@ export function PageHeader({ title, note, children }: { title: string; note?: Re
   )
 }
 
-// A card. Title and its one-line note on the left, the card's own control on the right, then the body. flush: the
-// body runs to the card's edges (a table that scrolls).
+// A round ↗ to the page that holds the full story, in a card's corner. inverse: on a card filled in the text colour.
+export function OpenLink({ href, label, inverse, className }: { href: string; label: string; inverse?: boolean; className?: string }) {
+  return (
+    <Link
+      href={href}
+      aria-label={label}
+      title={label}
+      className={cn(
+        "grid size-9 shrink-0 place-items-center rounded-full transition-colors duration-150",
+        inverse ? "bg-background/10 text-background hover:bg-background/20" : "bg-plate text-muted-foreground hover:bg-secondary hover:text-foreground",
+        className
+      )}
+    >
+      <ArrowUpRight className="size-4" aria-hidden="true" />
+    </Link>
+  )
+}
+
+// A change on a tint of its colour: ▲ 12.8% in green, ▼ in red, flat in grey. inverse: on a card filled in the text
+// colour.
+export function Delta({ value, suffix, inverse, className }: { value: number; suffix?: ReactNode; inverse?: boolean; className?: string }) {
+  const up = value > 0.0005
+  const down = value < -0.0005
+  const text = `${up ? "▲" : down ? "▼" : "▬"} ${Math.abs(value * 100).toFixed(1)}%`
+  return (
+    <span
+      className={cn(
+        "pill pill-28 text-small font-semibold tabular-nums",
+        inverse ? "bg-background/10 text-background" : up ? "bg-success/10 text-success" : down ? "bg-destructive-surface text-destructive" : "bg-plate text-muted-foreground",
+        className
+      )}
+    >
+      <span>
+        {text}
+        {suffix && <span className={cn("font-normal", inverse ? "opacity-70" : "text-muted-foreground")}> {suffix}</span>}
+      </span>
+    </span>
+  )
+}
+
+// A card. Title and its one-line note on the left, the card's own controls and its round ↗ on the right, then the
+// body. flush: the body runs to the card's edges (a table that scrolls).
 export function Panel({
   title,
   note,
   action,
+  to,
+  toLabel,
   children,
   className,
   bodyClassName,
@@ -43,33 +92,42 @@ export function Panel({
   title?: ReactNode
   note?: ReactNode
   action?: ReactNode
+  to?: string // a page with the full story: a round ↗ in the corner
+  toLabel?: string
   children: ReactNode
   className?: string
   bodyClassName?: string
   id?: string
 }) {
+  const head = title || action || to
   return (
-    <section id={id} className={cn("flex min-w-0 flex-col rounded-card border border-hairline bg-card shadow-card", className)}>
-      {(title || action) && (
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 pt-5">
-          <div className="min-w-0 flex-[1_1_16rem]">
-            {title && <h2 className="text-body font-semibold">{title}</h2>}
-            {note && <div className="mt-0.5 text-small text-muted-foreground">{note}</div>}
+    <section id={id} className={cn("flex min-w-0 flex-col rounded-card border border-hairline bg-card dark:border-transparent", className)}>
+      {head && (
+        // The ↗ keeps the top right corner at every width; the card's own controls wrap under the title when narrow
+        <div className="flex items-start gap-3 px-5 pt-5">
+          <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-4 gap-y-2">
+            <div className="min-w-0 flex-[1_1_16rem]">
+              {title && <h2 className="text-lead font-semibold">{title}</h2>}
+              {note && <div className="mt-0.5 text-small text-muted-foreground">{note}</div>}
+            </div>
+            {action && <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{action}</div>}
           </div>
-          {action && <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{action}</div>}
+          {to && <OpenLink href={to} label={toLabel ?? (typeof title === "string" ? `Open ${title}` : "Open")} />}
         </div>
       )}
-      <div className={cn("min-w-0 flex-1 p-5", (title || action) && "pt-4", bodyClassName)}>{children}</div>
+      <div className={cn("min-w-0 flex-1 p-5", head && "pt-4", bodyClassName)}>{children}</div>
     </section>
   )
 }
 
-// Figures side by side in one card, split by hairlines, the way a statement prints its totals. Give it columns that
-// the figures fill exactly (span a figure to close a row), since an empty cell would show the hairline colour.
-export function StatStrip({ children, className, label }: { children: ReactNode; className?: string; label?: string }) {
+// Key figures as small cards side by side, the way the reference opens its page: a label, the figure, a note or a
+// meter. inset: inside another card, the figures sit on plates instead.
+const StatInset = createContext(false)
+
+export function StatStrip({ children, className, label, inset }: { children: ReactNode; className?: string; label?: string; inset?: boolean }) {
   return (
-    <section aria-label={label} className={cn("grid min-w-0 grid-cols-2 gap-px overflow-hidden rounded-card border border-hairline bg-hairline shadow-card", className)}>
-      {children}
+    <section aria-label={label} className={cn("grid min-w-0 grid-cols-2", inset ? "gap-3" : "gap-4", className)}>
+      <StatInset.Provider value={!!inset}>{children}</StatInset.Provider>
     </section>
   )
 }
@@ -80,6 +138,7 @@ export function Stat({
   sub,
   meter,
   tone,
+  delta,
   className,
 }: {
   label: ReactNode
@@ -87,15 +146,20 @@ export function Stat({
   sub?: ReactNode
   meter?: { value: number; of: number }
   tone?: Tone
+  delta?: ReactNode // a <Delta>, beside the figure
   className?: string
 }) {
+  const inset = useContext(StatInset)
   return (
-    <div className={cn("flex min-w-0 flex-col bg-card p-5", className)}>
+    <div className={cn("flex min-w-0 flex-col", inset ? "rounded-field bg-plate p-4" : "rounded-card border border-hairline bg-card p-5 dark:border-transparent", className)}>
       <div className="flex items-center gap-1.5 text-small text-muted-foreground">
         {tone && <Dot tone={tone} />}
         {label}
       </div>
-      <div className="mt-2 text-heading font-semibold">{value}</div>
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="text-heading font-semibold">{value}</span>
+        {delta}
+      </div>
       {meter && <SegmentMeter value={meter.value} of={meter.of} className="mt-3" />}
       {sub && <div className="mt-1.5 text-small text-muted-foreground">{sub}</div>}
     </div>
