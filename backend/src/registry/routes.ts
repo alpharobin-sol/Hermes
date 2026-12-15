@@ -61,6 +61,14 @@ const STEAKHOUSE_USDC = {
   shares: { symbol: 'kVUSDC', mint: '7D8C5pDFxug58L9zkwK7bCiDg4kD4AygzbcZUmf5usHS', decimals: 6 },
 };
 
+// Nysa's RWA Prime: a Kamino vault Nysa curates, lending USDC to Kamino markets whose borrowers post tokenized
+// real-world assets (USDY, nOPAL, sUSDai). Read from the vault's account on 15 Dec 2026.
+const NYSA_RWA_PRIME = {
+  vault: '2Qxsj1hi95avkp7sANDmbVT5TwqRPGsutuvJasJK9xL7',
+  farm: '5DPcFdBaExLt9RmmyVqS8QhW6XZXjCYYB6t7ezpVjoBW',
+  shares: { symbol: 'kVUSDC', mint: '7rphNCChfanMF3fwTx9Jhqi2VbmCyvW63adEMsxLhfs3', decimals: 6 },
+};
+
 // Project 0 (formerly marginfi): its main group and the bank Hermes lends each token to. Hermes opens one account per
 // token for the wallet, a PDA at a fixed index, so a Project 0 position from Hermes never shares an account with loans.
 export const PROJECT0_GROUP = '4qp6Fx6tnZkY5Wropq9wUYgtFxXKwE6viZxFHg3rdAG8';
@@ -329,6 +337,22 @@ export const ROUTES: RouteConfig[] = [
     source: { kind: 'kamino-vault', vault: STEAKHOUSE_USDC.vault },
     // DefiLlama lists the vault only since Oct 2026. Kamino's history starts the day the vault opened.
     trackedSince: '2025-04-02',
+    trackedFrom: "Kamino's vault history",
+    deposit: { 'mainnet-beta': 'beta' },
+  },
+  {
+    id: 'nysa-rwa-prime',
+    protocol: 'nysa',
+    incidents: ['Kamino', 'Nysa'],
+    name: 'Nysa RWA Prime',
+    category: 'lending',
+    token: 'USDC',
+    curator: 'Nysa',
+    direct: { kind: 'kamino-vault', ...NYSA_RWA_PRIME },
+    website: 'https://app.nysa.finance/earn',
+    source: { kind: 'kamino-vault', vault: NYSA_RWA_PRIME.vault },
+    // The vault opened on 15 Oct 2026. Kamino's history starts that day.
+    trackedSince: '2026-10-15',
     trackedFrom: "Kamino's vault history",
     deposit: { 'mainnet-beta': 'beta' },
   },

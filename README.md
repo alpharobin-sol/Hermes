@@ -208,6 +208,7 @@ Where: **Android** is the native app, **Site** is [hermesagg.xyz](https://www.he
 | **Collateral from the chain** | Which collateral can back each Kamino reserve, read from each market's own accounts | API | 14 Dec |
 | **Charts you can trace back** | APY, deposits and Safety over 7, 30 or 90 days, with pins for what happened: watch signs, changes to terms, leaving or rejoining Top rated | Site, Admin, Android | 15 Dec |
 | **APYs measured per epoch** | Each epoch's APY from the token's value at its end, over the epoch's real length, as Sanctum and Jito work it out | API | 15 Dec |
+| **Rewards counted while funded** | A vault's own reward shown apart from its lending APY, with the day it runs out, and counted only until then over 1 month, 6 months or a year | Site, Android, API | 15 Dec |
 
 ### Swaps and moves
 
@@ -223,6 +224,7 @@ Where: **Android** is the native app, **Site** is [hermesagg.xyz](https://www.he
 | **Learning from every send** | Each failed send traced to its cause. Hermes changes how it sends when a path keeps failing | Site, API, Admin | 11 Dec |
 | **Cheaper deposits** | A lower fee ceiling, rent counted for your wallet's accounts, and every emptied account closed with its rent back | Site, Android, API | 11 Dec |
 | **A wallet with no SOL** | Says what to send before anything is built, in place of a failed simulation | Site, Android, API | 13 Dec |
+| **Nysa RWA Prime** | A USDC vault Nysa curates on Kamino, lending to borrowers who post tokenized real-world assets: deposit, Pay with, withdraw and Reroute | Site, Android, API | 15 Dec |
 
 ### For developers, AI agents and partners
 
@@ -274,6 +276,7 @@ Hermes routes to these protocols. A route shows only while its live rate loads, 
 | Kamino Lend | A position in your own Kamino account | Lending: SOL, USDC | Kamino's transaction API, checked and simulated |
 | Jupiter Lend | jlWSOL, jlUSDC | Lending: SOL, USDC | Jupiter Lend's deposit instruction |
 | Project 0 (formerly marginfi) | A position in your own Project 0 account | Lending: USDC | Built by Hermes from the program's interface |
+| Nysa RWA Prime | Shares in a Kamino vault Nysa curates, staked in the vault's farm | Lending vault: USDC | Kamino's transaction API, checked and simulated |
 
 Hermes no longer offers Binance (BNSOL), Drift (dSOL), Bybit (bbSOL), JPool (JSOL), BlazeStake (bSOL), the Steakhouse USDC vault or any USDT route (12 Dec 2026). Anyone holding one still sees it in Portfolio, with Withdraw.
 

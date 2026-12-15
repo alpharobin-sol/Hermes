@@ -134,7 +134,7 @@ const AUDIENCES: { icon: LucideIcon; title: string; body: string }[] = [
   {
     icon: CircleDollarSign,
     title: "Stablecoin savers",
-    body: "Lend USDC on Kamino Lend, Jupiter Lend and Project 0. No impermanent loss, and you see how much can be withdrawn.",
+    body: "Lend USDC on Kamino Lend, Jupiter Lend, Project 0 and Nysa's RWA Prime vault. No impermanent loss, and you see how much can be withdrawn.",
   },
   {
     icon: Activity,

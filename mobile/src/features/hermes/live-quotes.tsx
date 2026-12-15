@@ -243,6 +243,17 @@ export const HORIZONS: { value: Horizon; label: string; long: string; years: num
 
 const horizonYears = (horizon: Horizon) => HORIZONS.find((h) => h.value === horizon)!.years
 
+const YEAR_MS = 365 * 86_400_000
+
+// What one unit grows to over `years` at today's APY. A vault's reward is a fixed amount its curator pays in, so it
+// counts only until what's left runs out at today's pace, and doesn't compound. Today's picture, not a promise.
+export function growth(route: Pick<Route, 'apy' | 'reward'>, years: number, now = Date.now()): number {
+  const reward = route.reward
+  if (!reward) return (1 + route.apy) ** years
+  const left = Math.max(0, (Date.parse(reward.endsAt) - now) / YEAR_MS)
+  return (1 + route.apy - reward.apy) ** years + reward.apy * Math.min(years, left)
+}
+
 export function horizonLong(horizon: Horizon): string {
   return HORIZONS.find((h) => h.value === horizon)!.long
 }
@@ -263,7 +274,7 @@ export function estimatedReturn(
 ): number | null {
   if (route.category === 'liquid-staking' && route.exitCost == null) return null
   const entered = quote?.value ? Number(quote.value) : amount
-  const grown = entered * (1 + route.apy) ** horizonYears(horizon)
+  const grown = entered * growth(route, horizonYears(horizon))
   return grown * (1 - (route.exitCost ?? 0)) - amount
 }
 

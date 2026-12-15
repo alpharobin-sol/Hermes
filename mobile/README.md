@@ -16,7 +16,7 @@ every route. Built for the Long Tail hackathon (Superteam Earn x CoinGecko), See
 ## What it does
 
 - Home: every route Hermes deposits into, for SOL (five staking tokens, Kamino Lend, Jupiter Lend) and USDC (Kamino
-  Lend, Jupiter Lend, Project 0), laid out like the website on a phone. Top rated first:
+  Lend, Jupiter Lend, Project 0, Nysa RWA Prime), laid out like the website on a phone. Top rated first:
   routes with a Safety Score of 80 or more, sorted by Safety, APY or Match (three questions on risk, time and access).
   Type an amount and every route quotes it live, with what it leaves over 1 month, 6 months or a year after entry and
   exit costs, and Best quote on the winner. Split spreads a deposit across the two or three highest-scoring top rated
@@ -146,6 +146,8 @@ Built and waiting for 1.0.3, which the owner signs:
 - In-app events for Hermes's own records, with a switch in Settings (14 December).
 - Charts you can trace back, with pins for what happened to a route (15 December).
 - The route globe in Details: where a staking route's validators run, or where its token trades (15 December).
+- Nysa's logo on the Nysa RWA Prime route, and its reward shown apart under the APY and counted only while funded
+  (15 December). The route itself shows in every version, since the app reads its routes from the API.
 
 The API work behind it, all from 1 December: CoinGecko's client and every read in the table above
 (`backend/src/services/coingecko.ts`, `peg.ts`, `market-record.ts`, `market-check.ts`, `coingecko-stream.ts`,

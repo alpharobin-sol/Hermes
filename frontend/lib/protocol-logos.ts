@@ -15,13 +15,14 @@ const LOGOS: Record<string, string> = {
   kamino: "/protocols/kamino.svg",
   project0: "/protocols/project0.svg",
   steakhouse: "/protocols/steakhouse.svg",
+  nysa: "/protocols/nysa.png",
 }
 
 // Longest keys first, so a longer key wins over one it starts with
 const KEYS = Object.keys(LOGOS).sort((a, b) => b.length - a.length)
 
 // The logo for a route id. A route's id is its protocol's key, or the key and more: "kamino-usdc", "jupiter-lend-sol"
-// (Jupiter's logo), "sanctum-infinity", "steakhouse-usdc" (Steakhouse Financial curates that Kamino vault).
+// (Jupiter's logo), "sanctum-infinity", "steakhouse-usdc" (Steakhouse Financial curates that Kamino vault), "nysa-rwa-prime" (Nysa curates it).
 export function routeLogo(routeId: string): string | null {
   const key = KEYS.find((k) => routeId === k || routeId.startsWith(`${k}-`))
   return key ? LOGOS[key] : null
@@ -43,6 +44,7 @@ const NAMES: Record<string, string> = {
   "jupiter-lend": "Jupiter Lend",
   kamino: "Kamino",
   steakhouse: "Steakhouse",
+  nysa: "Nysa",
   lulo: "Lulo",
 }
 

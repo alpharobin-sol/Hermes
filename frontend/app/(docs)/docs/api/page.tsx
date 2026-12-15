@@ -302,6 +302,10 @@ export default function ApiDocs() {
           rows={[
             ["apy", "Today's APY. apyWindow says how far back it looks, as the protocol's own app does"],
             [
+              "reward",
+              "The part of apy a vault's curator pays into the vault as a reward, a simple yearly rate, and endsAt, when what's left runs out at today's pace. null when there is none",
+            ],
+            [
               "safety",
               <>
                 The score, 0 to 100, its four parts (size, track record, outflows, exit) and its deductions, each with what it

@@ -32,6 +32,10 @@ export interface Rate {
   epoch?: number; // stake pools: the epoch of the pool's last update, so a move inside an epoch can be told apart
   source?: string; // where the APY came from, when not the source's usual label
   apyWindow?: string; // how far back an APY measured from past values looks: "the last epoch", "the last 10 epochs", "14 days"
+  // A Kamino vault's own reward: tokens its curator put in, paid into the vault a fixed amount a second, so its share
+  // value rises faster than its lending alone. Counted in apy while it lasts. apy here is that part alone, a simple
+  // yearly rate on today's deposits; endsAt is when what's left runs out at today's pace.
+  reward?: { apy: number; endsAt: number };
   updatedAt: number; // ms timestamp of the fetch
   defillamaPool?: string; // DefiLlama pool id, for its history
 }
@@ -397,6 +401,18 @@ async function marketSupplyApys(kaminoApi: string, market: string): Promise<Map<
   return new Map((Array.isArray(data) ? data : []).map((reserve: any): [string, number] => [String(reserve.reserve), Number(reserve.supplyApy)]));
 }
 
+// A vault's own reward stream (Kamino's vault account: rewardPerSecond and rewardsAvailable in the token's smallest
+// units, lastIssuanceTs in seconds). Nothing while it pays nothing, has nothing left or has run out.
+export function vaultReward(info: any, deposits: number, decimals: number, now = Date.now()): Rate['reward'] {
+  const perSecond = Number(info?.rewardPerSecond) / 10 ** decimals;
+  const left = Number(info?.rewardsAvailable) / 10 ** decimals;
+  const issued = Number(info?.lastIssuanceTs) * 1000;
+  if (!(perSecond > 0) || !(left > 0) || !Number.isFinite(issued) || !(deposits > 0)) return undefined;
+  const endsAt = issued + (left / perSecond) * 1000;
+  if (endsAt <= now) return undefined;
+  return { apy: (perSecond * 365 * 86_400) / deposits, endsAt };
+}
+
 async function kaminoVaultRate(vault: string): Promise<Rate> {
   const kaminoApi = process.env.KAMINO_API_URL || 'https://api.kamino.finance';
   const [{ data: allocation }, { data: info }] = await Promise.all([
@@ -451,8 +467,13 @@ async function kaminoVaultRate(vault: string): Promise<Rate> {
   const pendingFees = Number(state.pendingFees) / 10 ** decimals;
   const shares = Number(state.sharesIssued) / 10 ** shareDecimals;
   const tokenValue = shares > 0 && Number.isFinite(pendingFees) ? (deposits - pendingFees) / shares : undefined;
+  const lending = Math.expm1(rate * (1 - performanceFee) - managementFee);
+  const reward = vaultReward(state?.rewardInfo, deposits, decimals);
   return {
-    apy: Math.expm1(rate * (1 - performanceFee) - managementFee),
+    // The reward is a fixed amount a second, not a share of what the vault earns, so it adds to the lending APY
+    // without compounding: the same way Kamino's own figure for what holders earned counts it.
+    apy: lending + (reward?.apy ?? 0),
+    reward,
     tvl: idleUsd + reserves.reduce((sum, r) => sum + r.suppliedUsd, 0),
     withdrawable: deposits > 0 ? Math.min(1, withdrawable / deposits) : undefined,
     deposits,

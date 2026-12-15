@@ -58,7 +58,7 @@ export default function Checks() {
         <p>So Hermes now reads more than its own routes. It watches, around the clock:</p>
         <List>
           <li>Every staking token a route holds, such as the tokens inside Sanctum Infinity.</li>
-          <li>Every token borrowers post as collateral behind Kamino Lend, Jupiter Lend and Project 0.</li>
+          <li>Every token borrowers post as collateral behind Kamino Lend, Jupiter Lend, Project 0 and the Nysa RWA Prime vault.</li>
           <li>The larger staking tokens across Solana, whether or not a route touches them yet.</li>
           <li>The code of every program a route runs on.</li>
         </List>
@@ -81,7 +81,7 @@ export default function Checks() {
               "Pauses new deposits when the token's value is pushed up inside one epoch, whatever its share. Infinity values each token at its pool's live value, the way Hylo did",
             ],
             [
-              "Kamino Lend, Jupiter Lend, Project 0",
+              "Kamino Lend, Jupiter Lend, Project 0, Nysa RWA Prime",
               "Borrowers may post the token as collateral",
               "Pauses new deposits when the token's value is pushed up inside one epoch, whatever its share. A pushed value lets borrowers take more than the token is worth",
             ],

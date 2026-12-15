@@ -1,7 +1,7 @@
 import { Linking, Pressable, Text, View } from 'react-native'
 
 import { HERMES_SITE, type Route } from './api'
-import { apyWindowText, sourceName } from './route-facts'
+import { apyWindowText, rewardNote, sourceName } from './route-facts'
 import { ratedSentence, UNSCORED } from './route-words'
 import { routeLabel, typeLabel } from './routes'
 import { fonts, tabular, type, useTheme } from './theme'
@@ -115,7 +115,7 @@ export function ScoreSection({ route }: { route: Route }) {
             </View>
           ))}
           <Txt muted style={type.micro}>
-            {`Live from the Hermes API. Each part names what it measured and its source. APY${apyWindowText(route)} and TVL from ${sourceName(route)}.`}
+            {`Live from the Hermes API. Each part names what it measured and its source. APY${apyWindowText(route)} and TVL from ${sourceName(route)}.${rewardNote(route)}`}
           </Txt>
           <InkLink label="How the score works" onPress={openSite('/docs/safety-score')} />
         </Plaque>

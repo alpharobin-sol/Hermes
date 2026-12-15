@@ -49,6 +49,28 @@ export const sourceName = (route: Route) => (route.source === 'On-chain' ? 'the 
 // The window an APY measured from past values covers: " over the last 10 epochs"
 export const apyWindowText = (route: Route) => (route.apyWindow ? ` over ${route.apyWindow}` : '')
 
+// The day a vault's reward runs out at today's pace: "11 Jan 2027"
+export const rewardEnds = (route: Route) =>
+  route.reward
+    ? new Date(route.reward.endsAt).toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+      })
+    : ''
+
+// Under a vault's APY when part of it is a reward: "7.30% of it a reward until 11 Jan 2027"
+export const rewardShort = (route: Route) =>
+  route.reward ? `${(route.reward.apy * 100).toFixed(2)}% of it a reward until ${rewardEnds(route)}` : ''
+
+// " Of it, 7.30% is a reward Nysa pays into the vault, enough until 11 Jan 2027 at today's pace." Empty when none.
+export function rewardNote(route: Route): string {
+  if (!route.reward) return ''
+  const who = route.curator ?? 'the vault’s curator'
+  return ` Of it, ${(route.reward.apy * 100).toFixed(2)}% is a reward ${who} pays into the vault, enough until ${rewardEnds(route)} at today’s pace.`
+}
+
 // ---- The market today ----
 
 const periodWord = (hours: number): string | null =>
