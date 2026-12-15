@@ -1,6 +1,7 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { memo, useEffect, useRef } from "react"
+import { geoEquirectangular, geoPath } from "d3-geo"
 import type { CountryFeature } from "./geo"
 import type { GlobePool, PoolLink } from "@/lib/api/intelligence-api"
 
@@ -9,6 +10,12 @@ import type { GlobePool, PoolLink } from "@/lib/api/intelligence-api"
 // - markets: an abstract sphere with no land. Each DEX is a ring, each pool a bead on it sized by liquidity, and arcs join
 //   pools of the same pair. Placed by DEX and size, never by a place.
 // The page passes the data and the selection; the globe reports hover and click. Nothing here works out a figure.
+//
+// Speed (owner's report, 15 Dec 2026: "The globe is super sluggish to interact with"): every country used to be its own
+// see-through 3D shape, 438 shapes and about 1,300 draws a frame, and every pointer move rebuilt them all. Now the land
+// is painted once onto the globe's surface, only countries with stake are raised (about 30 for all of Solana), every
+// colour is solid so nothing needs sorting, and the layers are rebuilt only when the data changes; a new selection
+// only recolours.
 
 export type Layer = "stake" | "markets"
 
@@ -41,9 +48,70 @@ const HOME = { lat: 30, lng: 12, altitude: 2.3 }
 // A narrow stage stands further back, so the tallest country stays inside the frame
 const homeFor = (width: number) => ({ ...HOME, altitude: width < 520 ? 2.9 : HOME.altitude })
 
+// The ground the globe is painted on, and its land: the colours the see-through shapes used to blend to
+const OCEAN = [20, 11, 8] as const
+const LAND = [48, 29, 21] as const
+const BORDER = "rgba(26,181,183,0.2)"
+
 const mix = (t: number, alpha = 1) => {
   const c = TEAL.map((v, i) => Math.round(v + (BRIGHT[i] - v) * t))
   return `rgba(${c[0]},${c[1]},${c[2]},${alpha})`
+}
+
+/** A solid colour: teal for share t, laid over the ground at the strength the see-through version had */
+const solid = (t: number) => {
+  const a = 0.55 + 0.4 * t
+  const c = TEAL.map((v, i) => Math.round((v + (BRIGHT[i] - v) * t) * a + OCEAN[i] * (1 - a)))
+  return `rgb(${c[0]},${c[1]},${c[2]})`
+}
+const SIDE = "rgb(22,59,57)"
+const PICKED = "rgb(200,255,252)"
+
+/** Twice a ring's area in square degrees, enough to compare parts of one country */
+const ringArea = (ring: number[][]) => {
+  let a = 0
+  for (let i = 0; i < ring.length - 1; i++) a += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1]
+  return Math.abs(a / 2)
+}
+
+// The raised shape of a country: its mainland and any part of a square degree or more. Small islands stay painted on
+// the surface, since a raised speck can't be seen and each part costs two draws a frame. Kept per country, so the
+// globe sees the same object every time and never rebuilds it.
+const raisedShapes = new WeakMap<CountryFeature, CountryFeature>()
+function raised(country: CountryFeature): CountryFeature {
+  const known = raisedShapes.get(country)
+  if (known) return known
+  const geometry = country.geometry as any
+  let shape = country
+  if (geometry?.type === "MultiPolygon" && geometry.coordinates.length > 1) {
+    const parts = geometry.coordinates as number[][][][]
+    const sizes = parts.map((part) => ringArea(part[0]))
+    const largest = sizes.indexOf(Math.max(...sizes))
+    const kept = parts.filter((_, i) => i === largest || sizes[i] >= 1)
+    if (kept.length < parts.length) shape = { ...country, geometry: { type: "MultiPolygon", coordinates: kept } as any }
+  }
+  raisedShapes.set(country, shape)
+  return shape
+}
+
+/** Every country's shape painted once onto an equirectangular canvas, the globe's surface */
+function paintLand(countries: CountryFeature[], width: number) {
+  const canvas = document.createElement("canvas")
+  canvas.width = width
+  canvas.height = width / 2
+  const ctx = canvas.getContext("2d")
+  if (!ctx) return null
+  ctx.fillStyle = `rgb(${OCEAN.join(",")})`
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  const path = geoPath(geoEquirectangular().scale(width / (2 * Math.PI)).translate([width / 2, width / 4]).precision(0.2), ctx)
+  ctx.beginPath()
+  for (const country of countries) path(country as any)
+  ctx.fillStyle = `rgb(${LAND.join(",")})`
+  ctx.fill()
+  ctx.strokeStyle = BORDER
+  ctx.lineWidth = Math.max(1, width / 2048)
+  ctx.stroke()
+  return canvas
 }
 
 /** Ring latitude for the DEX at `index` of `count`: spread between 62° north and 62° south */
@@ -63,9 +131,11 @@ export function placePools(pools: GlobePool[], dexOrder: string[]) {
   return placed
 }
 
-export function GlobeView(props: GlobeViewProps) {
+function GlobeViewInner(props: GlobeViewProps) {
   const host = useRef<HTMLDivElement>(null)
   const globe = useRef<any>(null)
+  const three = useRef<any>(null)
+  const land = useRef<{ countries: CountryFeature[]; texture: any } | null>(null)
   const latest = useRef(props)
   latest.current = props
 
@@ -78,10 +148,11 @@ export function GlobeView(props: GlobeViewProps) {
     if (!element) return
     ;(async () => {
       try {
-        const { default: Globe } = await import("globe.gl")
+        const [{ default: Globe }, THREE] = await Promise.all([import("globe.gl"), import("three")])
         if (disposed || !host.current) return
+        three.current = THREE
         const lowPower = window.matchMedia("(max-width: 640px)").matches
-        const instance = new Globe(element, { rendererConfig: { antialias: !lowPower, alpha: true, powerPreference: "low-power" }, animateIn: false })
+        const instance = new Globe(element, { rendererConfig: { antialias: !lowPower, alpha: true, powerPreference: "default" }, animateIn: false })
         instance
           .backgroundColor("rgba(0,0,0,0)")
           .showAtmosphere(true)
@@ -91,7 +162,7 @@ export function GlobeView(props: GlobeViewProps) {
           .pointOfView(homeFor(element.clientWidth), 0)
         // The globe's own material (a Phong material): deep umber, a faint teal glow from within
         const material = instance.globeMaterial() as any
-        material.color?.set?.("#140b08")
+        material.color?.set?.(`rgb(${OCEAN.join(",")})`)
         material.emissive?.set?.("#0b1a1b")
         material.shininess = 6
         instance.renderer().setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPower ? 1.5 : 2))
@@ -113,7 +184,7 @@ export function GlobeView(props: GlobeViewProps) {
         // No frames while the globe is off screen
         visible = new IntersectionObserver(([entry]) => (entry.isIntersecting ? instance.resumeAnimation() : instance.pauseAnimation()))
         visible.observe(element)
-        apply()
+        applyData()
         latest.current.onReady?.({
           zoom: (factor) => {
             const view = instance.pointOfView()
@@ -133,45 +204,73 @@ export function GlobeView(props: GlobeViewProps) {
       resize?.disconnect()
       visible?.disconnect()
       try {
+        land.current?.texture?.dispose?.()
         globe.current?._destructor()
       } catch {
         // already gone
       }
+      land.current = null
       globe.current = null
       element.replaceChildren()
     }
   }, [])
 
-  // Every prop change redraws the layers
+  // The data redraws the layers; a new selection only recolours
+  const { layer, countries, stake, pools, links, dexOrder, dexNames, selected, reducedMotion } = props
   useEffect(() => {
-    apply()
-  })
+    applyData()
+  }, [layer, countries, stake, pools, links, dexOrder, dexNames, reducedMotion])
+  useEffect(() => {
+    applySelection()
+  }, [selected])
 
-  function apply() {
+  const isSelected = (target: GlobeTarget) => {
+    const { selected } = latest.current
+    return Boolean(
+      selected && selected.kind === target.kind && (target.kind === "country" ? (selected as any).code === target.code : (selected as any).address === target.address)
+    )
+  }
+
+  /** The land painted onto the globe for the stake layer; a bare sphere for markets */
+  function paintSurface(on: boolean) {
+    const instance = globe.current
+    const THREE = three.current
+    if (!instance || !THREE) return
+    const material = instance.globeMaterial() as any
+    const { countries } = latest.current
+    if (on && countries.length > 0) {
+      if (land.current?.countries !== countries) {
+        land.current?.texture?.dispose?.()
+        const canvas = paintLand(countries, window.matchMedia("(max-width: 640px)").matches ? 2048 : 4096)
+        if (!canvas) return
+        const texture = new THREE.CanvasTexture(canvas)
+        texture.colorSpace = THREE.SRGBColorSpace
+        texture.anisotropy = Math.min(4, instance.renderer().capabilities.getMaxAnisotropy())
+        land.current = { countries, texture }
+      }
+      material.map = land.current!.texture
+      material.color?.set?.("#ffffff")
+    } else {
+      material.map = null
+      material.color?.set?.(`rgb(${OCEAN.join(",")})`)
+    }
+    material.needsUpdate = true
+  }
+
+  function applyData() {
     const instance = globe.current
     if (!instance) return
-    const { layer, countries, stake, pools, links, dexOrder, selected, reducedMotion } = latest.current
-    const top = Math.max(0.0001, ...stake.values())
-    const isSelected = (target: GlobeTarget) =>
-      selected && selected.kind === target.kind && (target.kind === "country" ? (selected as any).code === target.code : (selected as any).address === target.address)
-
+    const { layer, countries, stake, pools, links, dexOrder, reducedMotion } = latest.current
     instance.controls().autoRotate = instance.controls().autoRotate && !reducedMotion
 
     if (layer === "stake") {
+      paintSurface(true)
+      const top = Math.max(0.0001, ...stake.values())
       instance
-        .polygonsData(countries)
+        .polygonsData(countries.filter((d) => (stake.get(d.id) ?? 0) > 0).map(raised))
         .polygonGeoJsonGeometry((d: CountryFeature) => d.geometry)
-        .polygonAltitude((d: CountryFeature) => {
-          const s = stake.get(d.id) ?? 0
-          return s > 0 ? 0.01 + 0.2 * Math.sqrt(s / top) : 0.004
-        })
-        .polygonCapColor((d: CountryFeature) => {
-          const s = stake.get(d.id) ?? 0
-          if (isSelected({ kind: "country", code: d.id })) return "rgba(200,255,252,0.98)"
-          return s > 0 ? mix(Math.sqrt(s / top), 0.55 + 0.4 * Math.sqrt(s / top)) : "rgba(70,44,32,0.55)"
-        })
-        .polygonSideColor((d: CountryFeature) => ((stake.get(d.id) ?? 0) > 0 ? "rgba(26,181,183,0.28)" : "rgba(70,44,32,0.25)"))
-        .polygonStrokeColor((d: CountryFeature) => (isSelected({ kind: "country", code: d.id }) ? "#e8fffd" : "rgba(26,181,183,0.18)"))
+        .polygonAltitude((d: CountryFeature) => 0.01 + 0.2 * Math.sqrt((stake.get(d.id) ?? 0) / top))
+        .polygonSideColor(() => SIDE)
         .polygonsTransitionDuration(reducedMotion ? 0 : 250)
         .onPolygonHover((d: CountryFeature | null) => latest.current.onHover(d ? { kind: "country", code: d.id } : null))
         .onPolygonClick((d: CountryFeature) => latest.current.onSelect({ kind: "country", code: d.id }))
@@ -180,13 +279,13 @@ export function GlobeView(props: GlobeViewProps) {
         .pathsData([])
         .labelsData([])
         .ringsData([])
+      applySelection()
       return
     }
 
+    paintSurface(false)
     const placed = placePools(pools, dexOrder)
     const maxLiquidity = Math.max(1, ...pools.map((p) => p.liquidityUsd))
-    const beads = [...placed.values()]
-    const selectedPool = selected?.kind === "pool" ? placed.get(selected.address) : undefined
     instance
       .polygonsData([])
       .pathsData(
@@ -202,12 +301,11 @@ export function GlobeView(props: GlobeViewProps) {
       .pathColor(() => "rgba(26,181,183,0.22)")
       .pathStroke(0.4)
       .pathTransitionDuration(0)
-      .pointsData(beads)
+      .pointsData([...placed.values()])
       .pointLat("lat")
       .pointLng("lng")
       .pointAltitude((d: any) => 0.01 + 0.28 * Math.sqrt(d.pool.liquidityUsd / maxLiquidity))
       .pointRadius((d: any) => 0.45 + 1.1 * Math.sqrt(d.pool.liquidityUsd / maxLiquidity))
-      .pointColor((d: any) => (isSelected({ kind: "pool", address: d.pool.address }) ? "#e8fffd" : mix(Math.sqrt(d.pool.liquidityUsd / maxLiquidity), 0.9)))
       .pointResolution(10)
       .pointsTransitionDuration(reducedMotion ? 0 : 250)
       .onPointHover((d: any) => latest.current.onHover(d ? { kind: "pool", address: d.pool.address } : null))
@@ -221,11 +319,6 @@ export function GlobeView(props: GlobeViewProps) {
       .arcStartLng((d: any) => d.from.lng)
       .arcEndLat((d: any) => d.to.lat)
       .arcEndLng((d: any) => d.to.lng)
-      .arcColor((d: any) =>
-        selectedPool && (d.link.from === selectedPool.pool.address || d.link.to === selectedPool.pool.address)
-          ? ["rgba(200,255,252,0.95)", "rgba(200,255,252,0.95)"]
-          : ["rgba(26,181,183,0.5)", "rgba(26,181,183,0.12)"]
-      )
       .arcStroke(0.35)
       .arcAltitudeAutoScale(0.35)
       .arcDashLength(reducedMotion ? 1 : 0.5)
@@ -241,14 +334,43 @@ export function GlobeView(props: GlobeViewProps) {
       .labelDotRadius(0)
       .labelAltitude(0.004)
       .labelResolution(2)
-      .ringsData(selectedPool && !reducedMotion ? [selectedPool] : [])
       .ringLat("lat")
       .ringLng("lng")
       .ringColor(() => (t: number) => `rgba(140,245,240,${1 - t})`)
       .ringMaxRadius(4)
       .ringPropagationSpeed(2)
       .ringRepeatPeriod(1200)
+    applySelection()
+  }
+
+  /** Colours that follow the selection, set without rebuilding a shape */
+  function applySelection() {
+    const instance = globe.current
+    if (!instance) return
+    const { layer, stake, pools, dexOrder, selected, reducedMotion } = latest.current
+    if (layer === "stake") {
+      const top = Math.max(0.0001, ...stake.values())
+      instance
+        .polygonCapColor((d: CountryFeature) => (isSelected({ kind: "country", code: d.id }) ? PICKED : solid(Math.sqrt((stake.get(d.id) ?? 0) / top))))
+        // An outline only on the picked country: the painted borders carry the rest, and each outline is a draw a frame
+        .polygonStrokeColor((d: CountryFeature) => (isSelected({ kind: "country", code: d.id }) ? "#e8fffd" : false))
+      return
+    }
+    const maxLiquidity = Math.max(1, ...pools.map((p) => p.liquidityUsd))
+    const placed = placePools(pools, dexOrder)
+    const selectedPool = selected?.kind === "pool" ? placed.get(selected.address) : undefined
+    instance
+      .pointColor((d: any) => (isSelected({ kind: "pool", address: d.pool.address }) ? "#e8fffd" : mix(Math.sqrt(d.pool.liquidityUsd / maxLiquidity), 0.9)))
+      .arcColor((d: any) =>
+        selectedPool && (d.link.from === selectedPool.pool.address || d.link.to === selectedPool.pool.address)
+          ? ["rgba(200,255,252,0.95)", "rgba(200,255,252,0.95)"]
+          : ["rgba(26,181,183,0.5)", "rgba(26,181,183,0.12)"]
+      )
+      .ringsData(selectedPool && !reducedMotion ? [selectedPool] : [])
   }
 
   return <div ref={host} className="absolute inset-0 cursor-grab active:cursor-grabbing" aria-hidden="true" />
 }
+
+/** Draws only when its data or selection changes, never on a pointer move in the page around it */
+export const GlobeView = memo(GlobeViewInner)

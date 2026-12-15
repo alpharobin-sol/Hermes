@@ -11,6 +11,8 @@ import {
   ActivityAPI,
   type ActivityWindow,
   type Dashboard,
+  type GlobePool,
+  type PoolLink,
   type PoolRow,
   type StakeAnswer,
   type StakeGeography,
@@ -38,6 +40,10 @@ const POOL_TABS = [
   { key: "new", label: "New" },
 ] as const
 type PoolTab = (typeof POOL_TABS)[number]["key"]
+
+// Fixed empties, so a globe with nothing to draw yet isn't handed a new list on every render
+const NO_POOLS: GlobePool[] = []
+const NO_LINKS: PoolLink[] = []
 
 function Segmented<T extends string>({ label, value, options, onChange, size = "pill-32" }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (value: T) => void; size?: string }) {
   return (
@@ -196,7 +202,7 @@ export function Explorer({ initial, initialDashboard, initialStake }: { initial:
     for (const list of Object.values(board?.pools ?? {})) for (const row of list) map.set(row.address, row)
     return map
   }, [board])
-  const globePools = board?.globe.pools ?? []
+  const globePools = board?.globe.pools ?? NO_POOLS
   const dexOrder = useMemo(() => (board?.dexes ?? []).map((d) => d.dexId), [board])
   const dexNames = useMemo(() => new Map((board?.options.dexes ?? []).map((d) => [d.id, d.name])), [board])
 
@@ -341,7 +347,7 @@ export function Explorer({ initial, initialDashboard, initialStake }: { initial:
                 layer={layer}
                 stake={stakeMap}
                 pools={globePools}
-                links={board?.globe.links ?? []}
+                links={board?.globe.links ?? NO_LINKS}
                 dexOrder={dexOrder}
                 dexNames={dexNames}
                 selected={selected}

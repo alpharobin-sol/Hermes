@@ -5,7 +5,7 @@ import { PublicKey } from '@solana/web3.js';
 import { z } from 'zod';
 import { logger } from '../utils/logger';
 import { dbReady, pool } from '../services/db';
-import { ROUTES, BETA_DEPOSIT_CAPS, getRoute } from '../registry/routes';
+import { ROUTES, BETA_DEPOSIT_CAPS, HERMES_ROUTES, getRoute } from '../registry/routes';
 import {
   GlobalControls,
   globalStamp,
@@ -28,7 +28,7 @@ import {
   trackingConfig,
   validateConfig as validateActivityConfig,
 } from '../services/solana-activity';
-import { solanaStakeGeography } from '../services/stake-geo';
+import { routeHasStakeMap, routeStakeGeography, solanaStakeGeography } from '../services/stake-geo';
 import {
   AdminRequest,
   adminGate,
@@ -603,6 +603,30 @@ router.get('/solana-activity', requireAdmin('viewer'), async (_req, res) => {
         ...activityHealth(),
         runs,
         stake: geo ? { readAt: geo.readAt, epoch: geo.epoch, validators: geo.validators, located: geo.located, countries: geo.countries.length, month: geo.countryData.month } : null,
+      },
+    });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// The stake heat map on Intelligence: where all of Solana's stake runs by country and where each staking route's own
+// validators run, in one answer (each part null while its read fails)
+router.get('/solana-activity/stake-map', requireAdmin('viewer'), async (_req, res) => {
+  try {
+    const staking = HERMES_ROUTES.filter(routeHasStakeMap);
+    const [solana, ...routes] = await Promise.all([
+      solanaStakeGeography().catch(() => null),
+      ...staking.map((route) => routeStakeGeography(route.id).catch(() => null)),
+    ]);
+    return res.json({
+      success: true,
+      data: {
+        solana,
+        routes: staking.map((route, i) => {
+          const stake = routes[i];
+          return { id: route.id, name: route.name, receipt: route.receipt?.symbol ?? null, stake: stake === 'not-applicable' ? null : stake };
+        }),
       },
     });
   } catch (error) {
