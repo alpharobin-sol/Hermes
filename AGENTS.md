@@ -176,7 +176,7 @@ Routes
 - [x] Hidden LSTs back with in-app deposits: Sanctum Infinity, Bybit, JPool, BlazeStake
 - [x] Jupiter Lend
 - [ ] More stablecoin routes. Research 24 Oct (live checks, simulated deposits). Done: Kamino's Steakhouse USDC vault and Project 0 USDC and USDT (25 Oct, beta). Next: Lulo Protected USDC after an API key. Save later (low yield, shrinking). Not: Drift (drained Apr 2026), Loopscale (co-signed transactions, thin exits), Solstice (backing reports unhealthy).
-- No geo-blocking (owner, 24 Oct): Hermes does not block US users, so routes that exclude US persons stay out (Maple syrupUSDC, OnRe ONyc, Ondo USDY, Perena USD*).
+- No geo-blocking (owner, 24 Oct): Hermes does not block US users, so routes that exclude US persons stay out (Maple syrupUSDC, OnRe ONyc, Ondo USDY, Perena USD*, and Nysa: its terms exclude US and Canadian persons, so it stays off Hermes, owner's call, 15 Dec 2026: "Keep it off Hermes"; no partner or key for it in the admin).
 
 Engine (owner's ask, 7 Dec 2026: the Solana Liquidity OS; plan and research in `docs/ENGINE.md`)
 
@@ -194,7 +194,6 @@ Engine (owner's ask, 7 Dec 2026: the Solana Liquidity OS; plan and research in `
 - [x] API for teams, first part (7 Dec): token mints and lookup by mint, score history, the score's method version, the Safety badge
 - [ ] Deprecate `@hermesagg/sdk` on npm and `hermesagg` on PyPI (owner, after 13 Dec): published 8 Dec, their code is out of the repo
 - [x] Partner API (15 Dec): a protocol's own records of what Hermes routed into it and out of it, by program or market, with keys made in the admin
-- [ ] Nysa: its route through `docs/INTEGRATIONS.md` (its key reads nothing until then) and the owner's call on its terms excluding US and Canadian persons against No geo-blocking
 - [x] Webhooks for the alerts' signals, keys made in the admin and usage per key (7 Dec)
 - [x] MCP server for AI agents (7 Dec). The Python client, built the same day, came out with the SDKs on 13 Dec
 - [x] Status page and uptime from Hermes's own record (7 Dec): `/status`, `GET /v1/health`, the MCP tool `service_health`
