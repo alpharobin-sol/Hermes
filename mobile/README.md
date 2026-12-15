@@ -148,6 +148,8 @@ Built and waiting for 1.0.3, which the owner signs:
 - The route globe in Details: where a staking route's validators run, or where its token trades (15 December).
 - Nysa's logo on the Nysa RWA Prime route, and its reward shown apart under the APY and counted only while funded
   (15 December). The route itself shows in every version, since the app reads its routes from the API.
+- The best route always shows on Home: Best APY, or Best quote once an amount is typed, picked from every route for
+  the token and listed under Top rated with a line when it isn't top rated (15 December).
 
 The API work behind it, all from 1 December: CoinGecko's client and every read in the table above
 (`backend/src/services/coingecko.ts`, `peg.ts`, `market-record.ts`, `market-check.ts`, `coingecko-stream.ts`,

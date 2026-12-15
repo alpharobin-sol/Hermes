@@ -172,7 +172,27 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
         .sort(match ? compareMatch(horizon) : compareRoutes(sortBy === "apy" ? "apy" : "safety")),
     [walletRoutes, selectedToken.symbol, sortBy, match, horizon]
   )
-  const visibleRoutes = match ? forToken.filter((route) => fitsMatch(route, match)) : view === "all" ? forToken : forToken.filter(isTopRated)
+  const numericAmount = useMemo(() => {
+    const parsed = Number.parseFloat(amount.replace(/,/g, ""))
+    return isNaN(parsed) || parsed < 0 ? 0 : parsed
+  }, [amount])
+
+  // The view's routes. Match shows the routes that fit the answers; otherwise Top rated or All routes.
+  const inView = match ? forToken.filter((route) => fitsMatch(route, match)) : view === "all" ? forToken : forToken.filter(isTopRated)
+
+  // Live quotes for the amount on every route Hermes deposits into for the token (under Match, the routes that fit),
+  // so the best quote is known even when it isn't top rated. Paused while the dialog is open.
+  const quoteIds = (match ? inView : forToken)
+    .filter((route) => route.deposit)
+    .map((route) => route.id)
+    .sort()
+  const live = useLiveQuotes(selectedToken.symbol, numericAmount, quoteIds, reviewOpen || splitReviewOpen)
+
+  // The best route always shows, the way Titan always shows its best quote (owner's call, 15 Dec 2026): the token's
+  // best APY, or its best quote once an amount is typed, joins Top rated in its sort place when it isn't top rated.
+  // Match keeps to the answers.
+  const tokenBest = match ? null : boardBest(forToken, numericAmount, live, horizon, null).best
+  const visibleRoutes = tokenBest && !inView.includes(tokenBest) ? forToken.filter((route) => route === tokenBest || inView.includes(route)) : inView
   const selectedRoute = visibleRoutes.find((route) => route.id === selectedId) ?? visibleRoutes[0] ?? null
 
   // A route page's Launch app opens /app?route=jito on that route: its token, and All routes when it isn't top rated
@@ -200,17 +220,6 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
     setSortBy("match")
   }, [])
 
-  const numericAmount = useMemo(() => {
-    const parsed = Number.parseFloat(amount.replace(/,/g, ""))
-    return isNaN(parsed) || parsed < 0 ? 0 : parsed
-  }, [amount])
-
-  // Live quotes for the amount on every route in view that Hermes deposits into. Paused while the dialog is open.
-  const quoteIds = visibleRoutes
-    .filter((route) => route.deposit)
-    .map((route) => route.id)
-    .sort()
-  const live = useLiveQuotes(selectedToken.symbol, numericAmount, quoteIds, reviewOpen || splitReviewOpen)
 
   // In-app events (lib/analytics.ts, after Accept All). The page once per visit; the list each time its token or view
   // settles (a link that opens on another token or Match moves it once, not twice); an amount once typing has settled;
