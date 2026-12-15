@@ -4,7 +4,9 @@ Phase 0 of the owner's two partner specs (14 Dec 2026): the Partner Intelligence
 
 Goal: a protocol Hermes routes to can see the activity Hermes sends into it. It gets a read-only API (with CSV from the same endpoints), from one reporting service that the admin uses too.
 
-Owner's review (15 Dec 2026): partners don't sign in to anything. "Partners don't need to login into Hermes dashboard, we just need to give them an API with read access." So there is no partner dashboard, no partner host, no members and no partner sign-in: a partner gets an API key from a Hermes admin, scoped to its protocols, and reads. D1 is a switch per partner in the admin, off by default. D2 waits on the owner. The sections below are written to that.
+Owner's review (15 Dec 2026): partners don't sign in to anything. "Partners don't need to login into Hermes dashboard, we just need to give them an API with read access." So there is no partner dashboard, no partner host, no members and no partner sign-in: a partner gets an API key from a Hermes admin, scoped to its protocols, and reads. D1 is a switch per partner in the admin, off by default. D2 decided the same day: a market purchase counts, shown apart from a deposit through the protocol's program. The sections below are written to that.
+
+Built (15 Dec 2026): legs with their method, the Partners page in the admin, the partner API with CSV, the Docs page (`/docs/partner-api`) and the Privacy page's section. Not built yet: moving Insights into the reporting service, the admin's own CSV downloads, `flow_id` and the correction log, and exports in the background above 100,000 rows. Section 10 is the runbook.
 
 ## 1. What Hermes already records
 
@@ -68,7 +70,7 @@ type Scope = {
 };
 ```
 
-Insights' queries move into it unchanged first, and the admin's numbers must not move (a test pins them). Then it gains legs.
+Built beside Insights, not in place of it: Insights still runs its own queries, and moving them in, with a test that pins the admin's numbers, is a later step. The partner API and the admin's partner preview read only `reporting.ts`.
 
 **Reporting legs** (new table `transaction_legs`): every transaction gets one row per protocol it touches.
 
@@ -79,7 +81,16 @@ Insights' queries move into it unchanged first, and the admin's numbers must not
 | Reroute | `out` from the source protocol, `in` to the destination |
 | Step | None. It belongs to a flow; the flow's legs count |
 
-Each leg holds: protocol, route, asset mint, amount (raw and decimal), `amount_source` (`chain`, `asked`), method (`protocol_program`, `market_purchase`), `attribution_status`, evidence and USD with price source and time. Existing records are backfilled from `transactions` and `transaction_transfers`.
+Each leg holds: protocol, route, asset mint, amount, `amount_source` (`chain`, `asked`), the receipt (the protocol's token that moved, its mint and amount), method (`protocol_program`, `market_purchase`, `market_sale`), `attribution_status`, evidence and USD with price source and time. A Reroute in one transaction records both legs at the build; a Reroute in steps records the `out` on its first step and the `in` on its last. Existing records are backfilled every minute from `transactions` (a stepped Reroute's last step is known by a move-out from the same wallet in the hour before). Code: `backend/src/services/legs.ts`.
+
+How a leg's method is read, from the landed transaction (`judgeLeg`):
+
+| Route | `protocol_program` | Market |
+|---|---|---|
+| A route with a token in the wallet (staking tokens, jl tokens) | The token moved the leg's way, and the protocol's program ran with its mark (the stake pool, Marinade's or Infinity's or Jupiter Lend's token) in the same instruction. A swap that went partly through it counts here | The token moved the leg's way and the program didn't run: `market_purchase` in, `market_sale` out |
+| A position with no token (Kamino Lend, a Kamino vault, Project 0) | The program ran on its reserve, vault or bank, and in that same instruction a token account of the route's token that isn't the wallet's moved the leg's way | None. Without that, the leg is unresolved |
+
+Anything else is `unresolved` and never shown to a partner. Checked on mainnet: a Hermes JitoSOL withdrawal read as `market_sale`, a Jupiter swap into JitoSOL as `market_purchase`, Jito's pool keeper and Kamino's reserve refreshes as unresolved, Kamino USDC, Marinade and Jupiter Lend deposits as `protocol_program`. Amounts: `chain` for a deposit's `in` and a withdrawal's `out` (what the chain shows leaving or reaching the wallet), `asked` for a Reroute's legs, since the route's token itself may not move. USD is scaled by the chain's amount over the asked one.
 
 **States shown to partners** (mapped from the pipeline's real states):
 
@@ -104,7 +115,7 @@ New tables:
 - `partner_api_keys`: partner, name, hash, prefix `hpk_`, per-minute limit, created_by, revoked_at, last_used_at. Hermes admins issue and revoke them (decision D4); the key is shown once, and only its hash is kept. A `/v1` key can't read partner data, and a partner key can't use `/v1`'s higher limit.
 - `partner_api_usage`: day, key, endpoint, calls.
 - `partner_exports`: key, kind, filters, timezone, rows, created_at. Every CSV the API serves writes one.
-- `partner_audit`: append-only and hash-chained like `admin_audit`. It records partner changes, the D1 switch, key events and every export.
+- No `partner_audit`: partner changes, the D1 switch and key events go in the admin's own `admin_audit` (append-only, hash-chained, edits refused by a trigger), written before the change. Every CSV writes a row there too, with the actor `partner:<id>` and the action `partner.export`, before it is served.
 
 No partner sign-in: no members, sessions or authenticator codes, and no `partners.hermesagg.xyz` (owner's review, 15 Dec 2026). Each request resolves key, then partner, then protocols on the server. A suspended partner or a revoked key is refused on the next request.
 
@@ -120,7 +131,7 @@ No partner sign-in: no members, sessions or authenticator codes, and no `partner
 
 ## 6. Read-only partner API
 
-`https://api.hermesagg.xyz/partner-api/v1`, `GET` only, with `Authorization: Bearer hpk_...`. Any other method answers 405. No CORS: it is for servers. Rate limit 60 a minute per key by default, set per key by Hermes.
+`https://api.hermesagg.xyz/partner-api/v1`, `GET` only, with `Authorization: Bearer hpk_...`. Any other method answers 405. No CORS: it is for servers. 120 requests a minute per address before the key is read, so guessing keys is slow, then 60 a minute per key by default, set per key by Hermes (10 to 600). Every answer is `no-store`. Record ids are opaque (`rec_` and a hash), never the database's.
 
 | Endpoint | Returns |
 |---|---|
@@ -130,17 +141,18 @@ No partner sign-in: no members, sessions or authenticator codes, and no `partner
 | `/assets` | Per mint: wallets, counts, verified amounts and USD |
 | `/opportunities` | Per route: opens, detail views, quotes asked, deposits, verified volume |
 | `/transactions` | Cursor pages of legs with their transaction (filters: from, to, tz, asset mint, type, status, attribution, opportunity) |
-| `/transactions/{signature}` | One transaction's legs in this partner's scope, else 404 |
+| `/transactions/{signature}` | One transaction's legs in this partner's scope, else 404. Needs `wallet_level` on (else 403 `wallet_level_off`) |
+| `/me` | The partner's name, protocols, `wallet_level` and the key's limit |
 
 Every answer: `{ data, meta: { protocols, window: { from, to, tz }, generatedAt, freshness: { recordsThrough, pending, unresolved }, definitions } }`. Errors: `{ error: { code, message } }`. Dates are ISO 8601 UTC, `from` inclusive and `to` exclusive. A changed field means `/v2`, while additions stay in `/v1`. There is no confirmation or write endpoint: a partner checks signatures against its own records and raises a difference with team@hermesagg.xyz.
 
-CSV: `/overview`, `/volume`, `/assets`, `/opportunities` and `/transactions` also answer `?format=csv` (or `Accept: text/csv`) with the columns below, so a partner downloads a report with the same key and no dashboard. The admin gets `/api/admin/partners/*` and `/api/admin/insights/export`.
+CSV: `/overview`, `/activity`, `/volume`, `/assets`, `/opportunities` and `/transactions` also answer `?format=csv` (or `Accept: text/csv`) with the columns below, so a partner downloads a report with the same key and no dashboard. The admin gets `/api/admin/partners/*`; its own CSV downloads (`/api/admin/insights/export`) come later.
 
 ### Export columns (CSV)
 
-`hermes_record_id, transaction_signature, wallet_address, protocol_id, protocol_name, opportunity_id, transaction_type, leg, method, asset_symbol, token_mint, token_amount, amount_source, usd_value, price_source, price_timestamp, block_time, slot, verification_status, attribution_status, hermes_recorded_at`
+`hermes_record_id, transaction_signature, wallet_address, protocol_id, protocol_name, opportunity_id, transaction_type, leg, method, asset_symbol, token_mint, token_amount, amount_source, receipt_symbol, receipt_mint, receipt_amount, usd_value, price_source, price_timestamp, block_time, slot, verification_status, attribution_status, hermes_recorded_at`
 
-A header block carries when it was made, the range, timezone, filters, freshness and the definitions version. A missing value stays blank and the definitions say why. Exports stream directly up to 100,000 rows. Above that they run in the background behind a link that expires in 24 hours.
+A header block carries when it was made, the range, timezone, filters, freshness and the definitions version. A missing value stays blank and the definitions say why. Exports are served directly up to 100,000 rows. Above that the API answers 413 `too_many_rows` for now; a background export behind a link that expires in 24 hours waits until a partner needs it. A cell that starts with `=`, `+`, `-` or `@` (and isn't a number) gets an apostrophe in front, so a spreadsheet never runs it.
 
 ## 7. Plan
 
@@ -166,8 +178,21 @@ Each step ships through its own PR, with the Privacy page changed first where so
 ## 9. Decisions
 
 - **D1. What partners see per transaction.** Decided (owner, 15 Dec 2026): a switch per partner in the admin, off by default, for flexibility. Off, a partner sees counts, volumes and assets, never a signature or a wallet address. On, its transaction rows carry both. The Privacy page says so before any partner sees it.
-- **D2. Staking tokens bought on the market.** Open, waiting on the owner. A deposit into a staking token reaches the protocol two ways. Hermes compares them and builds whichever gives more: depositing SOL straight into the protocol's stake pool (`protocol_program`: Jito's pool mints new JitoSOL, and its deposits grow), or a Jupiter swap that buys JitoSOL someone already holds from a DEX pool (`market_purchase`: the SOL never reaches Jito's pool, and Jito's deposits don't change). On 11 Dec the swap gave more for 7 of 8 staking tokens, so most of Hermes's staking deposits are market purchases. Recommended: count `protocol_program` as the partner's deposit volume and show `market_purchase` beside it as "acquired through Hermes", never folded in. Lending deposits (Kamino Lend, Jupiter Lend, Project 0) always run the protocol's own program.
+- **D2. Staking tokens bought on the market.** Decided (owner, 15 Dec 2026): "If it can be bought in a market and shows that a user now owns it, it should be counted since the transaction occured. Okay show the 2 seperately and apply this to everyother market or instrument necessary". Both count, shown apart (`inflow.protocolProgram` and `inflow.marketPurchase`, `outflow.marketSale`), for every route with a token in the wallet. The question as it stood: A deposit into a staking token reaches the protocol two ways. Hermes compares them and builds whichever gives more: depositing SOL straight into the protocol's stake pool (`protocol_program`: Jito's pool mints new JitoSOL, and its deposits grow), or a Jupiter swap that buys JitoSOL someone already holds from a DEX pool (`market_purchase`: the SOL never reaches Jito's pool, and Jito's deposits don't change). On 11 Dec the swap gave more for 7 of 8 staking tokens, so most of Hermes's staking deposits are market purchases. The recommendation was to count only `protocol_program`. Lending deposits (Kamino Lend, Jupiter Lend, Project 0) always run the protocol's own program.
 - **D3. Partner sign-in.** Decided (owner, 15 Dec 2026): none. Partners get an API with read access.
 - **D4. Who issues API keys.** Decided with D3: Hermes admins, in the admin.
 
 Funnel counts under 5 in any slice finer than the whole window show as "fewer than 5", so a single person can't be picked out. Transaction counts are exact, since they are on chain.
+
+## 10. Runbook
+
+Setting up a partner (Nysa first):
+
+1. Sign in to admin.hermesagg.xyz as an owner and open Partners.
+2. Make the partner: its name and its protocol ids. A registry protocol is picked from the list; a protocol Hermes doesn't route to yet (`nysa`) is typed in and shows as "not routed yet". Its key reads zeros until a route for it passes `docs/INTEGRATIONS.md` and goes live.
+3. Leave wallet-level detail off unless the partner needs signatures to reconcile and the owner agrees. Turning it on asks to confirm and is audited.
+4. Make a key with a name (the team's server) and a limit. It shows once: send it to the partner privately, never in a group chat or an email thread with others.
+5. Point the partner to `https://www.hermesagg.xyz/docs/partner-api` and `team@hermesagg.xyz`.
+
+A lost or leaked key: revoke it on the partner's page (refused on the next request) and make a new one. Ending a partnership: suspend the partner (every key refused at once); its records stay. A partner who says a number is wrong: ask for the signatures, find them in the admin's Transactions, and read them again from the chain with Read it again. Until a deal is agreed, Hermes "routes to" the protocol, never "partnered with".
+

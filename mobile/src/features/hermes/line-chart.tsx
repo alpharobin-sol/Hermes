@@ -1,27 +1,16 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native'
-import Svg, {
-  Circle,
-  Defs,
-  G,
-  Line,
-  LinearGradient,
-  Path,
-  Pattern,
-  Rect,
-  Stop,
-  Text as SvgText,
-} from 'react-native-svg'
+import Svg, { Circle, Defs, G, Line, Path, Pattern, Rect, Text as SvgText } from 'react-native-svg'
 
 import { fonts, type, useTheme, type Palette } from './theme'
 import { Num, Txt } from './ui'
 
 // A line over time, drawn as the website draws it (frontend/components/charts/chart-kit.tsx), after the owner's
-// reference (15 Dec 2026): one teal line, a fade under it, a dashed crosshair and a ringed dot.
+// reference (15 Dec 2026): one teal line, a dashed crosshair and a ringed dot.
 // - Smooth but never past a reading (monotone curves), or in steps for a score, with a hatched band where Hermes has
 //   no reading.
-// - A fade under the line from its colour to nothing at the foot, never a solid area: over a cut axis (an APY between
-//   4.6% and 5.4%) a solid area reads as an amount from the baseline and makes a small move look large.
+// - Nothing under the line (owner's call, 15 Dec 2026: "Remove the fade under the line"): over a cut axis (an APY
+//   between 4.6% and 5.4%) any fill reads as an amount from the baseline and makes a small move look large.
 // - A hairline over the plot and one under it. axis: the values on the right with dotted lines and a tag with the
 //   latest value; a chart with guides always has it.
 // - Drag along it to read each value: a dashed crosshair and a ringed dot, and onActive hands the point to a headline
@@ -123,7 +112,6 @@ export function LineChart({
   extremes = false,
   axis = false,
   tag = true,
-  area = true,
   ground,
   events,
   activeEvent = null,
@@ -144,7 +132,6 @@ export function LineChart({
   extremes?: boolean // name the highest and lowest readings
   axis?: boolean // the values on the right; a chart with guides always shows them
   tag?: boolean // with the axis, the latest value in a pill on it
-  area?: boolean // the fade under the line
   ground?: string // what the chart sits on, for the ring around the dots: the card unless given
   events?: ChartEvent[]
   activeEvent?: number | null
@@ -158,7 +145,7 @@ export function LineChart({
   const active = touched !== null && touched < points.length && points[touched]?.value != null ? touched : null
   // Ids per chart: several charts share a screen, and on the web one document
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
-  const ids = { fade: `fade${uid}`, gap: `gap${uid}` }
+  const ids = { gap: `gap${uid}` }
   const showAxis = axis || guides.length > 0
   const withTag = showAxis && tag
   const bg = ground ?? c.card
@@ -239,10 +226,6 @@ export function LineChart({
     if (run.length) runs.push(run)
     const draw = curve === 'step' ? stepPath : monotone
     const line = runs.map(draw).join('')
-    // Each run closed down to the foot of the plot, for the fade
-    const fill = runs
-      .map((r) => `${draw(r)}L${r[r.length - 1][0].toFixed(1)},${plotBottom}L${r[0][0].toFixed(1)},${plotBottom}Z`)
-      .join('')
 
     let hiIndex = -1
     let loIndex = -1
@@ -270,7 +253,6 @@ export function LineChart({
       hi,
       ticks,
       line,
-      fill,
       padL,
       gaps,
       hiIndex,
@@ -294,7 +276,6 @@ export function LineChart({
     curve,
     height,
     padTop,
-    plotBottom,
   ])
 
   // Pins: each event at the reading nearest its time, merged when closer than 12px
@@ -396,12 +377,6 @@ export function LineChart({
         {geometry ? (
           <Svg width={width} height={total}>
             <Defs>
-              {/* From the line's colour at its highest reading to nothing at the foot of the plot */}
-              <LinearGradient id={ids.fade} x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={c.chart} stopOpacity={0.28} />
-                <Stop offset="0.65" stopColor={c.chart} stopOpacity={0.07} />
-                <Stop offset="1" stopColor={c.chart} stopOpacity={0} />
-              </LinearGradient>
               <Pattern id={ids.gap} width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
                 <Line x1={0} y1={0} x2={0} y2={6} stroke={c.muted} strokeOpacity={0.22} strokeWidth={1} />
               </Pattern>
@@ -500,8 +475,7 @@ export function LineChart({
               </>
             ) : null}
 
-            {/* The fade, then the line */}
-            {area && !guides.length ? <Path d={geometry.fill} fill={`url(#${ids.fade})`} /> : null}
+            {/* The line, nothing under it */}
             <Path
               d={geometry.line}
               stroke={c.chart}

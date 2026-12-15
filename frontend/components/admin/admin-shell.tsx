@@ -15,6 +15,7 @@ import {
   CornerDownLeft,
   Flame,
   Gauge,
+  Handshake,
   KeyRound,
   Landmark,
   LayoutDashboard,
@@ -75,6 +76,7 @@ type Key =
   | "controls"
   | "safety"
   | "api"
+  | "partners"
   | "burn"
   | "vault"
   | "audit"
@@ -115,6 +117,7 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
       { key: "controls", href: "/controls", label: "Controls", icon: Siren },
       { key: "safety", href: "/safety", label: "Safety Score", icon: ShieldCheck },
       { key: "api", href: "/api", label: "API", icon: Braces },
+      { key: "partners", href: "/partners", label: "Partners", icon: Handshake },
       { key: "burn", href: "/burn", label: "Burns", icon: Flame },
       { key: "vault", href: "/vault", label: "Vault", icon: Landmark },
     ],

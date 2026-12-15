@@ -549,6 +549,89 @@ const SCHEMA = `
     unique (transaction_id, token_mint)
   );
 
+  -- Partner reporting (15 Dec 2026, docs/PARTNERS.md; services/legs.ts): each transaction as one leg per protocol it
+  -- touches, in (a deposit, a Reroute's destination) or out (a withdrawal, a Reroute's source). method says how the leg
+  -- reached the protocol, read from the chain: protocol_program (the protocol's own program ran with its pool, reserve,
+  -- bank or token in the instruction), market_purchase or market_sale (its token reached or left the wallet through a
+  -- swap). attribution: pending until the chain is read, verified, unresolved (it landed but neither shows), rejected
+  -- (failed, expired, mismatched or never signed). Kept with its transaction.
+  create table if not exists transaction_legs (
+    id bigserial primary key,
+    transaction_id bigint not null references transactions(id) on delete cascade,
+    leg text not null,
+    protocol_id text not null,
+    route_id text not null,
+    token text not null,
+    asset_mint text,
+    amount numeric,
+    amount_source text not null default 'asked',
+    receipt_mint text,
+    receipt_amount numeric,
+    usd_value numeric,
+    price_source text,
+    price_at timestamptz,
+    method text,
+    attribution_status text not null default 'pending',
+    evidence jsonb not null default '{}',
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now(),
+    unique (transaction_id, leg)
+  );
+  create index if not exists transaction_legs_protocol on transaction_legs (protocol_id, created_at desc);
+  create index if not exists transaction_legs_attribution on transaction_legs (attribution_status, updated_at);
+
+  -- Partners: a protocol Hermes routes to that reads the activity Hermes sends into it through the partner API
+  -- (api/partner.ts). No sign-in: a Hermes admin issues the partner a key. wallet_level (decision D1, off by default)
+  -- lets its answers carry wallet addresses and signatures. Changes go into the admin's audit log.
+  create table if not exists partners (
+    id text primary key,
+    name text not null,
+    status text not null default 'active',
+    wallet_level boolean not null default false,
+    created_by text,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now()
+  );
+  -- The protocol ids a partner reads, from the registry, or one Hermes doesn't route to yet (shown as such)
+  create table if not exists partner_protocols (
+    partner_id text not null references partners(id) on delete cascade,
+    protocol_id text not null,
+    added_at timestamptz not null default now(),
+    primary key (partner_id, protocol_id)
+  );
+  -- Only a hash of each key, never the key: shown once when made
+  create table if not exists partner_api_keys (
+    id text primary key,
+    partner_id text not null references partners(id) on delete cascade,
+    name text not null,
+    hash text not null unique,
+    prefix text not null,
+    per_minute integer not null,
+    created_by text,
+    created_at timestamptz not null default now(),
+    revoked_at timestamptz,
+    last_used_at timestamptz
+  );
+  -- Partner API calls per day, key and endpoint. Counts only: no IP, no query. Kept 400 days.
+  create table if not exists partner_api_usage (
+    day date not null,
+    key_id text not null,
+    endpoint text not null,
+    calls integer not null default 0,
+    primary key (day, key_id, endpoint)
+  );
+  -- Every CSV the partner API served: who, what, which filters, how many rows. Kept 2 years.
+  create table if not exists partner_exports (
+    id bigserial primary key,
+    partner_id text not null,
+    key_id text not null,
+    kind text not null,
+    filters jsonb not null default '{}',
+    rows integer not null,
+    created_at timestamptz not null default now()
+  );
+  create index if not exists partner_exports_partner on partner_exports (partner_id, created_at desc);
+
   -- How the intelligence pipeline itself is doing, per day: events received, refused and why, duplicates, write
   -- failures, transactions verified and verification errors. Counts only, 90 days.
   create table if not exists analytics_health (

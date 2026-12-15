@@ -312,12 +312,12 @@ export function StatusBadge({ status }: { status: TxStatus }) {
 }
 
 // A protocol's logo and name. A route id shows the route's own logo.
-export function ProtocolLabel({ id, className, sub }: { id: string; className?: string; sub?: ReactNode }) {
+export function ProtocolLabel({ id, className, sub, label }: { id: string; className?: string; sub?: ReactNode; label?: string }) {
   return (
     <span className={cn("flex min-w-0 items-center gap-2.5", className)}>
       <RouteLogo routeId={id} name={protocolName(id)} className="size-6 text-micro" />
       <span className="min-w-0">
-        <span className="block truncate font-medium">{protocolName(id)}</span>
+        <span className="block truncate font-medium">{label ?? protocolName(id)}</span>
         {sub && <span className="block truncate text-micro text-muted-foreground">{sub}</span>}
       </span>
     </span>

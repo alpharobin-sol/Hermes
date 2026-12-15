@@ -43,6 +43,7 @@ const NAMES: Record<string, string> = {
   "jupiter-lend": "Jupiter Lend",
   kamino: "Kamino",
   steakhouse: "Steakhouse",
+  nysa: "Nysa",
 }
 
 export const protocolName = (id: string) => NAMES[id] ?? id

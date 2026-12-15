@@ -144,18 +144,17 @@ function monotone(points: [number, number][]): string {
 }
 
 // A line over time: a route's APY, deposits or Safety Score, a staking token's year, a token's holders. After the
-// owner's reference (15 Dec 2026): one teal line, a fade under it, a dashed crosshair and a ringed dot.
+// owner's reference (15 Dec 2026): one teal line, a dashed crosshair and a ringed dot.
 // - The line is smooth but never overshoots a reading, with gaps where Hermes has no reading (a hatched band).
-// - Under the line, a fade from the line's colour to nothing at the foot, never a solid area: over a cut axis (an APY
-//   between 4.6% and 5.4%) a solid area reads as an amount from the baseline and makes a small move look large.
+// - Nothing under the line (owner's call, 15 Dec 2026: "Remove the fade under the line"): over a cut axis (an APY
+//   between 4.6% and 5.4%) any fill reads as an amount from the baseline and makes a small move look large.
 // - A hairline over the plot and one under it, nothing between. axis: the values on the right with dotted lines, for
 //   the admin's tools; tag puts the latest value (or the one under the pointer) in a pill on that axis.
 // - Pointing or dragging along it reads each value: a dashed crosshair and a ringed dot, and onActive hands the point
 //   to a headline over the chart (then there is no floating tooltip).
 // - events: pins on a rail under the line, each at its time. Pins closer than 12px merge into a count.
 // - extremes: the range's high and low, named on the line.
-// - reference: a dashed line in the muted ink, named where it ends; between fills the gap between it and the line
-//   (what 10 SOL in a staking token made over holding it, say).
+// - reference: a dashed line in the muted ink, named where it ends (holding 10 SOL beside 10 SOL in a staking token).
 // The ring and the pins' edges take --chart-bg, the ground the chart sits on (the card unless a page sets it).
 export function LineChart({
   data,
@@ -169,7 +168,6 @@ export function LineChart({
   when,
   view = "chart",
   reference,
-  between = false,
   events,
   activeEvent = null,
   onEventChange,
@@ -179,7 +177,6 @@ export function LineChart({
   tag = false,
   tagFormat,
   curve = "smooth",
-  area = true,
   revealKey,
 }: {
   data: Point[]
@@ -193,7 +190,6 @@ export function LineChart({
   when: (at: string) => string
   view?: ChartView
   reference?: { value: number; label: string }
-  between?: boolean
   events?: ChartEvent[]
   activeEvent?: number | null
   onEventChange?: (index: number | null) => void
@@ -203,13 +199,11 @@ export function LineChart({
   tag?: boolean
   tagFormat?: (v: number) => string
   curve?: "smooth" | "step"
-  area?: boolean // the fade under the line
   revealKey?: string
 }) {
   const { ref, width } = useWidth<HTMLDivElement>()
   const [active, setActiveState] = useState<number | null>(null)
   const [hoverEvent, setHoverEvent] = useState<number | null>(null)
-  const fade = usePatternId("fade")
   const gapHatch = usePatternId("gap")
 
   const setActive = setActiveState
@@ -259,15 +253,12 @@ export function LineChart({
       : monotone(pts)
 
   // One path per unbroken run, and the gaps between runs
-  const runs: { line: string; area: string; from: number; to: number }[] = []
+  const runs: { line: string; from: number; to: number }[] = []
   const gaps: { from: number; to: number }[] = []
   let points: [number, number][] = []
   let runStart = -1
   let lastValid = -1
-  const close = (to: number) => {
-    const line = draw(points)
-    runs.push({ line, area: `${line}L${points[points.length - 1][0].toFixed(1)},${plotBottom}L${points[0][0].toFixed(1)},${plotBottom}Z`, from: runStart, to })
-  }
+  const close = (to: number) => runs.push({ line: draw(points), from: runStart, to })
   data.forEach((d, i) => {
     if (d.value == null) {
       if (points.length) close(i - 1)
@@ -398,12 +389,6 @@ export function LineChart({
           className="touch-pan-y overflow-visible outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
           <defs>
-            {/* From the line's colour at its highest reading to nothing at the foot of the plot */}
-            <linearGradient id={fade} x1={0} y1={0} x2={0} y2={1}>
-              <stop offset="0" style={{ stopColor: lineColor, stopOpacity: 0.28 }} />
-              <stop offset="0.65" style={{ stopColor: lineColor, stopOpacity: 0.07 }} />
-              <stop offset="1" style={{ stopColor: lineColor, stopOpacity: 0 }} />
-            </linearGradient>
             <pattern id={gapHatch} width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
               <line x1={0} y1={0} x2={0} y2={6} stroke="var(--muted-foreground)" strokeOpacity={0.22} strokeWidth={1} />
             </pattern>
@@ -442,12 +427,6 @@ export function LineChart({
 
           {showReference && (
             <g aria-hidden="true">
-              {between &&
-                runs.map((run, i) => {
-                  const startX = x(run.from)
-                  const endX = x(run.to)
-                  return <path key={`b${i}`} d={`${run.line}L${endX.toFixed(1)},${refY!.toFixed(1)}L${startX.toFixed(1)},${refY!.toFixed(1)}Z`} fill={lineColor} fillOpacity={0.12} />
-                })}
               <line x1={padL} x2={right} y1={refY!} y2={refY!} stroke="var(--muted-foreground)" strokeOpacity={0.8} strokeWidth={1.5} strokeDasharray="5 4" />
               {/* Named at its end, on the side away from where the line finishes, unless that side is the axis */}
               <text
@@ -462,7 +441,6 @@ export function LineChart({
           )}
 
           <g key={revealKey} className={revealKey ? "chart-reveal" : undefined}>
-            {area && !between && runs.map((run, i) => <path key={`a${i}`} d={run.area} fill={`url(#${fade})`} aria-hidden="true" />)}
             {runs.map((run, i) => (
               <path key={`l${i}`} d={run.line} fill="none" stroke={lineColor} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
             ))}

@@ -18,6 +18,7 @@ import { flushEvents, runEventsMaintenance } from './services/events';
 import { runTransactionsMaintenance } from './services/transactions';
 import { loadFits } from './services/fuse';
 import { flushApiUsage, loadApiKeys } from './services/api-keys';
+import { flushPartnerUsage } from './services/partners';
 import { checkWebhooks, checkWebhooksNow } from './services/webhooks';
 import { isRouteSubject, onWatchEvent } from './services/watch';
 import { startSolanaWatch } from './services/solana-watch';
@@ -67,6 +68,7 @@ function main() {
     void sweepUsage();
     void sweepSendOutcomes();
     void flushApiUsage();
+    void flushPartnerUsage();
     // Distinct wallets per day, for the admin's Users page
     void flushWalletCounts();
     // The admin's intelligence: in-app events written, transactions finalized or read again (services/events.ts,
@@ -84,12 +86,11 @@ function main() {
     clearInterval(refreshTimer);
     clearInterval(alertsTimer);
     clearInterval(solanaWatchTimer);
-    void flushApiUsage();
-    void flushWalletCounts();
-    void flushEvents();
+    // Counts kept in memory are written before the process exits (at most 5 seconds), so a deploy loses none
+    const flushed = Promise.allSettled([flushApiUsage(), flushPartnerUsage(), flushWalletCounts(), flushEvents()]);
     server.close(() => {
       logger.info('HTTP server closed');
-      process.exit(0);
+      void Promise.race([flushed, new Promise((resolve) => setTimeout(resolve, 5000))]).then(() => process.exit(0));
     });
   };
   process.on('SIGTERM', () => shutdown('SIGTERM'));
