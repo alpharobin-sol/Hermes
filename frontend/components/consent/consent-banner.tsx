@@ -179,13 +179,13 @@ function ConsentSwitch({
         aria-hidden="true"
         className={cn(
           "relative block h-[22px] w-[38px] rounded-full border transition-colors",
-          checked ? "border-foreground bg-foreground" : "border-frame bg-background"
+          checked ? "border-primary bg-primary" : "border-frame bg-background"
         )}
       >
         <span
           className={cn(
             "absolute left-0.5 top-1/2 size-4 -translate-y-1/2 rounded-full transition-[translate,background-color]",
-            checked ? "translate-x-4 bg-card" : "bg-frame"
+            checked ? "translate-x-4 bg-primary-foreground" : "bg-frame"
           )}
         />
       </span>

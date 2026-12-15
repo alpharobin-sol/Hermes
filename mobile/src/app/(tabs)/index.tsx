@@ -1096,7 +1096,7 @@ function SplitChip({ on, onPress }: { on: boolean; onPress: () => void }) {
           borderRadius: 9,
           marginLeft: 2,
           justifyContent: 'center',
-          backgroundColor: on ? c.foreground : c.background,
+          backgroundColor: on ? c.teal : c.background,
         }}
       >
         <View
@@ -1105,7 +1105,7 @@ function SplitChip({ on, onPress }: { on: boolean; onPress: () => void }) {
             height: 12,
             borderRadius: 6,
             marginLeft: on ? 15 : 3,
-            backgroundColor: on ? c.card : c.frame,
+            backgroundColor: on ? c.tealInk : c.frame,
           }}
         />
       </View>

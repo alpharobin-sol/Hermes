@@ -168,6 +168,8 @@ export function Notice({ tone, children, className }: { tone: Tone; children: Re
   )
 }
 
+// On is teal (owner's call, 15 Dec 2026: "the buttons like toggle be actually teal when turned on"), with the umber
+// thumb Hermes puts on teal, 6.9:1 in both themes. Off stays a quiet fill.
 export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (value: boolean) => void; label: string; disabled?: boolean }) {
   return (
     <button
@@ -179,10 +181,15 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
       onClick={() => onChange(!checked)}
       className={cn(
         "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50",
-        checked ? "border-foreground bg-foreground" : "border-input bg-secondary"
+        checked ? "border-primary bg-primary" : "border-input bg-secondary"
       )}
     >
-      <span className={cn("absolute left-0.5 size-[18px] rounded-full bg-card shadow-sm transition-transform duration-150 ease-out", checked && "translate-x-5")} />
+      <span
+        className={cn(
+          "absolute left-0.5 size-[18px] rounded-full shadow-sm transition-[translate,background-color] duration-150 ease-out",
+          checked ? "translate-x-5 bg-primary-foreground" : "bg-card"
+        )}
+      />
     </button>
   )
 }
@@ -351,16 +358,20 @@ export function useAdminData<T>(path: string | null, refreshMs?: number) {
 }
 
 /**
- * A change sent to the admin API, with its own busy and error state. Calls onDone with the answer.
+ * A change sent to the admin API, with its own busy and error state. Answers what the API sent back, true when it
+ * saved and sent nothing back, or null when it failed (the error is set). Many writes answer { success: true } alone:
+ * until 15 Dec 2026 those came back undefined, read as a failure, and the page never reloaded, so a switch looked
+ * stuck until the next minute's refresh and took several clicks.
  */
 export function useAdminAction() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const run = useCallback(async <T,>(path: string, method: string, body?: unknown): Promise<T | null> => {
+  const run = useCallback(async <T = true,>(path: string, method: string, body?: unknown): Promise<T | null> => {
     setBusy(true)
     setError(null)
     try {
-      return await adminFetch<T>(path, { method, body })
+      const answer = await adminFetch<T | undefined>(path, { method, body })
+      return answer === undefined || answer === null ? (true as T) : answer
     } catch (err) {
       setError(err instanceof AdminApiError || err instanceof Error ? err.message : String(err))
       return null

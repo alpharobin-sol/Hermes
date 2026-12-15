@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent } from "react"
 import { Check, Copy } from "lucide-react"
 import { ago, dateTime, lastDays, num, shortDay } from "@/lib/admin/format"
 import { ColumnChart, RankedBars, ViewToggle, type ChartView } from "../charts"
+import { useConfirm } from "../confirm"
 import {
   Badge,
   EmptyNote,
@@ -179,6 +180,7 @@ function WhoToggle({ value, onChange }: { value: Who; onChange: (who: Who) => vo
 function Keys({ data, reload, callsOf }: { data: ApiData; reload: () => Promise<void>; callsOf: Map<string, { calls: number; today: number }> }) {
   const owner = useCan("owner")
   const { busy, error, run } = useAdminAction()
+  const confirm = useConfirm()
   const [name, setName] = useState("")
   const [perMinute, setPerMinute] = useState(String(data.limits.keyedDefault))
   const [made, setMade] = useState<{ name: string; key: string } | null>(null)
@@ -195,8 +197,14 @@ function Keys({ data, reload, callsOf }: { data: ApiData; reload: () => Promise<
     }
   }
   async function revoke(key: StoredKey) {
-    if (!window.confirm(`Revoke ${key.name}'s key? Its calls fall back to the keyless limit at once, and its webhooks stop.`)) return
-    if (await run(`/api/keys/${key.id}/revoke`, "POST")) void reload()
+    const ok = await confirm({
+      title: `Revoke ${key.name}'s key?`,
+      body: "Its calls fall back to the keyless limit at once, and its webhooks stop.",
+      action: "Revoke key",
+      tone: "danger",
+    })
+    if (!ok) return
+    if (await run(`/api/keys/${key.id}/revoke`, "POST")) await reload()
   }
   async function copy() {
     if (!made) return
@@ -296,10 +304,17 @@ function Keys({ data, reload, callsOf }: { data: ApiData; reload: () => Promise<
 function Webhooks({ data, reload, names }: { data: ApiData; reload: () => Promise<void>; names: Map<string, string> }) {
   const owner = useCan("owner")
   const { busy, error, run } = useAdminAction()
+  const confirm = useConfirm()
 
   async function remove(hook: Webhook) {
-    if (!window.confirm(`Delete this webhook of ${names.get(hook.client) ?? hook.client}? It stops at once.`)) return
-    if (await run(`/api/webhooks/${hook.id}`, "DELETE")) void reload()
+    const ok = await confirm({
+      title: `Delete this webhook of ${names.get(hook.client) ?? hook.client}?`,
+      body: "It stops at once. The key that made it can register a new one.",
+      action: "Delete webhook",
+      tone: "danger",
+    })
+    if (!ok) return
+    if (await run(`/api/webhooks/${hook.id}`, "DELETE")) await reload()
   }
 
   return (
