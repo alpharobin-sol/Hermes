@@ -11,6 +11,8 @@
 
 **Mainnet beta on Solana:** real funds, capped per deposit · SOL and USDC · non-custodial · no Hermes fee today
 
+**[Hermes for Android](mobile/README.md)** on Solana Seeker · Long Tail hackathon: [everything built from 1 December](#built-from-1-december-2026)
+
 </div>
 
 ![Hermes: your guide to Solana yield](.github/assets/readme-home.jpg)
@@ -50,6 +52,97 @@ A swap aggregator finds the best route for a trade. Hermes does the same for Sol
 | **Alerts** | Live | On your device, by email or on Telegram: a rate drop, a better route, a depeg, deposits leaving, a reserve nearly all borrowed, a score below 80. |
 | **Route pages** | Live | A page per route, such as [JitoSOL APY today](https://www.hermesagg.xyz/routes/jitosol), with its live APY, score and what can go wrong. |
 | **Tala** | Live | [@TalaisHermesbot](https://t.me/TalaisHermesbot), the Telegram group's moderator, the buys feed and the alerts sender. |
+
+## Built from 1 December 2026
+
+Hermes went live on 23 October 2026 with live rates, the Safety Score and deposits from your own wallet. Everything below was built from 1 December, for the Long Tail hackathon (Superteam Earn x CoinGecko), Seeker Mobile Apps track. The Android app's README has the hackathon's own sections: [how the CoinGecko API is used and how Solana Mobile is used](mobile/README.md).
+
+Where: **Android** is the native app in [`mobile/`](mobile), **Site** is [hermesagg.xyz](https://www.hermesagg.xyz), **API** is `api.hermesagg.xyz`, **Admin** is Hermes's own dashboard and **Telegram** is Tala.
+
+### Hermes for Android, on Solana Seeker
+
+| Feature | What it does | Where | From |
+| --- | --- | --- | --- |
+| **Native Android app** | Everything the website's app has: every route with live quotes, Best quote, Match, Split, Pay with, a route's Details, Portfolio, Withdraw, Reroute and Getting started. Signed with Mobile Wallet Adapter (Seed Vault on Seeker) | Android | 9 Dec |
+| **On the Solana dApp Store** | Listed as Hermes: Solana Yield. [hermesagg.xyz/seeker](https://www.hermesagg.xyz/seeker) opens the listing on a phone, and shows a code to scan on a computer | Android, Site | 13 Dec |
+| **Seeker identity** | Your `.skr` name and the Seeker Genesis badge on the wallet card | Android | 9 Dec |
+| **Home screen widget** | SOL's price and 24-hour move from CoinGecko, your positions, and the top rated route for SOL and USDC | Android | 10 Dec |
+| **Alerts on the phone** | A background check with notifications on the phone, or alerts by email or Telegram | Android | 9 Dec |
+| **Over-the-air updates** | New code downloads in the background, is checked against its SHA-256 and runs on the next launch. From 1.0.3 | Android, Site | 14 Dec |
+| **The route globe in Details** | Where a staking route's validators run, or where its token trades, on a globe you drag. From 1.0.3 | Android | 15 Dec |
+
+### CoinGecko's market data across Hermes
+
+| Feature | What it does | Where | From |
+| --- | --- | --- | --- |
+| **Price against value** | A staking token's market price against the SOL behind it in its pool, as at value, watch or below, and the gap over 7, 30 or 90 days | Site, Android, API | 9 Dec |
+| **A year on the market** | Its worst daily close under its own earlier high, the days 1% or more under, what holding it earned in SOL, and 10 SOL put in a year ago against 10 SOL held | Site, Android | 9 Dec |
+| **Live price** | CoinGecko's price stream while a route's Details are open | Site, Android | 10 Dec |
+| **Who holds it** | The holder count and its 30-day move, and the largest 10 by name, each read on chain as a program or a wallet | Site, Android | 10 Dec |
+| **USDC against $1** | Now and its worst hour in 90 days, with a warning before a deposit when it trades 0.5% or more under | Site, Android | 9 Dec |
+| **Portfolio in dollars** | Every position at CoinGecko's prices with the 24-hour move. Jupiter's price stands in only when CoinGecko has none | Site, Android | 9 Dec |
+| **Yield or SOL's price** | What a SOL position made, split into the yield and SOL's own move | Site, Android | 10 Dec |
+| **Market check** | A price check in every swap, who can mint or freeze each token, every market a staking token trades on with its 2% depth, and an alert when its pools empty | Site, Android, API | 9 Dec |
+| **Solana activity** | [hermesagg.xyz/intelligence](https://www.hermesagg.xyz/intelligence): Solana's stake by country on a globe, and the DEX pools Hermes tracks from CoinGecko's onchain data, with every formula in Docs | Site, API | 15 Dec |
+| **Buys feed** | Tala posts each $HERMES buy seconds after CoinGecko's trade stream names it | Telegram | 10 Dec |
+
+### Safety and intelligence
+
+| Feature | What it does | Where | From |
+| --- | --- | --- | --- |
+| **Market risk** | Deposit room, borrowers' LTV and liquidation threshold, withdrawal caps, the protocol's cut, a backing check that counts in the score, and a record of every change to a route's terms | Site, Android, API | 7 Dec |
+| **The watch** | After the Hylo exploit on 11 Dec: a token's value jumping or falling, deposits running or collateral off its price pauses new deposits into the route and alerts its followers. Withdrawals never stop | Site, Android, API | 12 Dec |
+| **The Solana-wide watch** | Every staking token a route takes in or lends against, and the programs each route runs on, so a push like Hylo's pauses the routes exposed to it | API, Admin | 12 Dec |
+| **Collateral from the chain** | Which collateral can back each Kamino reserve, read from each market's own accounts | API | 14 Dec |
+| **Charts you can trace back** | APY, deposits and Safety over 7, 30 or 90 days, with pins for what happened: watch signs, changes to terms, leaving or rejoining Top rated. In the Android app from 1.0.3 | Site, Admin, Android | 15 Dec |
+| **APYs measured per epoch** | Each epoch's APY from the token's value at its end, over the epoch's real length, as Sanctum and Jito work it out | API | 15 Dec |
+
+### Swaps and moves
+
+| Feature | What it does | Where | From |
+| --- | --- | --- | --- |
+| **Swap routing** | Every swap from Jupiter's Swap API V2, put together and simulated by Hermes with you as the only signer, and swap depth for every staking token | API | 7 Dec |
+| **MEV protection** | Every swap carries a Jito tip and Jito's DontFront marker, and goes through Jito's block engine | Site, Android, API | 7 Dec |
+| **Pay with** | Pay for a deposit in another token: SOL into a USDC route, USDC into a SOL route | Site, Android | 7 Dec |
+| **Out in any token** | Withdraw into SOL or USDC, and Reroute across tokens | Site, Android | 7 Dec |
+| **One signature** | A withdrawal, a swap and a deposit in one transaction where they fit | Site, Android, API | 7 Dec |
+| **Learning from every swap** | Each swap measured against its quote once it lands. Slippage, the ranking and fees follow what really filled | API, Admin | 7 Dec |
+| **Learning from every send** | Each failed send traced to its cause. Hermes changes how it sends when a path keeps failing | Site, API, Admin | 11 Dec |
+| **Cheaper deposits** | A lower fee ceiling, rent counted for your wallet's accounts, and every emptied account closed with its rent back | Site, Android, API | 11 Dec |
+| **Hermes sends when a wallet can't** | When a wallet's own send fails, the wallet only signs and Hermes sends | Site | 6 Dec |
+| **A wallet with no SOL** | Says what to send before anything is built, in place of a failed simulation | Site, Android, API | 13 Dec |
+
+### For developers, AI agents and partners
+
+| Feature | What it does | Where | From |
+| --- | --- | --- | --- |
+| **Public API** | `/v1`, read only: routes, scores, history, terms, Match, swap fills, the score's method, a Safety badge, and signed webhooks with a key | API | 7 Dec |
+| **MCP server** | Eleven read-only tools for AI agents, with setup for Claude, Grok and Cursor | API | 7 Dec |
+| **Status page** | [hermesagg.xyz/status](https://www.hermesagg.xyz/status) and `/v1/health`, with 90 days of uptime from Hermes's own record | Site, API | 7 Dec |
+| **Partner API** | A protocol Hermes routes to reads, with a key, what Hermes routed into it and out of it | API, Admin | 15 Dec |
+
+### The site
+
+| Feature | What it does | Where | From |
+| --- | --- | --- | --- |
+| **Find your route** | Three questions on the landing page, then the live routes that fit | Site | 5 Dec |
+| **A route's Details on a phone** | The picked route in full inside the phone's deposit card | Site | 9 Dec |
+| **Every screen** | Phones, phones in desktop mode, tablets, laptops and wide screens, each laid out on purpose | Site | 6 Dec |
+| **Docs** | A page per topic with search, including the API, the Partner API, the Market check, What Hermes checks and Solana activity | Site | 5 Dec |
+| **$HERMES** | [hermesagg.xyz/token](https://www.hermesagg.xyz/token): supply, authorities, market and holders, read from the chain | Site, API | 14 Dec |
+| **Mainnet countdown** | [hermesagg.xyz/mainnet](https://www.hermesagg.xyz/mainnet), live at 14:00 UTC on 14 Dec | Site | 11 Dec |
+| **Terms, Privacy and cookies** | The terms, a privacy policy written from the code, and a consent banner | Site | 5 Dec |
+| **Brand** | [hermesagg.xyz/brand](https://www.hermesagg.xyz/brand): the name, the logo in vector, colours, type, Tala, and a kit to download | Site | 5 Dec |
+| **The fresco, live** | The landing page's painting turns toward the pointer and carries the top rated routes | Site | 5 Dec |
+
+### Admin and Telegram
+
+| Feature | What it does | Where | From |
+| --- | --- | --- | --- |
+| **Admin dashboard** | Email code and authenticator sign-in, roles, and an audit log the database won't let anyone edit. Pauses, caps, the banner and the score's settings without a deploy | Admin | 5 Dec |
+| **Users and Insights** | Distinct wallets per day without keeping a wallet in the counts, and pages for wallets, activity, transactions and protocols | Admin | 8 Dec |
+| **Intelligence** | Every check per protocol, a report for every sign the watch raised, and a heat map of where each staking route's stake runs | Admin | 12 Dec |
+| **Tala** | The Telegram group's welcome check and anti-spam, the buys feed, links on request, and alerts for anyone who links Telegram | Telegram | 9 Dec |
 
 ## Routes
 
@@ -110,8 +203,10 @@ flowchart LR
 ```
 hermes/
 ├── frontend/           Next.js app → Vercel (root: frontend)
-│   ├── app/(site)/     landing page and route pages
-│   ├── app/(app)/      the app: routes, Portfolio, Settings, Docs
+│   ├── app/(site)/     landing page, route pages, Solana activity, status, $HERMES
+│   ├── app/(docs)/     Docs
+│   ├── app/(app)/      the app: routes, Portfolio, Settings
+│   ├── app/admin/      the admin dashboard
 │   ├── components/     site and app components
 │   └── lib/            API clients, route words, transaction sending
 ├── backend/            Express API → Render (root: backend)
@@ -119,6 +214,7 @@ hermes/
 │   ├── src/registry/   every route, its rate source and deposit status
 │   ├── src/services/   rates, Safety Score, quotes, deposits, withdrawals, Reroute, Portfolio, alerts
 │   └── src/tala/       Tala, the Telegram bot
+├── mobile/             Hermes for Android (Expo), on Solana Seeker
 ├── docs/               vision and the integration gate
 ├── design-system/      the brand book, tokens and component cards
 ├── .github/            CI, issue and pull request templates, README images

@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo } from "react"
+import { memo, useMemo } from "react"
 import { geoEqualEarth, geoPath } from "d3-geo"
 import type { CountryFeature } from "./geo"
 import type { GlobePool, PoolLink } from "@/lib/api/intelligence-api"
@@ -15,7 +15,7 @@ const H = 500
 
 const shade = (t: number) => `rgba(${Math.round(26 + 114 * t)},${Math.round(181 + 64 * t)},${Math.round(183 + 57 * t)},${(0.45 + 0.5 * t).toFixed(2)})`
 
-export function FlatMap({
+function FlatMapInner({
   layer,
   countries,
   stake,
@@ -41,19 +41,24 @@ export function FlatMap({
   const projection = useMemo(() => geoEqualEarth().fitExtent([[8, 8], [W - 8, H - 8]], { type: "Sphere" } as any), [])
   const path = useMemo(() => geoPath(projection), [projection])
   const top = Math.max(0.0001, ...stake.values())
+  // Each country's outline is worked out once per set of shapes, not on every render
+  const shapes = useMemo(
+    () => countries.map((country) => ({ country, d: path(country as any) ?? undefined, area: path.area(country as any) })),
+    [countries, path]
+  )
+  const sphere = useMemo(() => path({ type: "Sphere" } as any) ?? undefined, [path])
 
   if (layer === "stake") {
-    const sphere = path({ type: "Sphere" } as any) ?? undefined
     return (
       <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 m-auto h-full w-full" role="img" aria-label="Map of Solana's stake by country">
         <path d={sphere} fill="#140b08" stroke="rgba(26,181,183,0.25)" />
-        {countries.map((country) => {
+        {shapes.map(({ country, d }) => {
           const s = stake.get(country.id) ?? 0
           const isOn = selected?.kind === "country" && selected.code === country.id
           return (
             <path
               key={country.id + country.properties.n}
-              d={path(country as any) ?? undefined}
+              d={d}
               fill={isOn ? "rgba(200,255,252,0.95)" : s > 0 ? shade(Math.sqrt(s / top)) : "rgba(70,44,32,0.6)"}
               stroke={isOn ? "#e8fffd" : "rgba(22,11,8,0.9)"}
               strokeWidth={0.5}
@@ -65,10 +70,9 @@ export function FlatMap({
           )
         })}
         {/* Countries too small to see at this scale, with stake: a dot at their label point */}
-        {countries
-          .filter((country) => (stake.get(country.id) ?? 0) > 0)
-          .map((country) => {
-            const area = path.area(country as any)
+        {shapes
+          .filter(({ country }) => (stake.get(country.id) ?? 0) > 0)
+          .map(({ country, area }) => {
             if (area > 40) return null
             const at = projection(country.properties.c)
             if (!at) return null
@@ -146,3 +150,6 @@ export function FlatMap({
     </svg>
   )
 }
+
+/** Redraws only when its data or selection changes */
+export const FlatMap = memo(FlatMapInner)

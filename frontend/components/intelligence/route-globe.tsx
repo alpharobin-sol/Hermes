@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { ArrowUpRight } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { ActivityAPI, type RouteActivity } from "@/lib/api/intelligence-api"
+import { ActivityAPI, type GlobePool, type PoolLink, type RouteActivity } from "@/lib/api/intelligence-api"
 import { change, countryName, DASH, share, sol, usd } from "@/lib/intelligence-format"
 import { GlobeCanvas } from "./globe-canvas"
 import type { GlobeTarget, Layer } from "./globe-view"
@@ -36,6 +36,10 @@ function useRouteActivity(id: string) {
   }, [id])
   return { loading: state.id !== id, data: state.id === id ? state.data : null }
 }
+
+// Fixed empties, so the globe isn't handed a new list on every render
+const NO_POOLS: GlobePool[] = []
+const NO_LINKS: PoolLink[] = []
 
 export function RouteGlobe({ routeId, routeName }: { routeId: string; routeName: string }) {
   const { loading, data } = useRouteActivity(routeId)
@@ -104,8 +108,8 @@ export function RouteGlobe({ routeId, routeName }: { routeId: string; routeName:
           label={showStake ? `A globe of ${routeName}'s stake by country` : `An abstract globe of the pools Hermes tracks for ${symbol}`}
           layer={showStake ? "stake" : "markets"}
           stake={stakeMap}
-          pools={markets?.globe.pools ?? []}
-          links={markets?.globe.links ?? []}
+          pools={markets?.globe.pools ?? NO_POOLS}
+          links={markets?.globe.links ?? NO_LINKS}
           dexOrder={dexOrder}
           dexNames={dexNames}
           selected={selected}

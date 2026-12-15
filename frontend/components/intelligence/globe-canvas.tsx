@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { Globe2, Map as MapIcon, Minus, Plus, RotateCcw } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { GlobePool, PoolLink } from "@/lib/api/intelligence-api"
@@ -11,6 +11,8 @@ import { FlatMap } from "./flat-map"
 // The globe or its flat map, with zoom, reset and the Globe/Flat switch, and a card that follows the pointer over a
 // country or pool. Shared by the Solana activity page and a route's Details in the app. Falls back to the flat map when
 // the screen can't draw 3D, the data saver is on, or the country shapes don't load as a globe would need.
+// The pointer never re-renders the globe: the card under it is moved by hand, and only a new country or pool under the
+// pointer redraws the card's content.
 
 export interface GlobeCanvasProps {
   layer: Layer
@@ -44,27 +46,57 @@ export function GlobeCanvas({ layer, stake, pools, links, dexOrder, dexNames, se
   const [shapesFailed, setShapesFailed] = useState(false)
   const [mode, setMode] = useState<"globe" | "flat" | null>(null)
   const [hover, setHover] = useState<GlobeTarget | null>(null)
-  const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null)
   const [canHover, setCanHover] = useState(false)
   const [gl, setGl] = useState(false)
   const controls = useRef<GlobeControls | null>(null)
   const box = useRef<HTMLDivElement>(null)
+  const card = useRef<HTMLDivElement>(null)
+  const pointer = useRef<{ x: number; y: number } | null>(null)
+  const frame = useRef(0)
+  const hoverKey = useRef("")
+  const hovers = useRef(false)
+  const select = useRef(onSelect)
+  select.current = onSelect
 
   useEffect(() => {
     const can = canDrawGlobe()
     setGl(can)
     setMode(can ? "globe" : "flat")
-    setCanHover(window.matchMedia("(hover: hover)").matches)
+    hovers.current = window.matchMedia("(hover: hover)").matches
+    setCanHover(hovers.current)
     loadCountries()
       .then(setCountries)
       .catch(() => setShapesFailed(true))
+    return () => cancelAnimationFrame(frame.current)
   }, [])
+
+  // The card follows the pointer without a render: its position is written straight to the element, once a frame
+  const place = useCallback(() => {
+    frame.current = 0
+    const el = card.current
+    const at = pointer.current
+    const host = box.current
+    if (!el || !at || !host) return
+    el.style.left = `${Math.max(8, Math.min(at.x + 16, host.clientWidth - 264))}px`
+    el.style.top = `${Math.max(8, Math.min(at.y + 16, host.clientHeight - 180))}px`
+  }, [])
+  useLayoutEffect(() => {
+    if (hover) place()
+  }, [hover, place])
 
   const onReady = useCallback((c: GlobeControls) => {
     controls.current = c
   }, [])
   const onFail = useCallback(() => setMode("flat"), [])
-  const onHover = useCallback((target: GlobeTarget | null) => setHover(target), [])
+  // Touch screens get no hover card; a pointer that hovers redraws the card only when what's under it changes
+  const onHover = useCallback((target: GlobeTarget | null) => {
+    if (!hovers.current) return
+    const key = target ? (target.kind === "country" ? `c:${target.code}` : `p:${target.address}`) : ""
+    if (key === hoverKey.current) return
+    hoverKey.current = key
+    setHover(target)
+  }, [])
+  const onPick = useCallback((target: GlobeTarget | null) => select.current(target), [])
 
   const needsShapes = layer === "stake"
   const ready = mode !== null && (!needsShapes || countries !== null)
@@ -76,11 +108,12 @@ export function GlobeCanvas({ layer, stake, pools, links, dexOrder, dexNames, se
       onPointerMove={(event) => {
         if (!canHover || !box.current) return
         const rect = box.current.getBoundingClientRect()
-        setPointer({ x: event.clientX - rect.left, y: event.clientY - rect.top })
+        pointer.current = { x: event.clientX - rect.left, y: event.clientY - rect.top }
+        if (hoverKey.current && !frame.current) frame.current = requestAnimationFrame(place)
       }}
       onPointerLeave={() => {
-        setHover(null)
-        setPointer(null)
+        pointer.current = null
+        onHover(null)
       }}
     >
       <span className="sr-only">{label}</span>
@@ -102,7 +135,7 @@ export function GlobeCanvas({ layer, stake, pools, links, dexOrder, dexNames, se
           selected={selected}
           reducedMotion={reducedMotion}
           onHover={onHover}
-          onSelect={onSelect}
+          onSelect={onPick}
           onReady={onReady}
           onFail={onFail}
         />
@@ -118,19 +151,13 @@ export function GlobeCanvas({ layer, stake, pools, links, dexOrder, dexNames, se
           dexNames={dexNames}
           selected={selected}
           onHover={onHover}
-          onSelect={onSelect}
+          onSelect={onPick}
         />
       )}
 
       {/* The card under the pointer, on screens with a pointer that hovers */}
-      {hover && pointer && box.current && (
-        <div
-          className="pointer-events-none absolute z-20 w-[248px] rounded-card bg-card/95 p-4 shadow-menu backdrop-blur"
-          style={{
-            left: Math.min(pointer.x + 16, box.current.clientWidth - 264),
-            top: Math.min(pointer.y + 16, box.current.clientHeight - 180),
-          }}
-        >
+      {hover && (
+        <div ref={card} className="pointer-events-none absolute left-0 top-0 z-20 w-[248px] rounded-card bg-card/95 p-4 shadow-menu backdrop-blur">
           {renderHover(hover)}
         </div>
       )}

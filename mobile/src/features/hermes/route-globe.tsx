@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { geoGraticule10, geoOrthographic, geoPath, type GeoPermissibleObjects } from 'd3-geo'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Linking, Pressable, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native'
 import Svg, { Circle, Defs, G, Path, RadialGradient, Stop } from 'react-native-svg'
 
@@ -297,6 +297,15 @@ function Globe({
   const [rotation, setRotation] = useState<[number, number]>([-12, -30])
   const drag = useRef<{ x: number; y: number; r: [number, number]; moved: boolean } | null>(null)
   const touchAt = useRef<{ x: number; y: number } | null>(null)
+  // A drag turns the globe at most once a frame, however often the finger reports
+  const next = useRef<[number, number] | null>(null)
+  const frame = useRef<number | null>(null)
+  useEffect(
+    () => () => {
+      if (frame.current !== null) cancelAnimationFrame(frame.current)
+    },
+    [],
+  )
   const height = Math.min(320, Math.max(240, width * 0.82))
   const size = Math.min(width, height) - 24
 
@@ -313,6 +322,16 @@ function Globe({
 
   const shares = useMemo(() => new Map((stake?.countries ?? []).map((x) => [x.code, x.share])), [stake])
   const top = stake?.countries[0]?.share ?? 1
+  // Countries without stake are drawn as one shape, so a turn redraws about 30 paths, not 237
+  const land = useMemo(
+    () =>
+      ({
+        type: 'GeometryCollection',
+        geometries: FEATURES.filter((f) => !((shares.get(f.id) ?? 0) > 0)).map((f) => f.geometry),
+      }) as GeoPermissibleObjects,
+    [shares],
+  )
+  const lit = useMemo(() => FEATURES.filter((f) => (shares.get(f.id) ?? 0) > 0), [shares])
 
   // Pools on their DEX's ring, evenly around, deepest first, as the website places them
   const placed = useMemo(() => {
@@ -344,7 +363,13 @@ function Globe({
     const dy = event.nativeEvent.pageY - d.y
     if (Math.abs(dx) + Math.abs(dy) > 4) d.moved = true
     const k = 180 / Math.max(1, size)
-    setRotation([d.r[0] + dx * k, Math.max(-80, Math.min(80, d.r[1] - dy * k))])
+    next.current = [d.r[0] + dx * k, Math.max(-80, Math.min(80, d.r[1] - dy * k))]
+    if (frame.current === null) {
+      frame.current = requestAnimationFrame(() => {
+        frame.current = null
+        if (next.current) setRotation(next.current)
+      })
+    }
   }
   const end = () => {
     drag.current = null
@@ -398,7 +423,14 @@ function Globe({
           <Circle cx={width / 2} cy={height / 2} r={size / 2} fill="#140b08" stroke="rgba(26,181,183,0.35)" />
           {layer === 'stake' ? (
             <G>
-              {FEATURES.map((feature) => {
+              <Path
+                d={path(land) ?? ''}
+                fill={LAND}
+                stroke="rgba(26,181,183,0.22)"
+                strokeWidth={0.5}
+                onPress={() => onSelect(null)}
+              />
+              {lit.map((feature) => {
                 const d = path(feature.geometry)
                 if (!d) return null
                 const s = shares.get(feature.id) ?? 0
@@ -408,10 +440,10 @@ function Globe({
                   <Path
                     key={feature.id}
                     d={d}
-                    fill={on ? 'rgba(200,255,252,0.98)' : s > 0 ? mix(t, 0.5 + 0.45 * t) : LAND}
+                    fill={on ? 'rgba(200,255,252,0.98)' : mix(t, 0.5 + 0.45 * t)}
                     stroke={on ? '#e8fffd' : 'rgba(26,181,183,0.22)'}
                     strokeWidth={on ? 1.2 : 0.5}
-                    onPress={() => onSelect(on || s === 0 ? null : feature.id)}
+                    onPress={() => onSelect(on ? null : feature.id)}
                   />
                 )
               })}

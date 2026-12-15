@@ -9,6 +9,7 @@ import { protocolName } from "@/lib/protocol-logos"
 import { RouteLogo } from "@/components/route-logo"
 import { Badge, Dot, EmptyNote, ErrorNote, Notice, PageHeader, Panel, RoleNote, RouteName, Stat, StatStrip, Table, Td, toneText, useAdminAction, useAdminData, useCan, type Tone } from "../ui"
 import { StatusIcon, type StatusIconName } from "@/components/ui/status-chip"
+import { StakeMapPanel } from "../stake-map"
 
 // The intelligence report (GET /api/admin/intelligence, the API's services/intel.ts): every check Hermes runs around
 // the clock, where each protocol stands on it, and a report for every sign the watch raised in 30 days. Added after
@@ -222,6 +223,7 @@ export function IntelligencePage() {
         </Panel>
       )}
 
+      {data && <StakeMapPanel />}
       {data && <ProtocolsPanel protocols={data.protocols} checks={checks} />}
       {data && <ReportsPanel reports={data.reports} onChange={() => void reload()} />}
       {data && <SolanaPanel watch={data.solana} />}
