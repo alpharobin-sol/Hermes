@@ -72,7 +72,22 @@ import {
   setPartnerProtocols,
   updatePartner,
 } from '../services/partners';
-import { overview as partnerOverview, protocolInfo, OFFERED_PROTOCOLS, reportWindow } from '../services/reporting';
+import {
+  allTransactions,
+  CSV_COLUMNS,
+  DAILY_COLUMNS,
+  dailyByProtocol,
+  DEFINITIONS_VERSION,
+  meta as reportMeta,
+  overview as partnerOverview,
+  protocolInfo,
+  protocolName,
+  OFFERED_PROTOCOLS,
+  ReportError,
+  reportWindow,
+  Scope,
+  toCsv,
+} from '../services/reporting';
 import {
   activityFeed,
   activityInsights,
@@ -157,6 +172,7 @@ const wallet = z.string().refine((value) => {
 function fail(res: Response, error: unknown) {
   if (error instanceof z.ZodError) return res.status(400).json({ success: false, error: error.errors[0]?.message || 'Invalid request' });
   if (error instanceof AuthError || error instanceof DepositError) return res.status(error.status).json({ success: false, error: error.message });
+  if (error instanceof ReportError) return res.status(error.status).json({ success: false, error: error.message });
   logger.error('Admin request failed:', error);
   return res.status(500).json({ success: false, error: error instanceof Error ? error.message : 'Something went wrong' });
 }
@@ -991,6 +1007,76 @@ router.get('/partners/:id', requireAdmin('viewer'), async (req, res) => {
     const scope = { protocols: partner.protocols.map((p) => p.id), include: 'users' as const, walletLevel: partner.walletLevel, audience: 'partner' as const };
     const [activity, preview] = await Promise.all([partnerActivity(partner.id), scope.protocols.length ? partnerOverview(scope, window) : null]);
     return res.json({ success: true, data: { partner, ...activity, preview, window } });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// The Partners page's Daily CSV and Transactions CSV: a row per day and protocol, and every leg with its wallet and
+// signature. Every protocol Hermes routes to, or one partner's with ?partner=; users only unless ?include=all. Counts are
+// exact (no "fewer than 5"). Like a partner's CSV, each export writes its audit row first and isn't served without it.
+const ADMIN_CSV_CAP = 100_000;
+const exportQuery = z.object({
+  partner: z.string().max(40).optional(),
+  include: z.enum(['users', 'all']).default('users'),
+  from: z.string().max(40).optional(),
+  to: z.string().max(40).optional(),
+  tz: z.string().max(64).optional(),
+});
+
+router.get('/partners/export/:kind', requireAdmin('viewer'), async (req: AdminRequest, res) => {
+  try {
+    if (!(await recordsOn(res))) return;
+    const kind = z.enum(['daily', 'transactions'], { errorMap: () => ({ message: 'The export is daily or transactions' }) }).parse(req.params.kind);
+    const q = exportQuery.parse(Object.fromEntries(Object.entries(req.query).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v])));
+    const partners = await listPartners();
+    const partner = q.partner ? partners.find((p) => p.id === q.partner) : undefined;
+    if (q.partner && !partner) throw new DepositError('No such partner', 404);
+    const protocols = partner
+      ? partner.protocols.map((p) => p.id)
+      : [...new Set([...OFFERED_PROTOCOLS, ...partners.flatMap((p) => p.protocols.map((x) => x.id))])];
+    if (!protocols.length) throw new DepositError('This partner has no protocol yet', 400);
+    const window = reportWindow({ from: q.from, to: q.to, tz: q.tz });
+    const scope: Scope = { protocols, include: q.include, walletLevel: true, audience: 'admin' };
+    const partnerOf = (protocol: string) =>
+      partners
+        .filter((p) => p.protocols.some((x) => x.id === protocol))
+        .map((p) => p.name)
+        .join(' & ');
+    const columns: string[] = kind === 'daily' ? [...DAILY_COLUMNS] : [...CSV_COLUMNS.slice(0, 5), 'partner', ...CSV_COLUMNS.slice(5)];
+    const rows: Record<string, unknown>[] =
+      kind === 'daily'
+        ? await dailyByProtocol(scope, window, partnerOf)
+        : (await allTransactions(scope, window, {}, ADMIN_CSV_CAP)).map((r) => ({ ...r, partner: partnerOf(r.protocol_id) }));
+    await audit({
+      actor: req.admin!.email,
+      role: req.admin!.role,
+      ip: clientIp(req),
+      action: 'admin.export',
+      target: kind,
+      after: { partner: partner?.id ?? 'every protocol', include: q.include, window, rows: rows.length },
+    });
+    const info = await reportMeta(scope, window);
+    const header = {
+      'Hermes admin export': kind === 'daily' ? 'daily, a row per day and protocol' : 'transactions, a row per leg',
+      generated_at: info.generatedAt,
+      generated_by: req.admin!.email,
+      scope: partner ? `partner ${partner.name}` : 'every protocol Hermes routes to',
+      protocols: protocols.map((p) => `${p} (${protocolName(p)})`).join(' '),
+      from: window.from,
+      to: window.to,
+      timezone: window.tz,
+      wallets: q.include === 'all' ? 'every wallet, internal and test included' : 'users only: internal and test wallets left out',
+      records_through: info.freshness.recordsThrough ?? '',
+      pending: info.freshness.pending,
+      unresolved: info.freshness.unresolved,
+      definitions_version: DEFINITIONS_VERSION,
+      definitions: 'https://www.hermesagg.xyz/docs/partner-api#definitions',
+    };
+    res.set('Content-Type', 'text/csv; charset=utf-8');
+    res.set('Content-Disposition', `attachment; filename="hermes-${kind}-${window.from.slice(0, 10)}.csv"`);
+    res.set('Cache-Control', 'no-store');
+    return res.send(toCsv(header, columns, rows));
   } catch (error) {
     return fail(res, error);
   }
