@@ -604,7 +604,7 @@ function Compare({ route, sameToken }: { route: YieldRoute; sameToken: YieldRout
         </div>
         <div>
           <div className="plaque">
-            <div className="plaque-inner">
+            <div className="plaque-inner overflow-hidden">
               <RouteList routes={sameToken} currentId={route.id} />
             </div>
           </div>

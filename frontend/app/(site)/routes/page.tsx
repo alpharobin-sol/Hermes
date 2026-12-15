@@ -123,7 +123,7 @@ function TokenGroup({ group }: { group: { symbol: string; icon: string; routes: 
         </div>
       </div>
       <div className="plaque">
-        <div className="plaque-inner">
+        <div className="plaque-inner overflow-hidden">
           <RouteList routes={group.routes} />
         </div>
       </div>

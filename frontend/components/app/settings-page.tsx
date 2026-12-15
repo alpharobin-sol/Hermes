@@ -27,7 +27,7 @@ export function SettingsPage() {
             </div>
             <ThemeToggle />
           </div>
-          <div className="md:px-1 lg:col-start-2 lg:row-span-3 lg:row-start-2 lg:m-2 lg:mt-0 lg:self-start lg:rounded-field lg:bg-plate">
+          <div className="md:px-1 lg:col-start-2 lg:row-span-3 lg:row-start-2 lg:m-2 lg:mt-0 lg:rounded-field lg:bg-plate">
             <AlertsSettings />
           </div>
           <div className="lg:col-start-1 lg:row-start-3">

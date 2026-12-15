@@ -162,7 +162,7 @@ export function GlobeCanvas({ layer, stake, pools, links, dexOrder, dexNames, se
         </div>
       )}
 
-      <div className="absolute bottom-3 right-3 z-10 flex items-center gap-2">
+      <div className="absolute bottom-4 right-4 z-10 flex items-center gap-2">
         {mode === "globe" && (
           <>
             <button type="button" aria-label="Zoom in" onClick={() => controls.current?.zoom(0.8)} className="btn-round size-9 bg-card/90 text-foreground hover:bg-secondary">
