@@ -38,6 +38,37 @@ interface StoredKey {
   createdBy: string | null
   revokedAt: string | null
   lastUsedAt: string | null
+  // "self" for a key a developer got on the Docs API page, with the email it was made with and the app's website
+  source?: "admin" | "self"
+  email?: string | null
+  website?: string | null
+}
+
+type SourceKind = "hermes" | "site" | "agent" | "tool"
+
+// Where calls came from (backend/src/services/api-callers.ts): Hermes's own pages, a website's domain, an AI agent's
+// name or a kind of client. Callers are distinct callers by a keyed hash, null without ADMIN_SECRET.
+interface CallerSource {
+  id: string
+  kind: SourceKind
+  name: string
+  calls: number
+  today: number
+  callers: number | null
+  clients: { client: string; calls: number }[]
+  endpoints: { endpoint: string; calls: number }[]
+  firstSeen: string | null
+  lastSeen: string | null
+}
+
+interface Callers {
+  since: string | null
+  counting: boolean
+  outside: { today: number; month: number }
+  hermes: { today: number; month: number }
+  callers: { today: number | null; week: number | null; month: number | null }
+  days: { day: string; outside: number; hermes: number; callers: number | null }[]
+  sources: CallerSource[]
 }
 
 interface Webhook {
@@ -64,6 +95,7 @@ interface ApiData {
     clients: { client: string; calls: number; today: number }[]
     endpoints: { endpoint: string; calls: number }[]
   } | null
+  callers?: Callers | null
   webhooks: Webhook[]
   webhooksOn: boolean
   events: string[]
@@ -71,12 +103,30 @@ interface ApiData {
 }
 
 type Who = "all" | "keyless" | "keyed"
+type KindFilter = "all" | SourceKind
+
+const KIND_LABEL: Record<SourceKind, string> = { hermes: "Hermes", site: "Website", agent: "AI agent", tool: "Client" }
+const KIND_PLURAL: Record<SourceKind, string> = { hermes: "Hermes's own", site: "Websites", agent: "AI agents", tool: "Clients" }
+
+// A source's name as the admin reads it
+function sourceName(source: { kind: SourceKind; name: string }): string {
+  if (source.kind === "hermes") return source.name === "server" ? "Hermes's site server" : "Hermes's own pages"
+  if (source.name === "others") return `Other ${KIND_PLURAL[source.kind].toLowerCase()}`
+  return source.name
+}
+function sourceNote(source: { kind: SourceKind; name: string }): string | null {
+  if (source.kind === "hermes") return source.name === "server" ? "The status page's reads" : "Badges and calls from hermesagg.xyz pages"
+  if (source.kind === "site" && source.name === "localhost") return "A developer testing on their computer"
+  if (source.name === "Browser, opened directly") return "No page sent its address"
+  return null
+}
+const countOrDash = (value: number | null | undefined) => (value === null || value === undefined ? "–" : num(value))
 
 export function ApiPage() {
   const { data, error, reload } = useAdminData<ApiData>("/api", 60_000)
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="API" note="Keys, calls and webhooks for the public API. Counts per day and key, never an IP" />
+      <PageHeader title="API" note="Keys, calls, callers and webhooks for the public API. Counts per day, key and source, never an IP" />
       <ErrorNote error={error} />
       {data && <ApiBody data={data} reload={reload} />}
       <p className="text-small text-muted-foreground">
@@ -95,6 +145,8 @@ function ApiBody({ data, reload }: { data: ApiData; reload: () => Promise<void> 
   const total30 = days.reduce((s, d) => s + d.keyless + d.keyed, 0)
   const keyed30 = days.reduce((s, d) => s + d.keyed, 0)
   const activeKeys = data.keys.filter((k) => !k.revokedAt).length + data.envKeys.length
+  const selfKeys = data.keys.filter((k) => !k.revokedAt && k.source === "self").length
+  const callers = data.callers ?? null
   const liveHooks = data.webhooks.filter((w) => w.active)
   const failingHooks = liveHooks.filter((w) => w.failures > 0).length
 
@@ -113,10 +165,28 @@ function ApiBody({ data, reload }: { data: ApiData; reload: () => Promise<void> 
 
   return (
     <>
-      <StatStrip label="The public API" className="xl:grid-cols-4">
-        <Stat label="Calls today" value={num((todayRow?.keyless ?? 0) + (todayRow?.keyed ?? 0))} sub={`${num(todayRow?.keyed ?? 0)} with a key`} />
+      <StatStrip label="The public API" className="md:grid-cols-3 xl:grid-cols-6">
+        <Stat
+          label="Calls today"
+          value={num((todayRow?.keyless ?? 0) + (todayRow?.keyed ?? 0))}
+          sub={callers ? `${num(callers.outside.today)} from outside Hermes` : `${num(todayRow?.keyed ?? 0)} with a key`}
+        />
         <Stat label="Calls, 30 days" value={num(total30)} sub={total30 ? `${Math.round((keyed30 / total30) * 100)}% with a key` : "None yet"} />
-        <Stat label="Keys" value={num(activeKeys)} sub={`${data.limits.keyedDefault} a minute by default, ${data.limits.keyless} without one`} />
+        <Stat
+          label="Callers today"
+          value={countOrDash(callers?.callers.today)}
+          sub={callers && !callers.counting ? "Needs ADMIN_SECRET" : "Outside Hermes, each counted once"}
+        />
+        <Stat
+          label="Callers, 30 days"
+          value={countOrDash(callers?.callers.month)}
+          sub={callers?.callers.week !== null && callers?.callers.week !== undefined ? `${num(callers.callers.week)} in 7 days` : "Outside Hermes"}
+        />
+        <Stat
+          label="Keys"
+          value={num(activeKeys)}
+          sub={selfKeys ? `${num(selfKeys)} made on Docs` : `${data.limits.keyedDefault} a minute, ${data.limits.keyless} without one`}
+        />
         <Stat
           label="Webhooks"
           tone={failingHooks ? "warning" : undefined}
@@ -155,8 +225,122 @@ function ApiBody({ data, reload }: { data: ApiData; reload: () => Promise<void> 
         </Panel>
       </div>
 
+      {callers && <CallerPanels callers={callers} names={names} />}
       <Keys data={data} reload={reload} callsOf={callsOf} />
       <Webhooks data={data} reload={reload} names={names} />
+    </>
+  )
+}
+
+function CallerPanels({ callers, names }: { callers: Callers; names: Map<string, string> }) {
+  const [view, setView] = useState<ChartView>("chart")
+  const [kind, setKind] = useState<KindFilter>("all")
+  const since = callers.since ? `Counted since ${shortDay(callers.since)}` : "Counted from the next call"
+
+  const perDay = useMemo(() => {
+    const byDay = new Map(callers.days.map((d) => [d.day, d.callers ?? 0]))
+    return lastDays(30).map((day) => ({ key: day, label: shortDay(day), title: shortDay(day), value: byDay.get(day) ?? 0 }))
+  }, [callers.days])
+
+  const byKind = useMemo(() => {
+    const totals = new Map<SourceKind, number>()
+    for (const source of callers.sources) totals.set(source.kind, (totals.get(source.kind) ?? 0) + source.calls)
+    return (["site", "agent", "tool", "hermes"] as SourceKind[])
+      .filter((k) => totals.get(k))
+      .map((k) => ({ key: k, label: KIND_PLURAL[k], sub: k === "hermes" ? "badges and the status page" : undefined, value: totals.get(k) ?? 0 }))
+  }, [callers.sources])
+
+  const shown = callers.sources.filter((source) => kind === "all" || source.kind === kind)
+  const keyNames = (source: CallerSource) => source.clients.map((c) => names.get(c.client) ?? c.client).join(", ")
+
+  return (
+    <>
+      <div className={`grid grid-cols-[minmax(0,1fr)] ${GUTTER} xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]`}>
+        <Panel title="Callers per day" note={`Different callers outside Hermes. ${since}`} action={<ViewToggle value={view} onChange={setView} label="Callers per day" />}>
+          {callers.counting ? (
+            <ColumnChart
+              data={perDay}
+              view={view}
+              format={(v) => `${num(v)} caller${v === 1 ? "" : "s"}`}
+              axisFormat={(v) => num(v)}
+              label="Different public API callers per day outside Hermes, last 30 days"
+              tableHead={["Day", "Callers"]}
+              empty="No callers in this range"
+            />
+          ) : (
+            <EmptyNote>Callers are counted with a key from ADMIN_SECRET. Set it on Render</EmptyNote>
+          )}
+        </Panel>
+        <Panel title="Calls by source" note={`Last 30 days. ${since}`}>
+          {byKind.length ? <RankedBars data={byKind} format={(v) => num(v)} /> : <EmptyNote>No calls yet</EmptyNote>}
+        </Panel>
+      </div>
+
+      <Panel
+        title="Who calls"
+        note="Each website by its domain, each AI agent by the name it gives, else the kind of client. Never an IP"
+        action={
+          // Five options run wider than a small phone's panel, so they scroll there instead of pushing the page wide
+          <div className="max-w-full overflow-x-auto">
+            <Segmented
+              size="sm"
+              label="Kind of caller"
+              value={kind}
+              onChange={setKind}
+              options={[
+                { value: "all", label: "All" },
+                { value: "site", label: "Sites", title: "Websites" },
+                { value: "agent", label: "Agents", title: "AI agents" },
+                { value: "tool", label: "Clients", title: "curl, Python, browsers and other clients" },
+                { value: "hermes", label: "Hermes", title: "Hermes's own pages and site server" },
+              ]}
+            />
+          </div>
+        }
+      >
+        {shown.length ? (
+          <Table
+            head={["Source", "Calls, 30 days", "Today", "Callers", "Key", "Top endpoint", "Last seen", "First seen"]}
+            align={["left", "right", "right", "right", "left", "left", "left", "left"]}
+          >
+            {shown.map((source) => {
+              const note = sourceNote(source)
+              const top = source.endpoints[0]
+              return (
+                <tr key={source.id}>
+                  <Td>
+                    <span className="font-medium">{sourceName(source)}</span>
+                    <span className="block text-micro text-muted-foreground">
+                      {KIND_LABEL[source.kind]}
+                      {note && ` · ${note}`}
+                    </span>
+                  </Td>
+                  <Td className="text-right tabular-nums">{num(source.calls)}</Td>
+                  <Td className="text-right tabular-nums">{num(source.today)}</Td>
+                  <Td className="text-right tabular-nums">{countOrDash(source.callers)}</Td>
+                  <Td className="max-w-[12rem] truncate">
+                    <span title={keyNames(source)}>{keyNames(source)}</span>
+                  </Td>
+                  <Td className="text-muted-foreground">
+                    {top ? (
+                      <>
+                        {top.endpoint.replace(/^GET /, "")}
+                        {source.endpoints.length > 1 && <span> +{source.endpoints.length - 1}</span>}
+                      </>
+                    ) : (
+                      "–"
+                    )}
+                  </Td>
+                  <Td>{ago(source.lastSeen)}</Td>
+                  <Td>{source.firstSeen ? shortDay(source.firstSeen.slice(0, 10)) : "–"}</Td>
+                </tr>
+              )
+            })}
+          </Table>
+        ) : (
+          <EmptyNote>{callers.sources.length ? "No callers of this kind in 30 days" : "No calls since counting began"}</EmptyNote>
+        )}
+      </Panel>
     </>
   )
 }
@@ -217,12 +401,26 @@ function Keys({ data, reload, callsOf }: { data: ApiData; reload: () => Promise<
   }
 
   const rows = [
-    ...data.envKeys.map((k) => ({ kind: "env" as const, id: k.id, name: k.name, prefix: null, perMinute: k.perMinute, createdAt: null, lastUsedAt: null, revokedAt: null, key: null })),
+    ...data.envKeys.map((k) => ({
+      kind: "env" as const,
+      id: k.id,
+      name: k.name,
+      prefix: null,
+      perMinute: k.perMinute,
+      createdAt: null,
+      createdBy: null,
+      lastUsedAt: null,
+      revokedAt: null,
+      source: undefined,
+      email: null,
+      website: null,
+      key: null,
+    })),
     ...data.keys.map((k) => ({ kind: "admin" as const, ...k, key: k })),
   ]
 
   return (
-    <Panel title="Keys" note="A key raises a team's limit and lets it register webhooks. Only a hash is stored">
+    <Panel title="Keys" note="A key raises a team's limit and lets it register webhooks. Developers get one on /docs/api with a code to their email. Only a hash is stored">
       {error && <Notice tone="critical" className="mb-4">{error}</Notice>}
       {made && (
         <Notice tone="good" className="mb-4">
@@ -244,7 +442,7 @@ function Keys({ data, reload, callsOf }: { data: ApiData; reload: () => Promise<
         </Notice>
       )}
       {rows.length ? (
-        <Table head={["Name", "Key", "Limit", "Calls, 30 days", "Today", "Last used", "Made", ""]} align={["left", "left", "right", "right", "right", "left", "left", "right"]}>
+        <Table head={["Name", "Contact", "Key", "Limit", "Calls, 30 days", "Today", "Last used", "Made", ""]} align={["left", "left", "left", "right", "right", "right", "left", "left", "right"]}>
           {rows.map((row) => {
             const calls = callsOf.get(row.id)
             return (
@@ -252,6 +450,23 @@ function Keys({ data, reload, callsOf }: { data: ApiData; reload: () => Promise<
                 <Td>
                   <span className="font-medium">{row.name}</span>
                   {row.kind === "env" && <span className="ml-1.5 text-micro text-muted-foreground">PUBLIC_API_KEYS on Render</span>}
+                  {row.kind === "admin" && (
+                    <span className="block text-micro text-muted-foreground">{row.source === "self" ? "Made on Docs" : `Made here${row.createdBy ? ` by ${row.createdBy}` : ""}`}</span>
+                  )}
+                </Td>
+                <Td>
+                  {row.kind === "admin" && (row.email || row.website) ? (
+                    <>
+                      {row.email && (
+                        <a href={`mailto:${row.email}`} className="font-medium underline-offset-2 hover:underline">
+                          {row.email}
+                        </a>
+                      )}
+                      {row.website && <span className="block text-micro text-muted-foreground">{row.website}</span>}
+                    </>
+                  ) : (
+                    <span className="text-muted-foreground">–</span>
+                  )}
                 </Td>
                 <Td className="font-mono text-small text-muted-foreground">{row.prefix ? `${row.prefix}…` : "–"}</Td>
                 <Td className="text-right tabular-nums">{num(row.perMinute)}/min</Td>

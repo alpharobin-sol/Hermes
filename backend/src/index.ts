@@ -18,6 +18,7 @@ import { flushEvents, runEventsMaintenance } from './services/events';
 import { runTransactionsMaintenance } from './services/transactions';
 import { loadFits } from './services/fuse';
 import { flushApiUsage, loadApiKeys } from './services/api-keys';
+import { flushApiCallers } from './services/api-callers';
 import { flushPartnerUsage } from './services/partners';
 import { checkWebhooks, checkWebhooksNow } from './services/webhooks';
 import { isRouteSubject, onWatchEvent } from './services/watch';
@@ -74,6 +75,8 @@ function main() {
     void sweepUsage();
     void sweepSendOutcomes();
     void flushApiUsage();
+    // Where the public API's calls came from, and how many different callers (the admin's API page)
+    void flushApiCallers();
     void flushPartnerUsage();
     // Distinct wallets per day, for the admin's Users page
     void flushWalletCounts();
@@ -94,7 +97,7 @@ function main() {
     clearInterval(solanaWatchTimer);
     clearInterval(solanaActivityTimer);
     // Counts kept in memory are written before the process exits (at most 5 seconds), so a deploy loses none
-    const flushed = Promise.allSettled([flushApiUsage(), flushPartnerUsage(), flushWalletCounts(), flushEvents()]);
+    const flushed = Promise.allSettled([flushApiUsage(), flushApiCallers(), flushPartnerUsage(), flushWalletCounts(), flushEvents()]);
     server.close(() => {
       logger.info('HTTP server closed');
       void Promise.race([flushed, new Promise((resolve) => setTimeout(resolve, 5000))]).then(() => process.exit(0));

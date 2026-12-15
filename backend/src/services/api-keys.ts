@@ -5,7 +5,8 @@ import { dbReady, pool } from './db';
 /**
  * PUBLIC API KEYS AND USAGE
  * A key raises a client's limit on the public API (/v1) and lets it register webhooks. Two kinds:
- * - made in the admin (owner): only a hash of the key is stored, the key itself is shown once
+ * - made in the admin (owner), or by a developer on the Docs API page with a code sent to their email
+ *   (services/key-requests.ts): only a hash of the key is stored, the key itself is shown once
  * - PUBLIC_API_KEYS on Render, "name:key" pairs, as before
  * A request's key is hashed and looked up, so no key is compared character by character.
  *
@@ -76,22 +77,40 @@ export function envClients(): ApiClient[] {
   return [...ENV_CLIENTS.values()];
 }
 
-/** A new key, shown once. Only its hash and first characters are kept. */
-export async function createApiKey(name: string, perMinute: number, by: string): Promise<{ id: string; key: string; prefix: string }> {
+/**
+ * A new key, shown once. Only its hash and first characters are kept. A key a developer got on the Docs API page
+ * (services/key-requests.ts) also keeps the email it was made with and the app's website.
+ */
+export async function createApiKey(
+  name: string,
+  perMinute: number,
+  by: string,
+  self?: { email: string; website: string | null }
+): Promise<{ id: string; key: string; prefix: string }> {
   if (!(await dbReady())) throw new Error('The database is unavailable');
   const id = `key_${randomBytes(6).toString('hex')}`;
   const key = `hk_${randomBytes(24).toString('base64url')}`;
   const prefix = key.slice(0, 10);
-  await pool!.query(`insert into api_keys (id, name, hash, prefix, per_minute, created_by) values ($1, $2, $3, $4, $5, $6)`, [
-    id,
-    name,
-    hashKey(key),
-    prefix,
-    perMinute,
-    by,
-  ]);
+  await pool!.query(
+    `insert into api_keys (id, name, hash, prefix, per_minute, created_by, email, website, source) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    [id, name, hashKey(key), prefix, perMinute, by, self?.email ?? null, self?.website ?? null, self ? 'self' : 'admin']
+  );
   await loadApiKeys();
   return { id, key, prefix };
+}
+
+/** Keys an email address holds that still work, and keys made on the Docs page in the last day (both for its caps) */
+export async function selfKeyCounts(email: string): Promise<{ active: number; lastDay: number }> {
+  if (!(await dbReady())) throw new Error('The database is unavailable');
+  const row = (
+    await pool!.query(
+      `select count(*) filter (where email = $1 and revoked_at is null)::int as active,
+         count(*) filter (where source = 'self' and created_at > now() - interval '1 day')::int as last_day
+       from api_keys`,
+      [email]
+    )
+  ).rows[0];
+  return { active: row?.active ?? 0, lastDay: row?.last_day ?? 0 };
 }
 
 /** Revoke a key at once, and turn off its webhooks */
@@ -137,6 +156,12 @@ export async function flushApiUsage(): Promise<void> {
     if (Date.now() - lastPrune > 24 * 60 * 60 * 1000) {
       lastPrune = Date.now();
       await pool!.query(`delete from api_usage where day < current_date - $1::int`, [KEEP_DAYS]);
+      // A revoked key's email and website go 90 days after it was revoked (the Privacy page says so)
+      await pool!.query(
+        `update api_keys set email = null, website = null
+         where revoked_at < now() - make_interval(days => $1::int) and (email is not null or website is not null)`,
+        [KEEP_DAYS]
+      );
     }
   } catch (error) {
     for (const [key, calls] of batch) counts.set(key, (counts.get(key) ?? 0) + calls);
@@ -182,13 +207,18 @@ export interface StoredKey {
   createdBy: string | null;
   revokedAt: string | null;
   lastUsedAt: string | null;
+  // 'self' for a key a developer got on the Docs API page, with the email it was made with and the app's website
+  source: 'admin' | 'self';
+  email: string | null;
+  website: string | null;
 }
 
 export async function listApiKeys(): Promise<StoredKey[]> {
   if (!(await dbReady())) return [];
   const rows = (
     await pool!.query(
-      `select id, name, prefix, per_minute, created_at, created_by, revoked_at, last_used_at from api_keys order by revoked_at nulls first, created_at desc`
+      `select id, name, prefix, per_minute, created_at, created_by, revoked_at, last_used_at, source, email, website
+       from api_keys order by revoked_at nulls first, created_at desc`
     )
   ).rows;
   const iso = (value: unknown) => (value ? new Date(value as string).toISOString() : null);
@@ -201,5 +231,8 @@ export async function listApiKeys(): Promise<StoredKey[]> {
     createdBy: row.created_by,
     revokedAt: iso(row.revoked_at),
     lastUsedAt: iso(row.last_used_at),
+    source: row.source === 'self' ? 'self' : 'admin',
+    email: row.email ?? null,
+    website: row.website ?? null,
   }));
 }

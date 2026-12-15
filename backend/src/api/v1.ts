@@ -6,6 +6,7 @@ import { OPENAPI } from './v1-openapi';
 import { badgeSvg, BadgeTone } from './v1-badge';
 import { SITE, publicRoute, routeLabel } from './v1-shape';
 import { ApiClient, countCall, DEFAULT_KEYED_PER_MINUTE, KEYLESS } from '../services/api-keys';
+import { noteCall } from '../services/api-callers';
 import { createWebhook, deleteWebhook, EVENT_NAMES, listWebhooks, testWebhook, WEBHOOK_EVENTS, WebhookError, webhooksOn } from '../services/webhooks';
 import { clientOf, fail, identify, KEYLESS_PER_MINUTE, limiter } from './v1-access';
 import {
@@ -47,11 +48,14 @@ router.use((req: Request, res: Response, next: NextFunction) => {
   if (req.method !== 'GET' && req.method !== 'OPTIONS' && !(writable && (req.method === 'POST' || req.method === 'DELETE')))
     return fail(res, 405, 'method_not_allowed', 'The public API is read only, but for a key\'s webhooks.');
   res.set('X-Hermes-Api', 'v1');
-  // Counted per day, client and endpoint once the answer goes: never an IP, a query or the answer
+  // Counted per day, client and endpoint once the answer goes, and where the call came from (services/api-callers.ts):
+  // never an IP, a query or the answer
   res.on('finish', () => {
     if (req.method === 'OPTIONS') return;
     const endpoint = req.route?.path ? `${req.method} /v1${req.route.path}` : 'other';
-    countCall(clientOf(res)?.id ?? KEYLESS, endpoint);
+    const client = clientOf(res)?.id ?? KEYLESS;
+    countCall(client, endpoint);
+    noteCall(req, client, endpoint);
   });
   return next();
 });
@@ -97,6 +101,7 @@ router.get('/', (_req, res) => {
         'POST /v1/webhooks/{id}/test (key)',
       ],
       limits: { keyless: `${KEYLESS_PER_MINUTE} a minute`, withKey: `${DEFAULT_KEYED_PER_MINUTE} a minute` },
+      getAKey: 'https://www.hermesagg.xyz/docs/api#keys',
     },
     meta: meta(),
   });
@@ -292,7 +297,7 @@ router.get('/webhooks/events', (_req, res) => {
 function keyed(res: Response): ApiClient | null {
   const client = clientOf(res);
   if (!client) {
-    fail(res, 401, 'key_required', 'Webhooks need an API key in x-api-key. Ask Hermes for one: see /docs/api.');
+    fail(res, 401, 'key_required', 'Webhooks need an API key in x-api-key. Get one at https://www.hermesagg.xyz/docs/api#keys.');
     return null;
   }
   if (!webhooksOn()) {

@@ -359,6 +359,35 @@ const SCHEMA = `
     revoked_at timestamptz,
     last_used_at timestamptz
   );
+  -- A key a developer got on the Docs API page (services/key-requests.ts) carries the email it was made with and the
+  -- app's website. Both go 90 days after the key is revoked.
+  alter table api_keys add column if not exists email text;
+  alter table api_keys add column if not exists website text;
+  alter table api_keys add column if not exists source text not null default 'admin';
+
+  -- Where public API calls came from (services/api-callers.ts): per day, client, source and endpoint. A source is
+  -- Hermes's own pages, a website's domain, an AI agent's name or a kind of client. No IP, no query, no answer.
+  create table if not exists api_sources (
+    day date not null,
+    client text not null,
+    source text not null,
+    endpoint text not null,
+    calls integer not null default 0,
+    primary key (day, client, source, endpoint)
+  );
+  -- How many different callers per day, in all (source '*', outside Hermes) and per source: HyperLogLog sketches of a
+  -- keyed hash of each caller's IP and client, which keep no IP or hash
+  create table if not exists api_source_sketches (
+    day date not null,
+    source text not null,
+    registers bytea not null,
+    primary key (day, source)
+  );
+  create table if not exists api_source_seen (
+    source text primary key,
+    first_seen timestamptz not null,
+    last_seen timestamptz not null
+  );
 
   -- Public API calls per day, client (a key's id, or keyless for everyone without one) and endpoint. Counts only:
   -- no IP, no query, no answer. Kept 90 days.

@@ -1,6 +1,7 @@
 import Link from "next/link"
 
 import { C, Callout, Code, DocTitle, H3, LINK, List, Out, Section, Table, docMetadata } from "@/components/docs/docs-ui"
+import { GetApiKey } from "@/components/docs/get-api-key"
 
 export const metadata = docMetadata("api")
 
@@ -372,14 +373,8 @@ export default function ApiDocs() {
           ]}
         />
         <p>
-          Send a key in the <C>x-api-key</C> header. A key also lets you register webhooks.
-          Ask for one on <Out href="https://x.com/Hermes_agg">X</Out> or in the{" "}
-          <Out href="https://t.me/+I2pSaIdIykgwMDQ0">Telegram group</Out>. Hermes keeps only a hash of each key, so a lost key
-          is replaced, never sent again.
+          Send a key in the <C>x-api-key</C> header. A key also lets you register webhooks. Get one below, in a minute.
         </p>
-        <Callout tone="warning">
-          <p>Keep a key on your server. A key sent from a browser can be read by anyone who opens the page.</p>
-        </Callout>
         <p>
           Every answer carries <C>RateLimit-Limit</C>, <C>RateLimit-Remaining</C> and <C>RateLimit-Reset</C>. Answers say how
           long they can be cached: 30 seconds for routes and Match, 5 minutes for history, changes and fills. Any site can
@@ -394,6 +389,21 @@ export default function ApiDocs() {
           </Link>
           .
         </p>
+      </Section>
+
+      <Section slug="api" id="keys">
+        <p>
+          Name your app, give its website if it has one and an email. Hermes emails a 6-digit code, and your key shows
+          here once. Hermes keeps only a hash of it, so a lost key is replaced, never sent again.
+        </p>
+        <GetApiKey api={API} />
+        <List>
+          <li>A key gets 600 requests a minute and up to 5 webhooks. A team that needs more can write to team@hermesagg.xyz.</li>
+          <li>Up to 3 keys work at once for one email. Hermes uses the email only to reach you about your key and the API.</li>
+        </List>
+        <Callout tone="warning">
+          <p>Keep a key on your server. A key sent from a browser can be read by anyone who opens the page.</p>
+        </Callout>
       </Section>
 
       <Section slug="api" id="webhooks">

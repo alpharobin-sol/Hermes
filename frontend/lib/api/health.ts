@@ -34,7 +34,9 @@ export type HealthRead =
   | { state: "partial"; asOf: string }
   | { state: "down"; asOf: string }
 
-const read = (path: string) => fetch(getFullUrl(path), { next: { revalidate: 60 }, signal: AbortSignal.timeout(10_000) })
+// Tagged as the site's own read, so the admin's API page counts it apart from outside callers
+const read = (path: string) =>
+  fetch(getFullUrl(path), { headers: { "x-hermes-client": "site" }, next: { revalidate: 60 }, signal: AbortSignal.timeout(10_000) })
 
 /** Read on the server, kept a minute. Never throws: a failure is what the page reports. */
 export async function readHealth(): Promise<HealthRead> {
