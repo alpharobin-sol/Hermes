@@ -74,20 +74,18 @@ import {
 } from '../services/partners';
 import {
   allTransactions,
-  CSV_COLUMNS,
-  DAILY_COLUMNS,
-  dailyByProtocol,
-  DEFINITIONS_VERSION,
-  meta as reportMeta,
+  dailyReport,
   overview as partnerOverview,
   protocolInfo,
-  protocolName,
   OFFERED_PROTOCOLS,
   ReportError,
   reportWindow,
   Scope,
-  toCsv,
+  transactionsReport,
+  windowDays,
 } from '../services/reporting';
+import { slug, tableCsv } from '../services/report-table';
+import { tableXlsx, XLSX_TYPE } from '../services/xlsx';
 import {
   activityFeed,
   activityInsights,
@@ -124,6 +122,8 @@ const router = Router();
 export const adminCors = cors({
   origin: (origin, done) => done(null, !origin || adminOrigins().includes(origin)),
   allowedHeaders: ['Content-Type', 'Authorization'],
+  // The exports' file name and row count, read by the dashboard's download
+  exposedHeaders: ['Content-Disposition', 'X-Rows'],
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
   maxAge: 600,
 });
@@ -1012,9 +1012,11 @@ router.get('/partners/:id', requireAdmin('viewer'), async (req, res) => {
   }
 });
 
-// The Partners page's Daily CSV and Transactions CSV: a row per day and protocol, and every leg with its wallet and
-// signature. Every protocol Hermes routes to, or one partner's with ?partner=; users only unless ?include=all. Counts are
-// exact (no "fewer than 5"). Like a partner's CSV, each export writes its audit row first and isn't served without it.
+// The Partners page's exports, made to hand to a partner: the daily report (a row per day) and the transactions (every
+// deposit, Reroute in and withdrawal, with its wallet and signature), read the way a partner reads them, with exact
+// counts. Every protocol Hermes routes to, or one partner's with ?partner=; users only unless ?include=all. An Excel
+// workbook by default (dates, dollars, a Total row), or CSV. Each export writes its audit row first and isn't served
+// without it.
 const ADMIN_CSV_CAP = 100_000;
 const exportQuery = z.object({
   partner: z.string().max(40).optional(),
@@ -1022,6 +1024,7 @@ const exportQuery = z.object({
   from: z.string().max(40).optional(),
   to: z.string().max(40).optional(),
   tz: z.string().max(64).optional(),
+  format: z.enum(['xlsx', 'csv']).default('xlsx'),
 });
 
 router.get('/partners/export/:kind', requireAdmin('viewer'), async (req: AdminRequest, res) => {
@@ -1037,46 +1040,37 @@ router.get('/partners/export/:kind', requireAdmin('viewer'), async (req: AdminRe
       : [...new Set([...OFFERED_PROTOCOLS, ...partners.flatMap((p) => p.protocols.map((x) => x.id))])];
     if (!protocols.length) throw new DepositError('This partner has no protocol yet', 400);
     const window = reportWindow({ from: q.from, to: q.to, tz: q.tz });
-    const scope: Scope = { protocols, include: q.include, walletLevel: true, audience: 'admin' };
-    const partnerOf = (protocol: string) =>
-      partners
-        .filter((p) => p.protocols.some((x) => x.id === protocol))
-        .map((p) => p.name)
-        .join(' & ');
-    const columns: string[] = kind === 'daily' ? [...DAILY_COLUMNS] : [...CSV_COLUMNS.slice(0, 5), 'partner', ...CSV_COLUMNS.slice(5)];
-    const rows: Record<string, unknown>[] =
+    const scope: Scope = { protocols, include: q.include, walletLevel: true, audience: 'admin', asPartner: true };
+    const who = partner?.name ?? 'Hermes';
+    const table =
       kind === 'daily'
-        ? await dailyByProtocol(scope, window, partnerOf)
-        : (await allTransactions(scope, window, {}, ADMIN_CSV_CAP)).map((r) => ({ ...r, partner: partnerOf(r.protocol_id) }));
+        ? await dailyReport(scope, window, `${who} daily`)
+        : transactionsReport(
+            scope,
+            (await allTransactions(scope, window, {}, ADMIN_CSV_CAP)).filter(
+              (r) => (r.verification_status === 'confirmed' || r.verification_status === 'finalized') && r.attribution_status === 'verified'
+            ),
+            `${who} transactions`
+          );
     await audit({
       actor: req.admin!.email,
       role: req.admin!.role,
       ip: clientIp(req),
       action: 'admin.export',
       target: kind,
-      after: { partner: partner?.id ?? 'every protocol', include: q.include, window, rows: rows.length },
+      after: { partner: partner?.id ?? 'every protocol', include: q.include, window, format: q.format, rows: table.rows.length },
     });
-    const info = await reportMeta(scope, window);
-    const header = {
-      'Hermes admin export': kind === 'daily' ? 'daily, a row per day and protocol' : 'transactions, a row per leg',
-      generated_at: info.generatedAt,
-      generated_by: req.admin!.email,
-      scope: partner ? `partner ${partner.name}` : 'every protocol Hermes routes to',
-      protocols: protocols.map((p) => `${p} (${protocolName(p)})`).join(' '),
-      from: window.from,
-      to: window.to,
-      timezone: window.tz,
-      wallets: q.include === 'all' ? 'every wallet, internal and test included' : 'users only: internal and test wallets left out',
-      records_through: info.freshness.recordsThrough ?? '',
-      pending: info.freshness.pending,
-      unresolved: info.freshness.unresolved,
-      definitions_version: DEFINITIONS_VERSION,
-      definitions: 'https://www.hermesagg.xyz/docs/partner-api#definitions',
-    };
-    res.set('Content-Type', 'text/csv; charset=utf-8');
-    res.set('Content-Disposition', `attachment; filename="hermes-${kind}-${window.from.slice(0, 10)}.csv"`);
+    const { first, last } = windowDays(window);
+    const filename = `hermes-${slug(partner?.name ?? 'all-protocols')}-${kind}-${first}-to-${last}.${q.format}`;
+    res.set('Content-Disposition', `attachment; filename="${filename}"`);
+    res.set('X-Rows', String(table.rows.length));
     res.set('Cache-Control', 'no-store');
-    return res.send(toCsv(header, columns, rows));
+    if (q.format === 'csv') {
+      res.set('Content-Type', 'text/csv; charset=utf-8');
+      return res.send(tableCsv(table));
+    }
+    res.set('Content-Type', XLSX_TYPE);
+    return res.send(tableXlsx(table, { title: `${who} ${kind === 'daily' ? 'daily report' : 'transactions'}, ${first} to ${last}` }));
   } catch (error) {
     return fail(res, error);
   }

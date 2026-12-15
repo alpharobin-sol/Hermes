@@ -91,7 +91,6 @@ interface PartnerDetail {
     deposits: number
     withdrawals: number
     reroutesIn: number
-    reroutesOut: number
     inflow: Flow
     outflow: Flow
     successRate: number | null
@@ -132,9 +131,9 @@ export function PartnersPage() {
           </StatStrip>
 
           <Panel
-            title="Exports"
-            note="Every protocol Hermes routes to, a partner or not. Daily: a row per day and protocol. Transactions: every leg with its wallet and signature. Users only, exact counts, days in UTC. Each download is in the audit log"
-            action={<CsvExports />}
+            title="Reports"
+            note="Every protocol Hermes routes to, a partner or not, read the way a partner reads them. Daily: a row per day and protocol with deposits, Reroutes in, withdrawals and what each was worth. Transactions: every one that landed, with its wallet and signature. Users only, exact counts, days in UTC. Each download is in the audit log"
+            action={<ReportExports />}
             bodyClassName="p-0 pb-5"
           >
             {null}
@@ -206,17 +205,24 @@ export function PartnersPage() {
 }
 
 // Every protocol in the registry, and any id typed in for a protocol Hermes doesn't route to yet
-// Gloam's two exports: Daily CSV (a row per day and protocol) and Transactions CSV (every leg). Every protocol Hermes
-// routes to, or one partner's. The period ends today, in UTC.
+// The two reports: Daily (a row per day, and per protocol when there are several) and Transactions (every one that
+// landed). Every protocol Hermes routes to, or one partner's, read as a partner reads them: a Reroute out of the
+// protocol is the withdrawal it starts with. An Excel workbook by default, or CSV. The period ends today, in UTC.
 type Period = "7" | "30" | "90"
 const PERIODS: { value: Period; label: string }[] = [
   { value: "7", label: "7D" },
   { value: "30", label: "30D" },
   { value: "90", label: "90D" },
 ]
+type FileFormat = "xlsx" | "csv"
+const FORMATS: { value: FileFormat; label: string }[] = [
+  { value: "xlsx", label: "Excel" },
+  { value: "csv", label: "CSV" },
+]
 
-function CsvExports({ partner }: { partner?: { id: string; name: string } }) {
+function ReportExports({ partner }: { partner?: { id: string; name: string } }) {
   const [period, setPeriod] = useState<Period>("30")
+  const [format, setFormat] = useState<FileFormat>("xlsx")
   const [busy, setBusy] = useState<"daily" | "transactions" | null>(null)
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
 
@@ -224,15 +230,15 @@ function CsvExports({ partner }: { partner?: { id: string; name: string } }) {
     const days = Number(period)
     const today = new Date().toISOString().slice(0, 10)
     const from = new Date(Date.parse(`${today}T00:00:00Z`) - (days - 1) * 86_400_000).toISOString().slice(0, 10)
-    const slug = partner ? `${partner.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}-` : ""
-    const filename = `hermes-${slug}${kind}-${from}-to-${today}.csv`
-    const query = new URLSearchParams({ from })
+    const slug = (partner?.name ?? "all-protocols").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
+    const fallback = `hermes-${slug}-${kind}-${from}-to-${today}.${format}`
+    const query = new URLSearchParams({ from, format })
     if (partner) query.set("partner", partner.id)
     setBusy(kind)
     setResult(null)
     try {
-      const rows = await adminDownload(`/partners/export/${kind}?${query}`, filename)
-      setResult({ ok: true, text: `${filename} · ${num(rows)} ${rows === 1 ? "row" : "rows"}` })
+      const file = await adminDownload(`/partners/export/${kind}?${query}`, fallback)
+      setResult({ ok: true, text: `${file.name} · ${num(file.rows)} ${file.rows === 1 ? "row" : "rows"}` })
     } catch (error) {
       setResult({ ok: false, text: error instanceof Error ? error.message : "Download failed" })
     } finally {
@@ -243,7 +249,8 @@ function CsvExports({ partner }: { partner?: { id: string; name: string } }) {
   return (
     <div className="flex max-w-full flex-col items-end gap-1.5">
       <div className="flex max-w-full flex-wrap items-center justify-end gap-2">
-        <Segmented label="Export period" size="sm" value={period} options={PERIODS} onChange={setPeriod} disabled={busy !== null} />
+        <Segmented label="Report period" size="sm" value={period} options={PERIODS} onChange={setPeriod} disabled={busy !== null} />
+        <Segmented label="File type" size="sm" value={format} options={FORMATS} onChange={setFormat} disabled={busy !== null} />
         {(["daily", "transactions"] as const).map((kind) => (
           <button
             key={kind}
@@ -253,7 +260,7 @@ function CsvExports({ partner }: { partner?: { id: string; name: string } }) {
             className="btn-frame pill-32 gap-1.5 text-small disabled:opacity-60"
           >
             <Download aria-hidden className="size-3.5" />
-            <span>{busy === kind ? "Preparing" : kind === "daily" ? "Daily CSV" : "Transactions CSV"}</span>
+            <span>{busy === kind ? "Preparing" : kind === "daily" ? "Daily" : "Transactions"}</span>
           </button>
         ))}
       </div>
@@ -488,8 +495,8 @@ function PartnerPanel({ id, protocols, defaultPerMinute, onChange }: { id: strin
 
       <Panel
         title="What its key reads"
-        note="Last 30 days, the same answer its /overview gives. The CSVs are its protocols alone, with exact counts"
-        action={partner.protocols.length ? <CsvExports partner={{ id: partner.id, name: partner.name }} /> : undefined}
+        note="Last 30 days, the same answer its /overview gives. A Reroute out of its protocol reads as a withdrawal. The reports are its protocols alone, with exact counts"
+        action={partner.protocols.length ? <ReportExports partner={{ id: partner.id, name: partner.name }} /> : undefined}
       >
         {preview ? (
           <Facts
@@ -497,7 +504,7 @@ function PartnerPanel({ id, protocols, defaultPerMinute, onChange }: { id: strin
             items={[
               { label: "Wallets", value: num(preview.wallets), sub: `${num(preview.returningWallets)} returning` },
               { label: "Deposits", value: num(preview.deposits), sub: `${num(preview.reroutesIn)} Reroutes in` },
-              { label: "Withdrawals", value: num(preview.withdrawals), sub: `${num(preview.reroutesOut)} Reroutes out` },
+              { label: "Withdrawals", value: num(preview.withdrawals) },
               {
                 label: "In, verified",
                 value: usd(preview.inflow.usd),
@@ -522,7 +529,7 @@ function PartnerPanel({ id, protocols, defaultPerMinute, onChange }: { id: strin
         <Panel title="Calls by endpoint" note="Last 30 days">
           {byEndpoint.length ? <RankedBars data={byEndpoint} format={(v) => num(v)} /> : <EmptyNote>No calls yet</EmptyNote>}
         </Panel>
-        <Panel title="Exports" note="Every CSV its keys downloaded, also in the audit log">
+        <Panel title="Exports" note="Every file its keys downloaded, also in the audit log">
           {data.exports.length ? (
             <Table head={["When", "What", "Rows"]} align={["left", "left", "right"]}>
               {data.exports.map((e, i) => (

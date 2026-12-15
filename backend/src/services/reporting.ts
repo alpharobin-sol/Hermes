@@ -2,6 +2,7 @@ import { createHash } from 'crypto';
 import { pool } from './db';
 import { ROUTES, HERMES_ROUTES, getRoute, TOKENS, InputToken } from '../registry/routes';
 import { solanaNetwork } from '../config/runtime';
+import type { Column, Table } from './report-table';
 
 /**
  * PARTNER REPORTING
@@ -21,7 +22,16 @@ export interface Scope {
   include: 'users' | 'all'; // wallets marked internal or test: left out for partners
   walletLevel: boolean; // wallet addresses and signatures in the answer (decision D1)
   audience: 'admin' | 'partner';
+  /** Read as a partner reads it, with an admin's exact counts: the admin's exports, made to hand to a partner */
+  asPartner?: boolean;
 }
+
+/**
+ * As a partner sees it (owner's call, 15 Dec 2026: "the only reroute they need to see is rerouting from other
+ * protocols into them"): a Reroute into the partner's protocol is a Reroute in, and one out of it reads as the
+ * withdrawal it starts with. Every leg still counts, so out and net stay whole.
+ */
+export const partnerView = (scope: Scope) => scope.audience === 'partner' || !!scope.asPartner;
 
 export interface ReportWindow {
   from: string; // ISO, inclusive
@@ -33,7 +43,7 @@ export const DEFINITIONS_VERSION = '2026-12-15';
 export const DEFINITIONS = {
   version: DEFINITIONS_VERSION,
   scope: 'Only transactions Hermes built into or out of your protocols, and in-app activity on your routes. Nothing from other protocols.',
-  leg: 'Each transaction counts once per protocol it touched: in (a deposit, or a Reroute into your protocol) or out (a withdrawal, or a Reroute out of it). A Reroute between two of your routes is two legs.',
+  leg: 'Each transaction counts once per protocol it touched: in (a deposit, or a Reroute into your protocol from another) or out (a withdrawal: money taken out of your protocol). A Reroute between two of your routes is two legs, a withdrawal and a Reroute in.',
   method:
     'How a leg reached your protocol, read from the transaction on chain. protocol_program: your program ran with your pool, reserve, vault, bank or token in the instruction. market_purchase (in) or market_sale (out): your token reached or left the wallet through a swap and your program did not run. A swap that went partly through your program counts as protocol_program. Both are counted, and shown apart.',
   states:
@@ -63,6 +73,9 @@ const SHOWN = ['signature_received', 'verification_error', 'confirmed', 'finaliz
 const VERIFIED = `t.status in ('confirmed', 'finalized') and l.attribution_status = 'verified'`;
 const PARTNER_STATE = `case when t.status in ('signature_received', 'verification_error') then 'submitted' else t.status end`;
 const TYPE = `case when t.kind in ('deposit', 'split') then 'deposit' when t.kind = 'withdraw' then 'withdrawal' else 'reroute' end`;
+// As a partner sees it: a Reroute's out leg is a withdrawal, and a reroute is always one coming in
+const PARTNER_TYPE = `case when t.kind in ('deposit', 'split') then 'deposit' when t.kind = 'withdraw' or l.leg = 'out' then 'withdrawal' else 'reroute' end`;
+const typeOf = (scope: Scope) => (partnerView(scope) ? PARTNER_TYPE : TYPE);
 
 const NAMES: Record<string, string> = {
   blazestake: 'BlazeStake',
@@ -256,6 +269,8 @@ const sums = `
   count(*) filter (where ${VERIFIED} and l.leg = 'in' and t.kind = 'move') as reroutes_in,
   count(*) filter (where ${VERIFIED} and l.leg = 'out' and t.kind in ('move', 'move-out')) as reroutes_out,
   coalesce(sum(l.usd_value) filter (where ${VERIFIED} and l.leg = 'in'), 0) as in_usd,
+  coalesce(sum(l.usd_value) filter (where ${VERIFIED} and l.leg = 'in' and t.kind in ('deposit', 'split')), 0) as deposit_usd,
+  coalesce(sum(l.usd_value) filter (where ${VERIFIED} and l.leg = 'in' and t.kind = 'move'), 0) as reroute_in_usd,
   coalesce(sum(l.usd_value) filter (where ${VERIFIED} and l.leg = 'in' and l.method = 'protocol_program'), 0) as in_usd_program,
   coalesce(sum(l.usd_value) filter (where ${VERIFIED} and l.leg = 'in' and l.method = 'market_purchase'), 0) as in_usd_market,
   coalesce(sum(l.usd_value) filter (where ${VERIFIED} and l.leg = 'out'), 0) as out_usd,
@@ -272,12 +287,14 @@ const sums = `
 
 const usd = (value: unknown) => Math.round(num(value) * 100) / 100;
 
-function flowsOf(row: Record<string, unknown> | undefined) {
+function flowsOf(row: Record<string, unknown> | undefined, asPartner = false) {
+  const reroutesOut = num(row?.reroutes_out);
   return {
     deposits: num(row?.deposits),
-    withdrawals: num(row?.withdrawals),
+    // As a partner sees it, a Reroute out is the withdrawal it starts with
+    withdrawals: num(row?.withdrawals) + (asPartner ? reroutesOut : 0),
     reroutesIn: num(row?.reroutes_in),
-    reroutesOut: num(row?.reroutes_out),
+    ...(asPartner ? {} : { reroutesOut }),
     inflow: {
       usd: usd(row?.in_usd),
       protocolProgram: { legs: num(row?.in_program), usd: usd(row?.in_usd_program) },
@@ -325,7 +342,7 @@ export async function overview(scope: Scope, window: ReportWindow) {
     quotesOpened: ev.quote_requested ?? 0,
     quotesLeftUnsigned: ev.quote_rejected ?? 0,
     alertsOn: ev.alerts_enabled ?? 0,
-    ...flowsOf(row),
+    ...flowsOf(row, partnerView(scope)),
     transactions: { submitted: num(row?.submitted), succeeded: num(row?.succeeded), failed: num(row?.failed) },
     successRate: ended > 0 ? num(row?.succeeded) / ended : null,
   };
@@ -342,8 +359,8 @@ export async function activity(scope: Scope, window: ReportWindow) {
     pool!.query(
       `select to_char(t.created_at at time zone ${tzParam}, 'YYYY-MM-DD') as day, count(distinct t.wallet_id) as wallets,
          count(*) filter (where ${VERIFIED} and l.leg = 'in' and t.kind in ('deposit', 'split')) as deposits,
-         count(*) filter (where ${VERIFIED} and l.leg = 'out' and t.kind = 'withdraw') as withdrawals,
-         count(*) filter (where ${VERIFIED} and t.kind in ('move', 'move-out')) as reroutes
+         count(*) filter (where ${VERIFIED} and l.leg = 'out' and ${partnerView(scope) ? `t.kind in ('withdraw', 'move', 'move-out')` : `t.kind = 'withdraw'`}) as withdrawals,
+         count(*) filter (where ${VERIFIED} and ${partnerView(scope) ? `l.leg = 'in' and t.kind = 'move'` : `t.kind in ('move', 'move-out')`}) as reroutes
        from ${LEG_FROM} where ${where} group by 1`,
       p.values
     ),
@@ -414,85 +431,142 @@ async function funnelOf(scope: Scope, window: ReportWindow) {
   ];
 }
 
-/** The admin's Daily CSV: a row for every day and protocol in the window, zeros included. Exact for the admin, masked for a partner. */
-export const DAILY_COLUMNS = [
-  'day',
-  'protocol_id',
-  'protocol_name',
-  'partner',
-  'transacting_wallets',
-  'deposits',
-  'withdrawals',
-  'reroutes_in',
-  'reroutes_out',
-  'in_usd',
-  'in_protocol_program_usd',
-  'in_market_purchase_usd',
-  'out_usd',
-  'out_protocol_program_usd',
-  'out_market_sale_usd',
-  'net_usd',
-  'succeeded',
-  'failed',
-  'submitted',
-  'interacting_wallets',
-  'interactions',
-  'route_opens',
-] as const;
+// ---------- Report tables: what a person downloads ----------
 
-export async function dailyByProtocol(scope: Scope, window: ReportWindow, partnerOf: (protocol: string) => string = () => '') {
+/** The first and last day a window covers, in its timezone */
+export function windowDays(window: ReportWindow): { first: string; last: string } {
+  const days = daysOf(window);
+  return { first: days[0] ?? window.from.slice(0, 10), last: days[days.length - 1] ?? window.from.slice(0, 10) };
+}
+
+/**
+ * The daily report: a row per day (and protocol, when there are several) with what came in, what left and what it
+ * was worth. Deposits and Reroutes in apart; withdrawals as a partner sees them, with a Reroute out among them.
+ * Rows start on each protocol's first day with any activity in the window: days before carry nothing. The bought and
+ * sold on market columns show only when the period has any (decision D2: shown apart from the protocol's program).
+ * A partner's wallets per day read "fewer than 5" from 1 to 4; the total is the distinct wallets over the period.
+ */
+export async function dailyReport(scope: Scope, window: ReportWindow, name: string): Promise<Table> {
   const p = new Params();
   const where = legWhere(scope, window, p);
   const tz = p.add(window.tz);
   const pe = new Params();
   const ew = eventWhere(scope, window, pe);
   const etz = pe.add(window.tz);
-  const [legs, events] = await Promise.all([
+  const pt = new Params();
+  const tw = legWhere(scope, window, pt);
+  const [legs, events, totals] = await Promise.all([
     pool!.query(`select to_char(t.created_at at time zone ${tz}, 'YYYY-MM-DD') as day, l.protocol_id, ${sums} from ${LEG_FROM} where ${where} group by 1, 2`, p.values),
     pool!.query(
-      `select to_char(e.received_at at time zone ${etz}, 'YYYY-MM-DD') as day, e.protocol_id, count(*) as interactions,
-         count(*) filter (where e.event_name = 'opportunity_viewed') as opens, count(distinct e.wallet_id) as wallets
+      `select to_char(e.received_at at time zone ${etz}, 'YYYY-MM-DD') as day, e.protocol_id,
+         count(*) filter (where e.event_name = 'opportunity_viewed') as opens
        from activity_events e left join wallets w on w.id = e.wallet_id where ${ew} group by 1, 2`,
       pe.values
     ),
+    pool!.query(`select count(distinct t.wallet_id) filter (where ${VERIFIED}) as wallets from ${LEG_FROM} where ${tw}`, pt.values),
   ]);
-  const wallets = (n: number) => (scope.audience === 'partner' ? mask(n) : n);
   const legRows = new Map(legs.rows.map((row) => [`${row.day}|${row.protocol_id}`, row]));
-  const eventRows = new Map(events.rows.map((row) => [`${row.day}|${row.protocol_id}`, row]));
+  const openRows = new Map(events.rows.map((row) => [`${row.day}|${row.protocol_id}`, num(row.opens)]));
+  const firstDay = new Map<string, string>();
+  for (const row of [...legs.rows, ...events.rows]) {
+    const seen = firstDay.get(row.protocol_id);
+    if (!seen || row.day < seen) firstDay.set(row.protocol_id, row.day);
+  }
   const protocols = [...scope.protocols].sort((a, b) => protocolName(a).localeCompare(protocolName(b)));
-  const rows: Record<(typeof DAILY_COLUMNS)[number], string | number>[] = [];
+  const several = protocols.length > 1;
+  const masked = scope.audience === 'partner';
+  const rows: Record<string, unknown>[] = [];
   for (const day of daysOf(window)) {
     for (const protocol of protocols) {
+      const first = firstDay.get(protocol);
+      if (!first || day < first) continue;
       const leg = legRows.get(`${day}|${protocol}`);
-      const ev = eventRows.get(`${day}|${protocol}`);
-      const f = flowsOf(leg);
+      const reroutesOut = num(leg?.reroutes_out);
+      const wallets = num(leg?.wallets);
       rows.push({
         day,
-        protocol_id: protocol,
-        protocol_name: protocolName(protocol),
-        partner: partnerOf(protocol),
-        transacting_wallets: wallets(num(leg?.wallets)),
-        deposits: f.deposits,
-        withdrawals: f.withdrawals,
-        reroutes_in: f.reroutesIn,
-        reroutes_out: f.reroutesOut,
-        in_usd: f.inflow.usd,
-        in_protocol_program_usd: f.inflow.protocolProgram.usd,
-        in_market_purchase_usd: f.inflow.marketPurchase.usd,
-        out_usd: f.outflow.usd,
-        out_protocol_program_usd: f.outflow.protocolProgram.usd,
-        out_market_sale_usd: f.outflow.marketSale.usd,
-        net_usd: f.netUsd,
-        succeeded: num(leg?.succeeded),
-        failed: num(leg?.failed),
-        submitted: num(leg?.submitted),
-        interacting_wallets: wallets(num(ev?.wallets)),
-        interactions: num(ev?.interactions),
-        route_opens: num(ev?.opens),
+        protocol: protocolName(protocol),
+        deposits: num(leg?.deposits),
+        deposited: usd(leg?.deposit_usd),
+        reroutesIn: num(leg?.reroutes_in),
+        reroutedIn: usd(leg?.reroute_in_usd),
+        boughtOnMarket: usd(leg?.in_usd_market),
+        withdrawals: num(leg?.withdrawals) + reroutesOut,
+        withdrawn: usd(leg?.out_usd),
+        soldOnMarket: usd(leg?.out_usd_market),
+        net: usd(num(leg?.in_usd) - num(leg?.out_usd)),
+        wallets: masked ? mask(wallets) : wallets,
+        routeViews: openRows.get(`${day}|${protocol}`) ?? 0,
       });
     }
   }
-  return rows;
+  const sum = (key: string) => rows.reduce((total, row) => total + (typeof row[key] === 'number' ? (row[key] as number) : 0), 0);
+  const market = rows.some((row) => (row.boughtOnMarket as number) > 0 || (row.soldOnMarket as number) > 0);
+  const columns: Column[] = [
+    { key: 'day', label: 'Date', kind: 'date' },
+    ...(several ? [{ key: 'protocol', label: 'Protocol', kind: 'text' as const }] : []),
+    { key: 'deposits', label: 'Deposits', kind: 'int' },
+    { key: 'deposited', label: 'Deposited (USD)', kind: 'usd' },
+    { key: 'reroutesIn', label: 'Reroutes in', kind: 'int' },
+    { key: 'reroutedIn', label: 'Rerouted in (USD)', kind: 'usd' },
+    ...(market ? [{ key: 'boughtOnMarket', label: 'Bought on market (USD)', kind: 'usd' as const }] : []),
+    { key: 'withdrawals', label: 'Withdrawals', kind: 'int' },
+    { key: 'withdrawn', label: 'Withdrawn (USD)', kind: 'usd' },
+    ...(market ? [{ key: 'soldOnMarket', label: 'Sold on market (USD)', kind: 'usd' as const }] : []),
+    { key: 'net', label: 'Net (USD)', kind: 'usd' },
+    { key: 'wallets', label: 'Wallets', kind: 'int' },
+    { key: 'routeViews', label: 'Route views', kind: 'int' },
+  ];
+  const total: Record<string, unknown> = { day: 'Total', protocol: '', wallets: num(totals.rows[0]?.wallets), routeViews: sum('routeViews') };
+  for (const key of ['deposits', 'reroutesIn', 'withdrawals']) total[key] = sum(key);
+  for (const key of ['deposited', 'reroutedIn', 'boughtOnMarket', 'withdrawn', 'soldOnMarket', 'net']) total[key] = usd(sum(key));
+  return { name, columns, rows, total };
+}
+
+const TYPE_LABELS: Record<string, string> = { deposit: 'Deposit', withdrawal: 'Withdrawal', reroute: 'Reroute in' };
+const STATE_LABELS: Record<string, string> = { submitted: 'Submitted', confirmed: 'Confirmed', finalized: 'Finalized', failed: 'Failed', expired: 'Expired' };
+
+/**
+ * The transactions report: every leg, oldest first, as a person reads it. Time, type (Deposit, Reroute in,
+ * Withdrawal), amount, token, value, and the wallet and signature when wallet-level detail is on. Protocol (several
+ * protocols), Route (two routes of one protocol by different names), How (its program, or the market) and Status
+ * (some haven't landed) show only when they say something.
+ */
+export function transactionsReport(scope: Scope, records: TransactionRecord[], name: string): Table {
+  const rows = [...records]
+    .sort((a, b) => (a.block_time ?? a.hermes_recorded_at).localeCompare(b.block_time ?? b.hermes_recorded_at))
+    .map((r) => ({
+      time: r.block_time ?? r.hermes_recorded_at,
+      protocol: r.protocol_name,
+      route: getRoute(r.opportunity_id)?.name ?? r.opportunity_id,
+      type: r.transaction_type === 'reroute' && r.leg === 'out' ? 'Reroute out' : TYPE_LABELS[r.transaction_type] ?? r.transaction_type,
+      how: r.method === 'market_purchase' ? 'Bought on market' : r.method === 'market_sale' ? 'Sold on market' : r.method === 'protocol_program' ? `${r.protocol_name}'s program` : '',
+      amount: r.token_amount,
+      token: r.asset_symbol,
+      value: r.usd_value,
+      wallet: r.wallet_address,
+      transaction: r.transaction_signature,
+      status: STATE_LABELS[r.verification_status] ?? r.verification_status,
+    }));
+  // A Route column only when one protocol's rows hold two routes by different names (Kamino Lend and a Kamino vault)
+  const names = new Map<string, Set<string>>();
+  for (const row of rows) names.set(row.protocol, (names.get(row.protocol) ?? new Set()).add(row.route));
+  const manyRoutes = [...names.values()].some((set) => set.size > 1);
+  const market = records.some((r) => r.method === 'market_purchase' || r.method === 'market_sale');
+  const settled = records.every((r) => (r.verification_status === 'confirmed' || r.verification_status === 'finalized') && r.attribution_status === 'verified');
+  const columns: Column[] = [
+    { key: 'time', label: 'Time (UTC)', kind: 'datetime' },
+    ...(scope.protocols.length > 1 ? [{ key: 'protocol', label: 'Protocol', kind: 'text' as const }] : []),
+    ...(manyRoutes ? [{ key: 'route', label: 'Route', kind: 'text' as const }] : []),
+    { key: 'type', label: 'Type', kind: 'text' },
+    ...(market ? [{ key: 'how', label: 'How', kind: 'text' as const }] : []),
+    { key: 'amount', label: 'Amount', kind: 'amount' },
+    { key: 'token', label: 'Token', kind: 'text' },
+    { key: 'value', label: 'Value (USD)', kind: 'usd' },
+    ...(scope.walletLevel ? [{ key: 'wallet', label: 'Wallet', kind: 'text' as const }, { key: 'transaction', label: 'Transaction', kind: 'tx' as const }] : []),
+    ...(settled ? [] : [{ key: 'status', label: 'Status', kind: 'text' as const }]),
+  ];
+  return { name, columns, rows };
 }
 
 export interface VolumeRow {
@@ -612,7 +686,7 @@ export async function opportunities(scope: Scope, window: ReportWindow) {
     const route = getRoute(id);
     const leg = legs.rows.find((row) => row.route_id === id);
     const ev = (name: string) => num(events.rows.find((row) => row.route_id === id && row.event_name === name)?.n);
-    const flows = flowsOf(leg);
+    const flows = flowsOf(leg, partnerView(scope));
     return {
       opportunityId: id,
       name: route?.name ?? id,
@@ -676,7 +750,8 @@ export interface TransactionRecord {
   hermes_recorded_at: string;
 }
 
-const RECORD_SELECT = `l.*, ${RECORD_ID()} as record_id, t.signature, t.kind, t.slot, t.block_time, w.address, ${PARTNER_STATE} as state, ${TYPE} as type`;
+const recordSelect = (scope: Scope) =>
+  `l.*, ${RECORD_ID()} as record_id, t.signature, t.kind, t.slot, t.block_time, w.address, ${PARTNER_STATE} as state, ${typeOf(scope)} as type`;
 
 function recordOf(row: Record<string, any>, scope: Scope): TransactionRecord {
   return {
@@ -723,7 +798,7 @@ export async function transactions(scope: Scope, window: ReportWindow, query: Tr
     const bySymbol = TOKENS[asset as InputToken]?.mint;
     parts.push(`l.asset_mint = ${p.add(bySymbol ?? query.asset)}`);
   }
-  if (query.type) parts.push(`${TYPE} = ${p.add(query.type)}`);
+  if (query.type) parts.push(`${typeOf(scope)} = ${p.add(query.type)}`);
   if (query.status) parts.push(`${PARTNER_STATE} = ${p.add(query.status)}`);
   if (query.attribution) parts.push(`l.attribution_status = ${p.add(query.attribution)}`);
   if (query.method) parts.push(`l.method = ${p.add(query.method)}`);
@@ -737,7 +812,7 @@ export async function transactions(scope: Scope, window: ReportWindow, query: Tr
   const limit = p.add(query.limit + 1);
   const rows = (
     await pool!.query(
-      `select ${RECORD_SELECT} from ${LEG_FROM} where ${parts.join(' and ')}
+      `select ${recordSelect(scope)} from ${LEG_FROM} where ${parts.join(' and ')}
        order by date_trunc('milliseconds', l.created_at) desc, record_id desc limit ${limit}`,
       p.values
     )
@@ -761,7 +836,7 @@ export async function transactionBySignature(scope: Scope, signature: string) {
     `l.attribution_status <> 'unresolved'`,
   ];
   if (scope.include !== 'all' || scope.audience === 'partner') parts.push(`(t.wallet_id is null or w.class = 'user')`);
-  const rows = (await pool!.query(`select ${RECORD_SELECT} from ${LEG_FROM} where ${parts.join(' and ')} order by l.leg`, p.values)).rows;
+  const rows = (await pool!.query(`select ${recordSelect(scope)} from ${LEG_FROM} where ${parts.join(' and ')} order by l.leg`, p.values)).rows;
   return rows.length ? rows.map((row) => recordOf(row, scope)) : null;
 }
 
@@ -776,47 +851,4 @@ export async function allTransactions(scope: Scope, window: ReportWindow, query:
     if (!page.nextCursor) return out;
     cursor = page.nextCursor;
   }
-}
-
-export const CSV_COLUMNS: (keyof TransactionRecord)[] = [
-  'hermes_record_id',
-  'transaction_signature',
-  'wallet_address',
-  'protocol_id',
-  'protocol_name',
-  'opportunity_id',
-  'transaction_type',
-  'leg',
-  'method',
-  'asset_symbol',
-  'token_mint',
-  'token_amount',
-  'amount_source',
-  'receipt_symbol',
-  'receipt_mint',
-  'receipt_amount',
-  'usd_value',
-  'price_source',
-  'price_timestamp',
-  'block_time',
-  'slot',
-  'verification_status',
-  'attribution_status',
-  'hermes_recorded_at',
-];
-
-const cell = (value: unknown): string => {
-  if (value == null) return '';
-  const text = typeof value === 'object' ? JSON.stringify(value) : String(value);
-  // A cell that starts like a formula is quoted, so a spreadsheet never runs it
-  const safe = /^[=+\-@\t\r]/.test(text) && !/^-?\d/.test(text) ? `'${text}` : text;
-  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-};
-
-/** A CSV: a header block of # lines, then the columns and rows */
-export function toCsv(header: Record<string, unknown>, columns: string[], rows: Record<string, unknown>[]): string {
-  const lines = Object.entries(header).map(([key, value]) => `# ${key}: ${typeof value === 'object' ? JSON.stringify(value) : String(value)}`);
-  lines.push(columns.join(','));
-  for (const row of rows) lines.push(columns.map((column) => cell(row[column])).join(','));
-  return `${lines.join('\n')}\n`;
 }
