@@ -710,7 +710,7 @@ function RailLink({ to, label, tip, icon: Icon, current, tone, onClick }: { to: 
       {Icon && tone && <span aria-hidden="true" className={cn("absolute right-1.5 top-1.5 size-2 rounded-full ring-2 ring-card", toneDot(tone))} />}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute left-full top-1/2 z-40 ml-3 -translate-y-1/2 whitespace-nowrap rounded-tile bg-foreground px-2 py-1 text-small font-medium text-background opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+        className="pointer-events-none absolute left-full top-1/2 z-40 ml-3 -translate-y-1/2 whitespace-nowrap rounded-tile border border-hairline bg-card px-2 py-1 text-small font-medium text-foreground opacity-0 shadow-menu transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
       >
         {tip}
       </span>
