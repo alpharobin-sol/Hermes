@@ -68,7 +68,6 @@ export function YearInRoute({
   const Heading = heading
   const added = year.endSol - AMOUNT
   const { min, max } = niceRange([...year.points.map((point) => point.value), AMOUNT])
-  const step = (max - min) / 4
   const facts: MarketFact[] = year.usd
     ? [
         { label: `${AMOUNT} SOL then`, value: usd(year.usd.then), note: `SOL at $${year.usd.solThen.toFixed(2)} on ${longDay(year.from)}` },
@@ -85,7 +84,7 @@ export function YearInRoute({
   const tableRows = year.points.filter((_, i) => i % 30 === 0 || i === year.points.length - 1)
 
   return (
-    <div className={`@container min-w-0 [--chart-1:#b5651d] dark:[--chart-1:#c98a3a]${className ? ` ${className}` : ""}`}>
+    <div className={`@container min-w-0${className ? ` ${className}` : ""}`}>
       <Heading className="text-lead font-semibold">{year.full ? `A year in ${symbol}` : `${symbol} since ${longDay(year.from)}`}</Heading>
       <p className="mt-1 text-small text-muted-foreground">
         {AMOUNT} SOL put into {symbol} on {longDay(year.from)} would sell for {sol(year.endSol)} at the last close, on {record.pool.name} (
@@ -95,15 +94,12 @@ export function YearInRoute({
         <LineChart
           data={year.points}
           format={sol}
-          axisFormat={(value) => value.toFixed(step < 0.1 ? 2 : 1)}
           height={200}
           min={min}
           max={max}
           reference={{ value: AMOUNT, label: `Held as SOL, ${AMOUNT}` }}
           between
-          tag
-          tagFormat={(value) => value.toFixed(2)}
-          area={false}
+          extremes
           label={`${AMOUNT} SOL in ${symbol} since ${longDay(year.from)}, in SOL at each day's close`}
           tableHead={["Day", `In ${symbol}`]}
           when={longDay}

@@ -285,6 +285,20 @@ export const TX_STATUS_LABEL: Record<TxStatus, string> = {
   mismatch: "Not this build",
 }
 
+// Where each stage stands, as the status chip's icon: built is a dashed circle, signed half, confirmed three quarters,
+// finalized a check
+export const TX_STATUS_ICON: Record<TxStatus, "pending" | "progress" | "review" | "done" | "failed" | "alert" | "expired" | "off"> = {
+  initiated: "pending",
+  signature_received: "progress",
+  verification_error: "alert",
+  confirmed: "review",
+  finalized: "done",
+  failed: "failed",
+  expired: "expired",
+  abandoned: "off",
+  mismatch: "alert",
+}
+
 export const TX_STATUS_TONE: Record<TxStatus, "good" | "warning" | "critical" | "info"> = {
   initiated: "info",
   signature_received: "info",

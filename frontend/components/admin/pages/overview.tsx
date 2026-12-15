@@ -168,7 +168,9 @@ export function OverviewPage() {
                 {health.history.enabled ? (
                   <Badge tone="good">{health.history.lastSnapshot ? `Last ${ago(health.history.lastSnapshot)}` : "Recording"}</Badge>
                 ) : (
-                  <Badge tone="critical">Off</Badge>
+                  <Badge tone="critical" icon="off">
+                    Off
+                  </Badge>
                 )}
               </dd>
             </div>

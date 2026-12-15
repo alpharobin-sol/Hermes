@@ -417,6 +417,7 @@ export function Segmented<T extends string>({
   size = 36,
   fill,
   fit,
+  strong,
 }: {
   options: { value: T; label: string }[]
   value: T
@@ -426,6 +427,7 @@ export function Segmented<T extends string>({
   size?: 28 | 32 | 36 | 40
   fill?: string
   fit?: boolean // as wide as its labels, not the row
+  strong?: boolean // the picked one filled in the text colour, as a chart's range is
 }) {
   const { c } = useTheme()
   return (
@@ -457,13 +459,17 @@ export function Segmented<T extends string>({
               alignItems: 'center',
               justifyContent: 'center',
               paddingHorizontal: fit ? (size <= 28 ? 12 : 14) : 10,
-              backgroundColor: on ? c.secondary : 'transparent',
+              backgroundColor: on ? (strong ? c.foreground : c.secondary) : 'transparent',
             }}
           >
             <Text
               maxFontSizeMultiplier={1.2}
               numberOfLines={1}
-              style={{ ...type.small, fontFamily: fonts.semibold, color: on ? c.foreground : c.muted }}
+              style={{
+                ...type.small,
+                fontFamily: fonts.semibold,
+                color: on ? (strong ? c.background : c.foreground) : c.muted,
+              }}
             >
               {option.label}
             </Text>
