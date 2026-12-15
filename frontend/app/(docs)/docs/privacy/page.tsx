@@ -155,7 +155,14 @@ export default function Privacy() {
           mark every 5 minutes the API runs, with how many routes had a live rate, kept 90 days) and its watch&apos;s
           record (each sign it saw on a route, on a staking token anywhere on Solana or in a protocol&apos;s program code,
           the reading against its normal, and whether it paused deposits, kept 90 days) are about routes, tokens,
-          protocols and Hermes itself, not people.
+          protocols and Hermes itself, not people. So are the records behind the Solana activity page: the addresses of
+          the pools it tracks with their DEX and tokens, and a log of each read from CoinGecko and the chain (what was asked
+          for, what came back and any error, kept 30 days). CoinGecko&apos;s figures themselves are kept in memory only.
+        </p>
+        <p>
+          The Solana activity page and each route&apos;s globe place validators&apos; stake in a country from the public
+          network address each validator announces on Solana. Those addresses are read in memory and never stored. Hermes
+          never places you, your IP address or your wallet on a map, and the globe reads nothing about where you are.
         </p>
       </Section>
 
@@ -307,6 +314,10 @@ export default function Privacy() {
             ],
             ["DexScreener", "Lists the pools of $HERMES for its page and for the buys Tala posts. No wallet or other data about you goes to it"],
             [
+              "DB-IP",
+              "The API downloads its free country database once a month to place validators' public network addresses in a country. Nothing about you goes to it",
+            ],
+            [
               "Jito",
               "Your browser sends it the swaps you sign, to land them away from front-running. The API reads Jito's recent tips to price each swap's tip",
             ],
@@ -316,7 +327,7 @@ export default function Privacy() {
             ],
             [
               "CoinGecko",
-              "The API reads market prices (live while a route page is open) and price history, DEX pools, holders, token authorities and where tokens trade, for the route pages, the price check, Portfolio and the Android app, and the trades in the Hermes token's pools for Tala's buys. No wallet or other data about you goes to it",
+              "The API reads market prices (live while a route page is open) and price history, DEX pools, holders, token authorities and where tokens trade, for the route pages, the price check, Portfolio and the Android app, the pools and tokens on the Solana activity page, and the trades in the Hermes token's pools for Tala's buys. No wallet or other data about you goes to it",
             ],
             ["Anthropic", "Writes Tala's answers, when they are on"],
           ]}

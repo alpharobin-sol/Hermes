@@ -13,6 +13,7 @@ const COLUMNS = [
       { href: "/app", label: "Launch app" },
       { href: "/seeker", label: "Android app" },
       { href: "/routes", label: "Routes" },
+      { href: "/intelligence", label: "Solana activity" },
       { href: "/app/portfolio", label: "Portfolio" },
       { href: "/docs", label: "Docs" },
       { href: "/docs/api", label: "API" },

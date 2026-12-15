@@ -6,6 +6,7 @@ import {
   Braces,
   Cookie,
   Gauge,
+  Globe2,
   Handshake,
   Lock,
   MessageCircle,
@@ -224,6 +225,23 @@ export const DOC_GROUPS: DocGroup[] = [
         ],
         keywords:
           "coingecko geckoterminal price fair mint authority freeze authority markets exchanges depth liquidity drain pools live stream websocket peg holders top holders",
+      },
+      {
+        slug: "intelligence",
+        title: "Solana activity",
+        summary: "Stake by country and how tracked pools trade",
+        description:
+          "How Hermes's Solana activity page works: where Solana's stake runs by the country each validator's server is hosted in, and how the pools Hermes tracks trade, with every formula and source.",
+        icon: Globe2,
+        sections: [
+          { id: "stake", title: "Where stake runs" },
+          { id: "markets", title: "The tracked pools" },
+          { id: "formulas", title: "How each number is worked out" },
+          { id: "limits", title: "What it can’t tell you" },
+          { id: "sources", title: "Where the data comes from" },
+        ],
+        keywords:
+          "globe intelligence stake country validators geography db-ip markets pools dex liquidity volume growth turnover concentration herfindahl coingecko geckoterminal",
       },
     ],
   },

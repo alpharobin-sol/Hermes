@@ -632,6 +632,40 @@ const SCHEMA = `
   );
   create index if not exists partner_exports_partner on partner_exports (partner_id, created_at desc);
 
+  -- Solana activity (services/solana-activity.ts, 15 Dec 2026): the pools in Hermes's tracked dataset, by address, and
+  -- when Hermes first and last saw each. Identifiers only: CoinGecko's numbers stay in memory, never here.
+  create table if not exists activity_pools (
+    network text not null default 'solana',
+    address text not null,
+    dex_id text not null,
+    base_mint text not null,
+    quote_mint text not null,
+    sources text[] not null default '{}',
+    tracked boolean not null default true,
+    first_seen_at timestamptz not null default now(),
+    last_seen_at timestamptz not null default now(),
+    primary key (network, address)
+  );
+  -- Every read behind the Solana activity page (services/ingestion.ts): job, timing, counts, outcome. 30 days.
+  create table if not exists ingestion_runs (
+    id bigserial primary key,
+    job text not null,
+    provider text not null,
+    started_at timestamptz not null,
+    finished_at timestamptz,
+    status text not null,
+    requested integer not null default 0,
+    received integer not null default 0,
+    inserted integer not null default 0,
+    updated integer not null default 0,
+    rejected integer not null default 0,
+    calls integer not null default 0,
+    error_category text,
+    error text,
+    detail jsonb not null default '{}'
+  );
+  create index if not exists ingestion_runs_job on ingestion_runs (job, started_at desc);
+
   -- How the intelligence pipeline itself is doing, per day: events received, refused and why, duplicates, write
   -- failures, transactions verified and verification errors. Counts only, 90 days.
   create table if not exists analytics_health (

@@ -20,6 +20,15 @@ import { walletStats } from '../services/wallets';
 import { checkAlertsNow } from '../services/alerts';
 import { DepositError } from '../services/errors';
 import { audit, auditQuietly, auditRows, verifyChain } from './audit';
+import { recentRuns } from '../services/ingestion';
+import {
+  activityHealth,
+  runNow as runActivityNow,
+  saveConfig as saveActivityConfig,
+  trackingConfig,
+  validateConfig as validateActivityConfig,
+} from '../services/solana-activity';
+import { solanaStakeGeography } from '../services/stake-geo';
 import {
   AdminRequest,
   adminGate,
@@ -576,6 +585,52 @@ router.get('/data', requireAdmin('viewer'), async (_req, res) => {
 router.get('/intelligence', requireAdmin('viewer'), async (_req, res) => {
   try {
     return res.json({ success: true, data: await intelReport() });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// ---------- Solana activity: the market data behind hermesagg.xyz/intelligence ----------
+
+// What each read did, how fresh the data is, the tracking settings and the plan's budget
+router.get('/solana-activity', requireAdmin('viewer'), async (_req, res) => {
+  try {
+    const [runs, geo] = await Promise.all([recentRuns(60), solanaStakeGeography().catch(() => null)]);
+    return res.json({
+      success: true,
+      data: {
+        ...activityHealth(),
+        runs,
+        stake: geo ? { readAt: geo.readAt, epoch: geo.epoch, validators: geo.validators, located: geo.located, countries: geo.countries.length, month: geo.countryData.month } : null,
+      },
+    });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// The tracking settings: tokens and pools to add or leave out, the floors and the pool cap (owner)
+router.put('/solana-activity/config', requireAdmin('owner'), async (req: AdminRequest, res) => {
+  try {
+    const checked = validateActivityConfig(req.body);
+    if ('error' in checked) throw new DepositError(checked.error, 400);
+    const before = trackingConfig();
+    await change(req, 'solana-activity.config', null, before, checked.config, async () => {
+      if (!(await saveActivityConfig(checked.config))) throw new DepositError('The database is unavailable, so the settings were not saved', 503);
+    });
+    return res.json({ success: true, data: trackingConfig() });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// Run a read now: discovery, pools, tokens or candles (operator)
+router.post('/solana-activity/run', requireAdmin('operator'), async (req: AdminRequest, res) => {
+  try {
+    const job = z.enum(['discovery', 'pools', 'assets', 'candles']).parse(req.body?.job);
+    const started = await change(req, 'solana-activity.run', job, null, { job }, async () => runActivityNow(job));
+    if (!started) throw new DepositError('Solana activity is off or has no CoinGecko key', 409);
+    return res.json({ success: true, data: { started: job } });
   } catch (error) {
     return fail(res, error);
   }

@@ -19,6 +19,7 @@ import { apiLimiter, expensiveGlobalLimiter, expensivePerClientLimiter, EXPENSIV
 import { historyEnabled, lastSnapshot } from '../services/history';
 import { talaWebhook } from '../tala';
 import statusRouter from './status';
+import intelligenceRouter from './intelligence';
 import v1Router from './v1';
 import mcpRouter, { mcpParseError } from './mcp';
 import adminRouter, { adminCors } from '../admin/router';
@@ -122,6 +123,7 @@ export function createApp(): Express {
   app.use('/api/peg', pegRouter);
   app.use('/api/market-check', marketCheckRouter);
   app.use('/api/token', tokenRouter);
+  app.use('/api/intelligence', intelligenceRouter);
   // The app's in-app events for the admin, sent only after Accept All (services/events.ts)
   app.use('/api/analytics', analyticsRouter);
   app.use('/api', statusRouter);
