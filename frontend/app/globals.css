@@ -431,9 +431,13 @@
   .sb:not([data-rail]) .sb-narrow {
     display: none;
   }
-  /* Search is a field: a fill at rest */
+  /* Search is a field: a fill at rest. Its corner is the key's plus the 8px between them (outer r = inner r + gap),
+     so the key sits in the field's curve; folded to the rail it keeps the rows' corner. */
   .sb-row.sb-search {
     @apply bg-card hover:bg-secondary;
+  }
+  .sb:not([data-rail]) .sb-row.sb-search {
+    @apply rounded-field;
   }
   /* Folded to the rail, a count becomes a dot on its icon and a name becomes a tooltip */
   .sb-dot {

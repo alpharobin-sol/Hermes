@@ -331,7 +331,7 @@ function Hero({ routes }: { routes: YieldRoute[] | null }) {
   const columns = routes ? boardColumns(routes) : []
   return (
     <section className="site-frame pt-4 md:pt-8">
-      <figure className="m-0 rounded-t-[100px] rounded-b-card border border-gilt bg-card p-1 md:rounded-t-[246px] md:p-1.5">
+      <figure className="m-0 rounded-t-[100px] rounded-b-card border border-gilt bg-card p-1 md:rounded-t-[245px]">
         <HeroFresco
           src={banner}
           depth={bannerDepth}
