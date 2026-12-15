@@ -11,11 +11,13 @@
 
 **Mainnet beta on Solana:** real funds, capped per deposit · SOL and USDC · non-custodial · no Hermes fee today
 
-**[Hermes for Android](mobile/README.md)** on Solana Seeker · Long Tail hackathon: [everything built from 1 December](#built-from-1-december-2026)
+**[Hermes for Android](mobile/README.md)** on Solana Seeker
+
+Long Tail hackathon: [Set up](#set-up) · [How CoinGecko API is used](#how-coingecko-api-is-used) · [How Solana is used](#how-solana-is-used) · [Built from 1 December](#built-from-1-december-2026)
 
 </div>
 
-![Hermes: your guide to Solana yield](.github/assets/readme-home.jpg)
+![The app on a computer: every SOL route quoting 10 SOL after costs, Jito picked with its live APY, Safety Score and what a deposit costs, and the deposit panel](.github/assets/readme-app.jpg)
 
 ---
 
@@ -33,7 +35,6 @@ A swap aggregator finds the best route for a trade. Hermes does the same for Sol
 | **4. Deposit** | Hermes builds the transaction, checks it and simulates it. Your wallet signs. |
 | **5. Watch** | Portfolio tracks what you hold and earn. Alerts tell you when a rate drops or a better route appears, and Reroute moves you in signed steps. |
 
-![The app: every SOL route with its live APY and Safety Score, and one route's score part by part](.github/assets/readme-app.jpg)
 
 ## What works today
 
@@ -53,9 +54,56 @@ A swap aggregator finds the best route for a trade. Hermes does the same for Sol
 | **Route pages** | Live | A page per route, such as [JitoSOL APY today](https://www.hermesagg.xyz/routes/jitosol), with its live APY, score and what can go wrong. |
 | **Tala** | Live | [@TalaisHermesbot](https://t.me/TalaisHermesbot), the Telegram group's moderator, the buys feed and the alerts sender. |
 
+## How CoinGecko API is used
+
+Hermes reads rates and safety from the chain. CoinGecko adds the market side: what the token you hold trades at, and how it has traded, so you see both before you sign.
+
+![A route page's On the market section: JitoSOL's market price against the SOL behind it, its worst close in a year, holders, and a year in JitoSOL against holding SOL, with Data powered by CoinGecko](.github/assets/readme-coingecko.jpg)
+
+| What you see | CoinGecko API |
+| --- | --- |
+| A staking token's market price against the SOL behind it in its pool, live while a route's Details are open | `/simple/price`, WebSocket `CGSimplePrice` |
+| The gap over 7, 30 or 90 days, USDC against $1, and Portfolio's yield split from SOL's own move | `/coins/{id}/market_chart` |
+| A year on the market: the worst close under its value, and 10 SOL in the token against 10 SOL held | `/onchain/networks/solana/pools/{pool}/ohlcv/day` |
+| Its trading pools and their depth, and an alert when they empty | `/onchain/networks/solana/tokens/{mint}/pools` |
+| Who holds it, and who can mint or freeze it | `/onchain/networks/solana/tokens/{mint}/info`, `/top_holders`, `/holders_chart` |
+| Every market it trades on, with the selling that moves its price 2% | `/coins/{id}/tickers?depth=true` |
+| A price check in every swap, Portfolio in dollars and the Android widget | `/simple/price` |
+| The DEX pools on [Solana activity](https://www.hermesagg.xyz/intelligence) and in each route's globe | `/onchain/networks/solana/pools`, `/new_pools`, `/pools/multi/{addresses}`, `/tokens/multi/{mints}`, `/coins/markets` |
+| Each $HERMES buy in the Telegram group, seconds after it lands | WebSocket `OnchainTrade` |
+
+- **Server side only.** Hermes's API holds the key, calls CoinGecko and serves the answers to the site and the Android app. No key ships in an app or in this repo.
+- **One budget.** A single price read a minute answers every caller, the slower data is kept for up to 6 hours, and each WebSocket stream stops at a daily credit cap. Code: [`backend/src/services/coingecko.ts`](backend/src/services/coingecko.ts).
+- **Credited where it shows.** Every screen with CoinGecko data says "Data powered by" beside CoinGecko's logo, linked to CoinGecko, and "On-chain data provided by GeckoTerminal" beside onchain data.
+- **On Hermes's own pages only.** CoinGecko's data never goes into Hermes's public API, MCP server or webhooks.
+
+Every row with its question and endpoint: [How Coingecko API is used](mobile/README.md#how-coingecko-api-is-used) in the Android app's README.
+
+## How Solana is used
+
+Hermes runs on Solana mainnet beta with real funds. It reads the chain to rate each route, builds the transactions you sign, and checks them on chain once they land.
+
+![Solana activity: Solana's 414.87M staked SOL by country on a globe, Germany 32.2%, from 682 validators](.github/assets/readme-solana.jpg)
+
+| Part | What Hermes does on Solana |
+| --- | --- |
+| **Rates** | Reads each staking route's stake pool account: the SOL it holds against the tokens out, epoch by epoch, over each epoch's real length from its first block. Marinade's state for mSOL, Sanctum Infinity's pool for INF and Project 0's bank accounts for its lending rate. |
+| **Safety Score** | Validator spread from each stake pool's validator list, and a backing check that the pool's validators and reserve cover what holders are owed. Deposit limits, LTVs and the collateral behind each Kamino reserve come from Kamino's market and reserve accounts. |
+| **Deposits** | Builds every transaction unsigned, version 0, with you as fee payer and the only signer: stake pool deposits (Jito), Marinade's deposit, Jupiter swaps, Jupiter Lend deposits, and Project 0 deposits built from its program's IDL. Kamino's come from Kamino's transaction API and pass Hermes's checks first. Each is simulated before your wallet sees it, its compute limit set from the simulation and its priority fee capped. |
+| **Signing and sending** | Your wallet signs: Solana Wallet Adapter on the web, Mobile Wallet Adapter on Android (Seed Vault on Seeker). Swaps carry a Jito tip and Jito's DontFront marker and go to Jito's block engine, with the network as the fallback. Hermes follows each one until it lands or its blockhash expires. |
+| **Rent** | Reads rent from the chain, counts which accounts your wallet already holds, and closes every account a full withdrawal empties, its rent back to you. |
+| **After it lands** | Matches the landed transaction to the one Hermes built, reads what moved in and out of the wallet, and measures each swap against its quote. |
+| **Portfolio** | Your token accounts and your Kamino and Project 0 positions, and what staking tokens and Jupiter Lend have earned, from the wallet's history. |
+| **The watch** | Reads the stake pools behind every route and the programs each route runs on, so a token whose value is pushed, as in the Hylo exploit on 11 Dec 2026, pauses deposits into the routes exposed to it. Withdrawals never stop. |
+| **Solana activity** | Places each validator's stake in a country from Solana's vote accounts and the address each validator announces. |
+| **Names and identity** | SNS and AllDomains names on the web, and the `.skr` name and Seeker Genesis Token on Android. |
+| **$HERMES** | Hermes's SPL token: supply, mint and freeze authorities and holders, read from the chain on [hermesagg.xyz/token](https://www.hermesagg.xyz/token). |
+
+How the Android app uses Solana Mobile: [How Solana Mobile is used](mobile/README.md#how-solana-mobile-is-used).
+
 ## Built from 1 December 2026
 
-Hermes went live on 23 October 2026 with live rates, the Safety Score and deposits from your own wallet. Everything below was built from 1 December, for the Long Tail hackathon (Superteam Earn x CoinGecko), Seeker Mobile Apps track. The Android app's README has the hackathon's own sections: [how the CoinGecko API is used and how Solana Mobile is used](mobile/README.md).
+Hermes went live on 23 October 2026 with live rates, the Safety Score and deposits from your own wallet. Everything below was built from 1 December, for the Long Tail hackathon (Superteam Earn x CoinGecko), Seeker Mobile Apps track. The Android app's README has its own hackathon sections: [Hermes for Android](mobile/README.md).
 
 Where: **Android** is the native app in [`mobile/`](mobile), **Site** is [hermesagg.xyz](https://www.hermesagg.xyz), **API** is `api.hermesagg.xyz`, **Admin** is Hermes's own dashboard and **Telegram** is Tala.
 
@@ -70,6 +118,8 @@ Where: **Android** is the native app in [`mobile/`](mobile), **Site** is [hermes
 | **Alerts on the phone** | A background check with notifications on the phone, or alerts by email or Telegram | Android | 9 Dec |
 | **Over-the-air updates** | New code downloads in the background, is checked against its SHA-256 and runs on the next launch. From 1.0.3 | Android, Site | 14 Dec |
 | **The route globe in Details** | Where a staking route's validators run, or where its token trades, on a globe you drag. From 1.0.3 | Android | 15 Dec |
+
+![Hermes for Android: live quotes for every SOL route, a year in JitoSOL from CoinGecko's data, and a deposit review signed with Mobile Wallet Adapter](.github/assets/readme-android.jpg)
 
 ### CoinGecko's market data across Hermes
 
@@ -168,7 +218,6 @@ Hermes no longer offers Binance (BNSOL), Drift (dSOL), Bybit (bbSOL), JPool (JSO
 
 Live APYs, scores and deposits: [hermesagg.xyz/routes](https://www.hermesagg.xyz/routes).
 
-![A route page: JitoSOL APY today, with its Safety Score, deposits and exit cost](.github/assets/readme-route.jpg)
 
 ## Safety Score
 
@@ -266,25 +315,58 @@ Read only, open to any site: 60 requests a minute without a key, 600 with a key.
 
 Full reference: [backend/README.md](backend/README.md).
 
-## Run it locally
+## Set up
 
-Node 22.
+You need Node 22 and npm. No key is needed to run Hermes: with every setting left empty, the API reads live mainnet rates from public sources.
 
 ```bash
-# API on :3000
+git clone https://github.com/alpharobin-sol/Hermes.git
+cd Hermes
+
+# 1. The API on http://localhost:3000
 cd backend
 cp .env.example .env
 npm install
 npm run dev
 
-# App on :3001, in a second terminal
+# 2. The app on http://localhost:3001, in a second terminal from the repo's root
 cd frontend
 cp .env.example .env.local
 npm install
 npm run dev
 ```
 
+Open [localhost:3001/app](http://localhost:3001/app). The API answers at `curl localhost:3000/health` and `curl "localhost:3000/api/yields?token=SOL"`.
+
+| Settings | For | Needed to start |
+| --- | --- | --- |
+| [`backend/.env.example`](backend/.env.example) | The API: Solana RPCs, Jupiter, CoinGecko, the database, alerts, Tala and the admin | Nothing. Each key turns a feature on |
+| [`frontend/.env.example`](frontend/.env.example) | The app: the API's address, the network and the browser's RPC | Nothing |
+| [`mobile/.env.example`](mobile/.env.example) | Hermes for Android: the API and RPC it reads | Nothing. It uses Hermes's live API |
+
+What each key adds to a local run:
+
+| Setting | Adds |
+| --- | --- |
+| `COINGECKO_API_KEY` | CoinGecko's onchain data (pools, a year's daily closes, holders) and the live price. Without it, prices only, with tight limits |
+| `JUPITER_API_KEY` | 60 swap calls a minute in place of 30 |
+| `DATABASE_URL` | Rate history, charts, alerts and the admin. Without it, a route whose score needs Hermes's own history shows as not scored yet |
+| `SOLANA_HISTORY_RPC_URL` | What staking tokens and Jupiter Lend have earned, in Portfolio |
+| `RESEND_API_KEY` | Email alerts and the admin's sign-in codes |
+| `TELEGRAM_BOT_TOKEN`, `ANTHROPIC_API_KEY` | Tala, the Telegram bot, and its answers |
+
 Set `SOLANA_NETWORK=devnet` (API) and `NEXT_PUBLIC_SOLANA_NETWORK=devnet` (app) together to test deposits with test SOL. If the two don't match, the app turns deposits off.
+
+The checks CI runs:
+
+```bash
+cd backend && npm test && npm run build
+cd frontend && npm run build && npm run check:type && npm run check:shape && npm run check:tokens
+```
+
+Hermes for Android needs the Android SDK as well: [Run it](mobile/README.md#run-it) in its README, or install the published APK from the [Solana dApp Store](https://www.hermesagg.xyz/seeker).
+
+Keys stay out of git: `.env` and `.env.local` are ignored, every example file holds empty values or public defaults, and production's keys live on Render and Vercel.
 
 ## Deploy
 
