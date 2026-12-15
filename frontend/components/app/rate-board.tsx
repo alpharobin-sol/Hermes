@@ -14,6 +14,7 @@ import {
   ViewToggle,
   bestApyRoute,
   listedRoutes,
+  isTopRated,
   safetyText,
   showAllLabel,
   type SortBy,
@@ -99,7 +100,7 @@ export function RateBoard({
   const hidden = totalForToken - routes.length
   const { quoted, best } = boardBest(routes, amount, live, horizon, match)
   const bestLabel = quoted ? "Best quote" : match ? "Best match" : "Best APY"
-  const listed = listedRoutes(routes, expanded, selectedId, quoted?.id)
+  const listed = listedRoutes(routes, expanded, selectedId, best?.id)
 
   return (
     <div className={cn("panel min-w-0 overflow-hidden", className)}>
@@ -185,6 +186,7 @@ export function RateBoard({
             hidden={hidden}
             match={match}
             onChangeMatch={onChangeMatch}
+            view={view}
             onView={onView}
           />
         )}
@@ -213,6 +215,7 @@ export function RouteRows({
   hidden,
   match,
   onChangeMatch,
+  view,
   onView,
 }: {
   token: string
@@ -230,8 +233,11 @@ export function RouteRows({
   hidden: number // routes for the token the view leaves out
   match: MatchPrefs | null
   onChangeMatch: () => void
+  view: View
   onView: (view: View) => void
 }) {
+  // The best route shows in Top rated even when it isn't top rated (the panel adds it), so say so under the list
+  const pinned = !match && view === "top-rated" && best && !isTopRated(best) ? best : null
   return (
     <div role="radiogroup" aria-label={`${token} routes`} data-tour="routes" className="flex flex-col px-2 pb-2">
       {listed.map((route) => (
@@ -257,8 +263,9 @@ export function RouteRows({
           {expanded ? `Show top ${TOP_ROUTES}` : `Show all ${routes.length} routes`}
         </button>
       )}
-      {hidden > 0 && (
+      {(hidden > 0 || pinned) && (
         <p className="px-3 pb-1 pt-2 text-small text-muted-foreground">
+          {pinned && `${pinned.name} isn't top rated. It shows as ${bestLabel.replace(/^Best/, "the best")}. `}
           {match ? (
             <>
               {hidden} more {hidden === 1 ? "route doesn't" : "routes don't"} fit your answers.{" "}
@@ -268,7 +275,7 @@ export function RouteRows({
             </>
           ) : (
             <>
-              {hidden} more {hidden === 1 ? "route isn't" : "routes aren't"} top rated.{" "}
+              {hidden > 0 && <>{hidden} more {hidden === 1 ? "route isn't" : "routes aren't"} top rated. </>}
               <button type="button" onClick={() => onView("all")} className="font-medium text-ink underline underline-offset-2">
                 Switch to All routes
               </button>

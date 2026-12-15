@@ -13,7 +13,7 @@ import {
   type LiveQuotes,
 } from './live-quotes'
 import type { MatchPrefs } from './match'
-import { routePaused, safetyText, type DepositToken } from './routes'
+import { isTopRated, routePaused, safetyText, type DepositToken } from './routes'
 import type { SplitSize } from './split'
 import { fonts, radius, tabular, type, useTheme } from './theme'
 import { LabelCaps, Logo, Segmented, Tag, Txt } from './ui'
@@ -25,7 +25,8 @@ import { LabelCaps, Logo, Segmented, Tag, Txt } from './ui'
 
 export const TOP_ROUTES = 3
 
-// The top three, plus the picked route and the best quote when they sit further down
+// The top three, plus the picked route and the best route (Best APY, Best quote or Best match) when they sit further
+// down, so the best always shows
 export function listedRoutes(routes: Route[], expanded: boolean, pickedId: string | null, bestId?: string | null) {
   if (expanded || routes.length <= TOP_ROUTES) return routes
   const top = routes.slice(0, TOP_ROUTES)
@@ -47,6 +48,7 @@ export function RouteRows({
   expanded,
   onExpanded,
   hidden,
+  topView = false,
   match,
   onChangeMatch,
   onShowAll,
@@ -64,18 +66,21 @@ export function RouteRows({
   expanded: boolean
   onExpanded: (expanded: boolean) => void
   hidden: number // routes for the token the view leaves out
+  topView?: boolean // Top rated, where Home adds the best route even when it isn't top rated
   match: MatchPrefs | null
   onChangeMatch: () => void
   onShowAll: () => void
 }) {
   const { c } = useTheme()
+  // The best route shows in Top rated even when it isn't top rated, so say so under the list
+  const pinned = !match && topView && best && !isTopRated(best) ? best : null
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={`${token} routes`} style={{ gap: 2 }}>
       {listed.map((route) => (
         <RouteRow
           key={route.id}
           route={route}
-          best={route.id === best?.id && routes.length > 1}
+          best={route.id === best?.id && (routes.length > 1 || (!match && hidden > 0))}
           bestLabel={bestLabel}
           live={live}
           picked={route.id === pickedId}
@@ -100,11 +105,14 @@ export function RouteRows({
           </Txt>
         </Pressable>
       ) : null}
-      {hidden > 0 ? (
+      {hidden > 0 || pinned ? (
         <Txt muted style={{ ...type.small, paddingHorizontal: 12, paddingTop: 4, paddingBottom: 4 }}>
+          {pinned ? `${pinned.name} isn’t top rated. It shows as ${bestLabel.replace(/^Best/, 'the best')}. ` : ''}
           {match
             ? `${hidden} more ${hidden === 1 ? 'route doesn’t' : 'routes don’t'} fit your answers. `
-            : `${hidden} more ${hidden === 1 ? 'route isn’t' : 'routes aren’t'} top rated. `}
+            : hidden > 0
+              ? `${hidden} more ${hidden === 1 ? 'route isn’t' : 'routes aren’t'} top rated. `
+              : ''}
           <Text
             accessibilityRole="link"
             style={{ ...type.small, fontFamily: fonts.medium, color: c.ink, textDecorationLine: 'underline' }}
