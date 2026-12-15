@@ -6,7 +6,7 @@ export const metadata = docMetadata("privacy")
 
 // The date this policy last changed. If Hermes starts collecting anything new, change this page first, and bump
 // CONSENT_VERSION in lib/consent.ts when it touches the cookie banner's answer.
-const UPDATED = "14 December 2026"
+const UPDATED = "15 December 2026"
 
 export default function Privacy() {
   return (
@@ -33,6 +33,10 @@ export default function Privacy() {
           <li>
             The rest is for the alerts you turn on, and counts of deposits per route and of how many wallets use Hermes,
             which name no wallet.
+          </li>
+          <li>
+            A protocol Hermes routes to can read counts and amounts of the transactions Hermes built into it. Wallet
+            addresses only where Hermes has turned that on for the protocol.
           </li>
           <li>Hermes doesn&apos;t sell data, show ads or follow you across other sites.</li>
         </List>
@@ -132,6 +136,16 @@ export default function Privacy() {
               "Webhooks",
               "A team's webhook address, the events and routes it follows, its signing secret (encrypted), its last answer and which events it was sent",
               "Until the team deletes it. Sent events, 30 days",
+            ],
+            [
+              "Partner keys",
+              "For a protocol Hermes routes to: its name, its protocols, whether wallet-level detail is on, and for each key its limit, a hash of the key (never the key) and when it was last used",
+              "Until Hermes removes the partner. A revoked key is kept as revoked",
+            ],
+            [
+              "Partner API calls and exports",
+              "Calls per day, key and endpoint, and each CSV a partner downloaded with its filters and row count. No IP and no answer",
+              "Calls 400 days, exports 2 years",
             ],
           ]}
         />
@@ -241,6 +255,33 @@ export default function Privacy() {
           cost, the buyer&apos;s wallet address shortened, and the transaction, all public on the chain. Tala reads them
           from the chain and keeps nothing about the buyer. CoinGecko&apos;s trade stream tells Tala when a trade lands in
           the token&apos;s pools, so it reads that trade sooner: Hermes sends CoinGecko only the pools&apos; addresses.
+        </p>
+      </Section>
+
+      <Section slug="privacy" id="partners">
+        <p>
+          A protocol Hermes routes to can get a key to the partner API, which reads Hermes&apos;s records of the
+          transactions it built into or out of that protocol, and nothing about any other protocol.
+        </p>
+        <List>
+          <li>
+            By default, counts and amounts: how many deposits, withdrawals and Reroutes, in which token, for how much, on
+            which day, and whether they landed. A count of distinct wallets from 1 to 4 in a day, a token or a route
+            shows as &quot;fewer than 5&quot;.
+          </li>
+          <li>
+            Where Hermes has turned on wallet-level detail for that protocol, each record also carries the wallet address
+            and the transaction&apos;s signature, both already public on Solana.
+          </li>
+          <li>
+            What you do in the app reaches a protocol only as counts for its routes (route opens, quotes asked for), from
+            visitors who allowed analytics. Never your events one by one, never with your wallet.
+          </li>
+          <li>Wallets Hermes marks as its own or as test wallets, and transactions never signed, are left out.</li>
+        </List>
+        <p>
+          Hermes decides who gets a key, can turn one off at any time, and records each change and each download in its
+          audit log.
         </p>
       </Section>
 

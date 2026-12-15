@@ -22,6 +22,7 @@ import statusRouter from './status';
 import v1Router from './v1';
 import mcpRouter, { mcpParseError } from './mcp';
 import adminRouter from '../admin/router';
+import partnerRouter from './partner';
 import { COMMIT } from '../config/runtime';
 
 export function createApp(): Express {
@@ -51,8 +52,9 @@ export function createApp(): Express {
     maxAge: 86_400,
   });
   const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
+  // The partner API sends no CORS headers at all: it is for partners' servers, never a browser page (api/partner.ts)
   app.use((req: Request, res: Response, next: NextFunction) =>
-    req.path.startsWith('/api/admin')
+    req.path.startsWith('/api/admin') || under(req.path, '/partner-api')
       ? next()
       : under(req.path, '/v1')
         ? openCors(req, res, next)
@@ -102,6 +104,8 @@ export function createApp(): Express {
   app.use('/v1', v1Router);
   app.use('/mcp', mcpRouter);
   app.use('/mcp', mcpParseError);
+  // The partner API: protocols Hermes routes to read the activity Hermes sent them, with a key from a Hermes admin
+  app.use('/partner-api/v1', partnerRouter);
 
   // API routes
   app.use('/api/yields', yieldsRouter);

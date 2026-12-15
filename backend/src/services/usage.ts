@@ -8,6 +8,7 @@ import { depositCap, getRoute, InputToken } from '../registry/routes';
 import { solanaNetwork } from '../config/runtime';
 import { expectationFor, measure, recordFill, recordSend, SentVia, SwapExpect } from './fills';
 import { markWallet, WalletAction } from './wallets';
+import { LegPlan } from './legs';
 import {
   recordTransactionBuild,
   recordTransactionLanded,
@@ -146,6 +147,8 @@ export async function recordBuild(input: {
   amount: number; // in `token`
   cap: number | null;
   transaction: string; // base64, the one whose landing settles the build
+  // A Reroute in one transaction: what leaves its source route, in that route's token (its out leg)
+  fromAmount?: number;
 }): Promise<string | null> {
   try {
     const { fingerprint, feePayer } = readTransaction(input.transaction);
@@ -174,7 +177,18 @@ export async function recordBuild(input: {
       ]
     );
     if (counts(input.kind)) await addDaily(today(), input.kind, input.routeId, input.fromRouteId ?? '', input.token, { built: 1 });
-    // The admin's record of this transaction, with the wallet that pays for it (services/transactions.ts)
+    // The admin's record of this transaction, with the wallet that pays for it (services/transactions.ts), and its
+    // protocol legs for partner reporting (services/legs.ts)
+    const usd = price !== null ? input.amount * price : null;
+    const legs: LegPlan[] = [];
+    if (input.kind === 'deposit' || input.kind === 'split' || input.kind === 'move')
+      legs.push({ leg: 'in', routeId: input.routeId, token: input.token, amount: input.amount, usd });
+    if (input.kind === 'withdraw' || input.kind === 'move-out') legs.push({ leg: 'out', routeId: input.routeId, token: input.token, amount: input.amount, usd });
+    const from = input.kind === 'move' && input.fromAmount != null && input.fromRouteId ? getRoute(input.fromRouteId) : undefined;
+    if (from) {
+      const fromPrice = await priceOf(from.token);
+      legs.push({ leg: 'out', routeId: from.id, token: from.token, amount: input.fromAmount!, usd: fromPrice !== null ? input.fromAmount! * fromPrice : null });
+    }
     void recordTransactionBuild({
       buildId: id,
       kind: input.kind,
@@ -185,6 +199,7 @@ export async function recordBuild(input: {
       usd: price !== null ? input.amount * price : null,
       feePayer,
       fingerprint,
+      legs,
     });
     return id;
   } catch (error) {
@@ -196,7 +211,16 @@ export async function recordBuild(input: {
 /**
  * Count a deposit into a registry route: its token and cap come from the registry
  */
-export async function recordRouteBuild(kind: UsageKind, routeId: string, amount: number, transaction: string, fromRouteId?: string): Promise<string | null> {
+export async function recordRouteBuild(
+  kind: UsageKind,
+  routeId: string,
+  amount: number,
+  transaction: string,
+  fromRouteId?: string,
+  // A Reroute in one transaction: what leaves the source route, in its token. A Reroute in steps leaves it out: its
+  // first step (move-out) already carries the source's leg.
+  fromAmount?: number
+): Promise<string | null> {
   const route = getRoute(routeId);
   if (!route || !Number.isFinite(amount)) return null;
   const inflow = INFLOW_KINDS.includes(kind);
@@ -209,6 +233,7 @@ export async function recordRouteBuild(kind: UsageKind, routeId: string, amount:
     amount,
     cap: inflow ? depositCap(route, solanaNetwork()) : null,
     transaction,
+    fromAmount: fromAmount != null && Number.isFinite(fromAmount) ? fromAmount : undefined,
   });
   return Promise.race([counted, sleep(1500).then(() => null)]);
 }

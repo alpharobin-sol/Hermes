@@ -5,6 +5,7 @@ import { connection } from './rates';
 import { getRoute, TOKENS, InputToken } from '../registry/routes';
 import { solanaNetwork } from '../config/runtime';
 import { noteHealth, recordServerEvent, TxFamily, TxStage, walletId } from './events';
+import { insertLegs, LegPlan, maintainLegs, rejectLegs, settleLegs } from './legs';
 
 /**
  * ADMIN INTELLIGENCE: TRANSACTIONS
@@ -103,6 +104,7 @@ export async function recordTransactionBuild(input: {
   usd: number | null;
   feePayer: string | null;
   fingerprint: string[];
+  legs: LegPlan[]; // one per protocol it touches (services/legs.ts)
 }): Promise<void> {
   try {
     if (!(await on())) return;
@@ -131,6 +133,7 @@ export async function recordTransactionBuild(input: {
       ]
     );
     if (!inserted.rowCount) return;
+    await insertLegs(inserted.rows[0].id, input.legs);
     noteHealth('tx_recorded', input.kind);
     stage(
       {
@@ -244,6 +247,7 @@ async function markMismatch(row: Row, signature: string): Promise<void> {
        verification_provider = $4, verified_at = now(), updated_at = now() where id = $1`,
     [row.id, signature, 'The reported signature is not this build', PROVIDER]
   );
+  await rejectLegs([row.id]);
   noteHealth('tx_mismatch');
 }
 
@@ -288,6 +292,9 @@ async function settleRow(row: Row, signature: string, tx: VersionedTransactionRe
       failed ? clean(JSON.stringify(tx.meta?.err)) : null,
     ]
   );
+  // Each protocol leg, judged from the chain: through its own program or on the market (services/legs.ts)
+  if (failed) await rejectLegs([row.id]);
+  else await settleLegs(row.id, row.kind, tx, transfers, verified);
   if (!failed) {
     for (const transfer of transfers) {
       await pool!.query(
@@ -323,6 +330,7 @@ async function expire(row: Row): Promise<void> {
     [row.id, PROVIDER]
   );
   if (!updated.rowCount) return;
+  await rejectLegs([row.id]);
   noteHealth('tx_expired', row.kind);
   stage(row, 'expired');
 }
@@ -351,9 +359,15 @@ async function maintain(): Promise<void> {
     );
     for (const row of abandoned.rows as Row[]) stage(row, 'abandoned');
     if (abandoned.rowCount) noteHealth('tx_abandoned', '', abandoned.rowCount);
+    await rejectLegs((abandoned.rows as Row[]).map((row) => row.id));
 
     await finalize();
     await retry();
+    // Legs for records from before legs existed, and any landed leg still waiting to be judged
+    await maintainLegs(
+      (signature) => historyConnection.getTransaction(signature, { maxSupportedTransactionVersion: 0, commitment: 'confirmed' }),
+      (tx) => walletTransfers(tx).transfers
+    );
   } catch (error) {
     logger.info(`Transaction maintenance failed: ${error instanceof Error ? error.message : error}`);
   }

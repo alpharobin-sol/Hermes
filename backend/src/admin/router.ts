@@ -52,6 +52,18 @@ import { apiUsageSummary, createApiKey, DEFAULT_KEYED_PER_MINUTE, envClients, li
 import { adminWebhooks, deleteWebhook, EVENT_NAMES, webhooksOn } from '../services/webhooks';
 import { reverifyTransaction } from '../services/transactions';
 import {
+  createPartner,
+  createPartnerKey,
+  DEFAULT_PARTNER_PER_MINUTE,
+  getPartner,
+  listPartners,
+  partnerActivity,
+  revokePartnerKey,
+  setPartnerProtocols,
+  updatePartner,
+} from '../services/partners';
+import { overview as partnerOverview, protocolInfo, OFFERED_PROTOCOLS, reportWindow } from '../services/reporting';
+import {
   activityFeed,
   activityInsights,
   activitySchema,
@@ -849,6 +861,105 @@ router.delete('/api/webhooks/:id', requireAdmin('owner'), async (req: AdminReque
     const hook = (await adminWebhooks()).find((w) => w.id === id);
     if (!hook) throw new DepositError('No such webhook', 404);
     await change(req, 'api.webhook-deleted', id, { client: hook.client, url: hook.url, events: hook.events }, null, () => deleteWebhook(null, id));
+    return res.json({ success: true });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// ---------- Partners: the partner API's keys and scope (docs/PARTNERS.md) ----------
+
+const protocolIds = z
+  .array(z.string().trim().toLowerCase().regex(/^[a-z0-9][a-z0-9-]{1,39}$/, 'A protocol id is lowercase letters, numbers and dashes'))
+  .min(1, 'Pick at least one protocol')
+  .max(10)
+  .transform((ids) => [...new Set(ids)]);
+
+router.get('/partners', requireAdmin('viewer'), async (_req, res) => {
+  try {
+    return res.json({
+      success: true,
+      data: { partners: await listPartners(), protocols: OFFERED_PROTOCOLS.map(protocolInfo), defaultPerMinute: DEFAULT_PARTNER_PER_MINUTE },
+    });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// One partner, its calls and exports, and what its key reads over the last 30 days, the same answer its /overview gives
+router.get('/partners/:id', requireAdmin('viewer'), async (req, res) => {
+  try {
+    const partner = await getPartner(String(req.params.id).slice(0, 40));
+    if (!partner) throw new DepositError('No such partner', 404);
+    const window = reportWindow({});
+    const scope = { protocols: partner.protocols.map((p) => p.id), include: 'users' as const, walletLevel: partner.walletLevel, audience: 'partner' as const };
+    const [activity, preview] = await Promise.all([partnerActivity(partner.id), scope.protocols.length ? partnerOverview(scope, window) : null]);
+    return res.json({ success: true, data: { partner, ...activity, preview, window } });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.post('/partners', requireAdmin('owner'), async (req: AdminRequest, res) => {
+  try {
+    const body = z.object({ name: z.string().trim().min(2, 'Name the partner').max(60), protocols: protocolIds }).parse(req.body);
+    const id = await change(req, 'partner.created', body.name, null, body, () => createPartner(body.name, body.protocols, req.admin!.email));
+    return res.json({ success: true, data: { id } });
+  } catch (error) {
+    if (error instanceof RangeError) return res.status(400).json({ success: false, error: error.message });
+    return fail(res, error);
+  }
+});
+
+router.put('/partners/:id', requireAdmin('owner'), async (req: AdminRequest, res) => {
+  try {
+    const body = z
+      .object({ name: z.string().trim().min(2).max(60).optional(), status: z.enum(['active', 'suspended']).optional(), walletLevel: z.boolean().optional() })
+      .parse(req.body);
+    const partner = await getPartner(String(req.params.id).slice(0, 40));
+    if (!partner) throw new DepositError('No such partner', 404);
+    const before = { name: partner.name, status: partner.status, walletLevel: partner.walletLevel };
+    const action = body.walletLevel !== undefined ? 'partner.wallet-level' : body.status !== undefined ? `partner.${body.status}` : 'partner.updated';
+    await change(req, action, partner.id, before, { ...before, ...body }, () => updatePartner(partner.id, body));
+    return res.json({ success: true });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.put('/partners/:id/protocols', requireAdmin('owner'), async (req: AdminRequest, res) => {
+  try {
+    const body = z.object({ protocols: protocolIds }).parse(req.body);
+    const partner = await getPartner(String(req.params.id).slice(0, 40));
+    if (!partner) throw new DepositError('No such partner', 404);
+    await change(req, 'partner.protocols', partner.id, partner.protocols.map((p) => p.id), body.protocols, () => setPartnerProtocols(partner.id, body.protocols));
+    return res.json({ success: true });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// A new key for a partner: shown in this answer once, then only its first characters
+router.post('/partners/:id/keys', requireAdmin('owner'), async (req: AdminRequest, res) => {
+  try {
+    const body = z
+      .object({ name: z.string().trim().min(2, 'Name the key').max(60), perMinute: z.number().int().min(10).max(600).default(DEFAULT_PARTNER_PER_MINUTE) })
+      .parse(req.body);
+    const partner = await getPartner(String(req.params.id).slice(0, 40));
+    if (!partner) throw new DepositError('No such partner', 404);
+    const made = await change(req, 'partner.key-created', partner.id, null, body, () => createPartnerKey(partner.id, body.name, body.perMinute, req.admin!.email));
+    return res.json({ success: true, data: made });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.post('/partners/:id/keys/:keyId/revoke', requireAdmin('owner'), async (req: AdminRequest, res) => {
+  try {
+    const partner = await getPartner(String(req.params.id).slice(0, 40));
+    const key = partner?.keys.find((k) => k.id === String(req.params.keyId) && !k.revokedAt);
+    if (!partner || !key) throw new DepositError('No such key, or it was revoked already', 404);
+    await change(req, 'partner.key-revoked', `${partner.id}/${key.id}`, { name: key.name }, null, () => revokePartnerKey(partner.id, key.id));
     return res.json({ success: true });
   } catch (error) {
     return fail(res, error);
