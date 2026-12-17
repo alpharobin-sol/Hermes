@@ -1,6 +1,6 @@
 # Hermes on DefiLlama
 
-Hermes holds no funds, so it has no TVL of its own: every deposit already counts in the TVL of the protocol it lands in. DefiLlama lists a protocol like this by its volume (owner's call, 17 Dec 2026: "Volume"). This file is the plan, the adapter and the listing form. Nothing here is submitted yet.
+Hermes holds no funds, so it has no TVL of its own: every deposit already counts in the TVL of the protocol it lands in. DefiLlama lists a protocol like this by its volume (owner's call, 17 Dec 2026: "Volume"). This file is the plan, the adapter and the listing form. The pull request's description, filled in on DefiLlama's own template, is [`defillama/PULL_REQUEST.md`](defillama/PULL_REQUEST.md). Nothing is submitted yet: Steps says what is left.
 
 ## How Hermes's volume is found on chain
 
@@ -19,9 +19,9 @@ Checked on 17 Dec 2026 against mainnet through a local API, with public wallets 
 
 [`docs/defillama/hermes-agg/index.ts`](defillama/hermes-agg/index.ts) goes in DefiLlama's dimension-adapters repo as `aggregators/hermes-agg/index.ts`. It follows that repo's rules (its AGENTS.md, read 17 Dec 2026): a Dune query inline, `version: 1`, the `TIME_RANGE` macro, `dependencies: [Dependencies.DUNE]`, `doublecounted: true` (the deposits are Kamino's, Jupiter Lend's and the rest's TVL, and swaps are Jupiter's volume), and a day that Dune hasn't finished indexing throws rather than storing $0.
 
-What it counts, per Hermes transaction: what moved in and out of the wallet that signed it (SOL in the wallet itself, tokens in the accounts it owns), netted per token and priced at Dune's hourly price. Its volume is what left the wallet or what reached it, whichever is larger: a deposit counts what went in, a withdrawal what came out, a swap the larger side. Tokens Dune has no price for (jl tokens, vault shares) count nothing, and the other side of the transaction carries it. Network fees and account rent ride in the SOL side, a few cents at most. A move made in two transactions (a two-step Pay with or Reroute) counts twice, once per transaction.
+What it counts, per Hermes transaction: what moved in and out of the wallet that signed it (SOL in the wallet itself, tokens in the accounts it owns), netted per token and priced at Dune's hourly price. Its volume is what left the wallet or what reached it, whichever is larger: a deposit counts what went in, a withdrawal what came out, a swap the larger side. Tokens Dune has no price for (jl tokens, vault shares) count nothing, and the other side of the transaction carries it. The volume carries two labels, as DefiLlama's checklist asks (`breakdownMethodology`): Swaps, the transactions with the DontFront account, and Deposits and withdrawals, the ones with Hermes's own account. Network fees and account rent ride in the SOL side, a few cents at most. A move made in two transactions (a two-step Pay with or Reroute) counts twice, once per transaction.
 
-Not run against Dune yet: this repo has no Dune key. Before opening the PR, run the check below.
+Checked in DefiLlama's own repo on 17 Dec 2026 (cloned at `00da18e`): `pnpm run ts-check` and `pnpm run ts-check-cli` pass with the adapter in place, and `pnpm test aggregators hermes-agg 2026-12-13`, run against a stand-in for Dune's API that answers in the query's shape, gave the day's volume with both labels adding up to it, $0 for a day with no Hermes transaction, and an error for a day Dune hasn't finished. Not run against Dune itself yet: this repo has no Dune key. DefiLlama asks for Dune results in the PR, so run the check below if you can; if Dune refuses a column or a function, the query gets fixed here.
 
 ### Check it on Dune first
 
@@ -82,11 +82,13 @@ Each row is one Hermes transaction with its signature, so any of them can be ope
 
 ## Steps
 
-1. Merge the PR that adds the mark, and let Render deploy it. From then on every deposit and withdrawal is countable, not only swaps.
-2. Run the check above on Dune.
-3. Fork github.com/DefiLlama/dimension-adapters from your GitHub account, add `aggregators/hermes-agg/index.ts` from this repo, and open a pull request to DefiLlama with "Allow edits by maintainers" on. Paste the listing form below into its description.
-4. Make a DefiLlama account and team, and claim the listing under Protocol listings once it is up (DefiLlama asks this of every new listing).
-5. DefiLlama reviews and merges. A listing goes live about 24 hours after the merge. Listing is free.
+1. Done (17 Dec 2026): the mark is merged (#198) and live on the API (commit `98f9ad8`), so every deposit and withdrawal Hermes builds from then on is countable, not only swaps.
+2. Fork github.com/DefiLlama/dimension-adapters into the `alpharobin-sol` account (Fork, then Create fork). This session's GitHub access can't fork another organisation's repository or open a pull request on one, so this step and step 4 are yours.
+3. Give the Claude GitHub App access to the fork (claude.ai/connect-github, or the app's settings on GitHub: All repositories, or add `dimension-adapters`). Then a session can push the branch `hermes-agg` with `aggregators/hermes-agg/index.ts` to it. Without the app: on the fork, Add file, Create new file, name it `aggregators/hermes-agg/index.ts`, paste [the adapter](defillama/hermes-agg/index.ts), and commit it to a new branch `hermes-agg`.
+4. Open the pull request from the fork's `hermes-agg` branch to DefiLlama's `master`, with "Allow edits by maintainers" ticked. Its title is the first line of [`defillama/PULL_REQUEST.md`](defillama/PULL_REQUEST.md), and its description the rest of that file.
+5. Optional, and it helps the review: run the check above on Dune and paste the result into the pull request.
+6. Make a DefiLlama account and team, and claim the listing under Protocol listings once it is up (DefiLlama asks this of every new listing).
+7. DefiLlama reviews and merges. A listing goes live about 24 hours after the merge. Listing is free.
 
 ## The listing form
 
@@ -100,8 +102,8 @@ Each row is one Hermes transaction with its signature, so any of them can be ope
 | Current TVL | None. Hermes holds no funds |
 | Treasury addresses | None |
 | Chain | Solana |
-| Coingecko ID | None |
-| Coinmarketcap ID | None |
+| Coingecko ID | Empty: $HERMES isn't on CoinGecko (GeckoTerminal's `coingecko_coin_id` is null, 17 Dec 2026) |
+| Coinmarketcap ID | Empty |
 | Short description | Hermes compares live Solana yield routes side by side, rates each with a Safety Score from live data, and builds the deposit for the route you pick. You sign it in your own wallet, and the deposit goes straight to the protocol: it never passes through Hermes |
 | Token address and ticker | `CwJGdH1585rom1M6FQMaw9AgrW4J8TpZgDKjKYVpBAGS`, HERMES |
 | Category | Interface (DefiLlama's category for apps built on other protocols) |
@@ -111,7 +113,7 @@ Each row is one Hermes transaction with its signature, so any of them can be ope
 | Github org/user | alpharobin-sol |
 | Referral program | No |
 
-Check before sending: whether $HERMES has a CoinGecko or CoinMarketCap listing yet (fill in its id if so), and the name you want shown.
+If $HERMES gets a CoinGecko or CoinMarketCap listing before the PR goes in, fill in its id.
 
 ## What DefiLlama may ask
 

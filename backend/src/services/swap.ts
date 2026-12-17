@@ -10,7 +10,7 @@ import {
   VersionedTransaction,
 } from '@solana/web3.js';
 import { logger } from '../utils/logger';
-import { PRIORITY_FEE_CAP_LAMPORTS } from './compute-budget';
+import { MAX_COMPUTE_UNITS, PRIORITY_FEE_CAP_LAMPORTS } from './compute-budget';
 import { DepositError, SimulationError } from './errors';
 import { feeSol, lacksSol, noSolError } from './fee-sol';
 import { carriesMark, markInstruction, markOn } from './hermes-mark';
@@ -44,7 +44,7 @@ const FIXED_SLIPPAGE_BPS = 50;
 // 0.0002 SOL, the cap every transaction Hermes builds shares (0.001 SOL until 11 Dec 2026, when Hermes's swaps paid
 // 0.000013 to 0.000021 SOL in priority fees)
 export const MAX_PRIORITY_FEE_LAMPORTS = PRIORITY_FEE_CAP_LAMPORTS;
-export const MAX_COMPUTE_UNITS = 1_400_000;
+export { MAX_COMPUTE_UNITS };
 // A quote with no wallet still needs a taker on /build. The system program's address stands in: nothing is built for it.
 const QUOTE_TAKER = '11111111111111111111111111111111';
 

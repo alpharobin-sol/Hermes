@@ -26,7 +26,7 @@ import { tipSol } from './jito';
 import { DepositError, SimulationError } from './errors';
 import { assertKaminoOnly, loadLookupTables } from './kamino-deposit';
 import { JUPITER_LEND_PROGRAM, tokenAmount } from './jupiter-lend-deposit';
-import { depositBudgetInstructions } from './compute-budget';
+import { budgetInstructions, depositBudgetInstructions, priorityFeeMicroLamports, unitsNeeded } from './compute-budget';
 import { compileMarked } from './hermes-mark';
 import { kaminoDeposit, kaminoVaultShares } from './portfolio';
 import { KAMINO_VAULT_COMPUTE_UNITS, KaminoVault, kaminoVaultInstructions } from './kamino-vault';
@@ -383,9 +383,14 @@ async function buildKamino(route: RouteConfig, request: WithdrawRequest, user: P
     ? new Decimal(quote.held).mul(1.001).toDecimalPlaces(token.decimals, Decimal.ROUND_DOWN).toFixed()
     : quote.inAmount;
   const { instructions, lookupTables } = await kaminoWithdrawInstructions(user, reserve, token, amount);
-  const budget = await depositBudgetInstructions(connection, [new PublicKey(reserve)], KAMINO_WITHDRAW_UNITS);
-  const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
-  const transaction = compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [...budget, ...instructions], lookupTables });
+  const [microLamports, { blockhash, lastValidBlockHeight }] = await Promise.all([
+    priorityFeeMicroLamports(connection, [new PublicKey(reserve)]),
+    connection.getLatestBlockhash('confirmed'),
+  ]);
+  // Kamino refreshes every reserve the account holds first, so a large account can need more than the usual limit
+  const compile = (units: number) =>
+    compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [...budgetInstructions(units, microLamports), ...instructions], lookupTables });
+  const transaction = compile(await unitsNeeded(connection, compile, KAMINO_WITHDRAW_UNITS));
   const { received, solChange } = await simulateWithdrawal(transaction, user, token, (logs) => describeKaminoWithdrawal(logs, token, amount));
   // Emptying the account closes it, which returns the rent paid on the first deposit. Shown apart from the withdrawal.
   const isSol = token.mint === TOKENS.SOL.mint;
