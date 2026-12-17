@@ -1,12 +1,12 @@
 import Link from "next/link"
 
-import { Callout, DocTitle, LINK, List, Out, Section, Table, docMetadata } from "@/components/docs/docs-ui"
+import { C, Callout, DocTitle, LINK, List, Out, Section, Table, docMetadata } from "@/components/docs/docs-ui"
 
 export const metadata = docMetadata("privacy")
 
 // The date this policy last changed. If Hermes starts collecting anything new, change this page first, and bump
 // CONSENT_VERSION in lib/consent.ts when it touches the cookie banner's answer.
-const UPDATED = "15 December 2026"
+const UPDATED = "17 December 2026"
 
 export default function Privacy() {
   return (
@@ -363,6 +363,14 @@ export default function Privacy() {
             one can delete it, Hermes included.
           </p>
         </Callout>
+        {/* The two addresses break where they must, so they never run off a phone */}
+        <p className="[overflow-wrap:anywhere]">
+          Every transaction Hermes builds names one of two Hermes accounts, so anyone reading the chain can tell Hermes
+          built it, the way DefiLlama counts what Hermes routes. A swap carries <C>jitodontfront1111111111Hermes11111111111111</C>
+          on its Jito tip. Everything else carries <C>HermesAgg11111111111111111111111111111111111</C> on a transfer of 0
+          SOL from your wallet to itself, which moves nothing and costs no fee. Neither account holds anything, signs or
+          receives anything. They add no information about you beyond what the transaction already shows.
+        </p>
       </Section>
 
       <Section slug="privacy" id="choices">

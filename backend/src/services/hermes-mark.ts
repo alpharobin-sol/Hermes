@@ -1,0 +1,83 @@
+import {
+  AddressLookupTableAccount,
+  PACKET_DATA_SIZE,
+  PublicKey,
+  SystemProgram,
+  TransactionInstruction,
+  TransactionMessage,
+  VersionedTransaction,
+} from '@solana/web3.js';
+import { DONT_FRONT } from './jito';
+
+/**
+ * HERMES'S MARK (17 Dec 2026, for DefiLlama's volume listing: docs/DEFILLAMA.md)
+ *
+ * Every transaction Hermes builds for a wallet carries one of two read-only accounts, so anyone can find on chain what
+ * Hermes built and count it, the way DefiLlama counts an aggregator's volume:
+ * - A swap carries Jito's DontFront marker on its tip transfer, `jitodontfront1111111111Hermes11111111111111`
+ *   (services/jito.ts). The browser sends a transaction with it to Jito's block engine as a swap, so nothing else
+ *   may carry it.
+ * - Everything else carries Hermes's mark, `HermesAgg11111111111111111111111111111111111`, on an instruction that moves
+ *   nothing: a transfer of 0 SOL from the wallet to itself, with the mark as one more account the System program
+ *   ignores. The mark is off the curve, so no one holds a key for it; it holds nothing and never signs.
+ *
+ * The mark costs 50 bytes (82 when the transaction doesn't already name the System program) and 150 compute units,
+ * inside every builder's limit. It goes in after a builder has decided what fits, and only when the transaction still
+ * fits with it: a deposit too large with the mark goes without it, so the mark never adds a signature or stops one.
+ * `HERMES_ONCHAIN_MARK=false` on Render leaves it out.
+ */
+export const HERMES_MARK = new PublicKey('HermesAgg11111111111111111111111111111111111');
+
+export function markOn(): boolean {
+  return !/^(false|off|0|no)$/i.test(process.env.HERMES_ONCHAIN_MARK ?? '');
+}
+
+/** The mark: 0 SOL from the wallet to itself, the mark riding as a read-only account */
+export function markInstruction(user: PublicKey): TransactionInstruction {
+  const instruction = SystemProgram.transfer({ fromPubkey: user, toPubkey: user, lamports: 0 });
+  instruction.keys.push({ pubkey: HERMES_MARK, isSigner: false, isWritable: false });
+  return instruction;
+}
+
+/** Whether these instructions already carry a mark: a swap's DontFront tip, or Hermes's own */
+export function carriesMark(instructions: TransactionInstruction[]): boolean {
+  return instructions.some((ix) => ix.keys.some((key) => key.pubkey.equals(DONT_FRONT) || key.pubkey.equals(HERMES_MARK)));
+}
+
+/** Whether a transaction fits Solana's 1,232 bytes. web3.js serializes past it, so the bytes are counted. */
+export function fitsPacket(transaction: VersionedTransaction): boolean {
+  try {
+    return transaction.serialize().length <= PACKET_DATA_SIZE;
+  } catch {
+    return false; // past web3.js's own buffer
+  }
+}
+
+/**
+ * The instructions with the mark at the end when the compiled transaction still fits; as they are otherwise. `compile`
+ * puts the transaction together from a list of instructions.
+ */
+export function markIfFits(
+  user: PublicKey,
+  instructions: TransactionInstruction[],
+  compile: (instructions: TransactionInstruction[]) => VersionedTransaction
+): VersionedTransaction {
+  if (markOn() && !carriesMark(instructions)) {
+    const marked = compile([...instructions, markInstruction(user)]);
+    if (fitsPacket(marked)) return marked;
+  }
+  return compile(instructions);
+}
+
+/** A version 0 transaction for `payer`, marked when it fits */
+export function compileMarked(opts: {
+  payer: PublicKey;
+  recentBlockhash: string;
+  instructions: TransactionInstruction[];
+  lookupTables?: AddressLookupTableAccount[];
+}): VersionedTransaction {
+  const { payer, recentBlockhash, instructions, lookupTables } = opts;
+  return markIfFits(payer, instructions, (ixs) =>
+    new VersionedTransaction(new TransactionMessage({ payerKey: payer, recentBlockhash, instructions: ixs }).compileToV0Message(lookupTables))
+  );
+}

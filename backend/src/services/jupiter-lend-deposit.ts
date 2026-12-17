@@ -5,7 +5,6 @@ import {
   PublicKey,
   SystemProgram,
   TransactionInstruction,
-  TransactionMessage,
   VersionedTransaction,
 } from '@solana/web3.js';
 import {
@@ -19,6 +18,7 @@ import { logger } from '../utils/logger';
 import { TokenInfo } from '../registry/routes';
 import { cached } from './cache';
 import { depositBudgetInstructions } from './compute-budget';
+import { compileMarked } from './hermes-mark';
 import { DepositError, SimulationError } from './errors';
 import { createJupiterClient } from './jupiter';
 
@@ -174,13 +174,7 @@ export async function buildJupiterLendDeposit(connection: Connection, params: Ju
 
   const budget = await depositBudgetInstructions(connection, [receiptAccount], JUPITER_LEND_COMPUTE_UNITS);
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
-  const transaction = new VersionedTransaction(
-    new TransactionMessage({
-      payerKey: user,
-      recentBlockhash: blockhash,
-      instructions: [...budget, ...setup, ...depositInstructions, ...cleanup],
-    }).compileToV0Message()
-  );
+  const transaction = compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [...budget, ...setup, ...depositInstructions, ...cleanup] });
 
   // Simulate to check the deposit and to read the jl tokens it mints
   const simulation = await connection.simulateTransaction(transaction, {

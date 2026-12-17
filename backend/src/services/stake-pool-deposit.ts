@@ -10,6 +10,7 @@ import { getAssociatedTokenAddressSync, createAssociatedTokenAccountIdempotentIn
 import Decimal from 'decimal.js';
 import { logger } from '../utils/logger';
 import { depositBudgetInstructions } from './compute-budget';
+import { markIfFits } from './hermes-mark';
 import { DepositError } from './errors';
 
 /**
@@ -95,7 +96,8 @@ function packTransactions(
   }
   if (current.length > 0) groups.push(current);
 
-  return groups.map(compile);
+  // The last transaction holds the deposit: it carries Hermes's mark when it still fits (services/hermes-mark.ts)
+  return groups.map((group, i) => (i === groups.length - 1 ? markIfFits(payer, group, compile) : compile(group)));
 }
 
 export async function quoteStakePoolDeposit(

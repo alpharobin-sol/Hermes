@@ -27,6 +27,7 @@ import { DepositError, SimulationError } from './errors';
 import { assertKaminoOnly, loadLookupTables } from './kamino-deposit';
 import { JUPITER_LEND_PROGRAM, tokenAmount } from './jupiter-lend-deposit';
 import { depositBudgetInstructions } from './compute-budget';
+import { compileMarked } from './hermes-mark';
 import { kaminoDeposit, kaminoVaultShares } from './portfolio';
 import { KAMINO_VAULT_COMPUTE_UNITS, KaminoVault, kaminoVaultInstructions } from './kamino-vault';
 import { expectOne, FusePart, fuseSwap, keepBack, learnFit } from './fuse';
@@ -384,9 +385,7 @@ async function buildKamino(route: RouteConfig, request: WithdrawRequest, user: P
   const { instructions, lookupTables } = await kaminoWithdrawInstructions(user, reserve, token, amount);
   const budget = await depositBudgetInstructions(connection, [new PublicKey(reserve)], KAMINO_WITHDRAW_UNITS);
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
-  const transaction = new VersionedTransaction(
-    new TransactionMessage({ payerKey: user, recentBlockhash: blockhash, instructions: [...budget, ...instructions] }).compileToV0Message(lookupTables)
-  );
+  const transaction = compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [...budget, ...instructions], lookupTables });
   const { received, solChange } = await simulateWithdrawal(transaction, user, token, (logs) => describeKaminoWithdrawal(logs, token, amount));
   // Emptying the account closes it, which returns the rent paid on the first deposit. Shown apart from the withdrawal.
   const isSol = token.mint === TOKENS.SOL.mint;
@@ -444,9 +443,7 @@ async function buildVault(route: RouteConfig, request: WithdrawRequest, user: Pu
   );
   const budget = await depositBudgetInstructions(connection, [new PublicKey(position.vault.vault)], KAMINO_VAULT_COMPUTE_UNITS);
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
-  const transaction = new VersionedTransaction(
-    new TransactionMessage({ payerKey: user, recentBlockhash: blockhash, instructions: [...budget, ...instructions] }).compileToV0Message(lookupTables)
-  );
+  const transaction = compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [...budget, ...instructions], lookupTables });
   const { received } = await simulateWithdrawal(transaction, user, token, (logs) =>
     /insufficient lamports|no record of a prior credit/i.test(logs.join(' '))
       ? 'Not enough SOL for the network fee.'
@@ -486,9 +483,7 @@ async function buildProject0(route: RouteConfig, request: WithdrawRequest, user:
   ];
   const budget = await depositBudgetInstructions(connection, [new PublicKey(direct.bank)], PROJECT0_WITHDRAW_UNITS);
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
-  const transaction = new VersionedTransaction(
-    new TransactionMessage({ payerKey: user, recentBlockhash: blockhash, instructions: [...budget, ...instructions] }).compileToV0Message()
-  );
+  const transaction = compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [...budget, ...instructions] });
   const { received, solChange } = await simulateWithdrawal(transaction, user, token, (logs) => {
     const text = logs.join(' ');
     if (/insufficient lamports|no record of a prior credit/i.test(text)) return 'Not enough SOL for the network fee.';
@@ -583,9 +578,7 @@ async function buildJupiterLend(route: RouteConfig, request: WithdrawRequest, us
   const rentBack = closeReceipt ? new Decimal(ui(BigInt(receiptInfo.lamports), 9)) : new Decimal(0);
   const budget = await depositBudgetInstructions(connection, [receiptAccount], JUPITER_LEND_WITHDRAW_UNITS);
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
-  const transaction = new VersionedTransaction(
-    new TransactionMessage({ payerKey: user, recentBlockhash: blockhash, instructions: [...budget, ...setup, ...withdrawal, ...cleanup] }).compileToV0Message()
-  );
+  const transaction = compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [...budget, ...setup, ...withdrawal, ...cleanup] });
   // A wrapped SOL account the wallet already had stays open, so SOL lands in it as wrapped SOL
   const { received } = await simulateWithdrawal(
     transaction,

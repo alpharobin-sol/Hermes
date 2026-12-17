@@ -20,6 +20,7 @@ import Decimal from 'decimal.js';
 import { logger } from '../utils/logger';
 import { TokenInfo } from '../registry/routes';
 import { depositBudgetInstructions } from './compute-budget';
+import { compileMarked } from './hermes-mark';
 import { DepositError, SimulationError } from './errors';
 
 /**
@@ -196,10 +197,7 @@ export async function buildKaminoDeposit(connection: Connection, params: KaminoD
   const budget = await depositBudgetInstructions(connection, [new PublicKey(reserve)], KAMINO_COMPUTE_UNITS);
 
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
-  const transaction = new VersionedTransaction(
-    new TransactionMessage({ payerKey: user, recentBlockhash: blockhash, instructions: [...budget, ...instructions] })
-      .compileToV0Message(lookupTables)
-  );
+  const transaction = compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [...budget, ...instructions], lookupTables });
 
   // Simulate to check the deposit and to see how much SOL it takes from the wallet
   const [balance, simulation, fee] = await Promise.all([

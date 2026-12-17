@@ -13,6 +13,7 @@ import { logger } from '../utils/logger';
 import { PRIORITY_FEE_CAP_LAMPORTS } from './compute-budget';
 import { DepositError, SimulationError } from './errors';
 import { feeSol, lacksSol, noSolError } from './fee-sol';
+import { carriesMark, markInstruction, markOn } from './hermes-mark';
 import { DONT_FRONT, mevProtection, tipInstruction, tipLamports } from './jito';
 import { createJupiterClient, JupiterLane } from './jupiter';
 import { expectSwap, feeLevels, inputSize, learnedSlippageBps, SwapFee, swapSize } from './fills';
@@ -273,6 +274,8 @@ export async function buildSwap(
   const recentBlockhash = bs58.encode(Uint8Array.from(build.blockhashWithMetadata.blockhash));
   let price = unitPrice(build.computeBudgetInstructions);
 
+  // `mark`: Hermes's mark (services/hermes-mark.ts) in place of the tip, for a swap that goes without one
+  let mark = false;
   const assemble = (limit: number, microLamports: number) => {
     const message = new TransactionMessage({
       payerKey: user,
@@ -281,10 +284,17 @@ export async function buildSwap(
         ComputeBudgetProgram.setComputeUnitLimit({ units: limit }),
         ...(microLamports > 0 ? [ComputeBudgetProgram.setComputeUnitPrice({ microLamports })] : []),
         ...body,
-        ...(tip ? [tip] : []),
+        ...(tip ? [tip] : mark ? [markInstruction(user)] : []),
       ],
     }).compileToV0Message(tables);
     return new VersionedTransaction(message);
+  };
+  // Without the tip the swap carries Hermes's mark instead, when the mark still fits
+  const markWithoutTip = () => {
+    mark = false;
+    if (tip || !markOn() || carriesMark(body)) return;
+    mark = true;
+    if (!fits(assemble(MAX_COMPUTE_UNITS, price))) mark = false;
   };
 
   // Simulate with room to spare, then set the limit from what the swap used. The tip and its marker take about 80
@@ -296,6 +306,8 @@ export async function buildSwap(
     trial = assemble(MAX_COMPUTE_UNITS, price);
   }
   if (!fits(trial)) throw new DepositError('This swap route is too large for one transaction. Try again shortly or try a smaller amount.', 502);
+  markWithoutTip();
+  trial = assemble(MAX_COMPUTE_UNITS, price);
   let simulation = await connection.simulateTransaction(trial, { sigVerify: false, replaceRecentBlockhash: true });
   // A wallet short of SOL for the fee tries once more with the base fee alone: no priority fee and no Jito tip, so the
   // swap goes the usual way, a little slower in a busy block, rather than not at all (services/fee-sol.ts)
@@ -303,6 +315,7 @@ export async function buildSwap(
     logger.warn(`Swap short of SOL for its fees (${quote.inputMint} -> ${quote.outputMint}): trying the base fee alone`);
     price = 0;
     tip = null;
+    markWithoutTip();
     trial = assemble(MAX_COMPUTE_UNITS, 0);
     simulation = await connection.simulateTransaction(trial, { sigVerify: false, replaceRecentBlockhash: true });
   }

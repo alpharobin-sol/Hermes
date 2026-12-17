@@ -56,6 +56,15 @@ export default async function Fees() {
           </Link>
           .
         </p>
+        <p>
+          Every other transaction Hermes builds ends with a transfer of 0 SOL from your wallet to itself, naming a Hermes
+          account. It moves nothing and adds no fee: it lets anyone, DefiLlama included, count on chain what Hermes routes.
+          See{" "}
+          <Link href="/docs/privacy#public" className={LINK}>
+            The blockchain is public
+          </Link>
+          .
+        </p>
       </Section>
 
       <Section slug="fees" id="caps">

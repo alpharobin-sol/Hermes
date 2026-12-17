@@ -5,13 +5,13 @@ import {
   SYSVAR_INSTRUCTIONS_PUBKEY,
   SystemProgram,
   TransactionInstruction,
-  TransactionMessage,
   VersionedTransaction,
 } from '@solana/web3.js';
 import { TOKEN_PROGRAM_ID, getAssociatedTokenAddressSync, unpackAccount } from '@solana/spl-token';
 import { logger } from '../utils/logger';
 import { DirectDeposit, TokenInfo } from '../registry/routes';
 import { depositBudgetInstructions } from './compute-budget';
+import { compileMarked } from './hermes-mark';
 import { DepositError, SimulationError } from './errors';
 import { tokenAmount } from './jupiter-lend-deposit';
 
@@ -360,9 +360,7 @@ export async function buildProject0Deposit(connection: Connection, route: Projec
   const instructions = depositInstructions(route, bank, position, user, source, raw);
   const budget = await depositBudgetInstructions(connection, [new PublicKey(route.bank)], PROJECT0_COMPUTE_UNITS);
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
-  const transaction = new VersionedTransaction(
-    new TransactionMessage({ payerKey: user, recentBlockhash: blockhash, instructions: [...budget, ...instructions] }).compileToV0Message()
-  );
+  const transaction = compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [...budget, ...instructions] });
 
   const [lamportsBefore, sourceInfo, simulation, fee] = await Promise.all([
     connection.getBalance(user),
