@@ -13,7 +13,7 @@ import { connection } from './rates';
 import { dbReady, pool } from './db';
 import { DepositError, SimulationError } from './errors';
 import { feeSol, lacksSol, noSolError } from './fee-sol';
-import { priorityFeeMicroLamports } from './compute-budget';
+import { capPrice, priorityFeeMicroLamports } from './compute-budget';
 import { tokenAmount } from './jupiter-lend-deposit';
 import { carriesMark, markInstruction, markOn } from './hermes-mark';
 import { DONT_FRONT, mevProtection, tipInstruction } from './jito';
@@ -160,7 +160,10 @@ export async function fuse(
     mark = true;
     if (!fits(assemble(MAX_COMPUTE_UNITS, Math.max(1, microLamports)))) mark = false;
   }
-  const trial = assemble(MAX_COMPUTE_UNITS, Math.max(1, microLamports));
+  // The simulation runs at Solana's most compute, priced within the fee cap, so it never asks the wallet for more than a
+  // real fee could be. Its fee is what the simulation takes off the wallet's SOL.
+  const trialPrice = Math.max(1, capPrice(microLamports, MAX_COMPUTE_UNITS));
+  const trial = assemble(MAX_COMPUTE_UNITS, trialPrice);
 
   // What to read before and after: the wallet, the watched token accounts, and every account the chain opens
   const tokenAccount = (mint: string) => getAssociatedTokenAddressSync(new PublicKey(mint), user, true, TOKEN_PROGRAM_ID);
@@ -168,7 +171,7 @@ export async function fuse(
   const watched = mints.map(tokenAccount);
   const opened = (await newAccounts(trial.message, tables)).filter((key) => !watched.some((account) => account.equals(key)));
   const read = [user, ...watched, ...opened];
-  const [lamportsBefore, before, simulation] = await Promise.all([
+  const [lamportsBefore, before, simulation, trialFeeAnswer] = await Promise.all([
     connection.getBalance(user),
     connection.getMultipleAccountsInfo(watched),
     connection.simulateTransaction(trial, {
@@ -176,6 +179,7 @@ export async function fuse(
       replaceRecentBlockhash: true,
       accounts: { encoding: 'base64', addresses: read.map((key) => key.toBase58()) },
     }),
+    connection.getFeeForMessage(trial.message).catch(() => ({ value: null })),
   ]);
   if (simulation.value.err) {
     const logs = simulation.value.logs ?? [];
@@ -202,7 +206,10 @@ export async function fuse(
   const limit = Math.min(MAX_COMPUTE_UNITS, Math.ceil(used * 1.2) + 2_000);
   const price = Math.min(microLamports, Math.floor((MAX_PRIORITY_FEE_LAMPORTS * 1_000_000) / limit));
   const transaction = assemble(limit, price);
-  const fee = BigInt((await connection.getFeeForMessage(transaction.message)).value ?? 5_000 + Math.ceil((price * limit) / 1_000_000));
+  // The fee the simulation paid: one signature and the trial's priority fee. The transaction sent asks for less compute at
+  // no higher a price, so it pays no more. Checking against its smaller fee refused every chain whose trial paid more
+  // (a Reroute from Kamino Lend USDC to Project 0 USDC, 17 Dec 2026: its trial paid 33,000 lamports, the check allowed 13,519).
+  const trialFee = BigInt(trialFeeAnswer.value ?? 5_000 + Math.ceil((trialPrice * MAX_COMPUTE_UNITS) / 1_000_000));
 
   // The checks: tokens leave only as asked, SOL only for what was asked, fees, the tip and rent
   const refuse = (why: string): never => {
@@ -217,8 +224,8 @@ export async function fuse(
   });
   if (rentLamports > limits.maxRentLamports) refuse(`rent ${rentLamports}`);
   const solOut = BigInt(lamportsBefore) - BigInt(lamportsAfter);
-  if (solOut > limits.solSpend + fee + BigInt(tipLamports) + rentLamports) {
-    refuse(`SOL out ${solOut}, allowed ${limits.solSpend} + fee ${fee} + tip ${tipLamports} + rent ${rentLamports}`);
+  if (solOut > limits.solSpend + trialFee + BigInt(tipLamports) + rentLamports) {
+    refuse(`SOL out ${solOut}, allowed ${limits.solSpend} + fee ${trialFee} + tip ${tipLamports} + rent ${rentLamports}`);
   }
 
   const serialized = Buffer.from(transaction.serialize());

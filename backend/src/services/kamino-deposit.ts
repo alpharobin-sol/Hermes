@@ -19,7 +19,7 @@ import {
 import Decimal from 'decimal.js';
 import { logger } from '../utils/logger';
 import { TokenInfo } from '../registry/routes';
-import { depositBudgetInstructions } from './compute-budget';
+import { budgetInstructions, priorityFeeMicroLamports, unitsNeeded } from './compute-budget';
 import { compileMarked } from './hermes-mark';
 import { DepositError, SimulationError } from './errors';
 
@@ -34,7 +34,8 @@ import { DepositError, SimulationError } from './errors';
  * with a priority fee, then simulates the result to check it and to measure the one-time rent.
  */
 
-// Measured on mainnet: a first deposit (account setup plus deposit) uses about 195k compute units
+// Measured on mainnet: a first deposit (account setup plus deposit) uses about 195k compute units. An account that
+// holds many reserves refreshes each of them first and can need more: the build measures it then (unitsNeeded).
 const KAMINO_COMPUTE_UNITS = 300_000;
 
 // The Kamino Lend program. Its own instructions, and the token moves it makes inside them, are the deposit.
@@ -185,19 +186,65 @@ export async function kaminoDepositInstructions(
   const kaminoTransaction = await fetchKaminoTransaction(params);
   const lookupTables = await loadLookupTables(connection, kaminoTransaction);
   const message = TransactionMessage.decompile(kaminoTransaction.message, { addressLookupTableAccounts: lookupTables });
-  const instructions = message.instructions.filter((ix) => !ix.programId.equals(ComputeBudgetProgram.programId));
+  const instructions = await freshLookupTableSlot(
+    connection,
+    message.instructions.filter((ix) => !ix.programId.equals(ComputeBudgetProgram.programId)),
+    params.user
+  );
   // The response is not signed by Kamino, so check it does only a deposit before the user signs it
   assertKaminoOnly(instructions, params.user, params.token);
   return { instructions, lookupTables };
 }
 
+/**
+ * A wallet's first Kamino deposit creates its own lookup table, at an address made from the wallet and a recent slot,
+ * and the lookup table program refuses a slot more than 512 slots old (about 3 minutes). Kamino's API answered one
+ * first deposit with a slot about 650 slots old (17 Dec 2026), so the deposit failed before the wallet saw it. Hermes
+ * sets the slot itself and moves the table's address everywhere Kamino named it: the create instruction, any
+ * instruction that takes the table as an account, and the lending program's user metadata, which stores it in its data.
+ * Only a table the wallet creates and pays for is moved; anything else is left as Kamino sent it.
+ */
+export async function freshLookupTableSlot(
+  connection: Connection,
+  instructions: TransactionInstruction[],
+  user: PublicKey
+): Promise<TransactionInstruction[]> {
+  const create = instructions.find(
+    (ix) => ix.programId.equals(AddressLookupTableProgram.programId) && ix.data.length >= 12 && ix.data.readUInt32LE(0) === 0
+  );
+  if (!create || !create.keys[1]?.pubkey.equals(user) || !create.keys[2]?.pubkey.equals(user)) return instructions;
+
+  // Finalized: on every node's recent list, with the whole 512-slot window still ahead of it
+  const slot = await connection.getSlot('finalized');
+  const [fresh, table] = AddressLookupTableProgram.createLookupTable({ authority: user, payer: user, recentSlot: slot });
+  const old = create.keys[0].pubkey;
+  if (table.equals(old)) return instructions;
+  const oldBytes = old.toBuffer();
+  const newBytes = table.toBuffer();
+
+  return instructions.map((ix) => {
+    if (ix === create) return fresh;
+    const keys = ix.keys.map((key) => (key.pubkey.equals(old) ? { ...key, pubkey: table } : key));
+    let data = ix.data;
+    if (ix.programId.equals(KAMINO_LEND_PROGRAM)) {
+      for (let at = data.indexOf(oldBytes); at >= 0; at = data.indexOf(oldBytes, at + 32)) {
+        data = Buffer.concat([data.subarray(0, at), newBytes, data.subarray(at + 32)]);
+      }
+    }
+    return new TransactionInstruction({ programId: ix.programId, keys, data });
+  });
+}
+
 export async function buildKaminoDeposit(connection: Connection, params: KaminoDepositParams): Promise<KaminoDepositPlan> {
   const { reserve, token, amount, user } = params;
   const { instructions, lookupTables } = await kaminoDepositInstructions(connection, params);
-  const budget = await depositBudgetInstructions(connection, [new PublicKey(reserve)], KAMINO_COMPUTE_UNITS);
-
-  const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
-  const transaction = compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [...budget, ...instructions], lookupTables });
+  const [microLamports, { blockhash, lastValidBlockHeight }] = await Promise.all([
+    priorityFeeMicroLamports(connection, [new PublicKey(reserve)]),
+    connection.getLatestBlockhash('confirmed'),
+  ]);
+  const compile = (units: number) =>
+    compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [...budgetInstructions(units, microLamports), ...instructions], lookupTables });
+  const transaction = compile(await unitsNeeded(connection, compile, KAMINO_COMPUTE_UNITS));
 
   // Simulate to check the deposit and to see how much SOL it takes from the wallet
   const [balance, simulation, fee] = await Promise.all([
