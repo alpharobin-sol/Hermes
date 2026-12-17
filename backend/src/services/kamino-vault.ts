@@ -13,6 +13,7 @@ import { ASSOCIATED_TOKEN_PROGRAM_ID, TOKEN_PROGRAM_ID, getAssociatedTokenAddres
 import { logger } from '../utils/logger';
 import { DirectDeposit, TokenInfo, TOKENS } from '../registry/routes';
 import { depositBudgetInstructions } from './compute-budget';
+import { compileMarked } from './hermes-mark';
 import { DepositError, SimulationError } from './errors';
 import { loadLookupTables } from './kamino-deposit';
 import { tokenAmount } from './jupiter-lend-deposit';
@@ -117,9 +118,7 @@ export async function kaminoVaultTransaction(
   const { instructions, lookupTables } = await kaminoVaultInstructions(connection, vault, token, user, action, amount, raw, all);
   const budget = await depositBudgetInstructions(connection, [new PublicKey(vault.vault)], KAMINO_VAULT_COMPUTE_UNITS);
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
-  const transaction = new VersionedTransaction(
-    new TransactionMessage({ payerKey: user, recentBlockhash: blockhash, instructions: [...budget, ...instructions] }).compileToV0Message(lookupTables)
-  );
+  const transaction = compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [...budget, ...instructions], lookupTables });
   return { transaction, lastValidBlockHeight };
 }
 

@@ -15,6 +15,7 @@ import { DepositError, SimulationError } from './errors';
 import { feeSol, lacksSol, noSolError } from './fee-sol';
 import { priorityFeeMicroLamports } from './compute-budget';
 import { tokenAmount } from './jupiter-lend-deposit';
+import { carriesMark, markInstruction, markOn } from './hermes-mark';
 import { DONT_FRONT, mevProtection, tipInstruction } from './jito';
 import { kaminoDepositInstructions } from './kamino-deposit';
 import { KaminoVault, kaminoVaultInstructions } from './kamino-vault';
@@ -133,6 +134,8 @@ export async function fuse(
   const tip = tipLamports > 0 ? await tipInstruction(user, tipLamports, inTables) : null;
   if (swaps.length > 0 && mevProtection() && !tip) return null;
 
+  // `mark`: Hermes's mark (services/hermes-mark.ts) on a chain with no swap, so no tip, set once the chain fits
+  let mark = false;
   const assemble = (limit: number, price: number) =>
     new VersionedTransaction(
       new TransactionMessage({
@@ -142,17 +145,22 @@ export async function fuse(
           ComputeBudgetProgram.setComputeUnitLimit({ units: limit }),
           ...(price > 0 ? [ComputeBudgetProgram.setComputeUnitPrice({ microLamports: price })] : []),
           ...instructions,
-          ...(tip ? [tip] : []),
+          ...(tip ? [tip] : mark ? [markInstruction(user)] : []),
         ],
       }).compileToV0Message(tables)
     );
 
-  // Sized with a price set, so the final transaction (same instructions, new numbers of the same size) fits too
-  const trial = assemble(MAX_COMPUTE_UNITS, Math.max(1, microLamports));
-  if (!fits(trial)) return null;
+  // Sized with a price set, so the final transaction (same instructions, new numbers of the same size) fits too.
+  // Whether the chain fits is decided without the mark, so the mark never adds a signature.
+  if (!fits(assemble(MAX_COMPUTE_UNITS, Math.max(1, microLamports)))) return null;
   if (!opts.simulate) {
     return { transaction: '', lastValidBlockHeight, prioritizationFeeLamports: 0, tipLamports, rentLamports: 0n };
   }
+  if (!tip && markOn() && !carriesMark(instructions)) {
+    mark = true;
+    if (!fits(assemble(MAX_COMPUTE_UNITS, Math.max(1, microLamports)))) mark = false;
+  }
+  const trial = assemble(MAX_COMPUTE_UNITS, Math.max(1, microLamports));
 
   // What to read before and after: the wallet, the watched token accounts, and every account the chain opens
   const tokenAccount = (mint: string) => getAssociatedTokenAddressSync(new PublicKey(mint), user, true, TOKEN_PROGRAM_ID);
