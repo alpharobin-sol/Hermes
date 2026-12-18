@@ -1,6 +1,47 @@
 # Hermes on DefiLlama
 
-Hermes holds no funds, so it has no TVL of its own: every deposit already counts in the TVL of the protocol it lands in. DefiLlama lists a protocol like this by its volume (owner's call, 17 Dec 2026: "Volume"). This file is the plan, the adapter and the listing form. The pull request's description, filled in on DefiLlama's own template, is [`defillama/PULL_REQUEST.md`](defillama/PULL_REQUEST.md). Nothing is submitted yet: Steps says what is left.
+Hermes holds no funds, so it has no TVL of its own: every deposit already counts in the TVL of the protocol it lands in. DefiLlama lists a protocol like this by its volume (owner's call, 17 Dec 2026: "Volume"). This file is the plan, the adapter and the listing form. The pull request's description, filled in on DefiLlama's own template, is [`defillama/PULL_REQUEST.md`](defillama/PULL_REQUEST.md).
+
+## Where it stands (18 Dec 2026)
+
+The pull request, [DefiLlama/dimension-adapters#12133](https://github.com/DefiLlama/dimension-adapters/pull/12133), is open and on hold. On 18 Dec a DefiLlama maintainer (bheluga) pulled every transaction naming Hermes's two accounts and found about $261 in all: 11 swaps from 11 to 15 Dec from 4 wallets (about $10, mostly buy-then-sell round trips) and 3 deposits and withdrawals on 18 Dec from one wallet. They read it as testing, and asked for a comment on the pull request once Hermes has steady use from real users. They also pushed their own commit to the branch (`9833814`), which counts swaps only: the deposits, withdrawals and Reroutes that carry `HermesAgg1…` are left out there. Hermes's version of the adapter, in this folder, counts both.
+
+Before asking again:
+
+1. Steady real use. The admin's Insights (Summary and Transactions, users only) show it day by day; the query below shows the same from the chain.
+2. Run the query below on Dune for the days since 17 Dec, and put its total beside Insights' for the same days.
+3. Comment on the pull request with those numbers, and ask that deposits, withdrawals and Reroutes count too, under their own label, as this folder's adapter does.
+4. Update the branch to this folder's adapter, if the maintainers agree.
+
+## Every Hermes transaction, found on chain
+
+Anyone can list every transaction Hermes has built that landed, with no key and no help from Hermes. This is the query to give DefiLlama, or to run on dune.com:
+
+```sql
+SELECT
+  block_time,
+  id AS signature,
+  signer AS wallet,
+  CASE
+    WHEN contains(account_keys, 'jitodontfront1111111111Hermes11111111111111')
+      OR contains(account_keys, 'JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4') THEN 'swap'
+    ELSE 'deposit, withdrawal or Reroute'
+  END AS kind
+FROM solana.transactions
+WHERE block_time >= TIMESTAMP '2026-12-07 00:00:00'
+  AND success
+  AND (contains(account_keys, 'HermesAgg11111111111111111111111111111111111')
+    OR contains(account_keys, 'jitodontfront1111111111Hermes11111111111111'))
+ORDER BY block_time
+```
+
+What it finds, and what it can't:
+
+- **Every swap from 7 Dec 2026** (the DontFront account on its Jito tip), and **every other transaction from 17 Dec 2026** (Hermes's own account). A swap is told apart by the DontFront account or by Jupiter's program running in it, since a swap too large for its tip carries Hermes's own account instead.
+- **Every transaction Hermes builds carries one of the two.** Checked on 18 Dec against mainnet through a local API, every transaction built and read back: deposits into JitoSOL, mSOL, INF, hSOL and jupSOL (the DontFront account), Kamino Lend SOL and USDC, Jupiter Lend SOL and USDC, Project 0 USDC and Nysa RWA Prime (Hermes's account, 573 to 1,166 bytes), Pay with in SOL and USDC (DontFront), withdrawals from Nysa RWA Prime, in USDC and into SOL, and Reroutes from it into Jupiter Lend USDC and Kamino Lend USDC (Hermes's account, 1,212 bytes), and a Jito stake pool deposit (Hermes's account, simulated).
+- **When the mark can't fit.** The mark never adds a signature or costs the user anything, so a transaction already at Solana's 1,232 bytes can't carry it. Hermes works around that: a stake pool deposit packs every transaction with room for the mark, and a swap too large for both its tip and the mark is asked of Jupiter again on a route with fewer accounts, taken only when it pays out no less and its minimum is no lower. What still goes unmarked (a one-signature chain that fits only without the mark, or a swap with no smaller route as good) is logged and counted: each build Hermes records says which mark it carries (`transactions.onchain_mark`: `swap`, `hermes` or none), and a build with none counts as `tx_unmarked` in the admin's pipeline health. So Hermes's own record says exactly how much of its volume the chain can't see.
+- **Not counted, on purpose:** the admin's token burns (not a user's transaction), anything on devnet, and transactions before the dates above. `HERMES_ONCHAIN_MARK=false` on Render would turn the mark off; it stays on.
+- **Moves in two steps** (a Pay with, withdrawal or Reroute that takes two signatures) are two transactions, each marked, each counted.
 
 ## How Hermes's volume is found on chain
 
@@ -89,6 +130,7 @@ Each row is one Hermes transaction with its signature, so any of them can be ope
 5. Optional, and it helps the review: run the check above on Dune and paste the result into the pull request.
 6. Make a DefiLlama account and team, and claim the listing under Protocol listings once it is up (DefiLlama asks this of every new listing).
 7. DefiLlama reviews and merges. A listing goes live about 24 hours after the merge. Listing is free.
+8. 18 Dec 2026: on hold, see Where it stands. The adapter in this folder now also takes a swap by Jupiter's program (for a swap carrying Hermes's own account), throws on a day with a transaction Dune hasn't priced, and starts on 7 Dec (CodeRabbit's last review, on the maintainer's version); type-checked in DefiLlama's repo on 18 Dec.
 
 ## The listing form
 

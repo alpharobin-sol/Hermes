@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Keypair, PublicKey, SystemProgram, TransactionInstruction } from '@solana/web3.js';
-import { carriesMark, compileMarked, HERMES_MARK, markInstruction } from './hermes-mark';
+import { carriesMark, compileMarked, HERMES_MARK, markInstruction, markOf } from './hermes-mark';
 import { DONT_FRONT } from './jito';
 
 const user = Keypair.generate().publicKey;
@@ -66,4 +66,12 @@ test('HERMES_ONCHAIN_MARK=false leaves the mark out', () => {
   } finally {
     delete process.env.HERMES_ONCHAIN_MARK;
   }
+});
+
+test('markOf names the mark a built transaction carries', () => {
+  assert.equal(markOf(compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [filler(1)] })), 'hermes');
+  const tip = SystemProgram.transfer({ fromPubkey: user, toPubkey: Keypair.generate().publicKey, lamports: 1_000 });
+  tip.keys.push({ pubkey: DONT_FRONT, isSigner: false, isWritable: false });
+  assert.equal(markOf(compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [tip] })), 'swap');
+  assert.equal(markOf(compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [filler(32)] })), null);
 });

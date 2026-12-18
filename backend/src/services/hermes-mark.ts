@@ -8,6 +8,7 @@ import {
   VersionedTransaction,
 } from '@solana/web3.js';
 import { DONT_FRONT } from './jito';
+import { logger } from '../utils/logger';
 
 /**
  * HERMES'S MARK (17 Dec 2026, for DefiLlama's volume listing: docs/DEFILLAMA.md)
@@ -65,8 +66,20 @@ export function markIfFits(
   if (markOn() && !carriesMark(instructions)) {
     const marked = compile([...instructions, markInstruction(user)]);
     if (fitsPacket(marked)) return marked;
+    logger.warn('Built without Hermes\'s mark: the transaction is too large with it');
   }
   return compile(instructions);
+}
+
+/**
+ * Which mark a built transaction carries: 'swap' for the DontFront account on a swap's tip, 'hermes' for Hermes's mark,
+ * null for none. Both ride as instruction accounts, so they sit among the transaction's own (static) accounts.
+ */
+export function markOf(transaction: VersionedTransaction): 'swap' | 'hermes' | null {
+  const keys = transaction.message.staticAccountKeys;
+  if (keys.some((key) => key.equals(DONT_FRONT))) return 'swap';
+  if (keys.some((key) => key.equals(HERMES_MARK))) return 'hermes';
+  return null;
 }
 
 /** A version 0 transaction for `payer`, marked when it fits */
