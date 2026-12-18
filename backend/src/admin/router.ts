@@ -57,6 +57,8 @@ import { activeHolds } from '../services/holds';
 import { intelReport } from '../services/intel';
 import { alertStats, broadcast, broadcastReach, testSend } from './alerts-admin';
 import { buildBurn, burnHistory, burnStatus, creatorFees } from './burn';
+import { paymentTerms } from '../services/api-pay';
+import { keyPaymentsSummary } from '../services/key-orders';
 import { apiUsageSummary, createApiKey, DEFAULT_KEYED_PER_MINUTE, envClients, listApiKeys, revokeApiKey } from '../services/api-keys';
 import { KEYLESS_PER_MINUTE } from '../api/v1-access';
 import { apiCallersSummary } from '../services/api-callers';
@@ -967,7 +969,13 @@ router.get('/insights/pipeline', requireAdmin('viewer'), async (req, res) => {
 
 router.get('/api', requireAdmin('viewer'), async (_req, res) => {
   try {
-    const [keys, usage, callers, webhooks] = await Promise.all([listApiKeys(), apiUsageSummary(), apiCallersSummary(), adminWebhooks()]);
+    const [keys, usage, callers, webhooks, payments] = await Promise.all([
+      listApiKeys(),
+      apiUsageSummary(),
+      apiCallersSummary(),
+      adminWebhooks(),
+      keyPaymentsSummary(),
+    ]);
     return res.json({
       success: true,
       data: {
@@ -979,6 +987,8 @@ router.get('/api', requireAdmin('viewer'), async (_req, res) => {
         webhooksOn: webhooksOn(),
         events: EVENT_NAMES,
         limits: { keyless: KEYLESS_PER_MINUTE, keyedDefault: DEFAULT_KEYED_PER_MINUTE },
+        // Paid keys and x402 (services/api-pay.ts, key-orders.ts): what is on, and what came in
+        payments: { ...paymentTerms(), summary: payments },
       },
     });
   } catch (error) {

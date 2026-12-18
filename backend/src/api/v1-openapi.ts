@@ -26,6 +26,11 @@ const envelope = (data: object) => ({
 const errors = {
   '400': { description: 'Bad parameter', content: { 'application/json': { schema: ref('Error') } } },
   '404': { description: 'Unknown route, or no live rate right now', content: { 'application/json': { schema: ref('Error') } } },
+  '402': {
+    description:
+      'Payment required: over the free limit without a key while pay per call is open. The x402 terms are in the PAYMENT-REQUIRED header (version 2) and the body (version 1). Pay 0.001 USDC on Solana with an x402 client and send the call again with PAYMENT-SIGNATURE or X-PAYMENT, or use a key',
+    content: { 'application/json': { schema: { type: 'object', properties: { x402Version: { type: 'integer' }, error: { type: 'string' }, accepts: { type: 'array', items: { type: 'object' } } } } } },
+  },
   '429': { description: 'Rate limited', content: { 'application/json': { schema: ref('Error') } } },
 };
 
@@ -35,13 +40,13 @@ export const OPENAPI = {
     title: 'Hermes public API',
     version: '1.1.0',
     description:
-      "Hermes rates every Solana yield route it routes to with a Safety Score built from live data. This API gives that judgement to other apps: each route's rate, score part by part with sources, market terms, backing check, exit cost and swap depth, the Match ranking, and what Hermes's own swaps really filled at. Read only, but for a key's own webhooks. Without a key: 30 requests a minute. A key in x-api-key: 600 a minute, and webhooks: Hermes posts to your HTTPS address, signed, when something changes on a route you follow. The same answers are tools for AI agents on the MCP server at /mcp (Streamable HTTP). APY is today's rate, never a promise of returns.",
+      "Hermes rates every Solana yield route it routes to with a Safety Score built from live data. This API gives that judgement to other apps: each route's rate, score part by part with sources, market terms, backing check, exit cost and swap depth, the Match ranking, and what Hermes's own swaps really filled at. Read only, but for a key's own webhooks. Without a key: 30 requests a minute, then 0.001 USDC a call with x402 (HTTP 402, paid in USDC on Solana). A paid key in x-api-key (20 USDC for 30 days at https://www.hermesagg.xyz/docs/api#keys): 150 a minute, and webhooks: Hermes posts to your HTTPS address, signed, when something changes on a route you follow. The same answers are tools for AI agents on the MCP server at /mcp (Streamable HTTP). APY is today's rate, never a promise of returns.",
     contact: { name: 'Hermes', url: 'https://www.hermesagg.xyz/docs/api' },
   },
   servers: [{ url: 'https://api.hermesagg.xyz' }],
   components: {
     securitySchemes: {
-      partnerKey: { type: 'apiKey', in: 'header', name: 'x-api-key', description: 'Optional for reads: raises the limit to 600 a minute. Needed for webhooks. Get one at https://www.hermesagg.xyz/docs/api#keys.' },
+      partnerKey: { type: 'apiKey', in: 'header', name: 'x-api-key', description: 'Optional for reads: raises the limit to 150 a minute (keys given out before paid keys keep their own). Needed for webhooks. Buy one at https://www.hermesagg.xyz/docs/api#keys.' },
     },
     schemas: {
       Meta: {
@@ -411,7 +416,7 @@ export const OPENAPI = {
         description:
           'Always an image: a grey one for an unknown route or one with no live rate, so a page never shows a broken image. Link it to links.page.',
         parameters: [idParam],
-        responses: { '200': { description: 'The badge', content: { 'image/svg+xml': { schema: { type: 'string' } } } }, '429': errors['429'] },
+        responses: { '200': { description: 'The badge', content: { 'image/svg+xml': { schema: { type: 'string' } } } }, '402': errors['402'], '429': errors['429'] },
       },
     },
     '/v1/status': {
@@ -564,7 +569,7 @@ export const OPENAPI = {
             type: 'array',
             items: { type: 'object', required: ['name', 'when'], properties: { name: ref('WebhookEventName'), when: str } },
           }),
-          '429': errors['429'],
+          '402': errors['402'], '429': errors['429'],
         },
       },
     },
@@ -574,7 +579,7 @@ export const OPENAPI = {
         security: [{ partnerKey: [] }],
         responses: { '200': envelope({ type: 'array', items: ref('Webhook') }), ...{
           '401': { description: 'No API key, or not a valid one', content: { 'application/json': { schema: ref('Error') } } },
-          '429': errors['429'],
+          '402': errors['402'], '429': errors['429'],
           '503': { description: 'Webhooks are off on this server', content: { 'application/json': { schema: ref('Error') } } },
         } },
       },
@@ -605,7 +610,7 @@ export const OPENAPI = {
           '409': { description: 'This key has 5 webhooks already', content: { 'application/json': { schema: ref('Error') } } },
           ...{
           '401': { description: 'No API key, or not a valid one', content: { 'application/json': { schema: ref('Error') } } },
-          '429': errors['429'],
+          '402': errors['402'], '429': errors['429'],
           '503': { description: 'Webhooks are off on this server', content: { 'application/json': { schema: ref('Error') } } },
         },
         },
@@ -621,7 +626,7 @@ export const OPENAPI = {
           '404': { description: 'No such webhook for this key', content: { 'application/json': { schema: ref('Error') } } },
           ...{
           '401': { description: 'No API key, or not a valid one', content: { 'application/json': { schema: ref('Error') } } },
-          '429': errors['429'],
+          '402': errors['402'], '429': errors['429'],
           '503': { description: 'Webhooks are off on this server', content: { 'application/json': { schema: ref('Error') } } },
         },
         },
@@ -642,7 +647,7 @@ export const OPENAPI = {
           '404': { description: 'No such webhook for this key', content: { 'application/json': { schema: ref('Error') } } },
           ...{
           '401': { description: 'No API key, or not a valid one', content: { 'application/json': { schema: ref('Error') } } },
-          '429': errors['429'],
+          '402': errors['402'], '429': errors['429'],
           '503': { description: 'Webhooks are off on this server', content: { 'application/json': { schema: ref('Error') } } },
         },
         },

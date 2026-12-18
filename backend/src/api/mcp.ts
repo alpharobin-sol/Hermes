@@ -3,7 +3,8 @@ import { logger } from '../utils/logger';
 import { YieldRoute } from '../services/yields';
 import { countCall, KEYLESS } from '../services/api-keys';
 import { agentName, noteCall, rememberAgent } from '../services/api-callers';
-import { clientOf, identifyAgent, limiter } from './v1-access';
+import { callerOf, identifyAgent, limiter } from './v1-access';
+import { x402 } from './x402';
 import { SITE, publicRoute } from './v1-shape';
 import {
   Answer,
@@ -346,6 +347,7 @@ async function handleMessage(message: unknown, caller: Caller) {
 
 const router = Router();
 router.use(identifyAgent);
+router.use(x402);
 router.use(limiter);
 router.use((_req: Request, res: Response, next: NextFunction) => {
   res.set('X-Hermes-Api', 'mcp');
@@ -361,7 +363,7 @@ router.post('/', async (req: Request, res: Response) => {
     if (typeof version === 'string' && !MCP_PROTOCOL_VERSIONS.includes(version))
       return httpError(res, 400, `Bad Request: Unsupported protocol version: ${version} (supported versions: ${MCP_PROTOCOL_VERSIONS.join(', ')})`);
     if (!req.is('application/json')) return httpError(res, 415, 'Unsupported Media Type: Content-Type must be application/json');
-    const caller: Caller = { client: clientOf(res)?.id ?? KEYLESS, req };
+    const caller: Caller = { client: callerOf(res, KEYLESS), req };
     const body: unknown = req.body;
     if (Array.isArray(body)) {
       if (body.length === 0 || body.length > 20) return res.status(400).json(rpcError(null, -32600, 'Invalid Request: a batch holds 1 to 20 messages'));

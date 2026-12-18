@@ -40,7 +40,9 @@ interface StoredKey {
   revokedAt: string | null
   lastUsedAt: string | null
   // "self" for a key a developer got on the Docs API page, with the email it was made with and the app's website
-  source?: "admin" | "self"
+  source?: "admin" | "self" | "paid"
+  // A paid key works until this date (paying again moves it on)
+  expiresAt?: string | null
   email?: string | null
   website?: string | null
 }
@@ -101,6 +103,14 @@ interface ApiData {
   webhooksOn: boolean
   events: string[]
   limits: { keyless: number; keyedDefault: number }
+  // Paid keys and x402 (backend/src/services/api-pay.ts): what is on, and what came in over 30 days
+  payments?: {
+    on: boolean
+    payTo: string | null
+    key: { priceUsdc: number; days: number; perMinute: number }
+    perCall: { priceUsdc: number }
+    summary: { keys: { paid30: number; usdc30: number; renewals30: number; active: number } } | null
+  }
 }
 
 type Who = "all" | "keyless" | "keyed"
@@ -147,6 +157,10 @@ function ApiBody({ data, reload }: { data: ApiData; reload: () => Promise<void> 
   const keyed30 = days.reduce((s, d) => s + d.keyed, 0)
   const activeKeys = data.keys.filter((k) => !k.revokedAt).length + data.envKeys.length
   const selfKeys = data.keys.filter((k) => !k.revokedAt && k.source === "self").length
+  const payments = data.payments
+  const x402Calls30 = data.usage?.clients.find((c) => c.client === "x402")?.calls ?? 0
+  const paid30 = (payments?.summary?.keys.usdc30 ?? 0) + x402Calls30 * (payments?.perCall.priceUsdc ?? 0)
+  const usd = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: value < 10 ? 3 : 2 })
   const callers = data.callers ?? null
   const liveHooks = data.webhooks.filter((w) => w.active)
   const failingHooks = liveHooks.filter((w) => w.failures > 0).length
@@ -157,7 +171,10 @@ function ApiBody({ data, reload }: { data: ApiData; reload: () => Promise<void> 
   }, [days, who])
 
   const names = useMemo(() => {
-    const map = new Map<string, string>([["keyless", "Without a key"]])
+    const map = new Map<string, string>([
+      ["keyless", "Without a key"],
+      ["x402", "Paid per call (x402)"],
+    ])
     for (const k of data.keys) map.set(k.id, k.name)
     for (const k of data.envKeys) map.set(k.id, `${k.name} (Render)`)
     return map
@@ -166,7 +183,7 @@ function ApiBody({ data, reload }: { data: ApiData; reload: () => Promise<void> 
 
   return (
     <>
-      <StatStrip label="The public API" className="md:grid-cols-3 xl:grid-cols-6">
+      <StatStrip label="The public API" className="md:grid-cols-4 2xl:grid-cols-7">
         <Stat
           label="Calls today"
           value={num((todayRow?.keyless ?? 0) + (todayRow?.keyed ?? 0))}
@@ -187,6 +204,15 @@ function ApiBody({ data, reload }: { data: ApiData; reload: () => Promise<void> 
           label="Keys"
           value={num(activeKeys)}
           sub={selfKeys ? `${num(selfKeys)} made on Docs` : `${data.limits.keyedDefault} a minute, ${data.limits.keyless} without one`}
+        />
+        <Stat
+          label="Paid, 30 days"
+          value={payments?.on ? `${usd(paid30)} USDC` : "Off"}
+          sub={
+            payments?.on
+              ? `${num(payments.summary?.keys.paid30 ?? 0)} keys, ${num(x402Calls30)} calls by x402`
+              : "Set API_PAYMENTS_WALLET on Render"
+          }
         />
         <Stat
           label="Webhooks"
@@ -418,6 +444,7 @@ function Keys({ data, reload, callsOf }: { data: ApiData; reload: () => Promise<
       lastUsedAt: null,
       revokedAt: null,
       source: undefined,
+      expiresAt: null,
       email: null,
       website: null,
       key: null,
@@ -457,7 +484,13 @@ function Keys({ data, reload, callsOf }: { data: ApiData; reload: () => Promise<
                   <span className="font-medium">{row.name}</span>
                   {row.kind === "env" && <span className="ml-1.5 text-micro text-muted-foreground">PUBLIC_API_KEYS on Render</span>}
                   {row.kind === "admin" && (
-                    <span className="block text-micro text-muted-foreground">{row.source === "self" ? "Made on Docs" : `Made here${row.createdBy ? ` by ${row.createdBy}` : ""}`}</span>
+                    <span className="block text-micro text-muted-foreground">
+                      {row.source === "paid"
+                        ? `Paid in USDC${row.expiresAt ? `, ${new Date(row.expiresAt).getTime() > Date.now() ? "until" : "lapsed"} ${dateTime(row.expiresAt)}` : ""}`
+                        : row.source === "self"
+                          ? "Made on Docs"
+                          : `Made here${row.createdBy ? ` by ${row.createdBy}` : ""}`}
+                    </span>
                   )}
                 </Td>
                 <Td>

@@ -44,13 +44,22 @@ export function createApp(): Express {
     credentials: !!process.env.CORS_ORIGIN,
   });
   // The public API (/v1) is read only and keyless by default, so any site may call it, never with credentials
-  const openCors = cors({ origin: '*', methods: ['GET', 'OPTIONS'], allowedHeaders: ['Content-Type', 'x-api-key'], maxAge: 86_400 });
+  // x402's headers too, so an agent in a browser can pay per call (api/x402.ts)
+  const X402_IN = ['PAYMENT-SIGNATURE', 'X-PAYMENT'];
+  const X402_OUT = ['PAYMENT-REQUIRED', 'PAYMENT-RESPONSE', 'X-PAYMENT-RESPONSE'];
+  const openCors = cors({
+    origin: '*',
+    methods: ['GET', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'x-api-key', ...X402_IN],
+    exposedHeaders: X402_OUT,
+    maxAge: 86_400,
+  });
   // The MCP server (/mcp) is as open, with the headers MCP clients send and POST for its JSON-RPC
   const mcpCors = cors({
     origin: '*',
     methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Accept', 'Authorization', 'x-api-key', 'Mcp-Session-Id', 'MCP-Protocol-Version', 'Last-Event-ID'],
-    exposedHeaders: ['Mcp-Session-Id'],
+    allowedHeaders: ['Content-Type', 'Accept', 'Authorization', 'x-api-key', 'Mcp-Session-Id', 'MCP-Protocol-Version', 'Last-Event-ID', ...X402_IN],
+    exposedHeaders: ['Mcp-Session-Id', ...X402_OUT],
     maxAge: 86_400,
   });
   const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);

@@ -364,6 +364,28 @@ const SCHEMA = `
   alter table api_keys add column if not exists email text;
   alter table api_keys add column if not exists website text;
   alter table api_keys add column if not exists source text not null default 'admin';
+  -- A paid key (services/key-orders.ts) works until expires_at; paying again moves it on. Null for every other key.
+  alter table api_keys add column if not exists expires_at timestamptz;
+
+  -- Orders for paid keys (services/key-orders.ts): a Solana Pay reference the payment must carry, then the payment
+  -- Hermes found on chain (its signature and the wallet that paid, both public on chain). Never the key itself: the
+  -- key is made when the paid order is first read back, shown once, and only its hash kept in api_keys. Unpaid orders
+  -- go after a day, paid ones after two years.
+  create table if not exists api_key_orders (
+    id text primary key,
+    token_hash text not null,
+    reference text not null unique,
+    kind text not null,
+    key_id text,
+    app text not null,
+    email text,
+    amount_units bigint not null,
+    created_at timestamptz not null default now(),
+    paid_at timestamptz,
+    signature text unique,
+    payer text,
+    delivered_at timestamptz
+  );
 
   -- Where public API calls came from (services/api-callers.ts): per day, client, source and endpoint. A source is
   -- Hermes's own pages, a website's domain, an AI agent's name or a kind of client. No IP, no query, no answer.
