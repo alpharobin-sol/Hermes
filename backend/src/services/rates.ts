@@ -4,6 +4,7 @@ import { Connection, PublicKey } from '@solana/web3.js';
 import { StakePoolLayout } from '@solana/spl-stake-pool';
 import { logger } from '../utils/logger';
 import { cached } from './cache';
+import { jupiterPrices } from './jupiter-prices';
 import { KAMINO_MAIN_MARKET, PROJECT0_GROUP, RateSource, ROUTES, SANCTUM_EPOCHS, TOKENS } from '../registry/routes';
 import { epochStarts } from './epochs';
 import { epochEndValues, EpochValue, recordEpochEnds } from './history';
@@ -70,14 +71,20 @@ function rateSource(name: string, fetcher: () => Promise<RateMap>, ttlMs = MINUT
 
 export const connection = new Connection(process.env.SOLANA_RPC_URL || 'https://solana-rpc.publicnode.com', 'confirmed');
 
-// SOL in USD from Jupiter's price API
+// SOL in USD from Jupiter's price API (the shared read, services/jupiter-prices.ts), CoinGecko's when Jupiter refuses:
+// every stake pool's rate is priced with it, so without one they drop out
 export const solPrice = cached(
-  'SOL price from Jupiter',
+  'SOL price',
   async () => {
-    const url = process.env.JUPITER_PRICE_API_URL || jupiterBase('price/v3');
-    const response = await http.get(url, { params: { ids: TOKENS.SOL.mint }, headers: jupiterHeaders(url) });
-    const price = Number(response.data?.[TOKENS.SOL.mint]?.usdPrice);
-    if (!(price > 0)) throw new Error('no SOL price');
+    try {
+      const price = Number((await jupiterPrices([TOKENS.SOL.mint]))[TOKENS.SOL.mint]?.usdPrice);
+      if (price > 0) return price;
+    } catch (error) {
+      logger.info(`SOL price from Jupiter failed, trying CoinGecko: ${error instanceof Error ? error.message : error}`);
+    }
+    const { usdPrices } = await import('./coingecko');
+    const price = (await usdPrices(['solana'])).get('solana')?.usd;
+    if (!price || !(price > 0)) throw new Error('no SOL price');
     return price;
   },
   { ttlMs: MINUTE_MS, maxStaleMs: 15 * MINUTE_MS }
@@ -88,14 +95,10 @@ export const tokenPrices = cached(
   'token prices from Jupiter',
   async () => {
     const symbols = Object.keys(TOKENS) as (keyof typeof TOKENS)[];
-    const url = process.env.JUPITER_PRICE_API_URL || jupiterBase('price/v3');
-    const response = await http.get(url, {
-      params: { ids: symbols.map((symbol) => TOKENS[symbol].mint).join(',') },
-      headers: jupiterHeaders(url),
-    });
+    const answer = await jupiterPrices(symbols.map((symbol) => TOKENS[symbol].mint));
     const prices = new Map<string, number>();
     for (const symbol of symbols) {
-      const price = Number(response.data?.[TOKENS[symbol].mint]?.usdPrice);
+      const price = Number(answer[TOKENS[symbol].mint]?.usdPrice);
       if (price > 0) prices.set(symbol, price);
     }
     return prices;

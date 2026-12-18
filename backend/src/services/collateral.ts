@@ -1,4 +1,5 @@
 import { Connection, PublicKey } from '@solana/web3.js';
+import { jupiterPrices } from './jupiter-prices';
 import { logger } from '../utils/logger';
 import { cached } from './cache';
 import { connection, getRate, http } from './rates';
@@ -472,12 +473,8 @@ const dayAgo = new Map<string, { usd: number; inSol: number | null }>(); // from
 
 async function readPrices(mints: string[]): Promise<void> {
   const ids = [...new Set([SOL_MINT, ...mints])];
-  const url = jupiterBase('price/v3');
-  const answer: Record<string, any> = {};
-  for (let i = 0; i < ids.length; i += 50) {
-    const { data } = await http.get(url, { params: { ids: ids.slice(i, i + 50).join(',') }, headers: jupiterHeaders(url) });
-    Object.assign(answer, data ?? {});
-  }
+  // The shared read (services/jupiter-prices.ts): at most one call every 15 seconds for every caller
+  const answer: Record<string, any> = await jupiterPrices(ids, 20_000);
   const sol = num(answer[SOL_MINT]?.usdPrice);
   const solChange = num(answer[SOL_MINT]?.priceChange24h);
   const solDayAgo = sol && solChange !== null ? sol / (1 + solChange / 100) : null;
