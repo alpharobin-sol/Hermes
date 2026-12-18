@@ -1,7 +1,6 @@
 import Link from "next/link"
 
 import { C, Callout, Code, DocTitle, H3, LINK, List, Out, Section, Table, docMetadata } from "@/components/docs/docs-ui"
-import { GetApiKey } from "@/components/docs/get-api-key"
 
 export const metadata = docMetadata("api")
 
@@ -377,7 +376,7 @@ export default function ApiDocs() {
           ]}
         />
         <p>
-          Send a key in the <C>x-api-key</C> header. A key also lets you register webhooks. Get one below, in a minute.
+          Send a key in the <C>x-api-key</C> header. A key also lets you register webhooks.
         </p>
         <p>
           Every answer carries <C>RateLimit-Limit</C>, <C>RateLimit-Remaining</C> and <C>RateLimit-Reset</C>. Answers say how
@@ -397,14 +396,16 @@ export default function ApiDocs() {
 
       <Section slug="api" id="keys">
         <p>
-          Name your app, give its website if it has one and an email. Hermes emails a 6-digit code, and your key shows
-          here once. Hermes keeps only a hash of it, so a lost key is replaced, never sent again.
+          Without a key the API answers 30 requests a minute, enough to try it and to run a small app. Keys are moving to
+          a paid plan, paid in USDC on Solana, and free keys are closed. Keys already given out keep working as before.
         </p>
-        <GetApiKey api={API} />
-        <List>
-          <li>A key gets 600 requests a minute and up to 5 webhooks. A team that needs more can write to team@hermesagg.xyz.</li>
-          <li>Up to 3 keys work at once for one email. Hermes uses the email only to reach you about your key and the API.</li>
-        </List>
+        <p>
+          Need more than 30 a minute before paid keys open? Write to{" "}
+          <a href="mailto:team@hermesagg.xyz" className="font-semibold text-foreground underline underline-offset-4">
+            team@hermesagg.xyz
+          </a>
+          .
+        </p>
         <Callout tone="warning">
           <p>Keep a key on your server. A key sent from a browser can be read by anyone who opens the page.</p>
         </Callout>

@@ -341,7 +341,7 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "method", title: "Score method" },
           { id: "badge", title: "Safety badge" },
           { id: "limits", title: "Limits" },
-          { id: "keys", title: "Get a key" },
+          { id: "keys", title: "Keys" },
           { id: "webhooks", title: "Webhooks" },
           { id: "mcp", title: "For AI agents (MCP)" },
           { id: "errors", title: "Errors" },
