@@ -4,13 +4,15 @@ import { ComputeBudgetProgram, Connection, VersionedTransaction } from '@solana/
 import bs58 from 'bs58';
 import { logger } from '../utils/logger';
 import { dbReady, pool } from './db';
-import { connection, tokenPrices } from './rates';
+import { connection } from './rates';
+import { usdPrice } from './usd-price';
 import { depositCap, getRoute, InputToken } from '../registry/routes';
 import { solanaNetwork } from '../config/runtime';
 import { expectationFor, measure, recordFill, recordSend, SentVia, SwapExpect } from './fills';
 import { markWallet, WalletAction } from './wallets';
 import { LegPlan } from './legs';
 import {
+  priceTransactionBuild,
   recordTransactionBuild,
   recordTransactionLanded,
   recordTransactionMissing,
@@ -85,12 +87,9 @@ function readTransaction(base64: string): { fingerprint: string[]; feePayer: str
 // What a landed transaction counts as for the Users page: a deposit, a withdrawal or a finished Reroute
 const LANDED_AS: Partial<Record<string, WalletAction>> = { deposit: 'deposited', split: 'deposited', withdraw: 'withdrew', move: 'rerouted' };
 
+// Jupiter's price, CoinGecko's when Jupiter refuses (services/usd-price.ts)
 async function priceOf(token: InputToken): Promise<number | null> {
-  try {
-    return (await tokenPrices.get())?.get(token) ?? null;
-  } catch {
-    return null;
-  }
+  return (await usdPrice(token))?.price ?? null;
 }
 
 const DAILY_UPSERT = `insert into usage_daily (day, kind, route_id, from_route_id, token, built, signed, confirmed, failed, volume, volume_usd, priced, near_cap, largest)
@@ -161,7 +160,8 @@ export async function recordBuild(input: {
     // The swap in it, if any, so what it fills at can be measured when it lands (Engine IV)
     const expect = expectationFor(fingerprint);
     if (!counts(input.kind) && !expect) return null;
-    const price = await priceOf(input.token);
+    const priced = await usdPrice(input.token);
+    const price = priced?.price ?? null;
     const id = randomBytes(12).toString('base64url');
     await pool!.query(
       `insert into usage_pending (id, kind, route_id, from_route_id, token, amount, usd, cap, fingerprint, expect) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
@@ -199,6 +199,7 @@ export async function recordBuild(input: {
       token: input.token,
       amount: input.amount,
       usd: price !== null ? input.amount * price : null,
+      priceSource: priced?.source ?? null,
       feePayer,
       fingerprint,
       mark,
@@ -411,6 +412,14 @@ async function settle(id: string, signature: string): Promise<boolean> {
   if (!first.rowCount) return true;
   const gone = await pool!.query('delete from usage_pending where id = $1', [id]);
   if (!gone.rowCount) return true;
+  // Built while no price answered: priced now, as it lands, so it never counts as $0
+  if (row.usd == null && Number(row.amount) > 0) {
+    const priced = await usdPrice(row.token);
+    if (priced) {
+      row.usd = Number(row.amount) * priced.price;
+      await priceTransactionBuild(id, priced.price, priced.source);
+    }
+  }
   // The admin's record: status, amounts and what moved in and out of the wallet, from the chain
   await recordTransactionLanded(id, signature, tx, true);
 

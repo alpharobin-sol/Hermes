@@ -5,6 +5,7 @@ import { connection } from './rates';
 import { getRoute, TOKENS, InputToken } from '../registry/routes';
 import { solanaNetwork } from '../config/runtime';
 import { noteHealth, recordServerEvent, TxFamily, TxStage, walletId } from './events';
+import { usdPriceAt } from './usd-price';
 import { insertLegs, LegPlan, maintainLegs, rejectLegs, settleLegs } from './legs';
 
 /**
@@ -102,6 +103,7 @@ export async function recordTransactionBuild(input: {
   token: InputToken | string;
   amount: number;
   usd: number | null;
+  priceSource?: string | null;
   feePayer: string | null;
   fingerprint: string[];
   // Which of Hermes's on-chain marks it carries (services/hermes-mark.ts): 'swap', 'hermes', or null for none
@@ -130,7 +132,7 @@ export async function recordTransactionBuild(input: {
         TOKENS[input.token as InputToken]?.mint ?? null,
         input.amount,
         input.usd,
-        input.usd != null ? 'jupiter' : null,
+        input.usd != null ? input.priceSource ?? 'jupiter' : null,
         input.fingerprint,
         input.mark,
       ]
@@ -340,6 +342,94 @@ async function expire(row: Row): Promise<void> {
   stage(row, 'expired');
 }
 
+/**
+ * A build saved while no price answered, priced as it lands (services/usage.ts): its value and its legs' values, at
+ * `price` per unit of the route's token. Only a record still without a value changes.
+ */
+export async function priceTransactionBuild(buildId: string, price: number, source: string): Promise<void> {
+  try {
+    if (!(await on())) return;
+    const updated = await pool!.query(
+      `update transactions set usd_value = requested_amount * $2, price_source = $3, price_at = now(), updated_at = now()
+       where build_id = $1 and usd_value is null returning id, token`,
+      [buildId, price, source]
+    );
+    const row = updated.rows[0];
+    if (row) await priceLegs(row.id, row.token, price, source, new Date());
+  } catch (error) {
+    logger.info(`Transaction price not recorded: ${error instanceof Error ? error.message : error}`);
+  }
+}
+
+// Legs in the record's own token take its price; a leg in another token (a Reroute's source) is priced on its own
+async function priceLegs(transactionId: number, token: string, price: number, source: string, at: Date): Promise<void> {
+  const legs = (await pool!.query(`select id, token, amount from transaction_legs where transaction_id = $1 and usd_value is null and amount is not null`, [transactionId])).rows;
+  for (const leg of legs) {
+    const legPrice = leg.token === token ? price : await usdPriceAt(leg.token, at);
+    if (legPrice == null) continue;
+    await pool!.query(`update transaction_legs set usd_value = amount * $2, price_source = $3, price_at = $4, updated_at = now() where id = $1 and usd_value is null`, [
+      leg.id,
+      legPrice,
+      leg.token === token ? source : 'coingecko-history',
+      at,
+    ]);
+  }
+}
+
+/**
+ * Records that landed without a dollar value (no price answered at the build or as it landed): priced from
+ * CoinGecko's hourly history at the time they landed, and the day's counts on Overview and Usage get the value they
+ * missed. Each record is priced once: only one still without a value changes, in one database transaction.
+ */
+async function repricePast(): Promise<void> {
+  const rows = (
+    await pool!.query(
+      `select id, kind, route_id, coalesce(from_route_id, '') as from_route_id, token, requested_amount, verified_amount, status,
+         coalesce(block_time, created_at) as at, created_at
+       from transactions
+       where usd_value is null and status in ('confirmed', 'finalized') and created_at > now() - interval '89 days'
+       order by created_at limit 20`
+    )
+  ).rows;
+  for (const row of rows) {
+    const at = new Date(row.at);
+    const price = await usdPriceAt(row.token, at);
+    if (price == null) continue;
+    const amount = Number(row.requested_amount);
+    const client = await pool!.connect();
+    try {
+      await client.query('begin');
+      const updated = await client.query(
+        `update transactions set usd_value = requested_amount * $2,
+           verified_usd = case when verified_amount is not null then verified_amount * $2 else verified_usd end,
+           price_source = 'coingecko-history', price_at = $3, updated_at = now()
+         where id = $1 and usd_value is null`,
+        [row.id, price, at]
+      );
+      if (updated.rowCount && row.kind !== 'step') {
+        // The usage count for that day and route was made with no value: it gets this one, and counts as priced
+        const day = new Date(row.created_at).toISOString().slice(0, 10);
+        await client.query(
+          `update usage_daily set volume_usd = volume_usd + $6, priced = priced + 1
+           where day = $1 and kind = $2 and route_id = $3 and from_route_id = $4 and token = $5`,
+          [day, row.kind, row.route_id, row.from_route_id, row.token, amount * price]
+        );
+      }
+      await client.query('commit');
+      if (updated.rowCount) {
+        await priceLegs(row.id, row.token, price, 'coingecko-history', at);
+        noteHealth('tx_repriced', row.kind);
+        logger.info(`Priced a ${row.kind} recorded without a value: ${amount} ${row.token} at $${price}`);
+      }
+    } catch (error) {
+      await client.query('rollback').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+}
+
 // ---------- Every minute ----------
 
 let running: Promise<void> | null = null;
@@ -368,6 +458,7 @@ async function maintain(): Promise<void> {
 
     await finalize();
     await retry();
+    await repricePast().catch((error) => logger.info(`Repricing failed: ${error instanceof Error ? error.message : error}`));
     // Legs for records from before legs existed, and any landed leg still waiting to be judged
     await maintainLegs(
       (signature) => historyConnection.getTransaction(signature, { maxSupportedTransactionVersion: 0, commitment: 'confirmed' }),

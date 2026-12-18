@@ -210,6 +210,25 @@ export function createJupiterClient(path: 'swap/v2' | 'lend/v1' = 'swap/v2', opt
 }
 
 /**
+ * Run one call to api.jup.ag in the key's queue (`lane` background unless a wallet waits on it), so calls made with
+ * another client (prices) share the organisation's minute with swaps instead of crowding it.
+ */
+export async function withKeyedSlot<T>(lane: JupiterLane, run: () => Promise<T>): Promise<T> {
+  await queues.swap.acquire(lane);
+  try {
+    const result = await run();
+    jupiterStats.ok += 1;
+    jupiterStats.lastOkAt = Date.now();
+    return result;
+  } catch (error) {
+    noteJupiterError(error);
+    throw error;
+  } finally {
+    queues.swap.release();
+  }
+}
+
+/**
  * Headers for one-off Jupiter calls made with another client (prices, Lend rates): the key only where `url`'s host takes it
  */
 export function jupiterHeaders(url: string): Record<string, string> | undefined {
