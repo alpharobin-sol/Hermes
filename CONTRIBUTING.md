@@ -13,16 +13,36 @@ Hermes's code is all rights reserved ([LICENSE](LICENSE)). The team writes the c
 
 1. Read [AGENTS.md](AGENTS.md) first. It holds what is live, every decision and the rules.
 2. Branch from `main`. One change per branch.
-3. Build both parts before you push:
+3. Check your change before you push:
 
    ```bash
-   cd backend && npm run build
-   cd frontend && npm run build
+   cd backend && npm run build && npm test
+   cd frontend && npm run check:type && npm run check:shape && npm run check:tokens && npm run build
+   cd frontend && npm run check:screens -- <site> <paths>   # every page the change touches
+   cd mobile && npx tsc --noEmit && npx expo lint           # when the Android app changes
    ```
 
-4. Open a pull request with the template filled in. CI builds both parts on every pull request.
-5. Merge once CI is green and the change is checked.
-6. Update AGENTS.md and the Docs page when what users see changes.
+4. Open a pull request with the template filled in. CI runs the secret scan and builds the API, the site and the Android app on every pull request, and labels it by the parts it changes.
+5. Squash-merge once CI is green and the change is checked.
+6. Update AGENTS.md, the Docs page and the README's Built from 1 December list when what users see changes. A new setting goes in its `.env.example`.
+
+## Where things live
+
+| Folder | What | Runs on |
+| --- | --- | --- |
+| `backend/` | The API (Express, TypeScript) | Render |
+| `frontend/` | The website, the app, Docs and the admin (Next.js) | Vercel |
+| `mobile/` | Hermes for Android (Expo) | Solana dApp Store |
+| `design-system/` | The brand book and tokens | |
+| `docs/` | Team notes ([index](docs/README.md)) | |
+| `.github/` | CI, Dependabot, labels, templates | GitHub |
+
+## Keys and secrets
+
+- Keys live only in Render's and Vercel's settings, never in the code. Each `.env.example` lists every setting with an empty value or a public default.
+- `.env` files are ignored by git. Never commit one, a keypair or a keystore.
+- CI runs [gitleaks](https://github.com/gitleaks/gitleaks) with [`.gitleaks.toml`](.gitleaks.toml) on every pull request and fails on anything that looks like a key. To run it yourself: `gitleaks git . --config .gitleaks.toml`.
+- If a key reaches a commit, treat it as public: revoke it at its provider first, then remove it from the code.
 
 ## Rules
 

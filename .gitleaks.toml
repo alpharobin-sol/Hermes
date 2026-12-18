@@ -1,0 +1,53 @@
+# Secret scan for this repository (gitleaks). CI runs it on every pull request and on main.
+# It uses gitleaks's own rules, plus the ones below for services Hermes uses.
+# Only public values and placeholders are allowed: never add a real key here to make a check pass.
+title = "Hermes"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "database-url-with-password"
+description = "A Postgres connection string with a password in it"
+regex = '''postgres(?:ql)?://[^:@/\s]+:([^@/\s$<{]{6,})@[A-Za-z0-9.-]+'''
+secretGroup = 1
+[rules.allowlist]
+regexTarget = "match"
+regexes = ['''://USER:PASSWORD@''', '''://postgres:password@localhost''']
+
+[[rules]]
+id = "helius-rpc-key"
+description = "A Helius RPC URL with its key"
+regex = '''helius-rpc\.com/?\?api-key=([0-9a-f-]{20,})'''
+secretGroup = 1
+
+[[rules]]
+id = "resend-api-key"
+description = "A Resend API key"
+regex = '''\bre_[A-Za-z0-9]{8}_[A-Za-z0-9]{16,}'''
+
+[[rules]]
+id = "coingecko-api-key"
+description = "A CoinGecko API key"
+regex = '''\bCG-[A-Za-z0-9]{20,}'''
+
+[[rules]]
+id = "solana-keypair-array"
+description = "A Solana keypair as a JSON array of 64 bytes"
+regex = '''\[\s*(?:\d{1,3}\s*,\s*){63}\d{1,3}\s*\]'''
+
+[allowlist]
+description = "Public values and placeholders"
+regexTarget = "match"
+paths = [
+  '''(^|/)package-lock\.json$''',
+  '''\.(png|jpe?g|webp|ico|woff2?|ttf|otf|glb|zip)$''',
+]
+regexes = [
+  # $HERMES's launch transaction signature, public on chain (frontend/lib/token.ts)
+  '''TOKEN_LAUNCH_TX''',
+  # Empty settings in .env.example files
+  '''(?m)^[A-Z0-9_]+=\s*$''',
+  # Host names, not keys
+  '''api\.hermesagg\.xyz''',
+]
