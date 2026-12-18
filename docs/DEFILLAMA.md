@@ -83,9 +83,9 @@ Each row is one Hermes transaction with its signature, so any of them can be ope
 ## Steps
 
 1. Done (17 Dec 2026): the mark is merged (#198) and live on the API (commit `98f9ad8`), so every deposit and withdrawal Hermes builds from then on is countable, not only swaps.
-2. Fork github.com/DefiLlama/dimension-adapters into the `alpharobin-sol` account (Fork, then Create fork). This session's GitHub access can't fork another organisation's repository or open a pull request on one, so this step and step 4 are yours.
-3. Give the Claude GitHub App access to the fork (claude.ai/connect-github, or the app's settings on GitHub: All repositories, or add `dimension-adapters`). Then a session can push the branch `hermes-agg` with `aggregators/hermes-agg/index.ts` to it. Without the app: on the fork, Add file, Create new file, name it `aggregators/hermes-agg/index.ts`, paste [the adapter](defillama/hermes-agg/index.ts), and commit it to a new branch `hermes-agg`.
-4. Open the pull request from the fork's `hermes-agg` branch to DefiLlama's `master`, with "Allow edits by maintainers" ticked. Its title is the first line of [`defillama/PULL_REQUEST.md`](defillama/PULL_REQUEST.md), and its description the rest of that file.
+2. Done (17 Dec 2026): forked into `alpharobin-sol/dimension-adapters`, branch `hermes-agg` pushed, pull request [DefiLlama/dimension-adapters#12133](https://github.com/DefiLlama/dimension-adapters/pull/12133) opened by the owner with "Allow edits by maintainers".
+3. Done (18 Dec 2026): CodeRabbit's review answered in a second commit (`8b6dbc3`): the network fee and any Jito tip are added back to the wallet's SOL, so costs never count as volume, and a day whose last hour Dune hasn't priced throws, like a day it hasn't indexed. Its other notes are answered in the pull request: `version: 1` is what DefiLlama's rules ask of a Dune query, and the rare swap sent without a marker is a known, documented gap.
+4. Rename the pull request to `[feat] hermes-agg - add Hermes Agg volume on Solana` (CodeRabbit's title check). Only the owner's account can edit or comment on it.
 5. Optional, and it helps the review: run the check above on Dune and paste the result into the pull request.
 6. Make a DefiLlama account and team, and claim the listing under Protocol listings once it is up (DefiLlama asks this of every new listing).
 7. DefiLlama reviews and merges. A listing goes live about 24 hours after the merge. Listing is free.
