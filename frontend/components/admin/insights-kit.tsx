@@ -3,12 +3,13 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { Check, Copy, ExternalLink } from "lucide-react"
+import { Check, Copy, Download, ExternalLink } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { protocolName } from "@/lib/protocol-logos"
-import type { AdminRoute } from "@/lib/admin/api"
-import { ago, dateTime, shortAddress, shortDay } from "@/lib/admin/format"
+import { adminDownload, type AdminRoute } from "@/lib/admin/api"
+import { saveCsv, today } from "@/lib/admin/csv"
+import { ago, dateTime, exactTime, shortAddress, shortDay } from "@/lib/admin/format"
 import {
   query,
   TX_STATUS_ICON,
@@ -402,3 +403,87 @@ const MINTS: Record<string, string> = {
 
 // A token mint as its symbol where Hermes knows it, else its short address
 export const mintLabel = (mint: string) => MINTS[mint] ?? shortAddress(mint)
+
+// ---------- Downloads ----------
+
+type ExportKind = "transactions" | "wallets" | "activity" | "daily" | "protocols"
+const FILE_TYPES = [
+  { value: "csv", label: "CSV" },
+  { value: "xlsx", label: "Excel" },
+] as const
+
+/**
+ * Every row a list's filters match as a file, from the API (up to 100,000, each download in the audit log): CSV or
+ * Excel, the same files the partner reports are.
+ */
+export function ExportButton({ kind, query, label = "Download" }: { kind: ExportKind; query: string; label?: string }) {
+  const [format, setFormat] = useState<"csv" | "xlsx">("csv")
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
+
+  async function download() {
+    const params = new URLSearchParams(query.replace(/^\?/, ""))
+    params.set("format", format)
+    setBusy(true)
+    setResult(null)
+    try {
+      const file = await adminDownload(`/insights/export/${kind}?${params}`, `hermes-${kind}-${today()}.${format}`)
+      setResult({ ok: true, text: `${file.name} · ${file.rows.toLocaleString("en-US")} ${file.rows === 1 ? "row" : "rows"}` })
+    } catch (error) {
+      setResult({ ok: false, text: error instanceof Error ? error.message : "Download failed" })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="flex max-w-full flex-col items-end gap-1.5">
+      <div className="flex max-w-full flex-wrap items-center justify-end gap-2">
+        <Segmented label="File type" size="sm" value={format} options={[...FILE_TYPES]} onChange={(v) => setFormat(v as "csv" | "xlsx")} disabled={busy} />
+        <button type="button" disabled={busy} onClick={() => void download()} className="btn-frame pill-32 gap-1.5 text-small disabled:opacity-60">
+          <Download aria-hidden className="size-3.5" />
+          <span>{busy ? "Preparing" : label}</span>
+        </button>
+      </div>
+      {result && (
+        <p role="status" className={cn("max-w-full text-right text-micro [overflow-wrap:anywhere]", result.ok ? "text-muted-foreground" : "text-destructive")}>
+          {result.ok ? `Downloaded ${result.text}` : result.text}
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** A table already on screen as CSV, built in the browser */
+export function CsvButton({
+  name,
+  head,
+  rows,
+  label = "CSV",
+}: {
+  name: string
+  head: string[]
+  rows: () => (string | number | boolean | null | undefined)[][]
+  label?: string
+}) {
+  return (
+    <button type="button" onClick={() => saveCsv(`hermes-${name}-${today()}.csv`, head, rows())} className="btn-frame pill-32 gap-1.5 text-small">
+      <Download aria-hidden className="size-3.5" />
+      <span>{label}</span>
+    </button>
+  )
+}
+
+/** When something happened: the exact time to the second in UTC, and for the last 24 hours how long ago too */
+export function When({ at, id }: { at: string; id?: string }) {
+  const recent = Date.now() - Date.parse(at) < 86_400_000
+  return (
+    <span className="flex flex-col whitespace-nowrap tabular-nums">
+      <span>
+        {exactTime(at)}
+        {id && <span className="ml-1.5 font-mono text-micro text-muted-foreground">{id}</span>}
+      </span>
+      {recent && <span className="text-micro text-muted-foreground">{ago(at)}</span>}
+    </span>
+  )
+}

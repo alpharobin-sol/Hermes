@@ -5,6 +5,7 @@ import type { WalletAction, WalletStats } from "@/lib/admin/api"
 import { compact, num, pct, shortDay } from "@/lib/admin/format"
 import { cn } from "@/lib/utils"
 import { ColumnChart, RankedBars, ViewToggle, type ChartView, type Column } from "../charts"
+import { CsvButton } from "../insights-kit"
 import { EmptyNote, ErrorNote, GUTTER, Notice, PageHeader, Panel, Segmented, Stat, StatStrip, Table, Td, useAdminData } from "../ui"
 
 // Wallets that use Hermes: active per day, week and month, new and returning, and what they do. The API counts them
@@ -35,6 +36,14 @@ export function UsersPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Users" note="Wallets that used Hermes, counted without keeping any">
+        {data && (
+          <CsvButton
+            name={`users-${range}d`}
+            label="Daily CSV"
+            head={["Date", "Active wallets", "New wallets", "Times"]}
+            rows={() => data.days.map((d) => [d.day, d.active, d.new, d.times])}
+          />
+        )}
         <Segmented
           label="Range"
           value={range}

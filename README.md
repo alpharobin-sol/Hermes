@@ -253,6 +253,7 @@ Where: **Android** is the native app, **Site** is [hermesagg.xyz](https://www.he
 | **Mainnet countdown** | [hermesagg.xyz/mainnet](https://www.hermesagg.xyz/mainnet), live at 14:00 UTC on 14 Dec | Site | 11 Dec |
 | **Intelligence** | Every check per protocol, a report for every sign the watch raised, and a heat map of where each staking route's stake runs | Admin | 12 Dec |
 | **$HERMES** | [hermesagg.xyz/token](https://www.hermesagg.xyz/token): supply, authorities, market and holders, read from the chain | Site, API | 14 Dec |
+| **Admin records you can download** | A transaction ID and the exact time on every transaction, users per range, Reroutes counted in volume, and CSV or Excel downloads of transactions, wallets, activity, protocols, days, users, usage and API calls | Admin | 18 Dec |
 
 ## How it works
 
@@ -349,7 +350,7 @@ Base URL: `https://api.hermesagg.xyz`
 
 ### Public API, for other apps
 
-Read only, open to any site: 60 requests a minute without a key, 600 with a key ([get one on Docs](https://www.hermesagg.xyz/docs/api#keys)). A key also registers signed webhooks: Hermes posts to your server when a route you follow changes. OpenAPI at `/v1/openapi.json`, docs at [hermesagg.xyz/docs/api](https://www.hermesagg.xyz/docs/api), and an MCP server at `/mcp` so AI agents (Claude, Grok, Cursor) can call the same data as tools.
+Read only, open to any site: 30 requests a minute without a key, 600 with a key ([get one on Docs](https://www.hermesagg.xyz/docs/api#keys)). A key also registers signed webhooks: Hermes posts to your server when a route you follow changes. OpenAPI at `/v1/openapi.json`, docs at [hermesagg.xyz/docs/api](https://www.hermesagg.xyz/docs/api), and an MCP server at `/mcp` so AI agents (Claude, Grok, Cursor) can call the same data as tools.
 
 | Endpoint | What it does |
 | --- | --- |

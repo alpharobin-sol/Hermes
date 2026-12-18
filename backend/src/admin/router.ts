@@ -58,6 +58,7 @@ import { intelReport } from '../services/intel';
 import { alertStats, broadcast, broadcastReach, testSend } from './alerts-admin';
 import { buildBurn, burnHistory, burnStatus, creatorFees } from './burn';
 import { apiUsageSummary, createApiKey, DEFAULT_KEYED_PER_MINUTE, envClients, listApiKeys, revokeApiKey } from '../services/api-keys';
+import { KEYLESS_PER_MINUTE } from '../api/v1-access';
 import { apiCallersSummary } from '../services/api-callers';
 import { adminWebhooks, deleteWebhook, EVENT_NAMES, webhooksOn } from '../services/webhooks';
 import { reverifyTransaction } from '../services/transactions';
@@ -93,6 +94,11 @@ import {
   classSchema,
   filtersSchema,
   insightsSummary,
+  transactionsTable,
+  walletsTable,
+  activityTable,
+  daysTable,
+  protocolsTable,
   pipelineHealth,
   protocolInsights,
   setWalletClass,
@@ -904,6 +910,49 @@ router.get('/insights/protocols', requireAdmin('viewer'), async (req, res) => {
   }
 });
 
+// Every Insights list as a file: everything its filters match, up to 100,000 rows, audited like the partner reports
+const insightsFile = z.object({ format: z.enum(['csv', 'xlsx']).default('csv') });
+router.get('/insights/export/:kind', requireAdmin('viewer'), async (req: AdminRequest, res) => {
+  try {
+    if (!(await recordsOn(res))) return;
+    const kind = z
+      .enum(['transactions', 'wallets', 'activity', 'daily', 'protocols'], { errorMap: () => ({ message: 'Unknown export' }) })
+      .parse(req.params.kind);
+    const { format } = insightsFile.parse({ format: Array.isArray(req.query.format) ? req.query.format[0] : req.query.format });
+    const table =
+      kind === 'transactions'
+        ? await transactionsTable(transactionsSchema.parse(req.query))
+        : kind === 'wallets'
+          ? await walletsTable(walletsSchema.parse(req.query))
+          : kind === 'activity'
+            ? await activityTable(activitySchema.parse(req.query))
+            : kind === 'daily'
+              ? await daysTable(filtersSchema.parse(req.query))
+              : await protocolsTable(filtersSchema.parse(req.query));
+    await audit({
+      actor: req.admin!.email,
+      role: req.admin!.role,
+      ip: clientIp(req),
+      action: 'admin.export',
+      target: `insights:${kind}`,
+      after: { query: req.query, format, rows: table.rows.length },
+    });
+    const stamp = new Date().toISOString().slice(0, 10);
+    res.set('Content-Disposition', `attachment; filename="hermes-${kind}-${stamp}.${format}"`);
+    res.set('X-Rows', String(table.rows.length));
+    res.set('Cache-Control', 'no-store');
+    if (format === 'csv') {
+      res.set('Content-Type', 'text/csv; charset=utf-8');
+      return res.send(tableCsv(table));
+    }
+    res.set('Content-Type', XLSX_TYPE);
+    return res.send(tableXlsx(table, { title: `Hermes ${kind}, ${stamp}` }));
+  } catch (error) {
+    if (badRange(res, error)) return;
+    return fail(res, error);
+  }
+});
+
 router.get('/insights/pipeline', requireAdmin('viewer'), async (req, res) => {
   try {
     if (!(await recordsOn(res))) return;
@@ -929,7 +978,7 @@ router.get('/api', requireAdmin('viewer'), async (_req, res) => {
         webhooks,
         webhooksOn: webhooksOn(),
         events: EVENT_NAMES,
-        limits: { keyless: Number(process.env.PUBLIC_API_PER_MINUTE || 60), keyedDefault: DEFAULT_KEYED_PER_MINUTE },
+        limits: { keyless: KEYLESS_PER_MINUTE, keyedDefault: DEFAULT_KEYED_PER_MINUTE },
       },
     });
   } catch (error) {

@@ -4,10 +4,10 @@ import { ApiClient, clientForKey } from '../services/api-keys';
 
 /**
  * Who is calling the public API, and how fast they may. Shared by the REST endpoints (/v1) and the MCP server (/mcp),
- * so a client has one budget across both: 60 requests a minute without a key, a key's own limit with one.
+ * so a client has one budget across both: 30 requests a minute without a key, a key's own limit with one.
  */
 
-export const KEYLESS_PER_MINUTE = Number(process.env.PUBLIC_API_PER_MINUTE || 60);
+export const KEYLESS_PER_MINUTE = Number(process.env.PUBLIC_API_PER_MINUTE || 30);
 
 export function clientKey(req: Request): string {
   const forwarded = req.headers['cf-connecting-ip'];
