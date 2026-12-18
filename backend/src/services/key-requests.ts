@@ -65,8 +65,12 @@ export function websiteOf(raw: string | undefined): string | null {
   return domain;
 }
 
+/**
+ * The free key form on Docs is closed (owner's call, 18 Dec 2026: keys are to be a paid plan). Keys already made keep
+ * working. API_KEY_FORM=open on Render opens the form again.
+ */
 export function keyRequestsOpen(): boolean {
-  return emailAlertsOn();
+  return process.env.API_KEY_FORM === 'open' && emailAlertsOn();
 }
 
 /**
@@ -75,7 +79,7 @@ export function keyRequestsOpen(): boolean {
 export async function startKeyRequest(input: { app: string; website?: string; email: string }, ip: string): Promise<{ request: string }> {
   sweep();
   if (!keyRequestsOpen() || !(await dbReady()))
-    throw new KeyRequestError("Keys can't be made here right now. Write to team@hermesagg.xyz for one.", 503);
+    throw new KeyRequestError("Free keys are closed. Paid keys are coming; write to team@hermesagg.xyz meanwhile.", 503);
   const email = input.email.trim().toLowerCase();
   if (!EMAIL_SHAPE.test(email) || email.length > 254) throw new KeyRequestError('That email address doesn\'t look right.');
   const app = input.app.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim();
