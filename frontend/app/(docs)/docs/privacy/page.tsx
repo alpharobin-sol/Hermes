@@ -6,7 +6,7 @@ export const metadata = docMetadata("privacy")
 
 // The date this policy last changed. If Hermes starts collecting anything new, change this page first, and bump
 // CONSENT_VERSION in lib/consent.ts when it touches the cookie banner's answer.
-const UPDATED = "17 December 2026"
+const UPDATED = "18 December 2026"
 
 export default function Privacy() {
   return (
@@ -21,8 +21,8 @@ export default function Privacy() {
       <Section slug="privacy" id="short">
         <List>
           <li>
-            Hermes has no accounts. It never asks for your name, your keys or your seed phrase. A developer who gets an
-            API key gives an email address and an app name.
+            Hermes has no accounts. It never asks for your name, your keys or your seed phrase. A developer who buys an
+            API key gives an app name, and may give an email address.
           </li>
           <li>
             Hermes keeps your wallet&apos;s public address with each transaction it builds for you, and what the chain
@@ -129,6 +129,16 @@ export default function Privacy() {
               "Public API keys",
               "For teams that use the public API: the app's or team's name, the key's limit, a hash of the key (never the key) and when it was last used. A developer who gets a key on the API page also gives an email address, to get the code that makes the key and so Hermes can reach them about it, and may give the app's website",
               "Until the key is revoked, then kept as revoked. The email address and website go 90 days after it is revoked",
+            ],
+            [
+              "API key payments",
+              "For each paid key bought or renewed: the app's name, an email address if you give one, the amount, the payment's reference, and once it lands the transaction's signature and the wallet that paid, which the chain shows to anyone. The key itself is kept only as a hash",
+              "An order never paid goes after a day. A paid one is kept 2 years, as a record of the payment",
+            ],
+            [
+              "Pay per call (x402)",
+              "Calls paid with x402 are counted per day and endpoint like any other call, as paid calls. Hermes keeps no wallet, payment or signature for them",
+              "90 days",
             ],
             [
               "Public API calls",
@@ -320,6 +330,10 @@ export default function Privacy() {
             ["Render", "Runs the API"],
             ["Supabase", "Holds the database, in the United States (Oregon)"],
             ["Resend", "Sends alert emails and API key codes: your address and the email"],
+            [
+              "PayAI",
+              "Checks and settles API calls paid per call with x402, and pays their network fee: it sees the signed USDC payment and the call it pays for",
+            ],
             ["Telegram", "Carries Tala's messages"],
             ["Push services", "Google, Apple or Mozilla, whichever your browser uses: carry notifications to this device"],
             [

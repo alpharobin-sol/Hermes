@@ -8,7 +8,8 @@ import { SITE, publicRoute, routeLabel } from './v1-shape';
 import { ApiClient, countCall, DEFAULT_KEYED_PER_MINUTE, KEYLESS } from '../services/api-keys';
 import { noteCall } from '../services/api-callers';
 import { createWebhook, deleteWebhook, EVENT_NAMES, listWebhooks, testWebhook, WEBHOOK_EVENTS, WebhookError, webhooksOn } from '../services/webhooks';
-import { clientOf, fail, identify, KEYLESS_PER_MINUTE, limiter } from './v1-access';
+import { callerOf, clientOf, fail, identify, KEYLESS_PER_MINUTE, limiter } from './v1-access';
+import { x402 } from './x402';
 import {
   ApiFail,
   changesAnswer,
@@ -41,6 +42,7 @@ import {
 
 const router = Router();
 router.use(identify);
+router.use(x402);
 router.use(limiter);
 router.use((req: Request, res: Response, next: NextFunction) => {
   // Read only, but for a key's own webhooks
@@ -53,7 +55,7 @@ router.use((req: Request, res: Response, next: NextFunction) => {
   res.on('finish', () => {
     if (req.method === 'OPTIONS') return;
     const endpoint = req.route?.path ? `${req.method} /v1${req.route.path}` : 'other';
-    const client = clientOf(res)?.id ?? KEYLESS;
+    const client = callerOf(res, KEYLESS);
     countCall(client, endpoint);
     noteCall(req, client, endpoint);
   });

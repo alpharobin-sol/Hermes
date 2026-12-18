@@ -18,6 +18,9 @@ import { flushEvents, runEventsMaintenance } from './services/events';
 import { runTransactionsMaintenance } from './services/transactions';
 import { loadFits } from './services/fuse';
 import { flushApiUsage, loadApiKeys } from './services/api-keys';
+import { paymentsOn, paymentsWallet } from './services/api-pay';
+import { pruneKeyOrders } from './services/key-orders';
+import { warmX402 } from './api/x402';
 import { flushApiCallers } from './services/api-callers';
 import { flushPartnerUsage } from './services/partners';
 import { checkWebhooks, checkWebhooksNow } from './services/webhooks';
@@ -51,6 +54,11 @@ function main() {
   void loadFits().then((count) => count && logger.info(`Read ${count} learned transaction fits`));
   // Public API keys made in the admin (PUBLIC_API_KEYS on Render need no load)
   void loadApiKeys();
+  // Paying for the API in USDC (services/api-pay.ts): the x402 facilitator's fee payer, read before the first 402
+  if (paymentsOn()) {
+    logger.info(`API payments on: paid keys and x402 into ${paymentsWallet()!.toBase58()}`);
+    warmX402();
+  } else logger.info('API payments off: API_PAYMENTS_WALLET is not set');
   // The minute watch (services/watch.ts, after Hylo): a new sign on a route goes to alerts and webhooks at once
   onWatchEvent((event) => {
     // A token Hermes doesn't route to reaches people through the routes exposed to it, which get their own event. A
@@ -75,6 +83,8 @@ function main() {
     void sweepUsage();
     void sweepSendOutcomes();
     void flushApiUsage();
+    // Unpaid key orders go after a day
+    void pruneKeyOrders();
     // Where the public API's calls came from, and how many different callers (the admin's API page)
     void flushApiCallers();
     void flushPartnerUsage();

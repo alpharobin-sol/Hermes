@@ -51,7 +51,10 @@ export function loadApiKeys(): Promise<void> {
   if (loading) return loading;
   const run: Promise<void> = (async () => {
     if (!(await dbReady())) return;
-    const rows = (await pool!.query(`select id, name, hash, per_minute from api_keys where revoked_at is null`)).rows;
+    // A paid key past its date stops working until it is paid again (services/key-orders.ts)
+    const rows = (
+      await pool!.query(`select id, name, hash, per_minute from api_keys where revoked_at is null and (expires_at is null or expires_at > now())`)
+    ).rows;
     stored = new Map(rows.map((row) => [row.hash, { id: row.id, name: row.name, perMinute: row.per_minute, source: 'admin' as const }]));
     loadedAt = Date.now();
   })()
@@ -85,18 +88,52 @@ export async function createApiKey(
   name: string,
   perMinute: number,
   by: string,
-  self?: { email: string; website: string | null }
+  self?: { email: string | null; website: string | null; paidDays?: number }
 ): Promise<{ id: string; key: string; prefix: string }> {
   if (!(await dbReady())) throw new Error('The database is unavailable');
   const id = `key_${randomBytes(6).toString('hex')}`;
   const key = `hk_${randomBytes(24).toString('base64url')}`;
   const prefix = key.slice(0, 10);
   await pool!.query(
-    `insert into api_keys (id, name, hash, prefix, per_minute, created_by, email, website, source) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-    [id, name, hashKey(key), prefix, perMinute, by, self?.email ?? null, self?.website ?? null, self ? 'self' : 'admin']
+    `insert into api_keys (id, name, hash, prefix, per_minute, created_by, email, website, source, expires_at)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, case when $10::int is null then null else now() + make_interval(days => $10::int) end)`,
+    [
+      id,
+      name,
+      hashKey(key),
+      prefix,
+      perMinute,
+      by,
+      self?.email ?? null,
+      self?.website ?? null,
+      self?.paidDays ? 'paid' : self ? 'self' : 'admin',
+      self?.paidDays ?? null,
+    ]
   );
   await loadApiKeys();
   return { id, key, prefix };
+}
+
+/** The stored key a full key belongs to, revoked or expired included, for renewing a paid key */
+export async function storedKeyFor(given: string): Promise<{ id: string; name: string; source: string; expiresAt: string | null; revoked: boolean } | null> {
+  if (!(await dbReady()) || given.length < 16 || given.length > 200) return null;
+  const row = (await pool!.query(`select id, name, source, expires_at, revoked_at from api_keys where hash = $1`, [hashKey(given)])).rows[0];
+  if (!row) return null;
+  return { id: row.id, name: row.name, source: row.source, expiresAt: row.expires_at ? new Date(row.expires_at).toISOString() : null, revoked: !!row.revoked_at };
+}
+
+/** Move a paid key's date on by a paid period, from today when it had lapsed. Answers the new date. */
+export async function extendPaidKey(id: string, days: number): Promise<string> {
+  if (!(await dbReady())) throw new Error('The database is unavailable');
+  const row = (
+    await pool!.query(
+      `update api_keys set expires_at = greatest(coalesce(expires_at, now()), now()) + make_interval(days => $2::int)
+       where id = $1 returning expires_at`,
+      [id, days]
+    )
+  ).rows[0];
+  await loadApiKeys();
+  return new Date(row.expires_at).toISOString();
 }
 
 /** Keys an email address holds that still work, and keys made on the Docs page in the last day (both for its caps) */
@@ -207,8 +244,10 @@ export interface StoredKey {
   createdBy: string | null;
   revokedAt: string | null;
   lastUsedAt: string | null;
-  // 'self' for a key a developer got on the Docs API page, with the email it was made with and the app's website
-  source: 'admin' | 'self';
+  // 'self' for a key a developer got on the Docs API page, with the email it was made with and the app's website;
+  // 'paid' for a key bought in USDC (services/key-orders.ts), which works until expiresAt
+  source: 'admin' | 'self' | 'paid';
+  expiresAt: string | null;
   email: string | null;
   website: string | null;
 }
@@ -217,7 +256,7 @@ export async function listApiKeys(): Promise<StoredKey[]> {
   if (!(await dbReady())) return [];
   const rows = (
     await pool!.query(
-      `select id, name, prefix, per_minute, created_at, created_by, revoked_at, last_used_at, source, email, website
+      `select id, name, prefix, per_minute, created_at, created_by, revoked_at, last_used_at, source, email, website, expires_at
        from api_keys order by revoked_at nulls first, created_at desc`
     )
   ).rows;
@@ -231,7 +270,8 @@ export async function listApiKeys(): Promise<StoredKey[]> {
     createdBy: row.created_by,
     revokedAt: iso(row.revoked_at),
     lastUsedAt: iso(row.last_used_at),
-    source: row.source === 'self' ? 'self' : 'admin',
+    source: row.source === 'self' || row.source === 'paid' ? row.source : 'admin',
+    expiresAt: iso(row.expires_at),
     email: row.email ?? null,
     website: row.website ?? null,
   }));

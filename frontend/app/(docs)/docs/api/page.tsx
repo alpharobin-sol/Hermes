@@ -1,6 +1,7 @@
 import Link from "next/link"
 
 import { C, Callout, Code, DocTitle, H3, LINK, List, Out, Section, Table, docMetadata } from "@/components/docs/docs-ui"
+import { BuyApiKey } from "@/components/docs/buy-api-key"
 
 export const metadata = docMetadata("api")
 
@@ -209,7 +210,7 @@ export default function ApiDocs() {
       <DocTitle slug="api">
         <p>
           The judgement behind Hermes, for your app: every route Hermes routes to, with its live rate, Safety Score part by
-          part, market terms, backing check and exit cost. Read only, free, no sign-up.
+          part, market terms, backing check and exit cost. Read only, and free to start with no sign-up.
         </p>
       </DocTitle>
 
@@ -371,12 +372,14 @@ export default function ApiDocs() {
         <Table
           head={["", "Requests a minute"]}
           rows={[
-            ["Without a key", "30, per client"],
-            ["With a key", "600, per key, or more for a team that needs it"],
+            ["Without a key", "30, per client, free"],
+            ["Paid key", "150, per key: 20 USDC for 30 days, with webhooks"],
+            ["Pay per call (x402)", "No limit: 0.001 USDC a call past the free 30"],
           ]}
         />
         <p>
-          Send a key in the <C>x-api-key</C> header. A key also lets you register webhooks.
+          Send a key in the <C>x-api-key</C> header. A key also lets you register webhooks. Keys given out before paid keys
+          keep their own limit.
         </p>
         <p>
           Every answer carries <C>RateLimit-Limit</C>, <C>RateLimit-Remaining</C> and <C>RateLimit-Reset</C>. Answers say how
@@ -396,19 +399,48 @@ export default function ApiDocs() {
 
       <Section slug="api" id="keys">
         <p>
-          Without a key the API answers 30 requests a minute, enough to try it and to run a small app. Keys are moving to
-          a paid plan, paid in USDC on Solana, and free keys are closed. Keys already given out keep working as before.
+          Without a key the API answers 30 requests a minute, enough to try it and to run a small app. A paid key answers
+          150 a minute and lets you register webhooks: 20 USDC on Solana for 30 days, paid from your own wallet. Name your
+          app, pay with the code or the link, and the key shows here once the payment lands, usually within a few seconds.
+          Hermes keeps only a hash of it, so copy it when it shows.
         </p>
+        <BuyApiKey api={API} />
         <p>
-          Need more than 30 a minute before paid keys open? Write to{" "}
-          <a href="mailto:team@hermesagg.xyz" className="font-semibold text-foreground underline underline-offset-4">
-            team@hermesagg.xyz
-          </a>
-          .
+          To renew, choose Renew a key and give the key: each payment adds 30 days, from the day it lapses or from today if
+          it already has. A key that lapses answers like no key until it is renewed, and keeps its webhooks. Keys given out
+          before paid keys keep working as before.
         </p>
         <Callout tone="warning">
           <p>Keep a key on your server. A key sent from a browser can be read by anyone who opens the page.</p>
         </Callout>
+      </Section>
+
+      <Section slug="api" id="x402">
+        <p>
+          An agent or app with no key can pay for each call past the free 30 a minute with{" "}
+          <Out href="https://www.x402.org">x402</Out>: 0.001 USDC a call, on Solana, with no account and no key. Over the
+          free limit, the API answers <C>402 Payment Required</C> with what to pay, the client signs a USDC transfer for
+          that amount and sends the call again with it, and Hermes answers once the payment settles.
+        </p>
+        <List>
+          <li>
+            The 402 carries the terms in the <C>PAYMENT-REQUIRED</C> header (x402 version 2) and in its body (version 1): the
+            scheme <C>exact</C>, Solana mainnet, USDC, the amount and the address to pay.
+          </li>
+          <li>
+            Send the signed payment in <C>PAYMENT-SIGNATURE</C> (version 2) or <C>X-PAYMENT</C> (version 1). The answer
+            carries the settlement in <C>PAYMENT-RESPONSE</C>.
+          </li>
+          <li>
+            A facilitator pays the network fee and settles the transfer, so the paying wallet needs only USDC. A payment
+            that doesn&apos;t verify is answered with a new 402, and nothing is charged.
+          </li>
+          <li>
+            x402 clients handle all of this for you: wrap <C>fetch</C> with an x402 client that holds a Solana signer, and
+            call the API as usual. It works the same on <C>/mcp</C>.
+          </li>
+        </List>
+        <p>Without a payment, a call past the free limit gets the 402 instead of a 429 while pay per call is open.</p>
       </Section>
 
       <Section slug="api" id="webhooks">
@@ -522,7 +554,8 @@ export default function ApiDocs() {
             in the data, not none, and every answer names its source and links the route&apos;s page.
           </li>
           <li>
-            The same limits as the API, one budget across both: 30 requests a minute without a key. With a key, send it as{" "}
+            The same limits as the API, one budget across both: 30 requests a minute without a key, then pay per call with
+            x402, or a paid key at 150. With a key, send it as{" "}
             <C>x-api-key</C>: in Claude Code or Grok Build, add <C>{'--header "x-api-key: <your key>"'}</C>. Where an agent
             offers only a token field, the server also takes the key as <C>{"Authorization: Bearer <your key>"}</C>: in
             xAI&apos;s API, set <C>authorization</C> on the <C>mcp</C> tool to the key.
@@ -542,10 +575,12 @@ export default function ApiDocs() {
             ["401", "key_required", "A webhook call without a valid key"],
             ["404", "not_found", "An unknown route, or one with no live rate right now"],
             ["405", "method_not_allowed", "Anything but GET, outside your webhooks: the API is read only"],
+            ["402", "", "Over the free limit without a key while pay per call is open: pay with x402, or use a key"],
             ["409", "too_many", "A key's sixth webhook"],
             ["429", "rate_limited", "Over the limit. Wait for RateLimit-Reset"],
             ["500", "internal", "Something failed on Hermes. Try again shortly"],
             ["503", "unavailable", "History, changes or webhooks can't be reached right now"],
+            ["503", "payments_unavailable", "An x402 payment can't be checked right now. Nothing was charged"],
           ]}
         />
         <p>On a 429, <C>RateLimit-Reset</C> gives the seconds until you can call again.</p>

@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
 import { ApiClient, clientForKey } from '../services/api-keys';
+import { paymentRequired } from './x402';
 
 /**
  * Who is calling the public API, and how fast they may. Shared by the REST endpoints (/v1) and the MCP server (/mcp),
@@ -21,6 +22,9 @@ export const fail = (res: Response, status: number, code: string, message: strin
 
 // The key's client, read once per request: an admin key (services/api-keys.ts) or a PUBLIC_API_KEYS pair
 export const clientOf = (res: Response): ApiClient | null => res.locals.apiClient ?? null;
+
+/** Who a call is counted under: its key, "x402" for a call paid with x402 (api/x402.ts), else "keyless" */
+export const callerOf = (res: Response, keyless: string): string => (res.locals.x402Paid ? 'x402' : clientOf(res)?.id ?? keyless);
 
 export function identify(req: Request, res: Response, next: NextFunction) {
   res.locals.apiClient = clientForKey(req.headers['x-api-key']);
@@ -55,8 +59,11 @@ export const limiter = rateLimit({
     const client = clientOf(res);
     return client ? `key:${client.id}` : clientKey(req);
   },
-  skip: (req: Request) => req.method === 'OPTIONS',
-  handler: (req: Request, res: Response) => {
+  // A call paid with x402 (api/x402.ts) is paid for, so it doesn't count against the free limit
+  skip: (req: Request, res: Response) => req.method === 'OPTIONS' || res.locals.x402Paid === true,
+  handler: async (req: Request, res: Response) => {
+    // Without a key, past the free limit: pay for the call with x402 (402 with what to pay), when payments are on
+    if (!clientOf(res) && (await paymentRequired(req, res, `${limitMessage(res)} Pay per call with x402, or use a key.`))) return;
     // An MCP client reads a JSON-RPC error, with the request's id when there was one
     if (req.baseUrl === '/mcp') {
       const id = req.body && typeof req.body === 'object' && !Array.isArray(req.body) && 'id' in req.body ? req.body.id : null;
