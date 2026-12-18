@@ -338,9 +338,10 @@ hermes/
 │   ├── src/services/   rates, Safety Score, quotes, deposits, withdrawals, Reroute, Portfolio, alerts, CoinGecko
 │   └── src/tala/       Tala, the Telegram bot
 ├── mobile/             Hermes for Android (Expo), on Solana Seeker
-├── docs/               vision and the integration gate
+├── docs/               team notes: vision, the integration gate, the engine, partners, DefiLlama (index in docs/README.md)
 ├── design-system/      the brand book, tokens and component cards
-├── .github/            CI, issue and pull request templates, README images
+├── .github/            CI and the secret scan, Dependabot, labels, code owners, issue and pull request templates, README images
+├── .gitleaks.toml      the secret scan's rules
 ├── render.yaml         Render blueprint for the API
 └── AGENTS.md           what is live, every decision and the rules
 ```
@@ -403,6 +404,7 @@ Full reference: [backend/README.md](backend/README.md).
 | [AGENTS.md](AGENTS.md) | What is live, every decision and the rules |
 | [docs/VISION.md](docs/VISION.md) | What Hermes is for and where it's going |
 | [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) | The checks every route passes before it takes deposits |
+| [docs/](docs/README.md) | Every team note, grouped: the engine, Solana activity, partners, DefiLlama, growth |
 | [design-system/](design-system/README.md) | The brand book: voice, colour, type, the plaque and arch, tokens and components |
 | [backend/README.md](backend/README.md) | The API: rate sources, Safety Score, endpoints |
 | [frontend/README.md](frontend/README.md) | The web app: layout, settings, design |

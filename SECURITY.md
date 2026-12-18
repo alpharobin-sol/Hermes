@@ -25,7 +25,7 @@ The API builds each transaction, checks it and simulates it before it reaches yo
 
 A compromised protocol response can at worst fail. It can't move funds you didn't ask to move.
 
-Beta caps limit what any one deposit can risk: 10 SOL, and 1,000 USDC or USDT on lending routes.
+Beta caps limit what any one deposit can risk: 50 SOL or 10,000 USDC.
 
 ## Secrets
 
@@ -35,7 +35,7 @@ Beta caps limit what any one deposit can risk: 10 SOL, and 1,000 USDC or USDT on
 | Use `NEXT_PUBLIC_` variables only for values anyone may see | Put a secret in a `NEXT_PUBLIC_` variable: it ships to every browser |
 | Rotate a key at once if it ever lands in a commit | Paste keys into issues, pull requests or chats |
 
-`.env` files are ignored by git. The full list of settings is in [`backend/.env.example`](backend/.env.example) and [`frontend/.env.example`](frontend/.env.example).
+`.env` files are ignored by git. The full list of settings is in [`backend/.env.example`](backend/.env.example), [`frontend/.env.example`](frontend/.env.example) and [`mobile/.env.example`](mobile/.env.example). CI scans every pull request and every push to `main` for keys with [gitleaks](https://github.com/gitleaks/gitleaks) and the rules in [`.gitleaks.toml`](.gitleaks.toml), and fails when it finds one.
 
 ## API protections
 

@@ -1,0 +1,13 @@
+# Labels a pull request by the folders it changes (.github/workflows/labeler.yml).
+api:
+  - changed-files: [{ any-glob-to-any-file: ["backend/**", "render.yaml"] }]
+site:
+  - changed-files: [{ any-glob-to-any-file: ["frontend/**"] }]
+android:
+  - changed-files: [{ any-glob-to-any-file: ["mobile/**"] }]
+design:
+  - changed-files: [{ any-glob-to-any-file: ["design-system/**"] }]
+documentation:
+  - changed-files: [{ any-glob-to-any-file: ["docs/**", "*.md", "frontend/app/(docs)/**"] }]
+ci:
+  - changed-files: [{ any-glob-to-any-file: [".github/**", ".gitleaks.toml"] }]

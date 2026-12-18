@@ -1,0 +1,30 @@
+name: Feature request
+description: Something Hermes should do that it doesn't yet.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Hermes compares Solana yield, builds the deposit you pick and lets you sign it in your own wallet.
+        Ideas that serve that come first. For a new protocol or token, use the route request instead.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The task, and where Hermes gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      multiple: true
+      options: [Website app, Android app, Public API or MCP, Alerts, Docs, Other]
+    validations:
+      required: true
