@@ -543,16 +543,72 @@ export async function kaminoDeposit(owner: string, reserve: string): Promise<{ a
   };
 }
 
+const KAMINO_FARMS_PROGRAM = new PublicKey('FarmsPZpWu9i7Kky8tPN37rs2TpmMrAZrC7S7vJa91Hr');
+// A Kamino farm's UserState: the stake is a u128 scaled by 10^18, in the shares' base units. Offsets from Kamino's
+// farms IDL, checked on 18 Dec 2026 against Kamino's API for Nysa RWA Prime holders (332.887134 and 1329.332356 shares).
+const FARM_ACTIVE_STAKE = 408;
+const FARM_PENDING_DEPOSIT = 424;
+const FARM_PENDING_WITHDRAWAL = 448;
+const FARM_SCALE = 10n ** 18n;
+
+function readU128(data: Buffer, offset: number): bigint {
+  return data.readBigUInt64LE(offset) + (data.readBigUInt64LE(offset + 8) << 64n);
+}
+
 /**
- * The vault shares the wallet holds in each Kamino vault, staked or not, from Kamino's API. In shares, UI units.
+ * The vault shares the wallet holds in each Kamino vault, staked or not, in shares, UI units. Read from the chain
+ * (the shares token account and the wallet's account in the vault's farm), so a deposit or withdrawal shows the moment
+ * it lands: Kamino's positions API is an index that can lag a withdrawal by minutes. Kamino's API answers only when
+ * the chain can't be read.
  */
 export async function kaminoVaultShares(owner: string): Promise<Map<string, number>> {
+  try {
+    return await vaultSharesOnChain(owner);
+  } catch (error) {
+    logger.info(`Vault shares on chain failed for ${owner}, asking Kamino: ${error instanceof Error ? error.message : error}`);
+  }
   const { data } = await http.get(`${kaminoApi}/kvaults/users/${owner}/positions`);
   const shares = new Map<string, number>();
   for (const position of Array.isArray(data) ? data : []) {
     const total = Number(position?.totalShares);
     if (typeof position?.vaultAddress === 'string' && total > 0) shares.set(position.vaultAddress, total);
   }
+  return shares;
+}
+
+async function vaultSharesOnChain(owner: string): Promise<Map<string, number>> {
+  const user = new PublicKey(owner);
+  const vaults = VAULT_ROUTES.flatMap((route) => (route.direct?.kind === 'kamino-vault' ? [route.direct] : []));
+  const accounts = vaults.flatMap((vault) => {
+    const farm = new PublicKey(vault.farm);
+    return [
+      getAssociatedTokenAddressSync(new PublicKey(vault.shares.mint), user, true, TOKEN_PROGRAM_ID),
+      PublicKey.findProgramAddressSync([Buffer.from('user'), farm.toBuffer(), user.toBuffer()], KAMINO_FARMS_PROGRAM)[0],
+    ];
+  });
+  const infos: (AccountInfo<Buffer> | null)[] = [];
+  for (let i = 0; i < accounts.length; i += 10) infos.push(...(await connection.getMultipleAccountsInfo(accounts.slice(i, i + 10))));
+
+  const shares = new Map<string, number>();
+  vaults.forEach((vault, i) => {
+    const tokenInfo = infos[2 * i];
+    const farmInfo = infos[2 * i + 1];
+    let raw = 0n;
+    if (tokenInfo) raw += unpackAccount(accounts[2 * i], tokenInfo, TOKEN_PROGRAM_ID).amount;
+    if (farmInfo) {
+      if (!farmInfo.owner.equals(KAMINO_FARMS_PROGRAM) || farmInfo.data.length < FARM_PENDING_WITHDRAWAL + 16) {
+        throw new Error(`unexpected farm account for ${vault.vault}`);
+      }
+      if (!new PublicKey(farmInfo.data.subarray(16, 48)).equals(new PublicKey(vault.farm))) throw new Error(`farm account for another farm`);
+      const scaled =
+        readU128(farmInfo.data, FARM_ACTIVE_STAKE) +
+        readU128(farmInfo.data, FARM_PENDING_DEPOSIT) +
+        readU128(farmInfo.data, FARM_PENDING_WITHDRAWAL);
+      raw += scaled / FARM_SCALE;
+    }
+    const total = Number(raw) / 10 ** vault.shares.decimals;
+    if (total > 0) shares.set(vault.vault, total);
+  });
   return shares;
 }
 
