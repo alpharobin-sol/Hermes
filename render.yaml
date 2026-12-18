@@ -54,7 +54,7 @@ services:
       # Optional: ALERTS_FROM_EMAIL (default "Hermes <alerts@hermesagg.xyz>"), EMAIL_DAILY_LIMIT (default 100,
       # Resend's free plan)
       # Public API keys (/v1) are made on the admin's API page. Optional: PUBLIC_API_KEYS, more keys as name:key pairs,
-      # comma separated, each key 16 characters or more. A key raises a team's limit from 60 to 600 requests a minute
+      # comma separated, each key 16 characters or more. A key raises a team's limit from 30 to 600 requests a minute
       # (PUBLIC_API_PER_MINUTE and PUBLIC_API_KEYED_PER_MINUTE change them) and lets it register webhooks. Webhook
       # secrets are encrypted with WEBHOOKS_SECRET (32 or more characters), or ADMIN_SECRET when it isn't set; without
       # either, or without DATABASE_URL, webhooks are off. Keep the one in use: changing it breaks every webhook's secret.

@@ -17,6 +17,8 @@ import {
   useQueryState,
   useRouteBook,
   WalletLink,
+  When,
+  ExportButton,
 } from "../insights-kit"
 import { EmptyNote, ErrorNote, GUTTER, inputClass, Notice, PageHeader, Panel, Table, Td, useAdminData } from "../ui"
 
@@ -114,6 +116,7 @@ export function ActivityPage() {
             loadingMore={loadingMore}
             moreError={moreError}
             onMore={showOlder}
+            exportQuery={query({ ...api, ...feed })}
           />
           <DefinitionsNote definitions={data?.definitions} keys={["consent", "internal", "timezone"]} />
         </div>
@@ -212,7 +215,9 @@ function Feed({
   loadingMore,
   moreError,
   onMore,
+  exportQuery,
 }: {
+  exportQuery: string
   events: InsightEvent[]
   book: ReturnType<typeof useRouteBook>
   loaded: boolean
@@ -229,7 +234,12 @@ function Feed({
   const filtered = !!(feed.wallet || feed.category || feed.name || feed.outcome || feed.source)
 
   return (
-    <Panel title="Feed" note="Newest first. Times are UTC" bodyClassName="flex flex-col gap-4">
+    <Panel
+      title="Feed"
+      note="Newest first. Times are UTC. Download takes every event these filters match"
+      action={<ExportButton kind="activity" query={exportQuery} />}
+      bodyClassName="flex flex-col gap-4"
+    >
       <div className="flex flex-wrap items-center gap-2">
         <form
           className="flex min-w-0 flex-[1_1_16rem] items-center gap-2"
@@ -297,7 +307,7 @@ function Feed({
             return (
               <tr key={event.id}>
                 <Td className="tabular-nums text-muted-foreground">
-                  <span title={dateTime(event.at)}>{ago(event.at)}</span>
+                  <When at={event.at} />
                 </Td>
                 <Td>
                   <WalletLink address={event.wallet} walletClass={event.walletClass} />

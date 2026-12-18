@@ -8,7 +8,7 @@ import { protocolName } from "@/lib/protocol-logos"
 import { query, type ProtocolInsight, type ProtocolsData } from "@/lib/admin/insights"
 import { cn } from "@/lib/utils"
 import { ColumnChart, RankedBars, ViewToggle, type ChartView, type Column } from "../charts"
-import { CountsNote, DefinitionsNote, FilterBar, ProtocolLabel, RouteLabel, useInsightFilters, useRouteBook } from "../insights-kit"
+import { CountsNote, DefinitionsNote, ExportButton, FilterBar, ProtocolLabel, RouteLabel, useInsightFilters, useRouteBook } from "../insights-kit"
 import { EmptyNote, ErrorNote, GUTTER, Notice, PageHeader, Panel, Segmented, Table, Td, useAdminData } from "../ui"
 
 // Every protocol Hermes routes to, side by side: who used it, what went in and out, and how its transactions ended.
@@ -46,7 +46,11 @@ export function ProtocolsPage() {
         <div className={cn(`flex flex-col ${GUTTER} transition-opacity duration-150`, loading && "opacity-60")}>
           <CountsNote history={data?.history} />
           {data?.detail && <Detail data={data} protocol={selected} book={book} onClose={() => set({ protocol: null })} />}
-          <Panel title="Every protocol" note="Open one for its days, routes and tokens">
+          <Panel
+            title="Every protocol"
+            note="Open one for its days, routes and tokens. Volume is deposits, withdrawals and Reroutes"
+            action={<ExportButton kind="protocols" query={query({ ...api, protocol: undefined })} />}
+          >
             {data ? (
               data.protocols.length ? (
                 <Table

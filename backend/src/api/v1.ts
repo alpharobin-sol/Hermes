@@ -34,7 +34,7 @@ import {
  * wallet. Every number carries its source and when it was read. The answers themselves are in v1-data.ts, shared with
  * the MCP server (/mcp).
  *
- * Open to any site (CORS *, no credentials, GET only). Without a key: 60 requests a minute per client. A key
+ * Open to any site (CORS *, no credentials, GET only). Without a key: 30 requests a minute per client. A key
  * (`x-api-key`: made in the admin's API page, or a PUBLIC_API_KEYS name:key pair on Render) gets 600 a minute of its
  * own, or the limit the admin set, and may register webhooks (POST and DELETE under /v1/webhooks, from a server).
  */

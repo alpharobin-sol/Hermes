@@ -20,8 +20,10 @@ import {
   Select,
   SignatureLink,
   StatusBadge,
+  ExportButton,
   useQueryState,
   useRouteBook,
+  When,
 } from "../insights-kit"
 import {
   EmptyNote,
@@ -193,6 +195,7 @@ function Directory() {
         <Panel
           title={data.total ? `${num(data.total)} ${data.total === 1 ? "wallet" : "wallets"}` : "No wallet"}
           note={filtered ? "Matching the filters" : "Every network wallet Hermes recorded, users and the team's alike"}
+          action={<ExportButton kind="wallets" query={query({ ...params, page: undefined })} />}
           className={cn("transition-opacity duration-150", loading && "opacity-60")}
         >
           {data.wallets.length ? (
@@ -413,8 +416,8 @@ function ProfileBody({
             {data.transactions.map((t) => (
               <tr key={t.id}>
                 <Td className="text-muted-foreground">
-                  <Link href={href(`/transactions?id=${t.id}`)} className="underline-offset-4 hover:text-foreground hover:underline" title={dateTime(t.createdAt)}>
-                    {ago(t.createdAt)}
+                  <Link href={href(`/transactions?id=${t.id}`)} className="underline-offset-4 hover:text-foreground hover:underline">
+                    <When at={t.createdAt} id={t.ref} />
                   </Link>
                 </Td>
                 <Td>{KIND_LABEL[t.kind] ?? t.kind}</Td>

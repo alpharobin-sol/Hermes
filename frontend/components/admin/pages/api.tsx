@@ -1,5 +1,6 @@
 "use client"
 
+import { CsvButton } from "../insights-kit"
 import { useMemo, useState, type FormEvent } from "react"
 import { Check, Copy } from "lucide-react"
 import { ago, dateTime, lastDays, num, shortDay } from "@/lib/admin/format"
@@ -203,6 +204,11 @@ function ApiBody({ data, reload }: { data: ApiData; reload: () => Promise<void> 
             <>
               <WhoToggle value={who} onChange={setWho} />
               <ViewToggle value={view} onChange={setView} label="Calls per day" />
+              <CsvButton
+                name="api-calls"
+                head={["Date", "Without a key", "With a key", "All"]}
+                rows={() => [...days].sort((x, y) => x.day.localeCompare(y.day)).map((d) => [d.day, d.keyless, d.keyed, d.keyless + d.keyed])}
+              />
             </>
           }
         >

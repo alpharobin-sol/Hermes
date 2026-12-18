@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { X } from "lucide-react"
 import { adminFetch, AdminApiError } from "@/lib/admin/api"
-import { ago, dateTime, num, pct, usd } from "@/lib/admin/format"
+import { ago, dateTime, exactTime, num, pct, usd } from "@/lib/admin/format"
 import { protocolName } from "@/lib/protocol-logos"
 import {
   eventLabel,
@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils"
 import {
   CopyButton,
   DefinitionsNote,
+  ExportButton,
   FilterBar,
   mintLabel,
   RouteLabel,
@@ -112,6 +113,7 @@ export function TransactionsPage() {
             moreError={moreError}
             onMore={showOlder}
             openId={id}
+            exportQuery={query({ ...api, ...list })}
           />
           <DefinitionsNote definitions={data?.definitions} keys={["success", "deposits", "withdrawals", "internal", "timezone"]} />
         </div>
@@ -125,7 +127,9 @@ function Summary({ data, status, onStatus }: { data: TransactionsData; status: s
   const failed = (s.byStatus.failed ?? 0) + (s.byStatus.expired ?? 0)
   return (
     <>
-      <StatStrip label="Transactions in this range" className="md:grid-cols-4">
+      <StatStrip label="Transactions in this range" className="md:grid-cols-5">
+        <Stat label="Users" value={num(s.wallets)} sub="Wallets these were built for" />
+        <Stat label="Users who landed one" value={num(s.walletsLanded)} sub={s.wallets ? `${pct(s.walletsLanded / s.wallets, 0)} of them` : "None yet"} />
         <Stat label="Built" value={num(s.total)} sub="Every status" />
         <Stat label="Succeeded" tone={s.succeeded ? "good" : undefined} value={num(s.succeeded)} sub="Confirmed or finalized" />
         <Stat label="Success rate" value={pct(s.successRate, 0)} sub="Of those that reached an end" />
@@ -164,6 +168,7 @@ function List({
   moreError,
   onMore,
   openId,
+  exportQuery,
 }: {
   rows: InsightTx[]
   book: ReturnType<typeof useRouteBook>
@@ -175,6 +180,7 @@ function List({
   moreError: string | null
   onMore: () => void
   openId: string
+  exportQuery: string
 }) {
   const [search, setSearch] = useState(list.q ?? "")
   const [wallet, setWallet] = useState(list.wallet ?? "")
@@ -184,7 +190,12 @@ function List({
   const routes = [...book.routes.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name))
 
   return (
-    <Panel title="Transactions" note="Newest first. Open one for everything the chain said" bodyClassName="flex flex-col gap-4">
+    <Panel
+      title="Transactions"
+      note="Newest first, times in UTC. Open one for everything the chain said. Download takes every transaction these filters match"
+      action={<ExportButton kind="transactions" query={exportQuery} />}
+      bodyClassName="flex flex-col gap-4"
+    >
       <div className="flex flex-wrap items-center gap-2">
         <form
           className="flex min-w-0 flex-[1_1_14rem]"
@@ -194,13 +205,13 @@ function List({
           }}
         >
           <label htmlFor="tx-search" className="sr-only">
-            Signature, build id or record number
+            Transaction ID, signature or build id
           </label>
           <input
             id="tx-search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Signature, build id or number"
+            placeholder="HX- ID, signature or build id"
             autoComplete="off"
             spellCheck={false}
             className={cn(inputClass, "h-8 min-w-0 rounded-full px-3 font-mono text-small")}
@@ -269,8 +280,8 @@ function List({
 
       {rows.length ? (
         <Table
-          head={["Time", "Kind", "Route", "Wallet", "Asked", "Verified", "Status", "Signature", "Sent by", "Landed"]}
-          align={["left", "left", "left", "left", "right", "right", "left", "left", "left", "right"]}
+          head={["Transaction ID", "Time (UTC)", "Kind", "Route", "Wallet", "Asked", "Verified", "Status", "Signature", "Sent by", "Landed"]}
+          align={["left", "left", "left", "left", "left", "right", "right", "left", "left", "left", "right"]}
         >
           {rows.map((tx) => (
             <tr key={tx.id} className={cn(String(tx.id) === openId && "bg-plate")}>
@@ -278,12 +289,15 @@ function List({
                 <button
                   type="button"
                   onClick={() => set({ id: tx.id })}
-                  aria-label={`Open transaction ${tx.id}`}
-                  className="text-left tabular-nums underline-offset-4 hover:underline"
-                  title={dateTime(tx.createdAt)}
+                  aria-label={`Open transaction ${tx.ref}`}
+                  className="whitespace-nowrap text-left font-mono text-small underline-offset-4 hover:underline"
                 >
-                  {ago(tx.createdAt)}
+                  {tx.ref}
                 </button>
+              </Td>
+              <Td className="whitespace-nowrap tabular-nums">
+                {exactTime(tx.createdAt)}
+                {Date.now() - Date.parse(tx.createdAt) < 86_400_000 && <div className="text-micro text-muted-foreground">{ago(tx.createdAt)}</div>}
               </Td>
               <Td className="font-medium">{KIND_LABEL[tx.kind] ?? tx.kind}</Td>
               <Td>
@@ -370,6 +384,15 @@ function Detail({ id, book, onClose, onChanged }: { id: string; book: ReturnType
   const route = data ? book.routes.get(data.route) : null
   const fields: { label: ReactNode; value: ReactNode; sub?: ReactNode }[] = data
     ? [
+        {
+          label: "Transaction ID",
+          value: (
+            <span className="inline-flex items-center gap-0.5 font-mono text-small">
+              {data.ref}
+              <CopyButton value={data.ref} label="Copy transaction ID" />
+            </span>
+          ),
+        },
         { label: "Status", value: <StatusBadge status={data.status} />, sub: data.amountMismatch ? "The amount moved differs from the amount asked" : undefined },
         { label: "Kind", value: KIND_LABEL[data.kind] ?? data.kind, sub: data.family ? `Counted as a ${data.family}` : "Not counted on its own" },
         { label: "Route", value: <RouteLabel id={data.route} book={book} />, sub: data.fromRoute ? `From ${book.routes.get(data.fromRoute)?.name ?? data.fromRoute}` : data.protocol ? protocolName(data.protocol) : undefined },
@@ -385,7 +408,7 @@ function Detail({ id, book, onClose, onChanged }: { id: string; book: ReturnType
           ) : (
             "–"
           ),
-          sub: `Record ${data.id}, ${data.fingerprintSize} instructions fingerprinted`,
+          sub: `${data.ref}, ${data.fingerprintSize} instructions fingerprinted`,
         },
         {
           label: "Token",
@@ -401,7 +424,7 @@ function Detail({ id, book, onClose, onChanged }: { id: string; book: ReturnType
         {
           label: "Price",
           value: data.priceSource ? data.priceSource.charAt(0).toUpperCase() + data.priceSource.slice(1) : "–",
-          sub: data.priceAt ? dateTime(data.priceAt) : undefined,
+          sub: data.priceAt ? exactTime(data.priceAt) : undefined,
         },
         {
           label: "Verified on chain",
@@ -409,10 +432,10 @@ function Detail({ id, book, onClose, onChanged }: { id: string; book: ReturnType
           sub: data.verifiedUsd != null ? usd(data.verifiedUsd) : data.family === "reroute" ? "Reroutes keep the amount asked" : undefined,
         },
         { label: "Network fee", value: sol(data.feeLamports) },
-        { label: "Slot", value: data.slot != null ? num(data.slot) : "–", sub: data.blockTime ? dateTime(data.blockTime) : undefined },
-        { label: "Built", value: dateTime(data.createdAt), sub: data.landedSeconds != null ? `Landed ${seconds(data.landedSeconds)} later` : undefined },
+        { label: "Slot", value: data.slot != null ? num(data.slot) : "–", sub: data.blockTime ? `Landed ${exactTime(data.blockTime)}` : undefined },
+        { label: "Built", value: exactTime(data.createdAt), sub: data.landedSeconds != null ? `Landed ${seconds(data.landedSeconds)} later` : undefined },
         { label: "Sent by", value: data.sentVia ? (SENT_VIA[data.sentVia] ?? data.sentVia) : "–" },
-        { label: "Read by", value: data.provider ?? "–", sub: data.verifiedAt ? dateTime(data.verifiedAt) : "Not read yet" },
+        { label: "Read by", value: data.provider ?? "–", sub: data.verifiedAt ? exactTime(data.verifiedAt) : "Not read yet" },
         { label: "Chain reads retried", value: num(data.attempts), sub: `Last change ${ago(data.updatedAt)}` },
       ]
     : []
@@ -420,7 +443,7 @@ function Detail({ id, book, onClose, onChanged }: { id: string; book: ReturnType
   return (
     <Panel
       title={data ? `${KIND_LABEL[data.kind] ?? data.kind}${route ? ` into ${route.name} ${route.token}` : ""}` : "Transaction"}
-      note={data ? `Record ${data.id}` : loading ? "Loading" : undefined}
+      note={data ? `${data.ref} · built ${exactTime(data.createdAt)}` : loading ? "Loading" : undefined}
       action={
         <button
           type="button"
@@ -471,8 +494,8 @@ function Detail({ id, book, onClose, onChanged }: { id: string; book: ReturnType
                     const details = eventDetails(event)
                     return (
                       <li key={event.id} className="flex items-baseline gap-3 text-small">
-                        <span className="w-24 shrink-0 tabular-nums text-muted-foreground" title={dateTime(event.at)}>
-                          {ago(event.at)}
+                        <span className="w-44 shrink-0 tabular-nums text-muted-foreground" title={ago(event.at)}>
+                          {exactTime(event.at)}
                         </span>
                         <span className="min-w-0">
                           <span className="font-medium">{eventLabel(event.name)}</span>

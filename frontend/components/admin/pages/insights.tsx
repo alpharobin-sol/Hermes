@@ -22,6 +22,8 @@ import {
   useInsightFilters,
   useRouteBook,
   WalletLink,
+  When,
+  ExportButton,
 } from "../insights-kit"
 import { EmptyNote, ErrorNote, GUTTER, Notice, PageHeader, Panel, Segmented, Stat, StatStrip, Table, Td, useAdminData } from "../ui"
 
@@ -66,7 +68,9 @@ export function InsightsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Summary" note="Wallets, deposits and withdrawals from Hermes's own records" />
+      <PageHeader title="Summary" note="Wallets, deposits, withdrawals and Reroutes from Hermes's own records">
+        <ExportButton kind="daily" query={query(api)} label="Daily" />
+      </PageHeader>
       <FilterBar filters={filters} set={set} protocols={book.protocols} />
       {filters.range === "custom" && !customReady && <Notice tone="info">Pick both dates. Until then the page shows the last 30 days</Notice>}
       {off ? (
@@ -115,9 +119,9 @@ function SummaryBody({ data, loading, book }: { data: InsightsSummary; loading: 
         <Stat label="Deposits" value={num(flows.deposits)} sub={usd(flows.depositUsd)} />
         <Stat label="Withdrawals" value={num(flows.withdrawals)} sub={usd(flows.withdrawalUsd)} />
         <Stat
-          label={data.history.countsTo ? "Volume" : "Verified volume"}
+          label="Volume"
           value={usd(flows.volumeUsd, true)}
-          sub={flows.reroutes ? `${num(flows.reroutes)} ${flows.reroutes === 1 ? "Reroute" : "Reroutes"} not added` : "Deposits and withdrawals"}
+          sub={`Deposits, withdrawals and ${num(flows.reroutes)} ${flows.reroutes === 1 ? "Reroute" : "Reroutes"} (${usd(flows.rerouteUsd, true)})`}
         />
         <Stat label="Net flow" value={usd(flows.netUsd, true)} sub="Deposits less withdrawals" />
         <Stat
@@ -226,7 +230,7 @@ function SummaryBody({ data, loading, book }: { data: InsightsSummary; loading: 
               {data.recentEvents.map((e) => (
                 <tr key={e.id}>
                   <Td className="text-muted-foreground">
-                    <span title={dateTime(e.at)}>{ago(e.at)}</span>
+                    <When at={e.at} />
                   </Td>
                   <Td>
                     <WalletLink address={e.wallet} walletClass={e.walletClass} />
@@ -257,7 +261,7 @@ function SummaryBody({ data, loading, book }: { data: InsightsSummary; loading: 
               {data.recentTransactions.map((t) => (
                 <tr key={t.id}>
                   <Td className="text-muted-foreground">
-                    <span title={dateTime(t.createdAt)}>{ago(t.createdAt)}</span>
+                    <When at={t.createdAt} id={t.ref} />
                   </Td>
                   <Td>
                     <WalletLink address={t.wallet} walletClass={t.walletClass} />

@@ -38,7 +38,9 @@ function RoutedCard({ data, change }: { data: Overview; change: number | null })
           <div className="text-small opacity-70">Value routed</div>
           <div className="mt-1 text-display-sm font-semibold tabular-nums">{usd(usage.totals.volumeUsd)}</div>
           <div className="mt-1 text-small opacity-70">
-            {usage.totals.since ? `${num(usage.totals.confirmed)} confirmed on chain since ${shortDay(usage.totals.since)}` : "Counting starts with the first build"}
+            {usage.totals.since
+              ? `Into protocols: deposits and Reroutes in. ${num(usage.totals.confirmed)} confirmed on chain since ${shortDay(usage.totals.since)}`
+              : "Counting starts with the first build"}
           </div>
         </div>
         <OpenLink href={href("/usage")} label="Open Usage" inverse />

@@ -49,6 +49,7 @@ export interface Flows {
   withdrawals: number
   withdrawalUsd: number
   reroutes: number
+  rerouteUsd: number
   succeeded: number
   failed: number
 }
@@ -74,6 +75,7 @@ export interface InsightEvent {
 
 export interface InsightTx {
   id: number
+  ref: string // the transaction ID the admin shows, searches and exports: HX-000123
   createdAt: string
   updatedAt: string
   kind: string
@@ -214,6 +216,8 @@ export interface TransactionsData {
     amountMismatch: number
     retries: number
     landedMedianSeconds: number | null
+    wallets: number // users: every wallet a transaction in this range was built for
+    walletsLanded: number // and those with one that landed
   }
   transactions: InsightTx[]
   next: number | null

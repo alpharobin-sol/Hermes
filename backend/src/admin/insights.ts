@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import type { Table } from '../services/report-table';
+import { protocolName } from '../services/reporting';
 import { pool } from '../services/db';
 import { HERMES_ROUTES, ROUTES, getRoute } from '../registry/routes';
 import { solanaNetwork } from '../config/runtime';
@@ -27,7 +29,7 @@ export const DEFINITIONS = {
   deposits:
     'Deposits: deposit and split-part transactions confirmed or finalized on chain. Volume is what the chain shows leaving the wallet, at Jupiter’s USD price when Hermes built it.',
   withdrawals: 'Withdrawals: withdrawal transactions confirmed or finalized on chain. Volume is what the chain shows reaching the wallet, priced the same way.',
-  volume: 'Verified volume: deposit volume plus withdrawal volume. Reroutes move money already in a route, so they are counted but not added.',
+  volume: 'Volume: deposits plus withdrawals plus Reroutes. Deposits and withdrawals count at the amount the chain shows moving; a Reroute counts once, at what it moved into its new route, valued at the price when Hermes built it.',
   net: 'Net flow: deposit volume less withdrawal volume.',
   success: 'Success rate: confirmed or finalized, out of every transaction that reached an end (confirmed, finalized, failed or expired).',
   tvl: 'TVL is not shown: Hermes doesn’t read every position a wallet holds, and cumulative deposits are not TVL.',
@@ -43,6 +45,9 @@ const PENDING = ['initiated', 'signature_received', 'verification_error'];
 const DEPOSIT_KINDS = ['deposit', 'split'];
 const WITHDRAW_KINDS = ['withdraw'];
 const REROUTE_KINDS = ['move', 'move-out'];
+// One Reroute is one 'move' (a one-signature Reroute, or the last step of one in steps); its 'move-out' first step is
+// the same Reroute, so counts and volume take the 'move' alone
+const REROUTE_KIND = 'move';
 const PAGE = 50;
 
 export const PROTOCOLS = [...new Set(ROUTES.map((route) => route.protocol))];
@@ -208,7 +213,8 @@ async function dailyCounts(filters: Filters, split: Split): Promise<CountRow[]> 
       depositUsd: deposit ? num(row.volume_usd) : 0,
       withdrawals: withdraw ? confirmed : 0,
       withdrawalUsd: withdraw ? num(row.volume_usd) : 0,
-      reroutes: REROUTE_KINDS.includes(row.kind) ? confirmed : 0,
+      reroutes: row.kind === REROUTE_KIND ? confirmed : 0,
+      rerouteUsd: row.kind === REROUTE_KIND ? num(row.volume_usd) : 0,
       succeeded: confirmed,
       failed: num(row.failed),
       depositAmount: deposit ? num(row.volume) : 0,
@@ -218,7 +224,7 @@ async function dailyCounts(filters: Filters, split: Split): Promise<CountRow[]> 
   return out;
 }
 
-const FLOW_KEYS = ['deposits', 'depositUsd', 'withdrawals', 'withdrawalUsd', 'reroutes', 'succeeded', 'failed'] as const;
+const FLOW_KEYS = ['deposits', 'depositUsd', 'withdrawals', 'withdrawalUsd', 'reroutes', 'rerouteUsd', 'succeeded', 'failed'] as const;
 
 // Flows plus the counts' rows that match
 function addFlows<T extends Flows>(into: T, rows: CountRow[]): T {
@@ -264,7 +270,8 @@ const txSums = (alias = 't') => `
   coalesce(sum(${alias}.verified_usd) filter (where ${alias}.kind in (${list(DEPOSIT_KINDS)}) and ${alias}.status in (${list(OK)})), 0) as deposit_usd,
   count(*) filter (where ${alias}.kind in (${list(WITHDRAW_KINDS)}) and ${alias}.status in (${list(OK)})) as withdrawals,
   coalesce(sum(${alias}.verified_usd) filter (where ${alias}.kind in (${list(WITHDRAW_KINDS)}) and ${alias}.status in (${list(OK)})), 0) as withdrawal_usd,
-  count(*) filter (where ${alias}.kind in (${list(REROUTE_KINDS)}) and ${alias}.status in (${list(OK)})) as reroutes,
+  count(*) filter (where ${alias}.kind = '${REROUTE_KIND}' and ${alias}.status in (${list(OK)})) as reroutes,
+  coalesce(sum(coalesce(${alias}.verified_usd, ${alias}.usd_value)) filter (where ${alias}.kind = '${REROUTE_KIND}' and ${alias}.status in (${list(OK)})), 0) as reroute_usd,
   count(*) filter (where ${alias}.status in (${list(OK)})) as succeeded,
   count(*) filter (where ${alias}.status in ('failed', 'expired')) as failed`;
 
@@ -274,6 +281,7 @@ interface Flows {
   withdrawals: number;
   withdrawalUsd: number;
   reroutes: number;
+  rerouteUsd: number;
   succeeded: number;
   failed: number;
 }
@@ -283,6 +291,7 @@ const flowsOf = (row: Record<string, unknown> | undefined): Flows => ({
   withdrawals: num(row?.withdrawals),
   withdrawalUsd: num(row?.withdrawal_usd),
   reroutes: num(row?.reroutes),
+  rerouteUsd: num(row?.reroute_usd),
   succeeded: num(row?.succeeded),
   failed: num(row?.failed),
 });
@@ -334,8 +343,17 @@ function eventRow(row: Record<string, any>): EventRow {
   };
 }
 
+/** Each record's transaction ID, the one the admin shows, searches and exports: HX- and its record number */
+export const txRef = (id: number) => `HX-${String(id).padStart(6, '0')}`;
+/** A record number from "HX-000123", "hx-123" or "123"; null for anything else (a signature or a build id) */
+export function txIdOf(key: string): number | null {
+  const match = /^(?:hx-?)?(\d{1,15})$/i.exec(key.trim());
+  return match ? Number(match[1]) : null;
+}
+
 export interface TxRow {
   id: number;
+  ref: string;
   createdAt: string;
   updatedAt: string;
   kind: string;
@@ -375,6 +393,7 @@ function txRow(row: Record<string, any>): TxRow {
   const block = row.block_time ? (row.block_time instanceof Date ? row.block_time.getTime() : Date.parse(row.block_time)) : null;
   return {
     id: Number(row.id),
+    ref: txRef(Number(row.id)),
     createdAt: iso(row.created_at)!,
     updatedAt: iso(row.updated_at)!,
     kind: row.kind,
@@ -495,7 +514,7 @@ export async function insightsSummary(filters: Filters) {
        select (t.created_at at time zone 'UTC')::date as day, ${txSums()}
        from transactions t left join wallets w on w.id = t.wallet_id where ${twD} group by 1
      )
-     select days.day, a.active, a.returning, n.new, x.deposits, x.deposit_usd, x.withdrawals, x.withdrawal_usd, x.reroutes, x.succeeded, x.failed
+     select days.day, a.active, a.returning, n.new, x.deposits, x.deposit_usd, x.withdrawals, x.withdrawal_usd, x.reroutes, x.reroute_usd, x.succeeded, x.failed
      from days left join a using (day) left join n using (day) left join x using (day) order by days.day`,
     pd.values
   );
@@ -614,7 +633,7 @@ export async function insightsSummary(filters: Filters) {
     },
     flows: {
       ...flows,
-      volumeUsd: flows.depositUsd + flows.withdrawalUsd,
+      volumeUsd: flows.depositUsd + flows.withdrawalUsd + flows.rerouteUsd,
       netUsd: flows.depositUsd - flows.withdrawalUsd,
     },
     outcomes: {
@@ -639,9 +658,9 @@ export async function insightsSummary(filters: Filters) {
     }),
     categories: [...categories.values()],
     protocols: [...protocolRows.values()].sort(
-      (a, b) => b.depositUsd + b.withdrawalUsd - (a.depositUsd + a.withdrawalUsd) || b.succeeded - a.succeeded
+      (a, b) => b.depositUsd + b.withdrawalUsd + b.rerouteUsd - (a.depositUsd + a.withdrawalUsd + a.rerouteUsd) || b.succeeded - a.succeeded
     ),
-    assets: [...assetRows.values()].sort((a, b) => b.depositUsd + b.withdrawalUsd - (a.depositUsd + a.withdrawalUsd)),
+    assets: [...assetRows.values()].sort((a, b) => b.depositUsd + b.withdrawalUsd + b.rerouteUsd - (a.depositUsd + a.withdrawalUsd + a.rerouteUsd)),
     recentEvents: recentEvents.rows.map(eventRow),
     recentTransactions: recentTx.rows.map(txRow),
   };
@@ -669,12 +688,12 @@ export const walletsSchema = z.object({
 const SORTS: Record<z.infer<typeof walletsSchema>['sort'], string> = {
   last_active: 'w.last_active_at desc',
   first_seen: 'w.first_seen_at desc',
-  volume: '(coalesce(tx.deposit_usd, 0) + coalesce(tx.withdrawal_usd, 0)) desc, w.last_active_at desc',
+  volume: '(coalesce(tx.deposit_usd, 0) + coalesce(tx.withdrawal_usd, 0) + coalesce(tx.reroute_usd, 0)) desc, w.last_active_at desc',
   transactions: 'coalesce(tx.transactions, 0) desc, w.last_active_at desc',
   interactions: 'coalesce(ev.interactions, 0) desc, w.last_active_at desc',
 };
 
-export async function walletDirectory(query: z.infer<typeof walletsSchema>) {
+export async function walletDirectory(query: z.infer<typeof walletsSchema>, every = 0) {
   const p = new Params();
   const where = [`w.network = ${p.add(solanaNetwork())}`];
   if (query.q) {
@@ -692,8 +711,9 @@ export async function walletDirectory(query: z.infer<typeof walletsSchema>) {
   if (query.activity === 'transacted') where.push('coalesce(tx.transactions, 0) > 0');
   if (query.activity === 'browsing') where.push('coalesce(tx.transactions, 0) = 0');
   if (query.seen > 0) where.push(`w.last_active_at >= now() - ${p.add(`${query.seen} days`)}::interval`);
-  const limit = p.add(PAGE);
-  const offset = p.add(query.page * PAGE);
+  // A download takes every matching wallet (up to its cap) in place of one page
+  const limit = p.add(every || PAGE);
+  const offset = p.add(every ? 0 : query.page * PAGE);
 
   const rows = (
     await pool!.query(
@@ -708,7 +728,7 @@ export async function walletDirectory(query: z.infer<typeof walletsSchema>) {
          from activity_events e where e.wallet_id is not null group by e.wallet_id
        )
        select w.id, w.address, w.class, w.class_note, w.first_seen_at, w.last_active_at,
-              tx.deposits, tx.deposit_usd, tx.withdrawals, tx.withdrawal_usd, tx.reroutes, tx.transactions, tx.protocols, tx.last_tx,
+              tx.deposits, tx.deposit_usd, tx.withdrawals, tx.withdrawal_usd, tx.reroutes, tx.reroute_usd, tx.transactions, tx.protocols, tx.last_tx,
               ev.interactions,
               (select e3.event_name from activity_events e3 where e3.wallet_id = w.id order by e3.id desc limit 1) as last_event,
               (select e4.properties->>'walletApp' from activity_events e4 where e4.wallet_id = w.id and e4.event_name = 'wallet_connected'
@@ -738,7 +758,7 @@ export async function walletDirectory(query: z.infer<typeof walletsSchema>) {
       protocols: num(row.protocols),
       lastEvent: (row.last_event as string | null) ?? null,
       ...flowsOf(row),
-      volumeUsd: num(row.deposit_usd) + num(row.withdrawal_usd),
+      volumeUsd: num(row.deposit_usd) + num(row.withdrawal_usd) + num(row.reroute_usd),
     })),
   };
 }
@@ -809,7 +829,7 @@ export async function walletProfile(address: string, before: number | null) {
     lastActive: iso(wallet.last_active_at)!,
     summary: {
       ...flows,
-      volumeUsd: flows.depositUsd + flows.withdrawalUsd,
+      volumeUsd: flows.depositUsd + flows.withdrawalUsd + flows.rerouteUsd,
       netUsd: flows.depositUsd - flows.withdrawalUsd,
       transactions: num(summary.rows[0]?.transactions),
       statuses: Object.fromEntries(statuses.rows.map((row) => [row.status, num(row.n)])) as Record<string, number>,
@@ -958,7 +978,8 @@ export const transactionsSchema = filtersSchema.extend({
 
 const FAMILY_KINDS: Record<string, string[]> = { deposit: DEPOSIT_KINDS, withdrawal: WITHDRAW_KINDS, reroute: REROUTE_KINDS, step: ['step'] };
 
-export async function transactionList(query: z.infer<typeof transactionsSchema>) {
+// The list's filters as SQL: the summary's (every status) and the list's (its status too)
+function transactionFilter(query: z.infer<typeof transactionsSchema>) {
   const window = windowOf(query, 7);
   const p = new Params();
   const base = txWhere(query, window, p);
@@ -969,7 +990,8 @@ export async function transactionList(query: z.infer<typeof transactionsSchema>)
   if (query.flagged === 'amount') where.push('t.amount_mismatch');
   if (query.flagged === 'any') where.push(`(t.amount_mismatch or t.status in ('mismatch', 'verification_error'))`);
   if (query.q) {
-    if (/^\d+$/.test(query.q)) where.push(`t.id = ${p.add(Number(query.q))}`);
+    const ref = txIdOf(query.q);
+    if (ref != null) where.push(`t.id = ${p.add(ref)}`);
     else where.push(`(t.signature = ${p.add(query.q)} or t.build_id = $${p.values.length})`);
   }
   // The summary covers every status; the list follows the status filter too
@@ -977,9 +999,14 @@ export async function transactionList(query: z.infer<typeof transactionsSchema>)
   const summaryValues = [...p.values];
   if (query.status === 'pending') where.push(`t.status = any(${p.add(PENDING)})`);
   else if (query.status) where.push(`t.status = ${p.add(query.status)}`);
+  return { window, p, where, summaryWhere, summaryValues };
+}
+
+export async function transactionList(query: z.infer<typeof transactionsSchema>) {
+  const { window, p, where, summaryWhere, summaryValues } = transactionFilter(query);
   if (query.before) where.push(`t.id < ${p.add(query.before)}`);
 
-  const [rows, summary, landed] = await Promise.all([
+  const [rows, summary, landed, users] = await Promise.all([
     pool!.query(`select ${TX_SELECT} from transactions t left join wallets w on w.id = t.wallet_id where ${where.join(' and ')} order by t.id desc limit ${PAGE + 1}`, p.values),
     pool!.query(
       `select t.status, count(*) as n, count(*) filter (where t.amount_mismatch) as amount_mismatch, coalesce(sum(t.verify_attempts), 0) as attempts
@@ -990,6 +1017,12 @@ export async function transactionList(query: z.infer<typeof transactionsSchema>)
       `select percentile_cont(0.5) within group (order by extract(epoch from (t.block_time - t.created_at))) as median
        from transactions t left join wallets w on w.id = t.wallet_id
        where ${summaryWhere} and t.block_time is not null and t.status in (${list(OK)}) and t.block_time >= t.created_at - interval '1 minute'`,
+      summaryValues
+    ),
+    // The users behind these transactions: every wallet one was built for, and those with one that landed
+    pool!.query(
+      `select count(distinct t.wallet_id) as wallets, count(distinct t.wallet_id) filter (where t.status in (${list(OK)})) as landed
+       from transactions t left join wallets w on w.id = t.wallet_id where ${summaryWhere}`,
       summaryValues
     ),
   ]);
@@ -1017,6 +1050,8 @@ export async function transactionList(query: z.infer<typeof transactionsSchema>)
       amountMismatch,
       retries: attempts,
       landedMedianSeconds: landedMedian != null ? Math.round(landedMedian) : null,
+      wallets: num(users.rows[0]?.wallets),
+      walletsLanded: num(users.rows[0]?.landed),
     },
     transactions,
     next: rows.rows.length > PAGE ? transactions[transactions.length - 1].id : null,
@@ -1024,8 +1059,9 @@ export async function transactionList(query: z.infer<typeof transactionsSchema>)
 }
 
 export async function transactionDetail(key: string) {
-  const where = /^\d+$/.test(key) ? 't.id = $1' : '(t.signature = $1 or t.build_id = $1)';
-  const row = (await pool!.query(`select ${TX_SELECT} from transactions t left join wallets w on w.id = t.wallet_id where ${where} limit 1`, [/^\d+$/.test(key) ? Number(key) : key])).rows[0];
+  const ref = txIdOf(key);
+  const where = ref != null ? 't.id = $1' : '(t.signature = $1 or t.build_id = $1)';
+  const row = (await pool!.query(`select ${TX_SELECT} from transactions t left join wallets w on w.id = t.wallet_id where ${where} limit 1`, [ref ?? key])).rows[0];
   if (!row) return null;
   const [transfers, events] = await Promise.all([
     pool!.query(`select token_mint, amount_raw, decimals, amount_decimal, direction from transaction_transfers where transaction_id = $1 order by direction, token_mint`, [row.id]),
@@ -1111,7 +1147,7 @@ export async function protocolInsights(filters: Filters) {
       views: num(e?.views),
       built: num(t?.built) + sumOf(mine, 'built'),
       ...flows,
-      volumeUsd: flows.depositUsd + flows.withdrawalUsd,
+      volumeUsd: flows.depositUsd + flows.withdrawalUsd + flows.rerouteUsd,
       successRate: ended > 0 ? flows.succeeded / ended : null,
       assets: [...tokens.values()],
     };
@@ -1238,5 +1274,200 @@ export async function pipelineHealth(days: number) {
       serverHour: num(e.server_hour),
     },
     unlinked: num(unlinked.rows[0]?.n),
+  };
+}
+
+// ---------- Downloads ----------
+// The admin's lists as tables for Excel or CSV (report-table.ts): everything the filters match, not one page
+
+export const EXPORT_CAP = 100_000;
+const routeName = (id: string | null) => {
+  if (!id) return '';
+  const route = getRoute(id);
+  return route ? `${route.name} ${route.token}` : id;
+};
+const KIND_NAMES: Record<string, string> = {
+  deposit: 'Deposit',
+  split: 'Split part',
+  withdraw: 'Withdrawal',
+  move: 'Reroute',
+  'move-out': 'Reroute, first step',
+  step: 'Step of a flow',
+};
+const STATUS_NAMES: Record<string, string> = {
+  initiated: 'Built',
+  signature_received: 'Signed',
+  verification_error: 'Retrying the check',
+  confirmed: 'Confirmed',
+  finalized: 'Finalized',
+  failed: 'Failed',
+  expired: 'Never landed',
+  abandoned: 'Never signed',
+  mismatch: 'Not this build',
+};
+
+export async function transactionsTable(query: z.infer<typeof transactionsSchema>): Promise<Table> {
+  const { p, where } = transactionFilter(query);
+  const rows = (
+    await pool!.query(
+      `select ${TX_SELECT} from transactions t left join wallets w on w.id = t.wallet_id where ${where.join(' and ')} order by t.id desc limit ${EXPORT_CAP}`,
+      p.values
+    )
+  ).rows.map(txRow);
+  return {
+    name: 'Transactions',
+    columns: [
+      { key: 'ref', label: 'Transaction ID', kind: 'text' },
+      { key: 'createdAt', label: 'Built (UTC)', kind: 'datetime' },
+      { key: 'blockTime', label: 'Landed (UTC)', kind: 'datetime' },
+      { key: 'kind', label: 'Type', kind: 'text' },
+      { key: 'route', label: 'Route', kind: 'text' },
+      { key: 'fromRoute', label: 'From route', kind: 'text' },
+      { key: 'token', label: 'Token', kind: 'text' },
+      { key: 'requested', label: 'Asked', kind: 'amount' },
+      { key: 'usd', label: 'Asked (USD)', kind: 'usd' },
+      { key: 'verifiedAmount', label: 'Verified', kind: 'amount' },
+      { key: 'verifiedUsd', label: 'Verified (USD)', kind: 'usd' },
+      { key: 'status', label: 'Status', kind: 'text' },
+      { key: 'wallet', label: 'Wallet', kind: 'text' },
+      { key: 'walletClass', label: 'Wallet class', kind: 'text' },
+      { key: 'signature', label: 'Signature', kind: 'tx' },
+      { key: 'sentVia', label: 'Sent by', kind: 'text' },
+      { key: 'fee', label: 'Fee (SOL)', kind: 'amount' },
+      { key: 'landedSeconds', label: 'Seconds to land', kind: 'int' },
+      { key: 'failure', label: 'Failure', kind: 'text' },
+    ],
+    rows: rows.map((tx) => ({
+      ...tx,
+      kind: KIND_NAMES[tx.kind] ?? tx.kind,
+      route: routeName(tx.route),
+      fromRoute: routeName(tx.fromRoute),
+      status: STATUS_NAMES[tx.status] ?? tx.status,
+      fee: tx.feeLamports != null ? tx.feeLamports / 1e9 : null,
+    })),
+  };
+}
+
+export async function walletsTable(query: z.infer<typeof walletsSchema>): Promise<Table> {
+  const { wallets } = await walletDirectory(query, EXPORT_CAP);
+  return {
+    name: 'Wallets',
+    columns: [
+      { key: 'address', label: 'Wallet', kind: 'text' },
+      { key: 'class', label: 'Class', kind: 'text' },
+      { key: 'firstSeen', label: 'First seen (UTC)', kind: 'datetime' },
+      { key: 'lastActive', label: 'Last active (UTC)', kind: 'datetime' },
+      { key: 'walletApp', label: 'Wallet app', kind: 'text' },
+      { key: 'interactions', label: 'Interactions', kind: 'int' },
+      { key: 'transactions', label: 'Transactions', kind: 'int' },
+      { key: 'protocols', label: 'Protocols', kind: 'int' },
+      { key: 'deposits', label: 'Deposits', kind: 'int' },
+      { key: 'depositUsd', label: 'Deposited (USD)', kind: 'usd' },
+      { key: 'withdrawals', label: 'Withdrawals', kind: 'int' },
+      { key: 'withdrawalUsd', label: 'Withdrawn (USD)', kind: 'usd' },
+      { key: 'reroutes', label: 'Reroutes', kind: 'int' },
+      { key: 'rerouteUsd', label: 'Rerouted (USD)', kind: 'usd' },
+      { key: 'volumeUsd', label: 'Volume (USD)', kind: 'usd' },
+    ],
+    rows: wallets,
+  };
+}
+
+export async function activityTable(query: z.infer<typeof activitySchema>): Promise<Table> {
+  const window = windowOf(query, 7);
+  const p = new Params();
+  const where = [eventWhere(query, window, p)];
+  if (query.wallet) where.push(`w.address = ${p.add(query.wallet)}`);
+  if (query.name) where.push(`e.event_name = ${p.add(query.name)}`);
+  if (query.category) where.push(`e.event_name = any(${p.add(EVENT_NAMES.filter((name) => categoryOf(name) === query.category))})`);
+  if (query.outcome) where.push(`e.event_name = any(${p.add(TX_FAMILIES.map((family) => `${family}_${query.outcome}`))})`);
+  if (query.source === 'app') where.push(`e.source <> 'api'`);
+  if (query.source === 'api') where.push(`e.source = 'api'`);
+  const rows = (await pool!.query(`select ${EVENT_SELECT} from ${EVENT_JOIN} where ${where.join(' and ')} order by e.id desc limit ${EXPORT_CAP}`, p.values)).rows.map(eventRow);
+  return {
+    name: 'Activity',
+    columns: [
+      { key: 'at', label: 'Time (UTC)', kind: 'datetime' },
+      { key: 'name', label: 'Event', kind: 'text' },
+      { key: 'category', label: 'Category', kind: 'text' },
+      { key: 'source', label: 'From', kind: 'text' },
+      { key: 'wallet', label: 'Wallet', kind: 'text' },
+      { key: 'walletClass', label: 'Wallet class', kind: 'text' },
+      { key: 'visit', label: 'Visit', kind: 'text' },
+      { key: 'route', label: 'Route', kind: 'text' },
+      { key: 'token', label: 'Token', kind: 'text' },
+      { key: 'amount', label: 'Amount', kind: 'amount' },
+      { key: 'transaction', label: 'Transaction ID', kind: 'text' },
+      { key: 'details', label: 'Details', kind: 'text' },
+    ],
+    rows: rows.map((e) => ({
+      ...e,
+      source: e.source === 'api' ? 'API' : e.source,
+      route: routeName(e.route),
+      transaction: e.transaction ? txRef(e.transaction.id) : '',
+      details: Object.keys(e.properties).length ? JSON.stringify(e.properties) : '',
+    })),
+  };
+}
+
+export async function daysTable(filters: Filters): Promise<Table> {
+  const summary = await insightsSummary(filters);
+  return {
+    name: 'Daily',
+    columns: [
+      { key: 'day', label: 'Date', kind: 'date' },
+      { key: 'active', label: 'Active wallets', kind: 'int' },
+      { key: 'new', label: 'New wallets', kind: 'int' },
+      { key: 'returning', label: 'Returning wallets', kind: 'int' },
+      { key: 'deposits', label: 'Deposits', kind: 'int' },
+      { key: 'depositUsd', label: 'Deposited (USD)', kind: 'usd' },
+      { key: 'withdrawals', label: 'Withdrawals', kind: 'int' },
+      { key: 'withdrawalUsd', label: 'Withdrawn (USD)', kind: 'usd' },
+      { key: 'reroutes', label: 'Reroutes', kind: 'int' },
+      { key: 'rerouteUsd', label: 'Rerouted (USD)', kind: 'usd' },
+      { key: 'volumeUsd', label: 'Volume (USD)', kind: 'usd' },
+      { key: 'netUsd', label: 'Net (USD)', kind: 'usd' },
+      { key: 'succeeded', label: 'Landed', kind: 'int' },
+      { key: 'failed', label: 'Failed or never landed', kind: 'int' },
+    ],
+    rows: summary.days.map((d) => ({ ...d, volumeUsd: d.depositUsd + d.withdrawalUsd + d.rerouteUsd, netUsd: d.depositUsd - d.withdrawalUsd })),
+    total: {
+      day: 'Total',
+      deposits: summary.flows.deposits,
+      depositUsd: summary.flows.depositUsd,
+      withdrawals: summary.flows.withdrawals,
+      withdrawalUsd: summary.flows.withdrawalUsd,
+      reroutes: summary.flows.reroutes,
+      rerouteUsd: summary.flows.rerouteUsd,
+      volumeUsd: summary.flows.volumeUsd,
+      netUsd: summary.flows.netUsd,
+      succeeded: summary.flows.succeeded,
+      failed: summary.flows.failed,
+    },
+  };
+}
+
+export async function protocolsTable(filters: Filters): Promise<Table> {
+  const { protocols } = await protocolInsights({ ...filters, protocol: undefined });
+  return {
+    name: 'Protocols',
+    columns: [
+      { key: 'protocol', label: 'Protocol', kind: 'text' },
+      { key: 'wallets', label: 'Wallets', kind: 'int' },
+      { key: 'returning', label: 'Returning', kind: 'int' },
+      { key: 'interactions', label: 'Interactions', kind: 'int' },
+      { key: 'views', label: 'Views', kind: 'int' },
+      { key: 'built', label: 'Built', kind: 'int' },
+      { key: 'deposits', label: 'Deposits', kind: 'int' },
+      { key: 'depositUsd', label: 'Deposited (USD)', kind: 'usd' },
+      { key: 'withdrawals', label: 'Withdrawals', kind: 'int' },
+      { key: 'withdrawalUsd', label: 'Withdrawn (USD)', kind: 'usd' },
+      { key: 'reroutes', label: 'Reroutes', kind: 'int' },
+      { key: 'rerouteUsd', label: 'Rerouted (USD)', kind: 'usd' },
+      { key: 'volumeUsd', label: 'Volume (USD)', kind: 'usd' },
+      { key: 'succeeded', label: 'Landed', kind: 'int' },
+      { key: 'failed', label: 'Failed or never landed', kind: 'int' },
+    ],
+    rows: protocols.map((row) => ({ ...row, protocol: protocolName(row.protocol) })),
   };
 }

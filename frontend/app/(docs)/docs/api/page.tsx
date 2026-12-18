@@ -372,7 +372,7 @@ export default function ApiDocs() {
         <Table
           head={["", "Requests a minute"]}
           rows={[
-            ["Without a key", "60, per client"],
+            ["Without a key", "30, per client"],
             ["With a key", "600, per key, or more for a team that needs it"],
           ]}
         />
@@ -521,7 +521,7 @@ export default function ApiDocs() {
             in the data, not none, and every answer names its source and links the route&apos;s page.
           </li>
           <li>
-            The same limits as the API, one budget across both: 60 requests a minute without a key. With a key, send it as{" "}
+            The same limits as the API, one budget across both: 30 requests a minute without a key. With a key, send it as{" "}
             <C>x-api-key</C>: in Claude Code or Grok Build, add <C>{'--header "x-api-key: <your key>"'}</C>. Where an agent
             offers only a token field, the server also takes the key as <C>{"Authorization: Bearer <your key>"}</C>: in
             xAI&apos;s API, set <C>authorization</C> on the <C>mcp</C> tool to the key.
