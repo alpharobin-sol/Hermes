@@ -36,7 +36,7 @@ The admin's Insights pages (`backend/src/admin/insights.ts`) already compute, pe
 - **Can a signature be linked to its intent?** Yes. The build id ties the build, the reported signature and the chain read together, and stage events carry the transaction id. A quote asked before the build links only by wallet, route and time (G2, minor).
 - **How are status and movements verified?** By the instruction match, the transaction's error field, finality from `getSignatureStatuses`, and the fee payer's balance changes. That part is sound.
 - **Protocol unique wallets and verified volume?** Yes for plain deposits and withdrawals. Not yet for Reroutes, Pay with or multi-step flows (G3 to G5).
-- **Admin auth?** An email code, then an authenticator code, roles from `ADMIN_EMAILS`, Bearer sessions stored as hashes, an IP allowlist, allowed origins, and an append-only hash-chained audit log.
+- **Admin auth?** Signed-in admins with roles, sessions stored as hashes, and an append-only audit log. The details are kept off the public repo.
 - **Safest way to add partners?** Separate tables and keys and its own middleware, on the API only (no partner sign-in since the owner's review). An admin session never works on a partner endpoint, and a partner key never works on an admin one (section 5).
 - **What could leak across partners?** Every Insights function takes `protocol` as a query filter. A partner wrapper must inject scope from the key's partner and refuse a protocol outside it. `transactionDetail(key)` looks up any id, signature or build id, so it needs a scope check (IDOR). `walletProfile` shows a wallet across every protocol and must never reach a partner. `/v1` and `/mcp` hold no wallet data and stay as they are.
 

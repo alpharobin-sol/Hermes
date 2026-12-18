@@ -266,8 +266,7 @@ export default function ApiDocs() {
 
       <Section slug="api" id="endpoints">
         <p>
-          The API is at <C>{API}</C>, an address that stays the same wherever Hermes runs. The host behind it (
-          <C>hermes-api-pyw9.onrender.com</C> today) answers too, but changes if Hermes moves. A route&apos;s <C>id</C> is Hermes&apos;s id (<C>jito</C>), its page&apos;s slug (
+          The API is at <C>{API}</C>, an address that stays the same wherever Hermes runs. A route&apos;s <C>id</C> is Hermes&apos;s id (<C>jito</C>), its page&apos;s slug (
           <C>jitosol</C>) or the mint of the token it gives (JitoSOL&apos;s mint). <C>token</C> is <C>SOL</C> or{" "}
           <C>USDC</C>. <C>mint</C> on <C>/v1/routes</C> takes a deposit token&apos;s mint (every USDC route) or a staking or
           jl token&apos;s (the one route that gives it).
@@ -440,7 +439,13 @@ export default function ApiDocs() {
             call the API as usual. It works the same on <C>/mcp</C>.
           </li>
         </List>
-        <p>Without a payment, a call past the free limit gets the 402 instead of a 429 while pay per call is open.</p>
+        <Callout>
+          <p>
+            Paid keys and pay per call open soon. Until then, a call past the free 30 a minute gets a <C>429</C> with{" "}
+            <C>RateLimit-Reset</C>, and keys made before paid keys keep their own limit.
+          </p>
+        </Callout>
+        <p>Once pay per call opens, a call past the free limit without a payment gets the 402 instead of the 429.</p>
       </Section>
 
       <Section slug="api" id="webhooks">

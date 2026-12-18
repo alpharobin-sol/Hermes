@@ -127,7 +127,7 @@ export default function Privacy() {
             ],
             [
               "Public API keys",
-              "For teams that use the public API: the app's or team's name, the key's limit, a hash of the key (never the key) and when it was last used. A developer who gets a key on the API page also gives an email address, to get the code that makes the key and so Hermes can reach them about it, and may give the app's website",
+              "For teams that use the public API: the app's or team's name, the key's limit, a hash of the key (never the key) and when it was last used. A key made on the API page's free form, before it closed on 18 December 2026, also keeps the email address that got its code and the app's website if one was given. Free keys are no longer made there",
               "Until the key is revoked, then kept as revoked. The email address and website go 90 days after it is revoked",
             ],
             [
@@ -207,13 +207,8 @@ export default function Privacy() {
             ],
             [
               "Your IP address",
-              "Counts requests to stop floods, caps email sign-ups and API key requests, and goes into the day's count of API callers (above), which keeps no IP",
+              "Counts requests to stop floods, caps email sign-ups, and goes into the day's count of API callers (above), which keeps no IP",
               "In memory only, gone when the API restarts",
-            ],
-            [
-              "An API key request",
-              "Emails a six-digit code to the address given. Only a hash of the code is held, tied to the request",
-              "In memory for 10 minutes",
             ],
             [
               "An AI agent's name",
@@ -329,7 +324,7 @@ export default function Privacy() {
             ["GitHub", "Holds the files of the Android app's updates, which the app downloads"],
             ["Render", "Runs the API"],
             ["Supabase", "Holds the database, in the United States (Oregon)"],
-            ["Resend", "Sends alert emails and API key codes: your address and the email"],
+            ["Resend", "Sends alert emails: your address and the email"],
             [
               "PayAI",
               "Checks and settles API calls paid per call with x402, and pays their network fee: it sees the signed USDC payment and the call it pays for",
