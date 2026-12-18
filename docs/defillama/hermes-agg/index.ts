@@ -11,6 +11,8 @@ import { queryDuneSql } from "../../helpers/dune";
 const HERMES_MARK = "HermesAgg11111111111111111111111111111111111";
 const HERMES_SWAP_MARK = "jitodontfront1111111111Hermes11111111111111";
 const WRAPPED_SOL = "So11111111111111111111111111111111111111112";
+// Jupiter's aggregator: a transaction that runs it is a swap, whichever of Hermes's accounts it carries
+const JUPITER = "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4";
 // Jito's tip accounts: a Hermes swap pays one a tip of at most 0.0001 SOL, which is a cost, not volume
 const JITO_TIP_ACCOUNTS = [
   "96gYZGLnJYVFmbjzopPSU6QiEV5fGqZNyN9nmNhvrZU5",
@@ -42,7 +44,12 @@ const fetch = async (options: FetchOptions) => {
       SELECT
         id AS tx_id,
         fee,
-        CASE WHEN contains(account_keys, '${HERMES_SWAP_MARK}') THEN 'swap' ELSE 'move' END AS kind
+        -- A swap: the DontFront account on its Jito tip, or Jupiter's program run in it (a swap too large for the tip
+        -- carries Hermes's own account instead)
+        CASE
+          WHEN contains(account_keys, '${HERMES_SWAP_MARK}') OR contains(account_keys, '${JUPITER}') THEN 'swap'
+          ELSE 'move'
+        END AS kind
       FROM solana.transactions
       WHERE TIME_RANGE
         AND success
@@ -90,6 +97,13 @@ const fetch = async (options: FetchOptions) => {
         AND p.timestamp < from_unixtime(${options.endTimestamp})
       GROUP BY m.tx_id
     ),
+    -- Transactions that moved something and have no priced side: Dune hasn't priced that hour of their tokens yet
+    unpriced AS (
+      SELECT count(DISTINCT m.tx_id) AS transactions
+      FROM moves m
+      WHERE m.amount <> 0
+        AND m.tx_id NOT IN (SELECT tx_id FROM per_tx)
+    ),
     indexed AS (
       SELECT to_unixtime(max(block_time)) AS last_block
       FROM solana.transactions
@@ -107,6 +121,7 @@ const fetch = async (options: FetchOptions) => {
       (SELECT SUM(GREATEST(p.out_usd, p.in_usd)) FROM per_tx p JOIN txs t ON t.tx_id = p.tx_id WHERE t.kind = 'swap') AS swap_volume,
       (SELECT SUM(GREATEST(p.out_usd, p.in_usd)) FROM per_tx p JOIN txs t ON t.tx_id = p.tx_id WHERE t.kind = 'move') AS move_volume,
       (SELECT count(*) FROM txs) AS transactions,
+      (SELECT transactions FROM unpriced) AS unpriced,
       (SELECT last_block FROM indexed) AS last_block,
       (SELECT last_price_hour FROM priced) AS last_price_hour
     `
@@ -123,7 +138,13 @@ const fetch = async (options: FetchOptions) => {
     throw new Error(`Hermes: Dune has no hourly prices up to ${new Date(options.endTimestamp * 1000).toISOString()} yet`);
   }
 
-  // Indexed, and no Hermes transaction that day: no volume
+  // Every Hermes transaction moves SOL, USDC or a staking token on one side, which Dune prices: one with no priced side
+  // means prices are missing, so the day throws rather than store an undercount
+  if (Number(row.unpriced ?? 0) > 0) {
+    throw new Error(`Hermes: ${row.unpriced} transaction(s) on ${options.dateString} have no hourly price yet`);
+  }
+
+  // Indexed, priced, and no Hermes transaction that day: no volume
   const dailyVolume = options.createBalances();
   dailyVolume.addUSDValue(Number(row.swap_volume ?? 0), SWAPS);
   dailyVolume.addUSDValue(Number(row.move_volume ?? 0), DEPOSITS_AND_WITHDRAWALS);
@@ -145,9 +166,9 @@ const adapter: SimpleAdapter = {
   breakdownMethodology: {
     Volume: {
       [SWAPS]:
-        "Transactions with a Jupiter swap and its Jito tip, which carries Hermes's DontFront account: deposits that buy a staking token, deposits paid with another token, withdrawals into another token and Reroutes that swap.",
+        "Transactions with a Jupiter swap: deposits that buy a staking token, deposits paid with another token, withdrawals into another token and Reroutes that swap. A swap carries Hermes's DontFront account on its Jito tip, or Hermes's own account when it is too large for the tip.",
       [DEPOSITS_AND_WITHDRAWALS]:
-        "Transactions without a swap, which carry Hermes's own account on a transfer of 0 SOL from the wallet to itself: deposits straight into a protocol (Kamino Lend and vaults, Jupiter Lend, Project 0, Marinade, stake pools), withdrawals from one, and the rare swap too large to carry a Jito tip. Counted from 17 Dec 2026, when the mark went live.",
+        "Transactions without a swap, which carry Hermes's own account on a transfer of 0 SOL from the wallet to itself: deposits straight into a protocol (Kamino Lend and vaults, Jupiter Lend, Project 0, Marinade, stake pools), withdrawals from one, and Reroutes between them. Counted from 17 Dec 2026, when the mark went live.",
     },
   },
 };

@@ -253,7 +253,7 @@ export async function buildSwap(
   quote: SwapQuote,
   connection: Connection,
   describe: (logs: string[]) => string,
-  extra: { after?: TransactionInstruction[] } = {}
+  extra: { after?: TransactionInstruction[]; smallerRoute?: boolean } = {}
 ): Promise<BuiltSwap> {
   if (!quote.taker) throw new Error('a swap is built only from a quote with its taker');
   const user = new PublicKey(quote.taker);
@@ -307,6 +307,13 @@ export async function buildSwap(
   }
   if (!fits(trial)) throw new DepositError('This swap route is too large for one transaction. Try again shortly or try a smaller amount.', 502);
   markWithoutTip();
+  // Too large for the tip and for Hermes's mark, so nothing on chain would show it as Hermes's: ask Jupiter for a route
+  // with fewer accounts, and take it only when it gives the user at least as much, at least as surely
+  if (!tip && !mark && markOn() && !carriesMark(body) && !extra.smallerRoute) {
+    const smaller = await smallerRoute(quote);
+    if (smaller) return buildSwap(smaller, connection, describe, { ...extra, smallerRoute: true });
+    logger.warn(`Swap built without a mark (${quote.inputMint} -> ${quote.outputMint}): no smaller route as good`);
+  }
   trial = assemble(MAX_COMPUTE_UNITS, price);
   let simulation = await connection.simulateTransaction(trial, { sigVerify: false, replaceRecentBlockhash: true });
   // A wallet short of SOL for the fee tries once more with the base fee alone: no priority fee and no Jito tip, so the
@@ -344,6 +351,27 @@ export async function buildSwap(
     prioritizationFeeLamports: Math.ceil((microLamports * limit) / 1_000_000),
     tipLamports: tip ? quote.tipLamports : 0,
   };
+}
+
+/**
+ * The same swap on a route with fewer accounts, so the transaction has room for its tip or Hermes's mark. Taken only when
+ * it pays out no less and its minimum is no lower: the mark never costs the user anything. Null otherwise.
+ */
+async function smallerRoute(quote: SwapQuote): Promise<SwapQuote | null> {
+  for (const maxAccounts of [40, 30, 20]) {
+    try {
+      const again = await quoteSwap(quote.inputMint, quote.outputMint, quote.inAmount, {
+        taker: quote.taker ?? undefined,
+        lane: 'user',
+        slippage: 'rtse',
+        maxAccounts,
+      });
+      if (again.outAmount >= quote.outAmount && again.minOutAmount >= quote.minOutAmount) return again;
+    } catch {
+      // no route at this size: try a smaller one
+    }
+  }
+  return null;
 }
 
 // A transaction the user signs must need the user's signature and no one else's

@@ -158,7 +158,10 @@ export async function fuse(
   }
   if (!tip && markOn() && !carriesMark(instructions)) {
     mark = true;
-    if (!fits(assemble(MAX_COMPUTE_UNITS, Math.max(1, microLamports)))) mark = false;
+    if (!fits(assemble(MAX_COMPUTE_UNITS, Math.max(1, microLamports)))) {
+      mark = false;
+      logger.warn('One-signature chain built without Hermes\'s mark: it fits only without it');
+    }
   }
   // The simulation runs at Solana's most compute, priced within the fee cap, so it never asks the wallet for more than a
   // real fee could be. Its fee is what the simulation takes off the wallet's SOL.

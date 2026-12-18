@@ -1,3 +1,4 @@
+import { markOf } from './hermes-mark';
 import { createHash, randomBytes } from 'crypto';
 import { ComputeBudgetProgram, Connection, VersionedTransaction } from '@solana/web3.js';
 import bs58 from 'bs58';
@@ -68,7 +69,7 @@ export function fingerprintTransaction(base64: string): string[] {
 }
 
 // Its instructions' fingerprint, and its fee payer: the user's wallet, since Hermes makes the user the fee payer
-function readTransaction(base64: string): { fingerprint: string[]; feePayer: string | null } {
+function readTransaction(base64: string): { fingerprint: string[]; feePayer: string | null; mark: 'swap' | 'hermes' | null } {
   const tx = VersionedTransaction.deserialize(Buffer.from(base64, 'base64'));
   const keys = tx.message.staticAccountKeys.map((key) => key.toBase58());
   return {
@@ -77,6 +78,7 @@ function readTransaction(base64: string): { fingerprint: string[]; feePayer: str
       tx.message.compiledInstructions.map((ix) => ({ programIdIndex: ix.programIdIndex, data: ix.data }))
     ),
     feePayer: keys[0] ?? null,
+    mark: markOf(tx),
   };
 }
 
@@ -151,7 +153,7 @@ export async function recordBuild(input: {
   fromAmount?: number;
 }): Promise<string | null> {
   try {
-    const { fingerprint, feePayer } = readTransaction(input.transaction);
+    const { fingerprint, feePayer, mark } = readTransaction(input.transaction);
     // A wallet that asked for a transaction, for the Users page: counted as a keyed sketch, never kept
     markWallet(feePayer, 'built');
     if (!(await on())) return null;
@@ -199,6 +201,7 @@ export async function recordBuild(input: {
       usd: price !== null ? input.amount * price : null,
       feePayer,
       fingerprint,
+      mark,
       legs,
     });
     return id;

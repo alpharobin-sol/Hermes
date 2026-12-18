@@ -582,6 +582,8 @@ const SCHEMA = `
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now()
   );
+  -- Which of Hermes's on-chain marks the built transaction carries (services/hermes-mark.ts): swap, hermes or none
+  alter table transactions add column if not exists onchain_mark text;
   create index if not exists transactions_created on transactions (created_at desc);
   create index if not exists transactions_wallet on transactions (wallet_id, created_at desc);
   create index if not exists transactions_status on transactions (status, updated_at);
