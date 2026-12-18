@@ -234,7 +234,10 @@ Where: **Android** is the native app, **Site** is [hermesagg.xyz](https://www.he
 | **MCP server** | Eleven read-only tools for AI agents, with setup for Claude, Grok and Cursor | API | 7 Dec |
 | **Status page** | [hermesagg.xyz/status](https://www.hermesagg.xyz/status) and `/v1/health`, with 90 days of uptime from Hermes's own record | Site, API | 7 Dec |
 | **Developer keys** | A developer got their own key on Docs' API page with an email code (closed 18 Dec, as keys move to a paid plan), and the admin sees who calls the API by website, AI agent or kind of client, without keeping an IP | Site, API, Admin | 15 Dec |
+<<<<<<< HEAD
 | **Paid API keys and pay per call** | A paid key is 20 USDC on Solana for 30 days at 150 requests a minute, bought or renewed on Docs' API page from any wallet by Solana Pay and found on chain by its reference; an agent with no key pays 0.001 USDC a call past the free 30 with x402 | Site, API, Admin | 18 Dec |
+=======
+>>>>>>> origin/main
 | **Partner API** | A protocol Hermes routes to reads, with a key, what Hermes routed into it and out of it | API, Admin | 15 Dec |
 | **Hermes's mark on chain** | Every transaction Hermes builds names a Hermes account, so what Hermes routes can be counted on chain, as DefiLlama's volume adapter does | API | 17 Dec |
 
