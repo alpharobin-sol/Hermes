@@ -25,7 +25,7 @@ export default function PortfolioDocs() {
           made in Project 0&apos;s own app show there.
         </p>
         <p>
-          Values are in US dollars at CoinGecko&apos;s prices for SOL and USDC, or Jupiter&apos;s for a token
+          Values are in US dollars at CoinGecko&apos;s prices for SOL, USDC and JupUSD, or Jupiter&apos;s for a token
           CoinGecko doesn&apos;t answer for; Portfolio names which. Under the total, the move over 24 hours counts prices
           only: what you hold now at today&apos;s prices against the prices a day ago. A deposit or withdrawal in that time
           doesn&apos;t count as a move.

@@ -20,9 +20,15 @@ export default function Routes() {
         </p>
         <H3>Lending</H3>
         <p>
-          You lend SOL or USDC to borrowers through Kamino Lend, Jupiter Lend or Project 0 (formerly marginfi). The
-          yield is the interest borrowers pay, so it moves as they borrow more or less. You withdraw at the protocol
+          You lend SOL, USDC or JupUSD to borrowers through Kamino Lend, Jupiter Lend or Project 0 (formerly marginfi).
+          The yield is the interest borrowers pay, so it moves as they borrow more or less. You withdraw at the protocol
           whenever the reserve has room.
+        </p>
+        <p>
+          JupUSD is Jupiter&apos;s stablecoin, and Hermes routes it to Jupiter Lend, where you get jlJupUSD in your wallet.
+          It pays you back in JupUSD, so its price against $1 is a risk of its own: Hermes reads it every minute and warns
+          before a deposit when it trades 0.5% or more under. You don&apos;t need to hold JupUSD: pay with SOL or USDC
+          and Hermes swaps into the route in the same transaction.
         </p>
         <Callout tone="warning">
           <p>A rate far above the others usually means nearly everything is borrowed, so getting out may wait.</p>
@@ -131,7 +137,7 @@ export default function Routes() {
         <p>
           Each page also shows the route on the market, from CoinGecko. For a staking token: what it sells for against the
           SOL behind it in its pool, its worst close in a year under its own earlier high, what holding it earned in SOL
-          and how many wallets hold it. For a USDC route: USDC against $1, since the route pays you back in USDC, and
+          and how many wallets hold it. For a USDC or JupUSD route: the stablecoin against $1, since the route pays you back in it, and
           Hermes warns before a deposit when it trades 0.5% or more under. The Hermes app for Android shows the same.
         </p>
       </Section>

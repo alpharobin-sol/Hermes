@@ -33,7 +33,7 @@ export function TokenToggle({
   disabled?: boolean
 }) {
   return (
-    <div className="flex min-h-8 items-center justify-between gap-3">
+    <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
       <span id={id} className="label-caps text-micro">
         {label}
       </span>

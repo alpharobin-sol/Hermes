@@ -53,6 +53,7 @@ const FACTS = ["Non-custodial", "No Hermes fee today", "Beta: real funds, capped
 const TOKENS = [
   { symbol: "SOL", icon: "/brand-logos/solanaTokenMark.svg" },
   { symbol: "USDC", icon: "/brand-logos/usdcLogoMark.svg" },
+  { symbol: "JupUSD", icon: "/brand-logos/jupusdLogoMark.png" },
 ]
 
 const TYPE: Record<YieldRoute["category"], string> = { "liquid-staking": "Liquid staking", lending: "Lending" }
@@ -74,7 +75,7 @@ const PILLARS = [
   {
     eyebrow: "Compare",
     title: "Every rate, side by side",
-    body: "Yield routes for SOL and USDC, read from the chain and the protocols every minute.",
+    body: "Yield routes for SOL, USDC and JupUSD, read from the chain and the protocols every minute.",
     href: "/app",
     cta: "See the rates",
   },
@@ -197,7 +198,7 @@ const FAQS = [
   {
     question: "Which routes can I use?",
     answer:
-      "Five liquid staking tokens (JitoSOL, mSOL, INF, jupSOL and hSOL), Kamino Lend and Jupiter Lend for SOL and USDC, and Project 0 (formerly marginfi) for USDC. Every route on Hermes deposits inside Hermes. They are in beta, capped at 50 SOL or 10,000 USDC per deposit.",
+      "Five liquid staking tokens (JitoSOL, mSOL, INF, jupSOL and hSOL), Kamino Lend and Jupiter Lend for SOL and USDC, Jupiter Lend for JupUSD (Jupiter's stablecoin), and Project 0 (formerly marginfi) for USDC. Every route on Hermes deposits inside Hermes. They are in beta, capped at 50 SOL, 10,000 USDC or 10,000 JupUSD per deposit.",
   },
   {
     question: "What can go wrong?",
@@ -527,7 +528,7 @@ function HowItWorks({ routes }: { routes: YieldRoute[] | null }) {
     {
       numeral: "I",
       title: "Pick a token and amount",
-      body: "SOL or USDC. Type an amount and every route quotes it at once, refreshed every 15 seconds.",
+      body: "SOL, USDC or JupUSD. Type an amount and every route quotes it at once, refreshed every 15 seconds.",
       visual: <AmountVisual />,
     },
     {

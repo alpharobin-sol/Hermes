@@ -80,7 +80,7 @@ export interface Portfolio {
 export type PriceSource = 'CoinGecko' | 'Jupiter';
 
 // CoinGecko's coin ids for the tokens routes take
-const COINGECKO_IDS: Record<InputToken, string> = { SOL: 'solana', USDC: 'usd-coin', USDT: 'tether' };
+const COINGECKO_IDS: Record<InputToken, string> = { SOL: 'solana', USDC: 'usd-coin', USDT: 'tether', JupUSD: 'jupusd' };
 // A CoinGecko price older than this gives way to Jupiter's
 const PRICE_STALE_MS = 15 * 60_000;
 

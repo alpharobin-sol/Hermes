@@ -162,7 +162,7 @@ function Detail({ route, sameToken, inCard }: { route: YieldRoute; sameToken: Yi
       value: <span className={cn(route.apy === best && "text-ink")}>{formatApy(route)}</span>,
       note: (
         <>
-          {route.apy === best ? `Highest of ${sameToken.length} ${route.token} routes` : `${ordinal(rank)} of ${sameToken.length} by APY`}
+          {sameToken.length === 1 ? `The only ${route.token} route` : route.apy === best ? `Highest of ${sameToken.length} ${route.token} routes` : `${ordinal(rank)} of ${sameToken.length} by APY`}
           {route.reward && <span className="block">{rewardShort(route)}</span>}
         </>
       ),

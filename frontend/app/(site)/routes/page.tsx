@@ -15,13 +15,14 @@ export const revalidate = 60
 export const metadata: Metadata = {
   title: "Solana Yield Routes: Live APYs and Safety Scores · Hermes",
   description:
-    "Every Solana yield route Hermes deposits into, for SOL and USDC, with today's APY and a Safety Score from live data.",
+    "Every Solana yield route Hermes deposits into, for SOL, USDC and JupUSD, with today's APY and a Safety Score from live data.",
   alternates: { canonical: "/routes" },
 }
 
 const TOKENS = [
   { symbol: "SOL", icon: "/brand-logos/solanaTokenMark.svg" },
   { symbol: "USDC", icon: "/brand-logos/usdcLogoMark.svg" },
+  { symbol: "JupUSD", icon: "/brand-logos/jupusdLogoMark.png" },
 ]
 
 // "10 liquid staking, 2 lending", from the routes themselves

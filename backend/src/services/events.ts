@@ -214,7 +214,7 @@ function checkField(field: Field, value: unknown): unknown | undefined {
     case 'route':
       return typeof value === 'string' && getRoute(value) ? value : undefined;
     case 'token':
-      return value === 'SOL' || value === 'USDC' || value === 'USDT' ? value : undefined;
+      return value === 'SOL' || value === 'USDC' || value === 'USDT' || value === 'JupUSD' ? value : undefined;
     case 'number':
       return typeof value === 'number' && Number.isFinite(value) && value >= field.min && value <= field.max ? value : undefined;
     case 'text':

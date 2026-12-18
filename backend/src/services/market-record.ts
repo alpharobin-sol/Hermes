@@ -74,7 +74,7 @@ export interface StakingRecord {
 }
 
 export interface StablePeg {
-  symbol: 'USDC' | 'USDT';
+  symbol: 'USDC' | 'USDT' | 'JupUSD';
   price: number | null; // USD
   gap: number | null; // price - 1
   state: PegState;
@@ -376,8 +376,12 @@ export async function marketRecord(routeId: string): Promise<MarketRecord | null
 
 // ---- Stablecoins ----
 
-// USDC only: Hermes offers no USDT route (registry/routes.ts, owner's call, 12 Dec 2026)
-const STABLES: { symbol: 'USDC' | 'USDT'; id: string }[] = [{ symbol: 'USDC', id: 'usd-coin' }];
+// USDC and JupUSD: Hermes offers no USDT route (registry/routes.ts, owner's call, 12 Dec 2026). JupUSD's peg is the
+// main risk of its Jupiter Lend route, so it is read the same way.
+const STABLES: { symbol: StablePeg['symbol']; id: string }[] = [
+  { symbol: 'USDC', id: 'usd-coin' },
+  { symbol: 'JupUSD', id: 'jupusd' },
+];
 
 export function stableState(gap: number | null): PegState {
   if (gap === null || !Number.isFinite(gap)) return 'unknown';
@@ -401,7 +405,7 @@ export interface StableList {
 }
 
 /**
- * USDC and USDT against $1: now, and the furthest an hourly price strayed in 90 days
+ * Each stablecoin a route takes in, against $1: now, and the furthest an hourly price strayed in 90 days
  */
 export async function stablePegs(): Promise<StableList> {
   const now = await read(stableNow, 'Stablecoin prices');

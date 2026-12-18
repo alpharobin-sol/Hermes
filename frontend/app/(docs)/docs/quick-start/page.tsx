@@ -14,7 +14,7 @@ export default function QuickStart() {
       <Section slug="quick-start" id="steps">
         <Steps
           items={[
-            <p key="token">Pick a token: SOL or USDC.</p>,
+            <p key="token">Pick a token: SOL, USDC or JupUSD.</p>,
             <p key="route">
               Pick a route. Top rated shows routes with a Safety Score of 80 or more, plus the token&apos;s best APY (or best
               quote once you type an amount) when that route isn&apos;t top rated, with a line under the list saying so.

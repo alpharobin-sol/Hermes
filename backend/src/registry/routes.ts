@@ -14,7 +14,7 @@ export type Category = 'liquid-staking' | 'lending';
 // beta: deposit is built and simulated, waiting on that real deposit
 export type DepositStatus = 'live' | 'beta';
 
-export type InputToken = 'SOL' | 'USDC' | 'USDT';
+export type InputToken = 'SOL' | 'USDC' | 'USDT' | 'JupUSD';
 
 export interface TokenInfo {
   symbol: string;
@@ -26,11 +26,13 @@ export const TOKENS: Record<InputToken, TokenInfo> = {
   SOL: { symbol: 'SOL', mint: 'So11111111111111111111111111111111111111112', decimals: 9 },
   USDC: { symbol: 'USDC', mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', decimals: 6 },
   USDT: { symbol: 'USDT', mint: 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB', decimals: 6 },
+  // Jupiter's stablecoin. Read from Jupiter Lend's earn tokens on 18 Dec 2026.
+  JupUSD: { symbol: 'JupUSD', mint: 'JuprjznTrTSp2UFa3ZBUFgwdAmtZCq4MQCwysN55USD', decimals: 6 },
 };
 
 // Kamino Lend main market, and the reserve Hermes uses for each token (the largest one for that token)
 export const KAMINO_MAIN_MARKET = '7u3HeHxYDLhnCoErrtycNokbQYbWGzLs6JSDqGAv5PfF';
-const KAMINO_RESERVES: Record<InputToken, string> = {
+const KAMINO_RESERVES: Partial<Record<InputToken, string>> = {
   SOL: 'd4A2prbA2whesmvHaL88BH6Ewn5N4bTSU2Ze8P6Bc4Q',
   USDC: 'D6q6wuQSrifJKZYpR1M8R4YawnLDtDsMmWM1NbBmgJ59',
   USDT: 'H3t6qZ1JkguCNTi9uzVKqQ7dvt2cum4XiXWom6Gn5e5S',
@@ -49,6 +51,11 @@ const JUPITER_LEND: Record<InputToken, { receipt: TokenInfo; defillamaPool: stri
   USDT: {
     receipt: { symbol: 'jlUSDT', mint: 'Cmn4v2wipYV41dkakDvCgFJpxhtaaKt11NyWV8pjSE8A', decimals: 6 },
     defillamaPool: 'a2fbc7ec-22c2-43fe-aa42-49f854aa940d',
+  },
+  // Read from Jupiter Lend's earn tokens on 18 Dec 2026 (6.59% on $34.4M of JupUSD that day)
+  JupUSD: {
+    receipt: { symbol: 'jlJupUSD', mint: '7GxATsNMnaC88vdwd2t3mwrFuQwwGvmYPrUQ4D6FotXk', decimals: 6 },
+    defillamaPool: '0dbb5021-00c7-40e2-9e2b-a757f4305ebf',
   },
 };
 
@@ -270,7 +277,7 @@ export const ROUTES: RouteConfig[] = [
   },
 
   // Lending: supply a token, earn the borrow interest
-  ...(['SOL', 'USDC', 'USDT'] as InputToken[]).flatMap((token): RouteConfig[] => [
+  ...(['SOL', 'USDC', 'USDT'] as InputToken[]).map((token): RouteConfig => (
     {
       id: `kamino-${token.toLowerCase()}`,
       protocol: 'kamino',
@@ -279,12 +286,16 @@ export const ROUTES: RouteConfig[] = [
       category: 'lending',
       token,
       // The deposit is a position in the user's Kamino account, not a token in the wallet
-      direct: { kind: 'kamino-lend', market: KAMINO_MAIN_MARKET, reserve: KAMINO_RESERVES[token] },
+      direct: { kind: 'kamino-lend', market: KAMINO_MAIN_MARKET, reserve: KAMINO_RESERVES[token]! },
       website: 'https://app.kamino.finance',
-      source: { kind: 'kamino', reserve: KAMINO_RESERVES[token] },
+      source: { kind: 'kamino', reserve: KAMINO_RESERVES[token]! },
       trackedSince: '2023-10-12',
       deposit: { 'mainnet-beta': 'beta' },
-    },
+    }
+  )),
+
+  // Jupiter Lend Earn, JupUSD included (Jupiter's own stablecoin, 18 Dec 2026)
+  ...(['SOL', 'USDC', 'USDT', 'JupUSD'] as InputToken[]).map((token): RouteConfig => (
     {
       id: `jupiter-lend-${token.toLowerCase()}`,
       protocol: 'jupiter-lend',
@@ -300,8 +311,8 @@ export const ROUTES: RouteConfig[] = [
       trackedSince: '2025-08-19',
       defillamaPool: JUPITER_LEND[token].defillamaPool,
       deposit: { 'mainnet-beta': 'beta' },
-    },
-  ]),
+    }
+  )),
 
   // Project 0 (formerly marginfi): the deposit is a position in the wallet's own Project 0 account
   ...(['USDC', 'USDT'] as InputToken[]).map((token): RouteConfig => {
@@ -413,6 +424,7 @@ export const BETA_DEPOSIT_CAPS: Record<InputToken, number> = {
   SOL: Number(process.env.BETA_DEPOSIT_CAP_SOL || 50),
   USDC: 10_000,
   USDT: 10_000,
+  JupUSD: 10_000,
 };
 
 export function betaCap(token: InputToken): number {

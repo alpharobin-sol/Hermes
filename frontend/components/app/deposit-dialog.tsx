@@ -493,7 +493,7 @@ export function RouteWarnings({ route }: { route: YieldRoute }) {
 let stableRead: { at: number; stables: StablePeg[] } | null = null
 
 function StableWarning({ route }: { route: YieldRoute }) {
-  const stablecoin = route.category !== "liquid-staking" && (route.token === "USDC" || route.token === "USDT")
+  const stablecoin = route.category !== "liquid-staking" && (route.token === "USDC" || route.token === "USDT" || route.token === "JupUSD")
   const [stables, setStables] = useState<StablePeg[] | null>(() => stableRead?.stables ?? null)
   useEffect(() => {
     if (!stablecoin) return

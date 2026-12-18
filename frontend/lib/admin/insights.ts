@@ -1,7 +1,7 @@
 // The admin's insights on the intelligence records: the shapes /api/admin/insights/* returns (backend
 // src/admin/insights.ts). Keep the two in step.
 
-export type Token = "SOL" | "USDC" | "USDT"
+export type Token = "SOL" | "USDC" | "USDT" | "JupUSD"
 export type Include = "users" | "all"
 export type WalletClass = "user" | "internal" | "test"
 export type TxStatus =

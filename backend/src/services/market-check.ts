@@ -117,7 +117,7 @@ export interface TokenControl {
   holders: { count: number; top10: number | null } | null;
 }
 
-const ISSUERS: Record<string, string> = { [TOKENS.USDC.mint]: 'Circle', [TOKENS.USDT.mint]: 'Tether' };
+const ISSUERS: Record<string, string> = { [TOKENS.USDC.mint]: 'Circle', [TOKENS.USDT.mint]: 'Tether', [TOKENS.JupUSD.mint]: 'Jupiter' };
 
 interface MintRead {
   mintAuthority: string | null;

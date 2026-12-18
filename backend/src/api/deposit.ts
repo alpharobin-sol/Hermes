@@ -34,7 +34,7 @@ const quoteSchema = z.object({
   // Optional: lets lending quotes check the balance and include one-time account rent
   userPublicKey: publicKeySchema.optional(),
   // Pay with another token than the route's own: the amount stays in the route's token
-  payWith: z.enum(['SOL', 'USDC', 'USDT']).optional(),
+  payWith: z.enum(['SOL', 'USDC', 'USDT', 'JupUSD']).optional(),
 });
 
 const quotesSchema = z.object({
@@ -48,7 +48,7 @@ const buildSchema = quoteSchema.extend({
 });
 
 const finishSchema = buildSchema.extend({
-  payWith: z.enum(['SOL', 'USDC', 'USDT']),
+  payWith: z.enum(['SOL', 'USDC', 'USDT', 'JupUSD']),
   signature: z.string().min(64).max(100),
 });
 

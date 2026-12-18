@@ -79,7 +79,7 @@ export interface Position {
 export interface Portfolio {
   positions: Position[]
   totalUsd: number | null
-  priceSources?: Partial<Record<'SOL' | 'USDC' | 'USDT', 'CoinGecko' | 'Jupiter'>> // where each price came from
+  priceSources?: Partial<Record<'SOL' | 'USDC' | 'USDT' | 'JupUSD', 'CoinGecko' | 'Jupiter'>> // where each price came from
   totalChange24h?: { usd: number; share: number } | null // the positions' move in 24 hours from prices alone
   unavailable: string[]
   updatedAt: string
@@ -285,7 +285,7 @@ export interface MarketRecord {
 }
 
 export interface StablePeg {
-  symbol: 'USDC' | 'USDT'
+  symbol: 'USDC' | 'USDT' | 'JupUSD'
   price: number | null
   gap: number | null
   state: PegState
