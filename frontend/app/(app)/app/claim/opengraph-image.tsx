@@ -4,123 +4,76 @@ import { ImageResponse } from "next/og"
 
 import { asJpeg } from "@/lib/og-jpeg"
 
-// A claim link's preview card, for X, Telegram, WhatsApp and anywhere the link is pasted. A server never sees what is
-// after the #, so the card names no amount, token or sender: it says what the link is and how to claim it, on the
-// share images' Aurora palette with the fresco of Hermes in an arch.
-export const alt = "A gift on Solana through Hermes: open the link to claim a position that keeps earning"
+// A claim link's preview card, for X, Telegram, WhatsApp and anywhere the link is pasted, on the owner's new card
+// template (19 Dec 2026): deep maroon, the Hermes statue drawn in type on the right, the wordmark, an eyebrow, a large
+// serif headline and three facts over hairlines. A server never sees what is after the #, and the owner wants the card
+// anonymous anyway: it names no amount, token or sender.
+export const alt = "Hermes claim link: open it to claim into your own wallet"
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/jpeg"
 
 const C = {
-  plaster: "#f6ead0",
-  vellum: "#fcf5e6",
-  umber: "#2b140e",
-  sienna: "#6b4a36",
-  terracotta: "#8e3b1f",
-  gilt: "#b99467",
-  frame: "#cdb185",
+  ground: "#331318",
+  cream: "#fffaf2",
+  muted: "rgba(255, 232, 230, 0.78)",
+  rule: "rgba(255, 255, 255, 0.2)",
 }
 
 const files = Promise.all([
   readFile(join(process.cwd(), "assets/fonts/HermesCormorant-SemiBold.ttf")),
   readFile(join(process.cwd(), "assets/fonts/HermesInter-SemiBold.ttf")),
   readFile(join(process.cwd(), "assets/fonts/Inter-Medium.ttf")),
-  readFile(join(process.cwd(), "assets/images/hermes-caduceus.jpg")),
-  readFile(join(process.cwd(), "public/brand/hermes-wordmark-light.svg")),
+  readFile(join(process.cwd(), "assets/images/hermes-ascii-statue.jpg")),
+  readFile(join(process.cwd(), "public/brand/hermes-wordmark-dark.svg")),
 ])
 
-function Diamond({ color = C.gilt, size = 10 }: { color?: string; size?: number }) {
-  return <div style={{ width: size, height: size, background: color, transform: "rotate(45deg)" }} />
-}
-
-function Fact({ children }: { children: string }) {
+function Fact({ label, value, note }: { label: string; value: string; note: string }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", marginTop: 14, fontFamily: "Inter", fontWeight: 500, fontSize: 24, color: C.umber }}>
-      <Diamond size={9} />
-      <div style={{ marginLeft: 16 }}>{children}</div>
+    <div style={{ display: "flex", flexDirection: "column", width: 156 }}>
+      <div style={{ height: 1, background: C.rule, width: "100%" }} />
+      <div style={{ marginTop: 22, fontFamily: "Inter", fontWeight: 500, fontSize: 15, letterSpacing: 1.1, color: C.muted }}>{label}</div>
+      <div style={{ marginTop: 12, fontFamily: "Inter", fontWeight: 600, fontSize: 34, letterSpacing: -0.6, lineHeight: 1, color: C.cream }}>{value}</div>
+      <div style={{ marginTop: 12, fontFamily: "Inter", fontWeight: 500, fontSize: 17, color: C.muted }}>{note}</div>
     </div>
   )
 }
 
 export default async function Image() {
-  const [cormorant, interSemiBold, inter, fresco, wordmark] = await files
+  const [cormorant, interSemiBold, inter, statue, wordmark] = await files
   return asJpeg(
     new ImageResponse(
       (
-        <div style={{ width: "100%", height: "100%", display: "flex", background: C.plaster, padding: 18 }}>
-          <div
-            style={{
-              flex: 1,
-              display: "flex",
-              background: C.vellum,
-              border: `2px solid ${C.gilt}`,
-              borderRadius: 6,
-              padding: "40px 40px 36px 56px",
-            }}
-          >
-            <div style={{ display: "flex", flexDirection: "column", width: 660 }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`data:image/svg+xml;base64,${wordmark.toString("base64")}`} width={209} height={36} alt="" />
+        <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: C.ground }}>
+          {/* The statue, drawn in type, fills the right of the card */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`data:image/jpeg;base64,${statue.toString("base64")}`}
+            width={660}
+            height={630}
+            style={{ position: "absolute", right: 0, top: 0 }}
+            alt=""
+          />
+          {/* Blends the statue's left edge into the ground */}
+          <div style={{ position: "absolute", left: 540, top: 0, width: 90, height: 630, background: `linear-gradient(90deg, ${C.ground}, rgba(51, 19, 24, 0))` }} />
 
-              <div
-                style={{
-                  marginTop: 38,
-                  display: "flex",
-                  alignItems: "center",
-                  alignSelf: "flex-start",
-                  border: `1.5px solid ${C.frame}`,
-                  borderRadius: 999,
-                  padding: "7px 18px",
-                  fontFamily: "Inter",
-                  fontWeight: 600,
-                  fontSize: 16,
-                  letterSpacing: 1.2,
-                  color: C.terracotta,
-                }}
-              >
-                <Diamond size={8} />
-                <div style={{ marginLeft: 12 }}>CLAIM LINK · SOLANA</div>
-              </div>
+          <div style={{ position: "relative", display: "flex", flexDirection: "column", padding: "56px 0 0 64px", width: 640, height: "100%" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`data:image/svg+xml;base64,${wordmark.toString("base64")}`} width={174} height={30} alt="" />
 
-              <div style={{ marginTop: 22, fontFamily: "Hermes Cormorant", fontWeight: 600, fontSize: 104, lineHeight: 1, color: C.umber }}>
-                A gift on Solana
-              </div>
-              <div style={{ marginTop: 14, fontFamily: "Inter", fontWeight: 500, fontSize: 28, lineHeight: 1.3, color: C.sienna }}>
-                Someone sent you a position that keeps earning.
-              </div>
-
-              <div style={{ marginTop: "auto", display: "flex", flexDirection: "column" }}>
-                <Fact>Claim it into your own wallet</Fact>
-                <Fact>No SOL needed to claim</Fact>
-              </div>
-
-              <div style={{ marginTop: 26, display: "flex", fontFamily: "Inter", fontWeight: 600, fontSize: 19, color: C.sienna }}>
-                Open the link to claim · hermesagg.xyz
-              </div>
+            <div style={{ marginTop: 48, fontFamily: "Inter", fontWeight: 500, fontSize: 17, letterSpacing: 1.2, color: C.muted }}>
+              CLAIM LINK · SOLANA
+            </div>
+            <div style={{ marginTop: 14, fontFamily: "Hermes Cormorant", fontWeight: 600, fontSize: 96, lineHeight: 1.02, letterSpacing: -1, color: C.cream }}>
+              Claim
+            </div>
+            <div style={{ fontFamily: "Hermes Cormorant", fontWeight: 600, fontSize: 96, lineHeight: 1.02, letterSpacing: -1, color: C.cream }}>
+              your gift
             </div>
 
-            {/* Hermes in flight in an arch, as on the route cards */}
-            <div
-              style={{
-                marginLeft: "auto",
-                width: 360,
-                display: "flex",
-                padding: 6,
-                border: `2px solid ${C.gilt}`,
-                borderRadius: "180px 180px 4px 4px",
-                background: C.plaster,
-              }}
-            >
-              <div style={{ flex: 1, display: "flex", position: "relative", overflow: "hidden", borderRadius: "174px 174px 2px 2px" }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={`data:image/jpeg;base64,${fresco.toString("base64")}`}
-                  width={464}
-                  height={560}
-                  style={{ position: "absolute", left: -88, top: -10 }}
-                  alt=""
-                />
-              </div>
+            <div style={{ marginTop: "auto", marginBottom: 54, display: "flex", gap: 36 }}>
+              <Fact label="FROM" value="Private" note="No sender shown" />
+              <Fact label="TO CLAIM" value="0 SOL" note="No fee to claim" />
+              <Fact label="UNTIL CLAIMED" value="Earning" note="It keeps earning" />
             </div>
           </div>
         </div>
