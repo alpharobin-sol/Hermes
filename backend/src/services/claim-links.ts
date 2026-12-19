@@ -254,12 +254,19 @@ const mintPrograms = new Map<string, PublicKey>();
 async function programsFor(mints: PublicKey[]): Promise<Map<string, PublicKey>> {
   const missing = mints.filter((m) => !mintPrograms.has(m.toBase58()));
   if (missing.length) {
-    const infos = await connection.getMultipleAccountsInfo(missing);
+    const infos = await accountsInfo(missing);
     infos.forEach((info, i) => {
       if (info && (info.owner.equals(TOKEN_PROGRAM_ID) || info.owner.equals(TOKEN_2022_PROGRAM_ID))) mintPrograms.set(missing[i].toBase58(), info.owner);
     });
   }
   return mintPrograms;
+}
+
+/** Accounts read 10 to a call: PublicNode refuses more in one */
+async function accountsInfo(keys: PublicKey[]) {
+  const chunks: PublicKey[][] = [];
+  for (let i = 0; i < keys.length; i += 10) chunks.push(keys.slice(i, i + 10));
+  return (await Promise.all(chunks.map((c) => connection.getMultipleAccountsInfo(c)))).flat();
 }
 
 /**
@@ -275,7 +282,7 @@ async function linkAccounts(link: PublicKey): Promise<LinkAccount[]> {
       const program = programs.get(g.mint.toBase58())!;
       return { g, program, address: getAssociatedTokenAddressSync(g.mint, link, true, program) };
     });
-  const infos = await connection.getMultipleAccountsInfo(candidates.map((c) => c.address));
+  const infos = await accountsInfo(candidates.map((c) => c.address));
   const found: LinkAccount[] = [];
   infos.forEach((info, i) => {
     if (!info) return;
