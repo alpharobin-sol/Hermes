@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import Link from "next/link"
 import { useConnection, useWallet } from "@solana/wallet-adapter-react"
 import { VersionedTransaction } from "@solana/web3.js"
 import { Check, Copy, Gift, Loader2 } from "lucide-react"
@@ -9,11 +8,10 @@ import { Check, Copy, Gift, Loader2 } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { RouteLogo } from "@/components/route-logo"
 import { ClaimAPI } from "@/lib/api/claim-api"
-import { cn } from "@/lib/utils"
 import { reportUsage } from "@/lib/api/usage"
 import { claimUrl, lockSecret, newLinkWallet, rememberLink, secretOf, updateLink } from "@/lib/claim-links"
 import { isDeclined, notSentText, sendAndWatch } from "@/lib/send-transaction"
-import { Notice, Row, base64ToBytes } from "./deposit-dialog"
+import { Notice, base64ToBytes } from "./deposit-dialog"
 import type { Position } from "./portfolio"
 
 // Gift part of a position through a link (lib/claim-links.ts). The browser makes a one-time wallet, Hermes builds the
@@ -46,7 +44,6 @@ export function GiftDialog({
   const [url, setUrl] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   // An optional question the person must answer before the link opens (lib/claim-links.ts)
-  const [asking, setAsking] = useState(false)
   const [question, setQuestion] = useState("")
   const [answer, setAnswer] = useState("")
   const abort = useRef<AbortController | null>(null)
@@ -63,7 +60,6 @@ export function GiftDialog({
     setError(null)
     setUrl(null)
     setCopied(false)
-    setAsking(false)
     setQuestion("")
     setAnswer("")
   }, [open])
@@ -75,6 +71,8 @@ export function GiftDialog({
   }
 
   const typed = Number(amount)
+  // A question is optional: typed, it needs its answer
+  const asking = question.trim().length > 0
   const questionReady = !asking || (question.trim().length >= 3 && answer.trim().length >= 1)
   const valid = (all || (typed > 0 && typed <= held)) && questionReady
   const busy = status === "building" || status === "signing" || status === "confirming"
@@ -222,80 +220,36 @@ export function GiftDialog({
                 </div>
               </div>
 
-              <div className="flex flex-col gap-3 rounded-field bg-background px-4 py-3.5">
-                <div className="flex items-center justify-between gap-3">
-                  <span id="gift-question" className="label-caps text-micro">
-                    Ask a question first
-                  </span>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={asking}
-                    aria-labelledby="gift-question"
-                    onClick={() => setAsking((on) => !on)}
-                    disabled={busy}
-                    className={cn("relative h-6 w-10 shrink-0 rounded-full transition-colors duration-200", asking ? "bg-primary" : "bg-secondary")}
-                  >
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "absolute left-0 top-1 size-4 rounded-full transition-transform duration-250",
-                        asking ? "translate-x-5 bg-primary-foreground" : "translate-x-1 bg-frame"
-                      )}
-                    />
-                  </button>
-                </div>
-                {asking && (
-                  <>
-                    <label className="flex flex-col gap-1.5">
-                      <span className="text-small text-muted-foreground">Question</span>
-                      <input
-                        type="text"
-                        maxLength={140}
-                        value={question}
-                        onChange={(e) => setQuestion(e.target.value)}
-                        disabled={busy}
-                        placeholder="What was $HERMES's all-time high market cap?"
-                        className="rounded-row border border-hairline bg-card px-3 py-2.5 text-lead outline-none focus:border-ink md:text-body"
-                      />
-                    </label>
-                    <label className="flex flex-col gap-1.5">
-                      <span className="text-small text-muted-foreground">Answer</span>
-                      <input
-                        type="text"
-                        maxLength={60}
-                        autoComplete="off"
-                        value={answer}
-                        onChange={(e) => setAnswer(e.target.value)}
-                        disabled={busy}
-                        placeholder="Your answer"
-                        className="rounded-row border border-hairline bg-card px-3 py-2.5 text-lead outline-none focus:border-ink md:text-body"
-                      />
-                    </label>
-                    <p className="text-micro text-muted-foreground">
-                      Case and spaces don&apos;t count, and a number counts to two figures, so 1.5k, 1,500 and $1,540 all match. The link
-                      only opens with the right answer.
-                    </p>
-                  </>
-                )}
-              </div>
-
-              <dl className="m-0 flex flex-col gap-2 text-small">
-                <Row label="What they get">{position.holding.symbol}, still earning in {position.name}</Row>
-                <Row label="Claim fee">Paid by whoever claims it</Row>
-                {capUsd !== null && <Row label="Most per link">${capUsd} in beta</Row>}
-                <Row label="Hermes fee">None</Row>
-              </dl>
+              <label className="flex flex-col gap-1.5">
+                <span className="label-caps text-micro">Question (optional)</span>
+                <input
+                  type="text"
+                  maxLength={140}
+                  value={question}
+                  onChange={(e) => setQuestion(e.target.value)}
+                  disabled={busy}
+                  placeholder="They answer it to open the gift"
+                  className="rounded-row border border-hairline bg-background px-3 py-2.5 text-lead outline-none focus:border-ink md:text-body"
+                />
+              </label>
+              {asking && (
+              <label className="flex flex-col gap-1.5">
+                <span className="label-caps text-micro">Answer</span>
+                <input
+                  type="text"
+                  maxLength={60}
+                  autoComplete="off"
+                  value={answer}
+                  onChange={(e) => setAnswer(e.target.value)}
+                  disabled={busy}
+                  placeholder="Your answer"
+                  className="rounded-row border border-hairline bg-background px-3 py-2.5 text-lead outline-none focus:border-ink md:text-body"
+                />
+              </label>
+              )}
 
               {typed > held && !all && <Notice tone="warning">You hold {amountText(held)} {position.holding.symbol}.</Notice>}
               {error && <Notice tone="error">{error}</Notice>}
-
-              <p className="text-small text-muted-foreground">
-                Hermes makes a one-time wallet for the link. Its key lives only in the link, never on Hermes&apos;s servers.{" "}
-                <Link href="/docs/claim-links" className="underline underline-offset-2 transition-colors duration-150 hover:text-foreground">
-                  How it works
-                </Link>
-              </p>
 
               <button type="button" onClick={create} disabled={!publicKey || !valid || busy} className="btn-teal pill-44 w-full justify-center">
                 {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Gift className="size-4" aria-hidden />}
