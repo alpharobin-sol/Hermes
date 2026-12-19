@@ -20,6 +20,7 @@ export function ShareCardDialog({ positions, open, onOpenChange }: { positions: 
   const [image, setImage] = useState<{ url: string; blob: Blob } | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [hint, setHint] = useState(false)
 
   const chosen = useMemo(() => (pick === ALL ? positions : positions.filter((p) => p.routeId === pick)), [pick, positions])
 
@@ -88,6 +89,35 @@ export function ShareCardDialog({ positions, open, onOpenChange }: { positions: 
     }
   }
 
+  // A download link does nothing in wallet browsers (Phantom, Solflare) and some phone browsers: on a touch screen that
+  // can share files, the share sheet saves it (Save Image); elsewhere a link is clicked, and if that's refused the
+  // picture opens on its own, to save from there
+  const download = async () => {
+    if (!image || !file) return
+    const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches
+    if (touch && canShare) {
+      try {
+        await navigator.share({ files: [file] })
+        return
+      } catch (e) {
+        if (e instanceof DOMException && e.name === "AbortError") return
+      }
+    }
+    // Wallet browsers ignore a download link without an error, so a touch screen also gets the way to save by hand
+    if (touch) setHint(true)
+    try {
+      const a = document.createElement("a")
+      a.href = image.url
+      a.download = fileName
+      a.rel = "noopener"
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+    } catch {
+      window.open(image.url, "_blank", "noopener")
+    }
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[560px] gap-0 rounded-card border-gilt bg-card p-1 shadow-dialog sm:max-w-[560px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
@@ -147,7 +177,7 @@ export function ShareCardDialog({ positions, open, onOpenChange }: { positions: 
             <div className="relative aspect-[1200/630] w-full overflow-hidden rounded-field bg-[#331318]">
               {image && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={image.url} alt="Your Hermes share card" className={cn("size-full object-cover transition-opacity duration-200", loading && "opacity-60")} />
+                <img src={image.url} alt="Your Hermes share card" className={cn("size-full select-auto object-cover transition-opacity duration-200 [-webkit-touch-callout:default]", loading && "opacity-60")} />
               )}
               {loading && (
                 <div className="absolute inset-0 grid place-items-center">
@@ -157,17 +187,18 @@ export function ShareCardDialog({ positions, open, onOpenChange }: { positions: 
             </div>
 
             {error && <Notice tone="warning">{error}</Notice>}
+            {hint && <p className="text-small text-muted-foreground">Didn&apos;t save? Press and hold the card, then choose Save image.</p>}
 
             <div className="flex flex-col gap-2 sm:flex-row">
-              <a
-                href={image?.url}
-                download={fileName}
-                aria-disabled={!image || loading}
-                className={cn("btn-teal pill-44 w-full justify-center sm:flex-1", (!image || loading) && "pointer-events-none opacity-60")}
+              <button
+                type="button"
+                onClick={() => void download()}
+                disabled={!image || loading}
+                className="btn-teal pill-44 w-full justify-center disabled:opacity-60 sm:flex-1"
               >
                 <Download className="size-4" aria-hidden />
                 <span>Download</span>
-              </a>
+              </button>
               {canShare && (
                 <button type="button" onClick={share} disabled={loading} className="btn-frame pill-44 w-full justify-center sm:flex-1">
                   <Share2 className="size-4" aria-hidden />
