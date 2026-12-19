@@ -1,7 +1,7 @@
 // Claim links (backend/src/services/claim-links.ts): a position gifted through a link.
 //
 // The link carries a one-time wallet's key after the `#`, which a browser never sends to a server, so Hermes only ever
-// sees the wallet's public address. The key is a 32-byte seed written in base58 (the same alphabet as a Solana address).
+// sees the wallet's public address. The key is a 32-byte seed (secretOf).
 // The sender's browser keeps the links it made, so it can copy them again or take back one nobody has claimed: in this
 // browser only (`hermes.gifts`), never on a server.
 
@@ -17,16 +17,38 @@ export function newLinkWallet(): Keypair {
   return Keypair.fromSeed(seed)
 }
 
-/** The link's secret: the wallet's seed, in base58 */
+// The link's secret is the wallet's seed in base64url after "g-" ("/app/claim#g-..."). It reads as a code, never as a
+// Solana address, so nobody takes it for the sender's wallet. Links made before 19 Dec 2026 carry the seed in base58
+// with no prefix; they still open.
+const PREFIX = "g-"
+
+function toBase64Url(bytes: Uint8Array): string {
+  let binary = ""
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
+}
+
+function fromBase64Url(text: string): Uint8Array | null {
+  if (!/^[A-Za-z0-9_-]{43}$/.test(text)) return null
+  try {
+    const binary = atob(text.replace(/-/g, "+").replace(/_/g, "/") + "=")
+    return Uint8Array.from(binary, (c) => c.charCodeAt(0))
+  } catch {
+    return null
+  }
+}
+
+/** The link's secret: the wallet's seed */
 export function secretOf(wallet: Keypair): string {
-  return new PublicKey(wallet.secretKey.slice(0, 32)).toBase58()
+  return PREFIX + toBase64Url(wallet.secretKey.slice(0, 32))
 }
 
 /** The one-time wallet a link's secret opens, or null for something that isn't one */
 export function walletFromSecret(secret: string): Keypair | null {
+  const text = secret.trim()
   try {
-    const seed = new PublicKey(secret.trim()).toBytes()
-    return seed.length === 32 ? Keypair.fromSeed(seed) : null
+    const seed = text.startsWith(PREFIX) ? fromBase64Url(text.slice(PREFIX.length)) : new PublicKey(text).toBytes()
+    return seed && seed.length === 32 ? Keypair.fromSeed(seed) : null
   } catch {
     return null
   }
