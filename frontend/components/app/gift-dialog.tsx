@@ -10,7 +10,7 @@ import { RouteLogo } from "@/components/route-logo"
 import { cn } from "@/lib/utils"
 import { ClaimAPI } from "@/lib/api/claim-api"
 import { reportUsage } from "@/lib/api/usage"
-import { ClaimError, claimErrorText, claimUrl, lockSecret, newLinkWallet, rememberLink, secretOf, updateLink } from "@/lib/claim-links"
+import { ClaimError, claimErrorText, claimUrl, forgetLink, lockSecret, newLinkWallet, rememberLink, secretOf, updateLink } from "@/lib/claim-links"
 import { isDeclined, notSentText, sendAndWatch } from "@/lib/send-transaction"
 import { Notice, base64ToBytes } from "./deposit-dialog"
 import type { Position } from "./portfolio"
@@ -87,6 +87,9 @@ export function GiftDialog({
     const controller = new AbortController()
     abort.current = controller
     const signal = controller.signal
+    // The link is kept before signing; one the wallet never signed (declined, cancelled, refused) is dropped again
+    let kept: string | null = null
+    let signed = false
     try {
       setStatus("building")
       setError(null)
@@ -99,6 +102,7 @@ export function GiftDialog({
       const built = await ClaimAPI.gift({ sender: publicKey.toBase58(), link, routeId: position.routeId, sponsor, ...(all ? { all: true } : { amount }) })
       if (signal.aborted) return
       // Kept before signing: if the tab closes mid-send, the link is still in Portfolio
+      kept = link
       rememberLink({
         link,
         secret,
@@ -120,13 +124,17 @@ export function GiftDialog({
         signal,
         usageId: built.usageId,
         onSigned: (sig) => {
+          signed = true
           setStatus("confirming")
           reportUsage(built.usageId, sig)
         },
         signTransaction,
         walletName: wallet?.adapter.name,
       })
-      if (outcome.kind === "stopped") return
+      if (outcome.kind === "stopped") {
+        if (!signed) forgetLink(link)
+        return
+      }
       if (outcome.kind === "declined") throw new ClaimError("You declined in your wallet. Nothing was sent.")
       if (outcome.kind === "expired") {
         throw new ClaimError(
@@ -135,12 +143,16 @@ export function GiftDialog({
         )
       }
       reportUsage(built.usageId, outcome.signature)
-      if (outcome.failed) throw new ClaimError("The gift failed on-chain. Nothing left your wallet.")
+      if (outcome.failed) {
+        forgetLink(link)
+        throw new ClaimError("The gift failed on-chain. Nothing left your wallet.")
+      }
       updateLink(link, { signature: outcome.signature })
       setUrl(shared)
       setStatus("done")
       onDone()
     } catch (err) {
+      if (kept && (!signed || isDeclined(err))) forgetLink(kept)
       if (signal.aborted) return
       setError(isDeclined(err) ? "You declined in your wallet. Nothing was sent." : claimErrorText(err, "Nothing left your wallet."))
       setStatus("error")

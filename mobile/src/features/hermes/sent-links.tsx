@@ -27,7 +27,7 @@ import { Button, Logo, SectionHead, Txt } from './ui'
 // claimed can be copied again or taken back into the connected wallet: the same claim, to the sender. As the website's
 // Sent links (frontend/components/app/sent-links.tsx).
 
-type State = 'waiting' | 'claimed' | 'unknown'
+type State = 'waiting' | 'claimed' | 'unsent' | 'unknown'
 
 export function SentLinks({ onChanged }: { onChanged?: () => void }) {
   const { c } = useTheme()
@@ -50,7 +50,14 @@ export function SentLinks({ onChanged }: { onChanged?: () => void }) {
         open.map(async (l) => {
           try {
             const contents = await Claims.contents(l.link)
-            next[l.link] = contents.status === 'ready' ? 'waiting' : l.signature ? 'claimed' : 'unknown'
+            next[l.link] =
+              contents.status === 'ready'
+                ? 'waiting'
+                : l.signature
+                  ? 'claimed'
+                  : Date.now() - l.createdAt > 180_000
+                    ? 'unsent'
+                    : 'unknown'
             if (contents.status === 'empty' && l.signature) updateLink(l.link, { settledAt: Date.now() })
           } catch {
             next[l.link] = 'unknown'
@@ -104,7 +111,7 @@ export function SentLinks({ onChanged }: { onChanged?: () => void }) {
                   {`${exact(l.amount)} ${l.symbol}`}
                 </Txt>
                 <Txt muted style={type.micro} numberOfLines={1}>
-                  {`${state === 'waiting' ? 'Waiting to be claimed' : state === 'claimed' ? 'Claimed' : 'Checking'} · ${new Date(
+                  {`${state === 'waiting' ? 'Waiting to be claimed' : state === 'claimed' ? 'Claimed' : state === 'unsent' ? 'Not sent' : 'Checking'} · ${new Date(
                     l.createdAt,
                   ).toLocaleDateString('en-GB', {
                     day: 'numeric',
@@ -112,7 +119,7 @@ export function SentLinks({ onChanged }: { onChanged?: () => void }) {
                   })}${l.question ? ' · With a question' : ''}`}
                 </Txt>
               </View>
-              {state === 'claimed' ? (
+              {state === 'claimed' || state === 'unsent' ? (
                 <Button kind="soft" size={32} onPress={() => forgetLink(l.link)}>
                   Remove
                 </Button>
