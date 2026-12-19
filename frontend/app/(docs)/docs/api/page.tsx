@@ -405,7 +405,8 @@ export default function ApiDocs() {
         </p>
         <BuyApiKey api={API} />
         <p>
-          To renew, choose Renew a key and give the key: each payment adds 30 days, from the day it lapses or from today if
+          A key never renews by itself, and Hermes never takes a payment you didn&apos;t send. To renew, choose Renew a
+          key and give the key: each payment adds 30 days, from the day it lapses or from today if
           it already has. A key that lapses answers like no key until it is renewed, and keeps its webhooks. Keys given out
           before paid keys keep working as before.
         </p>
