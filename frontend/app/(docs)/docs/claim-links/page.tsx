@@ -7,15 +7,17 @@ export default function ClaimLinksDocs() {
     <>
       <DocTitle slug="claim-links">
         <p>
-          Send a position to anyone with a link. They open it, connect a wallet and claim it, and it keeps earning in its
-          route. You can make them answer a question first.
+          Send a position, or SOL, USDC or JupUSD from your wallet, to anyone with a link. They open it, connect a wallet
+          and claim it, and a position keeps earning in its route. You can make them answer a question first.
         </p>
       </DocTitle>
 
       <Section slug="claim-links" id="how">
         <p>
-          In Portfolio, Gift sits beside Withdraw on each staking token and Jupiter Lend position. Pick how much, sign once,
-          and Hermes gives you a link to send.
+          In Portfolio, Gift sits beside Withdraw on each staking token and Jupiter Lend position, and beside the SOL, USDC
+          and JupUSD in your wallet. Pick how much, sign once, and Hermes gives you a link to send. SOL waits in the link
+          as wrapped SOL and arrives as plain SOL, and a gift of SOL keeps back what your wallet needs for the fee and the
+          link&apos;s account.
         </p>
         <p>
           Your browser makes a new wallet just for that link. Your one transaction moves the tokens into it and opens its token account, whose rent comes back to you when the
@@ -82,7 +84,10 @@ export default function ClaimLinksDocs() {
             names no amount and no sender.
           </li>
           <li>While in beta, one link holds at most $250.</li>
-          <li>Only staking tokens and Jupiter Lend positions can be gifted: they are tokens a wallet holds.</li>
+          <li>
+            You can gift SOL, USDC, JupUSD, staking tokens and Jupiter Lend positions: tokens a wallet holds. A Kamino,
+            Project 0 or vault position sits in your own protocol account and can&apos;t move.
+          </li>
           <li>Hermes charges no fee. You pay the gift&apos;s network fee, and whoever claims pays the claim&apos;s, unless you sponsor it.</li>
           <li>
             Both transactions are public on Solana, like any other: the gift shows your wallet sending to the link wallet,

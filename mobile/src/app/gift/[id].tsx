@@ -18,7 +18,9 @@ import {
   updateLink,
 } from '@/features/hermes/claim-links'
 import { SwitchRow, TextField } from '@/features/hermes/claim-ui'
-import { afterTransaction, exact, MaybeSent, usePortfolio, type HeldPosition } from '@/features/hermes/positions'
+import { afterTransaction, exact, MaybeSent, usePortfolio } from '@/features/hermes/positions'
+import { useBalance } from '@/features/hermes/data'
+import { TOKEN_NAMES, type DepositToken } from '@/features/hermes/routes'
 import { AmountInput } from '@/features/hermes/positions-ui'
 import { SolscanLink } from '@/features/hermes/sign'
 import {
@@ -36,6 +38,13 @@ import { Button, Field, LabelCaps, Loading, Logo, Notice, Page, Plaque, Serif, T
 // wallet signs and sends it, and the link carries the one-time wallet's key. The link is kept on this phone before
 // anything is signed, so a closed app never strands a gift. An optional question locks the link with its answer.
 
+// What can be gifted: a position, or the wallet's own SOL, USDC or JupUSD
+interface Gifted {
+  routeId: string
+  name: string
+  holding: { amount: number; symbol: string }
+}
+
 type Status = 'ready' | 'building' | 'signing' | 'confirming' | 'done' | 'error' | 'unknown'
 
 export default function GiftScreen() {
@@ -46,12 +55,24 @@ export default function GiftScreen() {
   const owner = account?.address
   const portfolio = usePortfolio(owner)
 
+  // The wallet's own SOL, USDC or JupUSD (token-SOL and the like) can be gifted too, as on the website
+  const plainToken = id?.startsWith('token-') ? (id.slice(6) as DepositToken) : null
+  const plain = useBalance(plainToken ? owner : undefined, plainToken ?? 'SOL')
+  const plainPosition: Gifted | null =
+    plainToken && plain.data !== undefined && plain.data > 0
+      ? {
+          routeId: id!,
+          name: TOKEN_NAMES[plainToken] ?? plainToken,
+          holding: { amount: plain.data, symbol: plainToken },
+        }
+      : null
   // The position as it stood when the screen opened: a whole gift empties it
-  const live = portfolio.data?.positions.find((p) => p.routeId === id && p.holding.amount > 0)
-  const [pinned, setPinned] = useState<HeldPosition | null>(null)
+  const live = plainPosition ?? portfolio.data?.positions.find((p) => p.routeId === id && p.holding.amount > 0)
+  const [pinned, setPinned] = useState<Gifted | null>(null)
   if (live && !pinned) setPinned(live)
   const position = pinned ?? live ?? null
-  const held = position?.holding.amount ?? 0
+  // Plain SOL keeps back the gift's fee, the link's account and the wallet's minimum (more with Sponsor gas)
+  const native = plainToken === 'SOL'
   const symbol = position?.holding.symbol ?? ''
 
   const [amount, setAmount] = useState('')
@@ -60,6 +81,9 @@ export default function GiftScreen() {
   const [answer, setAnswer] = useState('')
   // Sponsor gas: the gift also carries the claim's network fee, so the person claiming needs no SOL
   const [sponsor, setSponsor] = useState(false)
+  const held = native
+    ? Math.max(0, Math.floor(((position?.holding.amount ?? 0) - 0.0035 - (sponsor ? 0.001 : 0)) * 1e6) / 1e6)
+    : (position?.holding.amount ?? 0)
   const [status, setStatus] = useState<Status>('ready')
   const [error, setError] = useState<string | null>(null)
   const [url, setUrl] = useState<string | null>(null)
@@ -209,7 +233,7 @@ export default function GiftScreen() {
         <Plaque innerStyle={{ gap: 16 }}>
           <Serif size="title">Your claim link is ready</Serif>
           <Txt muted style={type.small}>
-            It keeps earning until someone claims it.
+            {plainToken ? 'Send it to the person it’s for.' : 'It keeps earning until someone claims it.'}
           </Txt>
           <Field style={{ gap: 8 }}>
             <LabelCaps>Claim link</LabelCaps>
@@ -249,7 +273,8 @@ export default function GiftScreen() {
                 disabled={busy}
                 onPress={() => {
                   setAmount(String(held))
-                  setAll(true)
+                  // Every token but plain SOL can go whole; SOL leaves what the fee and accounts need
+                  setAll(!native)
                 }}
               >
                 Max

@@ -558,6 +558,8 @@ export function Meter({ share, color }: { share: number; color?: string }) {
 export function Logo({ routeId, size = 40 }: { routeId: string; size?: number }) {
   const { c } = useTheme()
   const source = routeLogo(routeId)
+  // A claim link of the wallet's own token (token-SOL, token-USDC, token-JupUSD) shows that token's mark
+  if (routeId.startsWith('token-')) return <TokenMark token={routeId.slice(6)} size={size} />
   return (
     <View
       style={{

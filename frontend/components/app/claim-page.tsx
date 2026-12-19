@@ -179,15 +179,23 @@ export function ClaimPage() {
                   {amountText(holding.amount)} {holding.symbol}
                 </h2>
                 <p className="text-small text-muted-foreground">
-                  {usdText(holding.usd) ? `About ${usdText(holding.usd)}, ` : ""}earning in {holding.routeName}
-                  {holding.apy !== null ? ` at ${(holding.apy * 100).toFixed(2)}% APY today` : ""}.
+                  {plainToken(holding.routeId)
+                    ? usdText(holding.usd)
+                      ? `About ${usdText(holding.usd)}.`
+                      : holding.routeName
+                    : <>
+                        {usdText(holding.usd) ? `About ${usdText(holding.usd)}, ` : ""}earning in {holding.routeName}
+                        {holding.apy !== null ? ` at ${(holding.apy * 100).toFixed(2)}% APY today` : ""}.
+                      </>}
                 </p>
               </div>
               <p className="text-small text-muted-foreground">
                 {view.kind === "ready" && view.contents.sponsored
                   ? "Claim it into your own wallet. The sender covered the network fee, so you need no SOL. It lands as "
                   : "Claim it into your own wallet: your wallet approves it and pays the network fee, a tiny amount of SOL. It lands as "}
-                {holding.symbol}, which keeps earning, and you can withdraw it from Portfolio any time.
+                {plainToken(holding.routeId)
+                  ? `${holding.symbol}, yours to keep, spend or put to work.`
+                  : `${holding.symbol}, which keeps earning, and you can withdraw it from Portfolio any time.`}
               </p>
               {error && <Notice tone="error">{error}</Notice>}
               {connected && publicKey ? (
@@ -218,7 +226,7 @@ export function ClaimPage() {
               <div className="flex flex-col gap-2">
                 <h2 className="font-display text-heading font-bold">It&apos;s yours</h2>
                 <p className="text-small text-muted-foreground">
-                  {amountText(view.amount)} {view.symbol} is in your wallet and keeps earning.{" "}
+                  {amountText(view.amount)} {view.symbol} is in your wallet{plainSymbol(view.symbol) ? "." : " and keeps earning."}{" "}
                   <a
                     href={`https://solscan.io/tx/${view.signature}`}
                     target="_blank"
@@ -258,4 +266,12 @@ function Message({ title, icon, children }: { title: string; icon?: boolean; chi
       </Link>
     </>
   )
+}
+
+// A gift of the wallet's own SOL, USDC or JupUSD, rather than a position: it lands as plain tokens and earns nothing
+function plainToken(routeId: string) {
+  return routeId.startsWith("token-")
+}
+function plainSymbol(symbol: string) {
+  return symbol === "SOL" || symbol === "USDC" || symbol === "JupUSD"
 }

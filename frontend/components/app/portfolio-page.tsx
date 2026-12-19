@@ -3,11 +3,13 @@
 import { useEffect, useRef, useState } from "react"
 import Image from "next/image"
 import { useWallet } from "@solana/wallet-adapter-react"
-import { Check, Copy, Wallet } from "lucide-react"
+import { Check, Copy, Gift, Wallet } from "lucide-react"
 
 import { useTokenBalances } from "@/hooks/use-token-balances"
 import { Notice } from "./deposit-dialog"
-import { PortfolioSection, formatUsd, usePortfolio, type Portfolio } from "./portfolio"
+import { GiftDialog } from "./gift-dialog"
+import { ClaimAPI } from "@/lib/api/claim-api"
+import { PortfolioSection, formatUsd, usePortfolio, type Portfolio, type Position } from "./portfolio"
 import { BASE_TOKENS, formatTokenAmount } from "./tokens"
 import { ConnectWalletDialog } from "./wallet-connect/CustomConnectKit"
 import { useWalletName } from "./wallet-connect/use-wallet-name"
@@ -108,7 +110,15 @@ export function PortfolioPage() {
                 </span>
               </div>
 
-            <WalletBalances key={balancesKey} prices={portfolio?.prices ?? null} holds={(portfolio?.positions.length ?? 0) > 0} />
+            <WalletBalances
+              key={balancesKey}
+              prices={portfolio?.prices ?? null}
+              holds={(portfolio?.positions.length ?? 0) > 0}
+              onGifted={() => {
+                setBalancesKey((key) => key + 1)
+                refresh()
+              }}
+            />
           </div>
         </section>
 
@@ -142,8 +152,39 @@ const SOL_TO_WITHDRAW = 0.001
 // The SOL and USDC in the wallet itself, ready to deposit. Read in the browser from the wallet's accounts. A wallet
 // with positions and almost no SOL is told before Withdraw, not after (13 Dec 2026: a tester's wallet held JitoSOL
 // and 0 SOL, and its withdrawal failed with a message about the amount).
-function WalletBalances({ prices, holds }: { prices: Portfolio["prices"] | null; holds: boolean }) {
+function WalletBalances({ prices, holds, onGifted }: { prices: Portfolio["prices"] | null; holds: boolean; onGifted: () => void }) {
   const { balances } = useTokenBalances()
+  // Gift the wallet's own SOL, USDC or JupUSD as a claim link, like a position (owner's ask, 19 Dec 2026)
+  const [terms, setTerms] = useState<{ capUsd: number; routes: { routeId: string }[] } | null>(null)
+  const [gifting, setGifting] = useState<Position | null>(null)
+  const [giftOpen, setGiftOpen] = useState(false)
+  useEffect(() => {
+    ClaimAPI.terms()
+      .then(setTerms)
+      .catch(() => {})
+  }, [])
+  const canGift = (symbol: string) => (balances[symbol] ?? 0) > 0 && !!terms?.routes.some((r) => r.routeId === `token-${symbol}`)
+  const openGift = (symbol: string, name: string) => {
+    setGifting({
+      routeId: `token-${symbol}`,
+      name,
+      category: "lending",
+      token: symbol,
+      holding: { amount: balances[symbol], symbol },
+      value: null,
+      valueUsd: null,
+      earned: null,
+      earnedUsd: null,
+      earnedNote: null,
+      since: null,
+      apy: null,
+      safety: null,
+      website: "",
+      source: "",
+      note: null,
+    })
+    setGiftOpen(true)
+  }
   const known = BASE_TOKENS.filter((token) => typeof balances[token.symbol] === "number")
   // No total unless every token held has a price: a short total would read as less money
   const priced = (symbol: string) => prices?.[symbol as keyof Portfolio["prices"]]
@@ -165,9 +206,22 @@ function WalletBalances({ prices, holds }: { prices: Portfolio["prices"] | null;
         <ul className="m-0 grid list-none gap-2 p-0" style={{ gridTemplateColumns: `repeat(${known.length}, minmax(0, 1fr))` }}>
           {known.map((token) => (
             <li key={token.symbol} className="flex flex-col gap-1 rounded-row bg-background px-3 py-2.5">
-              <span className="flex items-center gap-1.5 text-micro font-medium text-muted-foreground">
-                <Image src={token.icon} alt="" width={14} height={14} className="size-3.5" />
-                {token.symbol}
+              <span className="flex items-center justify-between gap-1.5">
+                <span className="flex min-w-0 items-center gap-1.5 text-micro font-medium text-muted-foreground">
+                  <Image src={token.icon} alt="" width={14} height={14} className="size-3.5" />
+                  {token.symbol}
+                </span>
+                {canGift(token.symbol) && (
+                  <button
+                    type="button"
+                    onClick={() => openGift(token.symbol, token.name)}
+                    aria-label={`Gift ${token.symbol}`}
+                    title={`Gift ${token.symbol}`}
+                    className="grid size-6 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  >
+                    <Gift className="size-3.5" aria-hidden />
+                  </button>
+                )}
               </span>
               <span className="truncate text-body font-semibold">{formatTokenAmount(balances[token.symbol], token.symbol)}</span>
             </li>
@@ -179,6 +233,15 @@ function WalletBalances({ prices, holds }: { prices: Portfolio["prices"] | null;
           {balances.SOL > 0 ? "This wallet has almost no SOL." : "This wallet has no SOL."} Solana takes a small fee in SOL for
           every transaction, so withdrawing needs about {SOL_TO_WITHDRAW} SOL here. Send a little SOL to this wallet first.
         </Notice>
+      )}
+      {gifting && (
+        <GiftDialog
+          position={gifting}
+          capUsd={terms?.capUsd ?? null}
+          open={giftOpen}
+          onOpenChange={setGiftOpen}
+          onDone={onGifted}
+        />
       )}
     </section>
   )
