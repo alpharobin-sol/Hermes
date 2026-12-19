@@ -588,7 +588,8 @@ const JUPUSD_MARK = require('../../../assets/tokens/jupusd.png')
 
 export function TokenMark({ token, size = 24 }: { token: string; size?: number }) {
   // JupUSD's mark is Jupiter's own image, from its token list
-  if (token === 'JupUSD') return <Image source={JUPUSD_MARK} style={{ width: size, height: size, borderRadius: size / 2 }} />
+  if (token === 'JupUSD')
+    return <Image source={JUPUSD_MARK} style={{ width: size, height: size, borderRadius: size / 2 }} />
   const xml = token === 'SOL' ? solMark : token === 'USDC' ? usdcMark : null
   if (!xml) return <View style={{ width: size, height: size }} />
   return <SvgXml xml={xml} width={size} height={size} />
