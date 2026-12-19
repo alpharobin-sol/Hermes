@@ -33,6 +33,8 @@ const nextConfig = {
       { source: '/app/docs/:path*', missing: ADMIN_HOST, destination: '/docs/:path*', permanent: true },
       // The private beta's code page came off at launch (14 Dec 2026): a saved link to it opens the app.
       { source: '/access', missing: ADMIN_HOST, destination: '/app', permanent: false },
+      // Claim links are written short (lib/claim-links.ts): hermesagg.xyz/c#... The # part rides along
+      { source: '/c', missing: ADMIN_HOST, destination: '/app/claim', permanent: true },
     ]
   },
   // The service worker must never be cached, so a new version reaches phones right away
