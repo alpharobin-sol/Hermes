@@ -20,6 +20,7 @@ const JUPITER_QUOTE = "https://lite-api.jup.ag/swap/v1/quote"
 export const PAY_MINTS: Record<string, { mint: string; decimals: number }> = {
   SOL: { mint: "So11111111111111111111111111111111111111112", decimals: 9 },
   USDC: { mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", decimals: 6 },
+  JupUSD: { mint: "JuprjznTrTSp2UFa3ZBUFgwdAmtZCq4MQCwysN55USD", decimals: 6 },
 }
 const DEBOUNCE_MS = 400
 const MAX_RESET_WAIT_MS = 3000
@@ -108,7 +109,7 @@ export function PayWithPicker({ state, token, route }: { state: PayWithState; to
   const held = !!route.receipt
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex min-h-8 items-center justify-between gap-3">
+      <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
         <span id="pay-with-label" className="label-caps">
           Pay with
         </span>

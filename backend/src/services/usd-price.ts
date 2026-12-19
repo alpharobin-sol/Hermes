@@ -7,7 +7,7 @@ import { tokenPrices } from './rates';
  * when Jupiter refuses (its price API limits each IP, and Render's is shared), so a landed deposit is never counted at
  * $0 for want of a price. Never a made-up price: null when neither answers.
  */
-const COINGECKO_IDS: Record<InputToken, string> = { SOL: 'solana', USDC: 'usd-coin', USDT: 'tether' };
+const COINGECKO_IDS: Record<InputToken, string> = { SOL: 'solana', USDC: 'usd-coin', USDT: 'tether', JupUSD: 'jupusd' };
 
 export type PriceSource = 'jupiter' | 'coingecko' | 'coingecko-history';
 

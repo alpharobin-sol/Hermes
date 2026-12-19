@@ -3,18 +3,20 @@ import type { Route } from './api'
 // The words and rules Hermes uses for a route, the same as the website's (frontend/lib/route-copy.ts, top-rated.ts and
 // components/app/safety.tsx), so the app and the site never disagree.
 
-// The tokens with a route on Hermes. USDT routes are off Hermes for now (the owner's call, 6 Dec 2026).
-export const TOKENS = ['SOL', 'USDC'] as const
+// The tokens with a route on Hermes. USDT routes are off Hermes for now (the owner's call, 6 Dec 2026). JupUSD,
+// Jupiter's stablecoin, has its Jupiter Lend route since 18 Dec 2026.
+export const TOKENS = ['SOL', 'USDC', 'JupUSD'] as const
 export type DepositToken = (typeof TOKENS)[number]
 
-export const TOKEN_NAMES: Record<DepositToken, string> = { SOL: 'Solana', USDC: 'USD Coin' }
+export const TOKEN_NAMES: Record<DepositToken, string> = { SOL: 'Solana', USDC: 'USD Coin', JupUSD: 'Jupiter USD' }
 
 export const MINTS: Record<DepositToken, string> = {
   SOL: 'So11111111111111111111111111111111111111112',
   USDC: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+  JupUSD: 'JuprjznTrTSp2UFa3ZBUFgwdAmtZCq4MQCwysN55USD',
 }
 
-export const DECIMALS: Record<DepositToken, number> = { SOL: 9, USDC: 6 }
+export const DECIMALS: Record<DepositToken, number> = { SOL: 9, USDC: 6, JupUSD: 6 }
 
 // The route type as shown: a lending route with a curator is a vault
 export function typeLabel(route: Route): string {
@@ -144,7 +146,7 @@ export function whatCanGoWrong(route: Route): string {
   if (route.curator) {
     base = `Your ${route.token} is lent through Kamino reserves that ${route.curator} picks. A withdrawal waits when those reserves are mostly borrowed. A bug or bad debt in Kamino, or a poor pick by the curator, could lose funds.`
   } else if (route.category === 'lending') {
-    base = `Your ${route.token} is lent to borrowers. A withdrawal waits when most of the reserve is borrowed. A bug or bad debt in ${route.name} could lose funds.`
+    base = `Your ${route.token} is lent to borrowers. A withdrawal waits when most of the reserve is borrowed. A bug or bad debt in ${route.name} could lose funds.${route.token === 'JupUSD' ? " JupUSD is Jupiter's stablecoin and can trade below $1, and the route pays you back in JupUSD." : ''}`
   } else {
     base = `${route.receipt ?? 'The token'} can trade below its SOL value for a while, and a bug in ${route.name}'s program could lose funds. You can swap back to SOL at the market price at any time.`
   }

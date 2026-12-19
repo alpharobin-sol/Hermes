@@ -48,6 +48,7 @@ const TOKEN_ICONS: Record<string, string> = {
   SOL: "/brand-logos/solanaTokenMark.svg",
   USDC: "/brand-logos/usdcLogoMark.svg",
   USDT: "/brand-logos/tetherLogoMark.svg",
+  JupUSD: "/brand-logos/jupusdLogoMark.png",
 }
 
 async function allRoutes(): Promise<YieldRoute[]> {
@@ -211,7 +212,7 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
       value: <span className={cn(route.apy === best && "text-ink")}>{percent(route.apy)}</span>,
       note: (
         <>
-          {route.apy === best ? `Highest of ${sameToken.length} ${route.token} routes` : `${ordinal(rank)} of ${sameToken.length} ${route.token} routes by APY`}
+          {sameToken.length === 1 ? `The only ${route.token} route` : route.apy === best ? `Highest of ${sameToken.length} ${route.token} routes` : `${ordinal(rank)} of ${sameToken.length} ${route.token} routes by APY`}
           {route.reward && <span className="block">{rewardShort(route)}</span>}
         </>
       ),

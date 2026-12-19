@@ -39,7 +39,7 @@ export function RouteDetails({ route, sameToken }: { route: Route; sameToken: Ro
           {pctText(route.apy)}
         </Txt>
       ),
-      note: `${route.apy === best ? `Highest of ${list.length} ${route.token} routes` : `${ordinal(rank)} of ${list.length} by APY`}${route.reward ? `\n${rewardShort(route)}` : ''}`,
+      note: `${list.length === 1 ? `The only ${route.token} route` : route.apy === best ? `Highest of ${list.length} ${route.token} routes` : `${ordinal(rank)} of ${list.length} by APY`}${route.reward ? `\n${rewardShort(route)}` : ''}`,
     },
     {
       label: 'Safety Score',

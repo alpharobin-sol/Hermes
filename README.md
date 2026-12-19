@@ -225,6 +225,7 @@ Where: **Android** is the native app, **Site** is [hermesagg.xyz](https://www.he
 | **Cheaper deposits** | A lower fee ceiling, rent counted for your wallet's accounts, and every emptied account closed with its rent back | Site, Android, API | 11 Dec |
 | **A wallet with no SOL** | Says what to send before anything is built, in place of a failed simulation | Site, Android, API | 13 Dec |
 | **Nysa RWA Prime** | A USDC vault Nysa curates on Kamino, lending to borrowers who post tokenized real-world assets: deposit, Pay with, withdraw and Reroute | Site, Android, API | 15 Dec |
+| **JupUSD Earn** | Jupiter's stablecoin lent through Jupiter Lend for jlJupUSD: a third token beside SOL and USDC, with deposit, Pay with, withdraw, Reroute and a check of JupUSD against $1 | Site, API (Android with its next update) | 18 Dec |
 
 ### For developers, AI agents and partners
 

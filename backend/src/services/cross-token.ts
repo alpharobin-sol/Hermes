@@ -28,7 +28,7 @@ import { swapSolReserve } from './sol-reserve';
  */
 
 // The tokens a withdrawal can pay out in, and a Reroute can move between: what the app offers
-export const RECEIVE_TOKENS: InputToken[] = (['SOL', 'USDC', 'USDT'] as InputToken[]).filter((token) => !TOKENS_OFF_SITE.has(token));
+export const RECEIVE_TOKENS: InputToken[] = (['SOL', 'USDC', 'USDT', 'JupUSD'] as InputToken[]).filter((token) => !TOKENS_OFF_SITE.has(token));
 
 export const holdsToken = (route: RouteConfig): boolean => route.category === 'liquid-staking' || route.direct?.kind === 'jupiter-lend';
 

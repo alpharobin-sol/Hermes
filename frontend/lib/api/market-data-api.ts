@@ -87,7 +87,7 @@ export interface MarketRecord {
 }
 
 export interface StablePeg {
-  symbol: "USDC" | "USDT"
+  symbol: "USDC" | "USDT" | "JupUSD"
   price: number | null
   gap: number | null // price - 1
   state: PegState

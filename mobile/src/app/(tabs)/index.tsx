@@ -126,7 +126,8 @@ export default function HomeScreen() {
 
   const solBalance = useBalance(account?.address, 'SOL')
   const usdcBalance = useBalance(account?.address, 'USDC')
-  const balanceOf = (t: DepositToken) => (t === 'SOL' ? solBalance : usdcBalance)
+  const jupusdBalance = useBalance(account?.address, 'JupUSD')
+  const balanceOf = (t: DepositToken) => (t === 'SOL' ? solBalance : t === 'USDC' ? usdcBalance : jupusdBalance)
   const balance = balanceOf(token)
   // What a deposit keeps back in SOL for this wallet: no rent for accounts it already holds
   const holdBacks = useHoldBacks(account?.address, solBalance.data)

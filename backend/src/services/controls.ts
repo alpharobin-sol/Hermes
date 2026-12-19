@@ -74,7 +74,7 @@ export interface Outliers {
 
 export const DEFAULT_OUTLIERS: Outliers = { enabled: true, factor: 3, minJump: 0.15, ceiling: 1 };
 
-export type BetaCaps = { SOL: number; USDC: number; USDT: number };
+export type BetaCaps = { SOL: number; USDC: number; USDT: number; JupUSD?: number };
 
 export interface GlobalControls {
   depositsPaused: boolean; // no deposit, split or Reroute is built. Withdrawals stay open.

@@ -51,7 +51,7 @@ const FAQS = [
   },
   {
     question: `Do I need ${SYMBOL} to use Hermes?`,
-    answer: "No. Every route, quote, deposit and withdrawal on Hermes works without it. You deposit SOL or USDC from your own wallet.",
+    answer: "No. Every route, quote, deposit and withdrawal on Hermes works without it. You deposit SOL, USDC or JupUSD from your own wallet.",
   },
   {
     question: "Can anyone mint more, or freeze my tokens?",
@@ -421,7 +421,7 @@ function WhatItIs() {
     },
     {
       title: "Not needed to use Hermes",
-      body: "Every route, quote, deposit and withdrawal on Hermes works without it. You deposit SOL or USDC from your own wallet.",
+      body: "Every route, quote, deposit and withdrawal on Hermes works without it. You deposit SOL, USDC or JupUSD from your own wallet.",
     },
     {
       title: "Not a yield route",

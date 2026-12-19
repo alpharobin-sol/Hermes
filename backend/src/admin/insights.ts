@@ -68,7 +68,7 @@ export const filtersSchema = z.object({
     .optional(),
   from: day.optional(),
   to: day.optional(),
-  token: z.enum(['SOL', 'USDC', 'USDT']).optional(),
+  token: z.enum(['SOL', 'USDC', 'USDT', 'JupUSD']).optional(),
   protocol: z
     .string()
     .refine((value) => PROTOCOLS.includes(value), 'Unknown protocol')

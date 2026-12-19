@@ -79,7 +79,7 @@ export function useInsightFilters(defaultRange: Range = "30") {
     range,
     from: get("from"),
     to: get("to"),
-    token: (["SOL", "USDC", "USDT"].includes(get("token")) ? get("token") : "") as Token | "",
+    token: (["SOL", "USDC", "USDT", "JupUSD"].includes(get("token")) ? get("token") : "") as Token | "",
     protocol: get("protocol"),
     include: get("include") === "all" ? "all" : "users",
   }
@@ -177,6 +177,7 @@ export function FilterBar({
               { value: "SOL", label: "SOL" },
               { value: "USDC", label: "USDC" },
               { value: "USDT", label: "USDT" },
+              { value: "JupUSD", label: "JupUSD" },
             ]}
           />
         )}
@@ -397,6 +398,7 @@ const MINTS: Record<string, string> = {
   So11111111111111111111111111111111111111112: "SOL",
   EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v: "USDC",
   Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB: "USDT",
+  JuprjznTrTSp2UFa3ZBUFgwdAmtZCq4MQCwysN55USD: "JupUSD",
   J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn: "JitoSOL",
   mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So: "mSOL",
 }

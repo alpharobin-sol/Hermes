@@ -46,8 +46,8 @@ export interface Portfolio {
   positions: Position[]
   totalUsd: number | null // null when a value couldn't be priced right now
   earnedUsd: number | null
-  prices: Partial<Record<"SOL" | "USDC" | "USDT", number>> // USD
-  priceSources?: Partial<Record<"SOL" | "USDC" | "USDT", "CoinGecko" | "Jupiter">> // where each price came from
+  prices: Partial<Record<"SOL" | "USDC" | "USDT" | "JupUSD", number>> // USD
+  priceSources?: Partial<Record<"SOL" | "USDC" | "USDT" | "JupUSD", "CoinGecko" | "Jupiter">> // where each price came from
   totalChange24h?: { usd: number; share: number } | null // what the positions' value moved in 24 hours from prices alone
   solPriceUsd?: number | null // what SOL's price did to the SOL positions since their deposits
   solPriceMissing?: string[] // SOL positions left out of it

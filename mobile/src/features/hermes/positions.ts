@@ -43,7 +43,7 @@ export interface HeldPortfolio extends Omit<Portfolio, 'positions'> {
   address: string
   positions: HeldPosition[]
   earnedUsd: number | null
-  prices: Partial<Record<'SOL' | 'USDC' | 'USDT', number>> // USD, for the wallet's own SOL and USDC too
+  prices: Partial<Record<'SOL' | 'USDC' | 'USDT' | 'JupUSD', number>> // USD, for the wallet's own SOL and USDC too
   solPriceUsd?: number | null // what SOL's price did to the SOL positions since their deposits
   solPriceMissing?: string[] // SOL positions left out of it
   history?: boolean

@@ -122,7 +122,9 @@ function baseRisk(route: YieldRoute): string {
   }
   if (route.category === "lending") {
     const now = typeof route.withdrawable === "number" ? ` Right now ${Math.round(route.withdrawable * 100)}% of it can leave.` : ""
-    return `Your ${route.token} is lent to borrowers. A withdrawal waits when most of the reserve is borrowed.${now} A bug or bad debt in ${route.name} could lose funds.`
+    // JupUSD is Jupiter's own stablecoin: the route pays back in it, so its price against $1 is a risk of its own
+    const peg = route.token === "JupUSD" ? " JupUSD is Jupiter's stablecoin and can trade below $1, and the route pays you back in JupUSD." : ""
+    return `Your ${route.token} is lent to borrowers. A withdrawal waits when most of the reserve is borrowed.${now} A bug or bad debt in ${route.name} could lose funds.${peg}`
   }
   return `${route.receipt ?? "The token"} can trade below its SOL value for a while, and a bug in ${route.name}'s program could lose funds. You can swap back to SOL at the market price at any time.`
 }
