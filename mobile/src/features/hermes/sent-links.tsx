@@ -42,23 +42,21 @@ export function SentLinks({ onChanged }: { onChanged?: () => void }) {
   // What each link still holds, read again whenever the list changes
   const open = links.filter((l) => !l.settledAt)
   const read = useQuery({
-    queryKey: ['sent-links', open.map((l) => l.link).join(',')],
+    queryKey: ['sent-links', open.map((l) => l.link + (l.signature ?? '')).join(',')],
     enabled: open.length > 0,
+    // While any link reads Checking, read again every 5 seconds
+    refetchInterval: (q) => (Object.values(q.state.data ?? {}).includes('unknown') || !q.state.data ? 5000 : false),
     queryFn: async () => {
       const next: Record<string, State> = {}
       await Promise.all(
         open.map(async (l) => {
           try {
             const contents = await Claims.contents(l.link)
+            // A link sent in the last 2 minutes may not show on the RPC yet: Checking, read again, never Claimed
+            const fresh = Date.now() - l.createdAt < 120_000
             next[l.link] =
-              contents.status === 'ready'
-                ? 'waiting'
-                : l.signature
-                  ? 'claimed'
-                  : Date.now() - l.createdAt > 180_000
-                    ? 'unsent'
-                    : 'unknown'
-            if (contents.status === 'empty' && l.signature) updateLink(l.link, { settledAt: Date.now() })
+              contents.status === 'ready' ? 'waiting' : fresh ? 'unknown' : l.signature ? 'claimed' : 'unsent'
+            if (contents.status === 'empty' && l.signature && !fresh) updateLink(l.link, { settledAt: Date.now() })
           } catch {
             next[l.link] = 'unknown'
           }

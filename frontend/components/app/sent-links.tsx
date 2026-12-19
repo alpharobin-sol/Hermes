@@ -39,8 +39,10 @@ export function SentLinks({ onChanged }: { onChanged?: () => void }) {
         }
         try {
           const contents = await ClaimAPI.contents(l.link)
-          next[l.link] = contents.status === "ready" ? "waiting" : l.signature ? "claimed" : Date.now() - l.createdAt > 180_000 ? "unsent" : "unknown"
-          if (contents.status === "empty" && l.signature) updateLink(l.link, { settledAt: Date.now() })
+          // A link sent in the last 2 minutes may not show on the RPC yet: Checking, read again, never Claimed
+          const fresh = Date.now() - l.createdAt < 120_000
+          next[l.link] = contents.status === "ready" ? "waiting" : fresh ? "unknown" : l.signature ? "claimed" : "unsent"
+          if (contents.status === "empty" && l.signature && !fresh) updateLink(l.link, { settledAt: Date.now() })
         } catch {
           next[l.link] = "unknown"
         }
@@ -51,10 +53,18 @@ export function SentLinks({ onChanged }: { onChanged?: () => void }) {
 
   useEffect(() => {
     void load()
-    const onChange = () => setLinks(sentLinks())
+    const onChange = () => void load()
     window.addEventListener("hermes-gifts", onChange)
     return () => window.removeEventListener("hermes-gifts", onChange)
   }, [load])
+
+  // While any link reads Checking, read again every 5 seconds
+  const checking = links.some((l) => !l.settledAt && (states[l.link] ?? "unknown") === "unknown")
+  useEffect(() => {
+    if (!checking) return
+    const id = window.setInterval(() => void load(), 5000)
+    return () => window.clearInterval(id)
+  }, [checking, load])
 
   if (links.length === 0) return null
 
