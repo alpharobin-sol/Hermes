@@ -14,7 +14,7 @@ import { base64ToBytes } from "./deposit-dialog"
 // The claim links this browser made (lib/claim-links.ts), with what each still holds, read from the chain. A link
 // nobody has claimed can be copied again or taken back into the connected wallet: the same claim, to the sender.
 
-type State = "waiting" | "claimed" | "unknown"
+type State = "waiting" | "claimed" | "unsent" | "unknown"
 
 const amountText = (value: string | number) => Number(value).toLocaleString(undefined, { maximumFractionDigits: 6 })
 
@@ -39,7 +39,7 @@ export function SentLinks({ onChanged }: { onChanged?: () => void }) {
         }
         try {
           const contents = await ClaimAPI.contents(l.link)
-          next[l.link] = contents.status === "ready" ? "waiting" : l.signature ? "claimed" : "unknown"
+          next[l.link] = contents.status === "ready" ? "waiting" : l.signature ? "claimed" : Date.now() - l.createdAt > 180_000 ? "unsent" : "unknown"
           if (contents.status === "empty" && l.signature) updateLink(l.link, { settledAt: Date.now() })
         } catch {
           next[l.link] = "unknown"
@@ -105,7 +105,7 @@ export function SentLinks({ onChanged }: { onChanged?: () => void }) {
                   {amountText(l.amount)} {l.symbol}
                 </span>
                 <span className="text-micro text-muted-foreground">
-                  {state === "waiting" ? "Waiting to be claimed" : state === "claimed" ? "Claimed" : "Checking"} ·{" "}
+                  {state === "waiting" ? "Waiting to be claimed" : state === "claimed" ? "Claimed" : state === "unsent" ? "Not sent" : "Checking"} ·{" "}
                   {new Date(l.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
                 </span>
               </div>
@@ -121,7 +121,7 @@ export function SentLinks({ onChanged }: { onChanged?: () => void }) {
                   </button>
                 </div>
               )}
-              {state === "claimed" && (
+              {(state === "claimed" || state === "unsent") && (
                 <button type="button" onClick={() => forgetLink(l.link)} className="btn-soft pill-36 shrink-0 text-small">
                   Remove
                 </button>

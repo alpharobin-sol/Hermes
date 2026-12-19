@@ -11,6 +11,7 @@ import {
   claimErrorText,
   claimUrl,
   Claims,
+  forgetLink,
   lockSecret,
   newLinkWallet,
   rememberLink,
@@ -80,6 +81,8 @@ export default function GiftScreen() {
 
   async function create() {
     if (!owner || !position || !valid) return
+    let kept: string | null = null
+    let signed = false
     try {
       setError(null)
       setStatus('building')
@@ -95,6 +98,7 @@ export default function GiftScreen() {
         ...(all ? { all: true } : { amount }),
       })
       if (gone.current) return
+      kept = wallet.address
       // Kept before signing: if the app closes mid-send, the link is still under Sent links in Portfolio
       rememberLink({
         link: wallet.address,
@@ -117,12 +121,16 @@ export default function GiftScreen() {
           'Your wallet stopped before Hermes heard back, so the gift may have gone out. Check Sent links in Portfolio before you try again.',
         )
       }
+      signed = true
       Hermes.reportUsage(built.usageId, sig)
       setSignature(sig)
       setStatus('confirming')
       const landing = await followTransaction(sig, built.lastValidBlockHeight)
       if (gone.current) return
-      if (landing === 'failed') throw new ClaimError('The gift failed on chain. Nothing left your wallet.')
+      if (landing === 'failed') {
+        forgetLink(wallet.address)
+        throw new ClaimError('The gift failed on chain. Nothing left your wallet.')
+      }
       if (landing === 'expired') {
         setError('Hermes couldn’t confirm the gift landed. Check Sent links in Portfolio before you try again.')
         setStatus('unknown')
@@ -133,6 +141,8 @@ export default function GiftScreen() {
       setStatus('done')
       afterTransaction(queryClient)
     } catch (err) {
+      // A link the wallet never sent (declined, cancelled, refused before signing) leaves Sent links again
+      if (kept && !(err instanceof MaybeSent) && !signed) forgetLink(kept)
       if (gone.current) return
       if (err instanceof MaybeSent) {
         setError(err.message)
