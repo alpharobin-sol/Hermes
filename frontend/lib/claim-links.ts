@@ -80,14 +80,35 @@ async function answerKey(answer: string, salt: Uint8Array): Promise<CryptoKey> {
   ])
 }
 
+// The compact form (since 19 Dec 2026, a third the length of the first): one base64url run of
+//   [2] [salt, 8 bytes] [the 32-byte seed sealed with AES-GCM, a 96-bit tag] [the question, UTF-8]
+// The key is drawn afresh from a random salt for each link and seals one message only, so the nonce can be fixed at
+// zero. The question is the sealed message's associated data, so it can't be swapped onto another link's lock.
+const COMPACT = 2
+const SALT_BYTES = 8
+const SEALED_BYTES = 32 + 12
+const NONCE = new Uint8Array(12)
+
 /** The question link's secret: the plain secret locked with the answer */
 export async function lockSecret(secret: string, question: string, answer: string): Promise<string> {
-  const salt = crypto.getRandomValues(new Uint8Array(16))
-  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const wallet = walletFromSecret(secret)
+  if (!wallet) throw new Error("That isn't a link's secret.")
+  const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES))
   const key = await answerKey(answer, salt)
-  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv as BufferSource }, key, new TextEncoder().encode(secret)))
-  const body = JSON.stringify({ v: 1, q: question, s: toBase64Url(salt), i: toBase64Url(iv), c: toBase64Url(sealed) })
-  return QUESTION_PREFIX + toBase64Url(new TextEncoder().encode(body))
+  const asked = new TextEncoder().encode(question)
+  const sealed = new Uint8Array(
+    await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv: NONCE as BufferSource, additionalData: asked as BufferSource, tagLength: 96 },
+      key,
+      wallet.secretKey.slice(0, 32) as BufferSource
+    )
+  )
+  const out = new Uint8Array(1 + SALT_BYTES + sealed.length + asked.length)
+  out[0] = COMPACT
+  out.set(salt, 1)
+  out.set(sealed, 1 + SALT_BYTES)
+  out.set(asked, 1 + SALT_BYTES + sealed.length)
+  return QUESTION_PREFIX + toBase64Url(out)
 }
 
 export interface LockedLink {
@@ -101,7 +122,35 @@ export function readLocked(text: string): LockedLink | null {
   if (!text.startsWith(QUESTION_PREFIX)) return null
   try {
     const raw = bytesFromBase64Url(text.slice(QUESTION_PREFIX.length))
-    const body = raw && JSON.parse(new TextDecoder().decode(raw))
+    if (!raw) return null
+    if (raw[0] === COMPACT) {
+      if (raw.length <= 1 + SALT_BYTES + SEALED_BYTES) return null
+      const salt = raw.slice(1, 1 + SALT_BYTES)
+      const sealed = raw.slice(1 + SALT_BYTES, 1 + SALT_BYTES + SEALED_BYTES)
+      const asked = raw.slice(1 + SALT_BYTES + SEALED_BYTES)
+      const question = new TextDecoder("utf-8", { fatal: true }).decode(asked)
+      if (!question.trim()) return null
+      return {
+        question: question.slice(0, 200),
+        unlock: async (answer) => {
+          try {
+            const key = await answerKey(answer, salt)
+            const seed = new Uint8Array(
+              await crypto.subtle.decrypt(
+                { name: "AES-GCM", iv: NONCE as BufferSource, additionalData: asked as BufferSource, tagLength: 96 },
+                key,
+                sealed as BufferSource
+              )
+            )
+            return seed.length === 32 ? PREFIX + toBase64Url(seed) : null
+          } catch {
+            return null
+          }
+        },
+      }
+    }
+    // The first form, a JSON body: links made on 19 Dec before the compact form still open
+    const body = JSON.parse(new TextDecoder().decode(raw))
     if (!body || body.v !== 1 || typeof body.q !== "string" || !body.q.trim()) return null
     const salt = bytesFromBase64Url(body.s)
     const iv = bytesFromBase64Url(body.i)
@@ -136,9 +185,13 @@ function bytesFromBase64Url(text: unknown): Uint8Array | null {
   }
 }
 
+// Links are written short: hermesagg.xyz/c#... The root domain sends a browser on to www, and /c to /app/claim
+// (next.config.mjs); a browser keeps the part after the # through both
+export const SHORT_PATH = "/c"
+
 export function claimUrl(secret: string): string {
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://www.hermesagg.xyz"
-  return `${origin}${CLAIM_PATH}#${secret}`
+  const origin = typeof window !== "undefined" ? window.location.origin.replace("://www.", "://") : "https://hermesagg.xyz"
+  return `${origin}${SHORT_PATH}#${secret}`
 }
 
 export interface SentLink {

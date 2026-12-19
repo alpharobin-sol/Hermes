@@ -64,7 +64,7 @@ function scamIn(text: string): string | null {
  * gift. Tala removes it with no strike, since the member most likely meant well.
  */
 export function hasClaimLink(text: string, urls: string[]): boolean {
-  return [text, ...urls].some((value) => /\/app\/claim\/?#\s*(?:[gq]-[A-Za-z0-9_-]{40,}|[1-9A-HJ-NP-Za-km-z]{32,})/.test(value));
+  return [text, ...urls].some((value) => /(?:\/app\/claim|hermesagg\.xyz\/c)\/?#\s*(?:[gq]-[A-Za-z0-9_-]{40,}|[1-9A-HJ-NP-Za-km-z]{32,})/i.test(value));
 }
 
 export interface MessageFacts {
