@@ -59,6 +59,14 @@ function scamIn(text: string): string | null {
   return null;
 }
 
+/**
+ * A Hermes claim link (hermesagg.xyz/app/claim#<key>) posted where anyone can read it: whoever opens it first takes the
+ * gift. Tala removes it with no strike, since the member most likely meant well.
+ */
+export function hasClaimLink(text: string, urls: string[]): boolean {
+  return [text, ...urls].some((value) => /\/app\/claim\/?#\s*[1-9A-HJ-NP-Za-km-z]{32,}/.test(value));
+}
+
 export interface MessageFacts {
   text: string; // the message text or caption
   urls: string[]; // every link in it, from Telegram's entities

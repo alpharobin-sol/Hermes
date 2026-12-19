@@ -83,7 +83,7 @@ export default function Privacy() {
             ],
             [
               "Your transactions",
-              "Each transaction Hermes builds for your wallet: the route, the kind (deposit, withdrawal, Reroute), the amount asked for and its dollar value at Jupiter's price then, the signature your browser or the Android app reports, and what the chain shows (whether it landed and was finalized, the time, the fee, and what moved in and out of your wallet). Kept for every wallet, with or without analytics, as Hermes's record of what it routed",
+              "Each transaction Hermes builds for your wallet: the route, the kind (deposit, withdrawal, Reroute, a claim link's gift or claim), the amount asked for and its dollar value at Jupiter's price then, the signature your browser or the Android app reports, and what the chain shows (whether it landed and was finalized, the time, the fee, and what moved in and out of your wallet). Kept for every wallet, with or without analytics, as Hermes's record of what it routed",
               "2 years",
             ],
             [
@@ -238,6 +238,13 @@ export default function Privacy() {
             Cookie policy
           </Link>{" "}
           lists each one and how to change your answer.
+        </p>
+        <p>
+          The claim links you make (Claim links in Docs) are kept in your browser only, each with its key, so you can copy
+          one again or take it back. The key sits after the # in the link, which browsers never send to a server, and
+          Hermes never receives it: only the link wallet&apos;s public address. The claim page wipes the key from the
+          address bar once it has read it. Hermes records the gift under your wallet and the claim under the wallet that
+          claims it, like any transaction it builds, and the chain shows your wallet sending to the link wallet.
         </p>
         <p>
           The Hermes app for Android keeps the routes you follow, today&apos;s alerts, your Match answers and how far

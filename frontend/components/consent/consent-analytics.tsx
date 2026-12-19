@@ -5,7 +5,7 @@ import { Analytics, type BeforeSendEvent } from "@vercel/analytics/next"
 import { readConsent, useConsent } from "@/lib/consent"
 
 // Query keys worth counting. Everything else is dropped before a page view leaves the browser, so links that carry
-// a token (Settings' email confirm and unsubscribe links) never reach Vercel.
+// a token (Settings' email confirm and unsubscribe links) never reach Vercel, nor anything after a #.
 const KEPT = new Set(["route", "sort", "token", "ref", "utm_source", "utm_medium", "utm_campaign"])
 
 function clean(event: BeforeSendEvent): BeforeSendEvent | null {
@@ -13,6 +13,8 @@ function clean(event: BeforeSendEvent): BeforeSendEvent | null {
   if (!readConsent()?.analytics) return null
   try {
     const url = new URL(event.url)
+    // A claim link's key sits after the #: never sent anywhere (the claim page clears it too)
+    url.hash = ""
     for (const key of [...url.searchParams.keys()]) if (!KEPT.has(key)) url.searchParams.delete(key)
     return { ...event, url: url.toString() }
   } catch {

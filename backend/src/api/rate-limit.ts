@@ -62,4 +62,4 @@ export const expensiveGlobalLimiter = rateLimit({
 });
 
 // Endpoints that hit an upstream on most requests
-export const EXPENSIVE_PATHS = ['/api/deposit', '/api/names', '/api/withdraw', '/api/move', '/api/portfolio', '/api/widget', '/api/usage'];
+export const EXPENSIVE_PATHS = ['/api/deposit', '/api/names', '/api/withdraw', '/api/claim', '/api/move', '/api/portfolio', '/api/widget', '/api/usage'];

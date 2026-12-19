@@ -1,4 +1,5 @@
 import {
+  Gift,
   ArrowDownToLine,
   ArrowLeftRight,
   Bell,
@@ -289,6 +290,21 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "numbers", title: "Before you sign" },
         ],
         keywords: "move switch usdc sol swap",
+      },
+      {
+        slug: "claim-links",
+        title: "Claim links",
+        summary: "Gift a position with a link",
+        description:
+          "Send a staking token or a Jupiter Lend position to anyone with a link. They claim it into their own wallet with no SOL needed, and it keeps earning.",
+        icon: Gift,
+        sections: [
+          { id: "how", title: "How a claim link works" },
+          { id: "claiming", title: "Claiming one" },
+          { id: "safe", title: "Keeping a link safe" },
+          { id: "good-to-know", title: "Good to know" },
+        ],
+        keywords: "gift send share link claim friend airdrop present referral",
       },
       {
         slug: "alerts",

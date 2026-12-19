@@ -252,6 +252,7 @@ function List({
             { value: "deposit", label: "Deposits" },
             { value: "withdrawal", label: "Withdrawals" },
             { value: "reroute", label: "Reroutes" },
+            { value: "claim-link", label: "Claim links" },
             { value: "step", label: "Steps of a flow" },
           ]}
         />

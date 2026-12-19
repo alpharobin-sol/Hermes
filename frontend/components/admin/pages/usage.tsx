@@ -16,7 +16,7 @@ export interface UsageData {
   routes: { id: string; name: string; protocol: string; token: string; category: string }[]
 }
 
-const USAGE_KIND: Record<string, string> = { deposit: "Deposit", split: "Split part", withdraw: "Withdrawal", move: "Reroute", "move-out": "Reroute, first step" }
+const USAGE_KIND: Record<string, string> = { deposit: "Deposit", split: "Split part", withdraw: "Withdrawal", move: "Reroute", "move-out": "Reroute, first step", gift: "Claim link made", claim: "Claim link claimed" }
 
 export function UsagePage() {
   const [range, setRange] = useState<"7" | "30" | "90">("30")
