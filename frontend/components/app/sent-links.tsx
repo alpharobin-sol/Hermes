@@ -20,7 +20,7 @@ const amountText = (value: string | number) => Number(value).toLocaleString(unde
 
 export function SentLinks({ onChanged }: { onChanged?: () => void }) {
   const { connection } = useConnection()
-  const { publicKey } = useWallet()
+  const { publicKey, signTransaction } = useWallet()
   const [links, setLinks] = useState<SentLink[]>([])
   const [states, setStates] = useState<Record<string, State>>({})
   const [busy, setBusy] = useState<string | null>(null)
@@ -60,7 +60,7 @@ export function SentLinks({ onChanged }: { onChanged?: () => void }) {
 
   const copy = async (l: SentLink) => {
     try {
-      await navigator.clipboard.writeText(claimUrl(l.secret))
+      await navigator.clipboard.writeText(l.url ?? claimUrl(l.secret))
       setCopied(l.link)
       setTimeout(() => setCopied(null), 2000)
     } catch {
@@ -75,7 +75,7 @@ export function SentLinks({ onChanged }: { onChanged?: () => void }) {
     setError(null)
     try {
       const built = await ClaimAPI.claim({ link: l.link, recipient: publicKey.toBase58(), reclaim: true })
-      const sent = await sendFromLink(connection, VersionedTransaction.deserialize(base64ToBytes(built.transaction)), wallet)
+      const sent = await sendFromLink(connection, VersionedTransaction.deserialize(base64ToBytes(built.transaction)), wallet, signTransaction)
       if (!sent) return
       reportUsage(built.usageId, sent.signature)
       if (sent.failed) throw new Error("Taking it back failed on-chain. It is still in the link.")

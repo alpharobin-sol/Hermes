@@ -72,7 +72,7 @@ export default async function Image() {
 
             <div style={{ marginTop: "auto", marginBottom: 54, display: "flex", gap: 36 }}>
               <Fact label="FROM" value="Private" note="No sender shown" />
-              <Fact label="TO CLAIM" value="0 SOL" note="No fee to claim" />
+              <Fact label="HERMES FEE" value="None" note="No sign-up needed" />
               <Fact label="UNTIL CLAIMED" value="Earning" note="It keeps earning" />
             </div>
           </div>

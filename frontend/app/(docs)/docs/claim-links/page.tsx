@@ -7,8 +7,8 @@ export default function ClaimLinksDocs() {
     <>
       <DocTitle slug="claim-links">
         <p>
-          Send a position to anyone with a link. They open it, connect a wallet and claim it, with no SOL needed, and it
-          keeps earning in its route.
+          Send a position to anyone with a link. They open it, connect a wallet and claim it, and it keeps earning in its
+          route. You can make them answer a question first.
         </p>
       </DocTitle>
 
@@ -18,8 +18,8 @@ export default function ClaimLinksDocs() {
           and Hermes gives you a link to send.
         </p>
         <p>
-          Your browser makes a new wallet just for that link. Your one transaction moves the tokens into it, with a little
-          SOL (about 0.001) to pay for the claim. The link carries that wallet&apos;s key after the <C>#</C>. Browsers
+          Your browser makes a new wallet just for that link. Your one transaction moves the tokens into it and opens its token account, whose rent comes back to you when the
+          link is claimed or taken back. The link carries that wallet&apos;s key after the <C>#</C>. Browsers
           never send that part of an address to any server, so Hermes never sees the key: only the link wallet&apos;s
           public address.
         </p>
@@ -28,10 +28,26 @@ export default function ClaimLinksDocs() {
       <Section slug="claim-links" id="claiming">
         <p>
           The person you send it to opens the link, sees what it holds and what it earns today, connects their wallet and
-          taps Claim. The claim is signed by the link itself and pays its own fee, so their wallet signs nothing and needs
-          no SOL. The tokens land in their wallet, and any SOL left in the link goes with them.
+          taps Claim. Their wallet approves the claim and pays its network fee, a tiny amount of SOL, plus their own token account
+          if they don&apos;t have one yet. The link signs for its tokens, and they land in their wallet.
         </p>
         <p>A link can be claimed once. After that it shows that it was claimed.</p>
+      </Section>
+
+      <Section slug="claim-links" id="question">
+        <p>
+          Turn on Ask a question first when you make a link, and write the question and its answer. The person who opens
+          the link sees only the question. The link&apos;s key is locked with the answer, so the gift opens only once they
+          answer right.
+        </p>
+        <List>
+          <li>Case, spaces and punctuation don&apos;t count.</li>
+          <li>A number counts to two figures, so 1.5k, 1,500 and $1,540 all match.</li>
+          <li>
+            It&apos;s a game for the person you send it to, not a lock: anyone who has the link can keep guessing. Send it
+            only to the person it&apos;s for.
+          </li>
+        </List>
       </Section>
 
       <Section slug="claim-links" id="safe">
@@ -61,7 +77,7 @@ export default function ClaimLinksDocs() {
           </li>
           <li>While in beta, one link holds at most $250.</li>
           <li>Only staking tokens and Jupiter Lend positions can be gifted: they are tokens a wallet holds.</li>
-          <li>Hermes charges no fee. The sender pays the network fee and the SOL the claim needs.</li>
+          <li>Hermes charges no fee. You pay the gift&apos;s network fee, and whoever claims pays the claim&apos;s.</li>
           <li>
             Both transactions are public on Solana, like any other: the gift shows your wallet sending to the link wallet,
             and the claim shows the link wallet sending to theirs. Hermes records them like every transaction it builds.

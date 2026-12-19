@@ -54,6 +54,88 @@ export function walletFromSecret(secret: string): Keypair | null {
   }
 }
 
+// A link with a question (owner's ask, 19 Dec 2026): the link's secret is locked with the answer, so the page can't
+// open the link wallet until the visitor answers right. "/app/claim#q-..." carries the question in the clear and the
+// secret encrypted with AES-GCM under a key drawn from the answer (PBKDF2-SHA256, 210,000 rounds, its own salt). It is
+// a game for the person it's sent to, not a lock against someone who has the link: anyone with it can keep guessing.
+export const QUESTION_PREFIX = "q-"
+const ROUNDS = 210_000
+
+/** Answers match without case, spaces or punctuation; a number counts to two significant figures ($11,029 = 11k) */
+export function normalizeAnswer(answer: string): string {
+  const text = answer.trim().toLowerCase().replace(/[$,\s]/g, "")
+  const number = text.match(/^(-?\d+(?:\.\d+)?)(k|m|b)?$/)
+  if (number) {
+    const value = Number(number[1]) * (number[2] === "k" ? 1e3 : number[2] === "m" ? 1e6 : number[2] === "b" ? 1e9 : 1)
+    return Number.isFinite(value) && value !== 0 ? `#${Number(value.toPrecision(2))}` : "#0"
+  }
+  return text.replace(/[^\p{L}\p{N}]/gu, "")
+}
+
+async function answerKey(answer: string, salt: Uint8Array): Promise<CryptoKey> {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(normalizeAnswer(answer)), "PBKDF2", false, ["deriveKey"])
+  return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: salt as BufferSource, iterations: ROUNDS }, base, { name: "AES-GCM", length: 256 }, false, [
+    "encrypt",
+    "decrypt",
+  ])
+}
+
+/** The question link's secret: the plain secret locked with the answer */
+export async function lockSecret(secret: string, question: string, answer: string): Promise<string> {
+  const salt = crypto.getRandomValues(new Uint8Array(16))
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const key = await answerKey(answer, salt)
+  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv as BufferSource }, key, new TextEncoder().encode(secret)))
+  const body = JSON.stringify({ v: 1, q: question, s: toBase64Url(salt), i: toBase64Url(iv), c: toBase64Url(sealed) })
+  return QUESTION_PREFIX + toBase64Url(new TextEncoder().encode(body))
+}
+
+export interface LockedLink {
+  question: string
+  /** The plain secret for a right answer, null for a wrong one */
+  unlock: (answer: string) => Promise<string | null>
+}
+
+/** A question link's question and its lock, or null for something that isn't one */
+export function readLocked(text: string): LockedLink | null {
+  if (!text.startsWith(QUESTION_PREFIX)) return null
+  try {
+    const raw = bytesFromBase64Url(text.slice(QUESTION_PREFIX.length))
+    const body = raw && JSON.parse(new TextDecoder().decode(raw))
+    if (!body || body.v !== 1 || typeof body.q !== "string" || !body.q.trim()) return null
+    const salt = bytesFromBase64Url(body.s)
+    const iv = bytesFromBase64Url(body.i)
+    const sealed = bytesFromBase64Url(body.c)
+    if (!salt || !iv || !sealed) return null
+    return {
+      question: body.q.slice(0, 200),
+      unlock: async (answer) => {
+        try {
+          const key = await answerKey(answer, salt)
+          const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: iv as BufferSource }, key, sealed as BufferSource)
+          const secret = new TextDecoder().decode(plain)
+          return walletFromSecret(secret) ? secret : null
+        } catch {
+          return null
+        }
+      },
+    }
+  } catch {
+    return null
+  }
+}
+
+function bytesFromBase64Url(text: unknown): Uint8Array | null {
+  if (typeof text !== "string" || !/^[A-Za-z0-9_-]+$/.test(text)) return null
+  try {
+    const padded = text.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((text.length + 3) % 4)
+    const binary = atob(padded)
+    return Uint8Array.from(binary, (c) => c.charCodeAt(0))
+  } catch {
+    return null
+  }
+}
+
 export function claimUrl(secret: string): string {
   const origin = typeof window !== "undefined" ? window.location.origin : "https://www.hermesagg.xyz"
   return `${origin}${CLAIM_PATH}#${secret}`
@@ -68,6 +150,8 @@ export interface SentLink {
   amount: string
   createdAt: number
   signature: string | null
+  question?: string // a link with a question
+  url?: string // the whole link to copy, when it isn't claimUrl(secret): a question link's
   settledAt?: number // claimed or taken back, as last read
 }
 
@@ -102,21 +186,33 @@ export function forgetLink(address: string) {
 }
 
 /**
- * Sign a claim with the link's own key and send it, again each round until it lands or its blockhash runs out. The
- * link wallet pays the fee, so no wallet app is needed to sign. Resolves with the signature and whether it failed.
+ * Sends a claim: the claimer's wallet signs first as the fee payer (it may add its own checks to the message), then
+ * the link wallet signs for its tokens over that same message, then Hermes sends it and follows it to the chain
  */
 export async function sendFromLink(
   connection: import("@solana/web3.js").Connection,
   transaction: import("@solana/web3.js").VersionedTransaction,
   wallet: Keypair,
+  signTransaction: ((tx: import("@solana/web3.js").VersionedTransaction) => Promise<import("@solana/web3.js").VersionedTransaction>) | undefined,
   signal?: AbortSignal
 ): Promise<{ signature: string; failed: boolean } | null> {
-  transaction.sign([wallet])
-  const raw = transaction.serialize()
+  if (!signTransaction) throw new Error("This wallet can't sign a claim here. Try Phantom or Solflare.")
+  const signed = await signTransaction(transaction)
+  if (signal?.aborted) return null
+  signed.sign([wallet])
+  const raw = signed.serialize()
   // The network's test run first, so a claim that would fail never goes out
-  const test = await connection.simulateTransaction(transaction, { commitment: "confirmed" })
-  if (test.value.err) throw new Error("The claim failed the network's test run. Nothing has moved. Try again shortly.")
-  const signature = await connection.sendRawTransaction(raw, { skipPreflight: true, maxRetries: 0 })
+  const test = await connection.simulateTransaction(signed, { commitment: "confirmed" })
+  if (test.value.err) {
+    const short = JSON.stringify(test.value.err).includes("InsufficientFunds") || (test.value.logs ?? []).some((l) => /insufficient lamports/i.test(l))
+    throw new Error(
+      short
+        ? "Your wallet needs a little SOL for the network fee. Add about 0.001 SOL, then claim again. Nothing has moved."
+        : "The claim failed the network's test run. Nothing has moved. Try again shortly."
+    )
+  }
+  const signature = bs58Signature(signed)
+  await connection.sendRawTransaction(raw, { skipPreflight: true, maxRetries: 0 })
   const started = Date.now()
   while (Date.now() - started < 90_000) {
     if (signal?.aborted) return null
@@ -130,4 +226,9 @@ export async function sendFromLink(
     connection.sendRawTransaction(raw, { skipPreflight: true, maxRetries: 0 }).catch(() => {})
   }
   throw new Error(`Hermes didn't see the claim land in time. Check it on Solscan before trying again: ${signature}`)
+}
+
+// The transaction's id: its fee payer's signature
+function bs58Signature(tx: import("@solana/web3.js").VersionedTransaction): string {
+  return new PublicKey(tx.signatures[0]).toBase58()
 }

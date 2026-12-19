@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import Link from "next/link"
 import { useConnection, useWallet } from "@solana/wallet-adapter-react"
 import { VersionedTransaction } from "@solana/web3.js"
 import { Check, Copy, Gift, Loader2 } from "lucide-react"
@@ -10,9 +9,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { RouteLogo } from "@/components/route-logo"
 import { ClaimAPI } from "@/lib/api/claim-api"
 import { reportUsage } from "@/lib/api/usage"
-import { claimUrl, newLinkWallet, rememberLink, secretOf, updateLink } from "@/lib/claim-links"
+import { claimUrl, lockSecret, newLinkWallet, rememberLink, secretOf, updateLink } from "@/lib/claim-links"
 import { isDeclined, notSentText, sendAndWatch } from "@/lib/send-transaction"
-import { Notice, Row, base64ToBytes } from "./deposit-dialog"
+import { Notice, base64ToBytes } from "./deposit-dialog"
 import type { Position } from "./portfolio"
 
 // Gift part of a position through a link (lib/claim-links.ts). The browser makes a one-time wallet, Hermes builds the
@@ -44,6 +43,9 @@ export function GiftDialog({
   const [error, setError] = useState<string | null>(null)
   const [url, setUrl] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  // An optional question the person must answer before the link opens (lib/claim-links.ts)
+  const [question, setQuestion] = useState("")
+  const [answer, setAnswer] = useState("")
   const abort = useRef<AbortController | null>(null)
   const held = position.holding.amount
 
@@ -58,6 +60,8 @@ export function GiftDialog({
     setError(null)
     setUrl(null)
     setCopied(false)
+    setQuestion("")
+    setAnswer("")
   }, [open])
 
   const onAmount = (value: string) => {
@@ -67,7 +71,10 @@ export function GiftDialog({
   }
 
   const typed = Number(amount)
-  const valid = all || (typed > 0 && typed <= held)
+  // A question is optional: typed, it needs its answer
+  const asking = question.trim().length > 0
+  const questionReady = !asking || (question.trim().length >= 3 && answer.trim().length >= 1)
+  const valid = (all || (typed > 0 && typed <= held)) && questionReady
   const busy = status === "building" || status === "signing" || status === "confirming"
 
   const create = async () => {
@@ -82,6 +89,9 @@ export function GiftDialog({
       const linkWallet = newLinkWallet()
       const secret = secretOf(linkWallet)
       const link = linkWallet.publicKey.toBase58()
+      // A question link carries the secret locked with the answer: the sender keeps the plain secret to take it back
+      const asked = asking ? question.trim() : null
+      const shared = asked ? claimUrl(await lockSecret(secret, asked, answer)) : claimUrl(secret)
       const built = await ClaimAPI.gift({ sender: publicKey.toBase58(), link, routeId: position.routeId, ...(all ? { all: true } : { amount }) })
       if (signal.aborted) return
       // Kept before signing: if the tab closes mid-send, the link is still in Portfolio
@@ -94,6 +104,7 @@ export function GiftDialog({
         amount: built.amount,
         createdAt: Date.now(),
         signature: null,
+        ...(asked ? { question: asked, url: shared } : {}),
       })
       setStatus("signing")
       const outcome = await sendAndWatch({
@@ -122,7 +133,7 @@ export function GiftDialog({
       reportUsage(built.usageId, outcome.signature)
       if (outcome.failed) throw new Error("The gift failed on-chain. Nothing left your wallet.")
       updateLink(link, { signature: outcome.signature })
-      setUrl(claimUrl(secret))
+      setUrl(shared)
       setStatus("done")
       onDone()
     } catch (err) {
@@ -209,22 +220,36 @@ export function GiftDialog({
                 </div>
               </div>
 
-              <dl className="m-0 flex flex-col gap-2 text-small">
-                <Row label="What they get">{position.holding.symbol}, still earning in {position.name}</Row>
-                <Row label="Claim fee">Paid from your wallet, about 0.001 SOL</Row>
-                {capUsd !== null && <Row label="Most per link">${capUsd} in beta</Row>}
-                <Row label="Hermes fee">None</Row>
-              </dl>
+              <label className="flex flex-col gap-1.5">
+                <span className="label-caps text-micro">Question (optional)</span>
+                <input
+                  type="text"
+                  maxLength={140}
+                  value={question}
+                  onChange={(e) => setQuestion(e.target.value)}
+                  disabled={busy}
+                  placeholder="They answer it to open the gift"
+                  className="rounded-row border border-hairline bg-background px-3 py-2.5 text-lead outline-none focus:border-ink md:text-body"
+                />
+              </label>
+              {asking && (
+              <label className="flex flex-col gap-1.5">
+                <span className="label-caps text-micro">Answer</span>
+                <input
+                  type="text"
+                  maxLength={60}
+                  autoComplete="off"
+                  value={answer}
+                  onChange={(e) => setAnswer(e.target.value)}
+                  disabled={busy}
+                  placeholder="Your answer"
+                  className="rounded-row border border-hairline bg-background px-3 py-2.5 text-lead outline-none focus:border-ink md:text-body"
+                />
+              </label>
+              )}
 
               {typed > held && !all && <Notice tone="warning">You hold {amountText(held)} {position.holding.symbol}.</Notice>}
               {error && <Notice tone="error">{error}</Notice>}
-
-              <p className="text-small text-muted-foreground">
-                Hermes makes a one-time wallet for the link. Its key lives only in the link, never on Hermes&apos;s servers.{" "}
-                <Link href="/docs/claim-links" className="underline underline-offset-2 transition-colors duration-150 hover:text-foreground">
-                  How it works
-                </Link>
-              </p>
 
               <button type="button" onClick={create} disabled={!publicKey || !valid || busy} className="btn-teal pill-44 w-full justify-center">
                 {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Gift className="size-4" aria-hidden />}

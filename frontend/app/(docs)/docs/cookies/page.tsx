@@ -39,7 +39,7 @@ export default function Cookies() {
             ["Match answers", "So the app opens on your matches."],
             ["Getting started", "Which steps are done, and whether you closed the checklist."],
             ["Sidebar", "Whether the sidebar in Docs is folded to icons, and which of its groups are closed."],
-            ["Claim links", "The claim links you made, each with its key, so you can copy one again or take it back. Hermes never receives them."],
+            ["Claim links", "The claim links you made, each with its key (and its question, if it has one), so you can copy one again or take it back. Hermes never receives them."],
             [
               "Alerts",
               "The routes this device watches or holds, and the codes Hermes knows your email or Telegram link by.",
