@@ -9,17 +9,18 @@ import { Gift, Loader2, Wallet } from "lucide-react"
 import { RouteLogo } from "@/components/route-logo"
 import { ClaimAPI, type LinkContents } from "@/lib/api/claim-api"
 import { reportUsage } from "@/lib/api/usage"
-import { sendFromLink, walletFromSecret } from "@/lib/claim-links"
+import { readLocked, sendFromLink, walletFromSecret, type LockedLink } from "@/lib/claim-links"
 import { base64ToBytes, Notice } from "./deposit-dialog"
 import { ConnectWalletDialog } from "./wallet-connect/CustomConnectKit"
 
 // The page a claim link opens (lib/claim-links.ts). The key after the # is read once, then wiped from the address bar,
 // so it isn't left in the browser's history or copied with the address; it stays in this page's memory only. Nothing
 // is claimed until the visitor connects a wallet and taps Claim. The link wallet pays the claim's fee, so the wallet
-// that receives needs no SOL and only connects: it signs nothing.
+// that receives approves the claim and pays its network fee; the link wallet signs for its tokens.
 
 type View =
   | { kind: "reading" }
+  | { kind: "question"; locked: LockedLink }
   | { kind: "invalid" }
   | { kind: "error"; message: string }
   | { kind: "ready"; contents: LinkContents }
@@ -31,26 +32,57 @@ const usdText = (usd: number | null) => (usd === null ? null : usd.toLocaleStrin
 
 export function ClaimPage() {
   const { connection } = useConnection()
-  const { connected, publicKey } = useWallet()
+  const { connected, publicKey, signTransaction } = useWallet()
   const wallet = useRef<Keypair | null>(null)
   const [view, setView] = useState<View>({ kind: "reading" })
   const [claiming, setClaiming] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [connectOpen, setConnectOpen] = useState(false)
+  const [answer, setAnswer] = useState("")
+  const [checking, setChecking] = useState(false)
+  const [wrong, setWrong] = useState(false)
+
+  // Opens the link wallet, reads what it holds and shows it
+  const open = (opened: Keypair) => {
+    wallet.current = opened
+    setView({ kind: "reading" })
+    ClaimAPI.contents(opened.publicKey.toBase58())
+      .then((contents) => setView(contents.status === "ready" ? { kind: "ready", contents } : { kind: "empty" }))
+      .catch((err) => setView({ kind: "error", message: err instanceof Error ? err.message : String(err) }))
+  }
+
+  // A question link opens only with the right answer: it unlocks the link wallet's key
+  const tryAnswer = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (view.kind !== "question" || !answer.trim() || checking) return
+    setChecking(true)
+    setWrong(false)
+    const secret = await view.locked.unlock(answer)
+    setChecking(false)
+    const opened = secret ? walletFromSecret(secret) : null
+    if (!opened) {
+      setWrong(true)
+      return
+    }
+    open(opened)
+  }
 
   useEffect(() => {
     const secret = decodeURIComponent(window.location.hash.slice(1))
     if (secret) window.history.replaceState(null, "", window.location.pathname)
+    const locked = secret ? readLocked(secret) : null
+    if (locked) {
+      setView({ kind: "question", locked })
+      return
+    }
     const opened = secret ? walletFromSecret(secret) : null
     if (!opened) {
       // A reload after the key was wiped lands here too: the link itself still works
       setView({ kind: "invalid" })
       return
     }
-    wallet.current = opened
-    ClaimAPI.contents(opened.publicKey.toBase58())
-      .then((contents) => setView(contents.status === "ready" ? { kind: "ready", contents } : { kind: "empty" }))
-      .catch((err) => setView({ kind: "error", message: err instanceof Error ? err.message : String(err) }))
+    open(opened)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const claim = async () => {
@@ -59,7 +91,7 @@ export function ClaimPage() {
     setError(null)
     try {
       const built = await ClaimAPI.claim({ link: wallet.current.publicKey.toBase58(), recipient: publicKey.toBase58() })
-      const sent = await sendFromLink(connection, VersionedTransaction.deserialize(base64ToBytes(built.transaction)), wallet.current)
+      const sent = await sendFromLink(connection, VersionedTransaction.deserialize(base64ToBytes(built.transaction)), wallet.current, signTransaction)
       if (!sent) return
       reportUsage(built.usageId, sent.signature)
       if (sent.failed) throw new Error("The claim failed on-chain. Nothing moved, and the gift is still in the link. Try again.")
@@ -83,6 +115,40 @@ export function ClaimPage() {
               <Loader2 aria-hidden="true" className="size-6 animate-spin text-muted-foreground" />
               <p className="text-small text-muted-foreground">Opening your gift…</p>
             </>
+          )}
+
+          {view.kind === "question" && (
+            <form onSubmit={tryAnswer} className="flex w-full flex-col items-center gap-4">
+              <span aria-hidden="true" className="grid size-14 place-items-center rounded-full bg-secondary">
+                <Gift className="size-6 text-muted-foreground" />
+              </span>
+              <div className="flex flex-col gap-1">
+                <p className="label-caps text-micro text-muted-foreground">Answer to open your gift</p>
+                <h2 className="font-display text-heading font-bold">{view.locked.question}</h2>
+              </div>
+              <label htmlFor="claim-answer" className="sr-only">
+                Your answer
+              </label>
+              <input
+                id="claim-answer"
+                type="text"
+                autoComplete="off"
+                autoFocus
+                value={answer}
+                onChange={(e) => {
+                  setAnswer(e.target.value)
+                  setWrong(false)
+                }}
+                placeholder="Your answer"
+                className="w-full rounded-row border border-hairline bg-background px-4 py-3 text-center text-lead outline-none focus:border-ink"
+              />
+              {wrong && <Notice tone="warning">Not quite. Try again.</Notice>}
+              <button type="submit" disabled={!answer.trim() || checking} className="btn-teal pill-48 w-full text-body">
+                {checking ? <Loader2 className="size-4 animate-spin" /> : <Gift className="size-4" strokeWidth={2} />}
+                {checking ? "Checking" : "Open my gift"}
+              </button>
+              <p className="text-micro text-muted-foreground">Case and spaces don&apos;t count. A number counts to two figures, so 1.5k and 1,500 match.</p>
+            </form>
           )}
 
           {view.kind === "invalid" && (
@@ -118,8 +184,8 @@ export function ClaimPage() {
                 </p>
               </div>
               <p className="text-small text-muted-foreground">
-                Claim it into your own wallet. You need no SOL: the link pays the network fee. It lands as {holding.symbol}
-                , which keeps earning, and you can withdraw it from Portfolio any time.
+                Claim it into your own wallet: your wallet approves it and pays the network fee, a tiny amount of SOL. It lands as{" "}
+                {holding.symbol}, which keeps earning, and you can withdraw it from Portfolio any time.
               </p>
               {error && <Notice tone="error">{error}</Notice>}
               {connected && publicKey ? (

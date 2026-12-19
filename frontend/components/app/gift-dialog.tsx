@@ -9,8 +9,9 @@ import { Check, Copy, Gift, Loader2 } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { RouteLogo } from "@/components/route-logo"
 import { ClaimAPI } from "@/lib/api/claim-api"
+import { cn } from "@/lib/utils"
 import { reportUsage } from "@/lib/api/usage"
-import { claimUrl, newLinkWallet, rememberLink, secretOf, updateLink } from "@/lib/claim-links"
+import { claimUrl, lockSecret, newLinkWallet, rememberLink, secretOf, updateLink } from "@/lib/claim-links"
 import { isDeclined, notSentText, sendAndWatch } from "@/lib/send-transaction"
 import { Notice, Row, base64ToBytes } from "./deposit-dialog"
 import type { Position } from "./portfolio"
@@ -44,6 +45,10 @@ export function GiftDialog({
   const [error, setError] = useState<string | null>(null)
   const [url, setUrl] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  // An optional question the person must answer before the link opens (lib/claim-links.ts)
+  const [asking, setAsking] = useState(false)
+  const [question, setQuestion] = useState("")
+  const [answer, setAnswer] = useState("")
   const abort = useRef<AbortController | null>(null)
   const held = position.holding.amount
 
@@ -58,6 +63,9 @@ export function GiftDialog({
     setError(null)
     setUrl(null)
     setCopied(false)
+    setAsking(false)
+    setQuestion("")
+    setAnswer("")
   }, [open])
 
   const onAmount = (value: string) => {
@@ -67,7 +75,8 @@ export function GiftDialog({
   }
 
   const typed = Number(amount)
-  const valid = all || (typed > 0 && typed <= held)
+  const questionReady = !asking || (question.trim().length >= 3 && answer.trim().length >= 1)
+  const valid = (all || (typed > 0 && typed <= held)) && questionReady
   const busy = status === "building" || status === "signing" || status === "confirming"
 
   const create = async () => {
@@ -82,6 +91,9 @@ export function GiftDialog({
       const linkWallet = newLinkWallet()
       const secret = secretOf(linkWallet)
       const link = linkWallet.publicKey.toBase58()
+      // A question link carries the secret locked with the answer: the sender keeps the plain secret to take it back
+      const asked = asking ? question.trim() : null
+      const shared = asked ? claimUrl(await lockSecret(secret, asked, answer)) : claimUrl(secret)
       const built = await ClaimAPI.gift({ sender: publicKey.toBase58(), link, routeId: position.routeId, ...(all ? { all: true } : { amount }) })
       if (signal.aborted) return
       // Kept before signing: if the tab closes mid-send, the link is still in Portfolio
@@ -94,6 +106,7 @@ export function GiftDialog({
         amount: built.amount,
         createdAt: Date.now(),
         signature: null,
+        ...(asked ? { question: asked, url: shared } : {}),
       })
       setStatus("signing")
       const outcome = await sendAndWatch({
@@ -122,7 +135,7 @@ export function GiftDialog({
       reportUsage(built.usageId, outcome.signature)
       if (outcome.failed) throw new Error("The gift failed on-chain. Nothing left your wallet.")
       updateLink(link, { signature: outcome.signature })
-      setUrl(claimUrl(secret))
+      setUrl(shared)
       setStatus("done")
       onDone()
     } catch (err) {
@@ -209,9 +222,67 @@ export function GiftDialog({
                 </div>
               </div>
 
+              <div className="flex flex-col gap-3 rounded-field bg-background px-4 py-3.5">
+                <div className="flex items-center justify-between gap-3">
+                  <span id="gift-question" className="label-caps text-micro">
+                    Ask a question first
+                  </span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={asking}
+                    aria-labelledby="gift-question"
+                    onClick={() => setAsking((on) => !on)}
+                    disabled={busy}
+                    className={cn("relative h-6 w-10 shrink-0 rounded-full transition-colors duration-200", asking ? "bg-primary" : "bg-secondary")}
+                  >
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "absolute left-0 top-1 size-4 rounded-full transition-transform duration-250",
+                        asking ? "translate-x-5 bg-primary-foreground" : "translate-x-1 bg-frame"
+                      )}
+                    />
+                  </button>
+                </div>
+                {asking && (
+                  <>
+                    <label className="flex flex-col gap-1.5">
+                      <span className="text-small text-muted-foreground">Question</span>
+                      <input
+                        type="text"
+                        maxLength={140}
+                        value={question}
+                        onChange={(e) => setQuestion(e.target.value)}
+                        disabled={busy}
+                        placeholder="What was $HERMES's all-time high market cap?"
+                        className="rounded-row border border-hairline bg-card px-3 py-2.5 text-lead outline-none focus:border-ink md:text-body"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1.5">
+                      <span className="text-small text-muted-foreground">Answer</span>
+                      <input
+                        type="text"
+                        maxLength={60}
+                        autoComplete="off"
+                        value={answer}
+                        onChange={(e) => setAnswer(e.target.value)}
+                        disabled={busy}
+                        placeholder="Your answer"
+                        className="rounded-row border border-hairline bg-card px-3 py-2.5 text-lead outline-none focus:border-ink md:text-body"
+                      />
+                    </label>
+                    <p className="text-micro text-muted-foreground">
+                      Case and spaces don&apos;t count, and a number counts to two figures, so 1.5k, 1,500 and $1,540 all match. The link
+                      only opens with the right answer.
+                    </p>
+                  </>
+                )}
+              </div>
+
               <dl className="m-0 flex flex-col gap-2 text-small">
                 <Row label="What they get">{position.holding.symbol}, still earning in {position.name}</Row>
-                <Row label="Claim fee">Paid from your wallet, about 0.001 SOL</Row>
+                <Row label="Claim fee">Paid by whoever claims it</Row>
                 {capUsd !== null && <Row label="Most per link">${capUsd} in beta</Row>}
                 <Row label="Hermes fee">None</Row>
               </dl>

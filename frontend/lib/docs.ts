@@ -301,6 +301,7 @@ export const DOC_GROUPS: DocGroup[] = [
         sections: [
           { id: "how", title: "How a claim link works" },
           { id: "claiming", title: "Claiming one" },
+          { id: "question", title: "Asking a question first" },
           { id: "safe", title: "Keeping a link safe" },
           { id: "good-to-know", title: "Good to know" },
         ],

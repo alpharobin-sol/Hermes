@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   // The preview a pasted link shows (opengraph-image.tsx): what it is, never what it holds
   openGraph: {
     title: "You've been sent a gift on Hermes",
-    description: "A position that keeps earning on Solana. Open the link to claim it into your own wallet. No SOL needed.",
+    description: "A position that keeps earning on Solana. Open the link to claim it into your own wallet.",
     url: "/app/claim",
     siteName: "Hermes",
     type: "website",
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     site: "@Hermes_agg",
     title: "You've been sent a gift on Hermes",
-    description: "A position that keeps earning on Solana. Open the link to claim it into your own wallet. No SOL needed.",
+    description: "A position that keeps earning on Solana. Open the link to claim it into your own wallet.",
   },
 }
 
