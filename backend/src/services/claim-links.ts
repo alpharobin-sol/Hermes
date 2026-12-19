@@ -16,9 +16,9 @@ import { getRoute, HERMES_ROUTES, InputToken, RouteConfig, TOKENS } from '../reg
 import { connection } from './rates';
 import { heldTokenValue, holdsToken } from './cross-token';
 import { compileMarked, fitsPacket } from './hermes-mark';
-import { budgetInstructions, priorityFeeMicroLamports, PRIORITY_FEE_CAP_LAMPORTS } from './compute-budget';
+import { budgetInstructions, capPrice } from './compute-budget';
 
-// Compute limits for a gift and a claim, measured well under these; with a priority fee they land promptly when Solana is busy
+// Compute limits for a gift and a claim, measured well under these
 const GIFT_UNITS = 80_000;
 const CLAIM_UNITS = 120_000;
 
@@ -141,6 +141,27 @@ export interface GiftBuild {
 }
 
 /**
+ * The base fee first (owner's call, 19 Dec 2026): a priority fee only when Solana is busy for these accounts, that is
+ * when most recent transactions touching them paid one; then their 75th percentile, capped at 0.0002 SOL. A wallet
+ * that can't cover it still goes at the base fee (`withFee` in the builders).
+ */
+async function busyFee(accounts: PublicKey[], units: number): Promise<TransactionInstruction[]> {
+  try {
+    const fees = (await connection.getRecentPrioritizationFees({ lockedWritableAccounts: accounts })).map((f) => f.prioritizationFee).sort((a, b) => a - b);
+    if (!fees.length || fees[Math.floor(fees.length / 2)] === 0) return [];
+    const price = capPrice(fees[Math.floor(fees.length * 0.75)], units);
+    return price > 0 ? budgetInstructions(units, price) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** A simulation that failed for want of SOL */
+function shortOfSol(err: unknown, logs: string[] | null): boolean {
+  return /InsufficientFunds/.test(JSON.stringify(err)) || (logs ?? []).some((l) => /insufficient lamports/i.test(l));
+}
+
+/**
  * The gift: `amount` of a position's token from the sender's wallet to the link wallet, and the SOL its claim needs
  */
 export async function buildGift(request: { sender: string; link: string; routeId: string; amount?: string | number; all?: boolean; sponsor?: boolean }): Promise<GiftBuild> {
@@ -164,7 +185,7 @@ export async function buildGift(request: { sender: string; link: string; routeId
   if (g.native) {
     // Plain SOL: what the wallet can give after the link's account, a sponsored claim's SOL, the fee and its own minimum
     const [balance, walletMinimum] = await Promise.all([connection.getBalance(sender, 'confirmed'), rentFor(0)]);
-    held = BigInt(Math.max(0, balance - accountRent - sponsored - FEE_LAMPORTS - PRIORITY_FEE_CAP_LAMPORTS - walletMinimum));
+    held = BigInt(Math.max(0, balance - accountRent - sponsored - FEE_LAMPORTS - walletMinimum));
   } else {
     const fromInfo = await connection.getAccountInfo(from);
     if (!fromInfo) throw new DepositError(`This wallet holds no ${g.symbol}.`, 400);
@@ -204,15 +225,20 @@ export async function buildGift(request: { sender: string; link: string; routeId
   }
   if (sponsored > 0) instructions.push(SystemProgram.transfer({ fromPubkey: sender, toPubkey: link, lamports: sponsored }));
 
-  instructions.unshift(...budgetInstructions(GIFT_UNITS, await priorityFeeMicroLamports(connection, [sender, linkAccount])));
+  const fee = await busyFee([sender, linkAccount], GIFT_UNITS);
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
-  const transaction = compileMarked({ payer: sender, recentBlockhash: blockhash, instructions });
-  const simulated = await connection.simulateTransaction(transaction, { sigVerify: false, replaceRecentBlockhash: true });
+  let transaction = compileMarked({ payer: sender, recentBlockhash: blockhash, instructions: [...fee, ...instructions] });
+  let simulated = await connection.simulateTransaction(transaction, { sigVerify: false, replaceRecentBlockhash: true });
+  if (simulated.value.err && fee.length && shortOfSol(simulated.value.err, simulated.value.logs)) {
+    // Not enough SOL for the priority fee: the base fee alone
+    transaction = compileMarked({ payer: sender, recentBlockhash: blockhash, instructions });
+    simulated = await connection.simulateTransaction(transaction, { sigVerify: false, replaceRecentBlockhash: true });
+  }
   if (simulated.value.err) {
-    const lacksSol = JSON.stringify(simulated.value.err).includes('InsufficientFundsForRent') || (simulated.value.logs ?? []).some((l) => /insufficient lamports/i.test(l));
+    const lacksSol = shortOfSol(simulated.value.err, simulated.value.logs);
     throw new SimulationError(
       lacksSol
-        ? `Your wallet needs about ${((accountRent + FEE_LAMPORTS + PRIORITY_FEE_CAP_LAMPORTS + sponsored) / 1e9).toFixed(4)} SOL for the link's token account${sponsored ? ', the claim\'s fee' : ''} and the network fee. What the claim doesn't use comes back to you.`
+        ? `Your wallet needs about ${((accountRent + FEE_LAMPORTS + sponsored) / 1e9).toFixed(4)} SOL for the link's token account${sponsored ? ', the claim\'s fee' : ''} and the network fee. What the claim doesn't use comes back to you.`
         : 'The gift failed in simulation. Nothing has moved.'
     );
   }
@@ -390,7 +416,7 @@ export async function buildClaim(request: { link: string; recipient: string }): 
   // what it doesn't spend goes back to the sender. The claimer needs no SOL.
   const sponsoredCost = ONE_SIGNATURE_FEE + (toExists ? 0 : accountRent);
   const sponsored = linkLamports >= sponsoredCost;
-  const solNeeded = sponsored ? 0 : FEE_LAMPORTS + PRIORITY_FEE_CAP_LAMPORTS + (toExists ? 0 : accountRent);
+  const solNeeded = sponsored ? 0 : FEE_LAMPORTS + (toExists ? 0 : accountRent);
   if (!sponsored && recipientLamports + linkLamports < solNeeded) {
     throw new DepositError(
       `Claiming takes about ${(solNeeded / 1e9).toFixed(5)} SOL from your wallet for the network fee${toExists ? '' : ` and your ${g.symbol} account`}. Add a little SOL, then claim again.`,
@@ -425,12 +451,17 @@ export async function buildClaim(request: { link: string; recipient: string }): 
     instructions.push(SystemProgram.transfer({ fromPubkey: link, toPubkey: recipient, lamports: linkLamports }));
   }
 
-  // The claimer pays its own claim, so it gets a priority fee; a sponsored claim keeps to the base fee the sponsor sent
-  if (!sponsored) instructions.unshift(...budgetInstructions(CLAIM_UNITS, await priorityFeeMicroLamports(connection, [payer, link])));
+  // A priority fee only when Solana is busy and the claimer pays; a sponsored claim keeps to the base fee the sponsor sent
+  const fee = sponsored ? [] : await busyFee([payer, link], CLAIM_UNITS);
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
-  const transaction = compileMarked({ payer, recentBlockhash: blockhash, instructions });
+  let transaction = compileMarked({ payer, recentBlockhash: blockhash, instructions: [...fee, ...instructions] });
   if (!fitsPacket(transaction)) throw new DepositError('This claim is too large to send. Contact Hermes.', 500);
-  const simulated = await connection.simulateTransaction(transaction, { sigVerify: false, replaceRecentBlockhash: true });
+  let simulated = await connection.simulateTransaction(transaction, { sigVerify: false, replaceRecentBlockhash: true });
+  if (simulated.value.err && fee.length && shortOfSol(simulated.value.err, simulated.value.logs)) {
+    // Not enough SOL for the priority fee: the base fee alone
+    transaction = compileMarked({ payer, recentBlockhash: blockhash, instructions });
+    simulated = await connection.simulateTransaction(transaction, { sigVerify: false, replaceRecentBlockhash: true });
+  }
   if (simulated.value.err) {
     const short = /InsufficientFunds|AccountNotFound/.test(JSON.stringify(simulated.value.err)) || (simulated.value.logs ?? []).some((l) => /insufficient lamports/i.test(l));
     throw new SimulationError(
