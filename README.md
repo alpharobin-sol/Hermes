@@ -226,7 +226,7 @@ Where: **Android** is the native app, **Site** is [hermesagg.xyz](https://www.he
 | **A wallet with no SOL** | Says what to send before anything is built, in place of a failed simulation | Site, Android, API | 13 Dec |
 | **Nysa RWA Prime** | A USDC vault Nysa curates on Kamino, lending to borrowers who post tokenized real-world assets: deposit, Pay with, withdraw and Reroute | Site, Android, API | 15 Dec |
 | **JupUSD Earn** | Jupiter's stablecoin lent through Jupiter Lend for jlJupUSD: a third token beside SOL and USDC, with deposit, Pay with, withdraw, Reroute and a check of JupUSD against $1 | Site, API (Android with its next update) | 18 Dec |
-| **Claim links** | Gift a staking token or a Jupiter Lend position with a link. The one-time wallet's key stays in the link, the person who opens it claims into their own wallet and pays the claim's fee, a link can ask a question that must be answered first, a pasted link shows a preview card, and both transactions carry Hermes's mark | Site, API (Android later) | 19 Dec |
+| **Claim links** | Gift a staking token or a Jupiter Lend position with a link. The one-time wallet's key stays in the link, the person who opens it claims into their own wallet and pays the claim's fee unless the sender turns on Sponsor gas, a link can ask a question that must be answered first, a pasted link shows a preview card, and both transactions carry Hermes's mark | Site, API, Android (from the next over-the-air update) | 19 Dec |
 | **Share card** | Portfolio draws a card of what a wallet earns, one position or all of them, with the live APY and Safety Score read on the server and amounts shown or hidden, to download or share; no wallet address on it | Site | 19 Dec |
 
 ### For developers, AI agents and partners

@@ -9,7 +9,7 @@ import { Gift, Loader2, Wallet } from "lucide-react"
 import { RouteLogo } from "@/components/route-logo"
 import { ClaimAPI, type LinkContents } from "@/lib/api/claim-api"
 import { reportUsage } from "@/lib/api/usage"
-import { readLocked, sendFromLink, walletFromSecret, type LockedLink } from "@/lib/claim-links"
+import { ClaimError, claimErrorText, readLocked, sendFromLink, walletFromSecret, type LockedLink } from "@/lib/claim-links"
 import { base64ToBytes, Notice } from "./deposit-dialog"
 import { ConnectWalletDialog } from "./wallet-connect/CustomConnectKit"
 
@@ -48,7 +48,7 @@ export function ClaimPage() {
     setView({ kind: "reading" })
     ClaimAPI.contents(opened.publicKey.toBase58())
       .then((contents) => setView(contents.status === "ready" ? { kind: "ready", contents } : { kind: "empty" }))
-      .catch((err) => setView({ kind: "error", message: err instanceof Error ? err.message : String(err) }))
+      .catch((err) => setView({ kind: "error", message: claimErrorText(err, "Nothing has moved.") }))
   }
 
   // A question link opens only with the right answer: it unlocks the link wallet's key
@@ -94,10 +94,10 @@ export function ClaimPage() {
       const sent = await sendFromLink(connection, VersionedTransaction.deserialize(base64ToBytes(built.transaction)), wallet.current, signTransaction)
       if (!sent) return
       reportUsage(built.usageId, sent.signature)
-      if (sent.failed) throw new Error("The claim failed on-chain. Nothing moved, and the gift is still in the link. Try again.")
+      if (sent.failed) throw new ClaimError("The claim failed on-chain. Nothing moved, and the gift is still in the link. Try again.")
       setView({ kind: "done", signature: sent.signature, symbol: built.symbol, amount: built.amount })
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(claimErrorText(err, "Nothing moved, and the gift is still in the link."))
     } finally {
       setClaiming(false)
     }
@@ -184,7 +184,9 @@ export function ClaimPage() {
                 </p>
               </div>
               <p className="text-small text-muted-foreground">
-                Claim it into your own wallet: your wallet approves it and pays the network fee, a tiny amount of SOL. It lands as{" "}
+                {view.kind === "ready" && view.contents.sponsored
+                  ? "Claim it into your own wallet. The sender covered the network fee, so you need no SOL. It lands as "
+                  : "Claim it into your own wallet: your wallet approves it and pays the network fee, a tiny amount of SOL. It lands as "}
                 {holding.symbol}, which keeps earning, and you can withdraw it from Portfolio any time.
               </p>
               {error && <Notice tone="error">{error}</Notice>}

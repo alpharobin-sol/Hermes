@@ -41,6 +41,17 @@ import { DepositError, SimulationError } from './errors';
 export const CLAIM_LINK_CAP_USD = Number(process.env.CLAIM_LINK_CAP_USD) > 0 ? Number(process.env.CLAIM_LINK_CAP_USD) : 250;
 const FEE_LAMPORTS = 10_000; // two signatures (the claimer's and the link wallet's), no priority fee
 const TOKEN_ACCOUNT_BYTES = 165;
+const ONE_SIGNATURE_FEE = 5_000; // a sponsored claim: the link wallet alone signs and pays
+
+/**
+ * What a sponsored link carries in SOL (owner's ask, 19 Dec 2026: "Sponsor gas", a toggle the sender sets): the claim's
+ * fee and the claimer's token account, so the claimer needs no SOL at all, and never less than a wallet's own minimum,
+ * so the link wallet is a valid account until it is emptied. What the claim doesn't spend goes back to the sender.
+ */
+async function sponsorLamports(): Promise<{ lamports: number; accountRent: number }> {
+  const [accountRent, walletMinimum] = await Promise.all([rentFor(TOKEN_ACCOUNT_BYTES), rentFor(0)]);
+  return { lamports: Math.max(walletMinimum, ONE_SIGNATURE_FEE + accountRent), accountRent };
+}
 
 export interface Giftable {
   route: RouteConfig;
@@ -95,7 +106,7 @@ export interface GiftBuild {
 /**
  * The gift: `amount` of a position's token from the sender's wallet to the link wallet, and the SOL its claim needs
  */
-export async function buildGift(request: { sender: string; link: string; routeId: string; amount?: string | number; all?: boolean }): Promise<GiftBuild> {
+export async function buildGift(request: { sender: string; link: string; routeId: string; amount?: string | number; all?: boolean; sponsor?: boolean }): Promise<GiftBuild> {
   assertMainnet();
   const sender = new PublicKey(request.sender);
   const link = new PublicKey(request.link);
@@ -127,6 +138,8 @@ export async function buildGift(request: { sender: string; link: string; routeId
   // The claimer pays the claim (owner's call, 19 Dec 2026), so the gift sends no SOL: only the link wallet's token
   // account, whose rent goes back to the sender when the link is claimed or taken back
   const accountRent = await rentFor(TOKEN_ACCOUNT_BYTES);
+  // Sponsored: the gift also carries the claim's SOL, so the person claiming needs none
+  const sponsored = request.sponsor ? (await sponsorLamports()).lamports : 0;
   const linkAccount = getAssociatedTokenAddressSync(g.mint, link, true, program);
   const instructions: TransactionInstruction[] = [
     createAssociatedTokenAccountIdempotentInstruction(sender, linkAccount, link, g.mint, program),
@@ -134,6 +147,7 @@ export async function buildGift(request: { sender: string; link: string; routeId
   ];
   // Taking the whole position closes the sender's emptied account, its rent back, like a full withdrawal
   if (raw === held) instructions.push(createCloseAccountInstruction(from, sender, sender, [], program));
+  if (sponsored > 0) instructions.push(SystemProgram.transfer({ fromPubkey: sender, toPubkey: link, lamports: sponsored }));
 
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
   const transaction = compileMarked({ payer: sender, recentBlockhash: blockhash, instructions });
@@ -142,7 +156,7 @@ export async function buildGift(request: { sender: string; link: string; routeId
     const lacksSol = JSON.stringify(simulated.value.err).includes('InsufficientFundsForRent') || (simulated.value.logs ?? []).some((l) => /insufficient lamports/i.test(l));
     throw new SimulationError(
       lacksSol
-        ? `Your wallet needs about ${((accountRent + FEE_LAMPORTS) / 1e9).toFixed(4)} SOL for the link's token account and the fee. The rent comes back when the link is claimed.`
+        ? `Your wallet needs about ${((accountRent + FEE_LAMPORTS + sponsored) / 1e9).toFixed(4)} SOL for the link's token account${sponsored ? ', the claim\'s fee' : ''} and the network fee. What the claim doesn't use comes back to you.`
         : 'The gift failed in simulation. Nothing has moved.'
     );
   }
@@ -154,13 +168,14 @@ export async function buildGift(request: { sender: string; link: string; routeId
     value: inRouteToken.toDecimalPlaces(6).toFixed(),
     valueToken: g.route.token,
     usd,
-    fundingSol: '0',
+    fundingSol: new Decimal(sponsored).div(1e9).toFixed(),
     lastValidBlockHeight,
   };
 }
 
 export interface LinkContents {
   status: 'ready' | 'empty' | 'unknown';
+  sponsored?: boolean; // the sender covered the claim's fee
   holdings: {
     routeId: string;
     routeName: string;
@@ -243,7 +258,8 @@ export async function linkContents(linkAddress: string, apyOf: (routeId: string)
       };
     })
   );
-  return { status: 'ready', holdings };
+  const [lamports, sponsor] = await Promise.all([connection.getBalance(link, 'confirmed'), sponsorLamports()]);
+  return { status: 'ready', sponsored: lamports >= sponsor.lamports, holdings };
 }
 
 export interface ClaimBuild {
@@ -254,6 +270,7 @@ export interface ClaimBuild {
   value: string; // in the route's own token
   valueToken: string;
   reclaim: boolean;
+  sponsored: boolean; // the link pays the claim: only its key signs
   solNeeded: string; // SOL the claimer's wallet spends: the fee and, if it has none, its token account
   lastValidBlockHeight: number;
 }
@@ -305,32 +322,43 @@ export async function buildClaim(request: { link: string; recipient: string }): 
   const toExists = !!toInfo;
   // What the claimer's wallet spends: the fee, and its token account if it has none. A link made before 19 Dec carries
   // SOL for this, swept to the claimer in the same transaction, so only what it lacks must already be there.
-  const solNeeded = FEE_LAMPORTS + (toExists ? 0 : accountRent);
-  if (recipientLamports + linkLamports < solNeeded) {
+  // A sponsored link carries the claim's SOL: it pays the fee and the claimer's token account, it alone signs, and
+  // what it doesn't spend goes back to the sender. The claimer needs no SOL.
+  const sponsoredCost = ONE_SIGNATURE_FEE + (toExists ? 0 : accountRent);
+  const sponsored = linkLamports >= sponsoredCost;
+  const solNeeded = sponsored ? 0 : FEE_LAMPORTS + (toExists ? 0 : accountRent);
+  if (!sponsored && recipientLamports + linkLamports < solNeeded) {
     throw new DepositError(
       `Claiming takes about ${(solNeeded / 1e9).toFixed(5)} SOL from your wallet for the network fee${toExists ? '' : ` and your ${g.symbol} account`}. Add a little SOL, then claim again.`,
       400
     );
   }
   const refund = sender ?? recipient;
+  const payer = sponsored ? link : recipient;
 
   const instructions: TransactionInstruction[] = [];
-  if (!toExists) instructions.push(createAssociatedTokenAccountIdempotentInstruction(recipient, to, recipient, gift.mint, gift.program));
+  if (!toExists) instructions.push(createAssociatedTokenAccountIdempotentInstruction(payer, to, recipient, gift.mint, gift.program));
   instructions.push(createTransferCheckedInstruction(gift.address, gift.mint, to, link, gift.amount, g.decimals, [], gift.program));
   // Close every token account of the link wallet: the gift's, now empty, and any empty one left behind
   for (const a of accounts) {
     if (a.address.equals(gift.address) || a.amount === 0n) instructions.push(createCloseAccountInstruction(a.address, refund, link, [], a.program));
   }
-  if (linkLamports > 0) instructions.push(SystemProgram.transfer({ fromPubkey: link, toPubkey: recipient, lamports: linkLamports }));
+  if (sponsored) {
+    // Everything the claim didn't spend, back to the sender, so the link wallet ends empty
+    const left = linkLamports - sponsoredCost;
+    if (left > 0) instructions.push(SystemProgram.transfer({ fromPubkey: link, toPubkey: refund, lamports: left }));
+  } else if (linkLamports > 0) {
+    instructions.push(SystemProgram.transfer({ fromPubkey: link, toPubkey: recipient, lamports: linkLamports }));
+  }
 
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
-  const transaction = compileMarked({ payer: recipient, recentBlockhash: blockhash, instructions });
+  const transaction = compileMarked({ payer, recentBlockhash: blockhash, instructions });
   if (!fitsPacket(transaction)) throw new DepositError('This claim is too large to send. Contact Hermes.', 500);
   const simulated = await connection.simulateTransaction(transaction, { sigVerify: false, replaceRecentBlockhash: true });
   if (simulated.value.err) {
     const short = /InsufficientFunds|AccountNotFound/.test(JSON.stringify(simulated.value.err)) || (simulated.value.logs ?? []).some((l) => /insufficient lamports/i.test(l));
     throw new SimulationError(
-      short
+      short && !sponsored
         ? `Claiming takes about ${(solNeeded / 1e9).toFixed(5)} SOL from your wallet. Add a little SOL, then claim again.`
         : 'The claim failed in simulation. Nothing has moved. Try again shortly.'
     );
@@ -345,6 +373,7 @@ export async function buildClaim(request: { link: string; recipient: string }): 
     value: inRouteToken.toDecimalPlaces(6).toFixed(),
     valueToken: g.route.token,
     reclaim: false,
+    sponsored,
     solNeeded: new Decimal(solNeeded).div(1e9).toFixed(),
     lastValidBlockHeight,
   };

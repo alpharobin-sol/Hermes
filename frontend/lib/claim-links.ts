@@ -238,9 +238,27 @@ export function forgetLink(address: string) {
   save(sentLinks().filter((l) => l.link !== address))
 }
 
+/** A message written for the person, safe to show as it is. Anything else is a technical error, shown in plain words. */
+export class ClaimError extends Error {}
+
+/**
+ * What to show when a claim, a gift or a take-back stops: what happened, whether anything moved, and what to do. A
+ * technical error (a library's, the network's) never reaches the screen; it goes to the console for whoever debugs it.
+ */
+export function claimErrorText(err: unknown, nothingMoved: string): string {
+  if (err instanceof ClaimError) return err.message
+  const text = err instanceof Error ? err.message : String(err)
+  if (/declin|reject|denied|cancel/i.test(text) || (err as { code?: unknown })?.code === 4001) return `You declined in your wallet. ${nothingMoved}`
+  console.error("Claim link:", err)
+  if (/failed to fetch|network|load failed|timed? ?out/i.test(text)) return `Hermes couldn't be reached. Check your connection and try again. ${nothingMoved}`
+  if (/blockhash/i.test(text)) return `That took too long and expired. ${nothingMoved} Try again.`
+  return `Something went wrong before anything was sent. ${nothingMoved} Try again.`
+}
+
 /**
  * Sends a claim: the claimer's wallet signs first as the fee payer (it may add its own checks to the message), then
- * the link wallet signs for its tokens over that same message, then Hermes sends it and follows it to the chain
+ * the link wallet signs for its tokens over that same message, then Hermes sends it and follows it to the chain. A
+ * sponsored link pays its own fee, so the link wallet alone signs.
  */
 export async function sendFromLink(
   connection: import("@solana/web3.js").Connection,
@@ -249,8 +267,11 @@ export async function sendFromLink(
   signTransaction: ((tx: import("@solana/web3.js").VersionedTransaction) => Promise<import("@solana/web3.js").VersionedTransaction>) | undefined,
   signal?: AbortSignal
 ): Promise<{ signature: string; failed: boolean } | null> {
-  if (!signTransaction) throw new Error("This wallet can't sign a claim here. Try Phantom or Solflare.")
-  const signed = await signTransaction(transaction)
+  // A sponsored link pays its own claim: only the link wallet signs, so the claimer's wallet has nothing to approve
+  const linkOnly =
+    transaction.message.header.numRequiredSignatures === 1 && transaction.message.staticAccountKeys[0].equals(wallet.publicKey)
+  if (!linkOnly && !signTransaction) throw new ClaimError("This wallet can't sign a claim here. Try Phantom or Solflare.")
+  const signed = linkOnly ? transaction : await signTransaction!(transaction)
   if (signal?.aborted) return null
   signed.sign([wallet])
   const raw = signed.serialize()
@@ -258,7 +279,7 @@ export async function sendFromLink(
   const test = await connection.simulateTransaction(signed, { commitment: "confirmed" })
   if (test.value.err) {
     const short = JSON.stringify(test.value.err).includes("InsufficientFunds") || (test.value.logs ?? []).some((l) => /insufficient lamports/i.test(l))
-    throw new Error(
+    throw new ClaimError(
       short
         ? "Your wallet needs a little SOL for the network fee. Add about 0.001 SOL, then claim again. Nothing has moved."
         : "The claim failed the network's test run. Nothing has moved. Try again shortly."
@@ -278,10 +299,35 @@ export async function sendFromLink(
     // Not seen yet: send the same bytes again, as Hermes does with every transaction it sends
     connection.sendRawTransaction(raw, { skipPreflight: true, maxRetries: 0 }).catch(() => {})
   }
-  throw new Error(`Hermes didn't see the claim land in time. Check it on Solscan before trying again: ${signature}`)
+  throw new ClaimError(`Hermes didn't see the claim land in time. Check it on Solscan before trying again: ${signature}`)
 }
 
-// The transaction's id: its fee payer's signature
+// The transaction's id: its fee payer's signature, 64 bytes in base58 (not an address, so not a PublicKey)
 function bs58Signature(tx: import("@solana/web3.js").VersionedTransaction): string {
-  return new PublicKey(tx.signatures[0]).toBase58()
+  return base58(tx.signatures[0])
+}
+
+const ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+
+function base58(bytes: Uint8Array): string {
+  const digits: number[] = []
+  for (const byte of bytes) {
+    let carry = byte
+    for (let i = 0; i < digits.length; i++) {
+      carry += digits[i] << 8
+      digits[i] = carry % 58
+      carry = (carry / 58) | 0
+    }
+    while (carry > 0) {
+      digits.push(carry % 58)
+      carry = (carry / 58) | 0
+    }
+  }
+  let out = ""
+  for (const byte of bytes) {
+    if (byte !== 0) break
+    out += "1"
+  }
+  for (let i = digits.length - 1; i >= 0; i--) out += ALPHABET[digits[i]]
+  return out
 }
