@@ -19,6 +19,7 @@ const giftSchema = z
     routeId: z.string().min(1),
     amount: amountSchema.optional(),
     all: z.boolean().optional(),
+    sponsor: z.boolean().optional(), // the gift carries the claim's SOL
   })
   .refine((body) => body.all || body.amount !== undefined, 'Enter an amount to gift');
 

@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Address } from '@solana/kit'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as Clipboard from 'expo-clipboard'
@@ -11,6 +11,7 @@ import { AlertChannels, useAlertState } from '@/features/hermes/alert-channels'
 import { followPositions, stopFollowingPositions, syncHeld } from '@/features/hermes/alerts'
 import { track, useAnalyticsPage } from '@/features/hermes/analytics'
 import { HERMES_SITE, type Attribution, type PegToken, type Route } from '@/features/hermes/api'
+import { Claims } from '@/features/hermes/claim-links'
 import { useBalance, usePeg, useRoutes } from '@/features/hermes/data'
 import { amountText, gapText, pctText, shortAddress, usdText } from '@/features/hermes/format'
 import {
@@ -25,6 +26,7 @@ import {
   type HeldPortfolio,
   type HeldPosition,
 } from '@/features/hermes/positions'
+import { SentLinks } from '@/features/hermes/sent-links'
 import { errorText, isDeclined } from '@/features/hermes/solana'
 import { fonts, radius, tabular, type, useTheme } from '@/features/hermes/theme'
 import { forgetWidgetWallet, rememberWidgetWallet } from '@/features/hermes/widget'
@@ -92,6 +94,14 @@ export default function PortfolioScreen() {
   useEffect(() => {
     if (portfolio.data) syncHeld(heldKey ? heldKey.split(',') : [], complete)
   }, [portfolio.data, heldKey, complete])
+  // Which positions can be gifted through a claim link: tokens that sit in the wallet (staking tokens, Jupiter Lend)
+  const claimTerms = useQuery({
+    queryKey: ['claim-terms'],
+    queryFn: Claims.terms,
+    enabled: held.length > 0,
+    staleTime: 10 * 60_000,
+  })
+  const giftable = new Set((claimTerms.data?.routes ?? []).map((r) => r.routeId))
   // A refresh asks Hermes to read the wallet again
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['portfolio', address] })
 
@@ -124,6 +134,14 @@ export default function PortfolioScreen() {
             Connect wallet
           </Button>
           {connectError ? <Notice>{connectError}</Notice> : null}
+          <Button
+            kind="soft"
+            icon="gift-outline"
+            style={{ alignSelf: 'stretch' }}
+            onPress={() => router.push('/claim')}
+          >
+            Claim a gift
+          </Button>
         </Plaque>
       </Screen>
     )
@@ -207,6 +225,7 @@ export default function PortfolioScreen() {
                   position={position}
                   peg={pegById.get(position.routeId)}
                   routes={liveRoutes}
+                  giftable={giftable.has(position.routeId)}
                 />
               ))}
               <FollowPositions ids={held.map((p) => p.routeId)} />
@@ -222,6 +241,12 @@ export default function PortfolioScreen() {
               ) : null}
             </View>
           ) : null}
+
+          <SentLinks onChanged={refresh} />
+
+          <Button kind="soft" icon="gift-outline" style={{ marginTop: 8 }} onPress={() => router.push('/claim')}>
+            Claim a gift
+          </Button>
         </>
       ) : null}
     </Screen>
@@ -505,10 +530,12 @@ function PositionCard({
   position,
   peg,
   routes,
+  giftable,
 }: {
   position: HeldPosition
   peg: PegToken | undefined
   routes: Route[]
+  giftable: boolean
 }) {
   const { c } = useTheme()
   // Fewer decimals on a large holding, so the token's name keeps its line on a phone
@@ -619,6 +646,17 @@ function PositionCard({
         {!better && reroutable ? (
           <Button kind="soft" size={36} style={{ flex: 1 }} disabled={routes.length === 0} onPress={() => reroute()}>
             Reroute
+          </Button>
+        ) : null}
+        {giftable ? (
+          <Button
+            kind="soft"
+            size={36}
+            icon="gift-outline"
+            style={{ flex: 1 }}
+            onPress={() => router.push({ pathname: '/gift/[id]', params: { id: position.routeId } })}
+          >
+            Gift
           </Button>
         ) : null}
       </View>

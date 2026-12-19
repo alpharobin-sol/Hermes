@@ -7,9 +7,10 @@ import { Check, Copy, Gift, Loader2 } from "lucide-react"
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { RouteLogo } from "@/components/route-logo"
+import { cn } from "@/lib/utils"
 import { ClaimAPI } from "@/lib/api/claim-api"
 import { reportUsage } from "@/lib/api/usage"
-import { claimUrl, lockSecret, newLinkWallet, rememberLink, secretOf, updateLink } from "@/lib/claim-links"
+import { ClaimError, claimErrorText, claimUrl, lockSecret, newLinkWallet, rememberLink, secretOf, updateLink } from "@/lib/claim-links"
 import { isDeclined, notSentText, sendAndWatch } from "@/lib/send-transaction"
 import { Notice, base64ToBytes } from "./deposit-dialog"
 import type { Position } from "./portfolio"
@@ -46,6 +47,8 @@ export function GiftDialog({
   // An optional question the person must answer before the link opens (lib/claim-links.ts)
   const [question, setQuestion] = useState("")
   const [answer, setAnswer] = useState("")
+  // Sponsor gas: the gift also carries the claim's network fee, so the person claiming needs no SOL
+  const [sponsor, setSponsor] = useState(false)
   const abort = useRef<AbortController | null>(null)
   const held = position.holding.amount
 
@@ -62,6 +65,7 @@ export function GiftDialog({
     setCopied(false)
     setQuestion("")
     setAnswer("")
+    setSponsor(false)
   }, [open])
 
   const onAmount = (value: string) => {
@@ -92,7 +96,7 @@ export function GiftDialog({
       // A question link carries the secret locked with the answer: the sender keeps the plain secret to take it back
       const asked = asking ? question.trim() : null
       const shared = asked ? claimUrl(await lockSecret(secret, asked, answer)) : claimUrl(secret)
-      const built = await ClaimAPI.gift({ sender: publicKey.toBase58(), link, routeId: position.routeId, ...(all ? { all: true } : { amount }) })
+      const built = await ClaimAPI.gift({ sender: publicKey.toBase58(), link, routeId: position.routeId, sponsor, ...(all ? { all: true } : { amount }) })
       if (signal.aborted) return
       // Kept before signing: if the tab closes mid-send, the link is still in Portfolio
       rememberLink({
@@ -123,22 +127,22 @@ export function GiftDialog({
         walletName: wallet?.adapter.name,
       })
       if (outcome.kind === "stopped") return
-      if (outcome.kind === "declined") throw new Error("You declined in your wallet. Nothing was sent.")
+      if (outcome.kind === "declined") throw new ClaimError("You declined in your wallet. Nothing was sent.")
       if (outcome.kind === "expired") {
-        throw new Error(
+        throw new ClaimError(
           notSentText(outcome, "the gift", "Nothing left your wallet") ??
             "Your wallet didn't answer, and Hermes didn't see the gift land. Check Sent links in Portfolio before trying again."
         )
       }
       reportUsage(built.usageId, outcome.signature)
-      if (outcome.failed) throw new Error("The gift failed on-chain. Nothing left your wallet.")
+      if (outcome.failed) throw new ClaimError("The gift failed on-chain. Nothing left your wallet.")
       updateLink(link, { signature: outcome.signature })
       setUrl(shared)
       setStatus("done")
       onDone()
     } catch (err) {
       if (signal.aborted) return
-      setError(isDeclined(err) ? "You declined in your wallet. Nothing was sent." : err instanceof Error ? err.message : String(err))
+      setError(isDeclined(err) ? "You declined in your wallet. Nothing was sent." : claimErrorText(err, "Nothing left your wallet."))
       setStatus("error")
     }
   }
@@ -218,6 +222,32 @@ export function GiftDialog({
                   />
                   <span className="shrink-0 text-body font-semibold">{position.holding.symbol}</span>
                 </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3">
+                <span id="gift-sponsor" className="text-body font-medium">
+                  Sponsor gas
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={sponsor}
+                  aria-labelledby="gift-sponsor"
+                  disabled={busy}
+                  onClick={() => setSponsor((on) => !on)}
+                  className={cn(
+                    "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 disabled:opacity-50",
+                    sponsor ? "border-primary bg-primary" : "border-input bg-secondary"
+                  )}
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "absolute left-0.5 size-[18px] rounded-full transition-[translate,background-color] duration-150 ease-out",
+                      sponsor ? "translate-x-5 bg-primary-foreground" : "bg-card"
+                    )}
+                  />
+                </button>
               </div>
 
               <label className="flex flex-col gap-1.5">

@@ -8,7 +8,7 @@ import { Check, Copy, Loader2 } from "lucide-react"
 import { RouteLogo } from "@/components/route-logo"
 import { ClaimAPI } from "@/lib/api/claim-api"
 import { reportUsage } from "@/lib/api/usage"
-import { claimUrl, forgetLink, sendFromLink, sentLinks, updateLink, walletFromSecret, type SentLink } from "@/lib/claim-links"
+import { ClaimError, claimErrorText, claimUrl, forgetLink, sendFromLink, sentLinks, updateLink, walletFromSecret, type SentLink } from "@/lib/claim-links"
 import { base64ToBytes } from "./deposit-dialog"
 
 // The claim links this browser made (lib/claim-links.ts), with what each still holds, read from the chain. A link
@@ -78,12 +78,12 @@ export function SentLinks({ onChanged }: { onChanged?: () => void }) {
       const sent = await sendFromLink(connection, VersionedTransaction.deserialize(base64ToBytes(built.transaction)), wallet, signTransaction)
       if (!sent) return
       reportUsage(built.usageId, sent.signature)
-      if (sent.failed) throw new Error("Taking it back failed on-chain. It is still in the link.")
+      if (sent.failed) throw new ClaimError("Taking it back failed on-chain. It is still in the link.")
       updateLink(l.link, { settledAt: Date.now() })
       setStates((s) => ({ ...s, [l.link]: "claimed" }))
       onChanged?.()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(claimErrorText(err, "Nothing moved, and the gift is still in the link."))
     } finally {
       setBusy(null)
     }

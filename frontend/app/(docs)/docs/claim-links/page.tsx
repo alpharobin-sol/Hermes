@@ -31,13 +31,19 @@ export default function ClaimLinksDocs() {
           taps Claim. Their wallet approves the claim and pays its network fee, a tiny amount of SOL, plus their own token account
           if they don&apos;t have one yet. The link signs for its tokens, and they land in their wallet.
         </p>
+        <p>
+          Turn on Sponsor gas when you make a link and you pay the claim instead: the gift also puts about 0.0008 SOL in
+          the link, enough for the claim&apos;s network fee and the claimer&apos;s token account. The person claiming then
+          needs no SOL at all, and their wallet has nothing to approve. Whatever the claim doesn&apos;t use comes back to
+          you.
+        </p>
         <p>A link can be claimed once. After that it shows that it was claimed.</p>
       </Section>
 
       <Section slug="claim-links" id="question">
         <p>
-          Turn on Ask a question first when you make a link, and write the question and its answer. The person who opens
-          the link sees only the question. The link&apos;s key is locked with the answer, so the gift opens only once they
+          Write a question and its answer when you make a link. The person who opens
+          the link sees only the question. The link&apos;s key is encrypted with the answer, so the gift opens only once they
           answer right.
         </p>
         <List>
@@ -77,7 +83,7 @@ export default function ClaimLinksDocs() {
           </li>
           <li>While in beta, one link holds at most $250.</li>
           <li>Only staking tokens and Jupiter Lend positions can be gifted: they are tokens a wallet holds.</li>
-          <li>Hermes charges no fee. You pay the gift&apos;s network fee, and whoever claims pays the claim&apos;s.</li>
+          <li>Hermes charges no fee. You pay the gift&apos;s network fee, and whoever claims pays the claim&apos;s, unless you sponsor it.</li>
           <li>
             Both transactions are public on Solana, like any other: the gift shows your wallet sending to the link wallet,
             and the claim shows the link wallet sending to theirs. Hermes records them like every transaction it builds.
