@@ -55,6 +55,10 @@ export default function ClaimLinksDocs() {
 
       <Section slug="claim-links" id="good-to-know">
         <List>
+          <li>
+            The link holds no wallet address, yours or anyone&apos;s: only the code after the <C>#</C>, and its preview
+            names no amount and no sender.
+          </li>
           <li>While in beta, one link holds at most $250.</li>
           <li>Only staking tokens and Jupiter Lend positions can be gifted: they are tokens a wallet holds.</li>
           <li>Hermes charges no fee. The sender pays the network fee and the SOL the claim needs.</li>
