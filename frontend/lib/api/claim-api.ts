@@ -4,7 +4,7 @@ import { ClaimError } from "../claim-links"
 import { getFullUrl } from "./yield-api"
 
 export interface ClaimTerms {
-  capUsd: number
+  capUsd: number | null
   routes: { routeId: string; symbol: string; mint: string }[]
 }
 

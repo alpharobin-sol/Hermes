@@ -155,7 +155,7 @@ const SOL_TO_WITHDRAW = 0.001
 function WalletBalances({ prices, holds, onGifted }: { prices: Portfolio["prices"] | null; holds: boolean; onGifted: () => void }) {
   const { balances } = useTokenBalances()
   // Gift the wallet's own SOL, USDC or JupUSD as a claim link, like a position (owner's ask, 19 Dec 2026)
-  const [terms, setTerms] = useState<{ capUsd: number; routes: { routeId: string }[] } | null>(null)
+  const [terms, setTerms] = useState<{ capUsd: number | null; routes: { routeId: string }[] } | null>(null)
   const [gifting, setGifting] = useState<Position | null>(null)
   const [giftOpen, setGiftOpen] = useState(false)
   useEffect(() => {

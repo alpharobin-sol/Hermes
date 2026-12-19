@@ -308,7 +308,7 @@ export function forgetLink(address: string) {
 // ——— Hermes's API (backend/src/api/claim.ts): only the link wallet's public address is ever sent ———
 
 export interface ClaimTerms {
-  capUsd: number
+  capUsd: number | null
   routes: { routeId: string; symbol: string; mint: string }[]
 }
 

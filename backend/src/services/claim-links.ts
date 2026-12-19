@@ -42,8 +42,9 @@ import { DepositError, SimulationError } from './errors';
  * they sit in a wallet whose key only the link carries.
  */
 
-// The most one link may carry in beta, in dollars at the price when built
-export const CLAIM_LINK_CAP_USD = Number(process.env.CLAIM_LINK_CAP_USD) > 0 ? Number(process.env.CLAIM_LINK_CAP_USD) : 250;
+// The most one link may carry, in dollars at the price when built. None by default (owner's call, 19 Dec 2026: "remove
+// the beta cap"); CLAIM_LINK_CAP_USD on Render sets one again.
+export const CLAIM_LINK_CAP_USD: number | null = Number(process.env.CLAIM_LINK_CAP_USD) > 0 ? Number(process.env.CLAIM_LINK_CAP_USD) : null;
 const FEE_LAMPORTS = 10_000; // two signatures (the claimer's and the link wallet's), no priority fee
 const TOKEN_ACCOUNT_BYTES = 165;
 const ONE_SIGNATURE_FEE = 5_000; // a sponsored claim: the link wallet alone signs and pays
@@ -177,10 +178,12 @@ export async function buildGift(request: { sender: string; link: string; routeId
 
   const amount = new Decimal(raw.toString()).div(unit);
   const { inRouteToken, usd } = await valueOf(g, amount);
-  // The cap needs a price: without one the gift waits, rather than go out unchecked
-  if (usd === null) throw new DepositError('Hermes couldn\'t price this gift just now. Try again in a minute.', 503);
-  if (usd > CLAIM_LINK_CAP_USD)
-    throw new DepositError(`A claim link carries up to $${CLAIM_LINK_CAP_USD} while in beta. This one is about $${usd.toFixed(2)}.`, 400);
+  // A cap, when one is set, needs a price: without one the gift waits, rather than go out unchecked
+  if (CLAIM_LINK_CAP_USD !== null) {
+    if (usd === null) throw new DepositError('Hermes couldn\'t price this gift just now. Try again in a minute.', 503);
+    if (usd > CLAIM_LINK_CAP_USD)
+      throw new DepositError(`A claim link carries up to $${CLAIM_LINK_CAP_USD}. This one is about $${usd.toFixed(2)}.`, 400);
+  }
 
   // The claimer pays the claim (owner's call, 19 Dec 2026), so the gift sends no SOL: only the link wallet's token
   // account, whose rent goes back to the sender when the link is claimed or taken back

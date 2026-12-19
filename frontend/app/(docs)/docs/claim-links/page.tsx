@@ -83,7 +83,6 @@ export default function ClaimLinksDocs() {
             The link holds no wallet address, yours or anyone&apos;s: only the code after the <C>#</C>, and its preview
             names no amount and no sender.
           </li>
-          <li>While in beta, one link holds at most $250.</li>
           <li>
             You can gift SOL, USDC, JupUSD, staking tokens and Jupiter Lend positions: tokens a wallet holds. A Kamino,
             Project 0 or vault position sits in your own protocol account and can&apos;t move.
