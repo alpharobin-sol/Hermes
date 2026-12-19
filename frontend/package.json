@@ -4,8 +4,10 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
+    "postinstall": "node scripts/no-google-fonts.mjs",
     "prebuild": "node scripts/brand-kit.mjs",
     "build": "next build",
+    "postbuild": "node scripts/no-google-fonts.mjs --check",
     "predev": "node scripts/brand-kit.mjs",
     "dev": "next dev -p 3001",
     "start": "next start",

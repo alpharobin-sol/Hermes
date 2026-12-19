@@ -270,7 +270,8 @@ export function BuyApiKey({ api }: { api: string }) {
           )}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-small text-muted-foreground">
-              {terms.key.priceUsdc} USDC on Solana for {terms.key.days} days at {terms.key.perMinute} requests a minute.{" "}
+              {terms.key.priceUsdc} USDC on Solana for {terms.key.days} days at {terms.key.perMinute} requests a minute. One
+              payment: it doesn&apos;t renew automatically.{" "}
               {mode === "renew" ? "Paying moves your key's date on." : ""}
             </p>
             <button type="submit" disabled={!ready || busy} className="btn-teal pill-44 shrink-0">

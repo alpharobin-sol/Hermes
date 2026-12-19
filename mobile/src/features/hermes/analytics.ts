@@ -14,7 +14,8 @@ import { HERMES_API } from './api'
  * the amount they type, the quotes they ask for, the review screens they leave. Apps have no cookies, so the app asks
  * nothing first (owner's call, 14 Dec 2026): it sends these until Analytics is turned off in Settings, as the Privacy
  * page says. With the connected wallet's address once there is one. Never a balance, a signature, a key, the wallet
- * app's name or anything typed but an amount. Transactions themselves are recorded by the API when it builds them, so
+ * app's name or anything typed. An amount someone types goes out only as its band (amountBand: 0.1, 1, 10, 100 ...),
+ * never the number itself, since nobody agreed to it first (19 Dec 2026). Transactions themselves are recorded by the API when it builds them, so
  * none of this is needed for a deposit to work: tracking never throws, never waits and never holds up a tap.
  *
  * The API checks every event against its own list (backend/src/services/events.ts): an event or a field it doesn't
@@ -218,12 +219,23 @@ export function useWalletAnalytics(address: string | null): void {
 /**
  * Record an in-app event, unless Analytics is off. Never throws and never waits.
  */
+/**
+ * The band an amount falls in: the power of ten at or below it (0.37 reads 0.1, 25 reads 10, 4,200 reads 1,000), 0
+ * for nothing. Enough to see how much people consider, not what one person typed.
+ */
+export function amountBand(amount: number): number {
+  if (!Number.isFinite(amount) || amount <= 0) return 0
+  return Math.min(1e9, Number((10 ** Math.floor(Math.log10(amount) + 1e-9)).toPrecision(1)))
+}
+
 export function track<K extends EventName>(name: K, props: EventProps[K]): void {
   try {
     if (!analyticsOn()) return
     listen()
     const clean: Record<string, unknown> = {}
-    for (const [key, value] of Object.entries(props)) {
+    for (const [key, raw] of Object.entries(props)) {
+      // A typed amount leaves the phone only as its band
+      const value = key === 'amount' && typeof raw === 'number' ? amountBand(raw) : raw
       if (value !== undefined && value !== null && !(typeof value === 'number' && !Number.isFinite(value)))
         clean[key] = value
     }

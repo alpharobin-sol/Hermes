@@ -17,7 +17,7 @@ import {
 import { IS_DEVNET } from "@/lib/network"
 import { setAnalyticsWallet, track } from "@/lib/analytics"
 
-import "@solana/wallet-adapter-react-ui/styles.css"
+import "./wallet-adapter.css"
 
 // api.mainnet-beta.solana.com rejects browser requests (403), so default to an RPC that allows them.
 // Set NEXT_PUBLIC_SOLANA_RPC_URL to a Helius/Triton URL in production.

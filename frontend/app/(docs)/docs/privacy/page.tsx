@@ -6,7 +6,7 @@ export const metadata = docMetadata("privacy")
 
 // The date this policy last changed. If Hermes starts collecting anything new, change this page first, and bump
 // CONSENT_VERSION in lib/consent.ts when it touches the cookie banner's answer.
-const UPDATED = "18 December 2026"
+const UPDATED = "19 December 2026"
 
 export default function Privacy() {
   return (
@@ -31,7 +31,8 @@ export default function Privacy() {
           <li>
             Hermes also keeps what you do in the app with your wallet&apos;s address: the routes and tokens you look
             at, the amounts you type, the quotes you ask for. On the website only if you accept analytics. In the
-            Android app until you turn Analytics off in its Settings.
+            Android app until you turn Analytics off in its Settings, and there an amount you type only as its band
+            (1, 10, 100 and so on), never the number itself.
           </li>
           <li>
             The rest is for the alerts you turn on, and counts of deposits per route and of how many wallets use Hermes,
@@ -87,7 +88,7 @@ export default function Privacy() {
             ],
             [
               "What you do in the app",
-              "On the website only after Accept All, in the Android app until you turn Analytics off in its Settings: the app pages you open, the token, sort, view and route you pick, the amounts you type, your Match answers, opening a route's details, the quotes you ask for and the dialogs you close, the alerts you turn on, and your wallet connecting or disconnecting (with your wallet app's name on the website). Each comes with a random id for the visit and, once you connect, your wallet's address. Never a balance, a key or anything else you type",
+              "On the website only after Accept All, in the Android app until you turn Analytics off in its Settings: the app pages you open, the token, sort, view and route you pick, the amounts you type (from the Android app only as their band: 0.1, 1, 10, 100 and so on), your Match answers, opening a route's details, the quotes you ask for and the dialogs you close, the alerts you turn on, and your wallet connecting or disconnecting (with your wallet app's name on the website). Each comes with a random id for the visit and, once you connect, your wallet's address. Never a balance, a key or anything else you type",
               "400 days",
             ],
             [
@@ -255,7 +256,8 @@ export default function Privacy() {
           The Android app also sends Hermes what you do in it, the same events as the website (above), with your
           wallet&apos;s address once you connect: the screens you open, the token, sort, view and route you pick, the
           amounts you type, your Match answers, the quotes you ask for and the review screens you leave, and the alerts
-          you turn on. It never sends your wallet app&apos;s name. Each comes with a random id for the visit, kept in the
+          you turn on. An amount you type goes out only as its band, the power of ten at or below it (25 SOL is sent as
+          10), never the number itself. It never sends your wallet app&apos;s name. Each comes with a random id for the visit, kept in the
           app&apos;s memory and renewed after 30 idle minutes. Apps have no cookies, so the app asks nothing first:
           Analytics in its Settings turns this off, and the app then sends none of it.
         </p>
