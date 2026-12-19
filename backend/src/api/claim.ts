@@ -4,7 +4,6 @@ import { amountSchema, handleError, publicKeySchema } from './deposit';
 import { buildClaim, buildGift, CLAIM_LINK_CAP_USD, giftableRoutes, linkContents } from '../services/claim-links';
 import { getYieldRoutes } from '../services/yields';
 import { recordBuild } from '../services/usage';
-import { getRoute } from '../registry/routes';
 
 /**
  * Claim links (services/claim-links.ts). Hermes only ever gets the link wallet's public address: its key stays in the
@@ -29,7 +28,7 @@ const claimSchema = z.object({ link: publicKeySchema, recipient: publicKeySchema
 router.get('/terms', (_req: Request, res: Response) => {
   res.json({
     success: true,
-    data: { capUsd: CLAIM_LINK_CAP_USD, routes: giftableRoutes().map((g) => ({ routeId: g.route.id, symbol: g.symbol, mint: g.mint.toBase58() })) },
+    data: { capUsd: CLAIM_LINK_CAP_USD, routes: giftableRoutes().map((g) => ({ routeId: g.id, symbol: g.symbol, mint: g.mint.toBase58() })) },
   });
 });
 
@@ -38,8 +37,7 @@ router.post('/gift', async (req: Request, res: Response) => {
   try {
     const request = giftSchema.parse(req.body);
     const result = await buildGift(request);
-    const route = getRoute(result.routeId)!;
-    const usageId = await recordBuild({ kind: 'gift', routeId: route.id, token: route.token, amount: Number(result.value), cap: null, transaction: result.transaction });
+    const usageId = await recordBuild({ kind: 'gift', routeId: result.routeId, token: result.valueToken, amount: Number(result.value), cap: null, transaction: result.transaction });
     return res.json({ success: true, data: { ...result, usageId } });
   } catch (error) {
     return handleError(res, error, 'build gift', { kind: 'gift', routeId: req.body?.routeId });
@@ -65,12 +63,11 @@ router.post('/build', async (req: Request, res: Response) => {
   try {
     const request = claimSchema.parse(req.body);
     const result = await buildClaim(request);
-    const route = getRoute(result.routeId)!;
     // The record belongs to the claimer's wallet; the link wallet only pays the fee
     const usageId = await recordBuild({
       kind: 'claim',
-      routeId: route.id,
-      token: route.token,
+      routeId: result.routeId,
+      token: result.valueToken,
       amount: Number(result.value),
       cap: null,
       transaction: result.transaction,

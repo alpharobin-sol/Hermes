@@ -98,7 +98,6 @@ export default function PortfolioScreen() {
   const claimTerms = useQuery({
     queryKey: ['claim-terms'],
     queryFn: Claims.terms,
-    enabled: held.length > 0,
     staleTime: 10 * 60_000,
   })
   const giftable = new Set((claimTerms.data?.routes ?? []).map((r) => r.routeId))
@@ -169,6 +168,7 @@ export default function PortfolioScreen() {
         address={address as Address}
         prices={data?.prices ?? null}
         holds={(data?.positions.length ?? 0) > 0}
+        giftable={giftable}
         onDisconnect={() => {
           forgetWidgetWallet()
           void disconnect()
@@ -425,11 +425,13 @@ function WalletCard({
   address,
   prices,
   holds,
+  giftable,
   onDisconnect,
 }: {
   address: Address
   prices: HeldPortfolio['prices'] | null
   holds: boolean
+  giftable: Set<string>
   onDisconnect: () => void
 }) {
   const { c } = useTheme()
@@ -467,6 +469,27 @@ function WalletCard({
               },
             ]}
           />
+          {/* Gift the wallet's own SOL or USDC as a claim link, like a position (owner's ask, 19 Dec 2026) */}
+          {(['SOL', 'USDC'] as const).some(
+            (t) => giftable.has(`token-${t}`) && ((t === 'SOL' ? sol.data : usdc.data) ?? 0) > 0,
+          ) ? (
+            <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 12 }}>
+              {(['SOL', 'USDC'] as const)
+                .filter((t) => giftable.has(`token-${t}`) && ((t === 'SOL' ? sol.data : usdc.data) ?? 0) > 0)
+                .map((t) => (
+                  <Button
+                    key={t}
+                    kind="soft"
+                    size={36}
+                    icon="gift-outline"
+                    style={{ flex: 1 }}
+                    onPress={() => router.push({ pathname: '/gift/[id]', params: { id: `token-${t}` } })}
+                  >
+                    {`Gift ${t}`}
+                  </Button>
+                ))}
+            </View>
+          ) : null}
           {holds && sol.data !== undefined && sol.data < SOL_TO_WITHDRAW ? (
             <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
               <Notice>{`${sol.data > 0 ? 'This wallet has almost no SOL.' : 'This wallet has no SOL.'} Solana takes a small fee in SOL for every transaction, so withdrawing needs about ${SOL_TO_WITHDRAW} SOL here. Send a little SOL to this wallet first.`}</Notice>

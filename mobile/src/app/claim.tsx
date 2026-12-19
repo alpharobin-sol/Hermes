@@ -273,13 +273,17 @@ export default function ClaimScreen() {
               {`${exact(holding.amount)} ${holding.symbol}`}
             </Serif>
             <Txt muted style={{ ...type.small, textAlign: 'center' }}>
-              {`${usdText(holding.usd) ? `About ${usdText(holding.usd)}, ` : ''}earning in ${holding.routeName}${
-                holding.apy !== null ? ` at ${(holding.apy * 100).toFixed(2)}% APY today` : ''
-              }.`}
+              {holding.routeId.startsWith('token-')
+                ? usdText(holding.usd)
+                  ? `About ${usdText(holding.usd)}.`
+                  : holding.routeName
+                : `${usdText(holding.usd) ? `About ${usdText(holding.usd)}, ` : ''}earning in ${holding.routeName}${
+                    holding.apy !== null ? ` at ${(holding.apy * 100).toFixed(2)}% APY today` : ''
+                  }.`}
             </Txt>
           </View>
           <Txt muted style={{ ...type.small, textAlign: 'center' }}>
-            {`${view.kind === 'ready' && view.contents.sponsored ? 'Claim it into your own wallet. The sender covered the network fee, so you need no SOL.' : 'Claim it into your own wallet: your wallet approves it and pays the network fee, a tiny amount of SOL.'} It lands as ${holding.symbol}, which keeps earning, and you can withdraw it from Portfolio any time.`}
+            {`${view.kind === 'ready' && view.contents.sponsored ? 'Claim it into your own wallet. The sender covered the network fee, so you need no SOL.' : 'Claim it into your own wallet: your wallet approves it and pays the network fee, a tiny amount of SOL.'} It lands as ${holding.symbol}${holding.routeId.startsWith('token-') ? ', yours to keep, spend or put to work.' : ', which keeps earning, and you can withdraw it from Portfolio any time.'}`}
           </Txt>
           {error ? <Notice tone="destructive">{error}</Notice> : null}
           <Txt muted style={{ ...type.micro, textAlign: 'center' }}>
@@ -298,7 +302,7 @@ export default function ClaimScreen() {
           <Ionicons name="checkmark-circle" size={40} color={c.ink} />
           <Serif size="title">It’s yours</Serif>
           <Txt muted style={{ ...type.small, textAlign: 'center' }}>
-            {`${exact(view.amount)} ${view.symbol} is in your wallet and keeps earning.`}
+            {`${exact(view.amount)} ${view.symbol} is in your wallet${['SOL', 'USDC', 'JupUSD'].includes(view.symbol) ? '.' : ' and keeps earning.'}`}
           </Txt>
           <SolscanLink signature={view.signature} />
         </Plaque>

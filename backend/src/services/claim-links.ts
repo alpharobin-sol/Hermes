@@ -4,13 +4,15 @@ import {
   createAssociatedTokenAccountIdempotentInstruction,
   createCloseAccountInstruction,
   createTransferCheckedInstruction,
+  createSyncNativeInstruction,
   getAssociatedTokenAddressSync,
+  NATIVE_MINT,
   TOKEN_2022_PROGRAM_ID,
   TOKEN_PROGRAM_ID,
   unpackAccount,
 } from '@solana/spl-token';
 import { solanaNetwork } from '../config/runtime';
-import { getRoute, HERMES_ROUTES, RouteConfig } from '../registry/routes';
+import { getRoute, HERMES_ROUTES, InputToken, RouteConfig, TOKENS } from '../registry/routes';
 import { connection } from './rates';
 import { heldTokenValue, holdsToken } from './cross-token';
 import { compileMarked, fitsPacket } from './hermes-mark';
@@ -32,13 +34,17 @@ import { DepositError, SimulationError } from './errors';
  *   if it has none, closes its own and sends its SOL on. The link wallet signs, in the claimer's browser, so the
  *   claimer needs no SOL. The same claim to the sender's own wallet takes a gift back.
  *
- * Only tokens that are a Hermes position can be gifted: staking tokens and Jupiter Lend's jl tokens, which keep
- * earning while they wait. A Kamino, Project 0 or vault position sits in the sender's own protocol account and can't
- * move. Hermes never holds the funds: until the claim they sit in a wallet whose key only the link carries.
+ * What can be gifted: a position that is a token in the wallet (staking tokens and Jupiter Lend's jl tokens, which keep
+ * earning while they wait), and since 19 Dec 2026 the wallet's own SOL, USDC and JupUSD (owner's ask: "send any token
+ * I'm holding in my portfolio like USDC and Solana asides the yield part"), each under an id of its own, token-SOL and
+ * the like. SOL waits in the link as wrapped SOL and reaches the claimer as plain SOL. A Kamino, Project 0 or vault
+ * position sits in the sender's own protocol account and can't move. Hermes never holds the funds: until the claim
+ * they sit in a wallet whose key only the link carries.
  */
 
-// The most one link may carry in beta, in dollars at the price when built
-export const CLAIM_LINK_CAP_USD = Number(process.env.CLAIM_LINK_CAP_USD) > 0 ? Number(process.env.CLAIM_LINK_CAP_USD) : 250;
+// The most one link may carry, in dollars at the price when built. None by default (owner's call, 19 Dec 2026: "remove
+// the beta cap"); CLAIM_LINK_CAP_USD on Render sets one again.
+export const CLAIM_LINK_CAP_USD: number | null = Number(process.env.CLAIM_LINK_CAP_USD) > 0 ? Number(process.env.CLAIM_LINK_CAP_USD) : null;
 const FEE_LAMPORTS = 10_000; // two signatures (the claimer's and the link wallet's), no priority fee
 const TOKEN_ACCOUNT_BYTES = 165;
 const ONE_SIGNATURE_FEE = 5_000; // a sponsored claim: the link wallet alone signs and pays
@@ -54,20 +60,46 @@ async function sponsorLamports(): Promise<{ lamports: number; accountRent: numbe
 }
 
 export interface Giftable {
-  route: RouteConfig;
+  id: string; // the route's id, or token-SOL for a wallet's own SOL
+  name: string;
+  token: InputToken; // what its value is counted in
+  route: RouteConfig | null; // null for a wallet token
+  native: boolean; // SOL: wrapped in the link, plain SOL to the claimer
   mint: PublicKey;
   decimals: number;
   symbol: string;
 }
 
-/** The routes whose position is a token in the wallet, and so can be gifted */
+// The wallet's own tokens that can be gifted, beside its positions
+const WALLET_TOKENS: { token: InputToken; name: string }[] = [
+  { token: 'SOL', name: 'Solana' },
+  { token: 'USDC', name: 'USD Coin' },
+  { token: 'JupUSD', name: 'Jupiter USD' },
+];
+
+/** Everything that can be gifted: positions that are a token in the wallet, then the wallet's own tokens */
 export function giftableRoutes(): Giftable[] {
-  return HERMES_ROUTES.filter((route) => holdsToken(route) && route.receipt && route.receipt.mint).map((route) => ({
+  const positions = HERMES_ROUTES.filter((route) => holdsToken(route) && route.receipt && route.receipt.mint).map((route) => ({
+    id: route.id,
+    name: route.name,
+    token: route.token,
     route,
+    native: false,
     mint: new PublicKey(route.receipt!.mint),
     decimals: route.receipt!.decimals,
     symbol: route.receipt!.symbol,
   }));
+  const tokens = WALLET_TOKENS.map(({ token, name }) => ({
+    id: `token-${token}`,
+    name,
+    token,
+    route: null,
+    native: token === 'SOL',
+    mint: token === 'SOL' ? NATIVE_MINT : new PublicKey(TOKENS[token].mint),
+    decimals: TOKENS[token].decimals,
+    symbol: TOKENS[token].symbol,
+  }));
+  return [...positions, ...tokens];
 }
 
 function assertMainnet() {
@@ -86,8 +118,8 @@ async function rentFor(bytes: number): Promise<number> {
 
 /** What a position's tokens are worth in its route's own token, and in dollars */
 async function valueOf(g: Giftable, amount: Decimal): Promise<{ inRouteToken: Decimal; usd: number | null }> {
-  const inRouteToken = amount.mul(await heldTokenValue(g.route));
-  const price = (await usdPrice(g.route.token))?.price ?? null;
+  const inRouteToken = g.route ? amount.mul(await heldTokenValue(g.route)) : amount;
+  const price = (await usdPrice(g.token))?.price ?? null;
   return { inRouteToken, usd: price !== null ? inRouteToken.mul(price).toNumber() : null };
 }
 
@@ -97,7 +129,7 @@ export interface GiftBuild {
   symbol: string;
   amount: string; // in the position's token
   value: string; // in the route's own token
-  valueToken: string;
+  valueToken: InputToken;
   usd: number | null;
   fundingSol: string; // SOL the link wallet gets to pay for the claim
   lastValidBlockHeight: number;
@@ -111,8 +143,8 @@ export async function buildGift(request: { sender: string; link: string; routeId
   const sender = new PublicKey(request.sender);
   const link = new PublicKey(request.link);
   if (sender.equals(link)) throw new DepositError('The link wallet must be new.', 400);
-  const g = giftableRoutes().find((x) => x.route.id === request.routeId);
-  if (!g) throw new DepositError('Only a staking token or a Jupiter Lend position can be gifted.', 400);
+  const g = giftableRoutes().find((x) => x.id === request.routeId);
+  if (!g) throw new DepositError('Only SOL, USDC, JupUSD, a staking token or a Jupiter Lend position can be gifted.', 400);
 
   // The link wallet must be new: nothing in it yet, so a claim moves only this gift
   const existing = await connection.getAccountInfo(link);
@@ -120,33 +152,51 @@ export async function buildGift(request: { sender: string; link: string; routeId
 
   const program = await tokenProgramOf(g.mint);
   const from = getAssociatedTokenAddressSync(g.mint, sender, true, program);
-  const fromInfo = await connection.getAccountInfo(from);
-  if (!fromInfo) throw new DepositError(`This wallet holds no ${g.symbol}.`, 400);
-  const held = unpackAccount(from, fromInfo, program).amount;
-  const unit = new Decimal(10).pow(g.decimals);
-  const raw = request.all ? held : BigInt(new Decimal(request.amount ?? 0).mul(unit).floor().toFixed(0));
-  if (raw <= 0n) throw new DepositError('Enter an amount to gift.', 400);
-  if (raw > held) throw new DepositError(`This wallet holds ${new Decimal(held.toString()).div(unit).toFixed()} ${g.symbol}.`, 400);
-
-  const amount = new Decimal(raw.toString()).div(unit);
-  const { inRouteToken, usd } = await valueOf(g, amount);
-  // The cap needs a price: without one the gift waits, rather than go out unchecked
-  if (usd === null) throw new DepositError('Hermes couldn\'t price this gift just now. Try again in a minute.', 503);
-  if (usd > CLAIM_LINK_CAP_USD)
-    throw new DepositError(`A claim link carries up to $${CLAIM_LINK_CAP_USD} while in beta. This one is about $${usd.toFixed(2)}.`, 400);
-
-  // The claimer pays the claim (owner's call, 19 Dec 2026), so the gift sends no SOL: only the link wallet's token
-  // account, whose rent goes back to the sender when the link is claimed or taken back
   const accountRent = await rentFor(TOKEN_ACCOUNT_BYTES);
   // Sponsored: the gift also carries the claim's SOL, so the person claiming needs none
   const sponsored = request.sponsor ? (await sponsorLamports()).lamports : 0;
+  let held: bigint;
+  if (g.native) {
+    // Plain SOL: what the wallet can give after the link's account, a sponsored claim's SOL, the fee and its own minimum
+    const [balance, walletMinimum] = await Promise.all([connection.getBalance(sender, 'confirmed'), rentFor(0)]);
+    held = BigInt(Math.max(0, balance - accountRent - sponsored - FEE_LAMPORTS - walletMinimum));
+  } else {
+    const fromInfo = await connection.getAccountInfo(from);
+    if (!fromInfo) throw new DepositError(`This wallet holds no ${g.symbol}.`, 400);
+    held = unpackAccount(from, fromInfo, program).amount;
+  }
+  const unit = new Decimal(10).pow(g.decimals);
+  const raw = request.all ? held : BigInt(new Decimal(request.amount ?? 0).mul(unit).floor().toFixed(0));
+  if (raw <= 0n) throw new DepositError('Enter an amount to gift.', 400);
+  if (raw > held)
+    throw new DepositError(
+      g.native
+        ? `This wallet can gift up to ${new Decimal(held.toString()).div(unit).toFixed()} SOL, keeping enough for the fee and the link's account.`
+        : `This wallet holds ${new Decimal(held.toString()).div(unit).toFixed()} ${g.symbol}.`,
+      400
+    );
+
+  const amount = new Decimal(raw.toString()).div(unit);
+  const { inRouteToken, usd } = await valueOf(g, amount);
+  // A cap, when one is set, needs a price: without one the gift waits, rather than go out unchecked
+  if (CLAIM_LINK_CAP_USD !== null) {
+    if (usd === null) throw new DepositError('Hermes couldn\'t price this gift just now. Try again in a minute.', 503);
+    if (usd > CLAIM_LINK_CAP_USD)
+      throw new DepositError(`A claim link carries up to $${CLAIM_LINK_CAP_USD}. This one is about $${usd.toFixed(2)}.`, 400);
+  }
+
+  // The claimer pays the claim (owner's call, 19 Dec 2026), so the gift sends no SOL: only the link wallet's token
+  // account, whose rent goes back to the sender when the link is claimed or taken back
   const linkAccount = getAssociatedTokenAddressSync(g.mint, link, true, program);
-  const instructions: TransactionInstruction[] = [
-    createAssociatedTokenAccountIdempotentInstruction(sender, linkAccount, link, g.mint, program),
-    createTransferCheckedInstruction(from, g.mint, linkAccount, sender, raw, g.decimals, [], program),
-  ];
-  // Taking the whole position closes the sender's emptied account, its rent back, like a full withdrawal
-  if (raw === held) instructions.push(createCloseAccountInstruction(from, sender, sender, [], program));
+  const instructions: TransactionInstruction[] = [createAssociatedTokenAccountIdempotentInstruction(sender, linkAccount, link, g.mint, program)];
+  if (g.native) {
+    // SOL waits in the link wallet's wrapped SOL account
+    instructions.push(SystemProgram.transfer({ fromPubkey: sender, toPubkey: linkAccount, lamports: raw }), createSyncNativeInstruction(linkAccount, program));
+  } else {
+    instructions.push(createTransferCheckedInstruction(from, g.mint, linkAccount, sender, raw, g.decimals, [], program));
+    // Taking the whole position closes the sender's emptied account, its rent back, like a full withdrawal
+    if (raw === held) instructions.push(createCloseAccountInstruction(from, sender, sender, [], program));
+  }
   if (sponsored > 0) instructions.push(SystemProgram.transfer({ fromPubkey: sender, toPubkey: link, lamports: sponsored }));
 
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
@@ -162,11 +212,11 @@ export async function buildGift(request: { sender: string; link: string; routeId
   }
   return {
     transaction: Buffer.from(transaction.serialize()).toString('base64'),
-    routeId: g.route.id,
+    routeId: g.id,
     symbol: g.symbol,
     amount: amount.toFixed(),
     value: inRouteToken.toDecimalPlaces(6).toFixed(),
-    valueToken: g.route.token,
+    valueToken: g.token,
     usd,
     fundingSol: new Decimal(sponsored).div(1e9).toFixed(),
     lastValidBlockHeight,
@@ -247,14 +297,14 @@ export async function linkContents(linkAddress: string, apyOf: (routeId: string)
       const amount = new Decimal(a.amount.toString()).div(new Decimal(10).pow(a.g!.decimals));
       const { inRouteToken, usd } = await valueOf(a.g!, amount).catch(() => ({ inRouteToken: new Decimal(0), usd: null }));
       return {
-        routeId: a.g!.route.id,
-        routeName: a.g!.route.name,
+        routeId: a.g!.id,
+        routeName: a.g!.name,
         symbol: a.g!.symbol,
         amount: amount.toFixed(),
         value: inRouteToken.toDecimalPlaces(6).toFixed(),
-        valueToken: a.g!.route.token,
+        valueToken: a.g!.token,
         usd,
-        apy: apyOf(a.g!.route.id),
+        apy: a.g!.route ? apyOf(a.g!.id) : null,
       };
     })
   );
@@ -268,7 +318,7 @@ export interface ClaimBuild {
   symbol: string;
   amount: string;
   value: string; // in the route's own token
-  valueToken: string;
+  valueToken: InputToken;
   reclaim: boolean;
   sponsored: boolean; // the link pays the claim: only its key signs
   solNeeded: string; // SOL the claimer's wallet spends: the fee and, if it has none, its token account
@@ -319,7 +369,8 @@ export async function buildClaim(request: { link: string; recipient: string }): 
     senderOf(link),
   ]);
   const to = getAssociatedTokenAddressSync(gift.mint, recipient, true, gift.program);
-  const toExists = !!toInfo;
+  // SOL reaches the claimer as plain SOL, so it needs no token account
+  const toExists = !!toInfo || g.native;
   // What the claimer's wallet spends: the fee, and its token account if it has none. A link made before 19 Dec carries
   // SOL for this, swept to the claimer in the same transaction, so only what it lacks must already be there.
   // A sponsored link carries the claim's SOL: it pays the fee and the claimer's token account, it alone signs, and
@@ -338,9 +389,19 @@ export async function buildClaim(request: { link: string; recipient: string }): 
 
   const instructions: TransactionInstruction[] = [];
   if (!toExists) instructions.push(createAssociatedTokenAccountIdempotentInstruction(payer, to, recipient, gift.mint, gift.program));
-  instructions.push(createTransferCheckedInstruction(gift.address, gift.mint, to, link, gift.amount, g.decimals, [], gift.program));
+  // SOL: the wrapped account closes into the link wallet, which then sends the gift on as plain SOL and the account's
+  // rent back to the sender, so the claimer gets exactly the gift and the link wallet still ends empty
+  if (g.native) {
+    instructions.push(createCloseAccountInstruction(gift.address, link, link, [], gift.program));
+    instructions.push(SystemProgram.transfer({ fromPubkey: link, toPubkey: recipient, lamports: gift.amount }));
+    const rent = gift.lamports - Number(gift.amount);
+    if (rent > 0) instructions.push(SystemProgram.transfer({ fromPubkey: link, toPubkey: refund, lamports: rent }));
+  } else {
+    instructions.push(createTransferCheckedInstruction(gift.address, gift.mint, to, link, gift.amount, g.decimals, [], gift.program));
+  }
   // Close every token account of the link wallet: the gift's, now empty, and any empty one left behind
   for (const a of accounts) {
+    if (a.address.equals(gift.address) && g.native) continue;
     if (a.address.equals(gift.address) || a.amount === 0n) instructions.push(createCloseAccountInstruction(a.address, refund, link, [], a.program));
   }
   if (sponsored) {
@@ -367,11 +428,11 @@ export async function buildClaim(request: { link: string; recipient: string }): 
   const { inRouteToken } = await valueOf(g, amount).catch(() => ({ inRouteToken: new Decimal(0) }));
   return {
     transaction: Buffer.from(transaction.serialize()).toString('base64'),
-    routeId: g.route.id,
+    routeId: g.id,
     symbol: g.symbol,
     amount: amount.toFixed(),
     value: inRouteToken.toDecimalPlaces(6).toFixed(),
-    valueToken: g.route.token,
+    valueToken: g.token,
     reclaim: false,
     sponsored,
     solNeeded: new Decimal(solNeeded).div(1e9).toFixed(),
@@ -380,5 +441,5 @@ export async function buildClaim(request: { link: string; recipient: string }): 
 }
 
 export function routeName(routeId: string): string | null {
-  return getRoute(routeId)?.name ?? null;
+  return getRoute(routeId)?.name ?? giftableRoutes().find((g) => g.id === routeId)?.name ?? null;
 }

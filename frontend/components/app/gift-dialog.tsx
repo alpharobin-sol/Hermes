@@ -50,7 +50,13 @@ export function GiftDialog({
   // Sponsor gas: the gift also carries the claim's network fee, so the person claiming needs no SOL
   const [sponsor, setSponsor] = useState(false)
   const abort = useRef<AbortController | null>(null)
-  const held = position.holding.amount
+  // The wallet's own SOL keeps back what the gift's fee, the link's account and the wallet's own minimum need (more with
+  // Sponsor gas), so Max never asks for SOL the wallet can't send; the API checks the exact figure
+  const native = position.routeId === "token-SOL"
+  const plain = position.routeId.startsWith("token-")
+  const held = native
+    ? Math.max(0, Math.floor((position.holding.amount - 0.0035 - (sponsor ? 0.001 : 0)) * 1e6) / 1e6)
+    : position.holding.amount
 
   useEffect(() => {
     if (!open) {
@@ -179,14 +185,16 @@ export function GiftDialog({
             <div className="flex min-w-0 flex-col gap-0.5">
               <DialogTitle className="font-display text-heading font-bold">Gift {position.holding.symbol}</DialogTitle>
               <DialogDescription className="text-small text-muted-foreground">
-                {amountText(held)} {position.holding.symbol} in your wallet
+                {amountText(position.holding.amount)} {position.holding.symbol} in your wallet
               </DialogDescription>
             </div>
           </DialogHeader>
 
           {status === "done" && url ? (
             <div className="flex flex-col gap-4 p-5">
-              <Notice tone="success">Your claim link is ready. It keeps earning until someone claims it.</Notice>
+              <Notice tone="success">
+                {plain ? "Your claim link is ready." : "Your claim link is ready. It keeps earning until someone claims it."}
+              </Notice>
               <div className="flex flex-col gap-2 rounded-field bg-background p-4">
                 <span className="label-caps text-micro">Claim link</span>
                 {/* The link selects and copies as one piece */}
@@ -212,7 +220,8 @@ export function GiftDialog({
                     type="button"
                     onClick={() => {
                       setAmount(String(held))
-                      setAll(true)
+                      // Every token but plain SOL can go whole; SOL leaves what the fee and accounts need
+                      setAll(!native)
                     }}
                     disabled={busy}
                     className="text-small font-medium text-ink underline underline-offset-2 disabled:opacity-50"

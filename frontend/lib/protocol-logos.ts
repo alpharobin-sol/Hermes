@@ -18,12 +18,20 @@ const LOGOS: Record<string, string> = {
   nysa: "/protocols/nysa.png",
 }
 
+const TOKEN_MARKS: Record<string, string> = {
+  SOL: "/brand-logos/solanaTokenMark.svg",
+  USDC: "/brand-logos/usdcLogoMark.svg",
+  JupUSD: "/brand-logos/jupusdLogoMark.png",
+}
+
 // Longest keys first, so a longer key wins over one it starts with
 const KEYS = Object.keys(LOGOS).sort((a, b) => b.length - a.length)
 
 // The logo for a route id. A route's id is its protocol's key, or the key and more: "kamino-usdc", "jupiter-lend-sol"
 // (Jupiter's logo), "sanctum-infinity", "steakhouse-usdc" (Steakhouse Financial curates that Kamino vault), "nysa-rwa-prime" (Nysa curates it).
 export function routeLogo(routeId: string): string | null {
+  // A claim link of the wallet's own token (token-SOL, token-USDC, token-JupUSD) shows that token's mark
+  if (routeId.startsWith("token-")) return TOKEN_MARKS[routeId.slice(6)] ?? null
   const key = KEYS.find((k) => routeId === k || routeId.startsWith(`${k}-`))
   return key ? LOGOS[key] : null
 }
