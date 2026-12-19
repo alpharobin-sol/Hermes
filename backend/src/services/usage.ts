@@ -36,7 +36,8 @@ import {
 
 // 'step': a transaction in the middle of a flow (a Pay with swap before its deposit, a Reroute's middle swap, a
 // withdrawal's swap after it), kept only so its swap's fill is measured (services/fills.ts), never counted as usage
-export type UsageKind = 'deposit' | 'split' | 'withdraw' | 'move' | 'move-out' | 'step';
+// gift and claim: claim links (services/claim-links.ts), a position sent to a link wallet and claimed from it
+export type UsageKind = 'deposit' | 'split' | 'withdraw' | 'move' | 'move-out' | 'step' | 'gift' | 'claim';
 const counts = (kind: string) => kind !== 'step';
 // Money into a protocol route: what "value routed" counts
 export const INFLOW_KINDS: UsageKind[] = ['deposit', 'split', 'move'];
@@ -150,9 +151,13 @@ export async function recordBuild(input: {
   transaction: string; // base64, the one whose landing settles the build
   // A Reroute in one transaction: what leaves its source route, in that route's token (its out leg)
   fromAmount?: number;
+  // The wallet the record belongs to, when it isn't the fee payer: a claim's fee is paid by the link wallet
+  wallet?: string;
 }): Promise<string | null> {
   try {
-    const { fingerprint, feePayer, mark } = readTransaction(input.transaction);
+    const read = readTransaction(input.transaction);
+    const { fingerprint, mark } = read;
+    const feePayer = input.wallet ?? read.feePayer;
     // A wallet that asked for a transaction, for the Users page: counted as a keyed sketch, never kept
     markWallet(feePayer, 'built');
     if (!(await on())) return null;

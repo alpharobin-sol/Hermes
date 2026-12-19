@@ -59,6 +59,8 @@ const DETAIL_LABEL: Record<string, string> = {
   withdraw: "withdrawal",
   move: "Reroute",
   "move-out": "Reroute, first step",
+  gift: "claim link made",
+  claim: "claim link claimed",
   step: "step of a flow",
 }
 

@@ -258,7 +258,7 @@ export interface AdminRoute {
 
 export interface UsageDay {
   day: string
-  kind: "deposit" | "split" | "withdraw" | "move" | "move-out"
+  kind: "deposit" | "split" | "withdraw" | "move" | "move-out" | "gift" | "claim"
   routeId: string
   fromRouteId: string
   token: string

@@ -23,7 +23,7 @@ const inter = Inter({
 
 const TITLE = "Hermes: Compare Live Solana Yields"
 const DESCRIPTION =
-  "Compare live Solana yields, from JitoSOL and mSOL to Kamino and Jupiter Lend. Safety Score on every route. Deposit from your own wallet."
+  "Compare live Solana yields for SOL, USDC and JupUSD: JitoSOL, mSOL, INF, Kamino and Jupiter Lend. A Safety Score on every route. Deposit from your own wallet."
 const X_HANDLE = "@Hermes_agg"
 
 // Phones: the keyboard shrinks the page on Android (as Safari already does), so a sheet with a field (a withdrawal's
@@ -57,6 +57,19 @@ export const metadata: Metadata = {
     "marginfi",
     "USDC yield Solana",
     "Solana yield aggregator",
+    "best Solana yield",
+    "Solana APY comparison",
+    "SOL staking rates",
+    "INF APY",
+    "jupSOL APY",
+    "hSOL APY",
+    "Solana stablecoin yield",
+    "JupUSD yield",
+    "Nysa RWA Prime",
+    "Kamino vs Jupiter Lend",
+    "non-custodial yield",
+    "Solana yield API",
+    "Solana MCP server",
     "Safety Score",
   ],
   openGraph: { type: "website", url: "/", siteName: "Hermes", title: TITLE, description: DESCRIPTION, locale: "en_US" },
@@ -88,7 +101,7 @@ const STRUCTURED_DATA = {
       alternateName: ["Hermes Agg", "HermesAgg"],
       url: SITE_URL,
       logo: `${SITE_URL}/brand/icon-192.png`,
-      sameAs: ["https://x.com/Hermes_agg", "https://t.me/+I2pSaIdIykgwMDQ0"],
+      sameAs: ["https://x.com/Hermes_agg", "https://t.me/+I2pSaIdIykgwMDQ0", "https://github.com/alpharobin-sol/Hermes"],
     },
     {
       "@type": "WebSite",

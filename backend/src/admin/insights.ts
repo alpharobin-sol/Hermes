@@ -965,7 +965,7 @@ export async function activityInsights(filters: Filters) {
 
 export const transactionsSchema = filtersSchema.extend({
   status: z.enum(['pending', 'initiated', 'signature_received', 'verification_error', 'confirmed', 'finalized', 'failed', 'expired', 'abandoned', 'mismatch']).optional(),
-  family: z.enum(['deposit', 'withdrawal', 'reroute', 'step']).optional(),
+  family: z.enum(['deposit', 'withdrawal', 'reroute', 'claim-link', 'step']).optional(),
   route: z
     .string()
     .refine((value) => !!getRoute(value), 'Unknown route')
@@ -976,7 +976,7 @@ export const transactionsSchema = filtersSchema.extend({
   before: z.coerce.number().int().positive().optional(),
 });
 
-const FAMILY_KINDS: Record<string, string[]> = { deposit: DEPOSIT_KINDS, withdrawal: WITHDRAW_KINDS, reroute: REROUTE_KINDS, step: ['step'] };
+const FAMILY_KINDS: Record<string, string[]> = { deposit: DEPOSIT_KINDS, withdrawal: WITHDRAW_KINDS, reroute: REROUTE_KINDS, 'claim-link': ['gift', 'claim'], step: ['step'] };
 
 // The list's filters as SQL: the summary's (every status) and the list's (its status too)
 function transactionFilter(query: z.infer<typeof transactionsSchema>) {
@@ -1292,6 +1292,8 @@ const KIND_NAMES: Record<string, string> = {
   withdraw: 'Withdrawal',
   move: 'Reroute',
   'move-out': 'Reroute, first step',
+  gift: 'Claim link made',
+  claim: 'Claim link claimed',
   step: 'Step of a flow',
 };
 const STATUS_NAMES: Record<string, string> = {

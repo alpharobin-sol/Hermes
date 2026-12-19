@@ -65,6 +65,8 @@ export function byRoute(rows: UsageDay[]): RouteUsage[] {
     entry.failed += row.failed
     if (row.kind === "withdraw") {
       entry.withdrawn += row.volume
+    } else if (row.kind === "gift" || row.kind === "claim") {
+      // A claim link moves a position between wallets: counted as transactions, never as value routed into the route
     } else {
       entry.confirmed += row.confirmed
       entry.volume += row.volume

@@ -9,7 +9,7 @@
 
 [hermesagg.xyz](https://www.hermesagg.xyz) · [App](https://www.hermesagg.xyz/app) · [Routes](https://www.hermesagg.xyz/routes) · [Docs](https://www.hermesagg.xyz/docs) · [@Hermes_agg](https://x.com/Hermes_agg) · [Telegram](https://t.me/+I2pSaIdIykgwMDQ0)
 
-**Mainnet beta on Solana:** real funds, capped per deposit · SOL and USDC · non-custodial · no Hermes fee today
+**Mainnet beta on Solana:** real funds, capped per deposit · SOL, USDC and JupUSD · non-custodial · no Hermes fee today
 
 **[Hermes for Android](mobile/README.md)** on Solana Seeker: [download the APK](https://github.com/alpharobin-sol/Hermes/releases/tag/hermes-android-v1.0.2) or find it in the [Solana dApp Store](https://www.hermesagg.xyz/seeker)
 
@@ -19,7 +19,7 @@ Long Tail hackathon: [Screenshots](#screenshots) · [Set up](#set-up) · [How Co
 
 ---
 
-Solana yield is spread across dozens of protocols, each with its own app and its own rate. Hermes reads the live rates from the chain and from each protocol, shows them side by side, and rates every route with a Safety Score built from live data. Pick a route and Hermes builds the deposit. Your wallet signs it, and the money goes straight to the protocol. It never passes through Hermes.
+Hermes is a Solana yield aggregator: it compares live Solana yields for SOL, USDC and JupUSD (JitoSOL, mSOL, INF, jupSOL, hSOL, Kamino Lend, Jupiter Lend, Project 0, Nysa RWA Prime) and scores each route for risk. Solana yield is spread across dozens of protocols, each with its own app and its own rate. Hermes reads the live rates from the chain and from each protocol, shows them side by side, and rates every route with a Safety Score built from live data. Pick a route and Hermes builds the deposit. Your wallet signs it, and the money goes straight to the protocol. It never passes through Hermes.
 
 A swap aggregator finds the best route for a trade. Hermes does the same for Solana yield, and tells you how far to trust each route.
 
@@ -226,6 +226,7 @@ Where: **Android** is the native app, **Site** is [hermesagg.xyz](https://www.he
 | **A wallet with no SOL** | Says what to send before anything is built, in place of a failed simulation | Site, Android, API | 13 Dec |
 | **Nysa RWA Prime** | A USDC vault Nysa curates on Kamino, lending to borrowers who post tokenized real-world assets: deposit, Pay with, withdraw and Reroute | Site, Android, API | 15 Dec |
 | **JupUSD Earn** | Jupiter's stablecoin lent through Jupiter Lend for jlJupUSD: a third token beside SOL and USDC, with deposit, Pay with, withdraw, Reroute and a check of JupUSD against $1 | Site, API (Android with its next update) | 18 Dec |
+| **Claim links** | Gift a staking token or a Jupiter Lend position with a link. The one-time wallet's key stays in the link, the person who opens it claims into their own wallet with no SOL, and both transactions carry Hermes's mark | Site, API (Android later) | 19 Dec |
 
 ### For developers, AI agents and partners
 

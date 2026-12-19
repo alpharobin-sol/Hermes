@@ -11,6 +11,9 @@ import { takePortfolioChanged } from "@/lib/portfolio-changed"
 import { RouteLogo } from "@/components/route-logo"
 import { formatTokenAmount } from "./tokens"
 import { WithdrawDialog } from "./withdraw-dialog"
+import { GiftDialog } from "./gift-dialog"
+import { SentLinks } from "./sent-links"
+import { ClaimAPI, type ClaimTerms } from "@/lib/api/claim-api"
 import { MoveDialog, moveTargets, moveTokens } from "./move-dialog"
 import { PositionAlertToggle, useAlerts } from "./alerts"
 import { signedPercent } from "./coingecko-market"
@@ -203,6 +206,10 @@ export function PortfolioSection({
   // The position being moved, and the route proposed for it
   const [moving, setMoving] = useState<{ position: Position; to: string | null } | null>(null)
   const [moveOpen, setMoveOpen] = useState(false)
+  // The position being gifted as a claim link, and which positions can be (staking tokens and Jupiter Lend, mainnet)
+  const [gifting, setGifting] = useState<Position | null>(null)
+  const [giftOpen, setGiftOpen] = useState(false)
+  const [claimTerms, setClaimTerms] = useState<ClaimTerms | null>(null)
   const positions = portfolio?.positions ?? []
   const missingEarned = positions.some((p) => p.earned === null && !p.earnedNote)
 
@@ -223,6 +230,12 @@ export function PortfolioSection({
       .catch(() => {})
     return () => controller.abort()
   }, [hasPositions])
+
+  useEffect(() => {
+    if (!hasPositions) return
+    ClaimAPI.terms().then(setClaimTerms).catch(() => {})
+  }, [hasPositions])
+  const giftable = (p: Position) => claimTerms?.routes.some((r) => r.routeId === p.routeId) ?? false
 
   const openMove = (position: Position, to: string | null) => {
     setMoving({ position, to })
@@ -415,6 +428,18 @@ export function PortfolioSection({
                         Reroute
                       </button>
                     )}
+                    {giftable(p) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setGifting(p)
+                          setGiftOpen(true)
+                        }}
+                        className="btn-soft pill-36 text-small"
+                      >
+                        Gift
+                      </button>
+                    )}
                   </div>
                   {/* The notes span the row without counting toward the columns' widths (contain-inline-size), so a long
                       note never stretches the numbers and squeezes the route's name */}
@@ -447,6 +472,8 @@ export function PortfolioSection({
         </div>
       )}
 
+      <SentLinks onChanged={() => afterTransaction(onRefresh)} />
+
       {positions.length > 0 && <PositionAlertToggle routes={positions.map((p) => p.routeId)} />}
 
       {portfolio && (positions.length > 0 || hasPriceSource(portfolio)) && (
@@ -473,6 +500,15 @@ export function PortfolioSection({
             afterTransaction(onRefresh)
             onWithdrawn?.()
           }}
+        />
+      )}
+      {gifting && (
+        <GiftDialog
+          position={gifting}
+          capUsd={claimTerms?.capUsd ?? null}
+          open={giftOpen}
+          onOpenChange={setGiftOpen}
+          onDone={() => afterTransaction(onRefresh)}
         />
       )}
       {withdrawing && (

@@ -321,6 +321,8 @@ export const KIND_LABEL: Record<string, string> = {
   withdraw: "Withdrawal",
   move: "Reroute",
   "move-out": "Reroute, first step",
+  gift: "Claim link made",
+  claim: "Claim link claimed",
   step: "Step of a flow",
 }
 

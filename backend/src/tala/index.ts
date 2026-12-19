@@ -4,7 +4,7 @@ import type { ChatMember, ChatPermissions, Message, MessageEntity, User, UserFro
 import type { RequestHandler } from 'express';
 import { logger } from '../utils/logger';
 import { answer, answersEnabled, mayAnswer, Question } from './answers';
-import { groupLink, impersonates, inspect, setGroupUsername, Strikes } from './spam';
+import { groupLink, hasClaimLink, impersonates, inspect, setGroupUsername, Strikes } from './spam';
 import { linkTelegramChat, routeNames, setBotUsername, telegramWatching, unlinkTelegramChat } from '../services/telegram-alerts';
 import { BuyFeed, defaultMint, jupiterQuote, shortAddress, validMint } from './buys';
 import { Cooldown, Filters, LINK_COMMANDS, linkRequest, linkText } from './keywords';
@@ -493,6 +493,15 @@ export function createTalaBot(options: TalaOptions): Bot {
       return warn(ctx, chatId, `${name(user)} is muted for 10 minutes for flooding.`);
     }
 
+    if (hasClaimLink(message.text ?? message.caption ?? '', linksIn(message))) {
+      await quietly(ctx.api.deleteMessage(chatId, message.message_id));
+      logger.info(`Tala removed a claim link from ${user.id}`);
+      return warn(
+        ctx,
+        chatId,
+        `I removed a claim link from ${name(user)}: anyone who opens one can claim it. Send it only to the person it's for, in a private message. If it was meant for no one here, take it back from Portfolio.`
+      );
+    }
     const finding = inspect({
       text: message.text ?? message.caption ?? '',
       urls: linksIn(message),
