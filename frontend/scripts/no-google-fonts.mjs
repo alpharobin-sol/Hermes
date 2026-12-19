@@ -12,12 +12,35 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "
 import { join } from "node:path"
 
 const GOOGLE = /fonts\.(googleapis|gstatic)\.com/
-const MWA = "node_modules/@solana-mobile/wallet-standard-mobile/lib"
-// The exact constant in the package (0.6.0). If an update changes it, the check below fails the build.
+// Every installed copy: npm may nest another version under a package that pins it
+// (@solana/wallet-adapter-react/node_modules/...)
+function mwaCopies(dir = "node_modules", found = []) {
+  if (!existsSync(dir)) return found
+  const lib = join(dir, "@solana-mobile/wallet-standard-mobile/lib")
+  if (existsSync(lib)) found.push(lib)
+  for (const name of readdirSync(dir)) {
+    if (name.startsWith(".")) continue
+    const pkg = join(dir, name)
+    const scoped = name.startsWith("@") ? readdirSync(pkg).map((n) => join(pkg, n)) : [pkg]
+    for (const p of scoped) {
+      const nested = join(p, "node_modules")
+      if (existsSync(nested)) mwaCopies(nested, found)
+    }
+  }
+  return found
+}
+// The exact code in the package. If an update changes it, the check below fails the build.
+// 0.6: a constant of <link> tags
 const FONTS = /const fonts = `\s*<link rel="preconnect" href="https:\/\/fonts\.googleapis\.com">[\s\S]*?`;/
+// 0.7: a stylesheet URL that loadFont() adds as a <link>. The URL goes, and loadFont() returns before adding anything.
+const FONT_URL = /const FONT_STYLESHEET_URL = "https:\/\/fonts\.googleapis\.com[^"]*";/
+const LOAD_FONT = /function loadFont\(\) \{/
 
 function patchMwa() {
-  if (!existsSync(MWA)) return
+  for (const MWA of mwaCopies()) patchCopy(MWA)
+}
+
+function patchCopy(MWA) {
   for (const dir of readdirSync(MWA)) {
     const folder = join(MWA, dir)
     if (!statSync(folder).isDirectory()) continue
@@ -26,7 +49,10 @@ function patchMwa() {
       const file = join(folder, name)
       const source = readFileSync(file, "utf8")
       if (!GOOGLE.test(source)) continue
-      const patched = source.replace(FONTS, "const fonts = ``;")
+      const patched = source
+        .replace(FONTS, "const fonts = ``;")
+        .replace(FONT_URL, 'const FONT_STYLESHEET_URL = "";')
+        .replace(LOAD_FONT, "function loadFont() {\n\treturn;")
       if (GOOGLE.test(patched)) {
         console.error(`no-google-fonts: ${file} still names Google's font hosts. The package changed: update FONTS.`)
         process.exit(1)
