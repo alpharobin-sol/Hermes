@@ -56,7 +56,7 @@ export const OPENAPI = {
           asOf: { type: 'string', format: 'date-time' },
           scoreMethod: {
             type: 'object',
-            description: "The Safety Score's method version and a hash of its live settings. Two scores compare only while both match. See /v1/methodology",
+            description: "The Safety Score's method version and a hash of its live settings. Two scores compare only while both match.",
             properties: { version: { type: 'string', description: 'The day the method last changed, YYYY-MM-DD' }, settings: { type: 'string', description: 'A hash of the live settings' } },
           },
         },
@@ -195,10 +195,6 @@ export const OPENAPI = {
           updatedAt: { type: 'string', format: 'date-time' },
           links: { type: 'object', properties: { app: str, page: str, protocol: str } },
         },
-      },
-      MethodItem: {
-        type: 'object',
-        properties: { key: str, max: { type: 'number', description: 'Points at most' }, measures: str, scale: str, source: str },
       },
       Fill: {
         type: 'object',
@@ -386,28 +382,6 @@ export const OPENAPI = {
       get: {
         summary: "What Hermes's own swaps filled at against their quotes, 30 days, pairs with 5 or more landed",
         responses: { '200': envelope({ type: 'object', properties: { pairs: { type: 'array', items: ref('Fill') }, fits: { type: 'array', items: { type: 'object', properties: { key: str, fits: { type: 'boolean' }, at: str } } } } }), ...errors },
-      },
-    },
-    '/v1/methodology': {
-      get: {
-        summary: 'How the Safety Score is worked out today, its live settings and every change to the method',
-        responses: {
-          '200': envelope({
-            type: 'object',
-            properties: {
-              version: str,
-              settings: { type: 'object', properties: { hash: str, values: { type: 'object', additionalProperties: true } } },
-              scale: str,
-              tiers: { type: 'object', properties: { low: str, moderate: str, high: str, reserveRule: str, unscored: str } },
-              topRated: str,
-              parts: { type: 'array', items: ref('MethodItem') },
-              deductions: { type: 'array', items: ref('MethodItem') },
-              notCovered: { type: 'array', items: str },
-              changes: { type: 'array', items: { type: 'object', properties: { version: str, changes: { type: 'array', items: str } } } },
-            },
-          }),
-          ...errors,
-        },
       },
     },
     '/v1/badge/{id}.svg': {

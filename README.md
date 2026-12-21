@@ -366,7 +366,6 @@ Read only, open to any site: 30 requests a minute without a key, 600 with a key 
 | `GET /v1/protocols` | Each protocol's routes, score range, backing and incidents |
 | `GET /v1/match?token=SOL&horizon=6m` | The routes that fit a risk, horizon and liquidity need |
 | `GET /v1/swaps/fills` | What Hermes's swaps filled at against their quotes |
-| `GET /v1/methodology` | How the Safety Score is worked out, its live settings and every change |
 | `GET /v1/badge/:id.svg` | The route's Safety Score as a badge for any page |
 | `GET /v1/health`, `/v1/status` | Whether Hermes is working, and whether it takes deposits right now |
 | `POST /v1/webhooks` | With a key: a webhook for a route's changes, signed with its own secret |

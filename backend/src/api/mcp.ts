@@ -14,7 +14,6 @@ import {
   healthAnswer,
   historyAnswer,
   matchAnswer,
-  methodologyAnswer,
   protocolsAnswer,
   routeAnswer,
   routesAnswer,
@@ -193,14 +192,6 @@ const TOOLS: Tool[] = [
       "What Hermes's own swaps really filled at against their Jupiter quotes over 30 days, by pair, size and venues (only where 5 or more landed): the mean, spread and 95th percentile shortfall in basis points, refusals, and the slippage Hermes now sets from them. Also which chains of a withdrawal, a swap and a deposit fit in one transaction.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     run: () => fillsAnswer(),
-  },
-  {
-    name: 'safety_methodology',
-    title: 'Safety Score method',
-    description:
-      'How the Safety Score is worked out today: its four parts and their thresholds, every deduction, the live settings (Top rated from, moderate from) and every change to the method with its date.',
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-    run: () => methodologyAnswer(),
   },
   {
     name: 'deposit_status',

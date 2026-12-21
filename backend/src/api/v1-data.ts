@@ -6,7 +6,7 @@ import { marketChanges, marketTrackedSince } from '../services/market';
 import { globalControls } from '../services/controls';
 import { fillStats } from '../services/fills';
 import { fitsLearned } from '../services/fuse';
-import { methodology, scoreMethodMeta } from './v1-method';
+import { scoreMethodMeta } from './v1-method';
 import { healthNow, uptimeRecord } from '../services/uptime';
 import { BASE58, exitTight, mintsOf, publicRoute, routeSlug } from './v1-shape';
 import { exposureOf, solanaWatchReport, symbolOf } from '../services/solana-watch';
@@ -210,10 +210,6 @@ export function statusAnswer() {
 }
 
 /** How the Safety Score is worked out today, the live settings, and every change to the method */
-export function methodologyAnswer() {
-  return { data: methodology(), meta: meta() };
-}
-
 /**
  * Whether Hermes is working right now, and its uptime from its own record: a mark every 5 minutes the API ran, with
  * how many listed routes had a live rate and whether deposits were open. uptime is null while the record can't be read.
