@@ -29,7 +29,7 @@ import { JUPITER_LEND_PROGRAM, tokenAmount } from './jupiter-lend-deposit';
 import { budgetInstructions, depositBudgetInstructions, priorityFeeMicroLamports, unitsNeeded } from './compute-budget';
 import { compileMarked } from './hermes-mark';
 import { kaminoDeposit, kaminoVaultShares } from './portfolio';
-import { KAMINO_VAULT_COMPUTE_UNITS, KaminoVault, kaminoVaultInstructions } from './kamino-vault';
+import { compileVault, KAMINO_VAULT_COMPUTE_UNITS, KaminoVault, kaminoVaultInstructions } from './kamino-vault';
 import { expectOne, FusePart, fuseSwap, keepBack, learnFit } from './fuse';
 import { closeInstruction, Project0Deposit, project0Position, withdrawInstruction } from './project0';
 import { closeEmptied, costShare, down, heldSale, holdsToken, landed, RECEIVE_TOKENS, swapLanded, walletBalance } from './cross-token';
@@ -448,7 +448,7 @@ async function buildVault(route: RouteConfig, request: WithdrawRequest, user: Pu
   );
   const budget = await depositBudgetInstructions(connection, [new PublicKey(position.vault.vault)], KAMINO_VAULT_COMPUTE_UNITS);
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
-  const transaction = compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [...budget, ...instructions], lookupTables });
+  const transaction = compileVault(user, blockhash, budget, instructions, lookupTables);
   const { received } = await simulateWithdrawal(transaction, user, token, (logs) =>
     /insufficient lamports|no record of a prior credit/i.test(logs.join(' '))
       ? 'Not enough SOL for the network fee.'
