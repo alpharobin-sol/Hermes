@@ -355,19 +355,6 @@ export interface WalletStats {
   }
   days: { day: string; active: number; new: number; times: number }[]
   weeks: { from: string; to: string; active: number; new: number; back: number | null; before: number | null }[]
-  // The wallet count every admin page shows (Users, Summary, Overview), from the records, users only. Null without the
-  // database. The fields above come from the sketches and only back what wallets did.
-  counts: WalletCounts | null
-  perDay: { day: string; active: number; returning: number; new: number }[] | null
-}
-
-export interface WalletCounts {
-  today: number
-  week: number
-  month: number
-  allTime: number
-  deposited: number
-  since: string | null
 }
 
 // The route inflows count as value routed: a deposit, a split's part, a Reroute's deposit

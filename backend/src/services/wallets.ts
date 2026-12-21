@@ -1,6 +1,7 @@
 import { createHmac } from 'crypto';
 import { logger } from '../utils/logger';
 import { dbReady, pool } from './db';
+import { solanaNetwork } from '../config/runtime';
 
 /**
  * WALLETS
@@ -16,6 +17,11 @@ import { dbReady, pool } from './db';
  * distinct wallets
  * come from its days without counting a wallet twice. Without ADMIN_SECRET or DATABASE_URL nothing is counted. A new
  * ADMIN_SECRET hashes every wallet anew, so wallets seen before it count again as new.
+ *
+ * This is the one wallet count the admin shows: Users, Overview and Summary all read it (walletCounts, walletWindow),
+ * because it is the only one that sees every wallet, including those that never accepted analytics. Wallets an admin
+ * marked internal or test on the Wallets page go into their own 'team' sketch instead, so they leave every count from
+ * the minute they are marked (marks made before stay in the days they were made).
  */
 
 export type WalletAction = 'connected' | 'portfolio' | 'built' | 'deposited' | 'withdrew' | 'rerouted';
@@ -23,6 +29,8 @@ export const WALLET_ACTIONS: WalletAction[] = ['connected', 'portfolio', 'built'
 // Every mark also goes into 'active': any wallet that did anything that day
 const ACTIVE = 'active';
 const LANDED: WalletAction[] = ['deposited', 'withdrew', 'rerouted'];
+// The team's own and test wallets, kept apart from users
+const TEAM = 'team';
 
 const P = 12;
 const M = 1 << P;
@@ -98,6 +106,31 @@ function note(day: string, action: string, index: number, rank: number) {
   entry.events += 1;
 }
 
+// Addresses marked internal or test in the records (admin/insights.ts), read again each minute
+const team = { at: 0, addresses: new Set<string>(), loading: false };
+
+function refreshTeam(): void {
+  if (team.loading || Date.now() - team.at < 60_000 || !pool) return;
+  team.loading = true;
+  pool
+    .query(`select address from wallets where class <> 'user' and network = $1`, [solanaNetwork()])
+    .then(({ rows }: { rows: { address: string }[] }) => {
+      team.addresses = new Set(rows.map((row) => String(row.address)));
+      team.at = Date.now();
+    })
+    .catch(() => {
+      // No records table yet: try again in a minute
+      team.at = Date.now();
+    })
+    .finally(() => (team.loading = false));
+}
+
+/** A wallet's class changed on the Wallets page: read the team again on the next mark */
+export function forgetTeam(): void {
+  team.at = 0;
+  refreshTeam();
+}
+
 /**
  * A wallet did something today. In memory until the next write, a minute at most. Never throws and never waits.
  */
@@ -105,8 +138,13 @@ export function markWallet(wallet: string | null | undefined, action: WalletActi
   try {
     const key = sketchKey();
     if (!key || !pool || !wallet) return;
+    refreshTeam();
     const { index, rank } = place(wallet, key);
     const day = today();
+    if (team.addresses.has(wallet)) {
+      note(day, TEAM, index, rank);
+      return;
+    }
     note(day, action, index, rank);
     note(day, ACTIVE, index, rank);
   } catch (error) {
@@ -351,4 +389,54 @@ export async function walletStats(rangeDays: number): Promise<WalletStats> {
   };
   cache.set(rangeDays, { at: Date.now(), value });
   return value;
+}
+
+// ---------- The shared count ----------
+
+export interface WalletCounts {
+  on: boolean;
+  today: number; // active today, UTC
+  week: number; // the last 7 days, today included
+  month: number; // the last 30 days, today included
+  allTime: number; // every wallet since counting began
+  deposited: number; // wallets with a deposit that landed, ever
+  since: string | null; // the first day counted
+}
+
+/** The wallet figures every admin page shows, from walletStats so they can't disagree */
+export async function walletCounts(): Promise<WalletCounts> {
+  const s = await walletStats(30);
+  return { on: s.on, today: s.today, week: s.week, month: s.month, allTime: s.allTime.active, deposited: s.allTime.actions.deposited, since: s.since };
+}
+
+export interface WalletWindow {
+  active: number; // distinct wallets in the window
+  new: number; // first seen in the window
+  returning: number; // active in the window and first seen before it
+  days: { day: string; active: number; new: number; returning: number }[];
+}
+
+/** Wallets in a window of UTC days (YYYY-MM-DD, both included), for Summary. Null while counting is off. */
+export async function walletWindow(fromDay: string, toDay: string): Promise<WalletWindow | null> {
+  if (!sketchKey() || !pool || !(await dbReady())) return null;
+  await flushWalletCounts();
+  const days: string[] = [];
+  for (let t = Date.parse(`${fromDay}T00:00:00Z`); t <= Date.parse(`${toDay}T00:00:00Z`); t += 86_400_000) days.push(new Date(t).toISOString().slice(0, 10));
+  const byDay = await readDays(fromDay);
+  const row = (day: string) => byDay.get(day)?.get(ACTIVE);
+  const count = (registers: Uint8Array) => Math.round(estimate(registers));
+  const union = empty();
+  let added = 0;
+  const perDay = days.map((day) => {
+    const r = row(day);
+    if (!r) return { day, active: 0, new: 0, returning: 0 };
+    merge(union, r.registers);
+    added += r.added;
+    const active = count(r.registers);
+    const fresh = Math.min(active, Math.round(r.added));
+    return { day, active, new: fresh, returning: active - fresh };
+  });
+  const active = count(union);
+  const fresh = Math.min(active, Math.round(added));
+  return { active, new: fresh, returning: active - fresh, days: perDay };
 }

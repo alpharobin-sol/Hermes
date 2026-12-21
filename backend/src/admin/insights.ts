@@ -6,6 +6,7 @@ import { HERMES_ROUTES, ROUTES, getRoute } from '../registry/routes';
 import { solanaNetwork } from '../config/runtime';
 import { CLIENT_EVENTS, TX_FAMILIES, TX_STAGES, categoryOf, eventBufferSize } from '../services/events';
 import { familyOf, verificationProvider } from '../services/transactions';
+import { forgetTeam, walletCounts, walletWindow } from '../services/wallets';
 
 /**
  * ADMIN INSIGHTS
@@ -22,7 +23,7 @@ import { familyOf, verificationProvider } from '../services/transactions';
 export const DEFINITIONS = {
   timezone: 'Days run on UTC.',
   active:
-    'Active wallets: distinct wallets with an in-app event (sent only after Accept All) or a transaction Hermes built for them, in the period.',
+    'Active wallets: distinct wallets with an in-app event (sent only after Accept All) or a transaction Hermes built for them, in the period. Without a token or protocol filter, the wallet figures are the count Users and Overview show instead: every wallet that connected, read its positions or had a transaction built or landed, analytics accepted or not, counted without keeping any wallet.',
   daw: 'Daily, weekly and monthly active: the same, for today (UTC), the last 7 days and the last 30 days, today included.',
   new: 'New wallets: first seen by Hermes in the period.',
   returning: 'Returning wallets: active in the period and first seen before it.',
@@ -265,15 +266,13 @@ function activitySql(filters: { token?: Filters['token']; protocol?: Filters['pr
   )`;
 }
 
-// ---------- Wallet counts: the one count every admin page shows ----------
+// ---------- Wallet counts from the records ----------
 
-// Users, Summary and Overview all read their wallet figures from here, so they can't disagree. A wallet is one with an
-// in-app event (after Accept All) or a transaction Hermes built for it, internal and test wallets left out unless every
-// wallet is asked for (DEFINITIONS above).
+// Summary's wallet figures for one token, one protocol or every wallet, which the shared count (services/wallets.ts)
+// can't split: wallets with an in-app event (after Accept All) or a transaction Hermes built for them.
 type WalletScope = { include: 'users' | 'all'; token?: Filters['token']; protocol?: Filters['protocol'] };
-export const USERS_ONLY: WalletScope = { include: 'users' };
 
-export interface WalletCounts {
+interface RecordCounts {
   today: number; // active today, UTC
   week: number; // the last 7 days, today included
   month: number; // the last 30 days, today included
@@ -291,7 +290,7 @@ function walletScopeSql(filters: WalletScope, p: Params): string {
   return `w.network = ${p.add(solanaNetwork())} and ${classOk(filters)}${scoped}`;
 }
 
-export async function walletCounts(filters: WalletScope = USERS_ONLY): Promise<WalletCounts> {
+async function recordWalletCounts(filters: WalletScope): Promise<RecordCounts> {
   const now = startOfDay(Date.now());
   const pa = new Params();
   const recent = activitySql(filters, new Date(now - 29 * DAY_MS).toISOString(), new Date(now + DAY_MS).toISOString(), pa);
@@ -330,7 +329,7 @@ export async function walletCounts(filters: WalletScope = USERS_ONLY): Promise<W
   };
 }
 
-export interface WalletDay {
+interface WalletDay {
   day: string;
   active: number;
   returning: number; // active that day and first seen on an earlier day
@@ -338,7 +337,7 @@ export interface WalletDay {
 }
 
 // Active, returning and new wallets per UTC day of the window, every day listed
-export async function walletDays(filters: WalletScope, window: Pick<Window, 'from' | 'to' | 'fromDay' | 'toDay'>): Promise<WalletDay[]> {
+async function recordWalletDays(filters: WalletScope, window: Pick<Window, 'from' | 'to' | 'fromDay' | 'toDay'>): Promise<WalletDay[]> {
   const p = new Params();
   const act = activitySql(filters, window.from, window.to, p);
   const d1 = p.add(window.fromDay);
@@ -361,13 +360,6 @@ export async function walletDays(filters: WalletScope, window: Pick<Window, 'fro
     p.values
   );
   return rows.map((row) => ({ day: isoDay(new Date(row.day).getTime()), active: num(row.active), returning: num(row.returning), new: num(row.new) }));
-}
-
-// The last n UTC days, today included, as a window
-export function lastDays(n: number): Window {
-  const to = startOfDay(Date.now()) + DAY_MS;
-  const from = to - n * DAY_MS;
-  return { from: new Date(from).toISOString(), to: new Date(to).toISOString(), days: n, fromDay: isoDay(from), toDay: isoDay(to - DAY_MS) };
 }
 
 const txSums = (alias = 't') => `
@@ -541,8 +533,12 @@ export async function insightsSummary(filters: Filters) {
   const split = await splitWindow(window);
   const rw = split.recordsWindow;
 
-  // Active today, in 7 and in 30 days whatever the window, and every wallet seen: the same count Users and Overview show
-  const countsQ = walletCounts(filters);
+  // Active today, in 7 and in 30 days whatever the window, and every wallet seen. Unfiltered and users only, the shared
+  // count Users and Overview show (services/wallets.ts), which sees every wallet; for a token, a protocol or every
+  // wallet, the records, the only place those splits exist.
+  const shared = !filters.token && !filters.protocol && filters.include === 'users';
+  const sharedQ = shared ? Promise.all([walletCounts(), walletWindow(window.fromDay, window.toDay)]) : Promise.resolve(null);
+  const countsQ = recordWalletCounts(filters);
 
   // The window: active, new, returning
   const pw = new Params();
@@ -578,7 +574,7 @@ export async function insightsSummary(filters: Filters) {
   );
 
   // Per day: wallets from the shared count, transactions from the records
-  const walletDaysQ = walletDays(filters, window);
+  const walletDaysQ = recordWalletDays(filters, window);
   const pd = new Params();
   const d1 = pd.add(window.fromDay);
   const d2 = pd.add(window.toDay);
@@ -635,7 +631,8 @@ export async function insightsSummary(filters: Filters) {
             (select max(verified_at) from transactions where status in ('confirmed', 'finalized', 'failed')) as last_verified`
   );
 
-  const [counts, wallets, fresh, tx, days, perDay, events, protocols, assets, recentEvents, recentTx, freshness, counted] = await Promise.all([
+  const [sharedCounts, recordCounts, wallets, fresh, tx, days, recordDays, events, protocols, assets, recentEvents, recentTx, freshness, counted] = await Promise.all([
+    sharedQ.catch(() => null),
     countsQ,
     walletsQ,
     newQ,
@@ -650,6 +647,22 @@ export async function insightsSummary(filters: Filters) {
     freshnessQ,
     dailyCounts(filters, split),
   ]);
+
+  const [sc, sw] = sharedCounts ?? [null, null];
+  const useShared = !!sc?.on && !!sw;
+  const perDay = useShared ? sw!.days : recordDays;
+  const walletFigures = useShared
+    ? { source: 'all' as const, total: sc!.allTime, daw: sc!.today, waw: sc!.week, maw: sc!.month, active: sw!.active, new: sw!.new, returning: sw!.returning }
+    : {
+        source: 'records' as const,
+        total: recordCounts.allTime,
+        daw: recordCounts.today,
+        waw: recordCounts.week,
+        maw: recordCounts.month,
+        active: num(wallets.rows[0]?.active),
+        new: num(fresh.rows[0]?.new),
+        returning: num(wallets.rows[0]?.returning),
+      };
 
   const t = tx.rows[0] ?? {};
   const flows = addFlows(flowsOf(t), counted);
@@ -698,15 +711,7 @@ export async function insightsSummary(filters: Filters) {
       lastTransaction: iso(freshness.rows[0]?.last_transaction),
       lastVerified: iso(freshness.rows[0]?.last_verified),
     },
-    wallets: {
-      total: counts.allTime,
-      daw: counts.today,
-      waw: counts.week,
-      maw: counts.month,
-      active: num(wallets.rows[0]?.active),
-      new: num(fresh.rows[0]?.new),
-      returning: num(wallets.rows[0]?.returning),
-    },
+    wallets: walletFigures,
     flows: {
       ...flows,
       volumeUsd: flows.depositUsd + flows.withdrawalUsd + flows.rerouteUsd,
@@ -942,6 +947,8 @@ export async function walletClass(address: string): Promise<{ class: string; not
 
 export async function setWalletClass(address: string, value: z.infer<typeof classSchema>): Promise<void> {
   await pool!.query(`update wallets set class = $3, class_note = $4 where address = $1 and network = $2`, [address, solanaNetwork(), value.class, value.note || null]);
+  // The shared count leaves internal and test wallets out from now on
+  forgetTeam();
 }
 
 // ---------- Activity ----------
