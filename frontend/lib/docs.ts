@@ -7,11 +7,9 @@ import {
   Braces,
   Cookie,
   Gauge,
-  Globe2,
   Handshake,
   Lock,
   MessageCircle,
-  Radar,
   Receipt,
   Rocket,
   Route,
@@ -26,7 +24,9 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
-// Docs: one page per topic, in groups, the way Aave's docs are laid out. The sidebar, the "On this page" list, search,
+// Docs: one page per topic, in groups, the way Aave's, Jupiter's and Meteora's docs are laid out: get started, using
+// Hermes, positions, safety, developers, then legal. Only what users and developers need: how Hermes works inside (the
+// score's method, the watch, how swaps and sends are tuned) stays off the Docs (owner's call, 21 Dec 2026). The sidebar, the "On this page" list, search,
 // Previous and Next, the overview's cards and every page's title come from here, so a page and its section headings
 // change in one place. Each page's own file holds its words.
 
@@ -50,7 +50,7 @@ export type DocGroup = { title: string; pages: DocPage[] }
 
 export const DOC_GROUPS: DocGroup[] = [
   {
-    title: "Introduction",
+    title: "Get started",
     pages: [
       {
         slug: "",
@@ -81,7 +81,7 @@ export const DOC_GROUPS: DocGroup[] = [
     ],
   },
   {
-    title: "Routes and rates",
+    title: "Using Hermes",
     pages: [
       {
         slug: "routes",
@@ -110,8 +110,6 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "costs", title: "Entry and exit costs" },
           { id: "best-quote", title: "Best quote" },
           { id: "swaps", title: "Swaps and slippage" },
-          { id: "learning", title: "Learning from every swap" },
-          { id: "sends", title: "Learning from every send" },
           { id: "mev", title: "MEV protection" },
         ],
         keywords: "price impact horizon 1m 6m 1y swap depth slippage jupiter mev sandwich jito front-running tip failed transaction wallet error",
@@ -152,97 +150,24 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "signatures", title: "One signature or two" },
           { id: "examples", title: "Two examples" },
           { id: "review", title: "Before you sign" },
-          { id: "swap-route", title: "How the swap is routed" },
           { id: "good-to-know", title: "Good to know" },
         ],
         keywords: "pay with another token swap usdc sol two signatures two steps rfq market maker jupiter titan route venue",
       },
-    ],
-  },
-  {
-    title: "Safety",
-    pages: [
       {
-        slug: "safety-score",
-        title: "Safety Score",
-        summary: "How every route is scored",
-        description:
-          "Every route gets a score from 0 to 100 from live data: size, track record, outflows and exit, less a failed backing check, a watch pause, validator spread and incidents. Each route's market terms, collateral and changes are shown beside it.",
-        icon: ShieldCheck,
+        slug: "fees",
+        title: "Fees and limits",
+        summary: "Fees, beta caps and SOL kept back",
+        description: "Hermes charges no fee today. The beta caps per deposit, one-time account rent, and the SOL each route keeps back for fees.",
+        icon: Receipt,
         sections: [
-          { id: "parts", title: "Four parts" },
-          { id: "deductions", title: "Deductions" },
-          { id: "market", title: "Market terms" },
-          { id: "top-rated", title: "Top rated" },
-          { id: "limits", title: "What the score leaves out" },
+          { id: "fees", title: "Fees" },
+          { id: "caps", title: "Beta caps" },
+          { id: "rent", title: "One-time rent" },
+          { id: "hold-back", title: "SOL kept back" },
+          { id: "direct", title: "Against depositing directly" },
         ],
-        keywords: "tvl validator hack incident depeg not scored backing solvency ltv liquidation deposit limit supply cap borrow limit withdrawal cap fee parameters changes watch collateral oracle price hylo",
-      },
-      {
-        slug: "checks",
-        title: "What Hermes checks",
-        summary: "Every check, around the clock",
-        description:
-          "Every check Hermes runs on every route around the clock and what it does: the tokens and programs each route depends on, watched since the Hylo exploit, deposits paused at the first sign.",
-        icon: Radar,
-        sections: [
-          { id: "every-check", title: "Every check" },
-          { id: "across-solana", title: "Beyond its own routes" },
-          { id: "exposure", title: "One rule for every protocol" },
-          { id: "hylo", title: "Hylo, replayed" },
-          { id: "limits", title: "What no check covers" },
-        ],
-        keywords:
-          "intelligence watch monitoring 24/7 around the clock hylo exploit stake pool epoch value jump sanctum infinity collateral exposure pause program code upgrade",
-      },
-      {
-        slug: "risks",
-        title: "What can go wrong",
-        summary: "The risks behind every route",
-        description: "The risks behind Solana yield routes: a token below its value, a program bug, a fully borrowed reserve, a hack, and falling rates.",
-        icon: TriangleAlert,
-        sections: [
-          { id: "risks", title: "The risks" },
-          { id: "stay-informed", title: "Stay informed" },
-          { id: "pauses", title: "When Hermes pauses deposits" },
-        ],
-        keywords: "depeg bug hack borrowed pause paused maintenance delisted",
-      },
-      {
-        slug: "market-check",
-        title: "Market check",
-        summary: "Fair price, who controls the token, the way out",
-        description:
-          "Before you sign, Hermes checks every swap against CoinGecko's prices, reads who can mint or freeze each token, shows where a staking token trades and how deep, and alerts when its pools empty.",
-        icon: ScanSearch,
-        sections: [
-          { id: "price-check", title: "The price check" },
-          { id: "control", title: "Who controls the token" },
-          { id: "markets", title: "Where it trades" },
-          { id: "pools", title: "When the pools empty" },
-          { id: "holders", title: "Who holds it" },
-          { id: "live-price", title: "The live market price" },
-          { id: "sources", title: "Where the data comes from" },
-        ],
-        keywords:
-          "coingecko geckoterminal price fair mint authority freeze authority markets exchanges depth liquidity drain pools live stream websocket peg holders top holders",
-      },
-      {
-        slug: "intelligence",
-        title: "Solana activity",
-        summary: "Stake by country and how tracked pools trade",
-        description:
-          "How Hermes's Solana activity page works: where Solana's stake runs by the country each validator's server is hosted in, and how the pools Hermes tracks trade, with every formula and source.",
-        icon: Globe2,
-        sections: [
-          { id: "stake", title: "Where stake runs" },
-          { id: "markets", title: "The tracked pools" },
-          { id: "formulas", title: "How each number is worked out" },
-          { id: "limits", title: "What it can’t tell you" },
-          { id: "sources", title: "Where the data comes from" },
-        ],
-        keywords:
-          "globe intelligence stake country validators geography db-ip markets pools dex liquidity volume growth turnover concentration herfindahl coingecko geckoterminal",
+        keywords: "cost cap limit rent network fee direct cheaper close account",
       },
     ],
   },
@@ -312,7 +237,7 @@ export const DOC_GROUPS: DocGroup[] = [
         title: "Alerts",
         summary: "Hear when a route changes",
         description:
-          "Alerts by notification, email or Telegram when a route's rate drops, a better route appears, deposits leave or its score falls, and at once when its value jumps, deposits run, collateral loses its price or a token it holds moves anywhere on Solana.",
+          "Alerts by notification, email or Telegram when a route's rate drops, a better route appears, deposits leave or its score falls, and at once when its value jumps, deposits run, or collateral loses its price.",
         icon: Bell,
         sections: [
           { id: "turn-on", title: "Turn on alerts" },
@@ -321,28 +246,66 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "channels", title: "How alerts reach you" },
           { id: "privacy", title: "What Hermes keeps" },
         ],
-        keywords: "notifications push email telegram tala iphone watch hylo exploit value jump fall outflow collateral exposure solana-wide pause hold",
+        keywords: "notifications push email telegram tala iphone watch value jump fall outflow collateral pause",
       },
     ],
   },
   {
-    title: "Reference",
+    title: "Safety",
     pages: [
       {
-        slug: "fees",
-        title: "Fees and limits",
-        summary: "Fees, beta caps and SOL kept back",
-        description: "Hermes charges no fee today. The beta caps per deposit, one-time account rent, and the SOL each route keeps back for fees.",
-        icon: Receipt,
+        slug: "safety-score",
+        title: "Safety Score",
+        summary: "What the score tells you",
+        description:
+          "Every route gets a score from 0 to 100 from live data. What a score means, what it looks at, and what it can't see.",
+        icon: ShieldCheck,
         sections: [
-          { id: "fees", title: "Fees" },
-          { id: "caps", title: "Beta caps" },
-          { id: "rent", title: "One-time rent" },
-          { id: "hold-back", title: "SOL kept back" },
-          { id: "direct", title: "Against depositing directly" },
+          { id: "reading", title: "Reading the score" },
+          { id: "looks-at", title: "What it looks at" },
+          { id: "market", title: "The market beside it" },
+          { id: "top-rated", title: "Top rated" },
+          { id: "limits", title: "What the score leaves out" },
         ],
-        keywords: "cost cap limit rent network fee direct cheaper close account",
+        keywords: "tvl hack incident depeg not scored backing risk low moderate high top rated deposit limit borrow limit withdrawal cap fee collateral",
       },
+      {
+        slug: "risks",
+        title: "What can go wrong",
+        summary: "The risks behind every route",
+        description: "The risks behind Solana yield routes: a token below its value, a program bug, a fully borrowed reserve, a hack, and falling rates.",
+        icon: TriangleAlert,
+        sections: [
+          { id: "risks", title: "The risks" },
+          { id: "stay-informed", title: "Stay informed" },
+          { id: "pauses", title: "When Hermes pauses deposits" },
+        ],
+        keywords: "depeg bug hack borrowed pause paused maintenance delisted",
+      },
+      {
+        slug: "market-check",
+        title: "Market check",
+        summary: "Fair price, who controls the token, the way out",
+        description:
+          "Before you sign, Hermes checks every swap against CoinGecko's prices, reads who can mint or freeze each token, shows where a staking token trades and how deep, and alerts when its pools empty.",
+        icon: ScanSearch,
+        sections: [
+          { id: "price-check", title: "The price check" },
+          { id: "control", title: "Who controls the token" },
+          { id: "markets", title: "Where it trades" },
+          { id: "pools", title: "When the pools empty" },
+          { id: "holders", title: "Who holds it" },
+          { id: "live-price", title: "The live market price" },
+          { id: "sources", title: "Where the data comes from" },
+        ],
+        keywords:
+          "coingecko geckoterminal price fair mint authority freeze authority markets exchanges depth liquidity drain pools live stream websocket peg holders top holders",
+      },
+    ],
+  },
+  {
+    title: "Developers",
+    pages: [
       {
         slug: "api",
         title: "Public API",
@@ -355,7 +318,6 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "start", title: "Quick start" },
           { id: "endpoints", title: "Endpoints" },
           { id: "route", title: "A route, field by field" },
-          { id: "method", title: "Score method" },
           { id: "badge", title: "Safety badge" },
           { id: "limits", title: "Limits" },
           { id: "keys", title: "Keys" },
@@ -365,7 +327,7 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "errors", title: "Errors" },
           { id: "data", title: "Using the data" },
         ],
-        keywords: "api developers http rest json curl fetch javascript typescript python openapi integrate partner key get api key buy paid key usdc solana pay x402 pay per call 402 payment sign up rate limit agents mint badge svg embed methodology score history webhooks webhook signature hmac events push notify mcp model context protocol ai agent claude grok xai cursor tools",
+        keywords: "api developers http rest json curl fetch javascript typescript python openapi integrate partner key get api key buy paid key usdc solana pay x402 pay per call 402 payment sign up rate limit agents mint badge svg embed score history webhooks webhook signature hmac events push notify mcp model context protocol ai agent claude grok xai cursor tools",
       },
       {
         slug: "partner-api",
@@ -388,6 +350,11 @@ export const DOC_GROUPS: DocGroup[] = [
         ],
         keywords: "partner protocol integration attribution volume deposits withdrawals reroute csv excel xlsx export report daily key bearer hpk wallet signature market purchase protocol program verified",
       },
+    ],
+  },
+  {
+    title: "Legal and support",
+    pages: [
       {
         slug: "terms",
         title: "Terms of service",

@@ -70,7 +70,6 @@ const MCP_TOOLS: [string, string][] = [
   ["list_protocols", "Each protocol's routes, score range, backing and incidents"],
   ["match_routes", "The routes that fit a risk, time and access need, ranked by what they leave"],
   ["swap_fills", "What Hermes's own swaps filled at against their quotes"],
-  ["safety_methodology", "How the Safety Score is worked out, and every change to it"],
   ["deposit_status", "Whether Hermes takes deposits right now"],
   ["solana_watch", "Open signs on staking tokens across Solana, and the routes exposed to each"],
   ["service_health", "Whether Hermes is working right now, and its uptime over 90 days"],
@@ -88,7 +87,6 @@ const ENDPOINTS: [string, string][] = [
   ["GET /v1/protocols", "Each protocol's routes, score range, worst backing check and incidents"],
   ["GET /v1/match", "The routes that fit, ranked by what they leave"],
   ["GET /v1/swaps/fills", "Hermes's swap fills against their quotes over 30 days"],
-  ["GET /v1/methodology", "How the Safety Score is worked out today, its live settings and every change to the method"],
   ["GET /v1/status", "Whether Hermes takes deposits right now, and its banner"],
   ["GET /v1/health", "Whether Hermes is working right now (API, live rates, history, deposits), and 90 days of uptime"],
   ["GET /v1/watch", "Open signs on staking tokens across Solana, and the routes exposed to each"],
@@ -97,13 +95,6 @@ const ENDPOINTS: [string, string][] = [
 ]
 
 const ERROR_SHAPE = `{ "error": { "code": "not_found", "message": "Unknown route." } }`
-
-const METHOD_EXAMPLE = `"meta": {
-  "scoreMethod": {
-    "version": "2026-12-12",
-    "settings": "52a157ca"
-  }
-}`
 
 const WEBHOOK_CREATE = `curl -X POST ${API}/v1/webhooks \\
   -H "x-api-key: $HERMES_API_KEY" \\
@@ -335,19 +326,6 @@ export default function ApiDocs() {
             ["links", "The route in the Hermes app, its page, and the protocol's site"],
           ]}
         />
-      </Section>
-
-      <Section slug="api" id="method">
-        <p>
-          Every answer says which method worked out its scores: a version that changes when what the score measures
-          changes, and a hash of the live settings (the Top rated line, each part&apos;s weight, the deductions).
-        </p>
-        <Code label="JSON">{METHOD_EXAMPLE}</Code>
-        <p>
-          Store both with any score you keep. Two scores compare only while both match. <C>/v1/methodology</C> lists the
-          parts and deductions with today&apos;s points, and every change to the method with its date. History gives each
-          point&apos;s lowest score, so you can see how long a route has held its score.
-        </p>
       </Section>
 
       <Section slug="api" id="badge">

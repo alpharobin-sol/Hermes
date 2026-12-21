@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { Callout, DocTitle, LINK, Section, Table, docMetadata } from "@/components/docs/docs-ui"
+import { DocTitle, LINK, Section, Table, docMetadata } from "@/components/docs/docs-ui"
 
 export const metadata = docMetadata("alerts")
 
@@ -53,37 +53,22 @@ export default function AlertsDocs() {
 
       <Section slug="alerts" id="watch">
         <p>
-          On 11 December 2026 an attacker pushed the value of hyloSOL up 14% inside one epoch, in 12 seconds, and Hylo lost
-          9.86M hyUSD from its Earn Pool. Hylo paused 13 minutes after the first transaction. A day later the hacks list
-          Hermes reads still did not list it. So Hermes now watches every route around the clock for what that looked like,
-          and alerts at once.
+          Hermes watches every route around the clock for signs of trouble, and alerts at once when it sees one.
         </p>
         <Table
-          head={["Sign", "When it fires"]}
+          head={["Sign", "What it means"]}
           rows={[
-            ["Value jump", "A staking token's or vault share's value rises more than any normal day moves it. Staking adds about 0.04% an epoch."],
+            ["Value jump", "A staking token's or vault share's value rises far more than staking ever adds."],
             ["Value fall", "The value falls. A token loses value only when its pool loses what backs it."],
             ["Deposits running", "A route's deposits leave far faster than they normally do."],
             ["Collateral off its price", "Collateral behind a lending route's loans trades well off its peg, or the protocol values it above the market."],
-            ["A token it holds moved", "A staking token anywhere on Solana that the route holds or lends against jumps or falls."],
+            ["A token it holds moved", "A staking token the route holds or lends against jumps or falls."],
           ]}
         />
         <p>
-          A sign pauses new deposits into the route at once when it is serious enough. Withdrawals never stop. A paused route
-          leaves Top rated, loses 25 points of its Safety Score while the pause lasts, and says why where its deposit button
-          was. A pause ends a day after the last sign, or sooner once the flag clears, and Hermes can lift one after a look.
+          A serious sign pauses new deposits into the route at once. Withdrawals never stop. A paused route leaves Top
+          rated and says why where its deposit button was, until the sign clears.
         </p>
-        <Callout tone="note">
-          <p>
-            Replayed against Hylo&apos;s real readings, Hermes flagged hyloSOL&apos;s jump seconds after the first transaction
-            and paused deposits into Sanctum Infinity, which held hyloSOL, more than 12 minutes before Hylo&apos;s own pause.
-            Every check is on{" "}
-            <Link href="/docs/checks" className={LINK}>
-              What Hermes checks
-            </Link>
-            .
-          </p>
-        </Callout>
       </Section>
 
       <Section slug="alerts" id="channels">

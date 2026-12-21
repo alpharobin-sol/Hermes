@@ -49,17 +49,13 @@ export default function PayWithDocs() {
           it. No swap can buy one. So Hermes swaps first, then deposits.
         </p>
         <p>
-          When both fit in one transaction, you sign once. A Solana transaction holds at most 1,232 bytes. On 7 Dec a swap
-          and a Project 0 deposit took 925 to 1,123 bytes. A Kamino Lend deposit is
-          about 760 bytes on its own, so beside a swap it fits only by giving up the best route or the MEV protection.
-          Hermes gives up neither, so Kamino Lend takes two signatures.
+          When both fit in one transaction, you sign once. Kamino Lend&apos;s deposit doesn&apos;t fit beside a swap
+          without giving up the best route or the MEV protection, so Hermes gives up neither and it takes two signatures.
         </p>
         <p>
-          In one transaction the deposit can put in no more than the swap&apos;s minimum, the least the swap can return.
-          Hermes pays a little more to cover the swap&apos;s slippage, plus 7 basis points for a route that fits in fewer
-          bytes and for prices moving before you sign, so the amount you typed goes in. What the swap returns above it
-          stays in your wallet, and the review shows about how much: about 0.02 USDC on a 10 USDC deposit on 7 Dec. A first deposit opens your account in the protocol:
-          the review shows its one-time rent and waits for you before you sign.
+          In one transaction Hermes pays a little more than the amount, to cover the swap&apos;s slippage, so the amount
+          you typed goes in. What the swap returns above it stays in your wallet, and the review shows about how much. A
+          first deposit opens your account in the protocol: the review shows its one-time rent and waits for you before you sign.
         </p>
         <p>When they don&apos;t fit, it takes two steps:</p>
         <Steps
@@ -128,37 +124,6 @@ export default function PayWithDocs() {
           Hermes builds and simulates every swap, with you as the only signer, like any deposit. A swap with a price
           impact over 1% is refused: try a smaller amount.
         </p>
-      </Section>
-
-      <Section slug="pay-with" id="swap-route">
-        <p>
-          Hermes builds every swap from Jupiter&apos;s router. It compares Solana&apos;s exchanges, including the on-chain
-          pools market makers run themselves, and splits a swap across them when that pays more. BisonFi, Hadron and
-          Manifest carried most of the swaps below. Jupiter charges no fee on this path.
-        </p>
-        <p>
-          Market makers also quote through RFQ, where the maker signs the swap with you. Hermes leaves RFQ out, so you stay
-          the only signer.
-        </p>
-        <p>
-          On 7 Dec 2026, Hermes quoted each swap below at the same moment on its own route and on the others: SOL to USDC
-          and back, USDC to JitoSOL and into Jupiter Lend, from 1 to 50 SOL and 100 to 10,000 USDC.
-        </p>
-        <Table
-          head={["Checked against Hermes's route", "What it would have paid"]}
-          rows={[
-            [
-              "Jupiter's meta-aggregator: Jupiter's router, DFlow and OKX",
-              "Less in 30 of 30 swaps, by 0.4 to 5.9 bps. Jupiter charges 2 to 5 bps there.",
-            ],
-            [
-              "The same with RFQ market makers",
-              "Less in 30 of 30 swaps, by 0.4 to 6.1 bps. A market maker won 7 of them, and would have had to sign too.",
-            ],
-            ["Titan's DART router, SOL and USDC only", "Less in 17 of 18 swaps, by up to 2.3 bps. More in one, by 0.14 bps."],
-          ]}
-        />
-        <p>A bps is 0.01%: 2 bps on 1,000 USDC is 0.20 USDC.</p>
       </Section>
 
       <Section slug="pay-with" id="good-to-know">

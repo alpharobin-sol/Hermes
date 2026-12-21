@@ -61,25 +61,22 @@ export default function Rerouting() {
         <p>
           A reroute can change the token too: Kamino Lend USDC straight to JitoSOL, or JitoSOL to Jupiter Lend USDC. A token
           in your wallet (a staking token, a jl token) swaps as it is. A position in a protocol needs that protocol&apos;s
-          own withdrawal out, and its own deposit in. Those legs share one transaction when they fit Solana&apos;s 1,232
-          bytes, so a move takes one to three signatures:
+          own withdrawal out, and its own deposit in. Those legs share one transaction when they fit, so a move takes one to three
+          signatures:
         </p>
         <Table
-          head={["Move", "Legs", "Signatures, measured on 7 Dec"]}
+          head={["Move", "Legs", "Signatures"]}
           rows={[
             ["A token into a token (JitoSOL to Jupiter Lend USDC)", "One swap", "One"],
             ["A position into a token (Kamino Lend SOL to Jupiter Lend USDC)", "Withdraw, swap", "One when it fits, else two"],
-            ["A token into a position (JitoSOL to Project 0 USDC)", "Swap, deposit", "One (1,029 bytes)"],
+            ["A token into a position (JitoSOL to Project 0 USDC)", "Swap, deposit", "One"],
             ["A token into Kamino Lend (JitoSOL to Kamino Lend USDC)", "Swap, deposit", "Two: Kamino Lend's deposit doesn't fit beside a swap"],
-            ["A position into a position (Kamino Lend SOL to Project 0 USDC)", "Withdraw, swap, deposit", "One at the edge (1,230 bytes), else two or three"],
+            ["A position into a position (Kamino Lend SOL to Project 0 USDC)", "Withdraw, swap, deposit", "One when it fits, else two or three"],
           ]}
         />
         <p>
-          Hermes takes the longest run of legs that fits, keeping the best swap route and the MEV protection: a route
-          through fewer accounts only when it returns about as much as the best. The review says how many signatures to
-          expect, from what fit the last time. Each step after the first is built from what the step before paid into your
-          wallet, read from its confirmed transaction, within 30 minutes. Hermes refuses a reroute that would lose more than 1% at market prices. On 7 Dec,
-          5 jlUSDC quoted 0.0611 JitoSOL in one swap, and 0.107 JitoSOL quoted 8.19 jlUSDC.
+          The review says how many signatures to expect. Each step after the first is built from what the step before
+          paid into your wallet, within 30 minutes. Hermes refuses a reroute that would lose more than 1% at market prices.
         </p>
         <Callout tone="warning">
           <p>
