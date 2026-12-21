@@ -51,7 +51,7 @@ const FAQS = [
   },
   {
     question: `Do I need ${SYMBOL} to use Hermes?`,
-    answer: "No. Every route, quote, deposit and withdrawal on Hermes works without it. You deposit SOL, USDC or JupUSD from your own wallet.",
+    answer: "No. Every route, quote, deposit and withdrawal on Hermes works without it. You deposit SOL, USDC or JupUSD from your own wallet. Developers and agents can use it to pay for the Hermes API.",
   },
   {
     question: "Can anyone mint more, or freeze my tokens?",
@@ -407,13 +407,18 @@ function Pools({ pools, className }: { pools: TokenPool[]; className?: string })
   )
 }
 
-// Gloam's "What it does" lists the token's jobs. Hermes has given $HERMES none beyond being its token, so this says
-// what it is and what it isn't, and nothing that isn't true today.
+// Gloam's "What it does" lists the token's jobs. $HERMES has one since 21 Dec 2026 (owner's call): it pays for the
+// Hermes API, keys and per-call, at the same price in dollars as USDC. This says that, what it isn't, and nothing
+// that isn't true today.
 function WhatItIs() {
   const rows = [
     {
       title: "Hermes's token",
       body: `Hermes launched ${SYMBOL} on Bags as its token on Solana. Its address is in every footer of hermesagg.xyz and in Hermes for Android, so you can always check it.`,
+    },
+    {
+      title: "Pays for the Hermes API",
+      body: `Developers and AI agents can pay for the Hermes API in ${SYMBOL}: a paid key, or each call with x402, at the same price in dollars as USDC.`,
     },
     {
       title: "No share in Hermes",

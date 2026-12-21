@@ -109,7 +109,7 @@ interface ApiData {
     payTo: string | null
     key: { priceUsdc: number; days: number; perMinute: number }
     perCall: { priceUsdc: number }
-    summary: { keys: { paid30: number; usdc30: number; renewals30: number; active: number } } | null
+    summary: { keys: { paid30: number; usdc30: number; hermes30?: number; renewals30: number; active: number } } | null
   }
 }
 
@@ -207,10 +207,12 @@ function ApiBody({ data, reload }: { data: ApiData; reload: () => Promise<void> 
         />
         <Stat
           label="Paid, 30 days"
-          value={payments?.on ? `${usd(paid30)} USDC` : "Off"}
+          value={payments?.on ? `$${usd(paid30)}` : "Off"}
           sub={
             payments?.on
-              ? `${num(payments.summary?.keys.paid30 ?? 0)} keys, ${num(x402Calls30)} calls by x402`
+              ? `${num(payments.summary?.keys.paid30 ?? 0)} keys, ${num(x402Calls30)} calls by x402${
+                  payments.summary?.keys.hermes30 ? `, plus ${num(payments.summary.keys.hermes30)} $HERMES for keys` : ""
+                }`
               : "Set API_PAYMENTS_WALLET on Render"
           }
         />

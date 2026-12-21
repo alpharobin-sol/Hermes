@@ -5,7 +5,12 @@ import { dbReady, pool } from './db';
 import { connection } from './rates';
 import { createApiKey, extendPaidKey, storedKeyFor } from './api-keys';
 import {
+  fromHermesUnits,
   fromUnits,
+  HERMES_MINT,
+  hermesQuote,
+  type PayAsset,
+  paymentsHermesAccount,
   PAID_KEY_DAYS,
   PAID_KEY_PER_MINUTE,
   PAID_KEY_PRICE_USDC,
@@ -19,7 +24,7 @@ import {
 /**
  * PAID KEYS (owner's calls, 18 Dec 2026: USDC on Solana, 150 calls a minute, $20 a month)
  * A developer names their app (an email if they want one kept with the key), Hermes opens an order with a fresh
- * Solana Pay reference, and they pay 20 USDC from any wallet: a QR code or a link (solana:<wallet>?amount=…&reference=…).
+ * Solana Pay reference, and they pay 20 USDC (or $HERMES worth $20, held at that amount while the order waits) from any wallet: a QR code or a link (solana:<wallet>?amount=…&reference=…).
  * Hermes finds the payment on chain by that reference, checks that at least the price in USDC reached its wallet's USDC
  * account in a transaction that succeeded, and makes the key the first time the paid order is read back with its token.
  * The key is shown once and only its hash kept. Renewing sends the key itself with the order; paying moves its date on
@@ -49,6 +54,10 @@ export interface OrderView {
   kind: 'new' | 'renew';
   status: 'waiting' | 'paid' | 'delivered' | 'expired';
   app: string;
+  asset: PayAsset;
+  /** What to pay, in the order's asset */
+  amount: number;
+  /** The same in USDC, for a USDC order; kept for pages written before $HERMES */
   amountUsdc: number;
   payTo: string;
   reference: string;
@@ -62,11 +71,11 @@ export interface OrderView {
   perMinute: number;
 }
 
-function payUrl(reference: string, amount: number, app: string): string {
+function payUrl(reference: string, amount: number, app: string, asset: PayAsset): string {
   const wallet = paymentsWallet()!.toBase58();
   const params = new URLSearchParams({
     amount: String(amount),
-    'spl-token': USDC_MINT,
+    'spl-token': asset === 'HERMES' ? HERMES_MINT : USDC_MINT,
     reference,
     label: 'Hermes API',
     message: `Hermes API key for ${app}, ${PAID_KEY_DAYS} days`,
@@ -76,7 +85,7 @@ function payUrl(reference: string, amount: number, app: string): string {
 
 /** Open an order for a new paid key, or to renew one. Answers the order with its token, the only way to read it back. */
 export async function openKeyOrder(
-  input: { app?: string; email?: string; key?: string },
+  input: { app?: string; email?: string; key?: string; asset?: PayAsset },
   ip: string
 ): Promise<{ token: string; order: OrderView }> {
   if (!paymentsOn()) throw new KeyOrderError("Paid keys aren't open yet. Write to team@hermesagg.xyz.", 503);
@@ -111,10 +120,17 @@ export async function openKeyOrder(
   const id = `ord_${randomBytes(8).toString('hex')}`;
   const token = randomBytes(24).toString('base64url');
   const reference = Keypair.generate().publicKey.toBase58();
-  const units = toUnits(PAID_KEY_PRICE_USDC);
+  // $HERMES is priced in dollars when the order opens and held at that amount while it waits
+  const asset: PayAsset = input.asset === 'HERMES' ? 'HERMES' : 'USDC';
+  let units = toUnits(PAID_KEY_PRICE_USDC);
+  if (asset === 'HERMES') {
+    const quote = await hermesQuote();
+    if (!quote) throw new KeyOrderError("$HERMES has no price right now, so pay in USDC or try again shortly.", 503);
+    units = quote.keyUnits;
+  }
   await pool!.query(
-    `insert into api_key_orders (id, token_hash, reference, kind, key_id, app, email, amount_units) values ($1, $2, $3, $4, $5, $6, $7, $8)`,
-    [id, hash(token), reference, kind, keyId, app, email, units.toString()]
+    `insert into api_key_orders (id, token_hash, reference, kind, key_id, app, email, amount_units, asset) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    [id, hash(token), reference, kind, keyId, app, email, units.toString(), asset]
   );
   recent.push(now);
   opened.set(ip, recent);
@@ -125,19 +141,26 @@ export async function openKeyOrder(
  * Find the payment for an order on chain: a successful transaction that carries the order's reference and moved at
  * least the price in USDC into Hermes's wallet's USDC account. Answers its signature and the wallet that paid.
  */
-async function findPayment(reference: string, units: bigint): Promise<{ signature: string; payer: string } | null> {
-  const account = paymentsUsdcAccount()!.toBase58();
+async function findPayment(reference: string, units: bigint, asset: PayAsset): Promise<{ signature: string; payer: string } | null> {
+  const mint = asset === 'HERMES' ? HERMES_MINT : USDC_MINT;
+  const account = (asset === 'HERMES' ? paymentsHermesAccount() : paymentsUsdcAccount())!.toBase58();
   const wallet = paymentsWallet()!.toBase58();
   const sigs = await connection.getSignaturesForAddress(new PublicKey(reference), { limit: 10 }, 'confirmed');
   for (const sig of sigs) {
     if (sig.err) continue;
-    const tx = await connection.getParsedTransaction(sig.signature, { maxSupportedTransactionVersion: 0, commitment: 'confirmed' });
+    // Version 1 transactions too: some wallets send them now, and an error on one mustn't hide a payment
+    let tx: Awaited<ReturnType<typeof connection.getParsedTransaction>> = null;
+    try {
+      tx = await connection.getParsedTransaction(sig.signature, { maxSupportedTransactionVersion: 1 as 0, commitment: 'confirmed' });
+    } catch {
+      continue;
+    }
     if (!tx?.meta || tx.meta.err) continue;
     const keys = tx.transaction.message.accountKeys.map((k) => k.pubkey.toBase58());
     const index = keys.indexOf(account);
     if (index < 0) continue;
     const balance = (list: typeof tx.meta.postTokenBalances) =>
-      BigInt(list?.find((b) => b.accountIndex === index && b.mint === USDC_MINT && b.owner === wallet)?.uiTokenAmount.amount ?? '0');
+      BigInt(list?.find((b) => b.accountIndex === index && b.mint === mint && b.owner === wallet)?.uiTokenAmount.amount ?? '0');
     const received = balance(tx.meta.postTokenBalances) - balance(tx.meta.preTokenBalances);
     if (received < units) continue;
     return { signature: sig.signature, payer: keys[0] };
@@ -156,7 +179,7 @@ export async function readOrder(id: string, token: string): Promise<OrderView | 
   if (!row.paid_at && live && paymentsOn() && Date.now() - (lastCheck.get(id) ?? 0) >= CHECK_EVERY_MS) {
     lastCheck.set(id, Date.now());
     try {
-      const paid = await findPayment(row.reference, BigInt(row.amount_units));
+      const paid = await findPayment(row.reference, BigInt(row.amount_units), row.asset === 'HERMES' ? 'HERMES' : 'USDC');
       if (paid) {
         // A signature pays one order only (unique), so a payment can't be read twice
         const updated = await pool!.query(
@@ -184,10 +207,12 @@ export async function readOrder(id: string, token: string): Promise<OrderView | 
     kind: row.kind,
     status: row.delivered_at ? 'delivered' : row.paid_at ? 'paid' : live ? 'waiting' : 'expired',
     app: row.app,
-    amountUsdc: fromUnits(row.amount_units),
+    asset: row.asset === 'HERMES' ? 'HERMES' : 'USDC',
+    amount: row.asset === 'HERMES' ? fromHermesUnits(row.amount_units) : fromUnits(row.amount_units),
+    amountUsdc: row.asset === 'HERMES' ? 0 : fromUnits(row.amount_units),
     payTo: paymentsWallet()?.toBase58() ?? '',
     reference: row.reference,
-    url: paymentsOn() ? payUrl(row.reference, fromUnits(row.amount_units), row.app) : '',
+    url: paymentsOn() ? payUrl(row.reference, row.asset === 'HERMES' ? fromHermesUnits(row.amount_units) : fromUnits(row.amount_units), row.app, row.asset === 'HERMES' ? 'HERMES' : 'USDC') : '',
     payBy: new Date(created + ORDER_PAY_MINUTES * 60 * 1000).toISOString(),
     signature: row.signature ?? null,
     perMinute: PAID_KEY_PER_MINUTE,
@@ -234,7 +259,7 @@ export async function pruneKeyOrders(): Promise<void> {
 }
 
 export interface PaymentsSummary {
-  keys: { paid30: number; usdc30: number; renewals30: number; active: number };
+  keys: { paid30: number; usdc30: number; hermes30: number; renewals30: number; active: number };
 }
 
 /** For the admin's API page */
@@ -243,11 +268,12 @@ export async function keyPaymentsSummary(): Promise<PaymentsSummary | null> {
   const row = (
     await pool!.query(
       `select count(*) filter (where paid_at > now() - interval '30 days')::int as paid30,
-         coalesce(sum(amount_units) filter (where paid_at > now() - interval '30 days'), 0)::bigint as units30,
+         coalesce(sum(amount_units) filter (where paid_at > now() - interval '30 days' and asset = 'USDC'), 0)::bigint as units30,
+         coalesce(sum(amount_units) filter (where paid_at > now() - interval '30 days' and asset = 'HERMES'), 0)::numeric::text as hermes30,
          count(*) filter (where paid_at > now() - interval '30 days' and kind = 'renew')::int as renewals30,
          (select count(*) from api_keys where source = 'paid' and revoked_at is null and expires_at > now())::int as active
        from api_key_orders`
     )
   ).rows[0];
-  return { keys: { paid30: row.paid30, usdc30: fromUnits(row.units30), renewals30: row.renewals30, active: row.active } };
+  return { keys: { paid30: row.paid30, usdc30: fromUnits(row.units30), hermes30: fromHermesUnits(row.hermes30.split('.')[0]), renewals30: row.renewals30, active: row.active } };
 }

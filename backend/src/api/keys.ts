@@ -24,21 +24,21 @@ const failWith = (res: Response, error: unknown, what: string) => {
 };
 
 /** GET /api/keys: whether keys can be made here, what a key gets, and what paying costs */
-router.get('/', (_req: Request, res: Response) => {
+router.get('/', async (_req: Request, res: Response) => {
   res.set('Cache-Control', 'public, max-age=60');
   return res.json({
     success: true,
-    data: { open: keyRequestsOpen(), perMinute: DEFAULT_KEYED_PER_MINUTE, perEmail: KEYS_PER_EMAIL, keyless: KEYLESS_PER_MINUTE, paid: paymentTerms() },
+    data: { open: keyRequestsOpen(), perMinute: DEFAULT_KEYED_PER_MINUTE, perEmail: KEYS_PER_EMAIL, keyless: KEYLESS_PER_MINUTE, paid: await paymentTerms() },
   });
 });
 
 /**
- * POST /api/keys/orders { app, email? } for a new paid key, or { key } to renew one: answers the order with a token,
+ * POST /api/keys/orders { app, email?, asset? } for a new paid key, or { key, asset? } to renew one (asset USDC, the default, or HERMES): answers the order with a token,
  * the Solana Pay link and the reference the payment must carry (services/key-orders.ts)
  */
 router.post('/orders', async (req: Request, res: Response) => {
   const parsed = z
-    .object({ app: z.string().max(200).optional(), email: z.string().max(320).optional(), key: z.string().max(200).optional() })
+    .object({ app: z.string().max(200).optional(), email: z.string().max(320).optional(), key: z.string().max(200).optional(), asset: z.enum(['USDC', 'HERMES']).optional() })
     .safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ success: false, error: 'Name your app, or give the key to renew.' });
   res.set('Cache-Control', 'no-store');
