@@ -20,7 +20,6 @@ export function ShareCardDialog({ positions, open, onOpenChange }: { positions: 
   const [image, setImage] = useState<{ url: string; blob: Blob } | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [hint, setHint] = useState(false)
 
   const chosen = useMemo(() => (pick === ALL ? positions : positions.filter((p) => p.routeId === pick)), [pick, positions])
 
@@ -89,33 +88,26 @@ export function ShareCardDialog({ positions, open, onOpenChange }: { positions: 
     }
   }
 
-  // A download link does nothing in wallet browsers (Phantom, Solflare) and some phone browsers: on a touch screen that
-  // can share files, the share sheet saves it (Save Image); elsewhere a link is clicked, and if that's refused the
-  // picture opens on its own, to save from there
-  const download = async () => {
-    if (!image || !file) return
-    const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches
-    if (touch && canShare) {
-      try {
-        await navigator.share({ files: [file] })
-        return
-      } catch (e) {
-        if (e instanceof DOMException && e.name === "AbortError") return
-      }
+  // Download opens the card's own address, served as an attachment (`GET /share-card`): in-app and wallet browsers ignore
+  // a download made from the page's memory, but hand a real address to the phone's download manager
+  const download = () => {
+    if (chosen.length === 0) return
+    const payload = {
+      showAmounts,
+      positions: chosen.map((p) => ({
+        routeId: p.routeId,
+        ...(showAmounts ? { amount: p.holding.amount, symbol: p.holding.symbol, valueUsd: p.valueUsd } : { valueUsd: p.valueUsd }),
+      })),
     }
-    // Wallet browsers ignore a download link without an error, so a touch screen also gets the way to save by hand
-    if (touch) setHint(true)
-    try {
-      const a = document.createElement("a")
-      a.href = image.url
-      a.download = fileName
-      a.rel = "noopener"
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-    } catch {
-      window.open(image.url, "_blank", "noopener")
-    }
+    const bytes = new TextEncoder().encode(JSON.stringify(payload))
+    const d = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
+    const href = `/share-card?d=${d}&name=${encodeURIComponent(fileName.replace(/\.jpg$/, ""))}`
+    const a = document.createElement("a")
+    a.href = href
+    a.download = fileName
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
   }
 
   return (
@@ -124,9 +116,7 @@ export function ShareCardDialog({ positions, open, onOpenChange }: { positions: 
         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
           <DialogHeader className="border-b border-hairline p-5 pb-3.5 pr-12 text-left">
             <DialogTitle className="font-display text-heading font-bold">Share card</DialogTitle>
-            <DialogDescription className="text-small text-muted-foreground">
-              A picture of what you earn, with today&apos;s live APY and Safety Score. It never shows your wallet&apos;s address.
-            </DialogDescription>
+            <DialogDescription className="sr-only">A picture of what you earn, with today&apos;s live APY and Safety Score</DialogDescription>
           </DialogHeader>
 
           <div className="flex flex-col gap-4 p-5">
@@ -187,12 +177,11 @@ export function ShareCardDialog({ positions, open, onOpenChange }: { positions: 
             </div>
 
             {error && <Notice tone="warning">{error}</Notice>}
-            {hint && <p className="text-small text-muted-foreground">Didn&apos;t save? Press and hold the card, then choose Save image.</p>}
 
             <div className="flex flex-col gap-2 sm:flex-row">
               <button
                 type="button"
-                onClick={() => void download()}
+                onClick={download}
                 disabled={!image || loading}
                 className="btn-teal pill-44 w-full justify-center disabled:opacity-60 sm:flex-1"
               >
@@ -206,7 +195,6 @@ export function ShareCardDialog({ positions, open, onOpenChange }: { positions: 
                 </button>
               )}
             </div>
-            <p className="text-micro text-muted-foreground">APY is today&apos;s rate and changes. It isn&apos;t a promise of what you&apos;ll earn.</p>
           </div>
         </div>
       </DialogContent>
