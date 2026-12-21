@@ -427,6 +427,11 @@ export function createTalaBot(options: TalaOptions): Bot {
         );
         return;
       }
+      // Anyone reads their own chat id here, for ADMIN_TELEGRAM_CHAT_IDS (the admin alerts)
+      if (/^\/chatid(?:@\w+)?$/i.test(text)) {
+        await ctx.reply(`Your chat id is ${ctx.chat.id}. To get Hermes admin alerts here, add it to ADMIN_TELEGRAM_CHAT_IDS on Render.`);
+        return;
+      }
       if (/^\/stop(?:@\w+)?$/i.test(text)) {
         const stopped = await unlinkTelegramChat(ctx.chat.id);
         await ctx.reply(stopped ? 'Alerts are off. Hermes will send nothing more here. Link again from Settings in Hermes.' : 'No Hermes alerts come to this chat.');

@@ -1,3 +1,4 @@
+import { sendAdminAlert, sendOpenHolds } from './services/admin-alerts';
 import dotenv from 'dotenv';
 
 // Load environment variables before anything reads them
@@ -61,12 +62,16 @@ function main() {
   } else logger.info('API payments off: API_PAYMENTS_WALLET is not set');
   // The minute watch (services/watch.ts, after Hylo): a new sign on a route goes to alerts and webhooks at once
   onWatchEvent((event) => {
+    // Hermes's own team first (services/admin-alerts.ts): by email and Telegram, routes and programs alike
+    void sendAdminAlert(event).catch(() => undefined);
     // A token Hermes doesn't route to reaches people through the routes exposed to it, which get their own event. A
     // program's change is for the admin only.
     if (!isRouteSubject(event.routeId)) return;
     void checkAlertsNow();
     void checkWebhooksNow();
   });
+  // Holds already open when the API starts, sent once each (after the first watch pass has read them back)
+  setTimeout(() => void sendOpenHolds().catch(() => undefined), 3 * 60_000);
   const refreshTimer = startRateRefresh();
   // The Solana-wide watch: every staking token's value every 15 seconds, and the routes exposed to one that moves
   const solanaWatchTimer = startSolanaWatch();

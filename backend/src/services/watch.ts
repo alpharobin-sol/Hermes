@@ -441,7 +441,7 @@ async function loadWatch(): Promise<void> {
   }
 }
 
-function record(routeId: string, rate: Rate): { before: Reading | null; after: Reading } | null {
+export function record(routeId: string, rate: Rate): { before: Reading | null; after: Reading } | null {
   const list = readings.get(routeId) ?? [];
   const last = list[list.length - 1];
   // A cached rate read again: nothing new
@@ -474,8 +474,21 @@ export function valueStep(config: RouteConfig, before: Reading | null, after: Re
     return null;
   }
   if (!before) return null;
-  const found = valueFinding(config, before, after, normal, apy);
+  let found = valueFinding(config, before, after, normal, apy);
   if (!found) return null;
+  // The base must be a level two readings in a row agree on, as for outflows: on 21 Dec 2026 one Nysa RWA Prime
+  // reading came back 0.09% high (Kamino's answers out of step during a withdrawal), the next normal reading looked
+  // like a fall, the one after held it, and deposits paused for a day though Kamino's own share price never fell.
+  // Stake pools are one account read on chain, so their readings stand alone.
+  if (config.source.kind !== 'stake-pool') {
+    const list = readings.get(config.id) ?? [];
+    const prev = list[list.length - 3];
+    if (prev?.value && before.value && list[list.length - 2] === before) {
+      const steady = found.kind === 'value-fall' ? Math.min(prev.value, before.value) : Math.max(prev.value, before.value);
+      found = valueFinding(config, { ...before, value: steady }, after, normal, apy);
+      if (!found) return null;
+    }
+  }
   if (found.kind === 'value-jump' && config.source.kind === 'stake-pool') return found;
   toConfirm.set(config.id, { kind: found.kind, base: before, glitch: after });
   return null;
