@@ -1,7 +1,18 @@
 import { createHash } from 'crypto';
 import { Request, Response, NextFunction } from 'express';
 import { logger } from '../utils/logger';
-import { CALL_PRICE_USDC, FACILITATOR_URL, paymentsOn, paymentsWallet, toUnits, USDC_MINT } from '../services/api-pay';
+import {
+  CALL_PRICE_USDC,
+  FACILITATOR_URL,
+  HERMES_MINT,
+  hermesAccountOpen,
+  hermesQuote,
+  paymentsOn,
+  paymentsWallet,
+  recentCallUnits,
+  toUnits,
+  USDC_MINT,
+} from '../services/api-pay';
 
 /**
  * PAY PER CALL (x402, owner's call, 18 Dec 2026: "agents can pay using x402")
@@ -12,6 +23,10 @@ import { CALL_PRICE_USDC, FACILITATOR_URL, paymentsOn, paymentsWallet, toUnits, 
  * adds its own signature as the fee payer and sends it; once it has landed, the call is served with the settlement in
  * PAYMENT-RESPONSE (or X-PAYMENT-RESPONSE). A paid call doesn't count against the free limit. Hermes keeps no
  * payment beyond the day's count of paid calls (client "x402" in api_usage); the transfer itself is public on chain.
+ *
+ * $HERMES (21 Dec 2026): the 402 offers a second option, the same price in $HERMES (services/api-pay.ts), once
+ * Hermes's wallet holds a $HERMES account. A payment in $HERMES is checked against the amounts quoted in the last 10
+ * minutes, so a price that moved between the 402 and the payment doesn't refuse it.
  */
 
 const SOLANA_V2 = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';
@@ -53,29 +68,48 @@ export function warmX402(): void {
 const resourceUrl = (req: Request) => `https://api.hermesagg.xyz${req.baseUrl}${req.path === '/' ? '' : req.path}`;
 const DESCRIPTION = 'One call to the Hermes API: live Solana yield routes and their Safety Score';
 
-function requirementV2(payer: string) {
+interface Price {
+  asset: string;
+  units: bigint;
+}
+
+const usdcPrice = (): Price => ({ asset: USDC_MINT, units: toUnits(CALL_PRICE_USDC) });
+
+/** What a call costs now: USDC, then $HERMES when it has a price and Hermes's wallet can take it */
+async function prices(): Promise<Price[]> {
+  const list = [usdcPrice()];
+  try {
+    const quote = await hermesQuote();
+    if (quote && (await hermesAccountOpen())) list.push({ asset: HERMES_MINT, units: quote.callUnits });
+  } catch {
+    // USDC alone
+  }
+  return list;
+}
+
+function requirementV2(payer: string, price: Price = usdcPrice()) {
   return {
     scheme: 'exact',
     network: SOLANA_V2,
-    amount: toUnits(CALL_PRICE_USDC).toString(),
-    asset: USDC_MINT,
+    amount: price.units.toString(),
+    asset: price.asset,
     payTo: paymentsWallet()!.toBase58(),
     maxTimeoutSeconds: TIMEOUT_SECONDS,
     extra: { feePayer: payer },
   };
 }
 
-function requirementV1(req: Request, payer: string) {
+function requirementV1(req: Request, payer: string, price: Price = usdcPrice()) {
   return {
     scheme: 'exact',
     network: SOLANA_V1,
-    maxAmountRequired: toUnits(CALL_PRICE_USDC).toString(),
+    maxAmountRequired: price.units.toString(),
     resource: resourceUrl(req),
     description: DESCRIPTION,
     mimeType: 'application/json',
     payTo: paymentsWallet()!.toBase58(),
     maxTimeoutSeconds: TIMEOUT_SECONDS,
-    asset: USDC_MINT,
+    asset: price.asset,
     extra: { feePayer: payer },
   };
 }
@@ -90,14 +124,15 @@ export async function paymentRequired(req: Request, res: Response, error: string
   if (!paymentsOn()) return false;
   const payer = await facilitatorFeePayer();
   if (!payer) return false;
+  const now = await prices();
   const v2 = {
     x402Version: 2,
     error,
     resource: { url: resourceUrl(req), description: DESCRIPTION, mimeType: 'application/json', serviceName: 'Hermes API' },
-    accepts: [requirementV2(payer)],
+    accepts: now.map((price) => requirementV2(payer, price)),
   };
   res.set('PAYMENT-REQUIRED', b64(v2));
-  res.status(402).json({ x402Version: 1, error, accepts: [requirementV1(req, payer)] });
+  res.status(402).json({ x402Version: 1, error, accepts: now.map((price) => requirementV1(req, payer, price)) });
   return true;
 }
 
@@ -154,14 +189,36 @@ export async function x402(req: Request, res: Response, next: NextFunction) {
     res.status(503).json({ error: { code: 'payments_unavailable', message: "Payments can't be checked right now. Try again shortly." } });
     return;
   }
-  const requirements = version === 2 ? requirementV2(payer) : requirementV1(req, payer);
-  const body = { x402Version: version, paymentPayload: payment, paymentRequirements: requirements };
+  // Which price the payment is for: v2 names the option it took (accepted); v1 doesn't, so each is tried in turn
+  const accepted = (payment as { accepted?: { asset?: unknown; amount?: unknown } }).accepted;
+  const hermesOk = await hermesAccountOpen().catch(() => false);
+  const hermes = hermesOk ? recentCallUnits().map((units) => ({ asset: HERMES_MINT, units })) : [];
+  let candidates: Price[] = [usdcPrice(), ...hermes];
+  if (accepted && typeof accepted.asset === 'string') {
+    candidates = candidates.filter((c) => c.asset === accepted.asset && (accepted.amount === undefined || String(accepted.amount) === c.units.toString()));
+    if (!candidates.length) {
+      seen.delete(id);
+      return refuse('That payment is for a price Hermes no longer offers. Ask again for the price.');
+    }
+  }
+  candidates = candidates.slice(0, 4);
 
   try {
-    const verified = await facilitator('verify', body);
-    if (verified.isValid !== true) {
+    let body: Record<string, unknown> | null = null;
+    let reason = 'invalid';
+    for (const price of candidates) {
+      const requirements = version === 2 ? requirementV2(payer, price) : requirementV1(req, payer, price);
+      const attempt = { x402Version: version, paymentPayload: payment, paymentRequirements: requirements };
+      const verified = await facilitator('verify', attempt);
+      if (verified.isValid === true) {
+        body = attempt;
+        break;
+      }
+      reason = String(verified.invalidReason ?? 'invalid');
+    }
+    if (!body) {
       seen.delete(id);
-      return refuse(`Payment not accepted: ${String(verified.invalidReason ?? 'invalid')}`);
+      return refuse(`Payment not accepted: ${reason}`);
     }
     const settled = await facilitator('settle', body);
     if (settled.success !== true) return refuse(`Payment not settled: ${String(settled.errorReason ?? 'failed')}`);

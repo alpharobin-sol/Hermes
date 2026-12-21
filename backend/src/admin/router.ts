@@ -988,7 +988,7 @@ router.get('/api', requireAdmin('viewer'), async (_req, res) => {
         events: EVENT_NAMES,
         limits: { keyless: KEYLESS_PER_MINUTE, keyedDefault: DEFAULT_KEYED_PER_MINUTE },
         // Paid keys and x402 (services/api-pay.ts, key-orders.ts): what is on, and what came in
-        payments: { ...paymentTerms(), summary: payments },
+        payments: { ...(await paymentTerms()), summary: payments },
       },
     });
   } catch (error) {

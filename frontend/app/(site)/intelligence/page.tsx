@@ -75,9 +75,6 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
               <span>Compare Solana yield</span>
               <ArrowUpRight className="size-4" aria-hidden="true" />
             </Link>
-            <Link href="/docs/intelligence" className="btn-frame pill-44 whitespace-nowrap">
-              How to read this
-            </Link>
           </div>
         </div>
       </section>

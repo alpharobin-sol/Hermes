@@ -70,7 +70,6 @@ const MCP_TOOLS: [string, string][] = [
   ["list_protocols", "Each protocol's routes, score range, backing and incidents"],
   ["match_routes", "The routes that fit a risk, time and access need, ranked by what they leave"],
   ["swap_fills", "What Hermes's own swaps filled at against their quotes"],
-  ["safety_methodology", "How the Safety Score is worked out, and every change to it"],
   ["deposit_status", "Whether Hermes takes deposits right now"],
   ["solana_watch", "Open signs on staking tokens across Solana, and the routes exposed to each"],
   ["service_health", "Whether Hermes is working right now, and its uptime over 90 days"],
@@ -88,7 +87,6 @@ const ENDPOINTS: [string, string][] = [
   ["GET /v1/protocols", "Each protocol's routes, score range, worst backing check and incidents"],
   ["GET /v1/match", "The routes that fit, ranked by what they leave"],
   ["GET /v1/swaps/fills", "Hermes's swap fills against their quotes over 30 days"],
-  ["GET /v1/methodology", "How the Safety Score is worked out today, its live settings and every change to the method"],
   ["GET /v1/status", "Whether Hermes takes deposits right now, and its banner"],
   ["GET /v1/health", "Whether Hermes is working right now (API, live rates, history, deposits), and 90 days of uptime"],
   ["GET /v1/watch", "Open signs on staking tokens across Solana, and the routes exposed to each"],
@@ -97,13 +95,6 @@ const ENDPOINTS: [string, string][] = [
 ]
 
 const ERROR_SHAPE = `{ "error": { "code": "not_found", "message": "Unknown route." } }`
-
-const METHOD_EXAMPLE = `"meta": {
-  "scoreMethod": {
-    "version": "2026-12-12",
-    "settings": "52a157ca"
-  }
-}`
 
 const WEBHOOK_CREATE = `curl -X POST ${API}/v1/webhooks \\
   -H "x-api-key: $HERMES_API_KEY" \\
@@ -337,19 +328,6 @@ export default function ApiDocs() {
         />
       </Section>
 
-      <Section slug="api" id="method">
-        <p>
-          Every answer says which method worked out its scores: a version that changes when what the score measures
-          changes, and a hash of the live settings (the Top rated line, each part&apos;s weight, the deductions).
-        </p>
-        <Code label="JSON">{METHOD_EXAMPLE}</Code>
-        <p>
-          Store both with any score you keep. Two scores compare only while both match. <C>/v1/methodology</C> lists the
-          parts and deductions with today&apos;s points, and every change to the method with its date. History gives each
-          point&apos;s lowest score, so you can see how long a route has held its score.
-        </p>
-      </Section>
-
       <Section slug="api" id="badge">
         <p>A route&apos;s Safety Score as a small image for your page, live, with no code:</p>
         <p className="flex flex-wrap items-center gap-3">
@@ -372,8 +350,8 @@ export default function ApiDocs() {
           head={["", "Requests a minute"]}
           rows={[
             ["Without a key", "30, per client, free"],
-            ["Paid key", "150, per key: 20 USDC for 30 days, with webhooks"],
-            ["Pay per call (x402)", "No limit: 0.001 USDC a call past the free 30"],
+            ["Paid key", "150, per key: 20 USDC (or $20 in $HERMES) for 30 days, with webhooks"],
+            ["Pay per call (x402)", "No limit: 0.001 USDC (or $0.001 in $HERMES) a call past the free 30"],
           ]}
         />
         <p>
@@ -399,8 +377,8 @@ export default function ApiDocs() {
       <Section slug="api" id="keys">
         <p>
           Without a key the API answers 30 requests a minute, enough to try it and to run a small app. A paid key answers
-          150 a minute and lets you register webhooks: 20 USDC on Solana for 30 days, paid from your own wallet. Name your
-          app, pay with the code or the link, and the key shows here once the payment lands, usually within a few seconds.
+          150 a minute and lets you register webhooks: 20 USDC on Solana for 30 days, paid from your own wallet, or the
+          same in $HERMES. Name your app, pick what you pay with, pay with the code or the link, and the key shows here once the payment lands, usually within a few seconds.
           Hermes keeps only a hash of it, so copy it when it shows.
         </p>
         <BuyApiKey api={API} />
@@ -418,21 +396,22 @@ export default function ApiDocs() {
       <Section slug="api" id="x402">
         <p>
           An agent or app with no key can pay for each call past the free 30 a minute with{" "}
-          <Out href="https://www.x402.org">x402</Out>: 0.001 USDC a call, on Solana, with no account and no key. Over the
-          free limit, the API answers <C>402 Payment Required</C> with what to pay, the client signs a USDC transfer for
-          that amount and sends the call again with it, and Hermes answers once the payment settles.
+          <Out href="https://www.x402.org">x402</Out>: 0.001 USDC a call, or the same in $HERMES, on Solana, with no account
+          and no key. Over the free limit, the API answers <C>402 Payment Required</C> with what to pay, the client signs a
+          transfer for that amount and sends the call again with it, and Hermes answers once the payment settles.
         </p>
         <List>
           <li>
             The 402 carries the terms in the <C>PAYMENT-REQUIRED</C> header (x402 version 2) and in its body (version 1): the
-            scheme <C>exact</C>, Solana mainnet, USDC, the amount and the address to pay.
+            scheme <C>exact</C>, Solana mainnet, the amount and the address to pay, as two options: USDC and $HERMES. Your
+            client pays with whichever it holds.
           </li>
           <li>
             Send the signed payment in <C>PAYMENT-SIGNATURE</C> (version 2) or <C>X-PAYMENT</C> (version 1). The answer
             carries the settlement in <C>PAYMENT-RESPONSE</C>.
           </li>
           <li>
-            A facilitator pays the network fee and settles the transfer, so the paying wallet needs only USDC. A payment
+            A facilitator pays the network fee and settles the transfer, so the paying wallet needs only USDC or $HERMES, no SOL. A payment
             that doesn&apos;t verify is answered with a new 402, and nothing is charged.
           </li>
           <li>
@@ -442,11 +421,10 @@ export default function ApiDocs() {
         </List>
         <Callout>
           <p>
-            Paid keys and pay per call open soon. Until then, a call past the free 30 a minute gets a <C>429</C> with{" "}
-            <C>RateLimit-Reset</C>, and keys made before paid keys keep their own limit.
+            $HERMES is priced in dollars from its market, taken as its lowest price in the last hour and held for 5
+            minutes, in whole tokens rounded up. A key&apos;s order holds its $HERMES amount while it waits for the payment.
           </p>
         </Callout>
-        <p>Once pay per call opens, a call past the free limit without a payment gets the 402 instead of the 429.</p>
       </Section>
 
       <Section slug="api" id="webhooks">

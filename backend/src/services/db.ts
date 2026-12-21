@@ -386,6 +386,8 @@ const SCHEMA = `
     payer text,
     delivered_at timestamptz
   );
+  -- What the order is paid in (21 Dec 2026): USDC, or $HERMES at the same price in dollars; amount_units in its units
+  alter table api_key_orders add column if not exists asset text not null default 'USDC';
 
   -- Where public API calls came from (services/api-callers.ts): per day, client, source and endpoint. A source is
   -- Hermes's own pages, a website's domain, an AI agent's name or a kind of client. No IP, no query, no answer.

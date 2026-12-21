@@ -99,16 +99,10 @@ export default function Withdrawing() {
           ]}
         />
         <p>
-          A Solana transaction holds at most 1,232 bytes. On 7 Dec, 0.5 SOL out of Kamino Lend SOL and its swap to USDC took
-          1,075 bytes, one signature; a Project 0 withdrawal and a swap take 950 to 1,190. In one transaction the swap sells
-          all but a hair (0.01%) of what the withdrawal pays out, so a rounding unit can&apos;t make it fail. That hair stays
-          in your wallet, and the review shows it.
-        </p>
-        <p>
-          When they don&apos;t fit, Hermes asks Jupiter for a route through fewer accounts, and takes it only when it returns
-          about as much as the best. Otherwise it takes two steps: the withdrawal, then, once it lands, the swap of exactly
-          what arrived, read from the confirmed transaction. Hermes remembers which withdrawals fit for a day, so the review
-          says how many signatures to expect before you start.
+          When the withdrawal and the swap fit in one transaction, you sign once. The swap sells all but a hair (0.01%) of
+          what the withdrawal pays out, so a rounding unit can&apos;t make it fail. That hair stays in your wallet, and the
+          review shows it. When they don&apos;t fit, it takes two steps: the withdrawal, then the swap of exactly what
+          arrived. The review says how many signatures to expect before you start.
         </p>
         <p>On 7 Dec, 0.04 JitoSOL quoted 3.27 USDC in one swap, 0.05% under its pool value.</p>
         <H3>What it costs</H3>

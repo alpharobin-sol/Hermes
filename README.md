@@ -238,6 +238,7 @@ Where: **Android** is the native app, **Site** is [hermesagg.xyz](https://www.he
 | **Status page** | [hermesagg.xyz/status](https://www.hermesagg.xyz/status) and `/v1/health`, with 90 days of uptime from Hermes's own record | Site, API | 7 Dec |
 | **Developer keys** | A developer got their own key on Docs' API page with an email code (closed 18 Dec, as keys move to a paid plan), and the admin sees who calls the API by website, AI agent or kind of client, without keeping an IP | Site, API, Admin | 15 Dec |
 | **Paid API keys and pay per call** | A paid key is 20 USDC on Solana for 30 days at 150 requests a minute, bought or renewed on Docs' API page from any wallet by Solana Pay and found on chain by its reference; an agent with no key pays 0.001 USDC a call past the free 30 with x402 | Site, API, Admin | 18 Dec |
+| **Pay for the API in $HERMES** | Paid keys and x402 calls take $HERMES beside USDC at the same price in dollars, priced at its lowest Jupiter price of the last hour and held 5 minutes, whole tokens rounded up | Site, API, Admin | 21 Dec |
 | **Partner API** | A protocol Hermes routes to reads, with a key, what Hermes routed into it and out of it | API, Admin | 15 Dec |
 | **Hermes's mark on chain** | Every transaction Hermes builds names a Hermes account, so what Hermes routes can be counted on chain, as DefiLlama's volume adapter does | API | 17 Dec |
 
@@ -365,7 +366,6 @@ Read only, open to any site: 30 requests a minute without a key, 600 with a key 
 | `GET /v1/protocols` | Each protocol's routes, score range, backing and incidents |
 | `GET /v1/match?token=SOL&horizon=6m` | The routes that fit a risk, horizon and liquidity need |
 | `GET /v1/swaps/fills` | What Hermes's swaps filled at against their quotes |
-| `GET /v1/methodology` | How the Safety Score is worked out, its live settings and every change |
 | `GET /v1/badge/:id.svg` | The route's Safety Score as a badge for any page |
 | `GET /v1/health`, `/v1/status` | Whether Hermes is working, and whether it takes deposits right now |
 | `POST /v1/webhooks` | With a key: a webhook for a route's changes, signed with its own secret |

@@ -51,12 +51,8 @@ export default function Risks() {
           <Link href="/docs/alerts#watch" className={LINK}>
             watch
           </Link>{" "}
-          sees the token&apos;s value jump or fall, deposits run, or collateral behind its loans lose its price, and when a
-          staking token the route holds or lends against moves anywhere on Solana. Every check is on{" "}
-          <Link href="/docs/checks" className={LINK}>
-            What Hermes checks
-          </Link>
-          .
+          sees the token&apos;s value jump or fall, deposits run, or collateral behind its loans lose its price, or when a
+          staking token the route holds or lends against moves.
         </p>
         <p>
           Withdrawals never stop. Your funds stay in the protocol, in your own wallet&apos;s name, and Withdraw in{" "}

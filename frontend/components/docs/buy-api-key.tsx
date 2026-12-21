@@ -7,8 +7,8 @@ import { getFullUrl } from "@/lib/api/yield-api"
 import { copyText } from "@/components/site/token-address"
 import { LINK } from "@/components/docs/docs-ui"
 
-// Buy a paid API key, or renew one, on the Docs page (backend/src/services/key-orders.ts): name the app, pay in USDC on
-// Solana by a Solana Pay QR code or link from any wallet, and Hermes finds the payment on chain by its reference and
+// Buy a paid API key, or renew one, on the Docs page (backend/src/services/key-orders.ts): name the app, pay in USDC or
+// $HERMES (the same price in dollars, held while the order waits) on Solana by a Solana Pay QR code or link from any wallet, and Hermes finds the payment on chain by its reference and
 // shows the key once. Nothing here connects a wallet: the payer signs a plain USDC transfer in their own wallet. The
 // order waits in this browser (hermes.apiOrder) until the key shows, so a reload while paying never loses it.
 
@@ -17,13 +17,20 @@ interface Terms {
   payTo: string | null
   key: { priceUsdc: number; days: number; perMinute: number }
   perCall: { priceUsdc: number }
+  hermes?: { mint: string; priceUsd: number; key: number; perCall: number | null } | null
 }
+
+type Asset = "USDC" | "HERMES"
+const assetName = (asset: Asset) => (asset === "HERMES" ? "$HERMES" : "USDC")
+const amountOf = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: 6 })
 
 interface Order {
   id: string
   kind: "new" | "renew"
   status: "waiting" | "paid" | "delivered" | "expired"
   app: string
+  asset?: Asset
+  amount?: number
   amountUsdc: number
   payTo: string
   reference: string
@@ -87,6 +94,7 @@ export function BuyApiKey({ api }: { api: string }) {
   const [app, setApp] = useState("")
   const [email, setEmail] = useState("")
   const [renewKey, setRenewKey] = useState("")
+  const [asset, setAsset] = useState<Asset>("USDC")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [qr, setQr] = useState<string | null>(null)
@@ -152,7 +160,7 @@ export function BuyApiKey({ api }: { api: string }) {
     setBusy(true)
     setError(null)
     try {
-      const body = mode === "new" ? { app: app.trim(), email: email.trim() || undefined } : { key: renewKey.trim() }
+      const body = mode === "new" ? { app: app.trim(), email: email.trim() || undefined, asset } : { key: renewKey.trim(), asset }
       const { token, order } = await call<{ token: string; order: Order }>("/api/keys/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -217,6 +225,26 @@ export function BuyApiKey({ api }: { api: string }) {
               </button>
             ))}
           </div>
+          {terms.hermes && (
+            <div className="flex flex-col gap-1.5">
+              <span className="label-caps">Pay with</span>
+              <div role="group" aria-label="Pay with" className="segmented pill-36 w-fit">
+                {(["USDC", "HERMES"] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={asset === value}
+                    onClick={() => setAsset(value)}
+                    className={`pill text-body font-medium transition-colors duration-150 ${
+                      asset === value ? "bg-card text-foreground" : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {assetName(value)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {mode === "new" ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <label className="flex min-w-0 flex-col gap-1.5">
@@ -270,13 +298,24 @@ export function BuyApiKey({ api }: { api: string }) {
           )}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-small text-muted-foreground">
-              {terms.key.priceUsdc} USDC on Solana for {terms.key.days} days at {terms.key.perMinute} requests a minute. One
+              {asset === "HERMES" && terms.hermes
+                ? `About ${amountOf(terms.hermes.key)} $HERMES, worth ${terms.key.priceUsdc} USDC at $HERMES's price, held for the order.`
+                : `${terms.key.priceUsdc} USDC on Solana.`}{" "}
+              For {terms.key.days} days at {terms.key.perMinute} requests a minute. One
               payment: it doesn&apos;t renew automatically.{" "}
               {mode === "renew" ? "Paying moves your key's date on." : ""}
             </p>
             <button type="submit" disabled={!ready || busy} className="btn-teal pill-44 shrink-0">
               {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <KeyRound className="size-4" aria-hidden />}
-              <span>{mode === "new" ? `Pay ${terms.key.priceUsdc} USDC` : `Renew for ${terms.key.priceUsdc} USDC`}</span>
+              <span>
+                {asset === "HERMES" && terms.hermes
+                  ? mode === "new"
+                    ? "Pay with $HERMES"
+                    : "Renew with $HERMES"
+                  : mode === "new"
+                    ? `Pay ${terms.key.priceUsdc} USDC`
+                    : `Renew for ${terms.key.priceUsdc} USDC`}
+              </span>
             </button>
           </div>
         </form>
@@ -285,7 +324,10 @@ export function BuyApiKey({ api }: { api: string }) {
       {step.name === "pay" && (
         <div className="flex flex-col gap-4">
           <p className="text-body">
-            Pay <span className="font-semibold tabular-nums">{step.order.amountUsdc} USDC</span>{" "}
+            Pay{" "}
+            <span className="font-semibold tabular-nums">
+              {amountOf(step.order.amount ?? step.order.amountUsdc)} {assetName(step.order.asset ?? "USDC")}
+            </span>{" "}
             {step.order.kind === "renew" ? "to renew the key for" : "for a key for"} <span className="font-semibold">{step.order.app}</span>. Scan
             the code with your wallet or open the link on this device. Send it in one payment: the code carries a reference
             Hermes looks for.
@@ -313,7 +355,7 @@ export function BuyApiKey({ api }: { api: string }) {
                 </div>
               </div>
               <p className="text-small text-muted-foreground">
-                USDC on Solana only. A wallet that can&apos;t read the code can&apos;t add the reference, so pay from one
+                {assetName(step.order.asset ?? "USDC")} on Solana only, the exact amount. A wallet that can&apos;t read the code can&apos;t add the reference, so pay from one
                 that does: Phantom, Solflare and most Solana wallets do.
               </p>
             </div>

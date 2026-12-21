@@ -18,7 +18,6 @@ import {
   historyAnswer,
   matchAnswer,
   meta,
-  methodologyAnswer,
   protocolsAnswer,
   routeAnswer,
   routeMatches,
@@ -91,7 +90,6 @@ router.get('/', (_req, res) => {
         'GET /v1/protocols',
         'GET /v1/match',
         'GET /v1/swaps/fills',
-        'GET /v1/methodology',
         'GET /v1/status',
         'GET /v1/health',
         'GET /v1/watch',
@@ -232,14 +230,6 @@ router.get(
 router.get('/watch', (_req, res) => {
   res.set('Cache-Control', 'public, max-age=10');
   res.json(watchAnswer());
-});
-
-/**
- * GET /v1/methodology: how the Safety Score is worked out today, the live settings, and every change to the method
- */
-router.get('/methodology', (_req, res) => {
-  res.set('Cache-Control', 'public, max-age=300');
-  res.json(methodologyAnswer());
 });
 
 /**
