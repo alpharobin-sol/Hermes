@@ -1,15 +1,17 @@
 "use client"
 
 import { useState } from "react"
-import type { WalletAction, WalletStats } from "@/lib/admin/api"
+import type { WalletAction, WalletCounts, WalletStats } from "@/lib/admin/api"
 import { compact, num, pct, shortDay } from "@/lib/admin/format"
 import { cn } from "@/lib/utils"
 import { ColumnChart, RankedBars, ViewToggle, type ChartView, type Column } from "../charts"
 import { CsvButton } from "../insights-kit"
 import { EmptyNote, ErrorNote, GUTTER, Notice, PageHeader, Panel, Segmented, Stat, StatStrip, Table, Td, useAdminData } from "../ui"
 
-// Wallets that use Hermes: active per day, week and month, new and returning, and what they do. The API counts them
-// in sketches that keep no wallet (backend services/wallets.ts), so every figure is a count, never a list.
+// Wallets that use Hermes: active per day, week and month, new and returning, and what they do. The headline figures
+// and wallets per day are the one wallet count every admin page shows (Summary and Overview too): the records, users
+// only (walletCounts in backend admin/insights.ts). What wallets did comes from sketches that keep no wallet (backend
+// services/wallets.ts) and also count wallets that skipped analytics and the team's own.
 
 const ACTIONS: Record<WalletAction, { label: string; note: string }> = {
   connected: { label: "Connected a wallet", note: "Opened the app with a wallet" },
@@ -40,8 +42,8 @@ export function UsersPage() {
           <CsvButton
             name={`users-${range}d`}
             label="Daily CSV"
-            head={["Date", "Active wallets", "New wallets", "Times"]}
-            rows={() => data.days.map((d) => [d.day, d.active, d.new, d.times])}
+            head={["Date", "Active wallets", "New wallets"]}
+            rows={() => (data.perDay ?? []).map((d) => [d.day, d.active, d.new])}
           />
         )}
         <Segmented
@@ -56,44 +58,48 @@ export function UsersPage() {
         />
       </PageHeader>
       <ErrorNote error={error} />
-      {data && !data.on && <Notice tone="info">Wallet counts are off. The API counts wallets once ADMIN_SECRET and DATABASE_URL are set.</Notice>}
-      {data?.on && <UsersBody data={data} loading={loading} />}
+      {data && !data.counts && <Notice tone="info">Wallet counts are off. The API counts wallets once DATABASE_URL is set.</Notice>}
+      {data?.counts && <UsersBody data={data} counts={data.counts} loading={loading} />}
       <p className="max-w-[760px] text-small text-muted-foreground">
-        Distinct wallets per UTC day, from wallets the API already sees: a name lookup when a wallet connects, a positions read, a transaction built, and the
-        payer of a transaction that lands. Each goes through a keyed hash into a sketch that counts distinct wallets and keeps none, so no wallet or hash is
-        stored. Counts are near exact below a few thousand and within a few percent above
-        {data?.since ? `. Counting began ${shortDay(data.since)}` : ""}
+        Wallets, active and new are the same count Summary and Overview show: wallets with an in-app event (sent only after Accept All) or a
+        transaction Hermes built for them, internal and test wallets left out, UTC days
+        {data?.counts?.since ? `, since ${shortDay(data.counts.since)}` : ""}. The funnel, week by week and what wallets did count every wallet the API
+        sees (a name lookup when a wallet connects, a positions read, a transaction built, the payer of one that lands) through a keyed hash into a
+        sketch that keeps no wallet, so they also include wallets that skipped analytics and the team's own, and run higher
+        {data?.since ? `. That count began ${shortDay(data.since)}` : ""}
       </p>
     </div>
   )
 }
 
-function UsersBody({ data, loading }: { data: WalletStats; loading: boolean }) {
+function UsersBody({ data, counts, loading }: { data: WalletStats; counts: WalletCounts; loading: boolean }) {
   const [activeView, setActiveView] = useState<ChartView>("chart")
   const [newView, setNewView] = useState<ChartView>("chart")
-  const { range, allTime } = data
+  const { range } = data
   const action = (key: WalletAction) => range.actions.find((a) => a.action === key) ?? { action: key, wallets: 0, times: 0, first: 0 }
-  const active: Column[] = data.days.map((d) => ({ key: d.day, label: shortDay(d.day), title: shortDay(d.day), value: d.active }))
-  const fresh: Column[] = data.days.map((d) => ({ key: d.day, label: shortDay(d.day), title: shortDay(d.day), value: d.new }))
+  const perDay = data.perDay ?? []
+  const active: Column[] = perDay.map((d) => ({ key: d.day, label: shortDay(d.day), title: shortDay(d.day), value: d.active }))
+  const fresh: Column[] = perDay.map((d) => ({ key: d.day, label: shortDay(d.day), title: shortDay(d.day), value: d.new }))
   const weeks = data.weeks.filter((w) => !data.since || w.to >= data.since).reverse()
-  const deposited = allTime.actions.deposited
+  const deposited = counts.deposited
+  const stickiness = counts.month > 0 && perDay.length ? Math.min(1, perDay.slice(-30).reduce((s, d) => s + d.active, 0) / Math.min(30, perDay.length) / counts.month) : null
 
   return (
     <div className={cn(`flex flex-col ${GUTTER} transition-opacity duration-150`, loading && "opacity-60")}>
       <StatStrip label="Wallets" className="xl:grid-cols-5">
-        <Stat className="col-span-2 xl:col-span-1" label="Active today" value={num(data.today)} sub="Distinct wallets, UTC day" />
-        <Stat label="Last 7 days" value={num(data.week)} sub="Distinct wallets" />
+        <Stat className="col-span-2 xl:col-span-1" label="Active today" value={num(counts.today)} sub="Distinct wallets, UTC day" />
+        <Stat label="Last 7 days" value={num(counts.week)} sub="Distinct wallets" />
         <Stat
           label="Last 30 days"
-          value={num(data.month)}
-          sub={data.stickiness != null ? `A day sees ${pct(data.stickiness, 0)} of them` : "Distinct wallets"}
+          value={num(counts.month)}
+          sub={stickiness != null && data.perDay && data.perDay.length >= 30 ? `A day sees ${pct(stickiness, 0)} of them` : "Distinct wallets"}
         />
-        <Stat label="All time" value={num(allTime.active)} sub={data.since ? `Since ${shortDay(data.since)}` : "Counting starts with the first wallet"} />
+        <Stat label="All time" value={num(counts.allTime)} sub={counts.since ? `Since ${shortDay(counts.since)}` : "Counting starts with the first wallet"} />
         <Stat
           label="Have deposited"
           value={num(deposited)}
-          meter={{ value: deposited, of: allTime.active }}
-          sub={allTime.active ? `${share(deposited, allTime.active)} of all wallets` : "None yet"}
+          meter={{ value: deposited, of: counts.allTime }}
+          sub={counts.allTime ? `${share(deposited, counts.allTime)} of all wallets` : "None yet"}
         />
       </StatStrip>
 
@@ -109,7 +115,7 @@ function UsersBody({ data, loading }: { data: WalletStats; loading: boolean }) {
             empty="No wallet in this range"
           />
         </Panel>
-        <Panel title="From wallet to deposit" note={`Last ${range.days} days, distinct wallets`}>
+        <Panel title="From wallet to deposit" note={`Last ${range.days} days, every wallet the API saw, team and no-analytics ones included`}>
           <RankedBars
             ranked={false}
             data={[
@@ -136,7 +142,7 @@ function UsersBody({ data, loading }: { data: WalletStats; loading: boolean }) {
             empty="No new wallet in this range"
           />
         </Panel>
-        <Panel title="Week by week" note="7-day weeks to today. Back: active the week before too. Kept: the week before's wallets that came back">
+        <Panel title="Week by week" note="Every wallet the API saw, 7-day weeks to today. Back: active the week before too. Kept: the week before's wallets that came back">
           {weeks.length ? (
             <Table head={["Week", "Active", "New", "Back", "Kept"]} align={["left", "right", "right", "right", "right"]}>
               {weeks.map((w) => (
@@ -157,7 +163,7 @@ function UsersBody({ data, loading }: { data: WalletStats; loading: boolean }) {
         </Panel>
       </div>
 
-      <Panel title="What wallets did" note={`Last ${range.days} days. Times counts each one, a wallet's first time ever counts in First`}>
+      <Panel title="What wallets did" note={`Last ${range.days} days, every wallet the API saw. Times counts each one, a wallet's first time ever counts in First`}>
         <Table head={["Action", "Wallets", "Of active", "Times", "Per wallet", "First"]} align={["left", "right", "right", "right", "right", "right"]}>
           {range.actions.map((a) => (
             <tr key={a.action}>

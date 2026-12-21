@@ -96,6 +96,9 @@ import {
   classSchema,
   filtersSchema,
   insightsSummary,
+  lastDays,
+  walletCounts,
+  walletDays,
   transactionsTable,
   walletsTable,
   activityTable,
@@ -237,7 +240,7 @@ router.get('/me', requireAdmin('viewer'), (req: AdminRequest, res) => res.json({
 
 router.get('/overview', requireAdmin('viewer'), async (_req, res) => {
   try {
-    const [routes, totals, days, health, wallets] = await Promise.all([adminRoutes(), usageTotals(), usageDays(30), dataHealth(), walletStats(30).catch(() => null)]);
+    const [routes, totals, days, health, wallets] = await Promise.all([adminRoutes(), usageTotals(), usageDays(30), dataHealth(), sharedWalletCounts()]);
     return res.json({
       success: true,
       data: {
@@ -259,7 +262,8 @@ router.get('/overview', requireAdmin('viewer'), async (_req, res) => {
           apy: r.route?.apy ?? null,
         })),
         usage: { totals, days },
-        wallets: wallets && { on: wallets.on, today: wallets.today, week: wallets.week, month: wallets.month, allTime: wallets.allTime.active, since: wallets.since },
+        // The same wallet count Users and Summary show (walletCounts in admin/insights.ts)
+        wallets: wallets && { on: true, today: wallets.today, week: wallets.week, month: wallets.month, allTime: wallets.allTime, since: wallets.since },
         health: {
           failing: health.sources.filter((s) => s.lastFailureAt && (!s.lastSuccessAt || s.lastFailureAt > s.lastSuccessAt)).map((s) => s.name),
           rpc: health.rpc,
@@ -770,12 +774,23 @@ router.get('/usage', requireAdmin('viewer'), async (req, res) => {
   }
 });
 
-// ---------- Users: distinct wallets, from sketches that keep no wallet ----------
+// ---------- Users ----------
 
+// The wallet count every admin page shows: Users, Summary and Overview read it from the records (walletCounts), users
+// only, so they always agree. Null without the database.
+async function sharedWalletCounts() {
+  if (!pool || !(await dbReady().catch(() => false))) return null;
+  return walletCounts().catch(() => null);
+}
+
+// The headline figures and wallets per day come from the shared count. What wallets did (the funnel, weeks, actions)
+// still comes from the sketches, which also count wallets that never accepted analytics and the team's own.
 router.get('/users', requireAdmin('viewer'), async (req, res) => {
   try {
     const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
-    return res.json({ success: true, data: await walletStats(days) });
+    const [sketches, counts] = await Promise.all([walletStats(days), sharedWalletCounts()]);
+    const perDay = counts ? await walletDays({ include: 'users' }, lastDays(days)).catch(() => null) : null;
+    return res.json({ success: true, data: { ...sketches, counts, perDay } });
   } catch (error) {
     return fail(res, error);
   }

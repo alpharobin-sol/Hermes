@@ -247,7 +247,7 @@ function eventWhere(filters: Filters, window: Window, p: Params, alias = 'e'): s
 }
 
 // Every moment a wallet was active: an event it sent or a transaction built for it
-function activitySql(filters: Filters, from: string, to: string, p: Params): string {
+function activitySql(filters: { token?: Filters['token']; protocol?: Filters['protocol'] }, from: string, to: string, p: Params): string {
   const a = p.add(from);
   const b = p.add(to);
   const extraE = [filters.token ? `e.token = ${p.add(filters.token)}` : null, filters.protocol ? `e.protocol_id = ${p.add(filters.protocol)}` : null]
@@ -263,6 +263,111 @@ function activitySql(filters: Filters, from: string, to: string, p: Params): str
     union all
     select t.wallet_id, t.created_at as at from transactions t where t.wallet_id is not null and t.created_at >= ${a} and t.created_at < ${b}${extraT}
   )`;
+}
+
+// ---------- Wallet counts: the one count every admin page shows ----------
+
+// Users, Summary and Overview all read their wallet figures from here, so they can't disagree. A wallet is one with an
+// in-app event (after Accept All) or a transaction Hermes built for it, internal and test wallets left out unless every
+// wallet is asked for (DEFINITIONS above).
+type WalletScope = { include: 'users' | 'all'; token?: Filters['token']; protocol?: Filters['protocol'] };
+export const USERS_ONLY: WalletScope = { include: 'users' };
+
+export interface WalletCounts {
+  today: number; // active today, UTC
+  week: number; // the last 7 days, today included
+  month: number; // the last 30 days, today included
+  allTime: number; // every wallet seen since the records began
+  deposited: number; // wallets with a deposit that landed, ever
+  since: string | null; // the day the first of them was seen
+}
+
+// Wallets in scope: the class filter, and with a token or protocol, wallets that ever used it
+function walletScopeSql(filters: WalletScope, p: Params): string {
+  const scoped =
+    filters.token || filters.protocol
+      ? ` and exists (select 1 from ${activitySql(filters, '1970-01-01T00:00:00Z', '2999-01-01T00:00:00Z', p)} x where x.wallet_id = w.id)`
+      : '';
+  return `w.network = ${p.add(solanaNetwork())} and ${classOk(filters)}${scoped}`;
+}
+
+export async function walletCounts(filters: WalletScope = USERS_ONLY): Promise<WalletCounts> {
+  const now = startOfDay(Date.now());
+  const pa = new Params();
+  const recent = activitySql(filters, new Date(now - 29 * DAY_MS).toISOString(), new Date(now + DAY_MS).toISOString(), pa);
+  const today = pa.add(new Date(now).toISOString());
+  const week = pa.add(new Date(now - 6 * DAY_MS).toISOString());
+  const rollingQ = pool!.query(
+    `select count(distinct a.wallet_id) filter (where a.at >= ${today}) as today,
+            count(distinct a.wallet_id) filter (where a.at >= ${week}) as week,
+            count(distinct a.wallet_id) as month
+     from ${recent} a join wallets w on w.id = a.wallet_id where ${classOk(filters)}`,
+    pa.values
+  );
+  const pw = new Params();
+  const scope = walletScopeSql(filters, pw);
+  const allQ = pool!.query(`select count(*) as total, min(w.first_seen_at) as since from wallets w where ${scope}`, pw.values);
+  const pd = new Params();
+  const dScope = walletScopeSql(filters, pd);
+  const extra = [filters.token ? `t.token = ${pd.add(filters.token)}` : null, filters.protocol ? `t.protocol_id = ${pd.add(filters.protocol)}` : null]
+    .filter(Boolean)
+    .map((part) => ` and ${part}`)
+    .join('');
+  const depositedQ = pool!.query(
+    `select count(distinct t.wallet_id) as deposited from transactions t join wallets w on w.id = t.wallet_id
+     where t.kind in (${list(DEPOSIT_KINDS)}) and t.status in (${list(OK)}) and ${dScope}${extra}`,
+    pd.values
+  );
+  const [rolling, all, deposited] = await Promise.all([rollingQ, allQ, depositedQ]);
+  const since = all.rows[0]?.since;
+  return {
+    today: num(rolling.rows[0]?.today),
+    week: num(rolling.rows[0]?.week),
+    month: num(rolling.rows[0]?.month),
+    allTime: num(all.rows[0]?.total),
+    deposited: num(deposited.rows[0]?.deposited),
+    since: since ? isoDay(new Date(since).getTime()) : null,
+  };
+}
+
+export interface WalletDay {
+  day: string;
+  active: number;
+  returning: number; // active that day and first seen on an earlier day
+  new: number; // first seen that day
+}
+
+// Active, returning and new wallets per UTC day of the window, every day listed
+export async function walletDays(filters: WalletScope, window: Pick<Window, 'from' | 'to' | 'fromDay' | 'toDay'>): Promise<WalletDay[]> {
+  const p = new Params();
+  const act = activitySql(filters, window.from, window.to, p);
+  const d1 = p.add(window.fromDay);
+  const d2 = p.add(window.toDay);
+  const nf = p.add(window.from);
+  const nt = p.add(window.to);
+  const scope = walletScopeSql(filters, p);
+  const { rows } = await pool!.query(
+    `with days as (select generate_series(${d1}::date, ${d2}::date, interval '1 day')::date as day),
+     a as (
+       select (a.at at time zone 'UTC')::date as day, count(distinct a.wallet_id) as active,
+              count(distinct a.wallet_id) filter (where (w.first_seen_at at time zone 'UTC')::date < (a.at at time zone 'UTC')::date) as returning
+       from ${act} a join wallets w on w.id = a.wallet_id where ${classOk(filters)} group by 1
+     ),
+     n as (
+       select (w.first_seen_at at time zone 'UTC')::date as day, count(*) as new from wallets w
+       where w.first_seen_at >= ${nf} and w.first_seen_at < ${nt} and ${scope} group by 1
+     )
+     select days.day, a.active, a.returning, n.new from days left join a using (day) left join n using (day) order by days.day`,
+    p.values
+  );
+  return rows.map((row) => ({ day: isoDay(new Date(row.day).getTime()), active: num(row.active), returning: num(row.returning), new: num(row.new) }));
+}
+
+// The last n UTC days, today included, as a window
+export function lastDays(n: number): Window {
+  const to = startOfDay(Date.now()) + DAY_MS;
+  const from = to - n * DAY_MS;
+  return { from: new Date(from).toISOString(), to: new Date(to).toISOString(), days: n, fromDay: isoDay(from), toDay: isoDay(to - DAY_MS) };
 }
 
 const txSums = (alias = 't') => `
@@ -432,23 +537,12 @@ function txRow(row: Record<string, any>): TxRow {
 
 export async function insightsSummary(filters: Filters) {
   const window = windowOf(filters);
-  const now = startOfDay(Date.now());
   // Transactions come from the records from their first full day, and from the daily counts before it
   const split = await splitWindow(window);
   const rw = split.recordsWindow;
 
-  // Active today, in 7 and in 30 days, whatever the window
-  const pa = new Params();
-  const actRecent = activitySql(filters, new Date(now - 29 * DAY_MS).toISOString(), new Date(now + DAY_MS).toISOString(), pa);
-  const today = pa.add(new Date(now).toISOString());
-  const week = pa.add(new Date(now - 6 * DAY_MS).toISOString());
-  const rollingQ = pool!.query(
-    `select count(distinct a.wallet_id) filter (where a.at >= ${today}) as daw,
-            count(distinct a.wallet_id) filter (where a.at >= ${week}) as waw,
-            count(distinct a.wallet_id) as maw
-     from ${actRecent} a join wallets w on w.id = a.wallet_id where ${classOk(filters)}`,
-    pa.values
-  );
+  // Active today, in 7 and in 30 days whatever the window, and every wallet seen: the same count Users and Overview show
+  const countsQ = walletCounts(filters);
 
   // The window: active, new, returning
   const pw = new Params();
@@ -461,17 +555,10 @@ export async function insightsSummary(filters: Filters) {
     pw.values
   );
   const pn = new Params();
-  const scoped =
-    filters.token || filters.protocol
-      ? ` and exists (select 1 from ${activitySql(filters, '1970-01-01T00:00:00Z', '2999-01-01T00:00:00Z', pn)} x where x.wallet_id = w.id)`
-      : '';
   const nf = pn.add(window.from);
   const nt = pn.add(window.to);
-  const net = pn.add(solanaNetwork());
   const newQ = pool!.query(
-    `select count(*) as total,
-            count(*) filter (where w.first_seen_at >= ${nf} and w.first_seen_at < ${nt}) as new
-     from wallets w where w.network = ${net} and ${classOk(filters)}${scoped}`,
+    `select count(*) filter (where w.first_seen_at >= ${nf} and w.first_seen_at < ${nt}) as new from wallets w where ${walletScopeSql(filters, pn)}`,
     pn.values
   );
 
@@ -490,32 +577,20 @@ export async function insightsSummary(filters: Filters) {
     pt.values
   );
 
-  // Per day
+  // Per day: wallets from the shared count, transactions from the records
+  const walletDaysQ = walletDays(filters, window);
   const pd = new Params();
-  const actD = activitySql(filters, window.from, window.to, pd);
   const d1 = pd.add(window.fromDay);
   const d2 = pd.add(window.toDay);
-  const nf2 = pd.add(window.from);
-  const nt2 = pd.add(window.to);
-  const net2 = pd.add(solanaNetwork());
   const twD = txWhere(filters, rw, pd);
   const daysQ = pool!.query(
     `with days as (select generate_series(${d1}::date, ${d2}::date, interval '1 day')::date as day),
-     a as (
-       select (a.at at time zone 'UTC')::date as day, count(distinct a.wallet_id) as active,
-              count(distinct a.wallet_id) filter (where (w.first_seen_at at time zone 'UTC')::date < (a.at at time zone 'UTC')::date) as returning
-       from ${actD} a join wallets w on w.id = a.wallet_id where ${classOk(filters)} group by 1
-     ),
-     n as (
-       select (w.first_seen_at at time zone 'UTC')::date as day, count(*) as new from wallets w
-       where w.first_seen_at >= ${nf2} and w.first_seen_at < ${nt2} and w.network = ${net2} and ${classOk(filters)} group by 1
-     ),
      x as (
        select (t.created_at at time zone 'UTC')::date as day, ${txSums()}
        from transactions t left join wallets w on w.id = t.wallet_id where ${twD} group by 1
      )
-     select days.day, a.active, a.returning, n.new, x.deposits, x.deposit_usd, x.withdrawals, x.withdrawal_usd, x.reroutes, x.reroute_usd, x.succeeded, x.failed
-     from days left join a using (day) left join n using (day) left join x using (day) order by days.day`,
+     select days.day, x.deposits, x.deposit_usd, x.withdrawals, x.withdrawal_usd, x.reroutes, x.reroute_usd, x.succeeded, x.failed
+     from days left join x using (day) order by days.day`,
     pd.values
   );
 
@@ -560,12 +635,13 @@ export async function insightsSummary(filters: Filters) {
             (select max(verified_at) from transactions where status in ('confirmed', 'finalized', 'failed')) as last_verified`
   );
 
-  const [rolling, wallets, fresh, tx, days, events, protocols, assets, recentEvents, recentTx, freshness, counted] = await Promise.all([
-    rollingQ,
+  const [counts, wallets, fresh, tx, days, perDay, events, protocols, assets, recentEvents, recentTx, freshness, counted] = await Promise.all([
+    countsQ,
     walletsQ,
     newQ,
     txQ,
     daysQ,
+    walletDaysQ,
     eventsQ,
     protocolsQ,
     assetsQ,
@@ -623,10 +699,10 @@ export async function insightsSummary(filters: Filters) {
       lastVerified: iso(freshness.rows[0]?.last_verified),
     },
     wallets: {
-      total: num(fresh.rows[0]?.total),
-      daw: num(rolling.rows[0]?.daw),
-      waw: num(rolling.rows[0]?.waw),
-      maw: num(rolling.rows[0]?.maw),
+      total: counts.allTime,
+      daw: counts.today,
+      waw: counts.week,
+      maw: counts.month,
       active: num(wallets.rows[0]?.active),
       new: num(fresh.rows[0]?.new),
       returning: num(wallets.rows[0]?.returning),
@@ -648,11 +724,12 @@ export async function insightsSummary(filters: Filters) {
     },
     days: days.rows.map((row) => {
       const day = isoDay(new Date(row.day).getTime());
+      const w = perDay.find((entry) => entry.day === day);
       return {
         day,
-        active: num(row.active),
-        returning: num(row.returning),
-        new: num(row.new),
+        active: w?.active ?? 0,
+        returning: w?.returning ?? 0,
+        new: w?.new ?? 0,
         ...addFlows(flowsOf(row), counted.filter((entry) => entry.day === day)),
       };
     }),
