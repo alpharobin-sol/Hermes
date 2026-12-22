@@ -3,7 +3,7 @@ import { StakePoolLayout, ValidatorListLayout } from '@solana/spl-stake-pool';
 import { solanaNetwork } from '../config/runtime';
 import { depositStatus, KAMINO_MAIN_MARKET, ROUTES, RouteConfig } from '../registry/routes';
 import { cached, Cached } from './cache';
-import { exitSale, SAFETY_EXIT_SIZE } from './depth';
+import { exitSaleSmoothed, SAFETY_EXIT_SIZE } from './depth';
 import { connection, getRate, http, Rate, SOURCE_LABELS } from './rates';
 import { depositHistory } from './history';
 import { routeControl, scoring } from './controls';
@@ -274,8 +274,9 @@ function exitPart(route: RouteConfig, rate: Rate): SafetyPart | undefined {
     };
   }
 
-  // The sale of 10,000 tokens, from the token's swap depth (services/depth.ts)
-  const quote = exitSale(route, EXIT_SAMPLE);
+  // The sale of 10,000 tokens, from the token's swap depth (services/depth.ts), read as the median of the last few
+  // sweeps so one manipulated reading can't move the score
+  const quote = exitSaleSmoothed(route, EXIT_SAMPLE);
   if (!quote || !route.receipt) return undefined;
   const sale = `Selling ${EXIT_SAMPLE.toLocaleString('en-US')} ${route.receipt.symbol} for SOL`;
   const small = (share: number) => (share < 0.0001 ? 'less than 0.01%' : formatPercent(share, 2));
