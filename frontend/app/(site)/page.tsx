@@ -175,14 +175,9 @@ const ROADMAP = [
     title: "Signals and Reroute",
     body: "Alerts for the routes you watch and the positions you hold, on your phone, by email or on Telegram, and Reroute: Hermes proposes a better top rated route and you sign.",
   },
-  {
-    status: "Later",
-    title: "Autopilot",
-    body: "An opt-in vault that reroutes and exits on signals for you. Only after a Hermes program, an outside security review and deposit caps.",
-  },
 ]
 
-const STATUS_DOT: Record<string, string> = { Live: "bg-success", Next: "bg-beta-dot", Later: "bg-placeholder" }
+const STATUS_DOT: Record<string, string> = { Live: "bg-success" }
 
 const FAQS = [
   {
@@ -874,10 +869,10 @@ function Roadmap() {
     <section id="roadmap" className="reveal site-frame scroll-mt-24 pt-20 md:pt-32">
       <SectionHead
         eyebrow="Roadmap"
-        title="Where Hermes is going"
-        intro="The index first, then the router, then automation. One route at a time, each one checked before it goes in."
+        title="What Hermes does today"
+        intro="The index first, then the router, then signals. One route at a time, each one checked before it goes in."
       />
-      <ol className="m-0 grid grid-cols-1 list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
+      <ol className="m-0 grid grid-cols-1 list-none gap-4 p-0 md:grid-cols-3">
         {ROADMAP.map((stage, index) => (
           <li key={stage.title} className="plaque arch [--arch:96px]">
             <div className="plaque-inner flex h-full flex-col items-center gap-2 px-5 pb-6 pt-8 text-center">
