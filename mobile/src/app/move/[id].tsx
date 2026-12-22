@@ -612,7 +612,7 @@ export default function MoveScreen() {
                 label="Cost to reroute"
                 value={
                   cost <= 0
-                    ? 'None'
+                    ? '0%'
                     : costShare < 0.0001
                       ? '<0.01%'
                       : // The amount only when it shows: under 0.0001 SOL or 0.01 USDC, the share alone
@@ -651,7 +651,7 @@ export default function MoveScreen() {
               {q.rentBackSol && Number(q.rentBackSol) > 0 ? (
                 <Row label="Account rent back" value={`${exact(q.rentBackSol)} SOL`} />
               ) : null}
-              <Row label="Hermes fee" value="None" />
+              <Row label="Hermes fee" value="0%" />
             </Field>
           ) : wanted && to && quote.isFetching ? (
             <Loading label="Fetching quote" />

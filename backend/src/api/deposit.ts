@@ -149,6 +149,18 @@ router.get('/hold-backs/:address', async (req: Request, res: Response) => {
 });
 
 /**
+ * What Hermes's route choice saved on a deposit, in the route's token: the share the path it took is expected to land
+ * over the best other path it quoted, times the amount. Undefined when it compared nothing or the other path was better
+ * (a direct deposit kept on a near tie).
+ */
+export function routingSaved(quote: { outAmount: string; compared?: { outAmount: string }[] }, amount: number): number | undefined {
+  const best = Number(quote.outAmount);
+  const other = Math.max(...(quote.compared ?? []).map((c) => Number(c.outAmount)).filter(Number.isFinite));
+  if (!(best > 0) || !Number.isFinite(other) || other <= 0 || other >= best) return undefined;
+  return ((best - other) / best) * amount;
+}
+
+/**
  * POST /api/deposit/build
  * Build an unsigned deposit transaction for the user's wallet to sign and send
  */
@@ -163,7 +175,7 @@ router.post('/build', async (req: Request, res: Response) => {
       return res.json({ success: true, data: { ...result, usageId } });
     }
     const result = await depositService.buildTransaction(request, userPublicKey);
-    const usageId = await recordRouteBuild('deposit', request.routeId, Number(request.amount), result.transaction);
+    const usageId = await recordRouteBuild('deposit', request.routeId, Number(request.amount), result.transaction, undefined, undefined, routingSaved(result.quote, Number(request.amount)));
 
     return res.json({
       success: true,

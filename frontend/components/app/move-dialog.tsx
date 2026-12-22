@@ -543,7 +543,7 @@ export function MoveDialog({
                 </Row>
                 <Row label="Cost to reroute" className={cn(costShare > 0.005 && "text-warning")}>
                   {cost <= 0
-                    ? "None"
+                    ? "0%"
                     : costShare < 0.0001
                       ? "<0.01%"
                       : // The amount only when it shows: under 0.0001 SOL or 0.01 USDC, the share alone

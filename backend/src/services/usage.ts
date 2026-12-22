@@ -153,6 +153,8 @@ export async function recordBuild(input: {
   fromAmount?: number;
   // The wallet the record belongs to, when it isn't the fee payer: a claim's fee is paid by the link wallet
   wallet?: string;
+  // What the route choice saved, in `token`: a deposit's best path over the next best one Hermes quoted
+  saved?: number;
 }): Promise<string | null> {
   try {
     const read = readTransaction(input.transaction);
@@ -209,6 +211,7 @@ export async function recordBuild(input: {
       fingerprint,
       mark,
       legs,
+      saved: input.saved ?? null,
     });
     return id;
   } catch (error) {
@@ -228,7 +231,8 @@ export async function recordRouteBuild(
   fromRouteId?: string,
   // A Reroute in one transaction: what leaves the source route, in its token. A Reroute in steps leaves it out: its
   // first step (move-out) already carries the source's leg.
-  fromAmount?: number
+  fromAmount?: number,
+  saved?: number
 ): Promise<string | null> {
   const route = getRoute(routeId);
   if (!route || !Number.isFinite(amount)) return null;
@@ -243,6 +247,7 @@ export async function recordRouteBuild(
     cap: inflow ? depositCap(route, solanaNetwork()) : null,
     transaction,
     fromAmount: fromAmount != null && Number.isFinite(fromAmount) ? fromAmount : undefined,
+    saved: saved != null && Number.isFinite(saved) && saved > 0 ? saved : undefined,
   });
   return Promise.race([counted, sleep(1500).then(() => null)]);
 }

@@ -362,7 +362,7 @@ export default function DepositScreen() {
             <Row label="One-time account rent" value={`${amountText(q.setupCostSol, 4)} SOL`} />
           ) : null}
           {q.jitoTipSol ? <Row label="MEV protection" value={`Jito tip · ${q.jitoTipSol.toFixed(6)} SOL`} /> : null}
-          <Row label="Hermes fee" value="None" />
+          <Row label="Hermes fee" value="0%" />
         </Field>
       ) : null}
 

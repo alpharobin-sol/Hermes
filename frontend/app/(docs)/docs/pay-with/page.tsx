@@ -118,7 +118,7 @@ export default function PayWithDocs() {
             </Link>
             )
           </li>
-          <li>how many steps, the Safety Score and the Hermes fee (none)</li>
+          <li>how many steps, the Safety Score and the Hermes fee (0%)</li>
         </List>
         <p>
           Hermes builds and simulates every swap, with you as the only signer, like any deposit. A swap with a price

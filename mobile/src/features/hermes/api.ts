@@ -434,6 +434,12 @@ export const Hermes = {
       attribution: json.attribution,
     })),
   // What the wallet holds in each route Hermes lists. The address goes to Hermes for this read only and isn't stored.
+  // What Hermes's route choice saved this wallet on deposits that landed, against the next best path it quoted
+  saved: (address: string) =>
+    get<{ usd: number; routed: number; deposits: number } | null>(
+      `/api/portfolio/${address}/saved`,
+      (json) => json.saved,
+    ),
   portfolio: (address: string, fresh = false) =>
     get<Portfolio>(`/api/portfolio/${address}${fresh ? '?fresh=1' : ''}`, (json) => json.portfolio),
   withdrawQuote: (params: { routeId: string; amount?: string; all?: boolean; userPublicKey: string }) =>

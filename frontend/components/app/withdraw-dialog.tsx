@@ -391,7 +391,7 @@ export function WithdrawDialog({
                 )}
                 {swapped && cost !== null && (
                   <Row label={quote.method === "jupiter-swap" && !lending ? "Exit cost" : "Cost to swap"} className={cn(cost > 0.005 && "text-warning")}>
-                    {cost <= 0.0001 ? (cost <= 0 ? "None" : "<0.01%") : formatPercent(cost * 100)}
+                    {cost <= 0.0001 ? (cost <= 0 ? "0%" : "<0.01%") : formatPercent(cost * 100)}
                   </Row>
                 )}
                 {swapped && (
