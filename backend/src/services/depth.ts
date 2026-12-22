@@ -47,13 +47,62 @@ const TTL_MS = 30 * 60 * 1000;
 const MAX_STALE_MS = 3 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-interface Sweep {
+export interface Sweep {
   at: number;
   points: DepthPoint[];
 }
 
 const sweeps = new Map<string, Cached<Sweep>>();
 let lastPurge = 0;
+
+/**
+ * SAFETY-SCORE EXIT SMOOTHING
+ * The Safety Score's exit part reads the sale of 10,000 tokens from swap depth. Read from a single sweep, one
+ * manipulated moment (a thin-pool spike at the 30-minute sampling instant) could move the displayed score. So the
+ * score reads the MEDIAN of the last few sweeps instead: a single outlier, in either direction, can't move a median.
+ * A ring of recent 'out' sweeps per route, newest last, seeded from the stored 90-day history at start. Falls back to
+ * the single latest reading when fewer than two samples are on hand (cold start), so there is no change in behaviour
+ * then. Only the score reads this; the real-yield exit cost (exit-cost.ts) still reads the latest sweep.
+ */
+const EXIT_SMOOTH_SAMPLES = Math.max(1, Number(process.env.SAFETY_EXIT_SMOOTH_SAMPLES || 5));
+const SMOOTH_WINDOW_MS = 6 * 60 * 60 * 1000; // how far back a seed sample may be
+const recentSweeps = new Map<string, Sweep[]>();
+
+function median(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+function pushRecent(key: string, sweep: Sweep): void {
+  const list = recentSweeps.get(key) ?? [];
+  if (list.length && list[list.length - 1].at === sweep.at) return; // ignore a repeat of the same reading
+  list.push(sweep);
+  while (list.length > EXIT_SMOOTH_SAMPLES) list.shift();
+  recentSweeps.set(key, list);
+}
+
+function seedRecent(key: string, list: Sweep[]): void {
+  if (!recentSweeps.has(key) && list.length) recentSweeps.set(key, list.slice(-EXIT_SMOOTH_SAMPLES));
+}
+
+/**
+ * The median sale of `size` tokens across recent sweeps, ignoring sizes with no route. Pure, so it is unit-tested.
+ * Returns undefined when no sweep has a usable reading at that size.
+ */
+export function medianExitSample(sweeps: Sweep[], size: number): { outSol: number; impact: number; samples: number } | undefined {
+  const outs: number[] = [];
+  const impacts: number[] = [];
+  for (const sweep of sweeps) {
+    const point = sweep.points.find((p) => p.size === size);
+    if (point && point.out !== null && point.impact !== null && point.out > 0) {
+      outs.push(point.out);
+      impacts.push(point.impact);
+    }
+  }
+  if (!outs.length) return undefined;
+  return { outSol: median(outs), impact: median(impacts), samples: outs.length };
+}
 
 export function depthApplies(route: RouteConfig): boolean {
   return route.category === 'liquid-staking' && !!route.receipt && solanaNetwork() === 'mainnet-beta';
@@ -67,6 +116,16 @@ async function stored(route: RouteConfig, direction: DepthDirection): Promise<Sw
   );
   if (!rows[0] || Date.now() - Number(rows[0].at) > TTL_MS) return null;
   return { at: Number(rows[0].at), points: rows[0].points };
+}
+
+// The last few sweeps, newest last, within the smoothing window: seeds the median so it works right after a restart.
+async function storedRecent(route: RouteConfig, direction: DepthDirection, limit: number): Promise<Sweep[]> {
+  if (!(await dbReady())) return [];
+  const { rows } = await pool!.query(
+    `select extract(epoch from at) * 1000 as at, points from swap_depth where route_id = $1 and direction = $2 and at > to_timestamp($3 / 1000.0) order by at desc limit $4`,
+    [route.id, direction, Date.now() - SMOOTH_WINDOW_MS, limit]
+  );
+  return rows.reverse().map((row: { at: string | number; points: DepthPoint[] }) => ({ at: Number(row.at), points: row.points }));
 }
 
 async function keep(route: RouteConfig, direction: DepthDirection, sweep: Sweep): Promise<void> {
@@ -105,6 +164,8 @@ function depthSweep(route: RouteConfig, direction: DepthDirection): Cached<Sweep
       // At start, a sweep from the last half hour stands in until the next one
       if (first) {
         first = false;
+        // Seed the median's ring from history so it resists a manipulated sample even right after a restart
+        seedRecent(`${route.id}:${direction}`, await storedRecent(route, direction, EXIT_SMOOTH_SAMPLES).catch(() => []));
         const saved = await stored(route, direction).catch(() => null);
         if (saved) return (last = saved);
       }
@@ -129,6 +190,7 @@ function depthSweep(route: RouteConfig, direction: DepthDirection): Cached<Sweep
       if (failed > DEPTH_SIZES.length / 2) throw new Error(`${failed} of ${DEPTH_SIZES.length} quotes failed`);
       const sweep = { at: Date.now(), points };
       last = sweep;
+      pushRecent(`${route.id}:${direction}`, sweep);
       keep(route, direction, sweep).catch((error) => logger.warn(`Swap depth not stored (${route.id}): ${error.message}`));
       return sweep;
     },
@@ -173,6 +235,19 @@ export function exitSale(route: RouteConfig, size: number): { outSol: number; im
     ?.points.find((p) => p.size === size);
   if (!point || point.out === null || point.impact === null || !(point.out > 0)) return undefined;
   return { outSol: point.out, impact: point.impact };
+}
+
+/**
+ * The median sale of `size` tokens across the last few sweeps, for the Safety Score's exit part, so one manipulated
+ * reading can't move the score. Falls back to the single latest sweep (exitSale) when fewer than two samples are on
+ * hand, so a cold start behaves exactly as before. Never fetches.
+ */
+export function exitSaleSmoothed(route: RouteConfig, size: number): { outSol: number; impact: number; samples: number } | undefined {
+  if (!depthApplies(route)) return undefined;
+  const smoothed = medianExitSample(recentSweeps.get(`${route.id}:out`) ?? [], size);
+  if (smoothed && smoothed.samples >= 2) return smoothed;
+  const latest = exitSale(route, size);
+  return latest ? { ...latest, samples: 1 } : undefined;
 }
 
 /**
