@@ -451,7 +451,7 @@ export default function WithdrawScreen() {
               {swapped && cost !== null ? (
                 <Row
                   label={q.method === 'jupiter-swap' && !lending ? 'Exit cost' : 'Cost to swap'}
-                  value={cost <= 0.0001 ? (cost <= 0 ? 'None' : '<0.01%') : percent(cost)}
+                  value={cost <= 0.0001 ? (cost <= 0 ? '0%' : '<0.01%') : percent(cost)}
                   valueStyle={cost > 0.005 ? { color: c.warning } : undefined}
                 />
               ) : null}
@@ -498,7 +498,7 @@ export default function WithdrawScreen() {
                 <Row label="Account rent back" value={`${exact(q.rentBackSol)} SOL`} />
               ) : null}
               {token ? <Row label="Market gap now" value={gapText(token.gap)} /> : null}
-              <Row label="Hermes fee" value="None" />
+              <Row label="Hermes fee" value="0%" />
             </Field>
           ) : null}
 

@@ -204,8 +204,8 @@ function SavedCell({ address }: { address: string }) {
         {saved === null
           ? "Not known yet"
           : saved.routed > 0
-            ? `Best path on ${saved.routed} of ${saved.deposits} deposits · no Hermes fee`
-            : "Against the next best path · no Hermes fee"}
+            ? `Best path on ${saved.routed} of ${saved.deposits} deposits · 0% Hermes fee`
+            : "Against the next best path · 0% Hermes fee"}
       </dd>
     </div>
   )

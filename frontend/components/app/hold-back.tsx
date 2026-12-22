@@ -46,7 +46,7 @@ export function DepositCosts({ route }: { route: YieldRoute }) {
   const parts = route.solReserveParts ?? []
   if (!route.deposit || parts.length === 0 || route.solReserve == null) return null
   const sol = route.token === "SOL"
-  const tiles = [{ label: "Hermes fee", value: "None", note: "Hermes charges nothing today." }, ...parts.map((part) => describe(part, route))]
+  const tiles = [{ label: "Hermes fee", value: "0%", note: "Hermes charges nothing today." }, ...parts.map((part) => describe(part, route))]
 
   return (
     <div className="px-4 pb-6 pt-3 @md:px-5 @2xl:px-6">

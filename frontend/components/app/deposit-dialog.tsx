@@ -375,7 +375,7 @@ export function DepositDialog({
                 )}
                 {compared.length === 0 && quote.routeLabels.length > 0 && <Row label="Route">{pickedLabel}</Row>}
                 {route.safety && <Row label="Safety Score">{route.safety.score}/100</Row>}
-                <Row label="Hermes fee">None</Row>
+                <Row label="Hermes fee">0%</Row>
               </dl>
             )}
 

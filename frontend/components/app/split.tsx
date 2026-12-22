@@ -601,7 +601,7 @@ export function SplitDialog({
               <Row label="Sent">One after another</Row>
               {/* Every part is signed up front and sent by Hermes, so a swap goes through Jito whatever the wallet */}
               <JitoRow tipSol={jitoTip} viaJito={Boolean(signAllTransactions)} />
-              <Row label="Hermes fee">None</Row>
+              <Row label="Hermes fee">0%</Row>
             </dl>
 
             {/* Kept short for signing, like the single deposit: a part's recent incident only */}

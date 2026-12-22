@@ -365,7 +365,7 @@ export function PayDialog({
                 )}
                 {position && <Row label="Rate">Variable, set by borrowing demand</Row>}
                 {route.safety && <Row label="Safety Score">{route.safety.score}/100</Row>}
-                <Row label="Hermes fee">None</Row>
+                <Row label="Hermes fee">0%</Row>
               </dl>
             )}
 

@@ -423,7 +423,7 @@ export default function PayScreen() {
               <SafetyText score={route.safety.score} />
             </View>
           ) : null}
-          <Row label="Hermes fee" value="None" />
+          <Row label="Hermes fee" value="0%" />
         </Field>
       ) : null}
 

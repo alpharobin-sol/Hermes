@@ -75,7 +75,7 @@ export function DepositCosts({ route }: { route: Route }) {
   if (!route.deposit || parts.length === 0 || total == null) return null
   const isSol = route.token === 'SOL'
   const tiles: MarketFact[] = [
-    { label: 'Hermes fee', value: 'None', note: 'Hermes charges nothing today.' },
+    { label: 'Hermes fee', value: '0%', note: 'Hermes charges nothing today.' },
     ...parts.map((part) => describe(part, route)),
   ]
 
