@@ -586,6 +586,10 @@ const SCHEMA = `
   );
   -- Which of Hermes's on-chain marks the built transaction carries (services/hermes-mark.ts): swap, hermes or none
   alter table transactions add column if not exists onchain_mark text;
+  -- What Hermes's route choice saved on this deposit, in its token and dollars when it was built: what the path it took
+  -- was expected to land over the best other path it quoted (services/deposit.ts), never a guess about other apps
+  alter table transactions add column if not exists saved_amount numeric;
+  alter table transactions add column if not exists saved_usd numeric;
   create index if not exists transactions_created on transactions (created_at desc);
   create index if not exists transactions_wallet on transactions (wallet_id, created_at desc);
   create index if not exists transactions_status on transactions (status, updated_at);

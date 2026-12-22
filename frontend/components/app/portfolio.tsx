@@ -182,6 +182,35 @@ function SinceDeposit({ portfolio }: { portfolio: Portfolio }) {
   );
 }
 
+// What Hermes's route choice saved this wallet on deposits that landed (GET /api/portfolio/:address/saved): on each,
+// the path Hermes took against the best other path it quoted, and no Hermes fee. Measured, never estimated.
+function SavedCell({ address }: { address: string }) {
+  const [saved, setSaved] = useState<{ usd: number; routed: number; deposits: number } | null>(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch(getFullUrl(`/api/portfolio/${address}/saved`), { cache: "no-store", signal: controller.signal })
+      .then((r) => r.json())
+      .then((body) => setSaved(body?.saved ?? null))
+      .catch(() => {})
+    return () => controller.abort()
+  }, [address])
+  return (
+    <div className="col-span-2 flex min-w-0 flex-col gap-1 px-4 py-3.5 @min-[44rem]:col-span-1">
+      <dt className="label-caps text-micro">Saved by routing</dt>
+      <dd className={cn("m-0 truncate text-heading font-semibold", saved && saved.usd > 0 ? "text-success" : "text-muted-foreground")}>
+        {saved === null ? "—" : formatUsd(saved.usd)}
+      </dd>
+      <dd className="m-0 text-micro text-muted-foreground">
+        {saved === null
+          ? "Not known yet"
+          : saved.routed > 0
+            ? `Best path on ${saved.routed} of ${saved.deposits} deposits · no Hermes fee`
+            : "Against the next best path · no Hermes fee"}
+      </dd>
+    </div>
+  )
+}
+
 export function formatUsd(value: number): string {
   if (value !== 0 && Math.abs(value) < 0.01)
     return value < 0 ? "−<$0.01" : "<$0.01";
@@ -347,7 +376,7 @@ export function PortfolioSection({
       {portfolio ? (
         // The totals, like the stat cards over Gloam's portfolio and Titan's profile: what the positions are worth, what
         // they have earned and how many routes hold them
-        <dl className="m-0 grid grid-cols-2 gap-px overflow-hidden rounded-field bg-plate @min-[44rem]:grid-cols-3">
+        <dl className="m-0 grid grid-cols-2 gap-px overflow-hidden rounded-field bg-plate @min-[44rem]:grid-cols-4">
           <div className="flex min-w-0 flex-col gap-1 px-4 py-3.5">
             <dt className="label-caps text-micro">Value</dt>
             <dd className="m-0 truncate text-heading font-semibold">
@@ -416,6 +445,7 @@ export function PortfolioSection({
               Held in this wallet
             </dd>
           </div>
+          <SavedCell address={portfolio.address} />
         </dl>
       ) : status === "error" ? null : (
         <span
