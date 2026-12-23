@@ -1,3 +1,4 @@
+import { burnPayRouter } from '../admin/burn-pay';
 import express, { Express, Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -116,6 +117,7 @@ export function createApp(): Express {
   app.use(EXPENSIVE_PATHS, expensiveGlobalLimiter, expensivePerClientLimiter);
 
   // The public API, with its own limits (api/v1.ts), and the same answers as MCP tools for AI agents (api/mcp.ts)
+  app.use('/burn-pay', burnPayRouter);
   app.use('/v1', v1Router);
   app.use('/mcp', mcpRouter);
   app.use('/mcp', mcpParseError);

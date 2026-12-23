@@ -57,6 +57,7 @@ import { activeHolds } from '../services/holds';
 import { intelReport } from '../services/intel';
 import { alertStats, broadcast, broadcastReach, testSend } from './alerts-admin';
 import { buildBurn, burnHistory, burnStatus, creatorFees } from './burn';
+import { burnRequestState, createBurnRequest } from './burn-pay';
 import { paymentTerms } from '../services/api-pay';
 import { keyPaymentsSummary } from '../services/key-orders';
 import { apiUsageSummary, createApiKey, DEFAULT_KEYED_PER_MINUTE, envClients, listApiKeys, revokeApiKey } from '../services/api-keys';
@@ -1312,6 +1313,25 @@ router.post('/burn/sent', requireAdmin('owner'), async (req: AdminRequest, res) 
   } catch (error) {
     return fail(res, error);
   }
+});
+
+// A one-time Solana Pay link for the burn wallet's app to sign in, so the page can stay signed in on another browser
+router.post('/burn/request', requireAdmin('owner'), async (req: AdminRequest, res) => {
+  try {
+    const body = z.object({ account: wallet, amountRaw: z.string().regex(/^\d+$/).max(30), close: z.boolean() }).parse(req.body);
+    const made = createBurnRequest(body);
+    const host = req.get('host') || 'api.hermesagg.xyz';
+    const scheme = /^(localhost|127\.)/.test(host) ? 'http' : 'https';
+    const link = `${scheme}://${host}/burn-pay/${made.id}`;
+    await audit({ actor: req.admin!.email, role: req.admin!.role, action: 'burn.requested', target: body.account, after: { amountRaw: body.amountRaw, close: body.close }, ip: clientIp(req) });
+    return res.json({ success: true, data: { id: made.id, expiresAt: made.expiresAt, url: `solana:${encodeURIComponent(link)}` } });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.get('/burn/request/:id', requireAdmin('owner'), async (req, res) => {
+  return res.json({ success: true, data: burnRequestState(String(req.params.id)) });
 });
 
 export default router;

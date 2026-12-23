@@ -83,7 +83,7 @@ export async function burnStatus(wallet: string | null) {
   const creator = creatorWallet();
   const [solBalance, accounts] = await Promise.all([
     burn ? connection.getBalance(new PublicKey(burn)).then((l) => l / LAMPORTS).catch(() => null) : null,
-    wallet ? tokenAccounts(wallet) : Promise.resolve(null),
+    wallet ?? burn ? tokenAccounts((wallet ?? burn)!) : Promise.resolve(null),
   ]);
   return {
     burnWallet: burn,
