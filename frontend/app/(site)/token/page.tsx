@@ -47,7 +47,11 @@ const FAQS = [
   },
   {
     question: `Does holding ${SYMBOL} earn me anything from Hermes?`,
-    answer: `No. Holding it gives no right to Hermes's fees, revenue or profits, and Hermes charges no fee today. It is not a yield route either, so Hermes gives it no APY and no Safety Score.`,
+    answer: `No. Holding it gives no right to Hermes's fees, revenue or profits, and Hermes pays nothing to holders. It is not a yield route either, so Hermes gives it no APY and no Safety Score.`,
+  },
+  {
+    question: `Does Hermes buy back and burn ${SYMBOL}?`,
+    answer: `Yes. Hermes's fees and API payments go to buying ${SYMBOL} on the open market and burning it, so those tokens are gone for good. Hermes charges no fee today, so buybacks start with what the API earns. Every burn is listed on this page with its transaction. It is not a promise on price.`,
   },
   {
     question: `Do I need ${SYMBOL} to use Hermes?`,
@@ -137,7 +141,7 @@ export default async function TokenPage() {
       <Questions />
       <p className="site-frame mx-auto max-w-[900px] pb-4 pt-16 text-balance text-center text-small text-muted-foreground md:pt-24">
         No promises on price. {SYMBOL} is Hermes&apos;s token on Solana. It is not a share in Hermes, and holding it gives no right to Hermes&apos;s fees,
-        revenue or profits. Its price moves with the market and can fall. Nothing here is financial advice.
+        revenue or profits. Buybacks and burns are not a promise on price. Its price moves with the market and can fall. Nothing here is financial advice.
       </p>
     </div>
   )
@@ -407,9 +411,9 @@ function Pools({ pools, className }: { pools: TokenPool[]; className?: string })
   )
 }
 
-// Gloam's "What it does" lists the token's jobs. $HERMES has one since 21 Dec 2026 (owner's call): it pays for the
-// Hermes API, keys and per-call, at the same price in dollars as USDC. This says that, what it isn't, and nothing
-// that isn't true today.
+// Gloam's "What it does" lists the token's jobs. $HERMES has two (owner's calls): it pays for the Hermes API, keys and
+// per-call, at the same price in dollars as USDC (21 Dec 2026), and Hermes's fees and API payments buy it back and burn
+// it (23 Dec 2026). This says that, what it isn't, and nothing that isn't true today.
 function WhatItIs() {
   const rows = [
     {
@@ -421,8 +425,12 @@ function WhatItIs() {
       body: `Developers and AI agents can pay for the Hermes API in ${SYMBOL}: a paid key, or each call with x402, at the same price in dollars as USDC.`,
     },
     {
+      title: "Bought back and burned",
+      body: `Hermes's fees and API payments buy ${SYMBOL} on the open market and burn it. Hermes charges no fee today, so buybacks start with what the API earns. Every burn is listed here with its transaction.`,
+    },
+    {
       title: "No share in Hermes",
-      body: "Holding it gives no right to Hermes's fees, revenue or profits. Hermes charges no fee today.",
+      body: "Holding it gives no right to Hermes's fees, revenue or profits, and Hermes pays nothing to holders. A buyback buys on the market; it is not a payout.",
     },
     {
       title: "Not needed to use Hermes",
