@@ -201,18 +201,7 @@ function Controller({ status, connected, onBurned }: { status: BurnStatus; conne
             Disconnect
           </button>
         </Notice>
-      ) : !connected ? (
-        <div className="flex flex-col gap-2">
-          <button type="button" onClick={() => setPicking(true)} className="btn-frame self-start text-body">
-            <span>Connect the burn wallet</span>
-          </button>
-          <p className="m-0 text-small text-muted-foreground">
-            Phantom, Solflare, Backpack, Jupiter or any wallet installed in this browser. On a phone, open this page in the
-            wallet app's own browser, or pick Wallet on this phone.
-          </p>
-          <ConnectWalletDialog open={picking} onOpenChange={setPicking} />
-        </div>
-      ) : !isBurnWallet ? (
+      ) : connected && !isBurnWallet ? (
         <Notice tone="warning">
           Connected: {shortAddress(connected)} ({wallet?.adapter.name}). Switch to the burn wallet{status.burnWallet ? ` ${shortAddress(status.burnWallet)}` : ""} in your wallet app, or{" "}
           <button type="button" onClick={() => disconnect()} className="font-semibold text-ink underline underline-offset-2">
@@ -224,6 +213,18 @@ function Controller({ status, connected, onBurned }: { status: BurnStatus; conne
         <EmptyNote>The burn wallet holds no token{status.burnMint ? " of BURN_MINT" : ""} to burn.</EmptyNote>
       ) : (
         <div className="flex flex-col gap-5">
+          {!connected && (
+        <div className="flex flex-col gap-2">
+          <button type="button" onClick={() => setPicking(true)} className="btn-frame self-start text-body">
+            <span>Connect the burn wallet</span>
+          </button>
+          <p className="m-0 text-small text-muted-foreground">
+            Phantom, Solflare, Backpack, Jupiter or any wallet installed in this browser. On a phone, open this page in the
+            wallet app's own browser, or pick Wallet on this phone.
+          </p>
+          <ConnectWalletDialog open={picking} onOpenChange={setPicking} />
+        </div>
+          )}
           <Field label="Token account" hint="Found in the burn wallet: the mint, its decimals and the balance">
             <select className={inputClass} value={account?.address ?? ""} onChange={(e) => setAccountAddress(e.target.value)}>
               {accounts.map((a) => (
@@ -285,9 +286,10 @@ function Controller({ status, connected, onBurned }: { status: BurnStatus; conne
             </label>
           )}
           <div className="flex flex-wrap items-center gap-3">
-            <button type="button" disabled={!owner || !valid || busy} onClick={() => void burn()} className="btn-teal text-body">
+            {isBurnWallet && <button type="button" disabled={!owner || !valid || busy} onClick={() => void burn()} className="btn-teal text-body">
               {state.kind === "building" ? "Building and simulating" : state.kind === "signing" ? "Approve in your wallet" : state.kind === "confirming" ? "Confirming" : "Burn"}
-            </button>
+            </button>}
+            <WalletAppBurn disabled={!owner || !valid || busy || !account} request={account && amount ? { account: account.address, amountRaw: amount.toString(), close: all && close } : null} primary={!isBurnWallet} onDone={onBurned} />
             <span className="text-small text-muted-foreground">Simulated before you sign: exactly this amount leaves, nothing else</span>
           </div>
           {state.kind === "done" && (
@@ -404,5 +406,68 @@ function CreatorFees({ data, error, reload }: { data: FeeLog | null; error: unkn
         </>
       )}
     </Panel>
+  )
+}
+
+
+// Sign in the burn wallet's own app by Solana Pay: a one-time link and its QR code. The admin stays signed in here,
+// the wallet app asks the API for the burn (checked and simulated for BURN_WALLET only), signs and sends it.
+function WalletAppBurn({ request, disabled, primary, onDone }: { request: { account: string; amountRaw: string; close: boolean } | null; disabled: boolean; primary: boolean; onDone: () => void }) {
+  const [link, setLink] = useState<{ id: string; url: string; qr: string | null; built?: boolean } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [making, setMaking] = useState(false)
+  const key = request ? `${request.account}:${request.amountRaw}:${request.close}` : ""
+  useEffect(() => setLink(null), [key])
+  useEffect(() => {
+    if (!link || link.built) return
+    const timer = setInterval(async () => {
+      const state = await adminFetch<{ open: boolean; built: boolean }>(`/burn/request/${link.id}`).catch(() => null)
+      if (state?.built) {
+        setLink((l) => (l ? { ...l, built: true } : l))
+        onDone()
+        return
+      }
+      if (state && !state.open) setLink(null)
+    }, 5000)
+    return () => clearInterval(timer)
+  }, [link, onDone])
+
+  async function make() {
+    if (!request) return
+    setMaking(true)
+    setError(null)
+    try {
+      const made = await adminFetch<{ id: string; url: string }>("/burn/request", { method: "POST", body: request })
+      const QR = await import("qrcode")
+      const qr = await QR.toString(made.url, { type: "svg", margin: 1, errorCorrectionLevel: "M" }).catch(() => null)
+      setLink({ ...made, qr })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setMaking(false)
+    }
+  }
+
+  return (
+    <div className="flex w-full flex-col gap-3">
+      {!link ? (
+        <button type="button" disabled={disabled || making} onClick={() => void make()} className={primary ? "btn-teal self-start text-body" : "btn-frame self-start text-body"}>
+          <span>{making ? "Making the link" : "Sign in your wallet app"}</span>
+        </button>
+      ) : (
+        <div className="flex flex-col gap-3 rounded-field bg-background p-4 sm:flex-row sm:items-center sm:gap-5">
+          {link.qr && <span className="block size-44 shrink-0 rounded-tile bg-white p-2 [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: link.qr }} />}
+          <div className="flex flex-col gap-2 text-body">
+            <span>On this phone, tap the button to open your wallet app. On a computer, scan the code with the burn wallet's app.</span>
+            <a href={link.url} className="btn-teal self-start text-body">
+              <span>Open in wallet app</span>
+            </a>
+            {link.built && <span className="text-small font-semibold">Your wallet took the burn. It shows in the burn log once it lands.</span>}
+            <span className="text-small text-muted-foreground">Works for 10 minutes, once. Only the burn wallet can sign it. The burn log updates when it lands.</span>
+          </div>
+        </div>
+      )}
+      {error && <Notice tone="critical">{error}</Notice>}
+    </div>
   )
 }
