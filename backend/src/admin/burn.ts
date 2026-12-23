@@ -5,7 +5,7 @@ import {
   TransactionMessage,
   VersionedTransaction,
 } from '@solana/web3.js';
-import { createBurnCheckedInstruction, createCloseAccountInstruction, TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from '@solana/spl-token';
+import { createBurnCheckedInstruction, createCloseAccountInstruction, getAssociatedTokenAddressSync, TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import { cached } from '../services/cache';
 import { connection } from '../services/rates';
 import { depositBudgetInstructions } from '../services/compute-budget';
@@ -53,12 +53,34 @@ export interface TokenAccount {
   rentSol: number; // what closing it returns
 }
 
+// Public RPCs (PublicNode) refuse a search of a wallet's token accounts. With BURN_MINT set, the burn wallet's
+// account for it is its associated token account, read directly; otherwise the search goes to the history RPC
+// (Helius), which allows it, then to the main RPC.
+async function ownerSearch(ownerKey: PublicKey, programId: PublicKey) {
+  try {
+    return await history.getParsedTokenAccountsByOwner(ownerKey, { programId });
+  } catch (error) {
+    if (history === connection) throw error;
+    return connection.getParsedTokenAccountsByOwner(ownerKey, { programId });
+  }
+}
+
+async function mintAccounts(ownerKey: PublicKey, mint: PublicKey) {
+  const keys = [TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID].map((program) => getAssociatedTokenAddressSync(mint, ownerKey, true, program));
+  const infos = await connection.getMultipleParsedAccounts(keys, { commitment: 'confirmed' });
+  const found = infos.value.flatMap((account, i) => (account && (account.data as any)?.parsed?.info ? [{ pubkey: keys[i], account }] : []));
+  return {
+    classic: { value: found.filter((f) => f.account.owner.equals(TOKEN_PROGRAM_ID)) },
+    t22: { value: found.filter((f) => f.account.owner.equals(TOKEN_2022_PROGRAM_ID)) },
+  };
+}
+
 export async function tokenAccounts(owner: string): Promise<TokenAccount[]> {
   const ownerKey = new PublicKey(owner);
-  const [classic, t22] = await Promise.all([
-    connection.getParsedTokenAccountsByOwner(ownerKey, { programId: TOKEN_PROGRAM_ID }),
-    connection.getParsedTokenAccountsByOwner(ownerKey, { programId: TOKEN_2022_PROGRAM_ID }),
-  ]);
+  const mint = burnMint();
+  const { classic, t22 } = mint
+    ? await mintAccounts(ownerKey, new PublicKey(mint))
+    : await Promise.all([ownerSearch(ownerKey, TOKEN_PROGRAM_ID), ownerSearch(ownerKey, TOKEN_2022_PROGRAM_ID)]).then(([classic, t22]) => ({ classic, t22 }));
   return [...classic.value.map((a) => ({ a, program: 'token' as const })), ...t22.value.map((a) => ({ a, program: 'token-2022' as const }))]
     .map(({ a, program }) => {
       const info = (a.account.data as any).parsed?.info;
