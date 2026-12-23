@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { useConnection, useWallet } from "@solana/wallet-adapter-react"
+import { ConnectWalletDialog } from "@/components/app/wallet-connect/CustomConnectKit"
 import { VersionedTransaction } from "@solana/web3.js"
 import { Check, Circle, ExternalLink } from "lucide-react"
 
@@ -139,7 +140,8 @@ function Checklist({ status, burns }: { status: BurnStatus; burns: BurnRecord[] 
 
 function Controller({ status, connected, onBurned }: { status: BurnStatus; connected: string | null; onBurned: () => void }) {
   const { connection } = useConnection()
-  const { publicKey, sendTransaction, disconnect, wallets, select, wallet } = useWallet()
+  const { publicKey, sendTransaction, disconnect, wallet } = useWallet()
+  const [picking, setPicking] = useState(false)
   const owner = useCan("owner")
   const [accountAddress, setAccountAddress] = useState<string | null>(null)
   const [preset, setPreset] = useState<"25" | "50" | "100" | "custom">("100")
@@ -200,13 +202,15 @@ function Controller({ status, connected, onBurned }: { status: BurnStatus; conne
           </button>
         </Notice>
       ) : !connected ? (
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-          {wallets.map((w) => (
-            <button key={w.adapter.name} type="button" onClick={() => select(w.adapter.name)} className="btn-frame justify-start text-body">
-              {w.adapter.icon && <img src={w.adapter.icon} alt="" className="pill-icon" />}
-              <span>Connect {w.adapter.name}</span>
-            </button>
-          ))}
+        <div className="flex flex-col gap-2">
+          <button type="button" onClick={() => setPicking(true)} className="btn-frame self-start text-body">
+            <span>Connect the burn wallet</span>
+          </button>
+          <p className="m-0 text-small text-muted-foreground">
+            Phantom, Solflare, Backpack, Jupiter or any wallet installed in this browser. On a phone, open this page in the
+            wallet app's own browser, or pick Wallet on this phone.
+          </p>
+          <ConnectWalletDialog open={picking} onOpenChange={setPicking} />
         </div>
       ) : !isBurnWallet ? (
         <Notice tone="warning">
