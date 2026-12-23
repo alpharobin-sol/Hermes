@@ -1320,9 +1320,12 @@ router.post('/burn/request', requireAdmin('owner'), async (req: AdminRequest, re
   try {
     const body = z.object({ account: wallet, amountRaw: z.string().regex(/^\d+$/).max(30), close: z.boolean() }).parse(req.body);
     const made = createBurnRequest(body);
-    const host = req.get('host') || 'api.hermesagg.xyz';
-    const scheme = /^(localhost|127\.)/.test(host) ? 'http' : 'https';
-    const link = `${scheme}://${host}/burn-pay/${made.id}`;
+    // Hermes's own API address, never Render's: wallets judge a request by its domain, and an onrender.com host
+    // reads as a stranger's site (Jupiter flagged it as a scam)
+    const host = req.get('host') || '';
+    const local = /^(localhost|127\.)/.test(host);
+    const base = local ? `http://${host}` : (process.env.PUBLIC_API_URL || 'https://api.hermesagg.xyz').replace(/\/$/, '');
+    const link = `${base}/burn-pay/${made.id}`;
     await audit({ actor: req.admin!.email, role: req.admin!.role, action: 'burn.requested', target: body.account, after: { amountRaw: body.amountRaw, close: body.close }, ip: clientIp(req) });
     return res.json({ success: true, data: { id: made.id, expiresAt: made.expiresAt, url: `solana:${encodeURIComponent(link)}` } });
   } catch (error) {
