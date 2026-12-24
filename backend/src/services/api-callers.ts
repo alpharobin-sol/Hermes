@@ -156,7 +156,7 @@ function sketchKey(): Buffer | null {
 // The agent memory lives only in this process, so a random salt does when ADMIN_SECRET is missing
 const MEMORY_SALT = randomBytes(32);
 
-function callerOf(req: Request): string {
+export function callerOf(req: Request): string {
   const ip = header(req, 'cf-connecting-ip') || req.ip || 'unknown';
   return `${ipKeyGenerator(ip)}\n${header(req, 'user-agent').slice(0, 400)}`;
 }

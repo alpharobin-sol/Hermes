@@ -476,6 +476,17 @@ const SCHEMA = `
     since date not null
   );
 
+  -- Phones that opened Hermes for Android, 1.0.3 and later (services/android-installs.ts): a keyed hash of the random id
+  -- the app makes at its first open, never the id. Kept 400 days after the last open.
+  create table if not exists android_installs (
+    id text primary key,
+    first_version text not null,
+    version text not null,
+    first_seen timestamptz not null default now(),
+    last_seen timestamptz not null default now()
+  );
+  create index if not exists android_installs_first_seen on android_installs (first_seen);
+
   -- Hermes's own uptime record (services/uptime.ts): one mark per 5 minutes the API ran, 90 days
   create table if not exists uptime_slots (
     slot timestamptz primary key,

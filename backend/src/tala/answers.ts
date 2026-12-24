@@ -222,7 +222,7 @@ export async function answer(question: Question): Promise<string | null> {
       messages: [{ role: 'user', content: turn }],
     });
     if (response.stop_reason === 'refusal') {
-      logger.info(`Tala declined a question (${response.stop_details?.category ?? 'no category'})`);
+      logger.info(`Tala declined a question (${(response.stop_details?.type === 'refusal' && response.stop_details.category) || 'no category'})`);
       return null;
     }
     const text = response.content

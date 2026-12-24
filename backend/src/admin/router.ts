@@ -1,3 +1,4 @@
+import { androidStats } from '../services/android-installs';
 import { Router, Response } from 'express';
 import cors from 'cors';
 import { rateLimit } from 'express-rate-limit';
@@ -777,6 +778,17 @@ router.get('/users', requireAdmin('viewer'), async (req, res) => {
   try {
     const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
     return res.json({ success: true, data: await walletStats(days) });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// ---------- Android app: installs, phones a day and the APK's downloads ----------
+
+router.get('/android', requireAdmin('viewer'), async (req, res) => {
+  try {
+    const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
+    return res.json({ success: true, data: await androidStats(days) });
   } catch (error) {
     return fail(res, error);
   }

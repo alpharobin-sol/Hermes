@@ -1,5 +1,8 @@
 import { randomBytes } from "node:crypto"
 
+import { after } from "next/server"
+
+import { getFullUrl } from "@/lib/api/yield-api"
 import updates from "@/lib/android-updates.json"
 
 /**
@@ -10,8 +13,11 @@ import updates from "@/lib/android-updates.json"
  * for that runtime (lib/android-updates.json, written by mobile/scripts/publish-update.mjs and merged through a PR like
  * any change), nothing when there is none or the phone already runs it, or a directive to go back to the code the APK
  * shipped with. Each file the manifest names carries its SHA-256, which the app checks before it runs anything, so the
- * files can sit on GitHub's release storage while this manifest, on Hermes's own site, decides what runs. Nothing about
- * the phone is kept.
+ * files can sit on GitHub's release storage while this manifest, on Hermes's own site, decides what runs.
+ *
+ * Each check also counts the install (24 Dec 2026, owner's ask): the random id the app made at its first open and its
+ * version go to the API, which keeps a keyed hash (backend services/android-installs.ts). Nothing goes once Analytics is
+ * off in the app's Settings, which the app says in its extra params. The phone's answer never waits on it.
  */
 
 interface Asset {
@@ -69,6 +75,24 @@ function multipart(parts: { name: string; body: string }[]): Response {
   })
 }
 
+// The app's first open, or another one, passed to the API after the answer has gone out
+function countOpen(headers: Headers, version: string): void {
+  const id = headers.get("eas-client-id")
+  if (!id || /(^|[\s,])analytics="off"/.test(headers.get("expo-extra-params") ?? "")) return
+  after(async () => {
+    try {
+      await fetch(getFullUrl("/api/android/opens"), {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-hermes-client": "site" },
+        body: JSON.stringify({ id, version }),
+        signal: AbortSignal.timeout(10_000),
+      })
+    } catch {
+      // The next open counts it
+    }
+  })
+}
+
 export function GET(request: Request): Response {
   const headers = request.headers
   const url = new URL(request.url)
@@ -80,6 +104,8 @@ export function GET(request: Request): Response {
       { status: 400, headers: BASE_HEADERS }
     )
   }
+
+  countOpen(headers, runtime)
 
   const entry = Object.prototype.hasOwnProperty.call(PUBLISHED, runtime) ? PUBLISHED[runtime] : undefined
   if (!entry) return nothing()
