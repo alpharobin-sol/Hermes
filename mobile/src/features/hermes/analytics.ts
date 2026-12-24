@@ -2,7 +2,7 @@ import Constants from 'expo-constants'
 import { useFocusEffect } from 'expo-router'
 import * as Updates from 'expo-updates'
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
-import { AppState } from 'react-native'
+import { AppState, Platform } from 'react-native'
 import { createMMKV } from 'react-native-mmkv'
 
 import { HERMES_API } from './api'
@@ -92,6 +92,16 @@ export function analyticsOn(): boolean {
   }
 }
 
+// The update check (expo-updates, on each launch) counts installs by a random id. With Analytics off it says so, and
+// Hermes counts nothing from it.
+function tellUpdateCheck(on: boolean): void {
+  if (Platform.OS === 'web' || !Updates.isEnabled) return
+  void Updates.setExtraParamAsync('analytics', on ? null : 'off').catch(() => undefined)
+}
+
+// Said again at each start, for a choice made before the app said it
+tellUpdateCheck(analyticsOn())
+
 /**
  * Turns the events on or off. Off drops whatever waits to be sent, at once.
  */
@@ -101,6 +111,7 @@ export function setAnalyticsOn(on: boolean): void {
   } catch {
     // The choice still holds for this run
   }
+  tellUpdateCheck(on)
   if (!on) {
     queue = []
     if (timer) clearTimeout(timer)

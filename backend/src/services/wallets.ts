@@ -114,6 +114,23 @@ export function markWallet(wallet: string | null | undefined, action: WalletActi
   }
 }
 
+// Phones that run Hermes for Android, counted per day beside the wallets and never among them (services/android-installs.ts)
+const PHONE = 'phone';
+
+/**
+ * A phone used the API today, by its network address and client: into the day's sketch, which keeps neither.
+ */
+export function markPhone(caller: string): void {
+  try {
+    const key = sketchKey();
+    if (!key || !pool) return;
+    const { index, rank } = place(`${PHONE}\n${caller}`, key);
+    note(today(), PHONE, index, rank);
+  } catch (error) {
+    logger.info(`Phone count skipped: ${error instanceof Error ? error.message : error}`);
+  }
+}
+
 // ---------- Writing ----------
 
 let writing: Promise<void> | null = null;
@@ -230,6 +247,17 @@ function dayList(n: number, end = new Date()): string[] {
     out.push(d.toISOString().slice(0, 10));
   }
   return out;
+}
+
+/** One action's distinct count per UTC day, oldest first, today last */
+export async function sketchDays(action: typeof PHONE | WalletAction, days: number): Promise<{ day: string; count: number }[]> {
+  await flushWalletCounts();
+  const list = dayList(days);
+  const byDay = await readDays(list[0]);
+  return list.map((day) => {
+    const row = byDay.get(day)?.get(action);
+    return { day, count: row ? Math.round(estimate(row.registers)) : 0 };
+  });
 }
 
 export interface WalletStats {

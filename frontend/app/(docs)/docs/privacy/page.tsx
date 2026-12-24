@@ -6,7 +6,7 @@ export const metadata = docMetadata("privacy")
 
 // The date this policy last changed. If Hermes starts collecting anything new, change this page first, and bump
 // CONSENT_VERSION in lib/consent.ts when it touches the cookie banner's answer.
-const UPDATED = "22 December 2026"
+const UPDATED = "24 December 2026"
 
 export default function Privacy() {
   return (
@@ -104,6 +104,16 @@ export default function Privacy() {
             [
               "Wallet counts",
               "How many different wallets used Hermes each day, and how many connected, built, deposited, withdrew or rerouted, with how often. Each wallet goes through a keyed hash into a count that keeps no wallet or hash and can't give one back",
+              "400 days. A running total since counting began is kept",
+            ],
+            [
+              "Android app installs",
+              "From version 1.0.3, a keyed hash of the random id the app makes the first time it opens, with its version and when it first and last opened, to count installs. It isn't tied to your wallet, your name or anything you do in the app, and uninstalling the app ends the id. Turn Analytics off in the app's Settings and later opens aren't counted",
+              "400 days after the app last opened",
+            ],
+            [
+              "Android phones per day",
+              "How many different phones used the Android app each day. Each phone's IP address and client go through a keyed hash into a count that keeps no IP or hash and can't give one back",
               "400 days. A running total since counting began is kept",
             ],
             [
@@ -208,7 +218,7 @@ export default function Privacy() {
             ],
             [
               "Your IP address",
-              "Counts requests to stop floods, caps email sign-ups, and goes into the day's count of API callers (above), which keeps no IP",
+              "Counts requests to stop floods, caps email sign-ups, and goes into the day's counts of API callers and Android phones (above), which keep no IP",
               "In memory only, gone when the API restarts",
             ],
             [
@@ -270,8 +280,9 @@ export default function Privacy() {
         </p>
         <p>
           Each time it opens, the app asks hermesagg.xyz whether a newer build of its own code is out, with the
-          app&apos;s version, the platform and the ids of the build it runs and the one it shipped with. Nothing about you
-          or your wallet goes with it, and Hermes keeps no record of the request. When one is out, the app downloads its
+          app&apos;s version, the platform, the ids of the build it runs and the one it shipped with, and a random id the
+          app made the first time it opened. Nothing about you or your wallet goes with it. Hermes counts installs from
+          it, keeping only a keyed hash of that id (above). When one is out, the app downloads its
           files from GitHub, where Hermes keeps them, checks each against the fingerprint Hermes published, and runs it
           from the next time it opens. Like any request, these show your IP address to Vercel and GitHub.
         </p>

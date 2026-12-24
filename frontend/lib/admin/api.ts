@@ -357,5 +357,16 @@ export interface WalletStats {
   weeks: { from: string; to: string; active: number; new: number; back: number | null; before: number | null }[]
 }
 
+// GET /api/admin/android: installs of Hermes for Android (backend services/android-installs.ts)
+export interface AndroidStats {
+  on: boolean // false while the API has no ADMIN_SECRET or database
+  since: string | null // the first install counted
+  installs: { total: number; today: number; range: number; active7: number; active30: number }
+  versions: { version: string; installs: number; active30: number }[]
+  days: { day: string; installs: number; phones: number }[] // phones: an estimate, every version
+  phonesToday: number
+  github: { version: string; downloads: number; publishedAt: string }[] | null // null when GitHub didn't answer
+}
+
 // The route inflows count as value routed: a deposit, a split's part, a Reroute's deposit
 export const INFLOW_KINDS = new Set(["deposit", "split", "move"])

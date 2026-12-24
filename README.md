@@ -181,6 +181,7 @@ Where: **Android** is the native app, **Site** is [hermesagg.xyz](https://www.he
 | **Home screen widget** | SOL's price and 24-hour move from CoinGecko, your positions, and the top rated route for SOL and USDC | Android | 10 Dec |
 | **On the Solana dApp Store** | Listed as Hermes: Solana Yield, with [hermesagg.xyz/seeker](https://www.hermesagg.xyz/seeker) to find it | Android, Site | 13 Dec |
 | **Over-the-air updates** | New code downloads in the background, is checked against its SHA-256 and runs on the next launch. From 1.0.3 | Android, Site | 14 Dec |
+| **Install counts** | Installs, new installs per day and versions for Hermes's admin, from the update check. Keeps a keyed hash of a random id, never a wallet. From 1.0.3 | Android, Admin | 24 Dec |
 | **The route globe in Details** | Where a staking route's validators run, or where its token trades, on a globe you drag. From 1.0.3 | Android | 15 Dec |
 
 ### CoinGecko's market data across Hermes

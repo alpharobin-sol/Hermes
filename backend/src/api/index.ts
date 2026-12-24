@@ -17,6 +17,7 @@ import pegRouter from './peg';
 import marketCheckRouter from './market-check';
 import tokenRouter from './token';
 import analyticsRouter from './analytics';
+import { noteInstall, notePhone } from '../services/android-installs';
 import { apiLimiter, expensiveGlobalLimiter, expensivePerClientLimiter, EXPENSIVE_PATHS } from './rate-limit';
 import { historyEnabled, lastSnapshot } from '../services/history';
 import { talaWebhook } from '../tala';
@@ -115,6 +116,17 @@ export function createApp(): Express {
   // read the chain or call Jupiter. /health is above this line, so UptimeRobot's pings are never limited.
   app.use('/api', apiLimiter);
   app.use(EXPENSIVE_PATHS, expensiveGlobalLimiter, expensivePerClientLimiter);
+
+  // Hermes for Android: its calls go into the day's count of phones, and the site passes on each app open, read from the
+  // app's update check (frontend/app/android/updates/route.ts)
+  app.use('/api', (req: Request, _res: Response, next: NextFunction) => {
+    notePhone(req);
+    next();
+  });
+  app.post('/api/android/opens', (req: Request, res: Response) => {
+    const ok = noteInstall(req.body?.id, req.body?.version);
+    res.status(ok ? 202 : 400).json({ success: ok });
+  });
 
   // The public API, with its own limits (api/v1.ts), and the same answers as MCP tools for AI agents (api/mcp.ts)
   app.use('/burn-pay', burnPayRouter);
