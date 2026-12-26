@@ -121,6 +121,7 @@ export interface RouteConfig {
   trackedFrom?: string; // where trackedSince comes from, when not DefiLlama's first record
   curator?: string; // a vault's curator, who picks the reserves it lends to
   defillamaPool?: string; // DefiLlama pool for deposit history (Safety Score outflows), until Hermes keeps its own
+  depositAccount?: string; // The token account that holds the route's deposits: its balance history is read from the chain for outflows
   // Names in DefiLlama's hacks list for the protocol and the team that runs it. Their incidents lower the Safety Score.
   incidents: string[];
   deposit: Partial<Record<SolanaNetwork, DepositStatus>>;
