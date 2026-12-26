@@ -121,7 +121,8 @@ export interface InsightsSummary {
   definitions: Definitions
   history: InsightsHistory
   freshness: { lastEvent: string | null; lastTransaction: string | null; lastVerified: string | null }
-  wallets: { total: number; daw: number; waw: number; maw: number; active: number; new: number; returning: number }
+  // source 'all': the one count Users and Overview show, every wallet. 'records': a token, protocol or every-wallet view
+  wallets: { source: "all" | "records"; total: number; daw: number; waw: number; maw: number; active: number; new: number; returning: number }
   flows: Flows & { volumeUsd: number; netUsd: number }
   outcomes: {
     built: number

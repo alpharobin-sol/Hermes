@@ -17,7 +17,7 @@ import {
 } from '../services/controls';
 import { adminRoutes } from '../services/yields';
 import { usageDays, usageFailures, usageTotals } from '../services/usage';
-import { walletStats } from '../services/wallets';
+import { walletCounts, walletStats } from '../services/wallets';
 import { checkAlertsNow } from '../services/alerts';
 import { DepositError } from '../services/errors';
 import { audit, auditQuietly, auditRows, verifyChain } from './audit';
@@ -239,7 +239,7 @@ router.get('/me', requireAdmin('viewer'), (req: AdminRequest, res) => res.json({
 
 router.get('/overview', requireAdmin('viewer'), async (_req, res) => {
   try {
-    const [routes, totals, days, health, wallets] = await Promise.all([adminRoutes(), usageTotals(), usageDays(30), dataHealth(), walletStats(30).catch(() => null)]);
+    const [routes, totals, days, health, wallets] = await Promise.all([adminRoutes(), usageTotals(), usageDays(30), dataHealth(), walletCounts().catch(() => null)]);
     return res.json({
       success: true,
       data: {
@@ -261,7 +261,8 @@ router.get('/overview', requireAdmin('viewer'), async (_req, res) => {
           apy: r.route?.apy ?? null,
         })),
         usage: { totals, days },
-        wallets: wallets && { on: wallets.on, today: wallets.today, week: wallets.week, month: wallets.month, allTime: wallets.allTime.active, since: wallets.since },
+        // The one wallet count Users and Summary show too (walletCounts in services/wallets.ts)
+        wallets: wallets && { on: wallets.on, today: wallets.today, week: wallets.week, month: wallets.month, allTime: wallets.allTime, since: wallets.since },
         health: {
           failing: health.sources.filter((s) => s.lastFailureAt && (!s.lastSuccessAt || s.lastFailureAt > s.lastSuccessAt)).map((s) => s.name),
           rpc: health.rpc,

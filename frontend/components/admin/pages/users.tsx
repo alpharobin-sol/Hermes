@@ -61,7 +61,8 @@ export function UsersPage() {
       <p className="max-w-[760px] text-small text-muted-foreground">
         Distinct wallets per UTC day, from wallets the API already sees: a name lookup when a wallet connects, a positions read, a transaction built, and the
         payer of a transaction that lands. Each goes through a keyed hash into a sketch that counts distinct wallets and keeps none, so no wallet or hash is
-        stored. Counts are near exact below a few thousand and within a few percent above
+        stored. Wallets marked internal or test on Wallets leave the count from the minute they are marked. This is the same count Overview and
+        Summary show. Counts are near exact below a few thousand and within a few percent above
         {data?.since ? `. Counting began ${shortDay(data.since)}` : ""}
       </p>
     </div>
