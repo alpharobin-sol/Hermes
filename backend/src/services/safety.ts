@@ -6,6 +6,7 @@ import { cached, Cached } from './cache';
 import { exitSale, SAFETY_EXIT_SIZE } from './depth';
 import { connection, getRate, http, Rate, SOURCE_LABELS } from './rates';
 import { depositHistory } from './history';
+import { accountBalanceHistory } from './chain-history';
 import { routeControl, scoring } from './controls';
 import { activeHold } from './holds';
 import { backingApplies, refreshMarkets, routeBacking } from './market';
@@ -217,6 +218,26 @@ async function hermesOutflow(route: RouteConfig): Promise<Outflow | null> {
   return { fall: largestFall(points.map((point) => point.value)), days, source: 'Hermes history' };
 }
 
+// The deposit account's balance at each day's end, read from the chain: in tokens, so price moves don't count
+async function chainOutflow(account: string): Promise<Outflow> {
+  const series = await accountBalanceHistory(account, Math.round(OUTFLOW_WINDOW_MS / DAY_MS));
+  if (series.length < MIN_POINTS) throw new Error(`only ${series.length} days of history on chain`);
+  return { fall: largestFall(series.map((point) => point.value)), days: series.length, source: 'Solana (on chain)' };
+}
+
+// Tries each source in turn and keeps the first that answers, so no single provider decides
+async function firstOf(sources: (() => Promise<Outflow>)[]): Promise<Outflow> {
+  const errors: string[] = [];
+  for (const source of sources) {
+    try {
+      return await source();
+    } catch (error) {
+      errors.push(error instanceof Error ? error.message : String(error));
+    }
+  }
+  throw new Error(errors.join('; ') || 'no deposit history source');
+}
+
 const outflowCaches = new Map<string, Cached<Outflow>>();
 
 // Undefined for routes with no deposit history source
@@ -235,7 +256,9 @@ function outflows(route: RouteConfig): Cached<Outflow> | undefined {
             ? // DefiLlama tracks only what can be withdrawn from Project 0's banks, and its supply history is paid
               () => Promise.reject(new Error("no deposit history until Hermes's own covers two weeks"))
             : () => defillamaOutflow(route);
-    const fetcher = async () => (await hermesOutflow(route)) ?? fallback();
+    const account = route.depositAccount;
+    const fetcher = async () =>
+      (await hermesOutflow(route)) ?? firstOf(account ? [() => chainOutflow(account), fallback] : [fallback]);
     entry = cached(`deposit history for ${route.id}`, fetcher, {
       ttlMs: HOUR_MS,
       maxStaleMs: DAY_MS,
