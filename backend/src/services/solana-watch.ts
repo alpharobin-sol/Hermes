@@ -1,4 +1,5 @@
 import { Connection, PublicKey } from '@solana/web3.js';
+import { HASTRA_MINT_PROGRAM, HASTRA_PRIME_PROGRAM } from './hastra';
 import { logger } from '../utils/logger';
 import { getRoute, HERMES_ROUTES, RouteConfig } from '../registry/routes';
 import { connection, getRate, http } from './rates';
@@ -93,6 +94,8 @@ const PROGRAMS: Record<string, string> = {
   jup3YeL8QhtSx1e253b2FDvsMNC87fDrgQZivbrndc9: 'Jupiter Lend',
   jupeiUmn818Jg1ekPURTpr4mFo29p46vygyykFJ3wZC: 'Jupiter Lend liquidity',
   MFv2hWf31Z9kbCa1snEPYctwafyhdvnV7FZnsebVacA: 'Project 0',
+  [HASTRA_MINT_PROGRAM.toBase58()]: 'Hastra vault-mint',
+  [HASTRA_PRIME_PROGRAM.toBase58()]: 'Hastra PRIME pool',
 };
 
 // Many RPCs refuse a program-wide query: Hermes's own first, then one that answers it
@@ -369,6 +372,9 @@ export function routePrograms(route: RouteConfig): string[] {
       break;
     case 'project0':
       out.push('MFv2hWf31Z9kbCa1snEPYctwafyhdvnV7FZnsebVacA');
+      break;
+    case 'hastra':
+      out.push(HASTRA_MINT_PROGRAM.toBase58(), HASTRA_PRIME_PROGRAM.toBase58());
       break;
   }
   return out;
