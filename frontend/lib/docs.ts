@@ -237,7 +237,7 @@ export const DOC_GROUPS: DocGroup[] = [
         title: "Alerts",
         summary: "Hear when a route changes",
         description:
-          "Alerts by notification, email or Telegram when a route's rate drops, a better route appears, deposits leave or its score falls, and at once when its value jumps, deposits run, or collateral loses its price.",
+          "Alerts by notification, email or Telegram when a route's rate drops, a better route appears, deposits leave, its score falls or its value jumps.",
         icon: Bell,
         sections: [
           { id: "turn-on", title: "Turn on alerts" },
@@ -287,7 +287,7 @@ export const DOC_GROUPS: DocGroup[] = [
         title: "Market check",
         summary: "Fair price, who controls the token, the way out",
         description:
-          "Before you sign, Hermes checks every swap against CoinGecko's prices, reads who can mint or freeze each token, shows where a staking token trades and how deep, and alerts when its pools empty.",
+          "Before you sign, Hermes checks each swap against market prices, who can mint or freeze each token, and where a staking token trades and how deep.",
         icon: ScanSearch,
         sections: [
           { id: "price-check", title: "The price check" },
@@ -311,7 +311,7 @@ export const DOC_GROUPS: DocGroup[] = [
         title: "Public API",
         summary: "Hermes's routes and scores for your app",
         description:
-          "The Hermes public API and its MCP server for AI agents: every Solana yield route Hermes routes to with its live rate, Safety Score, market terms, backing check and exit cost. Read only.",
+          "The Hermes API and MCP server for AI agents: every Solana yield route with its live rate, Safety Score, market terms and exit cost. Read only.",
         icon: Braces,
         sections: [
           { id: "what", title: "What it gives you" },
@@ -334,7 +334,7 @@ export const DOC_GROUPS: DocGroup[] = [
         title: "Partner API",
         summary: "What Hermes sent your protocol",
         description:
-          "For protocols Hermes routes to: a read-only API with the deposits, withdrawals and Reroutes Hermes built into and out of your protocol, verified on chain, and how each reached it.",
+          "For protocols Hermes routes to: a read-only API of the deposits, withdrawals and Reroutes Hermes built into your protocol, verified on chain.",
         icon: Handshake,
         sections: [
           { id: "what", title: "What it gives you" },

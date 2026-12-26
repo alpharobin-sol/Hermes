@@ -147,9 +147,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const label = routeLabel(route)
   const score = route.safety ? `, Safety ${route.safety.score}` : ""
   const title = `${label} APY Today: ${percent(route.apy)}${score} · Hermes`
+  // Under 160 characters with the longest route name, so search results show it whole
   const description = `${label} pays ${percent(route.apy)} APY today, read live. ${
-    route.safety ? `Safety Score ${route.safety.score}/100 from live data, part by part.` : "See how it scores as data comes in."
-  } What can go wrong, how to get out, and a deposit you sign in your own wallet.`
+    route.safety ? `Safety Score ${route.safety.score}/100.` : "Not scored yet."
+  } What can go wrong, how to exit, and a deposit you sign yourself.`
   const path = `/routes/${slug}`
   return {
     title,

@@ -14,14 +14,14 @@ export const revalidate = 60
 
 const TITLE = "Solana activity"
 const DESCRIPTION =
-  "Where Solana's stake runs, country by country, and how the pools Hermes tracks are trading: liquidity, volume and growth across DEXs, with every figure's source named."
+  "Where Solana's stake runs, country by country, and how the pools Hermes tracks trade: liquidity, volume and growth across DEXs, each figure's source named."
 
 export const metadata: Metadata = {
   title: `${TITLE}: stake by country and market activity · Hermes`,
   description: DESCRIPTION,
   alternates: { canonical: "/intelligence" },
-  openGraph: { type: "website", url: "/intelligence", siteName: "Hermes", title: `${TITLE} · Hermes`, description: DESCRIPTION, locale: "en_US" },
-  twitter: { card: "summary_large_image", site: "@Hermes_agg", title: `${TITLE} · Hermes`, description: DESCRIPTION },
+  openGraph: { type: "website", images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Hermes, your guide to Solana yield" }], url: "/intelligence", siteName: "Hermes", title: `${TITLE} · Hermes`, description: DESCRIPTION, locale: "en_US" },
+  twitter: { card: "summary_large_image", images: ["/opengraph-image"], site: "@Hermes_agg", title: `${TITLE} · Hermes`, description: DESCRIPTION },
 }
 
 type Search = Promise<Record<string, string | string[] | undefined>>
