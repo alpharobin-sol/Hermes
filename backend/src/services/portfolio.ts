@@ -167,7 +167,8 @@ const LAMPORTS = 1e9;
 const kaminoApi = process.env.KAMINO_API_URL || 'https://api.kamino.finance';
 const lendApi = createJupiterClient('lend/v1', { override: process.env.JUPITER_LEND_API_URL });
 
-const LST_ROUTES = ROUTES.filter((route) => route.category === 'liquid-staking' && route.receipt);
+// Tokens in the wallet valued at their own rate: staking tokens (SOL per token) and PRIME (USDC per PRIME)
+const LST_ROUTES = ROUTES.filter((route) => (route.category === 'liquid-staking' || route.direct?.kind === 'hastra') && route.receipt);
 const KAMINO_ROUTES = ROUTES.filter((route) => route.source.kind === 'kamino');
 const JUPITER_LEND_ROUTES = ROUTES.filter((route) => route.source.kind === 'jupiter-lend' && route.receipt);
 const VAULT_ROUTES = ROUTES.filter((route) => route.source.kind === 'kamino-vault');

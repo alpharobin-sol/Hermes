@@ -285,6 +285,14 @@ function exitPart(route: RouteConfig, rate: Rate): SafetyPart | undefined {
     }
     // Sources that report what can leave now rather than what is borrowed (Jupiter Lend, Kamino vaults)
     if (rate.withdrawable === undefined) return undefined;
+    if (route.source.kind === 'hastra') {
+      return {
+        ...base,
+        points: points(1 - rate.withdrawable, 1, 0.9, max),
+        detail: `${formatPercent(rate.withdrawable)} of PRIME's value is held as wYLDS in its pool, which pays out at once on redemption. wYLDS back to USDC is a request Hastra fulfils, so Hermes exits by selling PRIME on Jupiter.`,
+        source: 'Hastra, on chain',
+      };
+    }
     const rest =
       route.source.kind === 'kamino-vault'
         ? 'The rest is lent to borrowers in the Kamino reserves the vault uses.'

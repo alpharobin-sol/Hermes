@@ -63,6 +63,10 @@ export default function Withdrawing() {
               "Lending",
               "Kamino Lend, Jupiter Lend, Project 0 and the Nysa RWA Prime vault pay your USDC or SOL back. Only part of a reserve can leave at once when most of it is lent out, and Hermes shows how much can leave right now.",
             ],
+            [
+              "Hastra PRIME",
+              "Sells your PRIME for USDC on Jupiter, with what it's worth at Hastra's price shown beside what you get. Selling all of it closes the PRIME account and returns its rent.",
+            ],
           ]}
         />
         <Callout>

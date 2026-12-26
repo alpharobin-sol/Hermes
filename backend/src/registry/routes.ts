@@ -95,7 +95,8 @@ export type RateSource =
   | { kind: 'kamino'; reserve: string } // Kamino Lend main market reserve
   | { kind: 'kamino-vault'; vault: string } // Kamino lending vault
   | { kind: 'project0'; bank: string } // Project 0 bank account on chain
-  | { kind: 'jupiter-lend'; mint: string }; // Jupiter Lend earn token
+  | { kind: 'jupiter-lend'; mint: string } // Jupiter Lend earn token
+  | { kind: 'hastra' }; // Hastra's PRIME pool on chain: its stored price, supply and backing
 
 // A deposit straight into the protocol. LST deposits are quoted against Jupiter on mainnet.
 export type DirectDeposit =
@@ -104,7 +105,8 @@ export type DirectDeposit =
   | { kind: 'kamino-lend'; market: string; reserve: string } // supply to a Kamino Lend reserve, mainnet only
   | { kind: 'kamino-vault'; vault: string; farm: string; shares: TokenInfo } // deposit into a Kamino vault, mainnet only
   | { kind: 'project0'; group: string; bank: string; accountIndex: number } // lend to a Project 0 bank, mainnet only
-  | { kind: 'jupiter-lend' }; // supply to Jupiter Lend Earn for its jl token, mainnet only
+  | { kind: 'jupiter-lend' } // supply to Jupiter Lend Earn for its jl token, mainnet only
+  | { kind: 'hastra' }; // USDC into wYLDS, staked for PRIME, in one transaction (services/hastra.ts), mainnet only
 
 export interface RouteConfig {
   id: string; // unique, used by the deposit API
@@ -368,7 +370,32 @@ export const ROUTES: RouteConfig[] = [
     trackedFrom: "Kamino's vault history",
     deposit: { 'mainnet-beta': 'beta' },
   },
+  // Hastra's PRIME: USDC wrapped into wYLDS and staked in the PRIME pool, which earns from home equity loans Figure
+  // makes on Provenance. PRIME sits in the wallet and rises in wYLDS as Hastra posts each new price.
+  {
+    id: 'hastra-prime',
+    protocol: 'hastra',
+    incidents: ['Hastra', 'Figure'],
+    name: 'Hastra PRIME',
+    category: 'lending',
+    token: 'USDC',
+    receipt: { symbol: 'PRIME', mint: '3b8X44fLF9ooXaUm3hhSgjpmVs6rZZ3pPoGnGahc3Uu7', decimals: 6 },
+    direct: { kind: 'hastra' },
+    website: 'https://hastra.io',
+    source: { kind: 'hastra' },
+    // The PRIME pool's first deposit, read on chain
+    trackedSince: '2025-11-26',
+    trackedFrom: 'the PRIME pool on chain',
+    depositAccount: 'FvkbfMm98jefJWrqkvXvsSZ9RFaRBae8k6c1jaYA5vY3',
+    deposit: { 'mainnet-beta': 'beta' },
+  },
 ];
+
+// Routes whose deposit leaves a token in the wallet: staking tokens, jl tokens and PRIME. They come out by selling that
+// token, so withdrawals, Reroutes, Pay with and the hold-back treat them alike.
+export function holdsReceipt(route: RouteConfig): boolean {
+  return route.category === 'liquid-staking' || route.direct?.kind === 'jupiter-lend' || route.direct?.kind === 'hastra';
+}
 
 export function getRoute(id: string): RouteConfig | undefined {
   return ROUTES.find((route) => route.id === id.toLowerCase());

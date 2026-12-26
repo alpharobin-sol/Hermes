@@ -6,6 +6,7 @@ import { cached, Cached } from './cache';
 import { dbReady, pool } from './db';
 import { jupiterBase, jupiterHeaders } from './jupiter';
 import { BANK_STATES, readBank, readBankConfig } from './project0';
+import { readPrime } from './hastra';
 import { connection, http } from './rates';
 
 /**
@@ -801,9 +802,36 @@ const jupiterLendBorrowers = cached(
   SOURCE_OPTIONS
 );
 
+// Hastra's PRIME pool: the wYLDS in its vault against what PRIME holders are owed at the stored price. Rewards are
+// minted into the vault before a new price counts them, so the vault holds at least what PRIME is worth. The price, the
+// value PRIME compounds on, only rises.
+const hastra = cached(
+  'Hastra PRIME market',
+  async (): Promise<Reading> => {
+    const state = await readPrime(connection);
+    const owed = state.supply * state.price;
+    const source = 'the PRIME pool on chain';
+    const backing: BackingReading =
+      state.backing < owed * (1 - 0.001)
+        ? {
+            status: 'short',
+            source,
+            detail: `The PRIME pool holds ${compact(state.backing)} wYLDS, less than the ${compact(owed)} wYLDS its ${compact(state.supply)} PRIME are worth at ${state.price.toFixed(4)} wYLDS each.`,
+          }
+        : {
+            status: 'ok',
+            source,
+            detail: `The PRIME pool holds ${compact(state.backing)} wYLDS, at least the ${compact(owed)} wYLDS its ${compact(state.supply)} PRIME are worth at ${state.price.toFixed(4)} wYLDS each.`,
+          };
+    backing.mark = { value: state.price, tolerance: 1e-6, subject: 'PRIME', meaning: "PRIME's price falls only when the loans behind it lose value." };
+    return { backing, terms: { source, terms: {}, params: { price: state.price, maxStalenessS: state.maxStalenessS } } };
+  },
+  SOURCE_OPTIONS
+);
+
 // ---------- Per route ----------
 
-const SOURCES: Cached<unknown>[] = [stakePools, marinade, infinity, kaminoChain, kaminoTerms, kaminoVaults, project0, jupiterLendEarn, jupiterLendBorrowers];
+const SOURCES: Cached<unknown>[] = [stakePools, marinade, infinity, kaminoChain, kaminoTerms, kaminoVaults, project0, jupiterLendEarn, jupiterLendBorrowers, hastra];
 
 // The readings behind a route, newest of each source within a day
 function readingsFor(route: RouteConfig): (Reading | undefined)[] {
@@ -823,6 +851,8 @@ function readingsFor(route: RouteConfig): (Reading | undefined)[] {
       return [project0.peek()?.get(source.bank)];
     case 'jupiter-lend':
       return [jupiterLendEarn.peek()?.get(source.mint), jupiterLendBorrowers.peek()?.get(source.mint)];
+    case 'hastra':
+      return [hastra.peek()];
     default:
       return [];
   }
