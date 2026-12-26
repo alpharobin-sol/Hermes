@@ -163,7 +163,8 @@ async function tokenBalance(account: PublicKey): Promise<bigint> {
 
 async function quoteStaked(route: RouteConfig, request: WithdrawRequest, user: PublicKey) {
   const receipt = route.receipt!;
-  const sol = TOKENS.SOL;
+  // What the token sells into: SOL for a staking token, the route's own token for PRIME
+  const sol = TOKENS[route.token];
   const balance = await walletBalance(receipt.mint, user);
   const held = balance.amount;
   const amount = request.all ? held : raw(request.amount!, receipt.decimals);
@@ -174,7 +175,7 @@ async function quoteStaked(route: RouteConfig, request: WithdrawRequest, user: P
   const priceImpactPct = swap.priceImpactPct;
   if (priceImpactPct > MAX_EXIT_IMPACT_PCT) {
     throw new DepositError(
-      `Price impact is ${priceImpactPct.toFixed(2)}% selling ${receipt.symbol}. Try a smaller amount, or unstake at ${host(route.website)}.`,
+      `Price impact is ${priceImpactPct.toFixed(2)}% selling ${receipt.symbol}. Try a smaller amount, or ${route.source.kind === 'hastra' ? 'redeem' : 'unstake'} at ${host(route.website)}.`,
       422
     );
   }
@@ -214,7 +215,7 @@ async function buildStaked(route: RouteConfig, request: WithdrawRequest, user: P
   const built = await buildSwap(swap, connection, () => `Selling ${quote.inputToken.symbol} failed in simulation. Try a smaller amount or try again shortly.`, {
     after: close.after,
   });
-  logger.info(`Built withdrawal swap: ${quote.inAmount} ${quote.inputToken.symbol} -> SOL${close.after.length ? ', account closed' : ''}`);
+  logger.info(`Built withdrawal swap: ${quote.inAmount} ${quote.inputToken.symbol} -> ${quote.outputToken.symbol}${close.after.length ? ', account closed' : ''}`);
   // The tip the transaction carries: none when the route was too large for it
   return { quote: { ...quote, jitoTipSol: tipSol(built.tipLamports) }, transaction: built.transaction, lastValidBlockHeight: built.lastValidBlockHeight };
 }
@@ -826,7 +827,7 @@ function solFloor(route: RouteConfig, user: PublicKey, receive: TokenInfo | null
 }
 
 async function quoteOwn(route: RouteConfig, request: WithdrawRequest, user: PublicKey): Promise<WithdrawQuote> {
-  if (route.category === 'liquid-staking') return (await quoteStaked(route, request, user)).quote;
+  if (route.category === 'liquid-staking' || route.source.kind === 'hastra') return (await quoteStaked(route, request, user)).quote;
   if (route.source.kind === 'kamino') return quoteKamino(route, request, user);
   if (route.source.kind === 'kamino-vault') return (await quoteVault(route, request, user)).quote;
   if (route.source.kind === 'project0') return (await quoteProject0(route, request, user)).quote;
@@ -843,7 +844,7 @@ export async function buildExit(request: WithdrawRequest): Promise<BuiltExit> {
 const withoutPart = ({ part: _part, ...built }: BuiltExit): WithdrawTransaction => built;
 
 async function buildOwn(route: RouteConfig, request: WithdrawRequest, user: PublicKey): Promise<BuiltExit> {
-  if (route.category === 'liquid-staking') return { ...(await buildStaked(route, request, user)), part: null };
+  if (route.category === 'liquid-staking' || route.source.kind === 'hastra') return { ...(await buildStaked(route, request, user)), part: null };
   if (route.source.kind === 'kamino') return buildKamino(route, request, user);
   if (route.source.kind === 'kamino-vault') return buildVault(route, request, user);
   if (route.source.kind === 'project0') return buildProject0(route, request, user);

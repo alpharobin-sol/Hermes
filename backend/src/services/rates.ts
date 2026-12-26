@@ -7,7 +7,8 @@ import { cached } from './cache';
 import { jupiterPrices } from './jupiter-prices';
 import { KAMINO_MAIN_MARKET, PROJECT0_GROUP, RateSource, ROUTES, SANCTUM_EPOCHS, TOKENS } from '../registry/routes';
 import { epochStarts } from './epochs';
-import { epochEndValues, EpochValue, recordEpochEnds } from './history';
+import { epochEndValues, EpochValue, recordEpochEnds, tokenValueSeries } from './history';
+import { readPrime } from './hastra';
 import { jupiterBase, jupiterHeaders } from './jupiter';
 import { readBank } from './project0';
 
@@ -550,6 +551,44 @@ const jupiterLendRates = rateSource('Jupiter Lend', async () => {
   return rates;
 });
 
+// Keyed "hastra". PRIME's value is the pool's stored Chainlink price (wYLDS per PRIME, wYLDS one for one with USDC), the
+// price its deposits and redemptions use. APY: PRIME's value now against Hermes's earliest reading in the last 30 days,
+// once those readings span 7 days, compounded over a year. Until then DefiLlama's APY stands in, named.
+const hastraRates = rateSource('Hastra on chain', async () => {
+  const state = await readPrime(connection);
+  const deposits = state.supply * state.price;
+  let apy: number | undefined;
+  let source: string | undefined;
+  let apyWindow: string | undefined;
+  const series = await within(tokenValueSeries('hastra-prime', 30), 5 * 1000);
+  const first = series?.find((point) => point.value > 0);
+  const days = first ? (Date.now() - first.at) / DAY_MS : 0;
+  if (first && days >= 7 && state.price >= first.value) {
+    apy = Math.pow(state.price / first.value, 365 / days) - 1;
+    apyWindow = `${Math.round(days)} days`;
+  } else {
+    apy = (await defillamaRates.get())?.get('hastra:PRIME')?.apy;
+    source = 'DefiLlama';
+  }
+  if (apy === undefined || !Number.isFinite(apy)) return new Map();
+  return new Map([
+    [
+      'hastra',
+      {
+        apy,
+        apyWindow,
+        source,
+        tvl: deposits,
+        deposits,
+        tokenValue: state.price,
+        // PRIME redeems for wYLDS at once from the pool's vault
+        withdrawable: deposits > 0 ? Math.min(1, state.backing / deposits) : undefined,
+        updatedAt: Date.now(),
+      },
+    ],
+  ]);
+});
+
 export const SOURCE_LABELS: Record<RateSource['kind'], string> = {
   'stake-pool': 'On-chain',
   infinity: 'On-chain',
@@ -559,6 +598,7 @@ export const SOURCE_LABELS: Record<RateSource['kind'], string> = {
   'kamino-vault': 'Kamino',
   project0: 'On-chain',
   'jupiter-lend': 'Jupiter Lend',
+  hastra: 'On-chain',
 };
 
 /**
@@ -582,6 +622,8 @@ export async function getRate(source: RateSource): Promise<Rate | undefined> {
       return (await project0Rates.get())?.get(source.bank);
     case 'jupiter-lend':
       return (await jupiterLendRates.get())?.get(source.mint);
+    case 'hastra':
+      return (await hastraRates.get())?.get('hastra');
   }
 }
 
@@ -589,5 +631,5 @@ export async function getRate(source: RateSource): Promise<Rate | undefined> {
  * Fetch every source whose cache is due, so requests hit a warm cache
  */
 export async function refreshRates(): Promise<void> {
-  await Promise.all([stakePoolRates, infinityRates, marinadeRates, kaminoRates, kaminoVaultRates, project0Rates, jupiterLendRates].map((source) => source.get()));
+  await Promise.all([stakePoolRates, infinityRates, marinadeRates, kaminoRates, kaminoVaultRates, project0Rates, jupiterLendRates, hastraRates].map((source) => source.get()));
 }

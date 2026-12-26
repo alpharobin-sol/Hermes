@@ -3,7 +3,7 @@ import { PublicKey } from '@solana/web3.js';
 import { TOKEN_PROGRAM_ID, getAssociatedTokenAddressSync, unpackAccount } from '@solana/spl-token';
 import { logger } from '../utils/logger';
 import { solanaNetwork } from '../config/runtime';
-import { depositCap, depositStatus, getRoute, InputToken, RouteConfig, routeDepositBlock, TokenInfo, TOKENS, TOKENS_OFF_SITE } from '../registry/routes';
+import { depositCap, depositStatus, getRoute, InputToken, RouteConfig, routeDepositBlock, TokenInfo, TOKENS, TOKENS_OFF_SITE, holdsReceipt } from '../registry/routes';
 import { connection, getRate, tokenPrices } from './rates';
 import { DepositError } from './errors';
 import depositService, { DepositQuote, DepositTransaction } from './deposit';
@@ -85,7 +85,7 @@ const ui = (amount: bigint | string | number, decimals: number) => new Decimal(a
 const down = (amount: Decimal, decimals: number) => amount.toDecimalPlaces(decimals, Decimal.ROUND_DOWN);
 
 // One swap when Jupiter's router reaches what the route holds in the wallet, a swap and a deposit for a position
-const oneSwap = (route: RouteConfig) => route.category === 'liquid-staking' || route.direct?.kind === 'jupiter-lend';
+const oneSwap = (route: RouteConfig) => holdsReceipt(route);
 
 // Whether a position's swap and deposit are expected to share one transaction: learned from the last build of the same
 // kind (fuse.ts), before that from the 7 Dec measurements (Project 0 and Kamino vaults fit, Kamino Lend doesn't)

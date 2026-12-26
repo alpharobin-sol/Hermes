@@ -1,4 +1,4 @@
-import { DirectDeposit, RouteConfig } from '../registry/routes';
+import { DirectDeposit, RouteConfig, holdsReceipt } from '../registry/routes';
 import { cached } from './cache';
 import { PRIORITY_FEE_CAP_LAMPORTS } from './compute-budget';
 import { MAX_TIP_LAMPORTS } from './jito';
@@ -52,6 +52,10 @@ function accounts(route: RouteConfig, perByte: number): { stays: number; tempora
     // the staking token's account, and wrapped SOL when Jupiter swaps
     return { stays: tokenAccount, temporary: tokenAccount };
   }
+  if (route.direct?.kind === 'hastra') {
+    // the PRIME account, and the wYLDS account the deposit passes through, left open and empty
+    return { stays: 2 * tokenAccount, temporary: 0 };
+  }
   if (route.direct?.kind === 'jupiter-lend') {
     // the jl token's account
     return { stays: tokenAccount, temporary: wrapsSol ? tokenAccount : 0 };
@@ -87,7 +91,7 @@ export async function solReserveDetail(route: RouteConfig, opened = false): Prom
   const temporary = first.temporary;
   const during = stays + temporary + NETWORK_FEES;
   const after = stays + NETWORK_FEES + walletMinimum;
-  const ownTokenAccount = route.category === 'liquid-staking' || route.direct?.kind === 'jupiter-lend';
+  const ownTokenAccount = holdsReceipt(route);
   const exact = (sol: number) => Math.round(sol * 1e9) / 1e9;
   const parts: SolReserveDetail['parts'] = [];
   const kind = ownTokenAccount ? 'token-account' : 'protocol-accounts';

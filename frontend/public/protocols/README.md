@@ -23,6 +23,7 @@ maps route ids to files.
 | `project0.svg` | Project 0 symbol, white | Project 0 media kit (0.xyz/brand-kit), Project-0_Symbol_BW-Negative.svg | #0B0B11 to #1E468C to #AA87FA, its web app icon's gradient |
 | `steakhouse.svg` | Bull on its tile | steakhouse.financial/logos/bull.svg | #086552, part of the file |
 | `nysa.png` | Nysa mark, its pink to violet gradient (Nysa publishes no vector) | nysa.finance/assets/logo-mark.png, 800px | #000000, app.nysa.finance's theme colour. Fetched 15 Dec 2026 |
+| `hastra.svg` | Hastra mark, its two blues | hastra.io/favicon.svg | white, hastra.io's background. Fetched 26 Dec 2026 |
 
 Fetched 4 Dec 2026. To add a protocol: take its mark from its own site or brand kit (vector where there is one), put it
 on its brand colour in the same tile, and list it here and in `protocol-logos.ts`.

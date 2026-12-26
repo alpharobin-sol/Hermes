@@ -1,3 +1,4 @@
+import { HASTRA_PRIME_PROGRAM } from './hastra';
 import { VersionedTransactionResponse } from '@solana/web3.js';
 import { logger } from '../utils/logger';
 import { pool } from './db';
@@ -71,6 +72,8 @@ export function protocolMark(route: RouteConfig): { programs: string[]; account:
       return route.receipt ? { programs: [JUPITER_LEND], account: route.receipt.mint } : null;
     case 'project0':
       return { programs: [PROJECT0], account: source.bank };
+    case 'hastra':
+      return route.receipt ? { programs: [HASTRA_PRIME_PROGRAM.toBase58()], account: route.receipt.mint } : null;
     default:
       return null;
   }
