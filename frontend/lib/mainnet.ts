@@ -17,7 +17,7 @@ export const isMainnetLive = (now = Date.now()) => now >= MAINNET_MS
 export const MAINNET_PATH = "/mainnet"
 export const MAINNET_ICS = "/mainnet/hermes-mainnet.ics"
 export const MAINNET_EVENT = "Hermes mainnet goes live"
-export const MAINNET_NOTE = "Live Solana yields side by side, each route with a Safety Score. You sign every deposit in your own wallet."
+export const MAINNET_NOTE = "Live Solana yields side by side, each with a Safety Score. You sign every deposit yourself."
 
 export const X_URL = "https://x.com/Hermes_agg"
 export const TELEGRAM_URL = "https://t.me/+I2pSaIdIykgwMDQ0"

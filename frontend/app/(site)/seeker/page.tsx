@@ -22,8 +22,8 @@ export const metadata: Metadata = {
   title: `${TITLE} · Hermes`,
   description: DESCRIPTION,
   alternates: { canonical: SEEKER_PATH },
-  openGraph: { type: "website", url: SEEKER_PATH, siteName: "Hermes", title: TITLE, description: DESCRIPTION, locale: "en_US" },
-  twitter: { card: "summary_large_image", site: "@Hermes_agg", title: TITLE, description: DESCRIPTION },
+  openGraph: { type: "website", images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Hermes, your guide to Solana yield" }], url: SEEKER_PATH, siteName: "Hermes", title: TITLE, description: DESCRIPTION, locale: "en_US" },
+  twitter: { card: "summary_large_image", images: ["/opengraph-image"], site: "@Hermes_agg", title: TITLE, description: DESCRIPTION },
 }
 
 const APP_DATA = {
