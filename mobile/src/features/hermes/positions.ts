@@ -22,7 +22,7 @@ import {
   signatureText,
   type Landing,
 } from './solana'
-import { routerLabel } from './router-label';
+import { routerLabel } from './router-label'
 
 // Portfolio, Withdraw and Reroute on the phone, the same as the website's (frontend/components/app/portfolio.tsx,
 // withdraw-dialog.tsx, move-dialog.tsx and lib/api/withdraw-api.ts, move-api.ts): the same API, rules and words.
