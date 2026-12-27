@@ -39,7 +39,7 @@ import {
 } from '@/features/hermes/ui'
 import { PriceCheckRow } from '@/features/hermes/market-check'
 import { Amount, SeamArrow, SendState, Side, type SendStep as Step } from '@/features/hermes/sign'
-import { routerLabel } from '@/features/hermes/router-label';
+import { routerLabel } from '@/features/hermes/router-label'
 
 const SHARES = [
   { label: '25%', share: 0.25 },
