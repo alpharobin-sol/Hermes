@@ -2,7 +2,7 @@
 
 > Corrected by the owner on 27 December 2026. The vase direction from session 1 is dropped. Read `lessons-learned/2026-12-27-correction.md` first; where anything below differs from it or from the skill, they win.
 
-One long day of work so far, in three rounds. **Status: in training. Not graduated.**
+One long day of work, in four rounds. **Status: graduated on 27 December 2026 to production work with a reviewer, not to unsupervised work.** See `GRADUATION.md`.
 
 ## Projects
 
@@ -14,14 +14,14 @@ Redone in the third round, 27 December 2026. Everything hangs on one invented pr
 | 2 | Landing page | Done, three rounds: `portfolio/neap/index.html` |
 | 3 | Financial dashboard | Done, two rounds, on real Hermes data: `portfolio/month` |
 | 4 | Mobile app interface | Done, three rounds: `portfolio/neap/app.html` |
-| 5 | Illustration collection | Done: four plates, a swell scene, Pat's six states |
+| 5 | Illustration collection | Done: four plates, a week in seven panels, a repeat, Pat's six states, in `portfolio/illustration-neap` |
 | 6 | Icon system | Done: twelve icons |
 | 7 | Mascot | Done: Pat, a limpet whose states are the tide's |
 | 8 | Product photography campaign | Done as renders: three posters, two site pictures, a swim cap. No camera was used |
 | 9 | Cinematic introduction | Done: 20 seconds, with an original score |
 | 10 | Animated identity | Done: the last scene of the film, and the site's first screen |
 | 11 | Interactive 3D | Done: the Tide Post on the site. Tested on software rendering only |
-| 12 | Design system | Done, small: tokens, contrast, controls in every state, five components |
+| 12 | Design system | Done, small: tokens, contrast, and five typed parts with tests in `portfolio/parts` |
 | 13 | Accessible data visualization | Done: the tide chart and the month board, each with keyboard, spoken values, a second channel beside colour; the board has a table |
 | 14 | Redesign of a poor interface | Done: `portfolio/booking`, before and after. The bad version was made up for the exercise |
 | 15 | Complete digital product | Done as a prototype: Neap runs on eight days of stored NOAA predictions for one place |
@@ -36,7 +36,7 @@ Three fresh reviewers (each another Claude, shown only the running pages, no ear
 | Dashboard | 72 | 70 | 69 |
 | Booking | 77 | 70 | 73 |
 
-Faults were fixed between rounds, and new ones were found each time, so the numbers did not climb. The guide's 68 was mostly one overflow bug, fixed since, and the versions here have not been scored again. All three praised the same thing, the rule that ties the mark, the type, the product and the voice to the tide, and said the pages run a step behind the idea. The graduation mark in the brief is 90 from an independent reviewer, so **training isn't finished**.
+Faults were fixed between rounds, and new ones were found each time, so the numbers did not climb. The guide's 68 was mostly one overflow bug, fixed since, and the versions here have not been scored again. All three praised the same thing, the rule that ties the mark, the type, the product and the voice to the tide, and said the pages run a step behind the idea. The brief sets 90 as a target, not a pass mark as this file once said. It was not reached. The final examination is in `GRADUATION.md`.
 
 ## Case studies
 

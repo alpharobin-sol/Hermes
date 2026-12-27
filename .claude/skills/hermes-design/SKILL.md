@@ -90,6 +90,8 @@ Build three compositions that differ in structure, not colour. For each, name th
 
 8. Get cold eyes. Give a reviewer who hasn't seen the work only the running piece, and ask for faults with a place and a fix. In training this found the wrong word in a headline that every automatic check had passed.
 
+9. Do the product's one job on every day, state and size, not only the first screen. Four reviews passed an app whose alarm rang on the wrong day. Write the cases as a table and test them all.
+
 Never call work world class yourself. Say what was checked and what wasn't. Your own score is not evidence.
 
 ## More

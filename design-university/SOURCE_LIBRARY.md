@@ -37,3 +37,27 @@ Seen as whole or long page captures, up to eight screens at 1440 wide, still ima
 In full: Pentagram, MIT Media Lab. Continuity editing (Wikipedia). Nearly all: Stripe, accessible colour. Most: Pentagram, Mastercard. Part: Isotype (Wikipedia). Opening only: Datawrapper on colour. A list, not a study: Porto Rocha's news.
 
 Data used in the practice pieces: NOAA CO-OPS tide predictions, station 9414290, San Francisco, and Hermes's own public API. Fonts: Anybody, Instrument Sans and Familjen Grotesk, all under the SIL Open Font License.
+
+## Read for graduation, 27 December 2026
+
+In full: [Baymard, inline validation](https://baymard.com/blog/inline-form-validation), NN/g [five users](https://www.nngroup.com/articles/why-you-only-need-to-test-with-5-users/) and [usability testing 101](https://www.nngroup.com/articles/usability-testing-101/), the WAI-ARIA patterns for [radio](https://www.w3.org/WAI/ARIA/apg/patterns/radio/) and [slider](https://www.w3.org/WAI/ARIA/apg/patterns/slider/), and on Wikipedia the [International Typographic Style](https://en.wikipedia.org/wiki/International_Typographic_Style), the [Kuleshov effect](https://en.wikipedia.org/wiki/Kuleshov_effect) and the [match cut](https://en.wikipedia.org/wiki/Match_cut).
+
+In part: Wikipedia on the [Bauhaus](https://en.wikipedia.org/wiki/Bauhaus), [Josef Albers](https://en.wikipedia.org/wiki/Josef_Albers) and the [inverse-square law](https://en.wikipedia.org/wiki/Inverse-square_law); the [design tokens format](https://www.designtokens.org/tr/drafts/format/) draft.
+
+Refused us: Cambridge in Colour on depth of field and on lenses.
+
+## The schools the brief names
+
+Course and method pages, not the teaching itself. Reading a syllabus is not taking a class.
+
+| School | Read | Kept |
+| --- | --- | --- |
+| [RISD, foundation year](https://www.risd.edu/academics/experimental-and-foundation-studies) | Whole | Drawing, design and space are taught side by side, and every project ends in a critique of intent and process |
+| [Stanford d.school, Bootleg](https://dschool.stanford.edu/resources/design-thinking-bootleg) | Page, not the deck | Five modes, used in any order |
+| [MIT 6.831, interface design](https://ocw.mit.edu/courses/6-831-user-interface-design-and-implementation-spring-2011/pages/lecture-notes/) | Index, not the lectures | The next course to work through: 25 sessions have notes |
+| [Royal College of Art, Visual Communication](https://www.rca.ac.uk/study/programme-finder/visual-communication-ma/) | Part | A long self-led project and work shown in public |
+| [Central Saint Martins, Graphic Communication](https://www.arts.ac.uk/subjects/communication-and-graphic-design/undergraduate/ba-hons-graphic-communication-design-csm) | Part | Writing is part of making: it frames the practical work |
+| [Interaction Design Foundation, hierarchy](https://ixdf.org/literature/topics/visual-hierarchy) | Part | Lower everything else before raising the hero |
+| Parsons | Refused | Nothing |
+
+`node evaluations/links.mjs` asks for every address here and prints the answers.
