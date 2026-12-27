@@ -16,6 +16,7 @@ Opened 27 December 2026. "Part" means the opening and the passages cited, not th
 | [Priceonomics: Cleveland](https://priceonomics.com/how-william-cleveland-turned-data-visualization/) | Part | Data. A retelling, not the paper |
 | Wikipedia: [red-figure](https://en.wikipedia.org/wiki/Red-figure_pottery), [black-figure](https://en.wikipedia.org/wiki/Black-figure_pottery), [Geometric art](https://en.wikipedia.org/wiki/Geometric_art), [weighing of souls](https://en.wikipedia.org/wiki/Weighing_of_souls), [talaria](https://en.wikipedia.org/wiki/Talaria), [three-point lighting](https://en.wikipedia.org/wiki/Three-point_lighting) | Part | Illustration, light. Check against a museum source before publishing any claim |
 | 44 live sites | First screen | `case-studies/MEASURED.md` |
+| 44 live sites, 27 Dec 2026 | Whole page, scrolled, computer and phone | `case-studies/STUDIES_2.md` |
 
 The brief's **Fomo** was read as fomo.family, a trading app, and **Popform** as popform.io, a contracts product. Both are guesses for the owner to confirm. Popform's styles didn't load, so it isn't in the figures.
 

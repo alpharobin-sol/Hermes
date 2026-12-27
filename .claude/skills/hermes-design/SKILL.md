@@ -65,6 +65,7 @@ Build three compositions that differ in structure, not colour. For each, name th
 - Label directly. Enough context to read, no frames for their own sake. Never colour alone.
 - A headline is computed, so test it on the worst data. "Stayed Top rated on 2 of 28 days" was true and absurd.
 - One panel, one date. If the chart moves to another day, everything beside it moves too, or says why it can't.
+- Put the control beside what it changes, both in view at once. Better still, let the reader's own input drive the real product.
 - Give two measures two channels: height for the rate, solid or hollow for Top rated.
 - Compare only like with like: one token, one time, costs stated.
 
@@ -73,6 +74,9 @@ Build three compositions that differ in structure, not colour. For each, name th
 - Take one fact from the subject and make it a rule that draws everything: the mark, the type width, the character's states, the empty screen. If a rule needs an exception, write the exception into the rule.
 - A character shows a state. It never gives advice, never sits near a signature, and needs an anticipation, a move and a settle.
 - Show the mark in use on real things, at real size, with the states of every control.
+
+- Give one idea several jobs. The strongest identities in the 50 studies reuse one shape or character everywhere: MIT's grid, Headspace's dot, Phantom's ghost inside the sentence.
+- Name what an object could be mistaken for before finishing it. A tide gauge with square marks and a skirted foot was a lighthouse to everyone. Change the silhouette, not the caption, and put an everyday thing beside it for size.
 
 ## 9. Critique, in this order
 

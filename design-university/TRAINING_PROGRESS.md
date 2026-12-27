@@ -30,15 +30,14 @@ A fresh reviewer (another Claude, shown only the running pages) scored the first
 
 ## Case studies
 
-Six of 50 in full, 44 measured. Read since then: Pentagram on the MIT Media Lab (whole) and Mastercard (most), and Porto Rocha's list of work. COLLINS, Koto, DIA, Airbnb and Lyft did not open or came back empty. This is the program's biggest unfinished part.
+**Fifty of 50.** Six in `case-studies/STUDIES.md`, forty-four in `case-studies/STUDIES_2.md`, each with measured, seen and inferred facts marked apart. Forty-four of them come from one day of automated captures looked at by eye: six scroll positions on a computer and one phone screen, not a task done on the site. Twenty-one more were tried and are listed there as not counted, with why.
 
 ## Gaps that matter most
 
 1. No person has used or judged any of this. The app needs three swimmers and the dashboard three depositors.
-2. The case studies above.
-3. No real camera, no real phone, no real-device frame rate.
-4. Hand drawing and character animation beyond one simple creature.
-5. The film's sound was checked by measurement, not by ear.
+2. No real camera, no real phone, no real-device frame rate.
+3. Hand drawing and character animation beyond one simple creature.
+4. The film's sound was checked by measurement, not by ear.
 
 ## Next
 

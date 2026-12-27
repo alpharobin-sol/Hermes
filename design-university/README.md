@@ -12,7 +12,7 @@ Hermes's creative training ground: research, tools, experiments and what they ta
 | `QUALITY_STANDARDS.md` | The 100 point rubric with the evidence each point needs |
 | `SOURCE_LIBRARY.md` | Every source opened, and how much of it was read |
 | `SKILL.md` | The skill future sessions load (`.claude/skills/hermes-design`) |
-| `case-studies/` | 44 sites measured, six studied in full |
+| `case-studies/` | 50 sites studied (six in `STUDIES.md`, 44 in `STUDIES_2.md`) and earlier measurements |
 | `portfolio/neap/` | The main practice piece: identity, site, app, 3D object, campaign, film. Open `index.html`, `app.html` and `guide.html` |
 | `portfolio/month/` | A month of Hermes's rates and Safety Scores on one board, on stored real data |
 | `portfolio/booking/` | A bad booking form and its redesign |
