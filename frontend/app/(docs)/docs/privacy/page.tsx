@@ -6,7 +6,7 @@ export const metadata = docMetadata("privacy")
 
 // The date this policy last changed. If Hermes starts collecting anything new, change this page first, and bump
 // CONSENT_VERSION in lib/consent.ts when it touches the cookie banner's answer.
-const UPDATED = "24 December 2026"
+const UPDATED = "27 December 2026"
 
 export default function Privacy() {
   return (
@@ -83,7 +83,7 @@ export default function Privacy() {
             ],
             [
               "Your transactions",
-              "Each transaction Hermes builds for your wallet: the route, the kind (deposit, withdrawal, Reroute, a claim link's gift or claim), the amount asked for and its dollar value at Jupiter's price then, for a deposit what Hermes's choice of path saved against the next best path it quoted, the signature your browser or the Android app reports, and what the chain shows (whether it landed and was finalized, the time, the fee, and what moved in and out of your wallet). Kept for every wallet, with or without analytics, as Hermes's record of what it routed",
+              "Each transaction Hermes builds for your wallet: the route, the kind (deposit, withdrawal, Reroute, a claim link's gift or claim), the amount asked for and its dollar value at Jupiter's price then, for a deposit what Hermes's choice of path saved against the next best path it quoted, the signature your browser or the Android app reports, whether the website or the Android app asked for it, and what the chain shows (whether it landed and was finalized, the time, the fee, and what moved in and out of your wallet). Kept for every wallet, with or without analytics, as Hermes's record of what it routed",
               "2 years",
             ],
             [
@@ -133,7 +133,7 @@ export default function Privacy() {
             ],
             [
               "How sends went",
-              "For each transaction Hermes built, how each step went in your browser or the Android app (signed, refused by the network's test run, taken by Jito, sent by your wallet, landed or not), the reason given with addresses and amounts taken out, how it was sent, your wallet app's name (such as Phantom) and the kind of screen (a phone, a phone in desktop mode, a tablet or a computer), counted per day. Which steps of a build were reported is kept with the build until it is counted. They name no wallet or transaction",
+              "For each transaction Hermes built, how each step went in your browser or the Android app (signed, refused by the network's test run, taken by Jito, sent by your wallet, landed or not), the reason given with addresses and amounts taken out, whether it was the website or the Android app, how it was sent, your wallet app's name (such as Phantom) and the kind of screen (a phone, a phone in desktop mode, a tablet or a computer), counted per day. Which steps of a build were reported is kept with the build until it is counted. They name no wallet or transaction",
               "90 days",
             ],
             [

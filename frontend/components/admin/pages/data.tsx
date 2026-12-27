@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import type { GlobalControls, JupiterStats, Outliers, RpcProbe, SourceHealth, Stamped, Suspect, UsageDay, UsageFailure } from "@/lib/admin/api"
 import { ago, duration, num, pct } from "@/lib/admin/format"
+import { CAUSE_LABEL, RESULT_LABEL } from "@/lib/admin/sends"
 import { Badge, EmptyNote, ErrorNote, Field, GUTTER, inputClass, Notice, PageHeader, Panel, RoleNote, RouteName, Segmented, Stat, StatStrip, Switch, Table, Td, Updated, useAdminAction, useAdminData, useCan } from "../ui"
 import { PipelineHealth } from "../pipeline-health"
 import { MarketData } from "../market-data"
@@ -551,32 +552,6 @@ function SendsPanel({ minSends, rows, fees }: { minSends: number; rows: SendStat
   )
 }
 
-const RESULT_LABEL: Record<string, string> = {
-  landed: "Landed",
-  failed: "Failed on chain",
-  declined: "Declined in the wallet",
-  refused: "Test run refused it",
-  "sign-failed": "Wallet couldn't sign",
-  "wallet-failed": "Wallet's send failed",
-  "send-failed": "Hermes's send failed",
-  "not-landed": "Sent, never landed",
-  "no-answer": "Wallet never answered",
-}
-const CAUSE_LABEL: Record<string, string> = {
-  slippage: "Price moved past slippage",
-  blockhash: "Blockhash not found",
-  balance: "Balance too low",
-  compute: "Compute limit",
-  size: "Too large",
-  account: "Account",
-  program: "Program error",
-  "wallet-internal": "Wallet internal error",
-  "wallet-connection": "Wallet connection",
-  network: "Network",
-  "not-landed": "Not landed",
-  "no-answer": "No answer",
-  other: "Other",
-}
 const DEVICE_LABEL: Record<string, string> = {
   phone: "Phone",
   "phone-desktop": "Phone, desktop mode",
@@ -585,20 +560,48 @@ const DEVICE_LABEL: Record<string, string> = {
   computer: "Computer",
   unknown: "Unknown",
 }
-const KIND_LABEL: Record<string, string> = { deposit: "Deposit", pay: "Pay with", split: "Split", withdraw: "Withdraw", move: "Reroute" }
+const KIND_LABEL: Record<string, string> = { deposit: "Deposit", pay: "Pay with", split: "Split", withdraw: "Withdraw", move: "Reroute", gift: "Claim link made", claim: "Claim link claimed" }
 const share = (part: number, whole: number) => (whole ? pct(part / whole, 0) : "–")
 
 // Engine IV: how every send went in the browser, where the failed ones stopped and why, and how Hermes sends now.
 // Rows that stack, not tables: on a phone the reason and the counts stay in view without scrolling sideways.
-function SendOutcomesPanel({ outcomes, routeCell }: { outcomes: SendOutcomes; routeCell: (id: string, sub?: ReactNode) => ReactNode }) {
+function SendOutcomesPanel({ outcomes: everySend, routeCell }: { outcomes: SendOutcomes; routeCell: (id: string, sub?: ReactNode) => ReactNode }) {
+  const [source, setSource] = useState<"all" | "web" | "android">("all")
+  return (
+    <Panel
+      title="Why sends fail"
+      note={`Last ${everySend.days} days, from the browser and the Android app: how each send ended, where the rest stopped and why, by wallet app and screen. Never the wallet address`}
+    >
+      <div className="mb-4 flex flex-col items-start gap-2">
+        <Segmented
+          label="Sent from"
+          value={source}
+          onChange={setSource}
+          options={[
+            { value: "all", label: "All" },
+            { value: "web", label: "Website" },
+            { value: "android", label: "Android" },
+          ]}
+        />
+        {source !== "all" && <p className="text-small text-muted-foreground">Sends are told apart from 27 December 2026. Earlier ones show only under All</p>}
+      </div>
+      {source === "all" ? <SendOutcomesBody outcomes={everySend} routeCell={routeCell} /> : <SourceSends key={source} source={source} routeCell={routeCell} />}
+    </Panel>
+  )
+}
+
+function SourceSends({ source, routeCell }: { source: "web" | "android"; routeCell: (id: string, sub?: ReactNode) => ReactNode }) {
+  const { data, error } = useAdminData<SendOutcomes>(`/sends?source=${source}`, 60_000)
+  if (data) return <SendOutcomesBody outcomes={data} routeCell={routeCell} />
+  return error ? <ErrorNote error={error} /> : <EmptyNote>Loading</EmptyNote>
+}
+
+function SendOutcomesBody({ outcomes, routeCell }: { outcomes: SendOutcomes; routeCell: (id: string, sub?: ReactNode) => ReactNode }) {
   const { ends, jito, walletSends, plan } = outcomes
   const jitoTried = jito.accepted + jito.refused + jito.unreachable
   const walletTried = walletSends.sent + walletSends.failed
   return (
-    <Panel
-      title="Why sends fail"
-      note={`Last ${outcomes.days} days, from the browser: how each send ended, where the rest stopped and why, by wallet app and screen. Never the wallet address`}
-    >
+    <>
       <div className="mb-4 grid grid-cols-1 gap-3 text-small sm:grid-cols-2">
         <div className="rounded-field bg-plate p-4">
           <div className="label-caps text-muted-foreground">Jito now</div>
@@ -700,9 +703,9 @@ function SendOutcomesPanel({ outcomes, routeCell }: { outcomes: SendOutcomes; ro
           </div>
         </>
       ) : (
-        <EmptyNote>No send reported since sends started counting</EmptyNote>
+        <EmptyNote>No send reported in this range</EmptyNote>
       )}
-    </Panel>
+    </>
   )
 }
 

@@ -75,7 +75,7 @@ router.post('/build', async (req: Request, res: Response) => {
     });
     return res.json({ success: true, data: { ...result, reclaim: !!request.reclaim, usageId } });
   } catch (error) {
-    return handleError(res, error, 'build claim', { kind: 'claim' });
+    return handleError(res, error, 'build claim', { kind: 'claim', routeId: 'claim-link' });
   }
 });
 

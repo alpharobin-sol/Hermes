@@ -18,6 +18,7 @@ import marketCheckRouter from './market-check';
 import tokenRouter from './token';
 import analyticsRouter from './analytics';
 import { noteInstall, notePhone } from '../services/android-installs';
+import { trackSource } from '../services/request-source';
 import { apiLimiter, expensiveGlobalLimiter, expensivePerClientLimiter, EXPENSIVE_PATHS } from './rate-limit';
 import { historyEnabled, lastSnapshot } from '../services/history';
 import { talaWebhook } from '../tala';
@@ -123,6 +124,8 @@ export function createApp(): Express {
     notePhone(req);
     next();
   });
+  // The app or the website, kept with the transactions, refused builds and send reports the request leads to
+  app.use('/api', trackSource);
   app.post('/api/android/opens', (req: Request, res: Response) => {
     const ok = noteInstall(req.body?.id, req.body?.version);
     res.status(ok ? 202 : 400).json({ success: ok });

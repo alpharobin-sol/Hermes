@@ -452,11 +452,13 @@ export const Hermes = {
   reportSend: (
     usageId: string | null | undefined,
     outcome: {
-      kind: 'deposit' | 'pay' | 'split' | 'withdraw' | 'move'
+      kind: 'deposit' | 'pay' | 'split' | 'withdraw' | 'move' | 'gift' | 'claim'
       routeId: string
       step: 'wallet-send' | 'end'
       result: string
       reason?: string | null
+      // Who sent it: the wallet, or Hermes through the network's RPC (a claim)
+      via?: 'wallet' | 'rpc'
     },
   ) => {
     const { width, height } = Dimensions.get('screen')
@@ -468,7 +470,7 @@ export const Hermes = {
         outcome: {
           ...outcome,
           reason: outcome.reason ? outcome.reason.slice(0, 600) : null,
-          via: 'wallet',
+          via: outcome.via ?? 'wallet',
           wallet: null,
           device: Math.min(width, height) < 600 ? 'phone' : 'tablet',
         },

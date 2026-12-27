@@ -109,6 +109,7 @@ export async function recordTransactionBuild(input: {
   // Which of Hermes's on-chain marks it carries (services/hermes-mark.ts): 'swap', 'hermes', or null for none
   mark: 'swap' | 'hermes' | null;
   legs: LegPlan[]; // one per protocol it touches (services/legs.ts)
+  source: 'android' | 'web' | null; // the app or a browser that asked for it (services/request-source.ts)
   saved?: number | null; // what the route choice saved, in `token` (deposits that compared paths)
 }): Promise<void> {
   try {
@@ -117,8 +118,8 @@ export async function recordTransactionBuild(input: {
     const route = getRoute(input.routeId);
     const inserted = await pool!.query(
       `insert into transactions (build_id, wallet_id, network, kind, route_id, from_route_id, protocol_id, token, asset_mint,
-         requested_amount, usd_value, price_source, price_at, fingerprint, onchain_mark, status, saved_amount, saved_usd)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, now(), $13, $14, 'initiated', $15, $16)
+         requested_amount, usd_value, price_source, price_at, fingerprint, onchain_mark, status, saved_amount, saved_usd, source)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, now(), $13, $14, 'initiated', $15, $16, $17)
        on conflict (build_id) do nothing
        returning id`,
       [
@@ -138,6 +139,7 @@ export async function recordTransactionBuild(input: {
         input.mark,
         input.saved ?? null,
         input.saved != null && input.usd != null && input.amount > 0 ? (input.saved / input.amount) * input.usd : null,
+        input.source,
       ]
     );
     if (!inserted.rowCount) return;

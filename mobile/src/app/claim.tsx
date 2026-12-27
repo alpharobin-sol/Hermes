@@ -121,7 +121,7 @@ export default function ClaimScreen() {
     setError(null)
     try {
       const built = await Claims.build({ link: wallet.current.address, recipient: account.address })
-      const sent = await sendFromLink(decodeTransaction(built.transaction), wallet.current, signTransaction)
+      const sent = await sendFromLink(decodeTransaction(built.transaction), wallet.current, signTransaction, built)
       Hermes.reportUsage(built.usageId, sent.signature)
       if (sent.failed)
         throw new ClaimError('The claim failed on chain. Nothing moved, and the gift is still in the link. Try again.')

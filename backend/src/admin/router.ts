@@ -1,4 +1,5 @@
 import { androidStats } from '../services/android-installs';
+import { androidTransactions } from '../services/android-transactions';
 import { Router, Response } from 'express';
 import cors from 'cors';
 import { rateLimit } from 'express-rate-limit';
@@ -558,6 +559,16 @@ router.put('/controls/outliers', requireAdmin('owner'), async (req: AdminRequest
 
 // ---------- Data health ----------
 
+// Why sends fail, for the app or the website alone (/data carries both together)
+router.get('/sends', requireAdmin('viewer'), async (req, res) => {
+  try {
+    const source = req.query.source === 'android' || req.query.source === 'web' ? req.query.source : undefined;
+    return res.json({ success: true, data: await sendOutcomeStats(7, source) });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
 router.get('/data', requireAdmin('viewer'), async (_req, res) => {
   try {
     const [health, routes, failures, days, fills, sends, fees, outcomes, watch] = await Promise.all([
@@ -789,6 +800,16 @@ router.get('/android', requireAdmin('viewer'), async (req, res) => {
   try {
     const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
     return res.json({ success: true, data: await androidStats(days) });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// The app's transactions: what it built, what landed, what failed and why, and the money in and out
+router.get('/android/transactions', requireAdmin('viewer'), async (req, res) => {
+  try {
+    const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
+    return res.json({ success: true, data: await androidTransactions(days) });
   } catch (error) {
     return fail(res, error);
   }

@@ -383,6 +383,7 @@ export interface TxRow {
   attempts: number;
   failure: string | null;
   sentVia: string | null;
+  source: string | null; // android, web, or null when it wasn't recorded
   landedSeconds: number | null;
 }
 
@@ -423,6 +424,7 @@ function txRow(row: Record<string, any>): TxRow {
     attempts: num(row.verify_attempts),
     failure: row.failure_reason ?? null,
     sentVia: row.sent_via ?? null,
+    source: row.source ?? null,
     // Build to landing, signing included; a wallet that waited counts its wait
     landedSeconds: block != null && block >= created - 60_000 ? Math.max(0, Math.round((block - created) / 1000)) : null,
   };
@@ -973,6 +975,7 @@ export const transactionsSchema = filtersSchema.extend({
   wallet: z.string().trim().max(64).optional(),
   q: z.string().trim().max(100).optional(),
   flagged: z.enum(['amount', 'any']).optional(),
+  source: z.enum(['android', 'web']).optional(),
   before: z.coerce.number().int().positive().optional(),
 });
 
@@ -987,6 +990,7 @@ function transactionFilter(query: z.infer<typeof transactionsSchema>) {
   if (query.route) where.push(`(t.route_id = ${p.add(query.route)} or t.from_route_id = $${p.values.length})`);
   if (query.wallet) where.push(`w.address = ${p.add(query.wallet)}`);
   if (query.family) where.push(`t.kind = any(${p.add(FAMILY_KINDS[query.family])})`);
+  if (query.source) where.push(`t.source = ${p.add(query.source)}`);
   if (query.flagged === 'amount') where.push('t.amount_mismatch');
   if (query.flagged === 'any') where.push(`(t.amount_mismatch or t.status in ('mismatch', 'verification_error'))`);
   if (query.q) {
@@ -1335,6 +1339,7 @@ export async function transactionsTable(query: z.infer<typeof transactionsSchema
       { key: 'walletClass', label: 'Wallet class', kind: 'text' },
       { key: 'signature', label: 'Signature', kind: 'tx' },
       { key: 'sentVia', label: 'Sent by', kind: 'text' },
+      { key: 'source', label: 'From', kind: 'text' },
       { key: 'fee', label: 'Fee (SOL)', kind: 'amount' },
       { key: 'landedSeconds', label: 'Seconds to land', kind: 'int' },
       { key: 'failure', label: 'Failure', kind: 'text' },
@@ -1345,6 +1350,7 @@ export async function transactionsTable(query: z.infer<typeof transactionsSchema
       route: routeName(tx.route),
       fromRoute: routeName(tx.fromRoute),
       status: STATUS_NAMES[tx.status] ?? tx.status,
+      source: tx.source === 'android' ? 'Android app' : tx.source === 'web' ? 'Website' : null,
       fee: tx.feeLamports != null ? tx.feeLamports / 1e9 : null,
     })),
   };

@@ -368,5 +368,29 @@ export interface AndroidStats {
   github: { version: string; downloads: number; publishedAt: string }[] | null // null when GitHub didn't answer
 }
 
+// GET /api/admin/android/transactions: what the app built, landed and failed (backend services/android-transactions.ts)
+export interface AndroidTransactions {
+  on: boolean
+  since: string | null // the first transaction recorded from the app
+  totals: {
+    built: number
+    signed: number
+    landed: number
+    failed: number // on chain, or never landed
+    waiting: number
+    refused: number // never built
+    stopped: number // built, stopped before the chain
+    declined: number
+    successRate: number | null
+    wallets: number
+  }
+  days: { day: string; built: number; signed: number; landed: number; failed: number }[]
+  money: { depositUsd: number; withdrawalUsd: number; rerouteUsd: number; netUsd: number }
+  allTime: { depositUsd: number; withdrawalUsd: number; netUsd: number; wallets: number }
+  tokens: { token: string; deposited: number; withdrawn: number; net: number; netUsd: number }[]
+  reasons: { at: "refused" | "sending" | "chain"; result: string; cause: string; reason: string; count: number }[]
+  routes: { routeId: string; built: number; landed: number; failed: number; refused: number; stopped: number }[]
+}
+
 // The route inflows count as value routed: a deposit, a split's part, a Reroute's deposit
 export const INFLOW_KINDS = new Set(["deposit", "split", "move"])
