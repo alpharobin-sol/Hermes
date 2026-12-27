@@ -145,6 +145,8 @@ next launch. An update carries only JavaScript and images: anything native (a ne
 permission, `app.json`'s Android settings, Expo's own version) needs a new APK with a higher version, and phones on the
 old version keep the old code. Settings shows "updated" and the date beside the version while an update runs.
 
+Keep `mobile/package.json` and its lock at the versions the APK was built with: a bumped package with native code changes the fingerprint and the update is refused (27 Dec 2026, after Dependabot's #213 did that). Raise them with the next APK.
+
 One click (27 Dec 2026): on GitHub, Actions → Publish Android update → Run workflow (publish, dry-run or rollback). It runs steps 2 to 4 below on `main` on GitHub's servers and opens the manifest PR; merge it and the site's deploy turns the update on. The steps by hand:
 
 1. Merge the change to `main` as usual, and check it in the web preview.
