@@ -16,6 +16,7 @@ import moveRouter from './move';
 import pegRouter from './peg';
 import marketCheckRouter from './market-check';
 import tokenRouter from './token';
+import { reportsRouter } from './reports';
 import analyticsRouter from './analytics';
 import { noteInstall, notePhone } from '../services/android-installs';
 import { trackSource } from '../services/request-source';
@@ -153,6 +154,7 @@ export function createApp(): Express {
   app.use('/api/peg', pegRouter);
   app.use('/api/market-check', marketCheckRouter);
   app.use('/api/token', tokenRouter);
+  app.use('/api/reports', reportsRouter);
   app.use('/api/intelligence', intelligenceRouter);
   // The app's in-app events for the admin, sent only after Accept All (services/events.ts)
   app.use('/api/analytics', analyticsRouter);
