@@ -13,7 +13,10 @@ Hermes's creative training ground: research, tools, experiments and what they ta
 | `SOURCE_LIBRARY.md` | Every source opened, and how much of it was read |
 | `SKILL.md` | The skill future sessions load (`.claude/skills/hermes-design`) |
 | `case-studies/` | 44 sites measured, six studied in full |
-| `portfolio/` | The race, the amphora, six plates, sixteen icons, and the engine that draws them |
+| `portfolio/neap/` | The main practice piece: identity, site, app, 3D object, campaign, film. Open `index.html`, `app.html` and `guide.html` |
+| `portfolio/month/` | A month of Hermes's rates and Safety Scores on one board, on stored real data |
+| `portfolio/booking/` | A bad booking form and its redesign |
+| `portfolio/the-race`, `amphora`, `illustration`, `icons` | The first session's vase work. Dropped by the owner; kept as a record, not a direction |
 | `evaluations/` | The audit script, its last run and the scores |
 | `lessons-learned/` | What went wrong and what to do instead |
 | `research/` | The site inspector and its raw data |

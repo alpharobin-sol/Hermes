@@ -19,6 +19,7 @@ Work as the art director, not only the maker. The owner's word comes first, then
 - The picture must be the argument. Wise's comparison draws each provider's result as a bar. Aave shows the balance growing. The product, or its numbers, is the image.
 - Check what the layout praises. The biggest, brightest thing is what Hermes recommends. Hermes sells judgement, so never spotlight a rate while its Safety Score shrinks away.
 - Prefer tension to a claim: "Jito scores highest. Infinity pays most." beats "Great yields". Check every word against live data, with its date.
+- Say each word back as a stranger. "In by 12:20" read as a deadline when 12:20 was the opening. The words around a time or a rate are the design.
 
 ## 2. Make three, keep one
 
@@ -44,21 +45,36 @@ Build three compositions that differ in structure, not colour. For each, name th
 - One key light, from above and to one side. Direction gives form. Apparent size gives softness: a closer or larger source is softer. Light from the camera flattens.
 - Separate the subject from the ground by value, with a rim or a graded backdrop. Teenage Engineering lights one object and lets the rest go black.
 - One light for all shadows on a page. Higher means further offset, softer and fainter. Tint shadows to the ground.
+- Real renders: Blender runs here from Python (`pip install bpy`, Cycles on the processor). About 20 seconds a frame at 1280 by 720, so queue finals early and compose on small drafts.
+- Choose the lens for the job: 85mm at f/8 for a whole object, 58mm for an object in a place, 100mm for a detail. A real object is small, so f/2.8 up close blurs the product away. Start at f/11 to f/16.
+- Bevel every edge. Vary roughness a little. Put a thin strip light behind for the rim.
+- For a series, lock the camera and change one thing, such as the light, the level or the ground. Leave the top third empty in camera if type goes there. Type laid over a finished picture nearly always fights it.
 
 ## 6. Motion
 
 - Name its purpose: feedback, where something came from, or how something works. If none, don't move it.
 - The more often it is seen, the less it moves. Keyboard actions never animate.
 - Interface motion stays under 300ms, enters with a strong ease-out, grows from its trigger, starts near 0.95 and never from 0, and can be interrupted. Press feedback about 0.97.
+- Write picture and sound from one timeline. Put cuts on bars (96 beats a minute gives 2.5 seconds a bar).
+- Score: a whole phrase, a lead that slides into its notes, and a level that holds to the last half second. Measure the balance in five bands before listening for taste.
 - Film and character: anticipation, one clear staging, arcs, follow through, and holds. Vary the timing. Follow the owner's launch-piece memory for sound, closings and the comment-section card.
 
 ## 7. Data
 
 - Bars start at zero. Ink is in proportion to the value.
 - Label directly. Enough context to read, no frames for their own sake. Never colour alone.
+- A headline is computed, so test it on the worst data. "Stayed Top rated on 2 of 28 days" was true and absurd.
+- One panel, one date. If the chart moves to another day, everything beside it moves too, or says why it can't.
+- Give two measures two channels: height for the rate, solid or hollow for Top rated.
 - Compare only like with like: one token, one time, costs stated.
 
-## 8. Critique, in this order
+## 8. Identity and character
+
+- Take one fact from the subject and make it a rule that draws everything: the mark, the type width, the character's states, the empty screen. If a rule needs an exception, write the exception into the rule.
+- A character shows a state. It never gives advice, never sits near a signature, and needs an anticipation, a move and a settle.
+- Show the mark in use on real things, at real size, with the states of every control.
+
+## 9. Critique, in this order
 
 1. Say it back: what does a stranger learn in two seconds? Is it the argument from step 1?
 2. Blur it. What survives, and is it the right thing?
@@ -67,6 +83,8 @@ Build three compositions that differ in structure, not colour. For each, name th
 5. Cut test: remove each element. If nothing is lost, leave it out.
 6. Put it beside a named reference and write what theirs does better.
 7. Fix the worst fault, render, start again. Then run the checks: `npm run check:screens` for site pages, contrast, keyboard, reduced motion, both themes, all six screen classes.
+
+8. Get cold eyes. Give a reviewer who hasn't seen the work only the running piece, and ask for faults with a place and a fix. In training this found the wrong word in a headline that every automatic check had passed.
 
 Never call work world class yourself. Say what was checked and what wasn't. Your own score is not evidence.
 

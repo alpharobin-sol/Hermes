@@ -30,3 +30,9 @@ In full: Butterick, Typography in ten minutes and Summary of key rules. Kowalski
 In part: StudioBinder on shot composition, Comeau on shadows and on springs, the twelve principles of animation (Wikipedia), Nielsen Norman Group on trust, Wilke on data and context, Linear on its redesign.
 
 Seen as whole or long page captures, up to eight screens at 1440 wide, still images only: Stripe, Linear, Aave, Family, Wise, Phantom, Raycast, Teenage Engineering. Mercury's page came back mostly blank and was not studied.
+
+## Read in the third round, 27 December 2026
+
+In full: Pentagram, MIT Media Lab. Continuity editing (Wikipedia). Nearly all: Stripe, accessible colour. Most: Pentagram, Mastercard. Part: Isotype (Wikipedia). Opening only: Datawrapper on colour. A list, not a study: Porto Rocha's news.
+
+Data used in the practice pieces: NOAA CO-OPS tide predictions, station 9414290, San Francisco, and Hermes's own public API. Fonts: Anybody, Instrument Sans and Familjen Grotesk, all under the SIL Open Font License.
