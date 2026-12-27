@@ -16,6 +16,7 @@ import { feeSol, lacksSol, noSolError } from './fee-sol';
 import { carriesMark, markInstruction, markOn } from './hermes-mark';
 import { DONT_FRONT, mevProtection, tipInstruction, tipLamports } from './jito';
 import { createJupiterClient, JupiterLane } from './jupiter';
+import { dflowBuild, dflowOut } from './dflow';
 import { expectSwap, feeLevels, inputSize, learnedSlippageBps, SwapFee, swapSize } from './fills';
 
 /**
@@ -32,6 +33,8 @@ import { expectSwap, feeLevels, inputSize, learnedSlippageBps, SwapFee, swapSize
  * - takes Jupiter's real-time slippage estimate, never looser than 0.5% (the fixed figure Hermes used before)
  * - adds a small Jito tip carrying Jito's DontFront marker, so the browser can send it through Jito's block engine,
  *   where no one may bundle a trade in front of it (services/jito.ts)
+ *
+ * A second router, DFlow, is asked too for every swap a wallet will sign (services/dflow.ts).
  *
  * Why not `/order`, Jupiter's meta-aggregator (its router, DFlow, OKX and JupiterZ): measured on 7 Dec for all ten
  * staking tokens, in and out at 1 and 10 SOL, with JupiterZ excluded, it picked Jupiter's own router every time and
@@ -132,6 +135,9 @@ export async function quoteSwap(
   let size = learns ? await inputSize(inputMint, amount) : null;
   let learned = size ? await learnedSlippageBps(inputMint, outputMint, size, MAX_SLIPPAGE_BPS) : null;
   const build = (slippageBps: number | 'rtse') => clients[lane].get<BuildResponse>('/build', { params: { ...params, slippageBps } });
+  // DFlow's price, asked alongside Jupiter's build (services/dflow.ts)
+  const asksDflow = signed && !options.maxAccounts;
+  const dflowPrice = asksDflow ? dflowOut(inputMint, outputMint, amount) : Promise.resolve(null);
   let { data } = await build(learned ?? (options.slippage === 'rtse' ? 'rtse' : FIXED_SLIPPAGE_BPS));
   // The estimate looser than Hermes allows: build again at the cap
   if (learned === null && options.slippage === 'rtse' && Number(data?.slippageBps) > MAX_SLIPPAGE_BPS) {
@@ -146,6 +152,15 @@ export async function quoteSwap(
       const again = (await build(learned)).data;
       if (again?.outAmount && again.swapInstruction) data = again;
       else learned = null;
+    }
+  }
+  // A second router (services/dflow.ts): DFlow's route at the same slippage, taken only when it pays out more and its
+  // minimum is no lower. A swap sharing its transaction (maxAccounts) stays on Jupiter, whose route sizes are measured.
+  // Its instructions are fetched only when its price beat Jupiter's, so a swap Jupiter wins waits on nothing more.
+  if (asksDflow && ((await dflowPrice) ?? 0n) > BigInt(data.outAmount)) {
+    const other = await dflowBuild(inputMint, outputMint, amount, options.taker!, Number(data.slippageBps), levels?.cu ?? 'high', MAX_PRIORITY_FEE_LAMPORTS);
+    if (other && BigInt(other.outAmount) > BigInt(data.outAmount) && BigInt(other.otherAmountThreshold) >= BigInt(data.otherAmountThreshold)) {
+      data = other as unknown as BuildResponse;
     }
   }
   const quote: SwapQuote = {

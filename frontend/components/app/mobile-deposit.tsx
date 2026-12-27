@@ -391,7 +391,7 @@ function BestRoute({
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="text-lead font-semibold">{route.name}</span>
-                {best && <span className={BEST_TAG}>{match ? "Best match" : "Best APY"}</span>}
+                {best && <span className={BEST_TAG}>{match ? "Best match" : "Best quote"}</span>}
               </span>
               <span className="text-small text-muted-foreground">
                 <RouteTypeButton route={route} open={explainType} onToggle={() => setExplainType((open) => !open)} />
@@ -524,7 +524,7 @@ function RouteChoices({
           routes={routes}
           listed={listed}
           best={best}
-          bestLabel={quoted ? "Best quote" : match ? "Best match" : "Best APY"}
+          bestLabel={match ? "Best match" : "Best quote"}
           live={live}
           selectedId={selectedId}
           onSelect={onSelect}

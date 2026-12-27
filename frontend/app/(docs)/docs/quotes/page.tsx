@@ -48,9 +48,11 @@ export default function Quotes() {
 
       <Section slug="quotes" id="swaps">
         <p>
-          A staking token deposit, a withdrawal back to SOL and a Reroute between staking tokens are swaps. Hermes takes
-          them from Jupiter&apos;s router and puts the transaction together itself, so it can check it before your wallet
-          sees it.
+          A staking token deposit, a withdrawal back to SOL and a Reroute between staking tokens are swaps. Hermes asks
+          two routers, Jupiter and DFlow, for each swap your wallet would sign and builds whichever pays out more. Both
+          reach Solana&apos;s pools (Orca, Raydium, Meteora and the rest). Hermes puts the transaction together itself,
+          so it can check it before your wallet sees it, whichever router won. The review names it: &ldquo;Jupiter via
+          Meteora&rdquo; or &ldquo;DFlow via Manifest&rdquo;.
         </p>
         <Table
           head={["What Hermes does", "Why"]}

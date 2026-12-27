@@ -19,6 +19,7 @@ import { reportUsage } from "@/lib/api/usage"
 import { TokenToggle, tokenChoices } from "./token-toggle"
 import { PriceCheck } from "./price-check"
 import { useQuoteTracking } from "./use-quote-tracking"
+import { routerLabel } from "@/lib/router-label"
 
 // Withdraw from a position in the wallet, the way a deposit works in reverse: Hermes builds the transaction and the
 // wallet signs it. Staking tokens swap back to SOL on Jupiter. Kamino Lend and Jupiter Lend pay the token back.
@@ -52,7 +53,7 @@ function errorText(err: unknown): string {
   return message || "Withdrawal failed"
 }
 
-const swapLabel = (labels: string[]) => `Jupiter${labels.length > 0 ? ` via ${labels.join(" → ")}` : ""}`
+const swapLabel = (labels: string[]) => routerLabel(labels)
 
 export function WithdrawDialog({
   position,

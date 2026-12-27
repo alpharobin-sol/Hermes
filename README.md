@@ -214,6 +214,7 @@ Where: **Android** is the native app, **Site** is [hermesagg.xyz](https://www.he
 | **Hastra PRIME** | USDC into Hastra's PRIME, private credit from Figure's home equity loans, in one transaction built from Hastra's own programs: deposit, Pay with, withdraw and Reroute | Site, Android, API | 26 Dec |
 | **Comparison pages** | A page for every pair of routes on the same token (`/compare/jitosol-vs-msol`): both routes' live APY, Safety Score, deposits and exit side by side, what can go wrong with each and questions answered from live data, linked from each route page and listed in the sitemap | Site | 27 Dec |
 | **Weekly report** | `/reports`: every finished week (Monday to Sunday UTC) worked out from Hermes's own rate history, each route's average APY, its move from the week before, its median Safety Score and its deposits, with a page per week, each saved once it ends and kept for good, in the sitemap and the footer | Site | 27 Dec |
+| **Second swap router** | Every swap a wallet signs is priced on Jupiter and DFlow at the same moment, and Hermes builds whichever pays out more, still with the user as the only signer, simulated and MEV-protected. The review names the router: "DFlow via Manifest" | Site, Android, API | 27 Dec |
 
 ### Swaps and moves
 

@@ -359,6 +359,10 @@ export default function Privacy() {
               "Jupiter",
               "Your browser asks it for swap quotes and prices. The API asks it to build swaps for your wallet and reads Jupiter Lend positions, and the price of $HERMES for its page and for the buys Tala posts",
             ],
+            [
+              "DFlow",
+              "A second swap router. The API asks it for the price of each swap your wallet would sign, with no wallet, and when its route pays out more, asks it to build that swap for your wallet's address",
+            ],
             ["DexScreener", "Lists the pools of $HERMES for its page and for the buys Tala posts. No wallet or other data about you goes to it"],
             [
               "DB-IP",

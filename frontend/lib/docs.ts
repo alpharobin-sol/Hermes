@@ -112,7 +112,7 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "swaps", title: "Swaps and slippage" },
           { id: "mev", title: "MEV protection" },
         ],
-        keywords: "price impact horizon 1m 6m 1y swap depth slippage jupiter mev sandwich jito front-running tip failed transaction wallet error",
+        keywords: "price impact horizon 1m 6m 1y swap depth slippage jupiter dflow router mev sandwich jito front-running tip failed transaction wallet error",
       },
       {
         slug: "match",

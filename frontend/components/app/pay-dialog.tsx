@@ -20,6 +20,7 @@ import { markStep } from "@/lib/onboarding"
 import { reportUsage } from "@/lib/api/usage"
 import { PriceCheck } from "./price-check"
 import { useQuoteTracking } from "./use-quote-tracking"
+import { routerLabel } from "@/lib/router-label"
 
 // A deposit paid with another token than the route's own (Pay with). One swap when Jupiter reaches the token the route
 // holds in the wallet (staking tokens, Jupiter Lend). Into a position, the swap and the deposit share one transaction
@@ -263,7 +264,7 @@ export function PayDialog({
   const busy = ["signing", "confirming", "finishing", "step2-signing", "step2-confirming"].includes(status)
   const slow = useSlowWallet(status === "signing" || status === "step2-signing")
   const position = quote?.position ?? null
-  const swapLabel = plan ? `Jupiter${plan.routeLabels.length > 0 ? ` via ${plan.routeLabels.join(" → ")}` : ""}` : ""
+  const swapLabel = plan ? routerLabel(plan.routeLabels) : ""
   const cost = plan?.cost ?? null
   const doneText =
     position
