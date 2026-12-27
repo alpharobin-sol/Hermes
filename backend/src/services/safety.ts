@@ -318,12 +318,12 @@ function exitPart(route: RouteConfig, rate: Rate): SafetyPart | undefined {
       : route.source.kind === 'infinity'
         ? 'the Infinity pool'
         : route.source.kind === 'hastra'
-          ? "the PRIME pool's price"
+          ? null // valued at the PRIME pool's stored price, not held in a pool
           : 'its stake pool';
   return {
     ...base,
     points: points(Math.max(0, loss), 0.05, 0.01, max),
-    detail: `${sale} returns ${loss <= 0 ? 'at least its value' : `${small(loss)} less than its value`} in ${pool}.`,
+    detail: `${sale} returns ${loss <= 0 ? 'at least its value' : `${small(loss)} less than its value`} ${pool ? `in ${pool}` : "at the PRIME pool's price"}.`,
     source: route.source.kind === 'marinade' ? "Jupiter, Marinade's API" : route.source.kind === 'hastra' ? 'Jupiter, Hastra on chain' : 'Jupiter, on chain',
   };
 }
