@@ -22,6 +22,7 @@ import {
   signatureText,
   type Landing,
 } from './solana'
+import { routerLabel } from './router-label';
 
 // Portfolio, Withdraw and Reroute on the phone, the same as the website's (frontend/components/app/portfolio.tsx,
 // withdraw-dialog.tsx, move-dialog.tsx and lib/api/withdraw-api.ts, move-api.ts): the same API, rules and words.
@@ -300,7 +301,7 @@ export function amountInput(value: number, decimals: number): string {
 
 // Where a swap's quote came from, the way Titan names the venue that won: "Jupiter via Meteora"
 export function swapLabel(labels: string[]): string {
-  return `Jupiter${labels.length > 0 ? ` via ${labels.join(' → ')}` : ''}`
+  return routerLabel(labels)
 }
 
 // ——— Signing ———

@@ -22,6 +22,7 @@ import { MarketDataAPI, type StablePeg } from "@/lib/api/market-data-api"
 import { stableWarningText } from "./coingecko-market"
 import { PriceCheck } from "./price-check"
 import { useQuoteTracking } from "./use-quote-tracking"
+import { routerLabel } from "@/lib/router-label"
 
 type DepositStatus = "quoting" | "ready" | "signing" | "confirming" | "success" | "unconfirmed" | "error"
 
@@ -245,7 +246,7 @@ export function DepositDialog({
   // The path Hermes built, and the ones it quoted and passed over, so the choice can be checked
   const pickedLabel = quote
     ? quote.method === "jupiter-swap"
-      ? `Jupiter${quote.routeLabels.length > 0 ? ` via ${quote.routeLabels.join(" → ")}` : ""}`
+      ? routerLabel(quote.routeLabels)
       : quote.routeLabels.length > 0
         ? quote.routeLabels.join(" → ")
         : `${route.name}, direct`

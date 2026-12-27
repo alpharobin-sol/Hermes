@@ -39,6 +39,7 @@ import {
 } from '@/features/hermes/ui'
 import { PriceCheckRow } from '@/features/hermes/market-check'
 import { Amount, SeamArrow, SendState, Side, type SendStep as Step } from '@/features/hermes/sign'
+import { routerLabel } from '@/features/hermes/router-label';
 
 const SHARES = [
   { label: '25%', share: 0.25 },
@@ -193,7 +194,7 @@ export default function DepositScreen() {
     ? q.method === 'direct'
       ? `${route.name}, direct`
       : q.routeLabels.length
-        ? `Jupiter via ${[...new Set(q.routeLabels)].join(', ')}`
+        ? routerLabel([...new Set(q.routeLabels)], ', ')
         : 'Jupiter'
     : null
 

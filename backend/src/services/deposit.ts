@@ -247,7 +247,7 @@ export class DepositService {
     const [best, ...others] = candidates;
     best.quote.compared = others.map((other) => ({
       method: other.quote.method,
-      label: other.quote.method === 'jupiter-swap' ? 'Jupiter' : other.quote.routeLabels[0],
+      label: other.quote.method === 'jupiter-swap' ? (other.quote.routeLabels[0] === 'DFlow' ? 'DFlow' : 'Jupiter') : other.quote.routeLabels[0],
       outAmount: other.quote.outAmount,
     }));
     return best;
