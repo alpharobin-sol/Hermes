@@ -83,7 +83,7 @@ export function SentLinks({ onChanged }: { onChanged?: () => void }) {
       const wallet = await walletFromSecret(l.secret)
       if (!wallet) throw new ClaimError('This link’s key couldn’t be read on this phone.')
       const built = await Claims.build({ link: l.link, recipient: account.address, reclaim: true })
-      const sent = await sendFromLink(decodeTransaction(built.transaction), wallet, signTransaction)
+      const sent = await sendFromLink(decodeTransaction(built.transaction), wallet, signTransaction, built)
       Hermes.reportUsage(built.usageId, sent.signature)
       if (sent.failed) throw new ClaimError('Taking it back failed on chain. It is still in the link.')
       updateLink(l.link, { settledAt: Date.now() })

@@ -18,7 +18,12 @@ export const metadata: Metadata = {
 }
 
 export default async function ReportsPage() {
-  const weeks = await loadWeeks()
+  // A build without the API still goes through, and the page fills in at its next read. Once live, a failed read throws,
+  // so the last good list stays.
+  const weeks = await loadWeeks().catch((error) => {
+    if (process.env.NEXT_PHASE === "phase-production-build") return []
+    throw error
+  })
   return (
     <section className="site-frame pb-16 pt-10 md:pb-24 md:pt-14">
       <span className="eyebrow-pill">

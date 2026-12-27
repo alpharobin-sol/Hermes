@@ -212,6 +212,17 @@ const SCHEMA = `
     count integer not null default 0,
     primary key (day, kind, route_id, stage, reason)
   );
+  -- The Android app or the website (services/request-source.ts), empty when neither or from before 27 Dec 2026
+  alter table usage_failures add column if not exists source text not null default '';
+  do $$ begin
+    if not exists (
+      select 1 from information_schema.key_column_usage
+      where table_schema = current_schema() and table_name = 'usage_failures' and constraint_name = 'usage_failures_pkey' and column_name = 'source'
+    ) then
+      alter table usage_failures drop constraint usage_failures_pkey;
+      alter table usage_failures add primary key (day, kind, route_id, stage, reason, source);
+    end if;
+  end $$;
   -- A hash of each counted signature, so one transaction counts once. Kept a week.
   create table if not exists usage_seen (
     sig_hash text primary key,
@@ -330,6 +341,16 @@ const SCHEMA = `
     count integer not null default 0,
     primary key (day, kind, route_id, step, result, cause, reason, via, wallet, device, verified)
   );
+  alter table send_outcomes add column if not exists source text not null default '';
+  do $$ begin
+    if not exists (
+      select 1 from information_schema.key_column_usage
+      where table_schema = current_schema() and table_name = 'send_outcomes' and constraint_name = 'send_outcomes_pkey' and column_name = 'source'
+    ) then
+      alter table send_outcomes drop constraint send_outcomes_pkey;
+      alter table send_outcomes add primary key (day, kind, route_id, step, result, cause, reason, via, wallet, device, verified, source);
+    end if;
+  end $$;
 
   -- When each epoch began: its first block's time (services/epochs.ts). APYs are measured over each epoch's real length.
   create table if not exists epoch_starts (
@@ -601,6 +622,8 @@ const SCHEMA = `
   -- was expected to land over the best other path it quoted (services/deposit.ts), never a guess about other apps
   alter table transactions add column if not exists saved_amount numeric;
   alter table transactions add column if not exists saved_usd numeric;
+  -- android (Hermes for Android) or web (a browser), null when neither or from before 27 Dec 2026
+  alter table transactions add column if not exists source text;
   create index if not exists transactions_created on transactions (created_at desc);
   create index if not exists transactions_wallet on transactions (wallet_id, created_at desc);
   create index if not exists transactions_status on transactions (status, updated_at);

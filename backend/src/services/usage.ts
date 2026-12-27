@@ -11,6 +11,7 @@ import { solanaNetwork } from '../config/runtime';
 import { expectationFor, measure, recordFill, recordSend, SentVia, SwapExpect } from './fills';
 import { markWallet, WalletAction } from './wallets';
 import { LegPlan } from './legs';
+import { requestSource } from './request-source';
 import {
   priceTransactionBuild,
   recordTransactionBuild,
@@ -156,6 +157,7 @@ export async function recordBuild(input: {
   // What the route choice saved, in `token`: a deposit's best path over the next best one Hermes quoted
   saved?: number;
 }): Promise<string | null> {
+  const source = requestSource();
   try {
     const read = readTransaction(input.transaction);
     const { fingerprint, mark } = read;
@@ -212,6 +214,7 @@ export async function recordBuild(input: {
       mark,
       legs,
       saved: input.saved ?? null,
+      source,
     });
     return id;
   } catch (error) {
@@ -276,12 +279,13 @@ export function cleanReason(message: string): string {
 export type FailureStage = 'quote' | 'build' | 'simulation' | 'refused';
 
 export async function recordFailure(kind: UsageKind | 'quote', routeId: string, stage: FailureStage, message: string): Promise<void> {
+  const source = requestSource() ?? '';
   try {
     if (!(await on())) return;
     await pool!.query(
-      `insert into usage_failures (day, kind, route_id, stage, reason, count) values ($1, $2, $3, $4, $5, 1)
-       on conflict (day, kind, route_id, stage, reason) do update set count = usage_failures.count + 1`,
-      [today(), kind, routeId, stage, cleanReason(message)]
+      `insert into usage_failures (day, kind, route_id, stage, reason, source, count) values ($1, $2, $3, $4, $5, $6, 1)
+       on conflict (day, kind, route_id, stage, reason, source) do update set count = usage_failures.count + 1`,
+      [today(), kind, routeId, stage, cleanReason(message), source]
     );
   } catch (error) {
     logger.warn(`Usage failure not counted: ${error instanceof Error ? error.message : error}`);
@@ -543,7 +547,8 @@ export async function usageTotals(): Promise<{ volumeUsd: number; confirmed: num
 export async function usageFailures(days: number): Promise<{ day: string; kind: string; routeId: string; stage: string; reason: string; count: number }[]> {
   if (!(await on())) return [];
   const rows = (
-    await pool!.query(`select * from usage_failures where day >= (current_date - ($1::int - 1)) order by count desc limit 500`, [days])
+    await pool!.query(`select day, kind, route_id, stage, reason, sum(count)::int as count from usage_failures
+       where day >= (current_date - ($1::int - 1)) group by 1, 2, 3, 4, 5 order by count desc limit 500`, [days])
   ).rows;
   return rows.map((row) => ({
     day: new Date(row.day).toISOString().slice(0, 10),

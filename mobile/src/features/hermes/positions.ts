@@ -315,13 +315,13 @@ const MAYBE_SENT =
   'Your wallet stopped before Hermes heard back, so it may have gone out. Check Portfolio before you try again.'
 
 // How each send goes is reported for this withdrawal or Reroute and the route it leaves (Engine IV), as the website
-// does: the wallet's send, then how it ended. Never the wallet's address or the signature.
+// does: the wallet's send, then how it ended. A gift reports the same. Never the wallet's address or the signature.
 export interface SendReport {
-  kind: 'withdraw' | 'move'
+  kind: 'withdraw' | 'move' | 'gift'
   routeId: string
 }
 
-function reportFailure(usageId: string | null | undefined, report: SendReport, error: unknown) {
+export function reportFailure(usageId: string | null | undefined, report: SendReport, error: unknown) {
   const result = sendResult(error)
   Hermes.reportSend(usageId, { ...report, step: 'wallet-send', result: result.send, reason: result.reason })
   Hermes.reportSend(usageId, { ...report, step: 'end', result: result.end, reason: result.reason })

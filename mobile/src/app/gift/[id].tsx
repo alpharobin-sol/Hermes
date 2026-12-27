@@ -18,7 +18,14 @@ import {
   updateLink,
 } from '@/features/hermes/claim-links'
 import { SwitchRow, TextField } from '@/features/hermes/claim-ui'
-import { afterTransaction, exact, MaybeSent, usePortfolio } from '@/features/hermes/positions'
+import {
+  afterTransaction,
+  exact,
+  MaybeSent,
+  reportFailure,
+  reportLanding,
+  usePortfolio,
+} from '@/features/hermes/positions'
 import { useBalance } from '@/features/hermes/data'
 import { TOKEN_NAMES, type DepositToken } from '@/features/hermes/routes'
 import { AmountInput } from '@/features/hermes/positions-ui'
@@ -136,20 +143,24 @@ export default function GiftScreen() {
         ...(asked ? { question: asked, url: shared } : {}),
       })
       setStatus('signing')
+      const report = { kind: 'gift', routeId: position.routeId } as const
       let sig: string
       try {
         sig = signatureText(await signAndSendTransaction(decodeTransaction(built.transaction), await minContextSlot()))
       } catch (err) {
+        reportFailure(built.usageId, report, err)
         if (nothingSent(err)) throw err
         throw new MaybeSent(
           'Your wallet stopped before Hermes heard back, so the gift may have gone out. Check Sent links in Portfolio before you try again.',
         )
       }
       signed = true
+      Hermes.reportSend(built.usageId, { ...report, step: 'wallet-send', result: 'sent' })
       Hermes.reportUsage(built.usageId, sig)
       setSignature(sig)
       setStatus('confirming')
       const landing = await followTransaction(sig, built.lastValidBlockHeight)
+      reportLanding(built.usageId, report, landing)
       if (gone.current) return
       if (landing === 'failed') {
         forgetLink(wallet.address)

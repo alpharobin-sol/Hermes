@@ -117,7 +117,8 @@ export function explainRoute(route: Route): { what: string; yieldFrom: string; o
   if (route.protocol === 'hastra') {
     return {
       what: "Your USDC becomes wYLDS, one for one, and is staked in Hastra's PRIME pool in the same transaction. PRIME stays in your wallet and is worth a little more wYLDS each time Hastra posts a new price.",
-      yieldFrom: 'Interest on home equity lines of credit that Figure makes on its Provenance blockchain, paid into the pool as wYLDS.',
+      yieldFrom:
+        'Interest on home equity lines of credit that Figure makes on its Provenance blockchain, paid into the pool as wYLDS.',
       out: 'Sell PRIME for USDC on Jupiter from Portfolio. Hastra also redeems PRIME for wYLDS at once, and wYLDS for USDC on request.',
     }
   }
@@ -152,7 +153,8 @@ export function whatCanGoWrong(route: Route): string {
   const incident = incidentNote(route)
   let base: string
   if (route.protocol === 'hastra') {
-    base = "PRIME's yield comes from home equity loans off chain: borrowers who don't repay, or a fault at Figure or on Provenance, could lower what PRIME is worth. Hastra's price comes from a Chainlink feed, and Hastra can pause the pool or freeze accounts. PRIME can trade below its value on Jupiter, and wYLDS back to USDC waits on Hastra."
+    base =
+      "PRIME's yield comes from home equity loans off chain: borrowers who don't repay, or a fault at Figure or on Provenance, could lower what PRIME is worth. Hastra's price comes from a Chainlink feed, and Hastra can pause the pool or freeze accounts. PRIME can trade below its value on Jupiter, and wYLDS back to USDC waits on Hastra."
   } else if (route.curator) {
     base = `Your ${route.token} is lent through Kamino reserves that ${route.curator} picks. A withdrawal waits when those reserves are mostly borrowed. A bug or bad debt in Kamino, or a poor pick by the curator, could lose funds.`
   } else if (route.category === 'lending') {

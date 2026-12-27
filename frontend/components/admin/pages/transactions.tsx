@@ -40,6 +40,8 @@ import { Badge, EmptyNote, ErrorNote, Facts, GUTTER, inputClass, Notice, PageHea
 const STATUSES = Object.keys(TX_STATUS_LABEL) as TxStatus[]
 const SENT_VIA: Record<string, string> = { jito: "Jito", "jito-rpc": "Jito, then the RPC", rpc: "The RPC", wallet: "The wallet" }
 
+const SOURCE: Record<string, string> = { android: "Android app", web: "Website" }
+
 const sol = (lamports: number | null) => (lamports == null ? "–" : `${num(lamports / 1e9, 6)} SOL`)
 const seconds = (s: number | null) => (s == null ? "–" : s < 120 ? `${num(s)} s` : `${num(s / 60, 1)} min`)
 
@@ -53,6 +55,7 @@ export function TransactionsPage() {
     route: get("route") || undefined,
     wallet: get("wallet") || undefined,
     flagged: get("flagged") || undefined,
+    source: get("source") || undefined,
     q: get("q") || undefined,
   }
   const id = get("id")
@@ -173,7 +176,7 @@ function List({
   rows: InsightTx[]
   book: ReturnType<typeof useRouteBook>
   loaded: boolean
-  list: { status?: string; family?: string; route?: string; wallet?: string; flagged?: string; q?: string }
+  list: { status?: string; family?: string; route?: string; wallet?: string; flagged?: string; source?: string; q?: string }
   set: (patch: Record<string, string | number | null | undefined | false>) => void
   next: number | null
   loadingMore: boolean
@@ -186,7 +189,7 @@ function List({
   const [wallet, setWallet] = useState(list.wallet ?? "")
   useEffect(() => setSearch(list.q ?? ""), [list.q])
   useEffect(() => setWallet(list.wallet ?? ""), [list.wallet])
-  const filtered = !!(list.status || list.family || list.route || list.wallet || list.flagged || list.q)
+  const filtered = !!(list.status || list.family || list.route || list.wallet || list.flagged || list.source || list.q)
   const routes = [...book.routes.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name))
 
   return (
@@ -257,6 +260,16 @@ function List({
           ]}
         />
         <Select
+          label="From"
+          value={list.source ?? ""}
+          onChange={(source) => set({ source })}
+          options={[
+            { value: "", label: "Website and app" },
+            { value: "web", label: "Website" },
+            { value: "android", label: "Android app" },
+          ]}
+        />
+        <Select
           label="Route"
           value={list.route ?? ""}
           onChange={(route) => set({ route })}
@@ -273,7 +286,7 @@ function List({
           ]}
         />
         {filtered && (
-          <button type="button" onClick={() => set({ status: null, family: null, route: null, wallet: null, flagged: null, q: null })} className="btn-soft pill-32 text-small">
+          <button type="button" onClick={() => set({ status: null, family: null, route: null, wallet: null, flagged: null, source: null, q: null })} className="btn-soft pill-32 text-small">
             Clear
           </button>
         )}
@@ -281,8 +294,8 @@ function List({
 
       {rows.length ? (
         <Table
-          head={["Transaction ID", "Time (UTC)", "Kind", "Route", "Wallet", "Asked", "Verified", "Status", "Signature", "Sent by", "Landed"]}
-          align={["left", "left", "left", "left", "left", "right", "right", "left", "left", "left", "right"]}
+          head={["Transaction ID", "Time (UTC)", "Kind", "Route", "Wallet", "Asked", "Verified", "Status", "Signature", "From", "Sent by", "Landed"]}
+          align={["left", "left", "left", "left", "left", "right", "right", "left", "left", "left", "left", "right"]}
         >
           {rows.map((tx) => (
             <tr key={tx.id} className={cn(String(tx.id) === openId && "bg-plate")}>
@@ -335,6 +348,7 @@ function List({
               <Td>
                 <SignatureLink signature={tx.signature} explorer={tx.explorer} />
               </Td>
+              <Td className="whitespace-nowrap text-muted-foreground">{tx.source ? SOURCE[tx.source] : "–"}</Td>
               <Td className="text-muted-foreground">{tx.sentVia ? (SENT_VIA[tx.sentVia] ?? tx.sentVia) : "–"}</Td>
               <Td className="text-right tabular-nums text-muted-foreground">{seconds(tx.landedSeconds)}</Td>
             </tr>
@@ -435,6 +449,7 @@ function Detail({ id, book, onClose, onChanged }: { id: string; book: ReturnType
         { label: "Network fee", value: sol(data.feeLamports) },
         { label: "Slot", value: data.slot != null ? num(data.slot) : "–", sub: data.blockTime ? `Landed ${exactTime(data.blockTime)}` : undefined },
         { label: "Built", value: exactTime(data.createdAt), sub: data.landedSeconds != null ? `Landed ${seconds(data.landedSeconds)} later` : undefined },
+        { label: "From", value: data.source ? SOURCE[data.source] : "–", sub: data.source ? undefined : "Not recorded" },
         { label: "Sent by", value: data.sentVia ? (SENT_VIA[data.sentVia] ?? data.sentVia) : "–" },
         { label: "Read by", value: data.provider ?? "–", sub: data.verifiedAt ? exactTime(data.verifiedAt) : "Not read yet" },
         { label: "Chain reads retried", value: num(data.attempts), sub: `Last change ${ago(data.updatedAt)}` },

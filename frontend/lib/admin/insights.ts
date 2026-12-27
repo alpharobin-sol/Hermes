@@ -105,6 +105,7 @@ export interface InsightTx {
   attempts: number
   failure: string | null
   sentVia: string | null
+  source: "android" | "web" | null // the app or the website that asked for it, null when it wasn't recorded
   landedSeconds: number | null
 }
 

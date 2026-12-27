@@ -6,6 +6,7 @@ import { compact, dateTime, num, shortDay } from "@/lib/admin/format"
 import { cn } from "@/lib/utils"
 import { ColumnChart, ViewToggle, type ChartView, type Column } from "../charts"
 import { CsvButton } from "../insights-kit"
+import { AppTransactions } from "./android-transactions"
 import { EmptyNote, ErrorNote, GUTTER, Notice, PageHeader, Panel, Segmented, Stat, StatStrip, Table, Td, useAdminData } from "../ui"
 
 // Installs of Hermes for Android (backend services/android-installs.ts). The dApp Store shows a publisher no download
@@ -17,11 +18,11 @@ export function AndroidPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Android app" note="Installs on Seeker and other Android phones">
+      <PageHeader title="Android app" note="Installs and transactions on Seeker and other Android phones">
         {data?.on && (
           <CsvButton
             name={`android-${range}d`}
-            label="Daily CSV"
+            label="Installs CSV"
             head={["Date", "New installs (1.0.3 and later)", "Phones (estimate, every version)"]}
             rows={() => data.days.map((d) => [d.day, d.installs, d.phones])}
           />
@@ -45,6 +46,7 @@ export function AndroidPage() {
         </Notice>
       )}
       {data && <AndroidBody data={data} range={Number(range)} loading={loading} />}
+      <AppTransactions range={range} />
       <p className="max-w-[760px] text-small text-muted-foreground">
         The dApp Store doesn&apos;t tell publishers how many downloads an app has. An install counts when version 1.0.3 or later first opens, so a download
         never opened isn&apos;t counted, a reinstall counts again and a phone updating from 1.0.2 counts once. It can&apos;t say whether the app came from the
