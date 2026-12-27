@@ -273,7 +273,7 @@ function exitPart(route: RouteConfig, rate: Rate): SafetyPart | undefined {
   const max = weight('exit');
   const base = { key: 'exit' as const, label: 'Exit', max };
 
-  if (route.category === 'lending') {
+  if (route.category === 'lending' && route.source.kind !== 'hastra') {
     if (rate.utilization !== undefined) {
       const borrowed = Math.min(1, rate.utilization);
       return {
@@ -285,14 +285,6 @@ function exitPart(route: RouteConfig, rate: Rate): SafetyPart | undefined {
     }
     // Sources that report what can leave now rather than what is borrowed (Jupiter Lend, Kamino vaults)
     if (rate.withdrawable === undefined) return undefined;
-    if (route.source.kind === 'hastra') {
-      return {
-        ...base,
-        points: points(1 - rate.withdrawable, 1, 0.9, max),
-        detail: `${formatPercent(rate.withdrawable)} of PRIME's value is held as wYLDS in its pool, which pays out at once on redemption. wYLDS back to USDC is a request Hastra fulfils, so Hermes exits by selling PRIME on Jupiter.`,
-        source: 'Hastra, on chain',
-      };
-    }
     const rest =
       route.source.kind === 'kamino-vault'
         ? 'The rest is lent to borrowers in the Kamino reserves the vault uses.'
@@ -305,10 +297,11 @@ function exitPart(route: RouteConfig, rate: Rate): SafetyPart | undefined {
     };
   }
 
-  // The sale of 10,000 tokens, from the token's swap depth (services/depth.ts)
+  // The sale of 10,000 tokens, from the token's swap depth (services/depth.ts). Hastra's PRIME too: its own way back to
+  // USDC waits on Hastra, so the market is the exit that is open right away
   const quote = exitSale(route, EXIT_SAMPLE);
   if (!quote || !route.receipt) return undefined;
-  const sale = `Selling ${EXIT_SAMPLE.toLocaleString('en-US')} ${route.receipt.symbol} for SOL`;
+  const sale = `Selling ${EXIT_SAMPLE.toLocaleString('en-US')} ${route.receipt.symbol} for ${route.token}`;
   const small = (share: number) => (share < 0.0001 ? 'less than 0.01%' : formatPercent(share, 2));
 
   // Without the token's pool value, price impact alone
@@ -318,13 +311,20 @@ function exitPart(route: RouteConfig, rate: Rate): SafetyPart | undefined {
 
   // Against the pool value, so a depeg counts as well as price impact. (Jupiter's price impact is measured from its
   // own reference price, so the loss isn't split into the two.)
-  const loss = 1 - quote.outSol / (EXIT_SAMPLE * rate.tokenValue);
-  const pool = route.source.kind === 'marinade' ? "Marinade's pool" : route.source.kind === 'infinity' ? 'the Infinity pool' : 'its stake pool';
+  const loss = 1 - quote.out / (EXIT_SAMPLE * rate.tokenValue);
+  const pool =
+    route.source.kind === 'marinade'
+      ? "Marinade's pool"
+      : route.source.kind === 'infinity'
+        ? 'the Infinity pool'
+        : route.source.kind === 'hastra'
+          ? "the PRIME pool's price"
+          : 'its stake pool';
   return {
     ...base,
     points: points(Math.max(0, loss), 0.05, 0.01, max),
     detail: `${sale} returns ${loss <= 0 ? 'at least its value' : `${small(loss)} less than its value`} in ${pool}.`,
-    source: route.source.kind === 'marinade' ? "Jupiter, Marinade's API" : 'Jupiter, on chain',
+    source: route.source.kind === 'marinade' ? "Jupiter, Marinade's API" : route.source.kind === 'hastra' ? 'Jupiter, Hastra on chain' : 'Jupiter, on chain',
   };
 }
 

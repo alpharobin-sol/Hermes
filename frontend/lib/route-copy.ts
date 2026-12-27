@@ -178,9 +178,10 @@ export function usd(value: number): string {
 
 // How easily money leaves today: the exit cost for a staking token, what can leave or what is borrowed for lending
 export function exitStat(route: YieldRoute): { value: string; label: string } | null {
-  if (route.category === "liquid-staking") {
+  // Hastra's PRIME, though a lending route, leaves by a sale on Jupiter like a staking token
+  if (route.category === "liquid-staking" || route.protocol === "hastra") {
     return typeof route.exitCost === "number"
-      ? { value: `${(route.exitCost * 100).toFixed(2)}%`, label: "lost selling back to SOL today" }
+      ? { value: `${(route.exitCost * 100).toFixed(2)}%`, label: `lost selling back to ${route.token} today` }
       : null
   }
   const withdrawable = withdrawablePercent(route)

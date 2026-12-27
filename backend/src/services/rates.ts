@@ -581,8 +581,8 @@ const hastraRates = rateSource('Hastra on chain', async () => {
         tvl: deposits,
         deposits,
         tokenValue: state.price,
-        // PRIME redeems for wYLDS at once from the pool's vault
-        withdrawable: deposits > 0 ? Math.min(1, state.backing / deposits) : undefined,
+        // No "can leave now": PRIME leaves by a Jupiter sale, measured by its swap depth (services/depth.ts), and what
+        // backs it is the backing check's (services/market.ts)
         updatedAt: Date.now(),
       },
     ],
