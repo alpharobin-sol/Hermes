@@ -1,5 +1,7 @@
 # Training progress
 
+> Corrected by the owner on 27 December 2026. The vase direction from session 1 is dropped. Read `lessons-learned/2026-12-27-correction.md` first; where anything below differs from it or from the skill, they win.
+
 Session 1: 27 December 2026. This was one working session, not the six to eight hour sprint the brief describes. **Status: in training. Not graduated.**
 
 ## Projects

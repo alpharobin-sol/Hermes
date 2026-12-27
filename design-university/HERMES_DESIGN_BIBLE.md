@@ -1,5 +1,7 @@
 # Hermes design bible
 
+> The Geometric vase figures described here are dropped (owner, 27 Dec 2026). Do not use them or propose them again.
+
 The rules live in `design-system/README.md` and `AGENTS.md`, and win over this file. This says why they work, what the live site shows, and what could come next. Proposals need the owner's yes.
 
 ## Who Hermes is

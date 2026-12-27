@@ -22,3 +22,11 @@ The brief's **Fomo** was read as fomo.family, a trading app, and **Popform** as 
 ## To read next
 
 Cleveland and McGill 1984; Müller-Brockmann on grids; Lupton on type; Albers on colour; Johnston and Thomas on animation; the Louvre and Met records for the vases.
+
+## Read in the second round, 27 December 2026
+
+In full: Butterick, Typography in ten minutes and Summary of key rules. Kowalski, 7 Practical Animation Tips and You Don't Need Animations. Freiberg, Invisible Details of Interaction Design. Graham, Taste for Makers. Vercel, Web Interface Guidelines. Nielsen Norman Group, visual design principles, visual hierarchy, cognitive load. Cambridge in Colour, Introduction to Portrait Lighting.
+
+In part: StudioBinder on shot composition, Comeau on shadows and on springs, the twelve principles of animation (Wikipedia), Nielsen Norman Group on trust, Wilke on data and context, Linear on its redesign.
+
+Seen as whole or long page captures, up to eight screens at 1440 wide, still images only: Stripe, Linear, Aave, Family, Wise, Phantom, Raycast, Teenage Engineering. Mercury's page came back mostly blank and was not studied.
