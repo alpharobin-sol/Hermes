@@ -1,0 +1,6 @@
+<!doctype html><link rel=stylesheet href=base.css><style>body{margin:0;background:transparent}</style><script>
+// one label, wrapped on the front third of the post: 1200 px = 60 mm of arc, 2840 px = 142 mm of height
+document.fonts.load('800 100px "Neap Tide"').then(()=>{const S=20,H=142*S,W=60*S,y=m=>H-(26+102*(m+.3)/2.3)*S;let s=`<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">`;
+for(const m of[0,1,2])s+=`<rect x="0" y="${y(m)-12}" width="${W}" height="24"/><text x="70" y="${y(m)+560}" font-size="680" style="font-family:'Neap Tide';font-weight:800;font-stretch:100%">${m}</text>`
+for(const m of[.25,.5,.75,1.25,1.5,1.75])s+=`<rect x="${m%1==.5?820:980}" y="${y(m)-10}" width="${m%1==.5?380:220}" height="20"/>`
+document.body.innerHTML=s+'</svg>';document.querySelector('svg').setAttribute('fill','#eef1ea');document.title='ok'})</script>

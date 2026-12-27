@@ -17,7 +17,7 @@ Redone in the third round, 27 December 2026. Everything hangs on one invented pr
 | 5 | Illustration collection | Done: four plates, a swell scene, Pat's six states |
 | 6 | Icon system | Done: twelve icons |
 | 7 | Mascot | Done: Pat, a limpet whose states are the tide's |
-| 8 | Product photography campaign | Done as renders: three posters, two site pictures. No camera was used |
+| 8 | Product photography campaign | Done as renders: three posters, two site pictures, a swim cap. No camera was used |
 | 9 | Cinematic introduction | Done: 20 seconds, with an original score |
 | 10 | Animated identity | Done: the last scene of the film, and the site's first screen |
 | 11 | Interactive 3D | Done: the Tide Post on the site. Tested on software rendering only |
@@ -26,7 +26,17 @@ Redone in the third round, 27 December 2026. Everything hangs on one invented pr
 | 14 | Redesign of a poor interface | Done: `portfolio/booking`, before and after. The bad version was made up for the exercise |
 | 15 | Complete digital product | Done as a prototype: Neap runs on eight days of stored NOAA predictions for one place |
 
-A fresh reviewer (another Claude, shown only the running pages) scored the first full round: landing 74, app 76, guide 68, dashboard 72, booking 77. Its main faults were fixed. The posters, the film and the fixed versions have had no outside score. The graduation mark in the brief is 90 from an independent reviewer, so **training isn't finished**.
+Three fresh reviewers (each another Claude, shown only the running pages, no earlier scores) have scored it. Our own rubric can't go past 89 without people testing, a screen reader and a real phone.
+
+| Page | First | Second | Third |
+| --- | --- | --- | --- |
+| Landing | 74 | 76 | 75 |
+| App | 76 | 76 | 77 |
+| Guide | 68 | 73 | 68 |
+| Dashboard | 72 | 70 | 69 |
+| Booking | 77 | 70 | 73 |
+
+Faults were fixed between rounds, and new ones were found each time, so the numbers did not climb. The guide's 68 was mostly one overflow bug, fixed since, and the versions here have not been scored again. All three praised the same thing, the rule that ties the mark, the type, the product and the voice to the tide, and said the pages run a step behind the idea. The graduation mark in the brief is 90 from an independent reviewer, so **training isn't finished**.
 
 ## Case studies
 

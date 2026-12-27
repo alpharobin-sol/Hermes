@@ -9,7 +9,7 @@
 .num{font-variant-numeric:tabular-nums}
 button,.btn{font:600 var(--t-body)/1 "Neap Text",sans-serif;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:52px;padding:0 var(--s6);background:var(--act);color:var(--on-act);text-decoration:none;transition:transform var(--quick) var(--ease),background-color var(--quick)}
-.btn:hover{background:#ff7140}.btn:active{transform:translateY(2px)}.btn.ink{background:var(--ink);color:var(--foam)}.btn.ink:hover{background:var(--deep)}.btn[aria-disabled=true]{background:var(--sea);color:var(--ink);cursor:not-allowed}
+.btn:hover{background:#ff7140}.btn:active{background:#f0531a;transform:translateY(2px)}.btn.ink{background:var(--ink);color:var(--foam)}.btn.ink:active{background:var(--ink)}.btn.ink:hover{background:var(--deep)}.btn[aria-disabled=true]{background:var(--sea);color:var(--ink);cursor:not-allowed}
 :focus-visible{outline:3px solid currentColor;outline-offset:3px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
