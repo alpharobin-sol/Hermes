@@ -211,6 +211,7 @@ Where: **Android** is the native app, **Site** is [hermesagg.xyz](https://www.he
 | **APYs measured per epoch** | Each epoch's APY from the token's value at its end, over the epoch's real length, as Sanctum and Jito work it out | API | 15 Dec |
 | **Rewards counted while funded** | A vault's own reward shown apart from its lending APY, with the day it runs out, and counted only until then over 1 month, 6 months or a year | Site, Android, API | 15 Dec |
 | **Hastra PRIME** | USDC into Hastra's PRIME, private credit from Figure's home equity loans, in one transaction built from Hastra's own programs: deposit, Pay with, withdraw and Reroute | Site, Android, API | 26 Dec |
+| **Comparison pages** | A page for every pair of routes on the same token (`/compare/jitosol-vs-msol`): both routes' live APY, Safety Score, deposits and exit side by side, what can go wrong with each and questions answered from live data, linked from each route page and listed in the sitemap | Site | 27 Dec |
 
 ### Swaps and moves
 

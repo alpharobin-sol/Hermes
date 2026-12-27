@@ -3,6 +3,7 @@ import { SITE_URL } from "@/lib/site"
 import { YieldAPI } from "@/lib/api/yield-api"
 import { routePath } from "@/lib/route-copy"
 import { DOC_PAGES, docHref } from "@/lib/docs"
+import { comparePairs, comparePath } from "@/lib/compare"
 
 // The landing page, the routes, the brand page, the status page, the mainnet countdown, Solana activity, the Android app and the docs. Portfolio and Settings are about one wallet or device, so they stay out.
 // Each live route has its own page. If the API is down, the sitemap lists the fixed pages alone.
@@ -24,6 +25,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: new Date(),
       changeFrequency: "hourly" as const,
       priority: 0.7,
+    })),
+    // Each pair of routes on the same token: "JitoSOL vs mSOL"
+    ...comparePairs(routes).map(([a, b]) => ({
+      url: `${SITE_URL}${comparePath(a, b)}`,
+      lastModified: new Date(),
+      changeFrequency: "hourly" as const,
+      priority: 0.6,
     })),
     // Docs are a page per topic, the overview first
     ...DOC_PAGES.map((page) => ({
