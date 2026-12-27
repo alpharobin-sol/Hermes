@@ -1,4 +1,5 @@
 import { sendAdminAlert, sendOpenHolds } from './services/admin-alerts';
+import { saveWeeklyReports } from './services/weekly-reports';
 import dotenv from 'dotenv';
 
 // Load environment variables before anything reads them
@@ -104,6 +105,8 @@ function main() {
     void runTransactionsMaintenance();
     // Hermes's own uptime record, a mark every 5 minutes (the status page)
     void markUptime();
+    // The weekly report's archive: each finished week saved once (services/weekly-reports.ts, at most hourly)
+    void saveWeeklyReports();
     // Each staking token's DEX liquidity in SOL, every 10 minutes in memory, for the liquidity drain alert
     void readExitLiquidity();
   }, 60 * 1000);

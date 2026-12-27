@@ -487,6 +487,15 @@ const SCHEMA = `
   );
   create index if not exists android_installs_first_seen on android_installs (first_seen);
 
+  -- The weekly report's archive (services/weekly-reports.ts, 27 Dec 2026): each finished week, Monday to Sunday UTC,
+  -- saved once from the rate history and kept for good, so a week stays on /reports after the history's 90 days.
+  -- Rates, scores and deposits per route only: no wallet or request.
+  create table if not exists weekly_reports (
+    week_start date primary key,
+    rows jsonb not null,
+    saved_at timestamptz not null default now()
+  );
+
   -- Hermes's own uptime record (services/uptime.ts): one mark per 5 minutes the API ran, 90 days
   create table if not exists uptime_slots (
     slot timestamptz primary key,

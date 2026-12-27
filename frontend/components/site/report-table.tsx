@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { cn } from "@/lib/utils"
+import type { YieldRoute } from "@/lib/api/yield-api"
 import { routeLabel, routePath } from "@/lib/route-copy"
 import { percent } from "@/components/site/route-list"
 import { TOP_WEEK, type WeekRow } from "@/lib/reports"
@@ -35,9 +36,13 @@ export function ReportTable({ token, rows }: { token: string; rows: WeekRow[] })
           {sorted.map((row) => (
             <tr key={row.route.id} className="border-t border-hairline">
               <th scope="row" className="py-3 pr-3 text-left font-semibold">
-                <Link href={routePath(row.route)} className="hover:text-ink">
-                  {routeLabel(row.route)}
-                </Link>
+                {row.live ? (
+                  <Link href={routePath(row.route as YieldRoute)} className="hover:text-ink">
+                    {routeLabel(row.route as YieldRoute)}
+                  </Link>
+                ) : (
+                  routeLabel(row.route as YieldRoute)
+                )}
                 {row.score !== null && row.score >= TOP_WEEK && <span className="diamond ml-2 align-middle" aria-label="Safety Score 80 or more that week" />}
               </th>
               <td className={cn("py-3 text-right font-semibold", row.apy === best && "text-ink")}>{percent(row.apy)}</td>
