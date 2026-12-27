@@ -1,0 +1,12 @@
+40 page and screen pairs, 0 with findings
+{
+  runs: true,
+  stops: true,
+  positionMatchesApy: true,
+  firstStop: 'Skip to the race',
+  enterPicks: 'Why Sanctum Infinity scores 80',
+  sorts: true,
+  offline: "The live rates didn't load. These are from 27 Dec 2026, 12:44 UTC",
+  idleFrames: 0,
+  arrowTurns: 'Kamino Lend (route 2 of 13)'
+}
