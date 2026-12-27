@@ -123,7 +123,7 @@ function SwapDepth({ route }: { route: Route }) {
   return (
     <View style={{ gap: 8 }}>
       <View
-        accessibilityLabel={`What a Jupiter swap of each size costs against ${token}'s value in its pool, buying with SOL and selling back to SOL`}
+        accessibilityLabel={`What a Jupiter swap of each size costs against ${token}'s value in its pool, buying with ${route.token} and selling back to ${route.token}`}
         style={{ backgroundColor: c.plate, borderRadius: radius.field, paddingHorizontal: 16, paddingVertical: 12 }}
       >
         <View style={{ flexDirection: 'row', paddingBottom: 4 }}>
@@ -160,7 +160,7 @@ function SwapDepth({ route }: { route: Route }) {
         })}
       </View>
       <Txt muted style={type.micro}>
-        {`Size is SOL paid when buying and ${token} sold when selling. Each cost is what the swap loses against ${token}’s value in its pool, price impact and any discount together. Below zero: the market pays more than the pool. Read ${agoText(depth.at)}.`}
+        {`Size is ${route.token} paid when buying and ${token} sold when selling. Each cost is what the swap loses against ${token}’s value in its pool, price impact and any discount together. Below zero: the market pays more than the pool. Read ${agoText(depth.at)}.`}
       </Txt>
     </View>
   )
