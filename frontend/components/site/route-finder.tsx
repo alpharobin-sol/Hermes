@@ -297,7 +297,7 @@ function Results({
                         </span>
                         {top && (
                           <span className="pill pill-20 bg-ink-surface text-micro font-semibold text-ink">
-                            Best match
+                            Best quote
                           </span>
                         )}
                       </span>
