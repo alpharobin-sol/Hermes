@@ -18,17 +18,13 @@ updates:
     groups:
       minor-and-patch: { update-types: [minor, patch] }
 
-  # The Android app's packages follow Expo's SDK, so only security updates and patches come here.
+  # The Android app's packages are part of its APK: an over-the-air update only runs on the native code the APK was
+  # built with (mobile/store/runtimes.json), so a version bump here waits for the next APK. Security updates only.
   - package-ecosystem: npm
     directory: /mobile
     schedule: { interval: weekly, day: monday }
-    open-pull-requests-limit: 2
+    open-pull-requests-limit: 0
     labels: [dependencies, android]
-    groups:
-      patch: { update-types: [patch] }
-    ignore:
-      - dependency-name: "*"
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: github-actions
     directory: /
