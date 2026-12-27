@@ -99,7 +99,7 @@ export function RateBoard({
 }: RateBoardProps) {
   const hidden = totalForToken - routes.length
   const { quoted, best } = boardBest(routes, amount, live, horizon, match)
-  const bestLabel = quoted ? "Best quote" : match ? "Best match" : "Best APY"
+  const bestLabel = match ? "Best match" : "Best quote"
   const listed = listedRoutes(routes, expanded, selectedId, best?.id)
 
   return (

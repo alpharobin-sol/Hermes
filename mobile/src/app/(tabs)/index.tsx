@@ -192,7 +192,7 @@ export default function HomeScreen() {
       ? sorted.filter((route) => route === best || viewRoutes.includes(route))
       : viewRoutes
   const picked = inView.find((r) => r.id === pickedId) ?? inView[0] ?? null
-  const bestLabel = quoted ? 'Best quote' : match ? 'Best match' : 'Best APY'
+  const bestLabel = match ? 'Best match' : 'Best quote'
 
   // In-app events (features/hermes/analytics.ts), as the website sends them: the page each time its tab comes into
   // view; the list each time its token or view settles; an amount once typing has settled; and the live quotes the
@@ -791,7 +791,7 @@ export default function HomeScreen() {
             <IntoTile
               route={picked}
               best={!!picked && picked.id === best?.id && (inView.length > 1 || (!match && forToken.length > 1))}
-              bestLabel={match ? 'Best match' : 'Best APY'}
+              bestLabel={match ? 'Best match' : 'Best quote'}
               count={inView.length}
               token={token}
               totalForToken={forToken.length}
