@@ -222,8 +222,11 @@ export class YieldAPI {
   }
 
   // One route's APY, TVL and deposits over the last 7, 30 or 90 days, from Hermes's own readings
-  static async getHistory(id: string, days: HistoryRange, opts?: { signal?: AbortSignal }): Promise<RouteHistory> {
-    const res = await fetch(getFullUrl(`/api/yields/${encodeURIComponent(id)}/history?days=${days}`), { signal: opts?.signal });
+  static async getHistory(id: string, days: HistoryRange, opts?: { signal?: AbortSignal; revalidate?: number }): Promise<RouteHistory> {
+    const res = await fetch(getFullUrl(`/api/yields/${encodeURIComponent(id)}/history?days=${days}`), {
+      ...(opts?.revalidate != null ? { next: { revalidate: opts.revalidate } } : {}),
+      signal: opts?.signal,
+    });
     const json = await res.json().catch(() => ({}));
     // An API older than the history (a 404 for the path itself) reads the same as history being off
     if (!res.ok || !json?.success) throw new Error(res.status === 404 && json?.error !== "Unknown route" ? "Rate history is unavailable right now" : json?.error || "Rate history is unavailable right now");

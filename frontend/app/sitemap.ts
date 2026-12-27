@@ -4,11 +4,13 @@ import { YieldAPI } from "@/lib/api/yield-api"
 import { routePath } from "@/lib/route-copy"
 import { DOC_PAGES, docHref } from "@/lib/docs"
 import { comparePairs, comparePath } from "@/lib/compare"
+import { loadWeeks } from "@/lib/reports"
 
 // The landing page, the routes, the brand page, the status page, the mainnet countdown, Solana activity, the Android app and the docs. Portfolio and Settings are about one wallet or device, so they stay out.
 // Each live route has its own page. If the API is down, the sitemap lists the fixed pages alone.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const routes = await YieldAPI.getRoutes(undefined, { revalidate: 3600, signal: AbortSignal.timeout(10_000) }).catch(() => [])
+  const weeks = await loadWeeks().catch(() => [])
   // Rates change every minute, so the pages count as changed at every deploy
   return [
     { url: `${SITE_URL}/`, lastModified: new Date(), changeFrequency: "hourly", priority: 1 },
@@ -26,6 +28,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "hourly" as const,
       priority: 0.7,
     })),
+    { url: `${SITE_URL}/reports`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.6 },
+    ...weeks.map((week) => ({ url: `${SITE_URL}/reports/${week.start}`, lastModified: new Date(`${week.end}T23:59:59Z`), changeFrequency: "monthly" as const, priority: 0.5 })),
     // Each pair of routes on the same token: "JitoSOL vs mSOL"
     ...comparePairs(routes).map(([a, b]) => ({
       url: `${SITE_URL}${comparePath(a, b)}`,

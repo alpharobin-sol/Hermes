@@ -23,6 +23,7 @@ const COLUMNS = [
   {
     title: "Learn",
     links: [
+      { href: "/reports", label: "Weekly report" },
       { href: "/#how", label: "How it works" },
       { href: "/#safety", label: "Safety Score" },
       { href: "/#alerts", label: "Alerts" },
