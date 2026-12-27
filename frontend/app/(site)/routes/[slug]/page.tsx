@@ -37,6 +37,7 @@ import { LiveDot } from "@/components/site/live-dot"
 import { RouteList, bySafety, percent } from "@/components/site/route-list"
 import { ScoreShowcase, scoreColor } from "@/components/site/score-showcase"
 import { SITE_URL } from "@/lib/site"
+import { comparePath } from "@/lib/compare"
 
 // A page per route ("JitoSOL APY today"): the live rate, the Safety Score part by part, what can go wrong, how to
 // get in and out, and the other routes for the same token. Hermes's own data for searches no one else answers live.
@@ -610,6 +611,22 @@ function Compare({ route, sameToken }: { route: YieldRoute; sameToken: YieldRout
               <RouteList routes={sameToken} currentId={route.id} />
             </div>
           </div>
+          {sameToken.length > 1 && (
+            <nav aria-label={`Compare ${routeLabel(route)}`} className="mt-5">
+              <p className="m-0 text-center text-small text-muted-foreground">Side by side</p>
+              <ul className="m-0 mt-2 flex list-none flex-wrap justify-center gap-2 p-0">
+                {sameToken
+                  .filter((other) => other.id !== route.id)
+                  .map((other) => (
+                    <li key={other.id}>
+                      <Link href={comparePath(route, other)} className="btn-soft pill-32 text-small">
+                        {routeLabel(route)} vs {routeLabel(other)}
+                      </Link>
+                    </li>
+                  ))}
+              </ul>
+            </nav>
+          )}
           <p className="mt-4 text-center">
             <Link href="/routes" className="inline-flex items-center gap-1.5 text-body font-semibold hover:text-ink">
               Routes for every token
