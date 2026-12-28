@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Platform, TextInput, View } from 'react-native'
 
-import { typedAmount } from '@/features/hermes/amount'
+import { useAmountText } from '@/features/hermes/amount'
 import { syncHeld } from '@/features/hermes/alerts'
 import { useQuoteTracking } from '@/features/hermes/analytics'
 import { Hermes } from '@/features/hermes/api'
@@ -63,6 +63,7 @@ export default function DepositScreen() {
   const balance = useBalance(account?.address, token)
   const sol = useBalance(account?.address, 'SOL')
   const [input, setInput] = useState(preset ?? '')
+  const box = useAmountText(input, setInput)
   const [amount, setAmount] = useState(preset ?? '') // the typed amount, settled for quoting
   const [step, setStep] = useState<Step>({ kind: 'review' })
   // In-app events (features/hermes/analytics.ts): a quote asked for, and left unsigned if it closes before signing
@@ -257,8 +258,7 @@ export default function DepositScreen() {
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <TextInput
-              value={input}
-              onChangeText={(text) => setInput((was) => typedAmount(text) ?? was)}
+              {...box}
               placeholder="0.00"
               placeholderTextColor={c.placeholder}
               keyboardType="decimal-pad"

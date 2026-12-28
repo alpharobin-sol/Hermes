@@ -7,12 +7,12 @@ import { Check, Copy, Gift, Loader2 } from "lucide-react"
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { RouteLogo } from "@/components/route-logo"
-import { typedAmount } from "@/lib/amount"
 import { cn } from "@/lib/utils"
 import { ClaimAPI } from "@/lib/api/claim-api"
 import { reportUsage } from "@/lib/api/usage"
 import { ClaimError, claimErrorText, claimUrl, forgetLink, lockSecret, newLinkWallet, rememberLink, secretOf, updateLink } from "@/lib/claim-links"
 import { isDeclined, notSentText, sendAndWatch } from "@/lib/send-transaction"
+import { AmountInput } from "./amount-input"
 import { Notice, base64ToBytes } from "./deposit-dialog"
 import type { Position } from "./portfolio"
 
@@ -75,9 +75,7 @@ export function GiftDialog({
     setSponsor(false)
   }, [open])
 
-  const onAmount = (text: string) => {
-    const value = typedAmount(text)
-    if (value === null) return
+  const onAmount = (value: string) => {
     setAmount(value)
     setAll(false)
   }
@@ -232,14 +230,11 @@ export function GiftDialog({
                   </button>
                 </div>
                 <div className="flex items-center gap-3">
-                  <input
+                  <AmountInput
                     id="gift-amount"
-                    type="text"
-                    inputMode="decimal"
-                    autoComplete="off"
                     placeholder="0"
                     value={amount}
-                    onChange={(e) => onAmount(e.target.value)}
+                    onValue={onAmount}
                     disabled={busy}
                     className="min-w-0 flex-1 bg-transparent p-0 text-heading font-semibold text-foreground outline-none"
                   />

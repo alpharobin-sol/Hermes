@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 import { IS_DEVNET } from "@/lib/network"
 import type { YieldRoute } from "@/lib/api/yield-api"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
+import { AmountInput } from "./amount-input"
 import { Medallion, RouteRows, formatApy } from "./rate-board"
 import { RouteDetail } from "./route-detail"
 import { AmountMessages, PrimaryAction, QUICK_AMOUNTS, RouteNotes, isOverCap, type BalanceIssue } from "./deposit-panel"
@@ -150,14 +151,11 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
             )}
           </div>
           <div className="mt-1.5 flex items-center gap-3">
-            <input
+            <AmountInput
               id="mobile-amount"
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
               placeholder="0"
               value={amount}
-              onChange={(e) => onAmount(e.target.value)}
+              onValue={onAmount}
               aria-invalid={!!balanceIssue || overCap}
               className="min-w-0 flex-1 bg-transparent p-0 text-display-sm font-semibold text-foreground outline-none"
             />
