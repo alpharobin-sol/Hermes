@@ -51,7 +51,7 @@ Faults were fixed between rounds, and new ones were found each time, so the numb
 
 ## After graduation
 
-**28 December, psychology and UX.** Read the methods, then used Hermes instead of looking at it. Eight problems, seven fixed in a patch that is not live. Still Basic: it stays there until five people have been watched.
+**28 December, psychology and UX.** Read the methods, then used Hermes instead of looking at it. Eight problems, seven fixed and live the same day. Still Basic: it stays there until five people have been watched.
 
 ## Next
 
