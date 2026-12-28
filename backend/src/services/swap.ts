@@ -89,6 +89,8 @@ export interface SwapQuote {
   slippageBps: number;
   priceImpactPct: number; // in percent
   routeLabels: string[];
+  // The other router's price for the same swap, when Hermes asked it: what the next best route Hermes checked would pay
+  alt: { label: string; outAmount: bigint } | null;
   tipLamports: number; // the Jito tip a build adds, 0 for a quote no wallet will sign (swap depth)
   fee: SwapFee | null; // the fee levels it was quoted at, null for a background quote
   build: BuildResponse;
@@ -135,9 +137,12 @@ export async function quoteSwap(
   let size = learns ? await inputSize(inputMint, amount) : null;
   let learned = size ? await learnedSlippageBps(inputMint, outputMint, size, MAX_SLIPPAGE_BPS) : null;
   const build = (slippageBps: number | 'rtse') => clients[lane].get<BuildResponse>('/build', { params: { ...params, slippageBps } });
-  // DFlow's price, asked alongside Jupiter's build (services/dflow.ts)
+  // DFlow's price, asked alongside Jupiter's build (services/dflow.ts): for a swap a wallet will sign, to build the better
+  // route, and for a quote a wallet reviews, to say what the next best route would pay
   const asksDflow = signed && !options.maxAccounts;
-  const dflowPrice = asksDflow ? dflowOut(inputMint, outputMint, amount) : Promise.resolve(null);
+  const dflowPrice = lane === 'user' && !options.maxAccounts ? dflowOut(inputMint, outputMint, amount) : Promise.resolve(null);
+  const jupiterOut = (d: BuildResponse) => BigInt(d.outAmount);
+  let alt: SwapQuote['alt'] = null;
   let { data } = await build(learned ?? (options.slippage === 'rtse' ? 'rtse' : FIXED_SLIPPAGE_BPS));
   // The estimate looser than Hermes allows: build again at the cap
   if (learned === null && options.slippage === 'rtse' && Number(data?.slippageBps) > MAX_SLIPPAGE_BPS) {
@@ -157,9 +162,12 @@ export async function quoteSwap(
   // A second router (services/dflow.ts): DFlow's route at the same slippage, taken only when it pays out more and its
   // minimum is no lower. A swap sharing its transaction (maxAccounts) stays on Jupiter, whose route sizes are measured.
   // Its instructions are fetched only when its price beat Jupiter's, so a swap Jupiter wins waits on nothing more.
-  if (asksDflow && ((await dflowPrice) ?? 0n) > BigInt(data.outAmount)) {
+  const dflowQuoted = await dflowPrice;
+  if (dflowQuoted !== null && dflowQuoted > 0n) alt = { label: 'DFlow', outAmount: dflowQuoted };
+  if (asksDflow && (dflowQuoted ?? 0n) > jupiterOut(data)) {
     const other = await dflowBuild(inputMint, outputMint, amount, options.taker!, Number(data.slippageBps), levels?.cu ?? 'high', MAX_PRIORITY_FEE_LAMPORTS);
-    if (other && BigInt(other.outAmount) > BigInt(data.outAmount) && BigInt(other.otherAmountThreshold) >= BigInt(data.otherAmountThreshold)) {
+    if (other && BigInt(other.outAmount) > jupiterOut(data) && BigInt(other.otherAmountThreshold) >= BigInt(data.otherAmountThreshold)) {
+      alt = { label: 'Jupiter', outAmount: jupiterOut(data) };
       data = other as unknown as BuildResponse;
     }
   }
@@ -173,6 +181,7 @@ export async function quoteSwap(
     slippageBps: Number(data.slippageBps),
     priceImpactPct: Math.abs(Number(data.priceImpactPct)) * 100,
     routeLabels: (data.routePlan || []).map((step) => step.swapInfo?.label).filter((label): label is string => !!label),
+    alt,
     tipLamports: await tip,
     fee,
     build: data,
@@ -403,4 +412,14 @@ export function assertUserOnlySigner(transaction: string | undefined, userPublic
     logger.warn(`Swap for ${userPublicKey} had unexpected signers`);
     throw new DepositError('The swap provider returned an unexpected transaction. Try again shortly.', 502);
   }
+}
+
+/**
+ * What the route Hermes took pays over the next best one it checked, for the review: the other router, and how much
+ * less it pays in basis points. Undefined when Hermes asked no other router or it paid as much.
+ */
+export function beatOf(swap: { outAmount: bigint; alt: SwapQuote['alt'] }): { label: string; bps: number } | undefined {
+  if (!swap.alt || swap.alt.outAmount <= 0n || swap.alt.outAmount >= swap.outAmount) return undefined;
+  const bps = (Number(swap.outAmount - swap.alt.outAmount) / Number(swap.outAmount)) * 10_000;
+  return bps >= 0.01 && bps < 500 ? { label: swap.alt.label, bps: Math.round(bps * 100) / 100 } : undefined;
 }

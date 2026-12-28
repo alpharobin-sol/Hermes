@@ -21,7 +21,7 @@ import { solanaNetwork } from '../config/runtime';
 import { depositStatus, getRoute, InputToken, KAMINO_MAIN_MARKET, RouteConfig, TokenInfo, TOKENS } from '../registry/routes';
 import { connection, getRate } from './rates';
 import { createJupiterClient } from './jupiter';
-import { buildSwap, quoteSwap } from './swap';
+import { buildSwap, quoteSwap, beatOf } from './swap';
 import { tipSol } from './jito';
 import { DepositError, SimulationError } from './errors';
 import { assertKaminoOnly, loadLookupTables } from './kamino-deposit';
@@ -85,6 +85,7 @@ export interface WithdrawQuote {
   priceImpactPct: number;
   slippageBps: number;
   routeLabels: string[];
+  beat?: { label: string; bps: number }; // the next best route Hermes checked and how much less it pays, in basis points
   value: string | null; // staking tokens: what they are worth in their pool, in SOL, so the exit cost shows
   held: string; // the whole position, in inputToken
   available: string | null; // lending: what the reserve can pay out right now, in the route's token
@@ -120,6 +121,7 @@ export interface WithdrawFinish {
   minOutAmount: string;
   cost: number;
   routeLabels: string[];
+  beat?: { label: string; bps: number }; // the next best route Hermes checked and how much less it pays, in basis points
   jitoTipSol: number | null;
 }
 
@@ -195,6 +197,7 @@ async function quoteStaked(route: RouteConfig, request: WithdrawRequest, user: P
     priceImpactPct,
     slippageBps: swap.slippageBps,
     routeLabels: swap.routeLabels,
+    beat: beatOf(swap),
     value: tokenValue ? new Decimal(inAmount).mul(tokenValue).toFixed(9) : null,
     held: ui(held, receipt.decimals),
     available: null,
@@ -640,6 +643,7 @@ async function quoteHeldSwap(route: RouteConfig, request: WithdrawRequest, user:
     priceImpactPct: swap.priceImpactPct,
     slippageBps: swap.slippageBps,
     routeLabels: swap.routeLabels,
+    beat: beatOf(swap),
     value: down(value, token.decimals).toFixed(),
     held: heldAmount,
     available: null,
@@ -694,6 +698,7 @@ async function withSwap(route: RouteConfig, exit: WithdrawQuote, receive: TokenI
     priceImpactPct: swap.priceImpactPct,
     slippageBps: swap.slippageBps,
     routeLabels: swap.routeLabels,
+    beat: beatOf(swap),
     withdrawn: exit.outAmount,
     // One transaction sells all but a hair of what the withdrawal pays out; that hair stays in the wallet
     leftover: steps === 1 ? ui(withdrawn - sold, token.decimals) : null,
@@ -755,6 +760,7 @@ async function withdrawAndSwap(
       priceImpactPct: swap.priceImpactPct,
       slippageBps: swap.slippageBps,
       routeLabels: swap.routeLabels,
+      beat: beatOf(swap),
       withdrawn: exit.quote.outAmount,
       cost,
       jitoTipSol: tipSol(fused.tipLamports),
@@ -808,6 +814,7 @@ export async function finishWithdrawal(request: WithdrawRequest & { signature: s
     minOutAmount: done.minOutAmount,
     cost: done.cost,
     routeLabels: done.swap.routeLabels,
+    beat: beatOf(done.swap),
     jitoTipSol: tipSol(done.built.tipLamports),
   };
 }

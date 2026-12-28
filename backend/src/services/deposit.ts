@@ -64,6 +64,7 @@ export interface DepositQuote {
   slippageBps: number;
   routeLabels: string[];
   compared: { method: DepositMethod; label: string; outAmount: string }[]; // other paths quoted for this deposit
+  beat?: { label: string; bps: number }; // the next best route Hermes checked and how much less it pays, in basis points
   position: string | null; // where a lending deposit is held (e.g. "Kamino Lend") when no token reaches the wallet
   setupCostSol: string | null; // one-time account rent in SOL, when known (lending quotes with a wallet)
   jitoTipSol?: number | null; // a swap's Jito tip (services/jito.ts)
@@ -250,6 +251,14 @@ export class DepositService {
       label: other.quote.method === 'jupiter-swap' ? (other.quote.routeLabels[0] === 'DFlow' ? 'DFlow' : 'Jupiter') : other.quote.routeLabels[0],
       outAmount: other.quote.outAmount,
     }));
+    // The swap's other router, priced at the same moment (services/swap.ts): one more path Hermes checked
+    for (const candidate of candidates) {
+      const swap = candidate.swap;
+      if (!swap?.alt || swap.alt.outAmount <= 0n || swap.outAmount <= 0n) continue;
+      // In UI units, scaled from the swap's own quote
+      const altOut = new Decimal(candidate.quote.outAmount).mul(swap.alt.outAmount.toString()).div(swap.outAmount.toString());
+      if (altOut.lt(best.quote.outAmount)) best.quote.compared.push({ method: 'jupiter-swap', label: swap.alt.label, outAmount: altOut.toFixed() });
+    }
     return best;
   }
 

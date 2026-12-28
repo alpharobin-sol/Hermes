@@ -34,7 +34,7 @@ router.get('/:address', async (req: Request, res: Response) => {
 
 /**
  * GET /api/portfolio/:address/saved
- * What Hermes's route choice saved this wallet on deposits that landed: on each, what the path it took was expected to
+ * What Hermes's route choice saved this wallet on deposits, withdrawals and Reroutes that landed: on each, what the path it took was expected to
  * land over the best other path Hermes quoted for it, in dollars when it was built. Read from Hermes's own record of
  * the transactions it built (services/transactions.ts), so only deposits since that record began count.
  */
@@ -53,7 +53,7 @@ router.get('/:address/saved', async (req: Request, res: Response) => {
               count(*) filter (where t.saved_amount > 0)::int as routed,
               count(*)::int as deposits
          from transactions t join wallets w on w.id = t.wallet_id
-        where w.address = $1 and t.kind = 'deposit' and t.status in ('confirmed', 'finalized')`,
+        where w.address = $1 and t.kind in ('deposit', 'split', 'withdraw', 'move', 'move-out') and t.status in ('confirmed', 'finalized')`,
       [address]
     );
     const r = rows[0];

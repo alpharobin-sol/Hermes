@@ -54,6 +54,7 @@ export interface SwapExpect {
   tipLamports: number; // the tip quoted; what landed is read from the transaction (a swap too large for it has none)
   deposited?: string; // what a deposit in the same transaction took of the output, base units
   fee?: SwapFee; // the fee levels it was built at, so its landing counts toward them
+  edge?: number; // what this route paid over the next best one Hermes checked, as a share of what it pays
 }
 
 // Jupiter's priority fee level and Jito's tip percentile a swap was built at. tip null: no tip (MEV protection off).
@@ -121,7 +122,7 @@ export async function swapSize(input: string, output: string, inAmount: bigint, 
  */
 export function expectSwap(
   swap: { programId: string; data: string },
-  quote: { inputMint: string; outputMint: string; outAmount: bigint; minOutAmount: bigint; slippageBps: number; routeLabels: string[]; tipLamports: number },
+  quote: { inputMint: string; outputMint: string; outAmount: bigint; minOutAmount: bigint; slippageBps: number; routeLabels: string[]; tipLamports: number; alt?: { outAmount: bigint } | null },
   size: SwapExpect['size'],
   learned: boolean,
   fee: SwapFee | null = null
@@ -142,6 +143,9 @@ export function expectSwap(
       learned,
       tipLamports: quote.tipLamports,
       ...(fee ? { fee } : {}),
+      ...(quote.alt && quote.alt.outAmount > 0n && quote.alt.outAmount < quote.outAmount
+        ? { edge: Number(quote.outAmount - quote.alt.outAmount) / Number(quote.outAmount) }
+        : {}),
     },
   });
 }

@@ -32,6 +32,7 @@ export interface MoveQuote {
   breakEvenDays: number | null // 0: no cost to make back. null: the new route earns less, or the token changes
   priceImpactPct: number
   routeLabels: string[]
+  beat?: { label: string; bps: number } // the next best route Hermes checked, and how much less it pays
   rentBackSol: string | null // a full exit closes the account and returns its rent
   available: string | null // lending: what can leave the old route right now
   firstKaminoDeposit: boolean // step 2 into Kamino Lend may pay one-time account rent

@@ -19,6 +19,7 @@ export interface WithdrawQuote {
   priceImpactPct: number
   slippageBps: number
   routeLabels: string[]
+  beat?: { label: string; bps: number } // the next best route Hermes checked, and how much less it pays
   value: string | null // a token in the wallet: what it is worth in the route's token (a staking token in its pool)
   held: string // the whole position, in inputToken
   available: string | null // lending: what can leave right now
@@ -49,6 +50,7 @@ export interface WithdrawFinish {
   minOutAmount: string
   cost: number
   routeLabels: string[]
+  beat?: { label: string; bps: number } // the next best route Hermes checked, and how much less it pays
   jitoTipSol?: number | null
   usageId?: string | null
 }

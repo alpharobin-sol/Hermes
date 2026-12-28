@@ -7,7 +7,7 @@ import { depositCap, depositStatus, getRoute, InputToken, RouteConfig, routeDepo
 import { connection, getRate, tokenPrices } from './rates';
 import { DepositError } from './errors';
 import depositService, { DepositQuote, DepositTransaction } from './deposit';
-import { buildSwap, quoteSwap, SwapQuote } from './swap';
+import { buildSwap, quoteSwap, SwapQuote, beatOf } from './swap';
 import { solReserve, swapSolReserve } from './sol-reserve';
 import { tipSol } from './jito';
 import { depositRoom } from './market';
@@ -52,6 +52,7 @@ export interface PayPlan {
   priceImpactPct: number;
   slippageBps: number;
   routeLabels: string[];
+  beat?: { label: string; bps: number }; // the next best route Hermes checked and how much less it pays, in basis points
   steps: 1 | 2; // signatures: expected on a quote, built on a build
   jitoTipSol: number | null; // the swap's Jito tip (services/jito.ts)
   // A position paid for in one transaction: what the swap is expected to buy above the minimum the deposit puts in.
@@ -246,6 +247,7 @@ async function plan(
       priceImpactPct: swap.priceImpactPct,
       slippageBps: swap.slippageBps,
       routeLabels: swap.routeLabels,
+      beat: beatOf(swap),
       compared: [],
       position: null,
       setupCostSol: null,
@@ -281,6 +283,7 @@ async function plan(
         priceImpactPct: swap.priceImpactPct,
         slippageBps: swap.slippageBps,
         routeLabels: swap.routeLabels,
+        beat: beatOf(swap),
         steps,
         jitoTipSol: tipSol(swap.tipLamports),
         leftover: !direct && steps === 1 && value ? down(value.minus(deposit.inAmount), token.decimals).toFixed() : null,
@@ -387,6 +390,7 @@ async function swapAndDeposit(
             priceImpactPct: swap.priceImpactPct,
             slippageBps: swap.slippageBps,
             routeLabels: swap.routeLabels,
+            beat: beatOf(swap),
             steps: 1,
             jitoTipSol: tipSol(fused.tipLamports),
             leftover: down(new Decimal(swapOut).minus(inAmount), token.decimals).toFixed(),

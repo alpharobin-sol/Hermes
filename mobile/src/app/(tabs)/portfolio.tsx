@@ -332,7 +332,7 @@ function Totals({
               value: saved ? usdText(saved.usd) : '—',
               note:
                 saved && saved.routed > 0
-                  ? `best path on ${saved.routed} of ${saved.deposits} deposits`
+                  ? `best route on ${saved.routed} of ${saved.deposits} transactions`
                   : 'against the next best path',
             },
             { label: 'Hermes fee', value: '$0', note: 'on every route' },

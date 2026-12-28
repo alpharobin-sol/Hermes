@@ -19,7 +19,7 @@ import { reportUsage } from "@/lib/api/usage"
 import { TokenToggle, tokenChoices } from "./token-toggle"
 import { PriceCheck } from "./price-check"
 import { useQuoteTracking } from "./use-quote-tracking"
-import { routerLabel } from "@/lib/router-label"
+import { edgeText, routerLabel } from "@/lib/router-label"
 
 // Withdraw from a position in the wallet, the way a deposit works in reverse: Hermes builds the transaction and the
 // wallet signs it. Staking tokens swap back to SOL on Jupiter. Kamino Lend and Jupiter Lend pay the token back.
@@ -385,6 +385,7 @@ export function WithdrawDialog({
                 ) : (
                   <Row label="Quote">{swapped ? swapLabel(quote.routeLabels) : quote.position}</Row>
                 )}
+                {edgeText(quote.beat) && <Row label="Next best route">{edgeText(quote.beat)}</Row>}
                 {quote.method === "jupiter-swap" && quote.value && (
                   <Row label={lending ? "Worth" : "Worth in the pool"}>
                     {amountText(quote.value)} {position.token}
