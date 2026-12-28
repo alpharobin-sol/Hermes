@@ -4,6 +4,7 @@ import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { XIcon } from 'lucide-react'
 
+import { useReturnFocus } from '@/lib/return-focus'
 import { cn } from '@/lib/utils'
 
 function Dialog({
@@ -64,6 +65,7 @@ function DialogContent({
   showCloseButton?: boolean
   phoneSheet?: boolean
 }) {
+  const focus = useReturnFocus(props)
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -75,6 +77,7 @@ function DialogContent({
           phoneSheet && PHONE_SHEET,
         )}
         {...props}
+        {...focus}
       >
         {children}
         {showCloseButton && (
