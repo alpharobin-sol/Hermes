@@ -86,6 +86,8 @@ Build three compositions that differ in structure, not colour. For each, name th
 
 **Listen to it.** Do the task by keyboard and record only focus and live regions. Each step of a payment is said once, a countdown never is, and focus never falls out of a pop-up.
 
+**Slow the phone down.** Time the main tap with the processor slowed four times (`design-university/evaluations/speed-pick.cjs`): 200ms at most. Nothing hidden may build, fetch or draw.
+
 **Answer first.** After someone acts, the result comes into view on the smallest phone. Keep in sight the one control that changes what the numbers mean. Fold the rest behind a label that says what is chosen now. When a dialog closes, focus goes back to what opened it.
 
 **Answer first.** After someone acts, the result comes into view on the smallest phone. Keep in sight the one control that changes what the numbers mean. Fold the rest behind a label that says what is chosen now. When a dialog closes, focus goes back to what opened it.

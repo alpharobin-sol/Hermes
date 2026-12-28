@@ -59,6 +59,8 @@ Faults were fixed between rounds, and new ones were found each time, so the numb
 
 **28 December, eyes closed.** A deposit by keyboard and announcements alone. Six problems, three serious. Five fixed in a patch, not live. Still no real screen reader and no real person.
 
+**28 December, speed.** A cheap phone on a slow signal. Loading passes. Picking a route went from 392 to 56 milliseconds in a patch, not live. No real phone yet.
+
 ## Next
 
 Real Hermes work, one piece at a time, with the owner's notes going into `lessons-learned/`.

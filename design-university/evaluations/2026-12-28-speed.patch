@@ -1,0 +1,84 @@
+diff --git a/frontend/components/app/mobile-deposit.tsx b/frontend/components/app/mobile-deposit.tsx
+index cfe3ab6..4bba356 100644
+--- a/frontend/components/app/mobile-deposit.tsx
++++ b/frontend/components/app/mobile-deposit.tsx
+@@ -273,7 +273,7 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
+ 
+         {/* The button stays at the foot of the screen while the card is in view, so it is in reach with every route
+             listed or the route's details open, and settles at the card's foot */}
+-        <div data-sticky-action className="sticky bottom-0 z-10 -mx-3 -mb-3 flex flex-col gap-2.5 rounded-b-card bg-card px-3 pb-3 pt-2 before:pointer-events-none before:absolute before:inset-x-0 before:-top-3 before:h-3 before:bg-linear-to-t before:from-card before:to-transparent">
++        <div data-sticky-action className="sticky bottom-0 z-10 -mx-3 -mb-3 flex flex-col gap-2.5 rounded-b-card bg-card px-3 pb-4 pt-2 before:pointer-events-none before:absolute before:inset-x-0 before:-top-3 before:h-3 before:bg-linear-to-t before:from-card before:to-transparent">
+           {splitting ? (
+             <SplitAction
+               split={split!}
+diff --git a/frontend/components/app/route-detail.tsx b/frontend/components/app/route-detail.tsx
+index f4910e5..cd93ea8 100644
+--- a/frontend/components/app/route-detail.tsx
++++ b/frontend/components/app/route-detail.tsx
+@@ -22,6 +22,7 @@ import { MarketCheckAPI, type MarketCheck } from "@/lib/api/market-check-api"
+ import { MarketCheckCredits, tokenControlFacts, venuesSummary, VenuesTable } from "./market-check"
+ import { Medallion, formatApy } from "./rate-board"
+ import { SafetyBreakdown, SafetyParts, riskLevel } from "./safety"
++import { WhenNear } from "./when-near"
+ 
+ // The picked route beside the list on a laptop or desktop, the way Titan shows the picked token's chart and stats
+ // between its token list and its swap card (owner's ask, 6 Dec 2026: fill the screen like Titan and Gloam). Live
+@@ -242,7 +243,9 @@ function Detail({ route, sameToken, inCard }: { route: YieldRoute; sameToken: Yi
+ 
+       <DepositCosts route={route} />
+ 
+-      <History route={route} />
++      <WhenNear height={620}>
++        <History route={route} />
++      </WhenNear>
+ 
+       <div data-tour={inCard ? undefined : "score"} className="px-4 pb-6 pt-3 @md:px-5 @2xl:px-6">
+         {route.safety ? (
+@@ -259,13 +262,18 @@ function Detail({ route, sameToken, inCard }: { route: YieldRoute; sameToken: Yi
+         )}
+       </div>
+ 
+-      <RouteGlobe routeId={route.id} routeName={route.name} />
++      {/* The heaviest part of the page: a 3D scene and its map, built again for every route picked */}
++      <WhenNear height={580}>
++        <RouteGlobe routeId={route.id} routeName={route.name} />
++      </WhenNear>
+ 
+-      <OnTheMarket route={route} />
++      <WhenNear height={3300}>
++        <OnTheMarket route={route} />
+ 
+-      <MarketCheckBlock route={route} />
++        <MarketCheckBlock route={route} />
+ 
+-      <Market route={route} />
++        <Market route={route} />
++      </WhenNear>
+ 
+       {inCard && (
+         <div className="px-4 pb-4 @md:px-5">
+diff --git a/frontend/components/app/when-near.tsx b/frontend/components/app/when-near.tsx
+new file mode 100644
+index 0000000..4d75449
+--- /dev/null
++++ b/frontend/components/app/when-near.tsx
+@@ -0,0 +1,19 @@
++"use client"
++
++import { useEffect, useRef, useState, type ReactNode } from "react"
++
++// Holds back a heavy section until it is about to come into view: a chart, the 3D globe, a table with its own request.
++// A section that is never shown never runs, such as the picked route's column on a phone, where it is hidden. The empty
++// box keeps about the section's height, so the page doesn't grow under the reader.
++export function WhenNear({ height, children }: { height: number; children: ReactNode }) {
++  const box = useRef<HTMLDivElement>(null)
++  const [near, setNear] = useState(false)
++  useEffect(() => {
++    const node = box.current
++    if (!node || near) return
++    const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && setNear(true), { rootMargin: "400px 0px" })
++    observer.observe(node)
++    return () => observer.disconnect()
++  }, [near])
++  return near ? children : <div ref={box} aria-hidden="true" style={{ minHeight: height }} />
++}
