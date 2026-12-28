@@ -22,7 +22,8 @@ One section a faculty: what holds, what is harder, where we did it, how it goes 
 - **At each step ask four things:** will they want this step, will they see the control, will they know it is the one, will they see it worked ([NN/g](https://www.nngroup.com/articles/cognitive-walkthroughs/))? One no is a fail.
 - **Errors:** prevent the slip first. "Are you sure?" gets clicked by habit ([MIT 6.813](https://web.mit.edu/6.813/www/sp18/classes/04-safety/)). When something fails, keep what was typed and say what to do next.
 - **Hiding a control costs taps:** keep the one that changes the numbers, fold the rest, and say on the fold what is chosen ([NN/g](https://www.nngroup.com/articles/ten-usability-heuristics/): recognition over recall, visible status).
-- **Did it:** `portfolio/routes-first`, `portfolio/booking`, the field in `portfolio/parts`, and a walk through Hermes itself in `evaluations/2026-12-28-ux.md`: eight problems, one that turns 1,5 SOL into 15.
+- **Empty screens** say what goes here and give the way in ([NN/g](https://www.nngroup.com/articles/empty-state-interface-design/)). **Asking permission** works best with the reason first ([NN/g](https://www.nngroup.com/articles/permission-requests/)).
+- **Did it:** `evaluations/2026-12-28-when-it-breaks.md`, `portfolio/routes-first`, `portfolio/booking`, the field in `portfolio/parts`, and a walk through Hermes itself in `evaluations/2026-12-28-ux.md`: eight problems, one that turns 1,5 SOL into 15.
 - **Goes wrong:** we have tested with nobody. A reviewer reading screens is not a user doing a task.
 
 ## IV. Product design. Practised

@@ -55,6 +55,8 @@ Faults were fixed between rounds, and new ones were found each time, so the numb
 
 **28 December, layout on small phones.** Three layouts built in the real app and measured, then a fourth from the best. Two whole routes in view where there were none. In `portfolio/routes-first`. Not live.
 
+**28 December, when it breaks.** Alerts, Portfolio, Settings and the reviews, with the network cut. Four problems, one a dead end at the last step. Three fixed in a patch, not live.
+
 ## Next
 
 Real Hermes work, one piece at a time, with the owner's notes going into `lessons-learned/`.

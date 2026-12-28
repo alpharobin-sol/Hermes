@@ -82,6 +82,10 @@ Build three compositions that differ in structure, not colour. For each, name th
 
 **Use it before you judge it.** Do the real task on a 390 by 664 phone, then with the keyboard alone. Type a comma, a minus and nothing. Cut the network. Decline in the wallet. A screen that looks right can still turn 1,5 into 15.
 
+**Break it at every step.** Cut the network at the first screen, the last one and between. Each failure says what happened in plain words, what is safe, and has a button that works. Tell "no answer" (try again) from "no" (don't).
+
+**Break it at every step.** Cut the network at the first screen, the last one and between. Each failure says what happened in plain words, what is safe, and has a button that works. Tell "no answer" (try again) from "no" (don't).
+
 **Answer first.** After someone acts, the result comes into view on the smallest phone. Keep in sight the one control that changes what the numbers mean. Fold the rest behind a label that says what is chosen now. When a dialog closes, focus goes back to what opened it.
 
 **Answer first.** After someone acts, the result comes into view on the smallest phone. Keep in sight the one control that changes what the numbers mean. Fold the rest behind a label that says what is chosen now. When a dialog closes, focus goes back to what opened it.

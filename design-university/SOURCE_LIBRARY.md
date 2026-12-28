@@ -70,6 +70,10 @@ Course and method pages, not the teaching itself. Reading a syllabus is not taki
 | [MIT 6.813, safety](https://web.mit.edu/6.813/www/sp18/classes/04-safety/) and [user testing](https://web.mit.edu/6.813/www/sp18/classes/12-user-testing/) | Extracts | Prevent slips. Ask people to think aloud |
 | [NN/g, ten heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/) | Most | Show status. Let people recognise, not remember |
 | [MIT 6.813, efficiency](https://web.mit.edu/6.813/www/sp18/classes/03-efficiency/) | Extracts | Near and large is quick to reach. Put what is needed next close by |
+| [NN/g, error messages](https://www.nngroup.com/articles/error-message-guidelines/) | Part | Near the fault, in plain words, and not too early |
+| [NN/g, errors in forms](https://www.nngroup.com/articles/errors-forms-design-guidelines/) | Part | Check a field once it is left, and show the fix beside it |
+| [NN/g, empty states](https://www.nngroup.com/articles/empty-state-interface-design/) | Part | Status, a cue, a way in |
+| [NN/g, permission requests](https://www.nngroup.com/articles/permission-requests/) | Part | Give the reason before the browser asks |
 | [GOV.UK, error message](https://design-system.service.gov.uk/components/error-message/) | Part | Keep what was typed. Don't blame the user for a service fault |
 | [WCAG 2.2, what's new](https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/) | Most | Focus must not be hidden. Targets 24px or spaced |
 
