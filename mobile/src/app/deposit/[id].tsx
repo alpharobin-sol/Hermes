@@ -12,7 +12,14 @@ import { useBalance, useRoutes, useStable, useStatus } from '@/features/hermes/d
 import { stableWarning } from '@/features/hermes/market-cards'
 import { amountText, pctText } from '@/features/hermes/format'
 import { markStep } from '@/features/hermes/onboarding'
-import { incidentNote, largeShareNote, liveWarning, routeLabel, routePaused, type DepositToken } from '@/features/hermes/routes'
+import {
+  incidentNote,
+  largeShareNote,
+  liveWarning,
+  routeLabel,
+  routePaused,
+  type DepositToken,
+} from '@/features/hermes/routes'
 import {
   decodeTransaction,
   errorText,

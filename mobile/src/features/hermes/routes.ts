@@ -118,7 +118,8 @@ export function explainRoute(route: Route): { what: string; yieldFrom: string; o
   if (route.protocol === 'onre') {
     return {
       what: 'Your USDC buys ONyc from OnRe at its NAV, in one transaction. ONyc stays in your wallet and is worth a little more USDC each day.',
-      yieldFrom: 'Premiums from reinsurance that OnRe, a reinsurer licensed in Bermuda, writes, and the return on the collateral held behind it.',
+      yieldFrom:
+        'Premiums from reinsurance that OnRe, a reinsurer licensed in Bermuda, writes, and the return on the collateral held behind it.',
       out: 'Sell ONyc for USDC on Jupiter from Portfolio. OnRe also redeems ONyc for USDC on request.',
     }
   }
@@ -212,6 +213,10 @@ export function largeShareNote(route: Route, amount: number): string | null {
   const share = amount / route.tvl
   if (share < LARGE_SHARE) return null
   const size =
-    share >= 2 ? `${Math.round(share)} times what` : share >= 1 ? 'more than everything' : `${Math.round(share * 100)}% of what`
+    share >= 2
+      ? `${Math.round(share)} times what`
+      : share >= 1
+        ? 'more than everything'
+        : `${Math.round(share * 100)}% of what`
   return `This is ${size} ${route.name} holds today. A deposit this large can lower its rate once it lands.`
 }
