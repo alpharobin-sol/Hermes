@@ -862,13 +862,6 @@ export default function HomeScreen() {
                 {blocked ?? `Review ${splitting ? 'split' : 'deposit'}${beta ? ' · beta' : ''}`}
               </Button>
             )}
-            {beta && cap != null ? (
-              <Txt muted style={{ ...type.small, textAlign: 'center' }}>
-                {splitting
-                  ? `Max ${cap.toLocaleString('en-US')} ${token} in all while in beta`
-                  : `Max ${cap.toLocaleString('en-US')} ${token} per deposit`}
-              </Txt>
-            ) : null}
           </View>
         </Panel>
 

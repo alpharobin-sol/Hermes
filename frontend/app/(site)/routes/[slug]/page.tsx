@@ -120,7 +120,6 @@ function questions(route: YieldRoute): { question: string; answer: string }[] {
     route.category === "liquid-staking"
       ? "It moves as Solana's staking rewards change from one epoch to the next."
       : "It moves as borrowers borrow more or less."
-  const cap = route.depositCap ? ` In beta, up to ${route.depositCap.toLocaleString("en-US")} ${route.token} per deposit.` : ""
   return [
     {
       question: `What is the ${label} APY today?`,
@@ -132,7 +131,7 @@ function questions(route: YieldRoute): { question: string; answer: string }[] {
     },
     {
       question: `How do I deposit into ${label}?`,
-      answer: `Open it in Hermes, connect your wallet and type an amount. Hermes builds the deposit, simulates it, and your wallet signs it. The funds go straight to ${route.name}, never through Hermes.${cap}`,
+      answer: `Open it in Hermes, connect your wallet and type an amount. Hermes builds the deposit, simulates it, and your wallet signs it. The funds go straight to ${route.name}, never through Hermes.`,
     },
     {
       question: `How do I get out of ${label}?`,
@@ -289,7 +288,7 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
             </div>
             <ul className="m-0 mt-6 flex list-none flex-wrap justify-center gap-x-5 gap-y-2 p-0 text-small font-medium">
               {[
-                route.depositCap ? `Beta: up to ${route.depositCap.toLocaleString("en-US")} ${route.token} per deposit` : "Beta",
+                "Beta",
                 "No Hermes fee today",
                 "You sign in your own wallet",
               ].map((fact) => (

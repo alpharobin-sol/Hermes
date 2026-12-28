@@ -151,7 +151,7 @@ export default async function SeekerPage() {
           ))}
         </ul>
         <p className="mx-auto mt-8 max-w-[720px] text-balance text-center text-small text-muted-foreground">
-          Free in the Solana dApp Store as {SEEKER_PACKAGE}. No Hermes fee today. Mainnet beta: deposits move real funds and are capped per deposit, so
+          Free in the Solana dApp Store as {SEEKER_PACKAGE}. No Hermes fee today. Mainnet beta: deposits move real funds, so
           start small.
         </p>
       </section>
