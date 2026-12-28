@@ -446,7 +446,10 @@ export async function buildClaim(request: { link: string; recipient: string }): 
       400
     );
   }
-  const refund = sender ?? recipient;
+  // When the claimer's wallet signs, every lamport the claim frees goes to that wallet: a wallet's scanner then sees a
+  // transaction that only adds to the signer, never one that sends rent to an address it doesn't know, which is how
+  // drainers close accounts. A sponsored claim is signed by the link alone, so its rent and leftover SOL go home.
+  const refund = sponsored ? (sender ?? recipient) : recipient;
   const payer = sponsored ? link : recipient;
 
   const instructions: TransactionInstruction[] = [];
