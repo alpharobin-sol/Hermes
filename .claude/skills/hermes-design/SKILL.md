@@ -80,6 +80,10 @@ Build three compositions that differ in structure, not colour. For each, name th
 
 ## 9. Critique, in this order
 
+**Use it before you judge it.** Do the real task on a 390 by 664 phone, then with the keyboard alone. Type a comma, a minus and nothing. Cut the network. Decline in the wallet. A screen that looks right can still turn 1,5 into 15.
+
+**Use it before you judge it.** Do the real task on a 390 by 664 phone, then with the keyboard alone. Type a comma, a minus and nothing. Cut the network. Decline in the wallet. A screen that looks right can still turn 1,5 into 15.
+
 1. Say it back: what does a stranger learn in two seconds? Is it the argument from step 1?
 2. Blur it. What survives, and is it the right thing?
 3. View it at 360px wide, then at full size. Look at the picture, not the code.

@@ -60,4 +60,15 @@ Course and method pages, not the teaching itself. Reading a syllabus is not taki
 | [Interaction Design Foundation, hierarchy](https://ixdf.org/literature/topics/visual-hierarchy) | Part | Lower everything else before raising the hero |
 | Parsons | Refused | Nothing |
 
+## Psychology and UX, 28 December
+
+| Source | Read | Kept |
+| --- | --- | --- |
+| [NN/g, cognitive walkthroughs](https://www.nngroup.com/articles/cognitive-walkthroughs/) | Most | Four questions at each step |
+| [NN/g, severity ratings](https://www.nngroup.com/articles/how-to-rate-the-severity-of-usability-problems/) | Most | How often, how bad, how long it lasts. One judge isn't enough |
+| [MIT 6.813, learnability](https://web.mit.edu/6.813/www/sp18/classes/02-learnability/) | Part | People learn by doing, with a goal already in mind |
+| [MIT 6.813, safety](https://web.mit.edu/6.813/www/sp18/classes/04-safety/) and [user testing](https://web.mit.edu/6.813/www/sp18/classes/12-user-testing/) | Extracts | Prevent slips. Ask people to think aloud |
+| [GOV.UK, error message](https://design-system.service.gov.uk/components/error-message/) | Part | Keep what was typed. Don't blame the user for a service fault |
+| [WCAG 2.2, what's new](https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/) | Most | Focus must not be hidden. Targets 24px or spaced |
+
 `node evaluations/links.mjs` asks for every address here and prints the answers.

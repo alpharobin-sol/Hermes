@@ -49,6 +49,10 @@ Faults were fixed between rounds, and new ones were found each time, so the numb
 3. Hand drawing and character animation beyond one simple creature.
 4. The film's sound was checked by measurement, not by ear.
 
+## After graduation
+
+**28 December, psychology and UX.** Read the methods, then used Hermes instead of looking at it. Eight problems, seven fixed in a patch that is not live. Still Basic: it stays there until five people have been watched.
+
 ## Next
 
 Real Hermes work, one piece at a time, with the owner's notes going into `lessons-learned/`.
