@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useWallet } from "@solana/wallet-adapter-react"
-import { useWalletModal } from "@solana/wallet-adapter-react-ui"
+import { ConnectWalletDialog } from "./wallet-connect/CustomConnectKit"
+import { typedAmount } from "@/lib/amount"
 import { RefreshCw } from "lucide-react"
 
 import { YieldAPI, type SolReserveDetail, type YieldRoute } from "@/lib/api/yield-api"
@@ -46,7 +47,7 @@ function updatedLabel(routes: YieldRoute[]): string | null {
 export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | null }) {
   const { balances, isConnected, refresh: refreshBalances } = useTokenBalances()
   const { publicKey } = useWallet()
-  const { setVisible: setWalletModalVisible } = useWalletModal()
+  const [walletModalVisible, setWalletModalVisible] = useState(false)
   const { setIsLoading } = useLoading()
 
   const [routes, setRoutes] = useState<YieldRoute[]>(initialRoutes ?? [])
@@ -111,7 +112,8 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
       .catch((err) => {
         if (err?.name === "AbortError") return
         setRoutes([])
-        setError(err instanceof Error ? err.message : "Failed to load yields")
+        console.warn("Rates failed", err)
+        setError("Hermes didn't answer. Your funds aren't affected. Check your connection, then try again.")
       })
       .finally(() => {
         if (!controller.signal.aborted) {
@@ -172,6 +174,10 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
         .sort(match ? compareMatch(horizon) : compareRoutes(sortBy === "apy" ? "apy" : "safety")),
     [walletRoutes, selectedToken.symbol, sortBy, match, horizon]
   )
+  const typeAmount = (text: string) => {
+    const value = typedAmount(text)
+    if (value !== null) setAmount(value)
+  }
   const numericAmount = useMemo(() => {
     const parsed = Number.parseFloat(amount.replace(/,/g, ""))
     return isNaN(parsed) || parsed < 0 ? 0 : parsed
@@ -521,7 +527,7 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
         token={selectedToken}
         onToken={handleToken}
         amount={amount}
-        onAmount={setAmount}
+        onAmount={typeAmount}
         numericAmount={numericAmount}
         isConnected={isConnected}
         balanceKnown={balanceKnown}
@@ -598,7 +604,7 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
         tokens={tokens}
         onToken={handleToken}
         amount={amount}
-        onAmount={setAmount}
+        onAmount={typeAmount}
         numericAmount={numericAmount}
         isConnected={isConnected}
         balanceKnown={balanceKnown}
@@ -617,6 +623,7 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
         className="sticky-column max-lg:hidden lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-3 xl:row-span-1"
       />
 
+      <ConnectWalletDialog open={walletModalVisible} onOpenChange={setWalletModalVisible} />
       <Onboarding route={selectedRoute} onConnect={() => setWalletModalVisible(true)} onDeposit={focusAmount} />
 
       {matchOpen && (

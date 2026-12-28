@@ -6,6 +6,7 @@ import { useConnection, useWallet } from "@solana/wallet-adapter-react"
 import { VersionedTransaction } from "@solana/web3.js"
 import { ExternalLink, Loader2 } from "lucide-react"
 
+import { typedAmount } from "@/lib/amount"
 import { cn } from "@/lib/utils"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { WithdrawAPI, type WithdrawFinish, type WithdrawQuote } from "@/lib/api/withdraw-api"
@@ -151,8 +152,9 @@ export function WithdrawDialog({
   }, [open, wallet, amount, all, receive, position.routeId])
 
   const held = quote ? Number(quote.held) : heldStart
-  const onAmount = (value: string) => {
-    if (!/^\d*\.?\d*$/.test(value)) return
+  const onAmount = (text: string) => {
+    const value = typedAmount(text)
+    if (value === null) return
     setAmount(value)
     setAll(false)
     if (!value) {

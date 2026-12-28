@@ -4,6 +4,7 @@ import { router, useIsFocused, useLocalSearchParams } from 'expo-router'
 import { useEffect, useRef, useState, type ComponentRef } from 'react'
 import { Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native'
 
+import { typedAmount } from '@/features/hermes/amount'
 import { AlertChannels, followRoute, useAlertState } from '@/features/hermes/alert-channels'
 import { unwatch } from '@/features/hermes/alerts'
 import { track, useAnalyticsPage } from '@/features/hermes/analytics'
@@ -553,7 +554,7 @@ export default function HomeScreen() {
                 ref={amountRef}
                 value={input}
                 onChangeText={(text) => {
-                  setInput(text.replace(',', '.').replace(/[^0-9.]/g, ''))
+                  setInput((was) => typedAmount(text) ?? was)
                   setQuick(null)
                 }}
                 placeholder="0"
