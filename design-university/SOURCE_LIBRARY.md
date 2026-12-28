@@ -74,6 +74,9 @@ Course and method pages, not the teaching itself. Reading a syllabus is not taki
 | [NN/g, errors in forms](https://www.nngroup.com/articles/errors-forms-design-guidelines/) | Part | Check a field once it is left, and show the fix beside it |
 | [NN/g, empty states](https://www.nngroup.com/articles/empty-state-interface-design/) | Part | Status, a cue, a way in |
 | [NN/g, permission requests](https://www.nngroup.com/articles/permission-requests/) | Part | Give the reason before the browser asks |
+| [W3C, status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) | Part | What must be said without moving focus |
+| [W3C, modal dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) | Part | Where focus starts, stays and returns |
+| [W3C, names and descriptions](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/) | Part | A short name first, the detail after |
 | [GOV.UK, error message](https://design-system.service.gov.uk/components/error-message/) | Part | Keep what was typed. Don't blame the user for a service fault |
 | [WCAG 2.2, what's new](https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/) | Most | Focus must not be hidden. Targets 24px or spaced |
 

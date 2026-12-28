@@ -57,6 +57,8 @@ Faults were fixed between rounds, and new ones were found each time, so the numb
 
 **28 December, when it breaks.** Alerts, Portfolio, Settings and the reviews, with the network cut. Four problems, one a dead end at the last step. Three fixed in a patch, not live.
 
+**28 December, eyes closed.** A deposit by keyboard and announcements alone. Six problems, three serious. Five fixed in a patch, not live. Still no real screen reader and no real person.
+
 ## Next
 
 Real Hermes work, one piece at a time, with the owner's notes going into `lessons-learned/`.

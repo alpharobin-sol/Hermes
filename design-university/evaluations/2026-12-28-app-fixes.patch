@@ -1,0 +1,1094 @@
+diff --git a/frontend/app/globals.css b/frontend/app/globals.css
+index f117298..6407b80 100644
+--- a/frontend/app/globals.css
++++ b/frontend/app/globals.css
+@@ -635,7 +635,7 @@
+   }
+ 
+   .btn-teal {
+-    @apply bg-primary font-sans font-semibold text-primary-foreground transition-[filter] hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50;
++    @apply bg-primary font-sans font-semibold text-primary-foreground transition-[filter] hover:brightness-105 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:opacity-50;
+   }
+   .btn-frame {
+     @apply border border-frame bg-transparent font-sans font-semibold text-foreground transition-colors hover:border-gilt hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50;
+diff --git a/frontend/components/app/ThemeToggle.tsx b/frontend/components/app/ThemeToggle.tsx
+index 7cd9f9f..5cf0feb 100644
+--- a/frontend/components/app/ThemeToggle.tsx
++++ b/frontend/components/app/ThemeToggle.tsx
+@@ -3,6 +3,7 @@
+ import { useEffect, useState } from "react"
+ import { useTheme } from "next-themes"
+ import { cn } from "@/lib/utils"
++import { radioKeys, radioTab } from "./spoken"
+ 
+ const THEMES = [
+   { value: "dark", label: "Night" },
+@@ -16,8 +17,8 @@ export function ThemeToggle({ className }: { className?: string }) {
+   useEffect(() => setMounted(true), [])
+ 
+   return (
+-    <div role="radiogroup" aria-label="Theme" className={cn("segmented pill-36 flex", className)}>
+-      {THEMES.map((theme) => {
++    <div role="radiogroup" onKeyDown={radioKeys} aria-label="Theme" className={cn("segmented pill-36 flex", className)}>
++      {THEMES.map((theme, index) => {
+         const active = mounted && resolvedTheme === theme.value
+         return (
+           <button
+@@ -25,6 +26,7 @@ export function ThemeToggle({ className }: { className?: string }) {
+             type="button"
+             role="radio"
+             aria-checked={active}
++            tabIndex={radioTab(active, index, !mounted)}
+             onClick={() => setTheme(theme.value)}
+             className={cn(
+               "pill text-small font-medium transition-colors",
+diff --git a/frontend/components/app/alerts.tsx b/frontend/components/app/alerts.tsx
+index f505dd3..90d0bb2 100644
+--- a/frontend/components/app/alerts.tsx
++++ b/frontend/components/app/alerts.tsx
+@@ -1287,15 +1287,19 @@ function EmailForm({
+   const [value, setValue] = useState(initial)
+   const [sending, setSending] = useState(false)
+   const valid = LOOKS_LIKE_EMAIL.test(value.trim())
++  // Said once the box is left or sent, never while typing, and gone as soon as it is fixed
++  const [checked, setChecked] = useState(false)
++  const problem = checked && !valid ? "Enter the whole address, like you@example.com." : message
+   const submit = async (event: React.FormEvent) => {
+     event.preventDefault()
++    setChecked(true)
+     if (!valid || sending) return
+     setSending(true)
+     await onSend(value)
+     setSending(false)
+   }
+   return (
+-    <form onSubmit={submit} className="flex flex-col gap-3">
++    <form onSubmit={submit} noValidate className="flex flex-col gap-3">
+       <p>Hermes will email you when {about} changes. First it sends a link, so only you can turn these on.</p>
+       <label className="flex flex-col gap-1.5">
+         <span className="label-caps">Email</span>
+@@ -1306,12 +1310,17 @@ function EmailForm({
+           autoFocus
+           value={value}
+           onChange={(event) => setValue(event.target.value)}
++          onBlur={() => value.trim() && setChecked(true)}
++          aria-invalid={!!problem}
++          aria-describedby="alert-email-problem"
+           placeholder="you@example.com"
+-          className="h-12 rounded-row border border-input bg-background px-3.5 text-lead text-foreground outline-none focus:border-ink"
++          className="h-12 rounded-row border border-input bg-background px-3.5 text-lead text-foreground outline-none focus:border-ink aria-invalid:border-destructive"
+         />
+       </label>
+-      {message && <p className="text-small text-destructive">{message}</p>}
+-      <button type="submit" disabled={!valid || sending} className="btn-teal pill-48 w-full text-body">
++      <p id="alert-email-problem" role="alert" className={cn("text-small text-destructive", !problem && "sr-only")}>
++        {problem}
++      </p>
++      <button type="submit" disabled={sending} className="btn-teal pill-48 w-full text-body">
+         {sending ? (
+           <>
+             <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+diff --git a/frontend/components/app/deposit-dialog.tsx b/frontend/components/app/deposit-dialog.tsx
+index ef611f7..5c92c4c 100644
+--- a/frontend/components/app/deposit-dialog.tsx
++++ b/frontend/components/app/deposit-dialog.tsx
+@@ -7,6 +7,7 @@ import { AlertCircle, AlertTriangle, ArrowDown, Check, CheckCircle2, ExternalLin
+ 
+ import { cn } from "@/lib/utils"
+ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
++import { NoAnswer } from "@/lib/api/ask"
+ import { DepositAPI, type DepositQuote } from "@/lib/api/deposit-api"
+ import type { YieldRoute } from "@/lib/api/yield-api"
+ import { formatPercent } from "@/lib/helpers/formatters"
+@@ -22,6 +23,7 @@ import { MarketDataAPI, type StablePeg } from "@/lib/api/market-data-api"
+ import { stableWarningText } from "./coingecko-market"
+ import { PriceCheck } from "./price-check"
+ import { useQuoteTracking } from "./use-quote-tracking"
++import { Spoken } from "./spoken"
+ import { routerLabel } from "@/lib/router-label"
+ 
+ type DepositStatus = "quoting" | "ready" | "signing" | "confirming" | "success" | "unconfirmed" | "error"
+@@ -75,6 +77,9 @@ export function DepositDialog({
+   useQuoteTracking(open, "deposit", route.id, status)
+   const [quote, setQuote] = useState<DepositQuote | null>(null)
+   const [error, setError] = useState<string | null>(null)
++  // A quote Hermes never answered can be asked for again
++  const [attempt, setAttempt] = useState(0)
++  const [unanswered, setUnanswered] = useState(false)
+   const [signature, setSignature] = useState<string | null>(null)
+   const [progress, setProgress] = useState<{ current: number; total: number } | null>(null)
+   // The deposit in flight, stopped when the dialog closes
+@@ -100,12 +105,13 @@ export function DepositDialog({
+       })
+       .catch((err) => {
+         if (err?.name === "AbortError") return
++        setUnanswered(err instanceof NoAnswer)
+         setError(getErrorMessage(err))
+         setStatus("error")
+       })
+ 
+     return () => controller.abort()
+-  }, [open, route.id, amount, wallet])
++  }, [open, route.id, amount, wallet, attempt])
+ 
+   // Closing the dialog stops following the deposit. One that lands shows in Portfolio.
+   useEffect(() => {
+@@ -241,7 +247,7 @@ export function DepositDialog({
+     }
+   }
+ 
+-  const isBusy = status === "quoting" || status === "signing" || status === "confirming"
++  const sending = status === "signing" || status === "confirming"
+ 
+   // The path Hermes built, and the ones it quoted and passed over, so the choice can be checked
+   const pickedLabel = quote
+@@ -253,10 +259,29 @@ export function DepositDialog({
+     : ""
+   const compared = quote?.compared ?? []
+ 
++  // Said to screen readers as it goes. Errors speak for themselves (Notice).
++  const spoken =
++    status === "quoting"
++      ? "Getting a quote."
++      : status === "ready" && quote
++        ? `You receive about ${formatTokenAmount(quote.outAmount)} ${quote.outputToken.symbol}.`
++        : status === "signing"
++          ? "Approve in your wallet."
++          : status === "confirming"
++            ? "Sent. Confirming."
++            : status === "success"
++              ? "Deposit confirmed."
++              : status === "unconfirmed"
++                ? "Sent, but not confirmed yet. Check Solscan before depositing again."
++                : ""
++  const askAgain = status === "error" && !quote && unanswered
++  const working = sending || (status === "quoting" && attempt > 0)
++
+   return (
+     <Dialog open={open} onOpenChange={onOpenChange}>
+       <DialogContent className="max-w-[452px] gap-0 rounded-card border-gilt bg-card p-1 shadow-dialog sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
+         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
++          <Spoken>{spoken ?? ""}</Spoken>
+           <DialogHeader className="flex-row items-start gap-3 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
+             <Medallion route={route} className="size-11 text-lead" />
+             <div className="flex min-w-0 flex-col gap-0.5">
+@@ -434,8 +459,15 @@ export function DepositDialog({
+             ) : (
+               <button
+                 type="button"
+-                onClick={handleConfirm}
+-                disabled={!quote || isBusy || !publicKey}
++                onClick={() => {
++                  if (working) return
++                  if (askAgain) setAttempt((n) => n + 1)
++                  else void handleConfirm()
++                }}
++                // Working on it: the button stays focused but does nothing, since turning it off would drop the keyboard out
++                // of the dialog. A failed build keeps its quote, so it can be tried again.
++                disabled={!working && ((!quote && !askAgain) || !publicKey)}
++                aria-disabled={working}
+                 className="btn-teal pill-52 w-full text-body"
+               >
+                 {(status === "signing" || status === "confirming") && <Loader2 className="size-4 animate-spin" />}
+@@ -445,7 +477,7 @@ export function DepositDialog({
+                     ? progress
+                       ? `Sending ${progress.current} of ${progress.total}...`
+                       : "Confirming..."
+-                    : status === "error" && quote
++                    : status === "error" && (quote || askAgain)
+                       ? "Try again"
+                       : "Confirm deposit"}
+               </button>
+@@ -565,7 +597,7 @@ export function Notice({ tone, children }: { tone: keyof typeof NOTICE_TONES; ch
+   const Icon = tone === "success" ? CheckCircle2 : tone === "error" ? AlertCircle : AlertTriangle
+   return (
+     // An error stays selectable, so it can be copied into a message to the team
+-    <div className={cn("flex items-start gap-2.5 rounded-row border px-3.5 py-3 text-small", NOTICE_TONES[tone], tone === "error" && "select-text")}>
++    <div role={tone === "error" ? "alert" : undefined} className={cn("flex items-start gap-2.5 rounded-row border px-3.5 py-3 text-small", NOTICE_TONES[tone], tone === "error" && "select-text")}>
+       <Icon className="mt-0.5 size-4 shrink-0" />
+       <span>{children}</span>
+     </div>
+diff --git a/frontend/components/app/deposit-panel.tsx b/frontend/components/app/deposit-panel.tsx
+index c97bee5..5aedce6 100644
+--- a/frontend/components/app/deposit-panel.tsx
++++ b/frontend/components/app/deposit-panel.tsx
+@@ -258,7 +258,7 @@ export function AmountMessages({
+   // One line at Max. What makes it up is in the route's details (the picked route's column, or Details on the card).
+   const atMaxNote = token.symbol === "SOL" && route?.solReserve != null && atMax && !balanceIssue
+   return (
+-    <>
++    <div role="status" className="contents">
+       {balanceIssue && (
+         <p className="text-small text-destructive">
+           {balanceIssue === "insufficient"
+@@ -277,7 +277,7 @@ export function AmountMessages({
+           While in beta, {route.name} deposits are limited to {route.depositCap.toLocaleString()} {route.token} each.
+         </p>
+       )}
+-    </>
++    </div>
+   )
+ }
+ 
+diff --git a/frontend/components/app/live-quotes.tsx b/frontend/components/app/live-quotes.tsx
+index 804cede..8d5603b 100644
+--- a/frontend/components/app/live-quotes.tsx
++++ b/frontend/components/app/live-quotes.tsx
+@@ -285,7 +285,8 @@ export function HorizonToggle({ value, onChange, compact = false }: { value: Hor
+   )
+ }
+ 
+-// The pulsing dot and countdown over the quotes, like a swap app's live indicator
++// The pulsing dot and countdown over the quotes, like a swap app's live indicator. Seen, never read out: a live region
++// here spoke every second. The routes say the best quote once instead.
+ export function LiveBadge({ live, className }: { live: LiveQuotes; className?: string }) {
+   const [now, setNow] = useState(() => Date.now())
+   useEffect(() => {
+@@ -295,7 +296,7 @@ export function LiveBadge({ live, className }: { live: LiveQuotes; className?: s
+   const loading = live.status === "loading"
+   const seconds = live.nextAt ? Math.max(0, Math.ceil((live.nextAt - now) / 1000)) : null
+   return (
+-    <span className={cn("inline-flex items-center gap-1.5 text-micro font-medium text-muted-foreground", className)} aria-live="polite">
++    <span className={cn("inline-flex items-center gap-1.5 text-micro font-medium text-muted-foreground", className)}>
+       <span className="relative flex size-2" aria-hidden="true">
+         {loading && <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-75" />}
+         <span className="relative inline-flex size-2 rounded-full bg-success" />
+diff --git a/frontend/components/app/match.tsx b/frontend/components/app/match.tsx
+index 0ebe9b3..e38db8b 100644
+--- a/frontend/components/app/match.tsx
++++ b/frontend/components/app/match.tsx
+@@ -11,6 +11,7 @@ import { isTopRated } from "@/lib/top-rated"
+ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+ import { SlidingToggle } from "@/components/ui/sliding-toggle"
+ import { HORIZONS, estimatedReturn, type Horizon } from "./live-quotes"
++import { radioKeys, radioTab } from "./spoken"
+ 
+ // Match: three answers (how much risk, how long, how soon the money may be needed) pick the routes that fit, ranked by
+ // what each leaves over that time at today's APY once the exit cost is taken off. The shorter the stay, the more a
+@@ -148,8 +149,8 @@ function Question<T extends string>({
+   return (
+     <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+       <legend className="label-caps mb-2 p-0 text-micro">{title}</legend>
+-      <div role="radiogroup" aria-label={title} className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+-        {options.map((option) => {
++      <div role="radiogroup" onKeyDown={radioKeys} aria-label={title} className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
++        {options.map((option, index) => {
+           const selected = option.value === value
+           return (
+             <button
+@@ -157,6 +158,7 @@ function Question<T extends string>({
+               type="button"
+               role="radio"
+               aria-checked={selected}
++              tabIndex={radioTab(selected, index, !options.some((o) => o.value === value))}
+               onClick={() => onChange(option.value)}
+               className={cn(
+                 "flex min-h-11 flex-col items-start gap-0.5 rounded-row border px-3 py-2 text-left transition-colors",
+diff --git a/frontend/components/app/mobile-deposit.tsx b/frontend/components/app/mobile-deposit.tsx
+index 2010f55..cf8eeef 100644
+--- a/frontend/components/app/mobile-deposit.tsx
++++ b/frontend/components/app/mobile-deposit.tsx
+@@ -9,6 +9,7 @@ import { IS_DEVNET } from "@/lib/network"
+ import type { YieldRoute } from "@/lib/api/yield-api"
+ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
+ import { AmountInput } from "./amount-input"
++import { radioKeys, radioTab } from "./spoken"
+ import { Medallion, RouteRows, formatApy } from "./rate-board"
+ import { RouteDetail } from "./route-detail"
+ import { AmountMessages, PrimaryAction, QUICK_AMOUNTS, RouteNotes, isOverCap, type BalanceIssue } from "./deposit-panel"
+@@ -563,13 +564,14 @@ function TokenSheet({
+           <SheetTitle className="font-display text-heading font-bold">Choose a token</SheetTitle>
+           <SheetDescription className="mt-1 text-small text-muted-foreground">Tokens with at least one route.</SheetDescription>
+         </div>
+-        <div role="radiogroup" aria-label="Token" className="overflow-y-auto border-t border-hairline">
++        <div role="radiogroup" onKeyDown={(e) => radioKeys(e, false)} aria-label="Token" className="overflow-y-auto border-t border-hairline">
+           {tokens.map((t) => (
+             <button
+               key={t.symbol}
+               type="button"
+               role="radio"
+               aria-checked={t.symbol === selected}
++              tabIndex={radioTab(t.symbol === selected, 0)}
+               onClick={() => onPick(t.symbol)}
+               className={cn("flex w-full items-center gap-3 border-b border-row-line px-4 py-3.5 text-left", t.symbol === selected && "bg-accent")}
+             >
+diff --git a/frontend/components/app/move-dialog.tsx b/frontend/components/app/move-dialog.tsx
+index 9c25565..d5f14aa 100644
+--- a/frontend/components/app/move-dialog.tsx
++++ b/frontend/components/app/move-dialog.tsx
+@@ -8,6 +8,7 @@ import { ExternalLink, Loader2 } from "lucide-react"
+ 
+ import { cn } from "@/lib/utils"
+ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
++import { NoAnswer } from "@/lib/api/ask"
+ import { MoveAPI, type MoveFinish, type MoveLeg, type MoveQuote } from "@/lib/api/move-api"
+ import type { YieldRoute } from "@/lib/api/yield-api"
+ import { isTopRated, routePaused } from "@/lib/top-rated"
+@@ -23,6 +24,7 @@ import { reportUsage } from "@/lib/api/usage"
+ import { TokenToggle, tokenChoices } from "./token-toggle"
+ import { PriceCheck } from "./price-check"
+ import { useQuoteTracking } from "./use-quote-tracking"
++import { Spoken, radioKeys, radioTab } from "./spoken"
+ import { edgeText } from "@/lib/router-label"
+ 
+ // Reroute: move a position into another route. Hermes proposes, the wallet signs. For the same token, a staking token to
+@@ -129,6 +131,9 @@ export function MoveDialog({
+   useQuoteTracking(open, "reroute", position.routeId, status)
+   const [quote, setQuote] = useState<MoveQuote | null>(null)
+   const [error, setError] = useState<string | null>(null)
++  // A quote Hermes never answered can be asked for again
++  const [attempt, setAttempt] = useState(0)
++  const [unanswered, setUnanswered] = useState(false)
+   const [signature, setSignature] = useState<string | null>(null)
+   // The reroute step in flight, stopped when the dialog closes
+   const inFlight = useRef<AbortController | null>(null)
+@@ -199,6 +204,7 @@ export function MoveDialog({
+         .catch((err) => {
+           if (err?.name === "AbortError") return
+           setQuote(null)
++          setUnanswered(err instanceof NoAnswer)
+           setError(errorText(err))
+           setStatus("error")
+         })
+@@ -209,7 +215,7 @@ export function MoveDialog({
+     }
+     // status is left out on purpose: a quote should not re-run when it finishes
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+-  }, [open, wallet, to, amount, all, position.routeId])
++  }, [open, wallet, to, amount, all, position.routeId, attempt])
+ 
+   const held = quote ? Number(quote.held) : heldStart
+   const onAmount = (value: string) => {
+@@ -434,10 +440,33 @@ export function MoveDialog({
+         : `Reroute confirmed. ${amountText(finish?.value ?? quote.outAmount)} ${quote.toToken} went into ${targetName}.`
+       : "Reroute confirmed."
+ 
++  // Said to screen readers as it goes. Errors speak for themselves (Notice).
++  const spoken =
++    status === "quoting"
++      ? "Getting a quote."
++      : status === "ready" && quote
++        ? `You get about ${amountText(quote.outAmount)} ${quote.outputToken.symbol}${targetName ? ` in ${targetName}` : ""}.`
++        : status === "signing" || status === "next-signing"
++          ? "Approve in your wallet."
++          : status === "confirming" || status === "next-confirming"
++            ? "Sent. Confirming."
++            : status === "finishing"
++              ? `Building step ${next}.`
++              : status === "rent-ready" || status === "next-ready"
++                ? "Ready to sign. Opening the account has a one-time cost, shown here."
++                : status === "success"
++                  ? doneText
++                  : status === "unconfirmed"
++                    ? "Sent, but not confirmed yet. Check Solscan before trying again."
++                    : ""
++  const askAgain = status === "error" && !quote && unanswered
++  const working = busy || (status === "quoting" && attempt > 0)
++
+   return (
+     <Dialog open={open} onOpenChange={onOpenChange}>
+       <DialogContent className="max-w-[452px] gap-0 rounded-card border-gilt bg-card p-1 shadow-dialog sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
+         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
++          <Spoken>{spoken ?? ""}</Spoken>
+           <DialogHeader className="flex-row items-start gap-3 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
+             <RouteLogo routeId={position.routeId} name={position.name} className="size-11 text-lead" />
+             <div className="flex min-w-0 flex-col gap-0.5">
+@@ -460,8 +489,8 @@ export function MoveDialog({
+                 ) : (
+                   <span className="label-caps text-micro">Reroute to</span>
+                 )}
+-                <div role="radiogroup" aria-label="Route to reroute to" className="flex flex-col gap-1">
+-                  {shown.map((route) => {
++                <div role="radiogroup" onKeyDown={radioKeys} aria-label="Route to reroute to" className="flex flex-col gap-1">
++                  {shown.map((route, index) => {
+                     const selected = route.id === to
+                     return (
+                       <button
+@@ -469,6 +498,7 @@ export function MoveDialog({
+                         type="button"
+                         role="radio"
+                         aria-checked={selected}
++                        tabIndex={radioTab(selected, index, !shown.some((r) => r.id === to))}
+                         disabled={locked}
+                         onClick={() => setTo(route.id)}
+                         className={cn(
+@@ -661,9 +691,15 @@ export function MoveDialog({
+             ) : (
+               <button
+                 type="button"
+-                onClick={() => handleMove()}
+-                // A failed build keeps its quote, so it can be tried again. A failed quote leaves none.
+-                disabled={!quote || busy || status === "quoting" || !publicKey || !to}
++                onClick={() => {
++                  if (working) return
++                  if (askAgain) setAttempt((n) => n + 1)
++                  else void handleMove()
++                }}
++                // Working on it: the button stays focused but does nothing, since turning it off would drop the keyboard out
++                // of the dialog. A failed build keeps its quote, so it can be tried again.
++                disabled={!working && ((!quote && !askAgain) || status === "quoting" || !publicKey || !to)}
++                aria-disabled={working}
+                 className="btn-teal pill-52 w-full text-body"
+               >
+                 {busy && <Loader2 className="size-4 animate-spin" />}
+diff --git a/frontend/components/app/pay-dialog.tsx b/frontend/components/app/pay-dialog.tsx
+index d79283e..5ff77b2 100644
+--- a/frontend/components/app/pay-dialog.tsx
++++ b/frontend/components/app/pay-dialog.tsx
+@@ -7,6 +7,7 @@ import { ExternalLink, Loader2 } from "lucide-react"
+ 
+ import { cn } from "@/lib/utils"
+ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
++import { NoAnswer } from "@/lib/api/ask"
+ import { DepositAPI, type DepositFinish, type DepositQuote } from "@/lib/api/deposit-api"
+ import type { YieldRoute } from "@/lib/api/yield-api"
+ import { formatPercent } from "@/lib/helpers/formatters"
+@@ -20,6 +21,7 @@ import { markStep } from "@/lib/onboarding"
+ import { reportUsage } from "@/lib/api/usage"
+ import { PriceCheck } from "./price-check"
+ import { useQuoteTracking } from "./use-quote-tracking"
++import { Spoken } from "./spoken"
+ import { edgeText, routerLabel } from "@/lib/router-label"
+ 
+ // A deposit paid with another token than the route's own (Pay with). One swap when Jupiter reaches the token the route
+@@ -72,6 +74,9 @@ export function PayDialog({
+   useQuoteTracking(open, "pay", route.id, status)
+   const [quote, setQuote] = useState<DepositQuote | null>(null)
+   const [error, setError] = useState<string | null>(null)
++  // A quote Hermes never answered can be asked for again
++  const [attempt, setAttempt] = useState(0)
++  const [unanswered, setUnanswered] = useState(false)
+   const [signature, setSignature] = useState<string | null>(null)
+   const [step1, setStep1] = useState<string | null>(null) // the swap's signature, once it is confirmed
+   const [finish, setFinish] = useState<DepositFinish | null>(null)
+@@ -103,11 +108,12 @@ export function PayDialog({
+       })
+       .catch((err) => {
+         if (err?.name === "AbortError") return
++        setUnanswered(err instanceof NoAnswer)
+         setError(errorText(err))
+         setStatus("error")
+       })
+     return () => controller.abort()
+-  }, [open, route.id, amount, pay])
++  }, [open, route.id, amount, pay, attempt])
+ 
+   const plan = quote?.pay ?? null
+   const steps = plan?.steps ?? route.payWith?.steps ?? 1
+@@ -271,10 +277,31 @@ export function PayDialog({
+       ? `Deposit confirmed. ${amountText(finish?.quote.inAmount ?? quote?.inAmount ?? amount)} ${route.token} went into ${position ?? route.name} and is earning yield.`
+       : `Deposit confirmed. Your ${quote?.outputToken.symbol ?? route.receipt} is in your wallet and earning yield.`
+ 
++  // Said to screen readers as it goes. Errors speak for themselves (Notice).
++  const spoken =
++    status === "quoting"
++      ? "Getting a quote."
++      : status === "ready" && quote
++        ? `You receive about ${amountText(quote.outAmount)} ${quote.outputToken.symbol}.`
++        : status === "signing" || status === "step2-signing"
++          ? "Approve in your wallet."
++          : status === "confirming" || status === "step2-confirming"
++            ? "Sent. Confirming."
++            : status === "finishing"
++              ? "Building step 2."
++              : status === "rent-ready" || status === "step2-ready"
++                ? "Ready to sign. Opening the account has a one-time cost, shown here."
++                : status === "success"
++                  ? doneText
++                  : ""
++  const askAgain = status === "error" && !quote && unanswered
++  const working = busy || (status === "quoting" && attempt > 0)
++
+   return (
+     <Dialog open={open} onOpenChange={onOpenChange}>
+       <DialogContent className="max-w-[452px] gap-0 rounded-card border-gilt bg-card p-1 shadow-dialog sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
+         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
++          <Spoken>{spoken ?? ""}</Spoken>
+           <DialogHeader className="flex-row items-start gap-3 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
+             <Medallion route={route} className="size-11 text-lead" />
+             <div className="flex min-w-0 flex-col gap-0.5">
+@@ -432,9 +459,15 @@ export function PayDialog({
+             ) : (
+               <button
+                 type="button"
+-                onClick={() => handleConfirm()}
+-                // A failed build keeps its quote, so it can be tried again. A failed quote leaves none.
+-                disabled={!quote || busy || status === "quoting" || !publicKey}
++                onClick={() => {
++                  if (working) return
++                  if (askAgain) setAttempt((n) => n + 1)
++                  else void handleConfirm()
++                }}
++                // Working on it: the button stays focused but does nothing, since turning it off would drop the keyboard out
++                // of the dialog. A failed build keeps its quote, so it can be tried again.
++                disabled={!working && ((!quote && !askAgain) || status === "quoting" || !publicKey)}
++                aria-disabled={working}
+                 className="btn-teal pill-52 w-full text-body"
+               >
+                 {busy && <Loader2 className="size-4 animate-spin" />}
+@@ -452,7 +485,7 @@ export function PayDialog({
+                         ? "Approve step 2 in wallet..."
+                         : status === "step2-confirming"
+                           ? "Confirming step 2..."
+-                          : status === "error" && quote
++                          : status === "error" && (quote || askAgain)
+                             ? "Try again"
+                             : steps === 2
+                               ? "Swap and deposit"
+diff --git a/frontend/components/app/pay-with.tsx b/frontend/components/app/pay-with.tsx
+index 9230be7..8db5064 100644
+--- a/frontend/components/app/pay-with.tsx
++++ b/frontend/components/app/pay-with.tsx
+@@ -7,6 +7,7 @@ import Link from "next/link"
+ import { cn } from "@/lib/utils"
+ import type { YieldRoute } from "@/lib/api/yield-api"
+ import { formatTokenAmount, type Token } from "./tokens"
++import { radioKeys, radioTab } from "./spoken"
+ import type { BalanceIssue } from "./deposit-panel"
+ 
+ // Pay with (Engine III, capital routing, part one): deposit into a route with another token than its own, SOL into a
+@@ -113,7 +114,7 @@ export function PayWithPicker({ state, token, route }: { state: PayWithState; to
+         <span id="pay-with-label" className="label-caps">
+           Pay with
+         </span>
+-        <div role="radiogroup" aria-labelledby="pay-with-label" className="segmented pill-32">
++        <div role="radiogroup" onKeyDown={radioKeys} aria-labelledby="pay-with-label" className="segmented pill-32">
+           {state.options.map((option) => {
+             const own = option.symbol === token
+             const active = own ? !paying : state.pay?.symbol === option.symbol
+@@ -123,6 +124,7 @@ export function PayWithPicker({ state, token, route }: { state: PayWithState; to
+                 type="button"
+                 role="radio"
+                 aria-checked={active}
++                tabIndex={radioTab(active, 0)}
+                 onClick={() => state.onPay(own ? null : option.symbol)}
+                 className={cn(
+                   "pill text-small font-medium transition-colors",
+@@ -178,7 +180,7 @@ export function PayMessages({
+ }) {
+   const pay = state.pay!
+   return (
+-    <>
++    <div role="status" className="contents">
+       {balanceIssue && (
+         <p className="text-small text-destructive">
+           {balanceIssue === "insufficient"
+@@ -191,6 +193,6 @@ export function PayMessages({
+           Paying with {pay.symbol} needs about {state.reserve} SOL for fees and accounts. You have {formatTokenAmount(solShort, "SOL")} SOL.
+         </p>
+       )}
+-    </>
++    </div>
+   )
+ }
+diff --git a/frontend/components/app/portfolio.tsx b/frontend/components/app/portfolio.tsx
+index a7d35f6..aef6ba8 100644
+--- a/frontend/components/app/portfolio.tsx
++++ b/frontend/components/app/portfolio.tsx
+@@ -184,7 +184,7 @@ function SinceDeposit({ portfolio }: { portfolio: Portfolio }) {
+ 
+ // What Hermes's route choice saved this wallet on deposits that landed (GET /api/portfolio/:address/saved): on each,
+ // the path Hermes took against the best other path it quoted, and no Hermes fee. Measured, never estimated.
+-function SavedCell({ address }: { address: string }) {
++function SavedCell({ address, quiet = false }: { address: string; quiet?: boolean }) {
+   const [saved, setSaved] = useState<{ usd: number; routed: number; deposits: number } | null>(null)
+   useEffect(() => {
+     const controller = new AbortController()
+@@ -194,6 +194,8 @@ function SavedCell({ address }: { address: string }) {
+       .catch(() => {})
+     return () => controller.abort()
+   }, [address])
++  // Beside an empty portfolio it shows only when there is something to show
++  if (quiet && !(saved && saved.usd > 0)) return null
+   return (
+     <div className="col-span-2 flex min-w-0 flex-col gap-1 px-4 py-3.5 @min-[44rem]:col-span-1">
+       <dt className="label-caps text-micro">Saved by routing</dt>
+@@ -306,6 +308,7 @@ export function PortfolioSection({
+   const [shareOpen, setShareOpen] = useState(false);
+   const [claimTerms, setClaimTerms] = useState<ClaimTerms | null>(null);
+   const positions = portfolio?.positions ?? [];
++  const empty = positions.length === 0 && portfolio?.unavailable.length === 0
+   const missingEarned = positions.some(
+     (p) => p.earned === null && !p.earnedNote,
+   );
+@@ -373,7 +376,21 @@ export function PortfolioSection({
+         </div>
+       </div>
+ 
+-      {portfolio ? (
++      {portfolio && empty ? (
++        // Nothing to total yet: say so and give the way in, in place of a row of zeros
++        <div className="flex flex-col items-center gap-2 rounded-field bg-background px-5 py-7 text-center">
++          <p className="m-0 text-lead font-semibold">Nothing earning yet</p>
++          <p className="m-0 max-w-[38ch] text-body text-muted-foreground">
++            Pick a route and it shows here, with what it is worth and what it has earned.
++          </p>
++          <Link href="/app" className="btn-teal pill-44 mt-2 text-body">
++            Compare routes
++          </Link>
++          <dl className="m-0 empty:hidden">
++            <SavedCell address={portfolio.address} quiet />
++          </dl>
++        </div>
++      ) : portfolio ? (
+         // The totals, like the stat cards over Gloam's portfolio and Titan's profile: what the positions are worth, what
+         // they have earned and how many routes hold them
+         <dl className="m-0 grid grid-cols-2 gap-px overflow-hidden rounded-field bg-plate @min-[44rem]:grid-cols-4">
+@@ -482,20 +499,6 @@ export function PortfolioSection({
+         </p>
+       )}
+ 
+-      {portfolio &&
+-        positions.length === 0 &&
+-        portfolio.unavailable.length === 0 && (
+-          <p className="rounded-field bg-background px-3 py-4 text-center text-small text-muted-foreground">
+-            No Hermes routes in this wallet yet.{" "}
+-            <Link
+-              href="/app"
+-              className="font-medium text-ink underline underline-offset-2"
+-            >
+-              Find a route
+-            </Link>
+-          </p>
+-        )}
+-
+       {positions.length > 0 && (
+         // Phones and narrow cards: one stacked row per position. From 704px of positions (a laptop's Portfolio) a table, the
+         // way Titan's and Gloam's portfolios list holdings: a column per number, right-aligned so they line up, and the
+diff --git a/frontend/components/app/rate-board.tsx b/frontend/components/app/rate-board.tsx
+index 1afed1d..3845a7a 100644
+--- a/frontend/components/app/rate-board.tsx
++++ b/frontend/components/app/rate-board.tsx
+@@ -1,5 +1,6 @@
+ "use client"
+ 
++import { useState } from "react"
+ import { AlertCircle, RotateCw } from "lucide-react"
+ 
+ import { cn } from "@/lib/utils"
+@@ -7,6 +8,7 @@ import type { RiskTier, YieldRoute } from "@/lib/api/yield-api"
+ import { HIGH_UTILIZATION, borrowedPercent, exitTight, typeLabel, withdrawablePercent } from "@/lib/route-copy"
+ import { RouteLogo } from "@/components/route-logo"
+ import { HorizonToggle, LiveBadge, bestQuoteRoute, estimatedReturn, formatEarned, horizonSuffix, type Horizon, type LiveQuotes } from "./live-quotes"
++import { Spoken, radioKeys, radioTab } from "./spoken"
+ import type { RouteQuote } from "@/lib/api/deposit-api"
+ import {
+   TOP_ROUTES,
+@@ -239,10 +241,13 @@ export function RouteRows({
+   // The best route shows in Top rated even when it isn't top rated (the panel adds it), so say so under the list
+   const pinned = !match && view === "top-rated" && best && !isTopRated(best) ? best : null
+   return (
+-    <div role="radiogroup" aria-label={`${token} routes`} data-tour="routes" className="flex flex-col px-2 pb-2">
+-      {listed.map((route) => (
++    <>
++    <BestQuoteSpoken token={token} amount={amount} horizon={horizon} best={best} live={live} />
++    <div role="radiogroup" onKeyDown={radioKeys} aria-label={`${token} routes`} data-tour="routes" className="flex flex-col px-2 pb-2">
++      {listed.map((route, index) => (
+         <RouteRow
+           key={route.id}
++          tabIndex={radioTab(route.id === selectedId, index, !listed.some((r) => r.id === selectedId))}
+           route={route}
+           best={route === best}
+           bestLabel={bestLabel}
+@@ -284,15 +289,28 @@ export function RouteRows({
+         </p>
+       )}
+     </div>
++    </>
+   )
+ }
+ 
++// The best quote, said once for each amount and time, not again at every refresh
++function BestQuoteSpoken({ token, amount, horizon, best, live }: { token: string; amount: number; horizon: Horizon; best: YieldRoute | null; live: LiveQuotes }) {
++  const key = `${token}:${amount}:${horizon}`
++  const [said, setSaid] = useState({ key: "", text: "" })
++  const earned = best && amount > 0 && live.status === "ready" ? estimatedReturn(best, amount, live.byRoute[best.id], horizon) : null
++  if (said.key !== key && best && earned !== null && earned > 0) {
++    setSaid({ key, text: `Best quote: ${best.name}, ${formatEarned(earned, token)} ${token} ${horizonSuffix(horizon)}.` })
++  }
++  return <Spoken>{said.key === key ? said.text : ""}</Spoken>
++}
++
+ // One route: the logo, the name with its tag and Safety Score, and one number over its unit: the APY before an
+ // amount, what the route leaves over the horizon once entry and exit costs are taken off after one. The number sits
+ // over its unit, as in the deposit panel, so a long name keeps its line beside "+0.0041 SOL in 1 mo" on a phone. The
+ // picked route is the filled row; no radio, the way Titan marks the picked venue.
+ function RouteRow({
+   route,
++  tabIndex,
+   best,
+   bestLabel,
+   quote,
+@@ -301,6 +319,7 @@ function RouteRow({
+   horizon,
+   onSelect,
+ }: {
++  tabIndex: number
+   route: YieldRoute
+   best: boolean
+   bestLabel: string
+@@ -320,6 +339,7 @@ function RouteRow({
+       type="button"
+       role="radio"
+       aria-checked={selected}
++      tabIndex={tabIndex}
+       onClick={onSelect}
+       className={cn(
+         "flex w-full items-center gap-3 rounded-row px-3 py-3 text-left transition-colors duration-150",
+diff --git a/frontend/components/app/share-card-dialog.tsx b/frontend/components/app/share-card-dialog.tsx
+index c2cb027..5c0d74f 100644
+--- a/frontend/components/app/share-card-dialog.tsx
++++ b/frontend/components/app/share-card-dialog.tsx
+@@ -6,6 +6,7 @@ import { Download, Loader2, Share2 } from "lucide-react"
+ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+ import { cn } from "@/lib/utils"
+ import { Notice } from "./deposit-dialog"
++import { radioKeys, radioTab } from "./spoken"
+ import type { Position } from "./portfolio"
+ 
+ // Portfolio's share card (app/share-card/route.tsx): a picture of what this wallet earns, on the owner's card template,
+@@ -142,7 +143,7 @@ export function ShareCardDialog({ positions, open, onOpenChange }: { positions:
+               <span id="share-amounts" className="label-caps text-micro">
+                 Amounts
+               </span>
+-              <div role="radiogroup" aria-labelledby="share-amounts" className="segmented pill-32">
++              <div role="radiogroup" onKeyDown={radioKeys} aria-labelledby="share-amounts" className="segmented pill-32">
+                 {[
+                   { value: true, label: "Show" },
+                   { value: false, label: "Hide" },
+@@ -152,6 +153,7 @@ export function ShareCardDialog({ positions, open, onOpenChange }: { positions:
+                     type="button"
+                     role="radio"
+                     aria-checked={showAmounts === o.value}
++                    tabIndex={radioTab(showAmounts === o.value, 0)}
+                     onClick={() => setShowAmounts(o.value)}
+                     className={cn(
+                       "pill text-small font-medium transition-colors",
+diff --git a/frontend/components/app/split.tsx b/frontend/components/app/split.tsx
+index 0931926..938905c 100644
+--- a/frontend/components/app/split.tsx
++++ b/frontend/components/app/split.tsx
+@@ -262,7 +262,7 @@ export function SplitMessages({
+ }) {
+   const parts = split.routes.length
+   return (
+-    <>
++    <div role="status" className="contents">
+       {balanceIssue && (
+         <p className="text-small text-destructive">
+           {balanceIssue === "insufficient"
+@@ -280,7 +280,7 @@ export function SplitMessages({
+           While in beta, a split is limited to {split.cap.toLocaleString()} {token.symbol} in all, like a single deposit.
+         </p>
+       )}
+-    </>
++    </div>
+   )
+ }
+ 
+diff --git a/frontend/components/app/spoken.tsx b/frontend/components/app/spoken.tsx
+new file mode 100644
+index 0000000..4c0e664
+--- /dev/null
++++ b/frontend/components/app/spoken.tsx
+@@ -0,0 +1,30 @@
++import type { KeyboardEvent } from "react"
++
++// What a screen reader is told as a transaction moves along: the quote, each step, how it ended. It stays on the page
++// from the start, since a line that arrives together with its box is often never read out.
++export function Spoken({ children }: { children: string }) {
++  return (
++    <p role="status" className="sr-only">
++      {children}
++    </p>
++  )
++}
++
++// A radio group is one stop for Tab: the arrow keys move between its choices and pick, as native radio buttons do.
++// With pick off they only move, for a list where picking also closes it.
++export function radioKeys(event: KeyboardEvent<HTMLElement>, pick = true) {
++  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key]
++  if (!step || event.altKey || event.ctrlKey || event.metaKey) return
++  const radios = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]:not(:disabled)')]
++  const at = radios.indexOf(document.activeElement as HTMLButtonElement)
++  if (at < 0) return
++  event.preventDefault()
++  const next = radios[(at + step + radios.length) % radios.length]
++  next.focus()
++  if (pick) next.click()
++}
++
++// Tab lands on the picked choice, or on the first one while none is picked
++export function radioTab(picked: boolean, index: number, nonePicked = false) {
++  return picked || (nonePicked && index === 0) ? 0 : -1
++}
+diff --git a/frontend/components/app/token-toggle.tsx b/frontend/components/app/token-toggle.tsx
+index 0a35b50..91853d2 100644
+--- a/frontend/components/app/token-toggle.tsx
++++ b/frontend/components/app/token-toggle.tsx
+@@ -4,6 +4,7 @@ import Image from "next/image"
+ 
+ import { cn } from "@/lib/utils"
+ import { BASE_TOKENS } from "./tokens"
++import { radioKeys, radioTab } from "./spoken"
+ 
+ // The tokens a position can leave in, or reroute into: the app's tokens (SOL, USDC), the position's own first. A USDT
+ // position keeps USDT as its own while USDT routes are off the site.
+@@ -37,8 +38,8 @@ export function TokenToggle({
+       <span id={id} className="label-caps text-micro">
+         {label}
+       </span>
+-      <div role="radiogroup" aria-labelledby={id} className="segmented pill-32">
+-        {options.map((symbol) => {
++      <div role="radiogroup" onKeyDown={radioKeys} aria-labelledby={id} className="segmented pill-32">
++        {options.map((symbol, index) => {
+           const active = symbol === value
+           return (
+             <button
+@@ -46,6 +47,7 @@ export function TokenToggle({
+               type="button"
+               role="radio"
+               aria-checked={active}
++              tabIndex={radioTab(active, index, !options.includes(value))}
+               disabled={disabled}
+               onClick={() => onChange(symbol)}
+               className={cn(
+diff --git a/frontend/components/app/withdraw-dialog.tsx b/frontend/components/app/withdraw-dialog.tsx
+index 27eabc8..df2f06c 100644
+--- a/frontend/components/app/withdraw-dialog.tsx
++++ b/frontend/components/app/withdraw-dialog.tsx
+@@ -8,6 +8,7 @@ import { ExternalLink, Loader2 } from "lucide-react"
+ 
+ import { cn } from "@/lib/utils"
+ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
++import { NoAnswer } from "@/lib/api/ask"
+ import { WithdrawAPI, type WithdrawFinish, type WithdrawQuote } from "@/lib/api/withdraw-api"
+ import { formatPercent } from "@/lib/helpers/formatters"
+ import { explorerTxUrl } from "@/lib/network"
+@@ -20,6 +21,7 @@ import { reportUsage } from "@/lib/api/usage"
+ import { TokenToggle, tokenChoices } from "./token-toggle"
+ import { PriceCheck } from "./price-check"
+ import { useQuoteTracking } from "./use-quote-tracking"
++import { Spoken } from "./spoken"
+ import { edgeText, routerLabel } from "@/lib/router-label"
+ 
+ // Withdraw from a position in the wallet, the way a deposit works in reverse: Hermes builds the transaction and the
+@@ -81,6 +83,9 @@ export function WithdrawDialog({
+   useQuoteTracking(open, "withdraw", position.routeId, status)
+   const [quote, setQuote] = useState<WithdrawQuote | null>(null)
+   const [error, setError] = useState<string | null>(null)
++  // A quote Hermes never answered can be asked for again
++  const [attempt, setAttempt] = useState(0)
++  const [unanswered, setUnanswered] = useState(false)
+   const [signature, setSignature] = useState<string | null>(null)
+   const [step1, setStep1] = useState<string | null>(null) // step 1's signature, once it is confirmed
+   const [finish, setFinish] = useState<WithdrawFinish | null>(null)
+@@ -139,6 +144,7 @@ export function WithdrawDialog({
+         .catch((err) => {
+           if (err?.name === "AbortError") return
+           setQuote(null)
++          setUnanswered(err instanceof NoAnswer)
+           setError(errorText(err))
+           setStatus("error")
+         })
+@@ -149,7 +155,7 @@ export function WithdrawDialog({
+     }
+     // status is left out on purpose: a quote should not re-run when it finishes
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+-  }, [open, wallet, amount, all, receive, position.routeId])
++  }, [open, wallet, amount, all, receive, position.routeId, attempt])
+ 
+   const held = quote ? Number(quote.held) : heldStart
+   const onAmount = (value: string) => {
+@@ -293,10 +299,31 @@ export function WithdrawDialog({
+       }`
+     : "Withdrawal confirmed."
+ 
++  // Said to screen readers as it goes. Errors speak for themselves (Notice).
++  const spoken =
++    status === "quoting"
++      ? "Getting a quote."
++      : status === "ready" && quote
++        ? `You get about ${amountText(quote.outAmount)} ${quote.outputToken.symbol}.`
++        : status === "signing" || status === "step2-signing"
++          ? "Approve in your wallet."
++          : status === "confirming" || status === "step2-confirming"
++            ? "Sent. Confirming."
++            : status === "finishing"
++              ? "Building step 2."
++              : status === "success"
++                ? doneText
++                : status === "unconfirmed"
++                  ? "Sent, but not confirmed yet. Check Solscan before trying again."
++                  : ""
++  const askAgain = status === "error" && !quote && unanswered
++  const working = busy || (status === "quoting" && attempt > 0)
++
+   return (
+     <Dialog open={open} onOpenChange={onOpenChange}>
+       <DialogContent className="max-w-[452px] gap-0 rounded-card border-gilt bg-card p-1 shadow-dialog sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
+         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
++          <Spoken>{spoken ?? ""}</Spoken>
+           <DialogHeader className="flex-row items-start gap-3 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
+             <RouteLogo routeId={position.routeId} name={position.name} className="size-11 text-lead" />
+             <div className="flex min-w-0 flex-col gap-0.5">
+@@ -476,9 +503,15 @@ export function WithdrawDialog({
+             ) : (
+               <button
+                 type="button"
+-                onClick={handleWithdraw}
+-                // A failed build keeps its quote, so it can be tried again. A failed quote leaves none.
+-                disabled={!quote || busy || status === "quoting" || !publicKey}
++                onClick={() => {
++                  if (working) return
++                  if (askAgain) setAttempt((n) => n + 1)
++                  else void handleWithdraw()
++                }}
++                // Working on it: the button stays focused but does nothing, since turning it off would drop the keyboard out
++                // of the dialog. A failed build keeps its quote, so it can be tried again.
++                disabled={!working && ((!quote && !askAgain) || status === "quoting" || !publicKey)}
++                aria-disabled={working}
+                 className="btn-teal pill-52 w-full text-body"
+               >
+                 {busy && <Loader2 className="size-4 animate-spin" />}
+@@ -496,7 +529,7 @@ export function WithdrawDialog({
+                         ? "Approve the swap in wallet..."
+                         : status === "step2-confirming"
+                           ? "Confirming step 2..."
+-                          : status === "error" && quote
++                          : status === "error" && (quote || askAgain)
+                             ? "Try again"
+                             : twoStep
+                               ? "Withdraw and swap"
+diff --git a/frontend/lib/api/ask.ts b/frontend/lib/api/ask.ts
+new file mode 100644
+index 0000000..29bbb93
+--- /dev/null
++++ b/frontend/lib/api/ask.ts
+@@ -0,0 +1,30 @@
++import { getFullUrl } from "./yield-api"
++
++// Hermes didn't answer: the connection dropped, or the API is down or restarting. Asking again can work, where a
++// refusal (too large, not enough SOL) would only repeat. The Android app says the same words.
++export class NoAnswer extends Error {
++  constructor() {
++    super("Hermes didn't answer. Check your connection and try again.")
++    this.name = "NoAnswer"
++  }
++}
++
++// One POST to Hermes: its answer, its own refusal in its own words, or NoAnswer
++export async function askHermes<T>(path: string, body: unknown, fallback: string, signal?: AbortSignal): Promise<T> {
++  let res: Response
++  try {
++    res = await fetch(getFullUrl(path), {
++      method: "POST",
++      headers: { "Content-Type": "application/json" },
++      body: JSON.stringify(body),
++      signal,
++    })
++  } catch (err) {
++    if (signal?.aborted) throw err
++    throw new NoAnswer()
++  }
++  const json = await res.json().catch(() => ({}))
++  if (res.ok && json?.success) return json.data as T
++  if (!json?.error && res.status >= 500) throw new NoAnswer()
++  throw new Error(json?.error || fallback)
++}
+diff --git a/frontend/lib/api/deposit-api.ts b/frontend/lib/api/deposit-api.ts
+index 587dd71..5efe437 100644
+--- a/frontend/lib/api/deposit-api.ts
++++ b/frontend/lib/api/deposit-api.ts
+@@ -1,6 +1,6 @@
++import { askHermes } from "@/lib/api/ask";
+ // lib/api/deposit-api.ts
+ 
+-import { getFullUrl } from "./yield-api";
+ import { SOLANA_NETWORK, type SolanaNetwork } from "../network";
+ 
+ export interface DepositToken {
+@@ -91,20 +91,7 @@ export interface DepositParams {
+   payWith?: string; // pay with another token than the route's own: the amount stays in the route's token
+ }
+ 
+-async function post<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
+-  const res = await fetch(getFullUrl(path), {
+-    method: "POST",
+-    headers: { "Content-Type": "application/json" },
+-    body: JSON.stringify(body),
+-    signal,
+-  });
+-
+-  const json = await res.json().catch(() => ({}));
+-  if (!res.ok || !json?.success) {
+-    throw new Error(json?.error || "Deposit request failed");
+-  }
+-  return json.data as T;
+-}
++const post = <T,>(path: string, body: unknown, signal?: AbortSignal) => askHermes<T>(path, body, "Deposit request failed", signal);
+ 
+ // A mismatch would build transactions for a chain the app does not send to
+ function assertSameNetwork(network: SolanaNetwork) {
+diff --git a/frontend/lib/api/move-api.ts b/frontend/lib/api/move-api.ts
+index 6a24c57..0093d03 100644
+--- a/frontend/lib/api/move-api.ts
++++ b/frontend/lib/api/move-api.ts
+@@ -1,6 +1,6 @@
++import { askHermes } from "@/lib/api/ask"
+ // lib/api/move-api.ts
+ 
+-import { getFullUrl } from "./yield-api"
+ import type { DepositToken, DepositTransaction } from "./deposit-api"
+ 
+ // Moving a position into another route. For the same token: a staking token to a staking token is one swap, anything
+@@ -70,17 +70,7 @@ export interface MoveParams {
+   userPublicKey: string
+ }
+ 
+-async function post<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
+-  const res = await fetch(getFullUrl(path), {
+-    method: "POST",
+-    headers: { "Content-Type": "application/json" },
+-    body: JSON.stringify(body),
+-    signal,
+-  })
+-  const json = await res.json().catch(() => ({}))
+-  if (!res.ok || !json?.success) throw new Error(json?.error || "Move request failed")
+-  return json.data as T
+-}
++const post = <T,>(path: string, body: unknown, signal?: AbortSignal) => askHermes<T>(path, body, "Move request failed", signal)
+ 
+ export const MoveAPI = {
+   quote: (params: MoveParams, signal?: AbortSignal) => post<MoveQuote>("/api/move/quote", params, signal),
+diff --git a/frontend/lib/api/withdraw-api.ts b/frontend/lib/api/withdraw-api.ts
+index 03aaee3..3df067b 100644
+--- a/frontend/lib/api/withdraw-api.ts
++++ b/frontend/lib/api/withdraw-api.ts
+@@ -1,6 +1,6 @@
++import { askHermes } from "@/lib/api/ask"
+ // lib/api/withdraw-api.ts
+ 
+-import { getFullUrl } from "./yield-api"
+ import type { DepositToken } from "./deposit-api"
+ 
+ // What a withdrawal from a position returns. The API reads the wallet's position and the reserve's liquidity.
+@@ -63,17 +63,7 @@ export interface WithdrawParams {
+   userPublicKey: string
+ }
+ 
+-async function post<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
+-  const res = await fetch(getFullUrl(path), {
+-    method: "POST",
+-    headers: { "Content-Type": "application/json" },
+-    body: JSON.stringify(body),
+-    signal,
+-  })
+-  const json = await res.json().catch(() => ({}))
+-  if (!res.ok || !json?.success) throw new Error(json?.error || "Withdrawal request failed")
+-  return json.data as T
+-}
++const post = <T,>(path: string, body: unknown, signal?: AbortSignal) => askHermes<T>(path, body, "Withdrawal request failed", signal)
+ 
+ export const WithdrawAPI = {
+   quote: (params: WithdrawParams, signal?: AbortSignal) => post<WithdrawQuote>("/api/withdraw/quote", params, signal),

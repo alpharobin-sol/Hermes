@@ -15,4 +15,4 @@ The second half of the walk through Hermes: alerts, Portfolio, Settings and With
 
 **Checked on a production build:** the network cut and then back in Deposit, Pay with, Withdraw and Reroute, each quoting again after Try again. `/app` and `/app/portfolio` on all 18 screens in Night and Aurora. Types, type scale, shapes, tokens. The email box and the empty portfolio were looked at on the development build. Not checked: Split and Gift with the network cut, a real phone, any person.
 
-**Not live.** `2026-12-28-when-it-breaks.patch` applies to `5e180f4`.
+**Not live.** The fixes are in `2026-12-28-app-fixes.patch`, with those from `2026-12-28-eyes-closed.md`.
