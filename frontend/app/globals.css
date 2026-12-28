@@ -807,3 +807,10 @@
     animation: scan 1.6s infinite linear;
   }
 }
+
+/* Phones and tablets: the deposit button stays at the screen's foot, so what the keyboard focuses stops above it */
+@media (max-width: 1023px) {
+  html:has([data-sticky-action]) {
+    scroll-padding-block: 5rem 8.5rem;
+  }
+}

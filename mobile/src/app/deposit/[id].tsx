@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Platform, TextInput, View } from 'react-native'
 
+import { typedAmount } from '@/features/hermes/amount'
 import { syncHeld } from '@/features/hermes/alerts'
 import { useQuoteTracking } from '@/features/hermes/analytics'
 import { Hermes } from '@/features/hermes/api'
@@ -257,7 +258,7 @@ export default function DepositScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <TextInput
               value={input}
-              onChangeText={(text) => setInput(text.replace(',', '.').replace(/[^0-9.]/g, ''))}
+              onChangeText={(text) => setInput((was) => typedAmount(text) ?? was)}
               placeholder="0.00"
               placeholderTextColor={c.placeholder}
               keyboardType="decimal-pad"

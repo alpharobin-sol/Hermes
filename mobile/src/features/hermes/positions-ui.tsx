@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Platform, Pressable, Text, TextInput, View } from 'react-native'
 
+import { typedAmount } from './amount'
 import { fonts, tabular, type, useTheme } from './theme'
 import { LabelCaps, Num, TokenMark, Txt } from './ui'
 
@@ -97,7 +98,7 @@ export function AmountInput({
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <TextInput
         value={value}
-        onChangeText={(text) => onChange(text.replace(',', '.').replace(/[^0-9.]/g, ''))}
+        onChangeText={(text) => onChange(typedAmount(text) ?? value)}
         placeholder="0.00"
         placeholderTextColor={c.placeholder}
         keyboardType="decimal-pad"

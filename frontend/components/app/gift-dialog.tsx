@@ -7,6 +7,7 @@ import { Check, Copy, Gift, Loader2 } from "lucide-react"
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { RouteLogo } from "@/components/route-logo"
+import { typedAmount } from "@/lib/amount"
 import { cn } from "@/lib/utils"
 import { ClaimAPI } from "@/lib/api/claim-api"
 import { reportUsage } from "@/lib/api/usage"
@@ -74,8 +75,9 @@ export function GiftDialog({
     setSponsor(false)
   }, [open])
 
-  const onAmount = (value: string) => {
-    if (!/^\d*\.?\d*$/.test(value)) return
+  const onAmount = (text: string) => {
+    const value = typedAmount(text)
+    if (value === null) return
     setAmount(value)
     setAll(false)
   }

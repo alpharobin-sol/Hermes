@@ -58,7 +58,8 @@ export function HeroBoard({ columns, total }: { columns: BoardColumn[]; total: n
         </div>
       </div>
 
-      <ul role="tabpanel" aria-label={`Top rated ${column.symbol} routes`} className="m-0 mt-3 list-none p-0">
+      <div role="tabpanel" aria-label={`Top rated ${column.symbol} routes`}>
+      <ul className="m-0 mt-3 list-none p-0">
         {column.routes.map((route) => (
           <li key={route.id} className="border-t border-row-line first:border-t-0">
             <Link href={route.href} className="group flex items-center gap-3 py-3">
@@ -78,6 +79,7 @@ export function HeroBoard({ columns, total }: { columns: BoardColumn[]; total: n
           </li>
         ))}
       </ul>
+      </div>
 
       <p className="mt-auto border-t border-row-line pt-3 text-small text-muted-foreground">
         Top rated: a Safety Score of 80 or more, and no lending reserve nearly all borrowed. Rates from the chain and the

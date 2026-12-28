@@ -275,7 +275,7 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
 
         {/* The button stays at the foot of the screen while the card is in view, so it is in reach with every route
             listed or the route's details open, and settles at the card's foot */}
-        <div className="sticky bottom-0 z-10 -mx-3 -mb-3 flex flex-col gap-2.5 rounded-b-card bg-card px-3 pb-3 pt-2 before:pointer-events-none before:absolute before:inset-x-0 before:-top-3 before:h-3 before:bg-linear-to-t before:from-card before:to-transparent">
+        <div data-sticky-action className="sticky bottom-0 z-10 -mx-3 -mb-3 flex flex-col gap-2.5 rounded-b-card bg-card px-3 pb-3 pt-2 before:pointer-events-none before:absolute before:inset-x-0 before:-top-3 before:h-3 before:bg-linear-to-t before:from-card before:to-transparent">
           {splitting ? (
             <SplitAction
               split={split!}

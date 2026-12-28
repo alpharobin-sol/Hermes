@@ -253,7 +253,7 @@ export function RouteRows({
           onSelect={() => onSelect(route.id)}
         />
       ))}
-      {routes.length > TOP_ROUTES && (
+      {(expanded ? routes.length > TOP_ROUTES : routes.length > listed.length) && (
         <button
           type="button"
           onClick={() => onExpandedChange(!expanded)}

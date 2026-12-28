@@ -89,7 +89,7 @@ export function RouteRows({
           onPress={() => onPick(route.id)}
         />
       ))}
-      {routes.length > TOP_ROUTES ? (
+      {(expanded ? routes.length > TOP_ROUTES : routes.length > listed.length) ? (
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded }}
