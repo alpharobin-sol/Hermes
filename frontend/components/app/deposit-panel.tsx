@@ -219,12 +219,6 @@ export function DepositPanel({
               onConnect={onConnect}
               onReview={onReview}
             />
-            {/* The header's Mainnet beta pill already says real funds. Only the cap needs saying here. */}
-            {route?.deposit === "beta" && !IS_DEVNET && route.depositCap != null && (
-              <p className="-mt-1.5 text-center text-small text-muted-foreground">
-                Max {route.depositCap.toLocaleString()} {route.token} per deposit
-              </p>
-            )}
           </>
         )}
       </div>
