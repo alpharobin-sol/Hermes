@@ -5,7 +5,7 @@ import { Callout, DocTitle, LINK, List, Section, docMetadata } from "@/component
 export const metadata = docMetadata("terms")
 
 // The date these terms last changed. Change it with the words, and say so on X and in Telegram when a change matters.
-const UPDATED = "12 December 2026"
+const UPDATED = "28 December 2026"
 
 export default function Terms() {
   return (
@@ -48,7 +48,9 @@ export default function Terms() {
           </li>
           <li>
             You are responsible for knowing and following the laws that apply to you, taxes included. Some protocols set
-            their own limits on who may use them, and those apply to you too.
+            their own limits on who may use them, and those apply to you too. OnRe&apos;s terms, for example, don&apos;t
+            allow people in the United States, Canada, the UK, the EU and EEA, Nigeria and many other countries to use ONyc,
+            and give ONyc bought outside OnRe&apos;s app no right to redeem with OnRe (see Routes in the Docs).
           </li>
         </List>
       </Section>

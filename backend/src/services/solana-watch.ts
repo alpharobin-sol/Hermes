@@ -376,6 +376,9 @@ export function routePrograms(route: RouteConfig): string[] {
     case 'hastra':
       out.push(HASTRA_MINT_PROGRAM.toBase58(), HASTRA_PRIME_PROGRAM.toBase58());
       break;
+    case 'onre':
+      out.push('onreuGhHHgVzMWSkj2oQDLDtvvGvoepBPkqyaubFcwe');
+      break;
   }
   return out;
 }

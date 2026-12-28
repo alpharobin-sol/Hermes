@@ -21,7 +21,7 @@ export function ratedSentence(route: Route): string {
 // How easily money leaves today, with the site's longer words under the number
 export function exitStat(route: Route): { value: string; label: string } | null {
   // Hastra's PRIME, though a lending route, leaves by a sale on Jupiter like a staking token
-  if (route.category === 'liquid-staking' || route.protocol === 'hastra') {
+  if (route.category === 'liquid-staking' || route.protocol === 'hastra' || route.protocol === 'onre') {
     return typeof route.exitCost === 'number'
       ? { value: `${(route.exitCost * 100).toFixed(2)}%`, label: `lost selling back to ${route.token} today` }
       : null

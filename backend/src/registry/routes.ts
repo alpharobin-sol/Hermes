@@ -96,7 +96,8 @@ export type RateSource =
   | { kind: 'kamino-vault'; vault: string } // Kamino lending vault
   | { kind: 'project0'; bank: string } // Project 0 bank account on chain
   | { kind: 'jupiter-lend'; mint: string } // Jupiter Lend earn token
-  | { kind: 'hastra' }; // Hastra's PRIME pool on chain: its stored price, supply and backing
+  | { kind: 'hastra' } // Hastra's PRIME pool on chain: its stored price, supply and backing
+  | { kind: 'onre' }; // OnRe's market stats on chain: ONyc's NAV, APY, supply and TVL
 
 // A deposit straight into the protocol. LST deposits are quoted against Jupiter on mainnet.
 export type DirectDeposit =
@@ -106,7 +107,8 @@ export type DirectDeposit =
   | { kind: 'kamino-vault'; vault: string; farm: string; shares: TokenInfo } // deposit into a Kamino vault, mainnet only
   | { kind: 'project0'; group: string; bank: string; accountIndex: number } // lend to a Project 0 bank, mainnet only
   | { kind: 'jupiter-lend' } // supply to Jupiter Lend Earn for its jl token, mainnet only
-  | { kind: 'hastra' }; // USDC into wYLDS, staked for PRIME, in one transaction (services/hastra.ts), mainnet only
+  | { kind: 'hastra' } // USDC into wYLDS, staked for PRIME, in one transaction (services/hastra.ts), mainnet only
+  | { kind: 'onre' }; // USDC into ONyc through OnRe's permissionless offer (services/onre.ts), mainnet only
 
 export interface RouteConfig {
   id: string; // unique, used by the deposit API
@@ -389,12 +391,37 @@ export const ROUTES: RouteConfig[] = [
     depositAccount: 'FvkbfMm98jefJWrqkvXvsSZ9RFaRBae8k6c1jaYA5vY3',
     deposit: { 'mainnet-beta': 'beta' },
   },
+  // OnRe's ONyc: USDC minted into ONyc at its NAV through OnRe's permissionless offer. ONyc earns from reinsurance
+  // premiums OnRe, a reinsurer licensed in Bermuda, collects; its NAV rises daily. ONyc sits in the wallet.
+  {
+    id: 'onre-onyc',
+    protocol: 'onre',
+    incidents: ['OnRe', 'Onre'],
+    name: 'OnRe ONyc',
+    category: 'lending',
+    token: 'USDC',
+    receipt: { symbol: 'ONyc', mint: '5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5', decimals: 9 },
+    direct: { kind: 'onre' },
+    website: 'https://onre.finance',
+    source: { kind: 'onre' },
+    // ONyc launched on Solana in mid 2025 (OnRe's docs)
+    trackedSince: '2025-06-01',
+    trackedFrom: "OnRe's market stats on chain",
+    // DefiLlama's ONyc pool (same APY, 11.02% on 28 Dec 2026): deposit history for outflows until Hermes's own covers two weeks
+    defillamaPool: '7083d6a5-e3cb-4eeb-8204-f1b735e4ecbb',
+    deposit: { 'mainnet-beta': 'beta' },
+  },
 ];
 
-// Routes whose deposit leaves a token in the wallet: staking tokens, jl tokens and PRIME. They come out by selling that
+// Routes whose receipt is valued at the protocol's own price and sold on Jupiter to come out: PRIME and ONyc
+export function pricedReceipt(route: RouteConfig): boolean {
+  return route.source.kind === 'hastra' || route.source.kind === 'onre';
+}
+
+// Routes whose deposit leaves a token in the wallet: staking tokens, jl tokens, PRIME and ONyc. They come out by selling that
 // token, so withdrawals, Reroutes, Pay with and the hold-back treat them alike.
 export function holdsReceipt(route: RouteConfig): boolean {
-  return route.category === 'liquid-staking' || route.direct?.kind === 'jupiter-lend' || route.direct?.kind === 'hastra';
+  return route.category === 'liquid-staking' || route.direct?.kind === 'jupiter-lend' || pricedReceipt(route);
 }
 
 export function getRoute(id: string): RouteConfig | undefined {

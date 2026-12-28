@@ -67,6 +67,10 @@ export default function Withdrawing() {
               "Hastra PRIME",
               "Sells your PRIME for USDC on Jupiter, with what it's worth at Hastra's price shown beside what you get. Selling all of it closes the PRIME account and returns its rent.",
             ],
+            [
+              "OnRe ONyc",
+              "Sells your ONyc for USDC on Jupiter, with what it's worth at OnRe's NAV shown beside what you get. ONyc bought outside OnRe's own app can't be redeemed with OnRe.",
+            ],
           ]}
         />
         <Callout>
