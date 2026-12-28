@@ -69,12 +69,22 @@ export default async function Fees() {
 
       <Section slug="fees" id="caps">
         <Table
-          head={["Route", "Cap per deposit"]}
+          head={["Route", "Hermes cap per deposit"]}
           rows={[
-            ["SOL routes", "50 SOL"],
-            ["USDC routes", "10,000 USDC"],
+            ["SOL routes", "None"],
+            ["USDC routes", "None"],
+            ["JupUSD route", "10,000 JupUSD"],
           ]}
         />
+        <p>A deposit can still be turned down before you sign:</p>
+        <List>
+          <li>A protocol has its own limit, and the deposit is larger than the room left under it.</li>
+          <li>A swap that large would move the price by more than 1%.</li>
+        </List>
+        <p>
+          A large deposit into a small lending route can lower its rate once it lands. The review says so when yours is 10%
+          or more of what the route holds.
+        </p>
       </Section>
 
       <Section slug="fees" id="rent">

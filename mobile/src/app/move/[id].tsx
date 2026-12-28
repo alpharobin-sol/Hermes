@@ -33,7 +33,7 @@ import {
   type MoveQuote,
 } from '@/features/hermes/positions'
 import { AmountInput, TokenToggle, WideRow } from '@/features/hermes/positions-ui'
-import { incidentNote, isTopRated, liveWarning } from '@/features/hermes/routes'
+import { incidentNote, isTopRated, largeShareNote, liveWarning } from '@/features/hermes/routes'
 import { Side, SolscanLink } from '@/features/hermes/sign'
 import { errorText, followTransaction, isDeclined } from '@/features/hermes/solana'
 import { edgeText } from '@/features/hermes/router-label'
@@ -660,6 +660,9 @@ export default function MoveScreen() {
           ) : null}
 
           {/* What is true of the new route right now, as in the deposit dialog */}
+          {warnings && q && largeShareNote(warnings, Number(q.valueOut)) ? (
+            <Notice>{largeShareNote(warnings, Number(q.valueOut))}</Notice>
+          ) : null}
           {warnings && liveWarning(warnings) ? <Notice>{liveWarning(warnings)}</Notice> : null}
           {warnings && incidentNote(warnings) ? <Notice tone="destructive">{incidentNote(warnings)}</Notice> : null}
           {warnings && cross && stableWarning(stable.data, warnings.token) ? (

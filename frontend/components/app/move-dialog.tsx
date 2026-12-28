@@ -24,6 +24,7 @@ import { TokenToggle, tokenChoices } from "./token-toggle"
 import { PriceCheck } from "./price-check"
 import { useQuoteTracking } from "./use-quote-tracking"
 import { edgeText } from "@/lib/router-label"
+import { largeShareNote } from "@/lib/route-copy"
 
 // Reroute: move a position into another route. Hermes proposes, the wallet signs. For the same token, a staking token to
 // a staking token is one Jupiter swap, and anything with lending in it is a withdrawal and a deposit. Into another token
@@ -591,6 +592,9 @@ export function MoveDialog({
                   How it works
                 </Link>
               </Notice>
+            )}
+            {target && quote && status !== "success" && largeShareNote(target, Number(quote.valueOut)) && (
+              <Notice tone="warning">{largeShareNote(target, Number(quote.valueOut))}</Notice>
             )}
             {quote?.firstKaminoDeposit && !(finish && finish.leg === "deposit") && status !== "success" && (
               <Notice tone="plain">

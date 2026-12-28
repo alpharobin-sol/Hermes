@@ -25,7 +25,7 @@ export default function SplitDocs() {
         <List>
           <li>Each part shows in Portfolio like any deposit, with Withdraw, Reroute and alerts for your positions.</li>
           <li>A split needs two top rated routes for the token, so the toggle only shows where there are two.</li>
-          <li>While in beta, a whole split stays within one deposit&apos;s cap, and each part pays its own network fee.</li>
+          <li>Where a route has a deposit cap, the whole split stays within it. Each part pays its own network fee.</li>
           <li>
             If a part doesn&apos;t land, its share stays in your wallet. Try it again from the same dialog, or deposit it into
             one route.

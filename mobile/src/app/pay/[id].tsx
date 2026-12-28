@@ -12,7 +12,14 @@ import { useRoutes, useStable } from '@/features/hermes/data'
 import { amountText, pctText } from '@/features/hermes/format'
 import { stableWarning } from '@/features/hermes/market-cards'
 import { PriceCheckRow } from '@/features/hermes/market-check'
-import { incidentNote, liveWarning, routeLabel, typeLabel, type DepositToken } from '@/features/hermes/routes'
+import {
+  incidentNote,
+  largeShareNote,
+  liveWarning,
+  routeLabel,
+  typeLabel,
+  type DepositToken,
+} from '@/features/hermes/routes'
 import { Amount, SeamArrow, Side, SolscanLink } from '@/features/hermes/sign'
 import {
   decodeTransaction,
@@ -427,6 +434,9 @@ export default function PayScreen() {
         </Field>
       ) : null}
 
+      {status !== 'success' && largeShareNote(route, Number(amount)) ? (
+        <Notice>{largeShareNote(route, Number(amount))}</Notice>
+      ) : null}
       {status !== 'success' && liveWarning(route) ? <Notice>{liveWarning(route)}</Notice> : null}
       {status !== 'success' && stableWarning(stable.data, pay) ? (
         <Notice>{stableWarning(stable.data, pay)}</Notice>

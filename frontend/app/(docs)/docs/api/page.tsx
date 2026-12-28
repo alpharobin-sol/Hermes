@@ -321,7 +321,7 @@ export default function ApiDocs() {
               "watch",
               "What Hermes's watch sees now, or null: whether it paused deposits, why, until when, and each sign (value-jump, value-fall, fast-outflow, collateral, exposure)",
             ],
-            ["deposit", "Whether Hermes takes deposits into it now, and the beta cap per deposit"],
+            ["deposit", "Whether Hermes takes deposits into it now, and Hermes's cap per deposit (null: none)"],
             ["source, updatedAt", "Where the APY and TVL come from, and when they were read"],
             ["links", "The route in the Hermes app, its page, and the protocol's site"],
           ]}

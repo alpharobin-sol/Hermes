@@ -9,7 +9,7 @@
 
 [hermesagg.xyz](https://www.hermesagg.xyz) · [App](https://www.hermesagg.xyz/app) · [Routes](https://www.hermesagg.xyz/routes) · [Docs](https://www.hermesagg.xyz/docs) · [@Hermes_agg](https://x.com/Hermes_agg) · [Telegram](https://t.me/+I2pSaIdIykgwMDQ0)
 
-**Mainnet beta on Solana:** real funds, capped per deposit · SOL, USDC and JupUSD · non-custodial · no Hermes fee today
+**Mainnet beta on Solana:** real funds · SOL, USDC and JupUSD · non-custodial · no Hermes fee today
 
 **[Hermes for Android](mobile/README.md)** on Solana Seeker: [download the APK](https://github.com/alpharobin-sol/Hermes/releases/tag/hermes-android-v1.0.2) or find it in the [Solana dApp Store](https://www.hermesagg.xyz/seeker)
 
@@ -319,7 +319,7 @@ Risk follows the score: low from 80, moderate from 60. The score reads live data
 - **No keys.** Hermes never asks for or handles a private key or seed phrase.
 - **Every transaction is checked before you sign.** Only the programs a deposit needs, you as the only signer, no stray transfers or approvals.
 - **Simulated first.** A deposit or withdrawal that would fail stops before your wallet sees it. The app shows the SOL for fees and any account rent before you sign.
-- **Beta caps.** 50 SOL or 10,000 USDC per deposit.
+- **Deposit limits.** No Hermes cap on SOL or USDC deposits (10,000 per JupUSD deposit). A protocol's own limit still applies, and a swap that moves the price over 1% is refused.
 
 More in [SECURITY.md](SECURITY.md).
 

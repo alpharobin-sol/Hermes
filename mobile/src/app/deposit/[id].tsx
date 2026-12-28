@@ -12,7 +12,14 @@ import { useBalance, useRoutes, useStable, useStatus } from '@/features/hermes/d
 import { stableWarning } from '@/features/hermes/market-cards'
 import { amountText, pctText } from '@/features/hermes/format'
 import { markStep } from '@/features/hermes/onboarding'
-import { incidentNote, liveWarning, routeLabel, routePaused, type DepositToken } from '@/features/hermes/routes'
+import {
+  incidentNote,
+  largeShareNote,
+  liveWarning,
+  routeLabel,
+  routePaused,
+  type DepositToken,
+} from '@/features/hermes/routes'
 import {
   decodeTransaction,
   errorText,
@@ -368,6 +375,7 @@ export default function DepositScreen() {
         </Field>
       ) : null}
 
+      {largeShareNote(route, value) ? <Notice>{largeShareNote(route, value)}</Notice> : null}
       {liveWarning(route) ? <Notice>{liveWarning(route)}</Notice> : null}
       {stableWarning(stable.data, route.token) ? <Notice>{stableWarning(stable.data, route.token)}</Notice> : null}
       {incidentNote(route) ? <Notice tone="destructive">{incidentNote(route)}</Notice> : null}

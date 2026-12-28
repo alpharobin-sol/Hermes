@@ -503,7 +503,11 @@ router.delete('/controls/banner', requireAdmin('operator'), async (req: AdminReq
 router.put('/controls/caps', requireAdmin('owner'), async (req: AdminRequest, res) => {
   try {
     const body = z
-      .object({ SOL: z.number().positive().max(1e6), USDC: z.number().positive().max(1e9), USDT: z.number().positive().max(1e9) })
+      .object({
+        SOL: z.number().positive().max(1e6).nullable(),
+        USDC: z.number().positive().max(1e9).nullable(),
+        USDT: z.number().positive().max(1e9).nullable(),
+      })
       .nullable()
       .parse(req.body?.caps ?? null);
     await saveControls(req, 'controls.beta-caps', (c) => ({ ...c, betaCaps: body }), (c) => c.betaCaps);

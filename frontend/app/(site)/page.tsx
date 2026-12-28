@@ -193,7 +193,7 @@ const FAQS = [
   {
     question: "Which routes can I use?",
     answer:
-      "Five liquid staking tokens (JitoSOL, mSOL, INF, jupSOL and hSOL), Kamino Lend and Jupiter Lend for SOL and USDC, Jupiter Lend for JupUSD (Jupiter's stablecoin), and Project 0 (formerly marginfi) for USDC. Every route on Hermes deposits inside Hermes. They are in beta.",
+      "Five liquid staking tokens (JitoSOL, mSOL, INF, jupSOL and hSOL), Kamino Lend and Jupiter Lend for SOL and USDC, Jupiter Lend for JupUSD (Jupiter's stablecoin), and Project 0 (formerly marginfi) for USDC. Every route on Hermes deposits inside Hermes. They are in beta. Hermes sets no cap on SOL and USDC deposits; JupUSD is capped at 10,000 per deposit. A protocol's own limit still applies.",
   },
   {
     question: "What can go wrong?",

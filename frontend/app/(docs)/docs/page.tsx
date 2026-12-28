@@ -27,7 +27,7 @@ export default function DocsOverview() {
           routes drop out. Hermes never fills the gap with an estimate.
         </p>
         <Callout tone="warning">
-          <p>Hermes is in beta on mainnet. Deposits use real funds and are capped per deposit, so start small.</p>
+          <p>Hermes is in beta on mainnet. Deposits use real funds, so start small.</p>
         </Callout>
       </Section>
 

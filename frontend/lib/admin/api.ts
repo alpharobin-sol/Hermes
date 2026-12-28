@@ -179,7 +179,8 @@ export interface Outliers {
   ceiling: number
 }
 
-export type Caps = { SOL: number; USDC: number; USDT: number }
+// Null: no cap
+export type Caps = { SOL: number | null; USDC: number | null; USDT: number | null }
 
 export interface GlobalControls {
   depositsPaused: boolean

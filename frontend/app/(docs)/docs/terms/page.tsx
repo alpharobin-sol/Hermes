@@ -57,12 +57,12 @@ export default function Terms() {
 
       <Section slug="terms" id="beta">
         <p>
-          Hermes is in beta on Solana mainnet. Deposits use real funds, so start small. Each deposit is capped while
-          Hermes is in beta:{" "}
+          Hermes is in beta on Solana mainnet. Deposits use real funds, so start small. Some routes have a
+          cap per deposit:{" "}
           <Link href="/docs/fees#caps" className={LINK}>
             Fees and limits
           </Link>{" "}
-          lists today&apos;s caps.
+          lists today&apos;s limits.
         </p>
         <p>
           Features change. Hermes may pause deposits, a route or the whole app at any time, for example while a source is

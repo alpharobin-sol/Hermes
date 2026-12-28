@@ -118,7 +118,8 @@ export function explainRoute(route: Route): { what: string; yieldFrom: string; o
   if (route.protocol === 'onre') {
     return {
       what: 'Your USDC buys ONyc from OnRe at its NAV, in one transaction. ONyc stays in your wallet and is worth a little more USDC each day.',
-      yieldFrom: 'Premiums from reinsurance that OnRe, a reinsurer licensed in Bermuda, writes, and the return on the collateral held behind it.',
+      yieldFrom:
+        'Premiums from reinsurance that OnRe, a reinsurer licensed in Bermuda, writes, and the return on the collateral held behind it.',
       out: 'Sell ONyc for USDC on Jupiter from Portfolio. OnRe also redeems ONyc for USDC on request.',
     }
   }
@@ -200,4 +201,22 @@ export function ordinal(n: number): string {
 // The routes the app lists: deposits open in-app and not delisted, in the token's routes
 export function listedRoutes(routes: Route[], token: DepositToken): Route[] {
   return routes.filter((r) => r.token === token && r.deposit !== null && r.status !== 'delisted').sort(compareRoutes)
+}
+
+// Hermes sets no cap on USDC deposits, so one can be large beside a small lending route. Its rate was read before the
+// deposit, and a deposit of 10% or more of what the route holds can lower it. Lending in a stablecoin only: the amount
+// is about its value in dollars, as `tvl` is.
+export const LARGE_SHARE = 0.1
+
+export function largeShareNote(route: Route, amount: number): string | null {
+  if (route.category !== 'lending' || route.token === 'SOL' || !(route.tvl > 0) || !(amount > 0)) return null
+  const share = amount / route.tvl
+  if (share < LARGE_SHARE) return null
+  const size =
+    share >= 2
+      ? `${Math.round(share)} times what`
+      : share >= 1
+        ? 'more than everything'
+        : `${Math.round(share * 100)}% of what`
+  return `This is ${size} ${route.name} holds today. A deposit this large can lower its rate once it lands.`
 }
