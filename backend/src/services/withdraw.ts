@@ -18,7 +18,7 @@ import {
 } from '@solana/spl-token';
 import { logger } from '../utils/logger';
 import { solanaNetwork } from '../config/runtime';
-import { depositStatus, getRoute, InputToken, KAMINO_MAIN_MARKET, RouteConfig, TokenInfo, TOKENS } from '../registry/routes';
+import { depositStatus, getRoute, InputToken, KAMINO_MAIN_MARKET, pricedReceipt, RouteConfig, TokenInfo, TOKENS } from '../registry/routes';
 import { connection, getRate } from './rates';
 import { createJupiterClient } from './jupiter';
 import { buildSwap, quoteSwap, beatOf } from './swap';
@@ -177,7 +177,7 @@ async function quoteStaked(route: RouteConfig, request: WithdrawRequest, user: P
   const priceImpactPct = swap.priceImpactPct;
   if (priceImpactPct > MAX_EXIT_IMPACT_PCT) {
     throw new DepositError(
-      `Price impact is ${priceImpactPct.toFixed(2)}% selling ${receipt.symbol}. Try a smaller amount, or ${route.source.kind === 'hastra' ? 'redeem' : 'unstake'} at ${host(route.website)}.`,
+      `Price impact is ${priceImpactPct.toFixed(2)}% selling ${receipt.symbol}. Try a smaller amount, or ${pricedReceipt(route) ? 'redeem' : 'unstake'} at ${host(route.website)}.`,
       422
     );
   }
@@ -834,7 +834,7 @@ function solFloor(route: RouteConfig, user: PublicKey, receive: TokenInfo | null
 }
 
 async function quoteOwn(route: RouteConfig, request: WithdrawRequest, user: PublicKey): Promise<WithdrawQuote> {
-  if (route.category === 'liquid-staking' || route.source.kind === 'hastra') return (await quoteStaked(route, request, user)).quote;
+  if (route.category === 'liquid-staking' || pricedReceipt(route)) return (await quoteStaked(route, request, user)).quote;
   if (route.source.kind === 'kamino') return quoteKamino(route, request, user);
   if (route.source.kind === 'kamino-vault') return (await quoteVault(route, request, user)).quote;
   if (route.source.kind === 'project0') return (await quoteProject0(route, request, user)).quote;
@@ -851,7 +851,7 @@ export async function buildExit(request: WithdrawRequest): Promise<BuiltExit> {
 const withoutPart = ({ part: _part, ...built }: BuiltExit): WithdrawTransaction => built;
 
 async function buildOwn(route: RouteConfig, request: WithdrawRequest, user: PublicKey): Promise<BuiltExit> {
-  if (route.category === 'liquid-staking' || route.source.kind === 'hastra') return { ...(await buildStaked(route, request, user)), part: null };
+  if (route.category === 'liquid-staking' || pricedReceipt(route)) return { ...(await buildStaked(route, request, user)), part: null };
   if (route.source.kind === 'kamino') return buildKamino(route, request, user);
   if (route.source.kind === 'kamino-vault') return buildVault(route, request, user);
   if (route.source.kind === 'project0') return buildProject0(route, request, user);

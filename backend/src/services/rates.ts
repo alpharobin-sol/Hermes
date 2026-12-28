@@ -9,6 +9,7 @@ import { KAMINO_MAIN_MARKET, PROJECT0_GROUP, RateSource, ROUTES, SANCTUM_EPOCHS,
 import { epochStarts } from './epochs';
 import { epochEndValues, EpochValue, recordEpochEnds, tokenValueSeries } from './history';
 import { readPrime } from './hastra';
+import { readOnre } from './onre';
 import { jupiterBase, jupiterHeaders } from './jupiter';
 import { readBank } from './project0';
 
@@ -589,6 +590,28 @@ const hastraRates = rateSource('Hastra on chain', async () => {
   ]);
 });
 
+// Keyed "onre". ONyc's value is OnRe's NAV (USDC per ONyc) from its MarketStats account, the price its offer mints at.
+// APY: OnRe's own, stored beside it, from the offer's APR. No withdrawable share: OnRe's redemption vault holds little
+// USDC (0.003% of deposits on 28 Dec 2026) and isn't Hermes's way out. Hermes exits by selling ONyc on Jupiter, which
+// the Safety Score's exit part and the exit cost measure.
+const onreRates = rateSource('OnRe on chain', async () => {
+  const state = await readOnre(connection);
+  if (!(state.apy >= 0) || !Number.isFinite(state.apy)) return new Map();
+  const deposits = state.supply * state.nav;
+  return new Map([
+    [
+      'onre',
+      {
+        apy: state.apy,
+        tvl: deposits,
+        deposits,
+        tokenValue: state.nav,
+        updatedAt: Date.now(),
+      },
+    ],
+  ]);
+});
+
 export const SOURCE_LABELS: Record<RateSource['kind'], string> = {
   'stake-pool': 'On-chain',
   infinity: 'On-chain',
@@ -599,6 +622,7 @@ export const SOURCE_LABELS: Record<RateSource['kind'], string> = {
   project0: 'On-chain',
   'jupiter-lend': 'Jupiter Lend',
   hastra: 'On-chain',
+  onre: 'On-chain',
 };
 
 /**
@@ -624,6 +648,8 @@ export async function getRate(source: RateSource): Promise<Rate | undefined> {
       return (await jupiterLendRates.get())?.get(source.mint);
     case 'hastra':
       return (await hastraRates.get())?.get('hastra');
+    case 'onre':
+      return (await onreRates.get())?.get('onre');
   }
 }
 
@@ -631,5 +657,5 @@ export async function getRate(source: RateSource): Promise<Rate | undefined> {
  * Fetch every source whose cache is due, so requests hit a warm cache
  */
 export async function refreshRates(): Promise<void> {
-  await Promise.all([stakePoolRates, infinityRates, marinadeRates, kaminoRates, kaminoVaultRates, project0Rates, jupiterLendRates, hastraRates].map((source) => source.get()));
+  await Promise.all([stakePoolRates, infinityRates, marinadeRates, kaminoRates, kaminoVaultRates, project0Rates, jupiterLendRates, hastraRates, onreRates].map((source) => source.get()));
 }

@@ -1,7 +1,7 @@
 import { PublicKey } from '@solana/web3.js';
 import { StakePoolLayout, ValidatorListLayout } from '@solana/spl-stake-pool';
 import { solanaNetwork } from '../config/runtime';
-import { depositStatus, KAMINO_MAIN_MARKET, ROUTES, RouteConfig } from '../registry/routes';
+import { depositStatus, KAMINO_MAIN_MARKET, pricedReceipt, ROUTES, RouteConfig } from '../registry/routes';
 import { cached, Cached } from './cache';
 import { exitSale, SAFETY_EXIT_SIZE } from './depth';
 import { connection, getRate, http, Rate, SOURCE_LABELS } from './rates';
@@ -273,7 +273,7 @@ function exitPart(route: RouteConfig, rate: Rate): SafetyPart | undefined {
   const max = weight('exit');
   const base = { key: 'exit' as const, label: 'Exit', max };
 
-  if (route.category === 'lending' && route.source.kind !== 'hastra') {
+  if (route.category === 'lending' && !pricedReceipt(route)) {
     if (rate.utilization !== undefined) {
       const borrowed = Math.min(1, rate.utilization);
       return {
@@ -317,14 +317,14 @@ function exitPart(route: RouteConfig, rate: Rate): SafetyPart | undefined {
       ? "Marinade's pool"
       : route.source.kind === 'infinity'
         ? 'the Infinity pool'
-        : route.source.kind === 'hastra'
-          ? null // valued at the PRIME pool's stored price, not held in a pool
+        : pricedReceipt(route)
+          ? null // valued at the protocol's own price, not held in a pool
           : 'its stake pool';
   return {
     ...base,
     points: points(Math.max(0, loss), 0.05, 0.01, max),
-    detail: `${sale} returns ${loss <= 0 ? 'at least its value' : `${small(loss)} less than its value`} ${pool ? `in ${pool}` : "at the PRIME pool's price"}.`,
-    source: route.source.kind === 'marinade' ? "Jupiter, Marinade's API" : route.source.kind === 'hastra' ? 'Jupiter, Hastra on chain' : 'Jupiter, on chain',
+    detail: `${sale} returns ${loss <= 0 ? 'at least its value' : `${small(loss)} less than its value`} ${pool ? `in ${pool}` : route.source.kind === 'onre' ? "at OnRe's NAV" : "at the PRIME pool's price"}.`,
+    source: route.source.kind === 'marinade' ? "Jupiter, Marinade's API" : route.source.kind === 'hastra' ? 'Jupiter, Hastra on chain' : route.source.kind === 'onre' ? 'Jupiter, OnRe on chain' : 'Jupiter, on chain',
   };
 }
 

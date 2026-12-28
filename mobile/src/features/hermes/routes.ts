@@ -21,6 +21,7 @@ export const DECIMALS: Record<DepositToken, number> = { SOL: 9, USDC: 6, JupUSD:
 // The route type as shown: a lending route with a curator is a vault
 export function typeLabel(route: Route): string {
   if (route.protocol === 'hastra') return 'Private credit'
+  if (route.protocol === 'onre') return 'Reinsurance'
   if (route.curator) return 'Lending vault'
   return route.category === 'lending' ? 'Lending' : 'Liquid staking'
 }
@@ -114,6 +115,13 @@ export function incidentNote(route: Route): string | null {
 
 // Plain labels for new users: what a route type is, where its yield comes from and how you get out
 export function explainRoute(route: Route): { what: string; yieldFrom: string; out: string } {
+  if (route.protocol === 'onre') {
+    return {
+      what: 'Your USDC buys ONyc from OnRe at its NAV, in one transaction. ONyc stays in your wallet and is worth a little more USDC each day.',
+      yieldFrom: 'Premiums from reinsurance that OnRe, a reinsurer licensed in Bermuda, writes, and the return on the collateral held behind it.',
+      out: 'Sell ONyc for USDC on Jupiter from Portfolio. OnRe also redeems ONyc for USDC on request.',
+    }
+  }
   if (route.protocol === 'hastra') {
     return {
       what: "Your USDC becomes wYLDS, one for one, and is staked in Hastra's PRIME pool in the same transaction. PRIME stays in your wallet and is worth a little more wYLDS each time Hastra posts a new price.",
@@ -152,7 +160,10 @@ export function explainRoute(route: Route): { what: string; yieldFrom: string; o
 export function whatCanGoWrong(route: Route): string {
   const incident = incidentNote(route)
   let base: string
-  if (route.protocol === 'hastra') {
+  if (route.protocol === 'onre') {
+    base =
+      "ONyc's yield comes from reinsurance off chain: a large insured loss, such as a major hurricane, could lower what ONyc is worth. Its collateral is held off chain, which Hermes can't check, and OnRe can pause its program. ONyc can trade below its NAV on Jupiter, and OnRe's own redemption waits on a request."
+  } else if (route.protocol === 'hastra') {
     base =
       "PRIME's yield comes from home equity loans off chain: borrowers who don't repay, or a fault at Figure or on Provenance, could lower what PRIME is worth. Hastra's price comes from a Chainlink feed, and Hastra can pause the pool or freeze accounts. PRIME can trade below its value on Jupiter, and wYLDS back to USDC waits on Hastra."
   } else if (route.curator) {

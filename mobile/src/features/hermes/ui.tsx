@@ -49,6 +49,7 @@ const LOGOS: Record<string, number> = {
   steakhouse: require('../../../assets/protocols/steakhouse.png'),
   nysa: require('../../../assets/protocols/nysa.png'),
   hastra: require('../../../assets/protocols/hastra.png'),
+  onre: require('../../../assets/protocols/onre.png'),
 }
 const LOGO_KEYS = Object.keys(LOGOS).sort((a, b) => b.length - a.length)
 

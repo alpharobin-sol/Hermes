@@ -1,5 +1,5 @@
 import { solanaNetwork } from '../config/runtime';
-import { depositStatus, HERMES_ROUTES, RouteConfig, TOKENS } from '../registry/routes';
+import { depositStatus, HERMES_ROUTES, pricedReceipt, RouteConfig, TOKENS } from '../registry/routes';
 import { logger } from '../utils/logger';
 import { cached, Cached } from './cache';
 import { dbReady, pool } from './db';
@@ -59,7 +59,7 @@ let lastPurge = 0;
 // Routes left by selling their token on Jupiter: staking tokens, and Hastra's PRIME, whose own way back to USDC waits on
 // Hastra (services/hastra.ts)
 export function soldToExit(route: RouteConfig): boolean {
-  return (route.category === 'liquid-staking' || route.source.kind === 'hastra') && !!route.receipt;
+  return (route.category === 'liquid-staking' || pricedReceipt(route)) && !!route.receipt;
 }
 
 export function depthApplies(route: RouteConfig): boolean {
