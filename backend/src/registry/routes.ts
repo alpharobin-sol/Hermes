@@ -473,17 +473,21 @@ export function depositStatus(route: RouteConfig, network: SolanaNetwork): Depos
   return route.deposit[network] ?? null;
 }
 
-// Largest single deposit into a mainnet route while it is in beta, in the deposit token. The admin can change these
-// without a redeploy (Controls), and set a lower cap on one route.
-export const BETA_DEPOSIT_CAPS: Record<InputToken, number> = {
-  SOL: Number(process.env.BETA_DEPOSIT_CAP_SOL || 50),
-  USDC: 10_000,
+// Largest single deposit into a mainnet route while it is in beta, in the deposit token. Null: no Hermes cap (owner's
+// call, 28 Dec 2026, for SOL and USDC; it was 50 SOL and 10,000 USDC). What still limits a deposit: the room under the
+// protocol's own limit (deposit.ts), 1% of price impact on a swap, and the balance. The admin can set a cap again without
+// a redeploy (Controls), or one on a single route.
+export const BETA_DEPOSIT_CAPS: Record<InputToken, number | null> = {
+  SOL: null,
+  USDC: null,
   USDT: 10_000,
   JupUSD: 10_000,
 };
 
-export function betaCap(token: InputToken): number {
-  return globalControls().betaCaps?.[token] ?? BETA_DEPOSIT_CAPS[token];
+export function betaCap(token: InputToken): number | null {
+  // A saved null means no cap, so only a token the admin never set falls back to the default
+  const saved = globalControls().betaCaps?.[token];
+  return saved === undefined ? BETA_DEPOSIT_CAPS[token] : saved;
 }
 
 export function depositCap(route: RouteConfig, network: SolanaNetwork): number | null {

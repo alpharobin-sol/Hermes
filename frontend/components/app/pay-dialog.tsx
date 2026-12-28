@@ -371,7 +371,7 @@ export function PayDialog({
               </dl>
             )}
 
-            {status !== "success" && <RouteWarnings route={route} />}
+            {status !== "success" && <RouteWarnings route={route} amount={amount} />}
 
             {step1 && status !== "success" && (
               <Notice tone="success">

@@ -167,8 +167,8 @@ function RouteEditor({ route, onSaved, onClose }: { route: AdminRoute; onSaved: 
           </div>
           <Switch checked={draft.excludeTopRated} onChange={(v) => setDraft({ ...draft, excludeTopRated: v })} label="Keep out of Top rated" disabled={!operator} />
         </div>
-        <Field label={`Cap per deposit (${route.token})`} hint="Blank: the beta cap. Only lowers it.">
-          <input className={inputClass} inputMode="decimal" value={cap} placeholder="Beta cap" onChange={(event) => setCap(event.target.value.replace(/[^\d.]/g, ""))} disabled={!owner} />
+        <Field label={`Cap per deposit (${route.token})`} hint="Blank: the token's cap, if any. Only lowers it.">
+          <input className={inputClass} inputMode="decimal" value={cap} placeholder="No own cap" onChange={(event) => setCap(event.target.value.replace(/[^\d.]/g, ""))} disabled={!owner} />
         </Field>
         {(route.suspect || control.trustRate) && (
           <div className="flex items-start justify-between gap-4">
@@ -197,26 +197,30 @@ function RouteEditor({ route, onSaved, onClose }: { route: AdminRoute; onSaved: 
   )
 }
 
+const asText = (caps: Caps) => ({ SOL: String(caps.SOL ?? ""), USDC: String(caps.USDC ?? ""), USDT: String(caps.USDT ?? "") })
+const capText = (cap: number | null, token: string) => (cap === null ? `no ${token} cap` : `${num(cap)} ${token}`)
+
 function BetaCaps({ data, onSaved }: { data: Stamped<GlobalControls> & { betaCapDefaults: Caps }; onSaved: () => void }) {
   const current = data.value.betaCaps
   const defaults = data.betaCapDefaults
-  const [caps, setCaps] = useState({ SOL: String((current ?? defaults).SOL), USDC: String((current ?? defaults).USDC), USDT: String((current ?? defaults).USDT) })
+  const [caps, setCaps] = useState(() => asText(current ?? defaults))
   const { busy, error, run } = useAdminAction()
   const owner = useCan("owner")
-  const parsed = { SOL: Number(caps.SOL), USDC: Number(caps.USDC), USDT: Number(caps.USDT) }
-  const valid = Object.values(parsed).every((v) => v > 0)
+  const parse = (text: string) => (text.trim() === "" ? null : Number(text))
+  const parsed = { SOL: parse(caps.SOL), USDC: parse(caps.USDC), USDT: parse(caps.USDT) }
+  const valid = Object.values(parsed).every((v) => v === null || v > 0)
 
   async function save(next: Caps | null) {
     if (await run("/controls/caps", "PUT", { caps: next })) {
-      if (!next) setCaps({ SOL: String(defaults.SOL), USDC: String(defaults.USDC), USDT: String(defaults.USDT) })
+      if (!next) setCaps(asText(defaults))
       onSaved()
     }
   }
 
   return (
     <Panel
-      title="Beta cap per deposit"
-      note={current ? "Set here, in place of the defaults in code" : `The defaults in code: ${defaults.SOL} SOL, ${num(defaults.USDC)} USDC`}
+      title="Cap per deposit"
+      note={current ? "Set here, in place of the defaults in code" : `The defaults in code: ${capText(defaults.SOL, "SOL")}, ${capText(defaults.USDC, "USDC")}`}
       action={<Updated at={data.updatedAt} by={data.updatedBy} />}
     >
       <div className="flex flex-wrap items-end gap-4">
@@ -227,6 +231,7 @@ function BetaCaps({ data, onSaved }: { data: Stamped<GlobalControls> & { betaCap
               className={inputClass}
               inputMode="decimal"
               value={caps[token]}
+              placeholder="No cap"
               disabled={!owner}
               onChange={(event) => setCaps({ ...caps, [token]: event.target.value.replace(/[^\d.]/g, "") })}
             />
@@ -241,7 +246,7 @@ function BetaCaps({ data, onSaved }: { data: Stamped<GlobalControls> & { betaCap
           </button>
         )}
       </div>
-      <p className="mt-3 text-small text-muted-foreground">Applies to every mainnet beta route. A route's own cap can only go lower. A split stays within one deposit's cap.</p>
+      <p className="mt-3 text-small text-muted-foreground">Blank: no cap. Applies to every mainnet beta route. A route's own cap can only go lower. A split stays within one deposit's cap.</p>
       {error && <Notice tone="critical" className="mt-3">{error}</Notice>}
       <RoleNote min="owner" />
     </Panel>

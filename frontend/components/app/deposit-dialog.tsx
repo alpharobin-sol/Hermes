@@ -12,7 +12,7 @@ import type { YieldRoute } from "@/lib/api/yield-api"
 import { formatPercent } from "@/lib/helpers/formatters"
 import { IS_DEVNET, explorerTxUrl } from "@/lib/network"
 import { HIGH_UTILIZATION, Medallion, exitTight, typeLabel, withdrawablePercent } from "./rate-board"
-import { incidentNote } from "@/lib/route-copy"
+import { incidentNote, largeShareNote } from "@/lib/route-copy"
 import { RouteAlertToggle, useAlerts } from "./alerts"
 import { isDeclined, jitoOn, notSentText, sendAndWatch, sendSigned, sendsThroughJito, signAllReported, useSlowWallet } from "@/lib/send-transaction"
 import { markPortfolioChanged } from "@/lib/portfolio-changed"
@@ -380,7 +380,7 @@ export function DepositDialog({
               </dl>
             )}
 
-            {status !== "success" && <RouteWarnings route={route} />}
+            {status !== "success" && <RouteWarnings route={route} amount={amount} />}
 
             {IS_DEVNET && status !== "success" && (
               <Notice tone="plain">
@@ -461,10 +461,12 @@ export function DepositDialog({
 }
 
 // Only what is true of the route right now (owner's call, 6 Dec 2026: kept short for signing): a reserve nearly all
-// borrowed, little that can leave, and a recent incident. The rest of what can go wrong is on the route page and in Docs.
-export function RouteWarnings({ route }: { route: YieldRoute }) {
+// borrowed, little that can leave, a deposit that is large beside the route, and a recent incident. The rest of what can go wrong is on the route page and in Docs.
+export function RouteWarnings({ route, amount }: { route: YieldRoute; amount: number }) {
+  const large = largeShareNote(route, amount)
   return (
     <>
+      {large && <Notice tone="warning">{large}</Notice>}
       {typeof route.utilization === "number" && route.utilization >= HIGH_UTILIZATION && (
         <Notice tone="warning">
           {Math.min(100, Math.round(route.utilization * 100))}% of this {route.token} reserve is borrowed. Withdrawals may have
