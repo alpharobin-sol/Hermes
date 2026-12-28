@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useWallet } from "@solana/wallet-adapter-react"
 import { ConnectWalletDialog } from "./wallet-connect/CustomConnectKit"
-import { typedAmount } from "@/lib/amount"
 import { RefreshCw } from "lucide-react"
 
 import { YieldAPI, type SolReserveDetail, type YieldRoute } from "@/lib/api/yield-api"
@@ -174,10 +173,6 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
         .sort(match ? compareMatch(horizon) : compareRoutes(sortBy === "apy" ? "apy" : "safety")),
     [walletRoutes, selectedToken.symbol, sortBy, match, horizon]
   )
-  const typeAmount = (text: string) => {
-    const value = typedAmount(text)
-    if (value !== null) setAmount(value)
-  }
   const numericAmount = useMemo(() => {
     const parsed = Number.parseFloat(amount.replace(/,/g, ""))
     return isNaN(parsed) || parsed < 0 ? 0 : parsed
@@ -527,7 +522,7 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
         token={selectedToken}
         onToken={handleToken}
         amount={amount}
-        onAmount={typeAmount}
+        onAmount={setAmount}
         numericAmount={numericAmount}
         isConnected={isConnected}
         balanceKnown={balanceKnown}
@@ -604,7 +599,7 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
         tokens={tokens}
         onToken={handleToken}
         amount={amount}
-        onAmount={typeAmount}
+        onAmount={setAmount}
         numericAmount={numericAmount}
         isConnected={isConnected}
         balanceKnown={balanceKnown}

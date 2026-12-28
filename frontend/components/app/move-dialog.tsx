@@ -6,7 +6,6 @@ import { useConnection, useWallet } from "@solana/wallet-adapter-react"
 import { VersionedTransaction } from "@solana/web3.js"
 import { ExternalLink, Loader2 } from "lucide-react"
 
-import { typedAmount } from "@/lib/amount"
 import { cn } from "@/lib/utils"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { MoveAPI, type MoveFinish, type MoveLeg, type MoveQuote } from "@/lib/api/move-api"
@@ -14,6 +13,7 @@ import type { YieldRoute } from "@/lib/api/yield-api"
 import { isTopRated, routePaused } from "@/lib/top-rated"
 import { formatPercent } from "@/lib/helpers/formatters"
 import { explorerTxUrl } from "@/lib/network"
+import { AmountInput } from "./amount-input"
 import { JitoRow, Notice, Row, base64ToBytes } from "./deposit-dialog"
 import { formatTokenAmount } from "./tokens"
 import type { Position } from "./portfolio"
@@ -212,9 +212,7 @@ export function MoveDialog({
   }, [open, wallet, to, amount, all, position.routeId])
 
   const held = quote ? Number(quote.held) : heldStart
-  const onAmount = (text: string) => {
-    const value = typedAmount(text)
-    if (value === null) return
+  const onAmount = (value: string) => {
     setAmount(value)
     setAll(false)
     if (!value) {
@@ -519,14 +517,11 @@ export function MoveDialog({
                 </button>
               </div>
               <div className="flex items-center gap-3">
-                <input
+                <AmountInput
                   id="move-amount"
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
                   placeholder="0"
                   value={amount}
-                  onChange={(e) => onAmount(e.target.value)}
+                  onValue={onAmount}
                   disabled={locked}
                   className="min-w-0 flex-1 bg-transparent p-0 text-heading font-semibold text-foreground outline-none"
                 />

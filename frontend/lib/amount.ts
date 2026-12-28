@@ -1,16 +1,37 @@
-// What an amount box keeps of what was typed or pasted, or null to leave the box as it was. Many keyboards type a
-// comma for the decimal, so a comma turns into a dot in the box as it is typed: "1,5" is 1.5, never 15. With both in
-// a pasted amount, the last one is the decimal ("1,234.5", "1.234,5"). Letters, minus signs and a second dot are refused.
-export function typedAmount(value: string): string | null {
-  const text = value.replace(/\s/g, "")
-  if (!/^[\d.,]*$/.test(text)) return null
-  const commas = text.split(",").length - 1
-  const dots = text.split(".").length - 1
-  if (commas === 0) return dots <= 1 ? text : null
-  // A separator typed after the decimal is already in
-  if (/[.,]$/.test(text) && commas + dots > 1) return null
-  if (dots === 0) return commas === 1 ? text.replace(",", ".") : /^\d{1,3}(,\d{3})+$/.test(text) ? text.replace(/,/g, "") : null
-  if (/^\d{1,3}(,\d{3})+\.\d*$/.test(text)) return text.replace(/,/g, "")
-  if (/^\d{1,3}(\.\d{3})+,\d*$/.test(text)) return text.replace(/\./g, "").replace(",", ".")
+// Reads and writes amounts the way people write them. "1,500" is one thousand five hundred and "1,5" is one and a half:
+// a comma with exactly three digits after it groups thousands, any other comma is the decimal. On a device whose own
+// numbers use a comma for the decimal (German, French, Portuguese), "1,500" is 1.5, as it is everywhere else there.
+// A lone dot is always the decimal.
+
+// The device writes 1.1 as "1,1"
+export const commaIsDecimal = (): boolean => (1.1).toLocaleString().includes(",")
+
+const plain = (whole: string, fraction?: string) => {
+  const digits = whole.replace(/^0+(?=\d)/, "")
+  return fraction ? `${digits || "0"}.${fraction}` : digits
+}
+
+// What was typed as a plain number ("1500", "1.5"), "" when there is none yet, or null when it isn't an amount
+export function readAmount(typed: string, comma = commaIsDecimal()): string | null {
+  const text = typed.replace(/\s/g, "")
+  // No separator, or one dot: "1500", "1.5", ".5", "1."
+  const dot = /^(\d*)(?:\.(\d*))?$/.exec(text)
+  if (dot) return plain(dot[1], dot[2])
+  // One comma: thousands only as "1,500" on a device that groups with commas, never "0,500"
+  const one = /^(\d*),(\d*)$/.exec(text)
+  if (one) return !comma && /^[1-9]\d{0,2}$/.test(one[1]) && one[2].length === 3 ? one[1] + one[2] : plain(one[1], one[2])
+  // Several, or both kinds: full groups of three, the last one maybe still being typed, then a decimal of the other kind
+  const mixed = /^(\d{1,3}(?:,\d{3})+)\.(\d*)$/.exec(text) ?? /^(\d{1,3}(?:\.\d{3})+),(\d*)$/.exec(text)
+  if (mixed) return plain(mixed[1].replace(/[.,]/g, ""), mixed[2])
+  if (/^\d{1,3}(?:,\d{3})+,\d{0,3}$|^\d{1,3}(?:\.\d{3})+\.\d{0,3}$/.test(text)) return plain(text.replace(/[.,]/g, ""))
   return null
+}
+
+// A plain number as the box shows it: "1,500.25", or "1500,25" where the comma is the decimal. Zeros that end a decimal go, so
+// "1,500" typed for one and a half on such a device reads back as "1,5".
+export function writeAmount(value: string, comma = commaIsDecimal()): string {
+  const parts = /^(\d+)(?:\.(\d*?)0*)?$/.exec(value)
+  if (!parts) return value
+  const whole = comma ? parts[1] : parts[1].replace(/\B(?=(\d{3})+$)/g, ",")
+  return parts[2] ? `${whole}${comma ? "," : "."}${parts[2]}` : whole
 }
