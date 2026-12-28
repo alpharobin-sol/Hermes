@@ -20,7 +20,7 @@ import { markStep } from "@/lib/onboarding"
 import { reportUsage } from "@/lib/api/usage"
 import { PriceCheck } from "./price-check"
 import { useQuoteTracking } from "./use-quote-tracking"
-import { routerLabel } from "@/lib/router-label"
+import { edgeText, routerLabel } from "@/lib/router-label"
 
 // A deposit paid with another token than the route's own (Pay with). One swap when Jupiter reaches the token the route
 // holds in the wallet (staking tokens, Jupiter Lend). Into a position, the swap and the deposit share one transaction
@@ -335,6 +335,7 @@ export function PayDialog({
             {plan && (
               <dl className="m-0 flex flex-col gap-2 text-small">
                 <Row label="Swap">{swapLabel}</Row>
+                {edgeText(plan.beat) && <Row label="Next best route">{edgeText(plan.beat)}</Row>}
                 <Row label={position ? "Swap minimum" : "Minimum received"}>
                   {amountText(plan.swapMinOut)} {plan.swapTo.symbol}
                 </Row>

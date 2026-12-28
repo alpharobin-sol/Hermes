@@ -107,6 +107,7 @@ export interface WithdrawFinish {
   minOutAmount: string
   cost: number
   routeLabels: string[]
+  beat?: { label: string; bps: number } // the next best route Hermes checked, and how much less it pays
   jitoTipSol?: number | null
   usageId?: string | null
 }
@@ -147,6 +148,7 @@ export interface MoveQuote {
   breakEvenDays: number | null // null: the new route earns less, or the token changes
   priceImpactPct: number
   routeLabels: string[]
+  beat?: { label: string; bps: number } // the next best route Hermes checked, and how much less it pays
   rentBackSol: string | null
   available: string | null // lending: what can leave the old route right now
   firstKaminoDeposit: boolean

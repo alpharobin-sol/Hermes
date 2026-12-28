@@ -24,6 +24,7 @@ export interface DepositQuote {
   priceImpactPct: number;
   slippageBps: number;
   routeLabels: string[];
+  beat?: { label: string; bps: number }; // the next best route Hermes checked, and how much less it pays
   compared?: { method: DepositMethod; label?: string; outAmount: string }[]; // other paths the API quoted and passed over
   position?: string | null; // lending: where the deposit is held (e.g. "Kamino Lend"), no token reaches the wallet
   setupCostSol?: string | null; // lending: one-time account rent in SOL, known when the quote had a wallet
@@ -43,6 +44,7 @@ export interface PayPlan {
   priceImpactPct: number;
   slippageBps: number;
   routeLabels: string[];
+  beat?: { label: string; bps: number }; // the next best route Hermes checked, and how much less it pays
   steps: 1 | 2; // signatures: expected on a quote, as built on a build
   jitoTipSol?: number | null; // the swap's Jito tip, in SOL
   leftover?: string | null; // a position paid for in one transaction: what the swap buys above the deposit, kept in the wallet

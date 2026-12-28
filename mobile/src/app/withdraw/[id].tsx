@@ -6,6 +6,7 @@ import { Linking, Text, View } from 'react-native'
 
 import { useQuoteTracking } from '@/features/hermes/analytics'
 import { HERMES_SITE } from '@/features/hermes/api'
+import { edgeText } from '@/features/hermes/router-label'
 import { usePeg } from '@/features/hermes/data'
 import { gapText } from '@/features/hermes/format'
 import { PriceCheckRow } from '@/features/hermes/market-check'
@@ -445,6 +446,7 @@ export default function WithdrawScreen() {
               ) : (
                 <Row label="Quote" value={swapped ? swapLabel(q.routeLabels) : (q.position ?? position.name)} />
               )}
+              {edgeText(q.beat) ? <Row label="Next best route" value={edgeText(q.beat)!} /> : null}
               {q.method === 'jupiter-swap' && q.value ? (
                 <Row label={lending ? 'Worth' : 'Worth in the pool'} value={`${exact(q.value)} ${position.token}`} />
               ) : null}

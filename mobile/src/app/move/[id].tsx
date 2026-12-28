@@ -36,6 +36,7 @@ import { AmountInput, TokenToggle, WideRow } from '@/features/hermes/positions-u
 import { incidentNote, isTopRated, liveWarning } from '@/features/hermes/routes'
 import { Side, SolscanLink } from '@/features/hermes/sign'
 import { errorText, followTransaction, isDeclined } from '@/features/hermes/solana'
+import { edgeText } from '@/features/hermes/router-label'
 import { fonts, radius, tabular, type, useTheme } from '@/features/hermes/theme'
 import { Button, Field, LabelCaps, Loading, Logo, Notice, Page, Plaque, Row, Serif, Txt } from '@/features/hermes/ui'
 
@@ -637,6 +638,7 @@ export default function MoveScreen() {
                 <Row label="Makes the cost back in" value={`About ${q.breakEvenDays} days`} />
               ) : null}
               <Row label="Steps" value={stepsText(groupsOf(q))} />
+              {edgeText(q.beat) ? <Row label="Next best route" value={edgeText(q.beat)!} /> : null}
               {step === 'rent-ready' && Number(q.setupCostSol) > 0 ? (
                 <Row label="One-time account rent" value={`${exact(q.setupCostSol ?? 0)} SOL`} />
               ) : null}

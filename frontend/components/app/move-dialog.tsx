@@ -22,6 +22,7 @@ import { reportUsage } from "@/lib/api/usage"
 import { TokenToggle, tokenChoices } from "./token-toggle"
 import { PriceCheck } from "./price-check"
 import { useQuoteTracking } from "./use-quote-tracking"
+import { edgeText } from "@/lib/router-label"
 
 // Reroute: move a position into another route. Hermes proposes, the wallet signs. For the same token, a staking token to
 // a staking token is one Jupiter swap, and anything with lending in it is a withdrawal and a deposit. Into another token
@@ -563,6 +564,7 @@ export function MoveDialog({
                   <Row label="Makes the cost back in">About {quote.breakEvenDays} days</Row>
                 )}
                 <Row label="Steps">{stepsText(groupsOf(quote))}</Row>
+                {edgeText(quote.beat) && <Row label="Next best route">{edgeText(quote.beat)}</Row>}
                 {status === "rent-ready" && Number(quote.setupCostSol) > 0 && (
                   <Row label="One-time account rent">{amountText(quote.setupCostSol ?? 0)} SOL</Row>
                 )}

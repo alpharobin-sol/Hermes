@@ -234,7 +234,7 @@ Where: **Android** is the native app, **Site** is [hermesagg.xyz](https://www.he
 | **JupUSD Earn** | Jupiter's stablecoin lent through Jupiter Lend for jlJupUSD: a third token beside SOL and USDC, with deposit, Pay with, withdraw, Reroute and a check of JupUSD against $1 | Site, API (Android with its next update) | 18 Dec |
 | **Claim links** | Gift SOL, USDC, JupUSD, a staking token or a Jupiter Lend position with a link. The one-time wallet's key stays in the link, the person who opens it claims into their own wallet and pays the claim's fee unless the sender turns on Sponsor gas, a link can ask a question that must be answered first, a pasted link shows a preview card, and both transactions carry Hermes's mark | Site, API, Android (from the next over-the-air update) | 19 Dec |
 | **Share card** | Portfolio draws a card of what a wallet earns, one position or all of them, with the live APY and Safety Score read on the server and amounts shown or hidden, to download or share; no wallet address on it | Site | 19 Dec |
-| **Saved by routing** | Portfolio shows what Hermes's choice of path saved on each landed deposit, against the next best path it quoted, in dollars when built, beside the Hermes fee (none) | Site, Android (next over-the-air update) | 22 Dec |
+| **Saved by routing** | Portfolio shows what Hermes's choice of route saved on each landed deposit, withdrawal and Reroute, against the next best route it checked (the protocol's deposit, Jupiter or DFlow), in dollars when built, beside the Hermes fee (none); since 28 Dec every swap review names the next best route and how much less it pays | Site, Android (over-the-air update) | 22 Dec, 28 Dec |
 
 ### For developers, AI agents and partners
 

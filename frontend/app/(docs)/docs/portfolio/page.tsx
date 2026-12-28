@@ -30,6 +30,12 @@ export default function PortfolioDocs() {
           only: what you hold now at today&apos;s prices against the prices a day ago. A deposit or withdrawal in that time
           doesn&apos;t count as a move.
         </p>
+        <p>
+          Saved by routing adds up what Hermes&apos;s choice of route gained you on each deposit, withdrawal and Reroute
+          that landed: what the route it took was expected to pay over the next best route it checked (the
+          protocol&apos;s own deposit, Jupiter or DFlow), in dollars when it was built. It compares only routes Hermes
+          checked, not other apps. Hermes charges no fee, so nothing is taken off it.
+        </p>
       </Section>
 
       <Section slug="portfolio" id="earned">

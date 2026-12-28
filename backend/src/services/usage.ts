@@ -191,6 +191,9 @@ export async function recordBuild(input: {
     // The admin's record of this transaction, with the wallet that pays for it (services/transactions.ts), and its
     // protocol legs for partner reporting (services/legs.ts)
     const usd = price !== null ? input.amount * price : null;
+    // What routing saved: given by the caller (a deposit's best path over its next best), else the swap's edge over the
+    // other router Hermes asked, as a share of the amount
+    const saved = input.saved ?? (expect?.edge && expect.edge > 0 && expect.edge < 0.05 ? expect.edge * input.amount : undefined);
     const legs: LegPlan[] = [];
     if (input.kind === 'deposit' || input.kind === 'split' || input.kind === 'move')
       legs.push({ leg: 'in', routeId: input.routeId, token: input.token, amount: input.amount, usd });
@@ -213,7 +216,7 @@ export async function recordBuild(input: {
       fingerprint,
       mark,
       legs,
-      saved: input.saved ?? null,
+      saved: saved ?? null,
       source,
     });
     return id;

@@ -104,6 +104,7 @@ export interface WithdrawQuote {
   priceImpactPct: number
   slippageBps: number
   routeLabels: string[]
+  beat?: { label: string; bps: number } // the next best route Hermes checked, and how much less it pays
   value: string | null // what the tokens are worth in their pool
   held: string
   available?: string | null // lending: what the reserve can pay out right now, in the route's token
@@ -214,6 +215,7 @@ export interface DepositQuote {
   priceImpactPct: number
   slippageBps: number
   routeLabels: string[]
+  beat?: { label: string; bps: number } // the next best route Hermes checked, and how much less it pays
   compared?: { method: string; label?: string; outAmount: string }[]
   position?: string | null // lending: where the deposit is held, nothing lands in the wallet
   setupCostSol?: string | null // one-time account rent in SOL on a first deposit
@@ -233,6 +235,7 @@ export interface PayPlan {
   priceImpactPct: number
   slippageBps: number
   routeLabels: string[]
+  beat?: { label: string; bps: number } // the next best route Hermes checked, and how much less it pays
   steps: 1 | 2
   jitoTipSol?: number | null
   leftover?: string | null // one transaction into a position: what the swap buys above the deposit, kept in the wallet
