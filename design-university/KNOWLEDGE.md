@@ -21,7 +21,8 @@ One section a faculty: what holds, what is harder, where we did it, how it goes 
 - **Harder:** test five people, fix, test five more. Three small rounds beat one of fifteen ([NN/g](https://www.nngroup.com/articles/why-you-only-need-to-test-with-5-users/)).
 - **At each step ask four things:** will they want this step, will they see the control, will they know it is the one, will they see it worked ([NN/g](https://www.nngroup.com/articles/cognitive-walkthroughs/))? One no is a fail.
 - **Errors:** prevent the slip first. "Are you sure?" gets clicked by habit ([MIT 6.813](https://web.mit.edu/6.813/www/sp18/classes/04-safety/)). When something fails, keep what was typed and say what to do next.
-- **Did it:** `portfolio/booking`, the field in `portfolio/parts`, and a walk through Hermes itself in `evaluations/2026-12-28-ux.md`: eight problems, one that turns 1,5 SOL into 15.
+- **Hiding a control costs taps:** keep the one that changes the numbers, fold the rest, and say on the fold what is chosen ([NN/g](https://www.nngroup.com/articles/ten-usability-heuristics/): recognition over recall, visible status).
+- **Did it:** `portfolio/routes-first`, `portfolio/booking`, the field in `portfolio/parts`, and a walk through Hermes itself in `evaluations/2026-12-28-ux.md`: eight problems, one that turns 1,5 SOL into 15.
 - **Goes wrong:** we have tested with nobody. A reviewer reading screens is not a user doing a task.
 
 ## IV. Product design. Practised

@@ -68,6 +68,8 @@ Course and method pages, not the teaching itself. Reading a syllabus is not taki
 | [NN/g, severity ratings](https://www.nngroup.com/articles/how-to-rate-the-severity-of-usability-problems/) | Most | How often, how bad, how long it lasts. One judge isn't enough |
 | [MIT 6.813, learnability](https://web.mit.edu/6.813/www/sp18/classes/02-learnability/) | Part | People learn by doing, with a goal already in mind |
 | [MIT 6.813, safety](https://web.mit.edu/6.813/www/sp18/classes/04-safety/) and [user testing](https://web.mit.edu/6.813/www/sp18/classes/12-user-testing/) | Extracts | Prevent slips. Ask people to think aloud |
+| [NN/g, ten heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/) | Most | Show status. Let people recognise, not remember |
+| [MIT 6.813, efficiency](https://web.mit.edu/6.813/www/sp18/classes/03-efficiency/) | Extracts | Near and large is quick to reach. Put what is needed next close by |
 | [GOV.UK, error message](https://design-system.service.gov.uk/components/error-message/) | Part | Keep what was typed. Don't blame the user for a service fault |
 | [WCAG 2.2, what's new](https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/) | Most | Focus must not be hidden. Targets 24px or spaced |
 

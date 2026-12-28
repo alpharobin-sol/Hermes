@@ -53,6 +53,8 @@ Faults were fixed between rounds, and new ones were found each time, so the numb
 
 **28 December, psychology and UX.** Read the methods, then used Hermes instead of looking at it. Eight problems, seven fixed and live the same day. Still Basic: it stays there until five people have been watched.
 
+**28 December, layout on small phones.** Three layouts built in the real app and measured, then a fourth from the best. Two whole routes in view where there were none. In `portfolio/routes-first`. Not live.
+
 ## Next
 
 Real Hermes work, one piece at a time, with the owner's notes going into `lessons-learned/`.

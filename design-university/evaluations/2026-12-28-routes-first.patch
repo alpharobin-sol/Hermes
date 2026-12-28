@@ -1,0 +1,178 @@
+diff --git a/frontend/components/app/mobile-deposit.tsx b/frontend/components/app/mobile-deposit.tsx
+index 2010f55..e52851a 100644
+--- a/frontend/components/app/mobile-deposit.tsx
++++ b/frontend/components/app/mobile-deposit.tsx
+@@ -481,22 +481,52 @@ function RouteChoices({
+   const listed = listedRoutes(routes, expanded, selectedId, best?.id)
+   const hidden = totalForToken - routes.length
+ 
++  const [filters, setFilters] = useState(false)
++  const sortWord = sortBy === "apy" ? "APY" : "Safety"
++  // The word for a narrow phone, then what a wider one adds
++  const [short, rest] = match ? ["Match", ""] : sortBy === "apy" ? [`${view === "all" ? "All" : "Top"} · APY`, ""] : view === "all" ? ["All", " routes"] : ["Top", " rated"]
++  const openFilters = (
++    <button type="button" onClick={() => setFilters(true)} aria-haspopup="dialog" data-tour="view" aria-label={`Compare routes: ${match ? "Match" : `${view === "all" ? "all routes" : "top rated"}, ${sortWord} first`}`} className="btn-soft pill-32 min-w-0 text-small">
++      <span className="whitespace-nowrap">
++        {short}
++        <span className="max-[359px]:hidden">{rest}</span>
++      </span>
++      <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
++    </button>
++  )
+   return (
+     <div className="flex flex-col overflow-hidden rounded-field bg-background">
+-      <div className="flex flex-wrap items-center justify-between gap-2 bg-accent px-3 py-2.5">
+-        <span className="flex items-center gap-2.5">
+-          <span className="label-caps text-foreground">
+-            {routes.length} {routes.length === 1 ? "route" : "routes"}
+-          </span>
+-          <LiveBadge live={live} />
+-        </span>
+-        <SortToggle value={sortBy} onChange={onSort} compact />
+-        {match ? <MatchChip prefs={match} onChange={onChangeMatch} compact /> : <ViewToggle value={view} onChange={onView} compact />}
+-      </div>
+-      <div className="flex items-center justify-between gap-2 px-3 py-2">
+-        <span className="text-small text-muted-foreground">{match ? "Ranked after costs, over" : "After costs, over"}</span>
++      <div className="flex items-center justify-between gap-2 px-2 py-2">
++        {openFilters}
+         <HorizonToggle value={horizon} onChange={onHorizon} compact />
+       </div>
++      <Sheet open={filters} onOpenChange={setFilters}>
++        <SheetContent>
++          <div className="px-4 pb-3 pr-14 pt-3">
++            <SheetTitle className="font-display text-heading font-bold">Compare routes</SheetTitle>
++            <SheetDescription className="mt-1 text-small text-muted-foreground">What the list shows, and in what order.</SheetDescription>
++          </div>
++          <div className="flex flex-col gap-5 px-4 pb-6 pt-2">
++            <div className="flex flex-col items-start gap-2">
++              <span className="label-caps">Order by</span>
++              <SortToggle
++                value={sortBy}
++                onChange={(sort) => {
++                  if (sort === "match") setFilters(false)
++                  onSort(sort)
++                }}
++              />
++            </div>
++            <div className="flex flex-col items-start gap-2">
++              <span className="label-caps">{match ? "Your answers" : "Show"}</span>
++              {match ? <MatchChip prefs={match} onChange={() => {
++                    setFilters(false)
++                    onChangeMatch()
++                  }} /> : <ViewToggle value={view} onChange={onView} />}
++            </div>
++          </div>
++        </SheetContent>
++      </Sheet>
+ 
+       {routes.length === 0 ? (
+         <p className="px-3 py-6 text-center text-body text-muted-foreground">
+@@ -537,6 +567,10 @@ function RouteChoices({
+           onView={onView}
+         />
+       )}
++      <p className="m-0 flex items-center justify-between gap-3 px-5 pb-3 pt-1 text-small text-muted-foreground">
++        <span>Entry and exit costs taken off</span>
++        <LiveBadge live={live} />
++      </p>
+     </div>
+   )
+ }
+diff --git a/frontend/components/app/pay-with.tsx b/frontend/components/app/pay-with.tsx
+index 9230be7..268ab78 100644
+--- a/frontend/components/app/pay-with.tsx
++++ b/frontend/components/app/pay-with.tsx
+@@ -129,7 +129,7 @@ export function PayWithPicker({ state, token, route }: { state: PayWithState; to
+                   active ? "bg-card text-foreground" : "text-muted-foreground hover:text-foreground"
+                 )}
+               >
+-                <Image src={option.icon} alt="" width={20} height={20} className="pill-icon" />
++                <Image src={option.icon} alt="" width={20} height={20} className="pill-icon max-[479px]:hidden" />
+                 <span>{option.symbol}</span>
+               </button>
+             )
+diff --git a/frontend/components/ui/dialog.tsx b/frontend/components/ui/dialog.tsx
+index 0b03453..e09cb4c 100644
+--- a/frontend/components/ui/dialog.tsx
++++ b/frontend/components/ui/dialog.tsx
+@@ -4,6 +4,7 @@ import * as React from 'react'
+ import * as DialogPrimitive from '@radix-ui/react-dialog'
+ import { XIcon } from 'lucide-react'
+ 
++import { useReturnFocus } from '@/lib/return-focus'
+ import { cn } from '@/lib/utils'
+ 
+ function Dialog({
+@@ -64,6 +65,7 @@ function DialogContent({
+   showCloseButton?: boolean
+   phoneSheet?: boolean
+ }) {
++  const focus = useReturnFocus(props)
+   return (
+     <DialogPortal data-slot="dialog-portal">
+       <DialogOverlay />
+@@ -75,6 +77,7 @@ function DialogContent({
+           phoneSheet && PHONE_SHEET,
+         )}
+         {...props}
++        {...focus}
+       >
+         {children}
+         {showCloseButton && (
+diff --git a/frontend/components/ui/sheet.tsx b/frontend/components/ui/sheet.tsx
+index 0271286..b0726df 100644
+--- a/frontend/components/ui/sheet.tsx
++++ b/frontend/components/ui/sheet.tsx
+@@ -4,6 +4,7 @@ import * as React from 'react'
+ import * as DialogPrimitive from '@radix-ui/react-dialog'
+ import { XIcon } from 'lucide-react'
+ 
++import { useReturnFocus } from '@/lib/return-focus'
+ import { cn } from '@/lib/utils'
+ 
+ // A bottom sheet for phones, built on the same Radix dialog as the centered dialogs
+@@ -12,6 +13,7 @@ const SheetTitle = DialogPrimitive.Title
+ const SheetDescription = DialogPrimitive.Description
+ 
+ function SheetContent({ className, children, ...props }: React.ComponentProps<typeof DialogPrimitive.Content>) {
++  const focus = useReturnFocus(props)
+   return (
+     <DialogPrimitive.Portal>
+       <DialogPrimitive.Overlay className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-[rgba(43,20,14,0.6)]" />
+@@ -21,6 +23,7 @@ function SheetContent({ className, children, ...props }: React.ComponentProps<ty
+           className,
+         )}
+         {...props}
++        {...focus}
+       >
+         <div aria-hidden="true" className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-frame" />
+         {children}
+diff --git a/frontend/lib/return-focus.ts b/frontend/lib/return-focus.ts
+new file mode 100644
+index 0000000..24afbb2
+--- /dev/null
++++ b/frontend/lib/return-focus.ts
+@@ -0,0 +1,23 @@
++import { useRef } from "react"
++
++// Hands the keyboard back to whatever opened a dialog or sheet once it closes. Radix does that only for its own
++// Trigger, and Hermes opens its dialogs from state, so focus fell to the top of the page.
++export function useReturnFocus(props: { onOpenAutoFocus?: (event: Event) => void; onCloseAutoFocus?: (event: Event) => void }) {
++  const opener = useRef<HTMLElement | null>(null)
++  return {
++    onOpenAutoFocus: (event: Event) => {
++      const from = document.activeElement
++      // Opened twice in a row (React's development double mount), focus already sits inside: keep the first opener
++      const inside = event.target instanceof Node && event.target.contains(from)
++      if (from instanceof HTMLElement && !inside) opener.current = from
++      props.onOpenAutoFocus?.(event)
++    },
++    onCloseAutoFocus: (event: Event) => {
++      props.onCloseAutoFocus?.(event)
++      const to = opener.current
++      if (event.defaultPrevented || !to?.isConnected || to === document.body) return
++      event.preventDefault()
++      to.focus({ preventScroll: true })
++    },
++  }
++}
