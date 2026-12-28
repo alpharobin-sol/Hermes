@@ -954,14 +954,6 @@ function StepPreview({ step, route }: { step: OnboardingStep; route: Route | nul
             </Txt>
           </View>
         </View>
-        {route.deposit === 'beta' && route.depositCap != null ? (
-          <Txt
-            muted
-            style={[type.micro, { marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: c.hairline }]}
-          >
-            {`Up to ${route.depositCap.toLocaleString('en-US')} ${route.token} per deposit while Hermes is in beta.`}
-          </Txt>
-        ) : null}
       </View>
     )
   }
