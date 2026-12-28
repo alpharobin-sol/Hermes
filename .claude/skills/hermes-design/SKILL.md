@@ -84,8 +84,6 @@ Build three compositions that differ in structure, not colour. For each, name th
 
 **Break it at every step.** Cut the network at the first screen, the last one and between. Each failure says what happened in plain words, what is safe, and has a button that works. Tell "no answer" (try again) from "no" (don't).
 
-**Break it at every step.** Cut the network at the first screen, the last one and between. Each failure says what happened in plain words, what is safe, and has a button that works. Tell "no answer" (try again) from "no" (don't).
-
 **Answer first.** After someone acts, the result comes into view on the smallest phone. Keep in sight the one control that changes what the numbers mean. Fold the rest behind a label that says what is chosen now. When a dialog closes, focus goes back to what opened it.
 
 **Answer first.** After someone acts, the result comes into view on the smallest phone. Keep in sight the one control that changes what the numbers mean. Fold the rest behind a label that says what is chosen now. When a dialog closes, focus goes back to what opened it.
