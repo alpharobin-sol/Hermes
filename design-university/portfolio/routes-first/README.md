@@ -16,8 +16,8 @@ Measured with 10 SOL typed, at the top of the page, on live rates.
 
 **What it costs.** Sort and Top rated or All routes take two taps where they took one. The token pictures leave Pay with on phones under 480 wide. At 320 the label is "Top". With the phone's keyboard open (about 374 tall) no design shows a route.
 
-**Found on the way.** Every dialog and sheet on the site lost the keyboard's place when it closed. Five were tried, all five fell to the top of the page. The patch fixes that in the two shared components.
+**Found on the way.** Every dialog and sheet on the site lost the keyboard's place when it closed. Five were tried, all five fell to the top of the page. The patch fixes that in the two shared components. On the production build my first check failed three times out of four: it had opened the Getting started card, not the pop-up it meant to test. A test should say what it tested.
 
 **Checked.** `/app` on all 18 screens in Night and Aurora, types, type scale, shapes, tokens, and the sheet by keyboard. Not checked: a production build, a real phone, the Getting started tour, any person.
 
-**Not live.** `evaluations/2026-12-28-routes-first.patch` applies to `2956f58`. The Android app would need the same change. The layout is the owner's decision.
+**The pop-up fix is live** (pull request 275). **The layout is not.** `evaluations/2026-12-28-routes-first.patch` applies to `2956f58`. The Android app would need the same change. The layout is the owner's decision.
