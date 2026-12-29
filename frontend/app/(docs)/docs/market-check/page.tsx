@@ -73,8 +73,8 @@ export default function MarketCheck() {
 
       <Section slug="market-check" id="markets">
         <p>
-          For a staking token, Hermes lists the pools on Solana that trade it, from DEX Screener, with each one&apos;s volume over 24
-          hours. Only Solana pools against SOL or a dollar stablecoin count. A pool
+          For a staking token, Hermes lists the pools on Solana that trade it, read from the chain: what each pool holds and the price it trades at,
+          with its volume over 24 hours from DEX Screener, since the chain keeps no record of volume. Only Solana pools against SOL or a dollar stablecoin count. A pool
           against another small token is not a real way out.
         </p>
         <p>
@@ -85,7 +85,7 @@ export default function MarketCheck() {
 
       <Section slug="market-check" id="pools">
         <p>
-          Every 30 minutes Hermes reads each staking token&apos;s DEX pools from DEX Screener and adds up their liquidity against
+          Every 30 minutes Hermes reads what each staking token&apos;s DEX pools hold from the chain and adds up their liquidity against
           SOL and dollars, counted in SOL so that SOL&apos;s own price moves don&apos;t count. On 9 Dec JitoSOL&apos;s pools held
           111,273 SOL.
         </p>
@@ -128,7 +128,8 @@ export default function MarketCheck() {
           head={["What", "From", "Read every"]}
           rows={[
             ["Prices and their move over 24 hours", "Jupiter", "Minute"],
-            ["Pools and their liquidity", "DEX Screener", "30 minutes"],
+            ["Pools, their liquidity and price", "Hermes, on chain", "30 minutes"],
+            ["Pool volume over 24 hours", "DEX Screener", "30 minutes"],
             ["Price history", "GeckoTerminal", "Hour"],
             ["Holder count and mint and freeze flags", "GeckoTerminal", "6 hours"],
             ["The largest holders, and whether each has a key", "Hermes, on chain", "6 hours"],

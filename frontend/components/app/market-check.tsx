@@ -145,7 +145,7 @@ export function VenuesTable({ venues, symbol, className }: { venues: Venues; sym
         </table>
       </div>
       <p className="m-0 text-micro text-muted-foreground">
-        Pools on Solana that trade it, from DEX Screener.
+        Pools on Solana that trade it, read from the chain. Volume from DEX Screener.
         Hermes exits through Jupiter, onchain{venues.more > 0 ? `. ${venues.more} smaller ${venues.more === 1 ? "market" : "markets"} not shown` : ""}.
       </p>
     </div>

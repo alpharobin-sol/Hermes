@@ -1,4 +1,6 @@
 import { http } from './rates';
+import { logger } from '../utils/logger';
+import { chainPools, symbolOf, usdOf } from './onchain-pools';
 
 /**
  * COINGECKO API
@@ -173,7 +175,56 @@ async function dexPairs(mint: string): Promise<any[]> {
   }
 }
 
+/**
+ * A token's pools against SOL, USDC or USDT, read from the chain: liquidity from each pool's vaults at Jupiter's
+ * prices, the price from the pool's own account. Only volume comes from DEX Screener, which counts it off chain.
+ * If the chain can't be read, DEX Screener's list stands in.
+ */
 async function freePools(mint: string): Promise<OnchainPool[]> {
+  const chain = await chainPools(mint).catch((error) => {
+    logger.warn(`Onchain pools for ${mint} failed, DEX Screener stands in: ${error instanceof Error ? error.message : String(error)}`);
+    return null;
+  });
+  if (!chain?.length) return dexScreenerPools(mint);
+  const pairs = await dexPairs(mint).catch(() => [] as any[]);
+  const byAddress = new Map(pairs.map((p) => [String(p?.pairAddress ?? ''), p]));
+  const usd = await usdOf([...new Set([WSOL_MINT, ...chain.flatMap((p) => [p.mintA, p.mintB])])]);
+  const solUsd = usd.get(WSOL_MINT) ?? null;
+  const pools: OnchainPool[] = [];
+  for (const p of chain) {
+    const usdA = usd.get(p.mintA);
+    const usdB = usd.get(p.mintB);
+    if (!usdA || !usdB) continue;
+    const liquidityUsd = p.amountA * usdA + p.amountB * usdB;
+    if (liquidityUsd < 100) continue; // emptied pools
+    const tokenIsA = p.mintA === mint;
+    const other = tokenIsA ? p.mintB : p.mintA;
+    // What one token trades at here, in the other token, then in SOL
+    const inOther = p.priceBPerA === null ? null : tokenIsA ? p.priceBPerA : 1 / p.priceBPerA;
+    const priceSol = inOther === null ? null : other === WSOL_MINT ? inOther : solUsd ? (inOther * (usd.get(other) ?? 0)) / solUsd : null;
+    const listed = byAddress.get(p.address);
+    const symbol = (m: string) => symbolOf(m) ?? (listed ? (listed.baseToken?.address === m ? listed.baseToken?.symbol : listed.quoteToken?.symbol) : null) ?? `${m.slice(0, 4)}…`;
+    pools.push({
+      address: p.address,
+      name: `${symbol(p.mintA)} / ${symbol(p.mintB)}`,
+      dex: dexName(p.dex),
+      liquidityUsd,
+      volume24hUsd: Number(listed?.volume?.h24) || 0,
+      priceSol: priceSol && priceSol > 0 ? priceSol : null,
+      pairedWith: other,
+    });
+  }
+  if (!pools.length) return dexScreenerPools(mint);
+  // A thin pool pricing the token far from the rest is stale: its depth still counts, its price doesn't lead
+  const prices = pools.map((p) => p.priceSol).filter((v): v is number => v !== null).sort((a, b) => a - b);
+  const median = prices.length ? prices[Math.floor(prices.length / 2)] : null;
+  return pools
+    .filter((p) => median === null || p.priceSol === null || Math.abs(p.priceSol / median - 1) < 0.1)
+    .sort((x, y) => y.liquidityUsd - x.liquidityUsd);
+}
+
+/** DEX Screener's list of a token's pools, when the chain can't be read */
+async function dexScreenerPools(mint: string): Promise<OnchainPool[]> {
   const pairs = await dexPairs(mint);
   const solUsd = (await freePrices(['solana']).catch(() => new Map())).get('solana')?.usd ?? null;
   const pools: OnchainPool[] = [];
