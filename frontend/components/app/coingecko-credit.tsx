@@ -26,18 +26,28 @@ export function CoinGeckoLogo({ size = "micro" }: { size?: keyof typeof LOGO_HEI
  * The market data's credit, beside the data. Since 29 Dec 2026 prices come from Pyth on chain and Jupiter, pools from the chain, and volume,
  * candles and token facts from GeckoTerminal's free API, which asks for its name linked. `url` is kept for callers.
  */
-export function DataPoweredBy({
-  size = "micro",
-  className,
-}: {
-  url?: string
-  size?: keyof typeof LOGO_HEIGHT
-  className?: string
-}) {
+// The source the API last named (its attribution's url): CoinGecko's when the API runs on a CoinGecko key
+let lastSourceUrl: string | undefined
+export function noteMarketSource(url: string | undefined): void {
+  if (url) lastSourceUrl = url
+}
+
+// The market data's credit is one line in the footers and Docs (owner's call, 29 Dec 2026: no "powered by" on the
+// screens). Kept so callers stay as they are; it draws nothing.
+export function DataPoweredBy(_props: { url?: string; size?: keyof typeof LOGO_HEIGHT; className?: string }) {
+  return null
+}
+
+/** The one line, for the footers and Docs: CoinGecko's attribution guide allows "Data provided by CoinGecko" */
+export function MarketDataCredit({ className }: { className?: string }) {
   return (
-    <span className={cn(size === "small" ? "text-small" : "text-micro", className)}>
-      Market data from Pyth, Jupiter and{" "}
-      <a href="https://www.geckoterminal.com" target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-2">
+    <span className={className}>
+      Data provided by{" "}
+      <a href={COINGECKO_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">
+        CoinGecko
+      </a>{" "}
+      and{" "}
+      <a href="https://www.geckoterminal.com/?utm_source=hermes&utm_medium=referral" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">
         GeckoTerminal
       </a>
     </span>

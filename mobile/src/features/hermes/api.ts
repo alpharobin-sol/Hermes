@@ -1,4 +1,5 @@
 import { Dimensions } from 'react-native'
+import { noteMarketSource } from './market-source'
 
 // The Hermes API. The app never talks to CoinGecko itself: Hermes holds the CoinGecko key on its server and answers
 // with the data and its credit, so no key ships in the APK.
@@ -424,7 +425,10 @@ export const Hermes = {
   stable: () => get<StableList>('/api/peg/stable', (json) => json.stable),
   marketCheck: (id: string) => get<MarketCheck>(`/api/market-check/${encodeURIComponent(id)}`, (json) => json.check),
   marketPrices: (mints: string[]) =>
-    get<Record<string, MarketPrice>>(`/api/market-check/prices?mints=${mints.join(',')}`, (json) => json.prices ?? {}),
+    get<Record<string, MarketPrice>>(`/api/market-check/prices?mints=${mints.join(',')}`, (json) => {
+      noteMarketSource(json.attribution?.url)
+      return json.prices ?? {}
+    }),
   drains: () =>
     get<{ routeId: string; symbol: string; drain: LiquidityDrain }[]>(
       '/api/market-check/drains',

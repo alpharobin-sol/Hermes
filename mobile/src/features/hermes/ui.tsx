@@ -7,7 +7,6 @@ import {
   AccessibilityInfo,
   ActivityIndicator,
   Image,
-  Linking,
   Modal,
   Pressable,
   ScrollView,
@@ -846,27 +845,15 @@ export function CoinGeckoLogo({ height = 18 }: { height?: number }) {
 }
 
 /** "Data powered by [CoinGecko]": a tap opens CoinGecko */
-export function DataPoweredBy({ url }: { url?: string }) {
-  void url
-  return (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityLabel="Market data from Pyth, Jupiter and GeckoTerminal"
-      onPress={() => void Linking.openURL('https://www.geckoterminal.com')}
-      hitSlop={8}
-    >
-      <Txt muted style={type.micro}>
-        Market data from Pyth, Jupiter and GeckoTerminal
-      </Txt>
-    </Pressable>
-  )
+// No market data credit in the app (owner's call, 29 Dec 2026)
+export function DataPoweredBy(_props: { url?: string }) {
+  return null
 }
 
 // CoinGecko's credit, placed with the prices it covers. extra: what else the line says, after the credit
 export function CoinGeckoCredit({ attribution, extra }: { attribution?: Attribution; extra?: string }) {
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, rowGap: 4 }}>
-      <DataPoweredBy url={attribution?.url} />
       {extra ? (
         <Txt muted style={type.micro}>
           {extra}

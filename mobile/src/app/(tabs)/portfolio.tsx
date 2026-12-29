@@ -419,24 +419,8 @@ function SinceDeposit({ portfolio }: { portfolio: HeldPortfolio }) {
 
 // Where the dollar values come from: CoinGecko, with Jupiter's price for any token CoinGecko didn't answer for. The 24h
 // move counts prices only, on what the wallet holds now.
-function PriceCredit({ sources, attribution }: { sources: HeldPortfolio['priceSources']; attribution?: Attribution }) {
-  const entries = Object.entries(sources ?? {})
-  if (!entries.length) return null
-  const jupiter = entries.filter(([, source]) => source === 'Jupiter').map(([symbol]) => symbol)
-  if (!entries.some(([, source]) => source === 'CoinGecko')) {
-    const names = [...new Set(entries.map(([, source]) => source))].sort()
-    return (
-      <Txt muted style={type.micro}>
-        Prices from {names.join(' and ')}
-      </Txt>
-    )
-  }
-  return (
-    <CoinGeckoCredit
-      attribution={attribution}
-      extra={jupiter.length ? `Jupiter's price for ${jupiter.join(' and ')}` : undefined}
-    />
-  )
+function PriceCredit(_props: { sources: HeldPortfolio['priceSources']; attribution?: Attribution }) {
+  return null // the market data credit is one line in Settings
 }
 
 // Solana takes every fee in SOL from the wallet that signs. Selling a staking token back to SOL needs about 0.0008

@@ -137,13 +137,6 @@ export function CoinGeckoCredits({
 }
 
 // "On-chain data provided by GeckoTerminal", the name linked to GeckoTerminal
-export function GeckoTerminalCredit({ url }: { url: string }) {
-  return (
-    <span>
-      On-chain data provided by{" "}
-      <a href={url} target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-2">
-        GeckoTerminal
-      </a>
-    </span>
-  )
+export function GeckoTerminalCredit(_props: { url: string }) {
+  return null // one line in the footers and Docs
 }
