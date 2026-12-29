@@ -55,11 +55,11 @@ Faults were fixed between rounds, and new ones were found each time, so the numb
 
 **28 December, layout on small phones.** Three layouts built in the real app and measured, then a fourth from the best. Two whole routes in view where there were none. In `portfolio/routes-first`. Not live.
 
-**28 December, when it breaks.** Alerts, Portfolio, Settings and the reviews, with the network cut. Four problems, one a dead end at the last step. Three fixed in a patch, not live.
+**28 December, when it breaks.** Alerts, Portfolio, Settings and the reviews, with the network cut. Four problems, one a dead end at the last step. Three fixed, live on 29 December.
 
-**28 December, eyes closed.** A deposit by keyboard and announcements alone. Six problems, three serious. Five fixed in a patch, not live. Still no real screen reader and no real person.
+**28 December, eyes closed.** A deposit by keyboard and announcements alone. Six problems, three serious. Five fixed, live on 29 December. Still no real screen reader and no real person.
 
-**28 December, speed.** A cheap phone on a slow signal. Loading passes. Picking a route went from 392 to 56 milliseconds in a patch, not live. No real phone yet.
+**28 December, speed.** A cheap phone on a slow signal. Loading passes. Picking a route went from 392 to 56 milliseconds, live on 29 December. No real phone yet.
 
 ## Next
 

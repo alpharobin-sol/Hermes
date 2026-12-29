@@ -2,7 +2,7 @@
 
 A deposit through Hermes using only the keyboard and only what a screen reader would be told. A script recorded each thing that took focus, by the name the browser gives it, and each line in a live region. **No real screen reader and no blind person was involved.** Severity runs from 1, cosmetic, to 4, stops a release.
 
-| # | What happens today | Severity | In the patch |
+| # | What happens today | Severity | Fixed |
 | --- | --- | --- | --- |
 | 1 | **The "Live" badge reads its countdown aloud every second**: "Live 14s", "Live 13s". It talks over everything else once an amount is typed | 3 | Yes. The countdown is only seen. The best quote is said once for each amount |
 | 2 | **Reviews are silent.** Nothing is said when the quote arrives, when the wallet is waiting, when it is confirmed, or when it fails | 3 | Yes, in Deposit, Pay with, Withdraw and Reroute |
@@ -17,4 +17,4 @@ A deposit through Hermes using only the keyboard and only what a screen reader w
 
 **Checked on a production build:** the deposit through to a declined signature, Withdraw as far as its quote, arrow keys on the routes and on Pay with, the network cut and restored in all four reviews, `/app`, `/app/portfolio` and `/app/settings` on 18 screens in both themes, and axe on two of them. Types, type scale, shapes, tokens. **Not checked:** VoiceOver, TalkBack or NVDA, a landed transaction, Split and Gift, the Android app.
 
-**Not live.** `2026-12-28-app-fixes.patch` holds these and the three fixes from `2026-12-28-when-it-breaks.md`, and applies to main at `df3c292`.
+**Live on the site** since 29 December 2026 (#283).
