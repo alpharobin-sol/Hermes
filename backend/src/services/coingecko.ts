@@ -60,10 +60,15 @@ export class CoinGeckoError extends Error {
 /**
  * GET a CoinGecko endpoint. `family` names it for the call counts (the path without addresses).
  */
-export async function coingecko<T>(path: string, params: Record<string, string | number | boolean>, family: string): Promise<T> {
+export async function coingecko<T>(
+  path: string,
+  params: Record<string, string | number | boolean>,
+  family: string,
+  lane: GtLane = 'user'
+): Promise<T> {
   if (isFree()) {
     // CoinGecko's onchain endpoints are GeckoTerminal's, which answers the same paths free (about 30 calls a minute)
-    if (path.startsWith('/onchain/')) return geckoTerminal<T>(path.slice('/onchain'.length), params, family);
+    if (path.startsWith('/onchain/')) return geckoTerminal<T>(path.slice('/onchain'.length), params, family, lane);
     throw new CoinGeckoError(`${family}: not available without CoinGecko`, 404);
   }
   const count = calls.get(family) ?? { ok: 0, failed: 0 };
@@ -84,15 +89,42 @@ export async function coingecko<T>(path: string, params: Record<string, string |
 // ---- The free sources ----
 
 const GT_BASE = 'https://api.geckoterminal.com/api/v2';
-const GT_GAP_MS = 2500; // GeckoTerminal's free API allows about 30 calls a minute per address
-let gtQueue: Promise<unknown> = Promise.resolve();
+const GT_GAP_MS = 3000; // GeckoTerminal's free API allows about 30 calls a minute per address, and Render's address is shared
+const GT_HOLDS_MS = [60_000, 2 * 60_000, 5 * 60_000, 10 * 60_000]; // after each 429 in a row, longer
+/** What the route pages and the app read goes first; Solana activity's reads take what is left */
+export type GtLane = 'user' | 'background';
+const BACKGROUND_WAITING_MAX = 2; // a background call is refused while more than this many user calls wait
 let gtLast = 0;
 let gtHeldUntil = 0;
+let gtRefusals = 0;
+let gtBusy = false;
+const gtWaiting: Record<GtLane, Array<() => void>> = { user: [], background: [] };
 
-async function geckoTerminal<T>(path: string, params: Record<string, string | number | boolean>, family: string): Promise<T> {
+function gtPump(): void {
+  if (gtBusy) return;
+  const next = gtWaiting.user.shift() ?? gtWaiting.background.shift();
+  if (!next) return;
+  gtBusy = true;
+  next();
+}
+
+async function geckoTerminal<T>(
+  path: string,
+  params: Record<string, string | number | boolean>,
+  family: string,
+  lane: GtLane = 'user'
+): Promise<T> {
   const count = calls.get(`gt:${family}`) ?? { ok: 0, failed: 0 };
   calls.set(`gt:${family}`, count);
-  const run = async (): Promise<T> => {
+  if (Date.now() < gtHeldUntil) throw new CoinGeckoError(`GeckoTerminal ${family}: 429, waiting`, 429);
+  if (lane === 'background' && gtWaiting.user.length > BACKGROUND_WAITING_MAX) {
+    throw new CoinGeckoError(`GeckoTerminal ${family}: 429, busy with user reads`, 429);
+  }
+  await new Promise<void>((resolve) => {
+    gtWaiting[lane].push(resolve);
+    gtPump();
+  });
+  try {
     if (Date.now() < gtHeldUntil) throw new CoinGeckoError(`GeckoTerminal ${family}: 429, waiting`, 429);
     const wait = gtLast + GT_GAP_MS - Date.now();
     if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
@@ -100,17 +132,21 @@ async function geckoTerminal<T>(path: string, params: Record<string, string | nu
     try {
       const response = await http.get(`${GT_BASE}${path}`, { params, headers: { accept: 'application/json' }, timeout: 15_000 });
       count.ok++;
+      gtRefusals = 0;
       return response.data as T;
     } catch (error: any) {
       count.failed++;
       const status: number | null = error?.response?.status ?? null;
-      if (status === 429) gtHeldUntil = Date.now() + 60_000;
+      if (status === 429) {
+        gtHeldUntil = Date.now() + GT_HOLDS_MS[Math.min(gtRefusals, GT_HOLDS_MS.length - 1)];
+        gtRefusals++;
+      }
       throw new CoinGeckoError(`GeckoTerminal ${family}: ${status ?? 'no answer'}`, status);
     }
-  };
-  const next = gtQueue.then(run, run);
-  gtQueue = next.catch(() => undefined);
-  return next;
+  } finally {
+    gtBusy = false;
+    gtPump();
+  }
 }
 
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';

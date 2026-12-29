@@ -282,7 +282,7 @@ async function discover(): Promise<void> {
     if (stop) return null;
     run.data.calls++;
     try {
-      const body = await coingecko<unknown>(path, params, family);
+      const body = await coingecko<unknown>(path, params, family, 'background');
       const parsed = parsePools(body, Date.now(), rejected);
       remember(parsed);
       run.data.received += parsed.received;
@@ -464,7 +464,8 @@ async function observePools(): Promise<void> {
       const body = await coingecko<unknown>(
         `/onchain/networks/${NETWORK}/pools/multi/${batch.join(',')}`,
         { include: 'base_token,quote_token,dex' },
-        'onchain/pools/multi'
+        'onchain/pools/multi',
+        'background'
       );
       const parsed = parsePools(body, Date.now(), rejected);
       remember(parsed);
@@ -501,7 +502,7 @@ async function observeAssets(): Promise<void> {
   for (let i = 0; i < list.length; i += BATCH) {
     run.data.calls++;
     try {
-      const body = await coingecko<unknown>(`/onchain/networks/${NETWORK}/tokens/multi/${list.slice(i, i + BATCH).join(',')}`, {}, 'onchain/tokens/multi');
+      const body = await coingecko<unknown>(`/onchain/networks/${NETWORK}/tokens/multi/${list.slice(i, i + BATCH).join(',')}`, {}, 'onchain/tokens/multi', 'background');
       const parsed = parseTokens(body, Date.now(), rejected);
       run.data.received += parsed.received;
       for (const asset of parsed.assets) {
@@ -580,7 +581,8 @@ async function readCandles(): Promise<void> {
       const body = await coingecko<unknown>(
         `/onchain/networks/${NETWORK}/pools/${address}/ohlcv/day`,
         { aggregate: 1, limit: CANDLE_DAYS, currency: 'usd' },
-        'onchain/pools/ohlcv'
+        'onchain/pools/ohlcv',
+        'background'
       );
       const parsed = parseDailyCandles(body, rejected);
       candleRun.data.received++;
