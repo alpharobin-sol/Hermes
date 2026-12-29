@@ -29,7 +29,7 @@ const KEY_LAST = 'widget.last'
 const native = Platform.OS === 'android'
 
 export interface WidgetData {
-  sol: { usd: number; change24h: number | null; source: 'CoinGecko' | 'Jupiter' } | null
+  sol: { usd: number; change24h: number | null; source: 'CoinGecko' | 'Pyth' | 'Jupiter' } | null
   top: { token: 'SOL' | 'USDC'; id: string; name: string; apy: number; safety: number }[]
   portfolio: {
     totalUsd: number | null

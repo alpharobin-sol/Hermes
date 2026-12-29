@@ -377,7 +377,7 @@ export default function Privacy() {
             ],
             [
               "DEX Screener and GeckoTerminal",
-              "The API reads DEX pools, price history, holder counts and token flags, for the route pages, the price check, Portfolio and the Android app, and the pools on the Solana activity page. No wallet or other data about you goes to them",
+              "GeckoTerminal: pool volume, price history and token flags; DEX Screener: the $HERMES page's pools. For the route pages, the price check, Portfolio and the Android app, and the pools on the Solana activity page. No wallet or other data about you goes to them",
             ],
             ["Anthropic", "Writes Tala's answers, when they are on"],
           ]}

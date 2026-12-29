@@ -23,7 +23,7 @@ export function CoinGeckoLogo({ size = "micro" }: { size?: keyof typeof LOGO_HEI
 }
 
 /**
- * The market data's credit, beside the data. Since 29 Dec 2026 prices come from Jupiter, pools from DEX Screener and
+ * The market data's credit, beside the data. Since 29 Dec 2026 prices come from Pyth on chain and Jupiter, pools from the chain, and volume,
  * candles and token facts from GeckoTerminal's free API, which asks for its name linked. `url` is kept for callers.
  */
 export function DataPoweredBy({
@@ -36,7 +36,7 @@ export function DataPoweredBy({
 }) {
   return (
     <span className={cn(size === "small" ? "text-small" : "text-micro", className)}>
-      Market data from Jupiter, DEX Screener and{" "}
+      Market data from Pyth, Jupiter and{" "}
       <a href="https://www.geckoterminal.com" target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-2">
         GeckoTerminal
       </a>

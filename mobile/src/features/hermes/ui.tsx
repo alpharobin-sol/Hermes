@@ -823,12 +823,12 @@ export function DataPoweredBy({ url }: { url?: string }) {
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel="Market data from Jupiter, DEX Screener and GeckoTerminal"
+      accessibilityLabel="Market data from Pyth, Jupiter and GeckoTerminal"
       onPress={() => void Linking.openURL('https://www.geckoterminal.com')}
       hitSlop={8}
     >
       <Txt muted style={type.micro}>
-        Market data from Jupiter, DEX Screener and GeckoTerminal
+        Market data from Pyth, Jupiter and GeckoTerminal
       </Txt>
     </Pressable>
   )

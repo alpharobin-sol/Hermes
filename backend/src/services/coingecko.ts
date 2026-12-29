@@ -1,6 +1,7 @@
 import { http } from './rates';
 import { logger } from '../utils/logger';
 import { chainPools, symbolOf, usdOf } from './onchain-pools';
+import { pythPrices } from './pyth';
 
 /**
  * COINGECKO API
@@ -135,12 +136,18 @@ class MintIds extends Map<string, string> {
 async function freePrices(ids: string[]): Promise<Map<string, CoinPrice>> {
   const { jupiterPrices } = await import('./jupiter-prices');
   const sol = MINT_OF_ID.solana;
-  const answer = await jupiterPrices([...new Set([sol, ...ids.map(mintOf)])]);
-  const solUsd = Number(answer[sol]?.usdPrice) || null;
+  const mints = [...new Set([sol, ...ids.map(mintOf)])];
+  // Pyth's price from its accounts on chain where it has a fresh one, else Jupiter's; the 24-hour move is Jupiter's
+  const [answer, pyth] = await Promise.all([
+    jupiterPrices(mints).catch(() => ({}) as Record<string, Record<string, unknown>>),
+    pythPrices(mints).catch(() => new Map<string, { usd: number }>()),
+  ]);
+  const usdOfMint = (mint: string) => pyth.get(mint)?.usd ?? (Number(answer[mint]?.usdPrice) || null);
+  const solUsd = usdOfMint(sol);
   const found = new Map<string, CoinPrice>();
   for (const id of ids) {
     const row = answer[mintOf(id)];
-    const usd = Number(row?.usdPrice);
+    const usd = Number(usdOfMint(mintOf(id)));
     if (!(usd > 0)) continue;
     const change = Number(row?.priceChange24h);
     found.set(id, {

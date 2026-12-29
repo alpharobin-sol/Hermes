@@ -12,7 +12,7 @@ export default function MarketCheck() {
       <DocTitle slug="market-check">
         <p>
           Three questions before you deposit: is the price fair, who controls the token, and can you get out? Hermes answers each
-          with market data from Jupiter, DEX Screener and GeckoTerminal beside its own reads of the chain.
+          with market data from Pyth, Jupiter and GeckoTerminal beside its own reads of the chain.
         </p>
       </DocTitle>
 
@@ -74,7 +74,7 @@ export default function MarketCheck() {
       <Section slug="market-check" id="markets">
         <p>
           For a staking token, Hermes lists the pools on Solana that trade it, read from the chain: what each pool holds and the price it trades at,
-          with its volume over 24 hours from DEX Screener, since the chain keeps no record of volume. Only Solana pools against SOL or a dollar stablecoin count. A pool
+          with its volume over 24 hours from GeckoTerminal, since the chain keeps no record of volume. Only Solana pools against SOL or a dollar stablecoin count. A pool
           against another small token is not a real way out.
         </p>
         <p>
@@ -127,9 +127,10 @@ export default function MarketCheck() {
         <Table
           head={["What", "From", "Read every"]}
           rows={[
-            ["Prices and their move over 24 hours", "Jupiter", "Minute"],
+            ["Prices", "Pyth, read on chain (Jupiter for tokens Pyth doesn't price)", "Minute"],
+            ["Their move over 24 hours", "Jupiter", "Minute"],
             ["Pools, their liquidity and price", "Hermes, on chain", "30 minutes"],
-            ["Pool volume over 24 hours", "DEX Screener", "30 minutes"],
+            ["Pool volume over 24 hours", "GeckoTerminal", "30 minutes"],
             ["Price history", "GeckoTerminal", "Hour"],
             ["Holder count and mint and freeze flags", "GeckoTerminal", "6 hours"],
             ["The largest holders, and whether each has a key", "Hermes, on chain", "6 hours"],

@@ -2,6 +2,7 @@ import { Connection, PublicKey } from '@solana/web3.js';
 import { logger } from '../utils/logger';
 import { ROUTES, TOKENS } from '../registry/routes';
 import { jupiterPrices } from './jupiter-prices';
+import { pythPrices } from './pyth';
 
 /**
  * A token's DEX pools read from the chain itself: which pools exist (a program-wide search of each DEX for pools
@@ -195,12 +196,15 @@ const SYMBOLS: Record<string, string> = Object.fromEntries([
 ]);
 export const symbolOf = (mint: string): string | null => SYMBOLS[mint] ?? null;
 
-/** USD prices for the mints, from Jupiter's shared price read */
+/** USD prices for the mints: Pyth's on chain where it has one, else Jupiter's shared price read */
 export async function usdOf(mints: string[]): Promise<Map<string, number>> {
-  const book = await jupiterPrices(mints).catch(() => ({}) as Record<string, Record<string, unknown>>);
+  const [book, pyth] = await Promise.all([
+    jupiterPrices(mints).catch(() => ({}) as Record<string, Record<string, unknown>>),
+    pythPrices(mints).catch(() => new Map<string, { usd: number }>()),
+  ]);
   const out = new Map<string, number>();
   for (const mint of mints) {
-    const usd = Number(book[mint]?.usdPrice);
+    const usd = pyth.get(mint)?.usd ?? Number(book[mint]?.usdPrice);
     if (usd > 0) out.set(mint, usd);
   }
   return out;

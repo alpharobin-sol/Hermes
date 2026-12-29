@@ -30,7 +30,7 @@ export type PegState = 'at-value' | 'watch' | 'below' | 'above' | 'stale' | 'unk
 
 // CoinGecko's attribution guide: a linked credit close to the data
 export const PEG_ATTRIBUTION = {
-  text: 'Market data from Jupiter, DEX Screener and GeckoTerminal',
+  text: 'Market data from Pyth, Jupiter and GeckoTerminal',
   url: 'https://www.geckoterminal.com',
 } as const;
 

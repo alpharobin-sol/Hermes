@@ -114,7 +114,7 @@ export default function Terms() {
           </li>
           <li>Sources can be wrong or late. Hermes shows where each number comes from so you can check it.</li>
           <li>
-            Market prices, price history, pools and holder counts come from Jupiter, DEX Screener and GeckoTerminal. They
+            Market prices, price history, pools and holder counts come from Pyth, Jupiter and GeckoTerminal and from Hermes's own reads of the chain. They
             bear no responsibility for any financial decision you make with them.
           </li>
         </List>

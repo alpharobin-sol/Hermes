@@ -112,7 +112,7 @@ cd frontend && npm run build && npm run check:type && npm run check:shape && npm
 
 ## How CoinGecko API is used
 
-> Since 29 Dec 2026, when the hackathon's free Analyst key ended, Hermes reads this market data from free sources: prices from Jupiter, pools read from the chain (each DEX's pool accounts and vaults, with only their 24-hour volume from DEX Screener), candles and token facts from GeckoTerminal, and top holders on chain. The table below is how CoinGecko served it until then, and still does with `MARKET_DATA=coingecko` and a key.
+> Since 29 Dec 2026, when the hackathon's free Analyst key ended, Hermes reads this market data from free sources: prices from Pyth's price accounts on chain (Jupiter for tokens Pyth doesn't price, and every 24-hour move), pools read from the chain (each DEX's pool accounts and vaults, with only their 24-hour volume from GeckoTerminal), candles and token facts from GeckoTerminal, and top holders on chain. The table below is how CoinGecko served it until then, and still does with `MARKET_DATA=coingecko` and a key.
 
 Hermes reads rates and safety from the chain. CoinGecko adds the market side: what the token you hold trades at, and how it has traded. You see both before you sign (screenshot 3).
 

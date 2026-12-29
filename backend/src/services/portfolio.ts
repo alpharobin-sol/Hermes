@@ -77,7 +77,7 @@ export interface Portfolio {
   updatedAt: string;
 }
 
-export type PriceSource = 'CoinGecko' | 'Jupiter';
+export type PriceSource = 'CoinGecko' | 'Pyth' | 'Jupiter';
 
 // CoinGecko's coin ids for the tokens routes take
 const COINGECKO_IDS: Record<InputToken, string> = { SOL: 'solana', USDC: 'usd-coin', USDT: 'tether', JupUSD: 'jupusd' };
@@ -109,7 +109,7 @@ async function portfolioPrices(): Promise<Prices> {
     const row = gecko?.get(COINGECKO_IDS[symbol]);
     if (row && (row.updatedAt === null || now - row.updatedAt < PRICE_STALE_MS)) {
       prices.usd.set(symbol, row.usd);
-      prices.sources.set(symbol, coingeckoPlan() === 'free' ? 'Jupiter' : 'CoinGecko');
+      prices.sources.set(symbol, coingeckoPlan() === 'free' ? 'Pyth' : 'CoinGecko');
       if (row.change24h !== null) prices.change24h.set(symbol, row.change24h);
       continue;
     }

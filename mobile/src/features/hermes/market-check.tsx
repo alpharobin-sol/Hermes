@@ -178,7 +178,7 @@ function VenuesTable({ venues, symbol }: { venues: Venues; symbol: string }) {
         ))}
       </View>
       <Txt muted style={type.micro}>
-        {`Pools on Solana that trade it, read from the chain. Volume from DEX Screener. Hermes exits through Jupiter, onchain${venues.more > 0 ? `. ${venues.more} smaller ${venues.more === 1 ? 'market' : 'markets'} not shown` : ''}.`}
+        {`Pools on Solana that trade it, read from the chain. Volume from GeckoTerminal. Hermes exits through Jupiter, onchain${venues.more > 0 ? `. ${venues.more} smaller ${venues.more === 1 ? 'market' : 'markets'} not shown` : ''}.`}
       </Txt>
     </View>
   )
