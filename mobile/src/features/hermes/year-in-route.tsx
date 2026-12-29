@@ -105,7 +105,7 @@ export function YearInRoute({ record, symbol }: { record: YearRecord; symbol: st
       />
       <FactTiles facts={facts} columns={2} />
       <Txt muted style={type.micro}>
-        {`Past prices from CoinGecko’s daily data, not a forecast.${year.usd ? ' In dollars, the rest of the move is SOL’s own price.' : ''} The line is what ${symbol} sold for at each day’s close, so it dips when the market price slips under the SOL behind it${record.pool.thin ? `. ${record.pool.name} has few trades, so a close can rest on a handful of them` : ''}.`}
+        {`Past prices from daily closes on Solana’s DEX pools, not a forecast.${year.usd ? ' In dollars, the rest of the move is SOL’s own price.' : ''} The line is what ${symbol} sold for at each day’s close, so it dips when the market price slips under the SOL behind it${record.pool.thin ? `. ${record.pool.name} has few trades, so a close can rest on a handful of them` : ''}.`}
       </Txt>
     </View>
   )

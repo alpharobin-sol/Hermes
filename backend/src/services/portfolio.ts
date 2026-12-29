@@ -92,7 +92,7 @@ const PRICE_STALE_MS = 15 * 60_000;
 const coingeckoPrices: Cached<Map<string, UsdPrice>> = cached(
   'Portfolio prices from CoinGecko',
   () => usdPrices(Object.values(COINGECKO_IDS)),
-  { ttlMs: coingeckoPlan() === 'keyless' ? 5 * 60_000 : 60_000, maxStaleMs: PRICE_STALE_MS, retryAfterMs: 60_000 }
+  { ttlMs: coingeckoPlan() === 'demo' ? 5 * 60_000 : 60_000, maxStaleMs: PRICE_STALE_MS, retryAfterMs: 60_000 }
 );
 
 interface Prices {
@@ -109,7 +109,7 @@ async function portfolioPrices(): Promise<Prices> {
     const row = gecko?.get(COINGECKO_IDS[symbol]);
     if (row && (row.updatedAt === null || now - row.updatedAt < PRICE_STALE_MS)) {
       prices.usd.set(symbol, row.usd);
-      prices.sources.set(symbol, 'CoinGecko');
+      prices.sources.set(symbol, coingeckoPlan() === 'free' ? 'Jupiter' : 'CoinGecko');
       if (row.change24h !== null) prices.change24h.set(symbol, row.change24h);
       continue;
     }
@@ -912,7 +912,7 @@ export function sinceDeposit(
   if (!basis || basis.costUsd === null) {
     return {
       sinceDeposit: null,
-      sinceDepositNote: basis ? "SOL's price part isn't known: CoinGecko has no SOL price for a deposit's hour." : null,
+      sinceDepositNote: basis ? "SOL's price part isn't known: there is no SOL price for a deposit's hour." : null,
     };
   }
   return {

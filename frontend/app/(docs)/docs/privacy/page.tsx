@@ -6,7 +6,7 @@ export const metadata = docMetadata("privacy")
 
 // The date this policy last changed. If Hermes starts collecting anything new, change this page first, and bump
 // CONSENT_VERSION in lib/consent.ts when it touches the cookie banner's answer.
-const UPDATED = "28 December 2026"
+const UPDATED = "29 December 2026"
 
 export default function Privacy() {
   return (
@@ -185,8 +185,8 @@ export default function Privacy() {
           record (each sign it saw on a route, on a staking token anywhere on Solana or in a protocol&apos;s program code,
           the reading against its normal, and whether it paused deposits, kept 90 days) are about routes, tokens,
           protocols and Hermes itself, not people. So are the records behind the Solana activity page: the addresses of
-          the pools it tracks with their DEX and tokens, and a log of each read from CoinGecko and the chain (what was asked
-          for, what came back and any error, kept 30 days). CoinGecko&apos;s figures themselves are kept in memory only.
+          the pools it tracks with their DEX and tokens, and a log of each read from the market data sources and the chain (what was asked
+          for, what came back and any error, kept 30 days). The market figures themselves are kept in memory only.
         </p>
         <p>
           The Solana activity page and each route&apos;s globe place validators&apos; stake in a country from the public
@@ -303,8 +303,7 @@ export default function Privacy() {
         <p>
           In the group&apos;s buys topic, Tala posts every buy of the token the admins set up: the amount, about what it
           cost, the buyer&apos;s wallet address shortened, and the transaction, all public on the chain. Tala reads them
-          from the chain and keeps nothing about the buyer. CoinGecko&apos;s trade stream tells Tala when a trade lands in
-          the token&apos;s pools, so it reads that trade sooner: Hermes sends CoinGecko only the pools&apos; addresses.
+          from the chain and keeps nothing about the buyer.
         </p>
       </Section>
 
@@ -377,8 +376,8 @@ export default function Privacy() {
               "Kamino and others. The API asks them to build deposits and withdrawals for your wallet, and reads your Kamino positions for Portfolio and for the SOL a deposit keeps back",
             ],
             [
-              "CoinGecko",
-              "The API reads market prices (live while a route page is open) and price history, DEX pools, holders, token authorities and where tokens trade, for the route pages, the price check, Portfolio and the Android app, the pools and tokens on the Solana activity page, and the trades in the Hermes token's pools for Tala's buys. No wallet or other data about you goes to it",
+              "DEX Screener and GeckoTerminal",
+              "The API reads DEX pools, price history, holder counts and token flags, for the route pages, the price check, Portfolio and the Android app, and the pools on the Solana activity page. No wallet or other data about you goes to them",
             ],
             ["Anthropic", "Writes Tala's answers, when they are on"],
           ]}

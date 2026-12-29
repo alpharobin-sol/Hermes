@@ -422,8 +422,8 @@ async function OnTheMarket({ route }: { route: YieldRoute }) {
         />
         <p className="mt-4 text-body text-muted-foreground">
           {staking
-            ? `Its value only rises, so a close under an earlier high is a fall under its value: the worst close is a floor on how far it fell. Hermes reads the pool value on chain and the market price from CoinGecko, live while it is on your screen, and warns from 0.5% under.`
-            : `Prices from CoinGecko every minute. Hermes warns before a deposit when ${route.token} trades 0.5% or more under $1.`}
+            ? `Its value only rises, so a close under an earlier high is a fall under its value: the worst close is a floor on how far it fell. Hermes reads the pool value on chain and the market price from Jupiter, every minute, and warns from 0.5% under.`
+            : `Prices from Jupiter every minute. Hermes warns before a deposit when ${route.token} trades 0.5% or more under $1.`}
         </p>
         <CoinGeckoCredits data={data} size="small" className="mt-4 text-small text-muted-foreground" />
       </div>
@@ -459,7 +459,7 @@ async function MarketCheckSection({ route }: { route: YieldRoute }) {
         />
         <p className="mt-4 text-body text-muted-foreground">
           Hermes reads each token&apos;s mint account on chain beside GeckoTerminal&apos;s flags. Before you sign any swap, Hermes also checks what
-          you get against CoinGecko&apos;s prices.
+          you get against market prices.
         </p>
         {check.venues && <p className="mt-4 text-body text-muted-foreground">{venuesSummary(check.venues, symbol)}</p>}
         {!check.venues && check.venuesNote && staking && <p className="mt-4 text-body text-muted-foreground">{check.venuesNote}</p>}

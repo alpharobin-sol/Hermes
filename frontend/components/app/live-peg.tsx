@@ -87,7 +87,7 @@ export function LivePegFact({ fact, routeId }: { fact: MarketFact; routeId: stri
       </dd>
       <dd className="m-0 text-small text-muted-foreground">{shown.note}</dd>
       {streaming && live?.marketAt && (
-        <dd className="m-0 text-micro text-muted-foreground tabular-nums">CoinGecko&apos;s price stream, {clock(live.marketAt)}</dd>
+        <dd className="m-0 text-micro text-muted-foreground tabular-nums">Market price, {clock(live.marketAt)}</dd>
       )}
     </div>
   )

@@ -90,7 +90,7 @@ export function WhoHolds({ holders, symbol }: { holders: Holders; symbol: string
         ))}
       </View>
       <Txt muted style={type.micro}>
-        Names from CoinGecko. A program account has no private key, so it is a pool, a vault or a protocol, not a
+        A program account has no private key, so it is a pool, a vault or a protocol, not a
         person. A wallet has a key: a person, a fund or an exchange.
       </Txt>
     </View>

@@ -22,9 +22,11 @@ export function CoinGeckoLogo({ size = "micro" }: { size?: keyof typeof LOGO_HEI
   )
 }
 
-/** "Data powered by [CoinGecko]", the logo linked to CoinGecko */
+/**
+ * The market data's credit, beside the data. Since 29 Dec 2026 prices come from Jupiter, pools from DEX Screener and
+ * candles and token facts from GeckoTerminal's free API, which asks for its name linked. `url` is kept for callers.
+ */
 export function DataPoweredBy({
-  url = COINGECKO_URL,
   size = "micro",
   className,
 }: {
@@ -33,10 +35,10 @@ export function DataPoweredBy({
   className?: string
 }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap", className)}>
-      Data powered by
-      <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 rounded-tile">
-        <CoinGeckoLogo size={size} />
+    <span className={cn(size === "small" ? "text-small" : "text-micro", className)}>
+      Market data from Jupiter, DEX Screener and{" "}
+      <a href="https://www.geckoterminal.com" target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-2">
+        GeckoTerminal
       </a>
     </span>
   )

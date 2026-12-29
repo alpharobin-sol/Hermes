@@ -171,7 +171,7 @@ export default function Routes() {
           the same token. Launch app there opens Hermes on that route.
         </p>
         <p>
-          Each page also shows the route on the market, from CoinGecko. For a staking token: what it sells for against the
+          Each page also shows the route on the market. For a staking token: what it sells for against the
           SOL behind it in its pool, its worst close in a year under its own earlier high, what holding it earned in SOL
           and how many wallets hold it. For a USDC or JupUSD route: the stablecoin against $1, since the route pays you back in it, and
           Hermes warns before a deposit when it trades 0.5% or more under. The Hermes app for Android shows the same.

@@ -2,7 +2,6 @@ import { ROUTES } from '../registry/routes';
 import { cached, Cached } from './cache';
 import {
   CoinGeckoError,
-  coingeckoPlan,
   DailyCandle,
   holderCounts,
   poolDailyCandles,
@@ -88,11 +87,11 @@ export interface Reading<T> {
 }
 
 function why(error: unknown, what: string): string {
-  if (coingeckoPlan() === 'keyless' || (error instanceof CoinGeckoError && (error.status === 401 || error.status === 403))) {
-    return `${what} needs Hermes's CoinGecko key, which isn't set yet.`;
+  if ((error instanceof CoinGeckoError && (error.status === 401 || error.status === 403))) {
+    return `${what} isn't available right now.`;
   }
-  if (error instanceof CoinGeckoError && error.status === 429) return `CoinGecko is limiting requests. ${what} will be back shortly.`;
-  return `${what} didn't load from CoinGecko. Try again shortly.`;
+  if (error instanceof CoinGeckoError && error.status === 429) return `The market data source is limiting requests. ${what} will be back shortly.`;
+  return `${what} didn't load. Try again shortly.`;
 }
 
 // A cache that also remembers why its last read failed, so the app can say so
