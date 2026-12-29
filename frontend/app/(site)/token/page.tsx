@@ -27,7 +27,7 @@ export const revalidate = 60
 
 const SYMBOL = `$${HERMES_TOKEN.symbol}`
 const TITLE = `${SYMBOL} token`
-const DESCRIPTION = `${SYMBOL}, Hermes's token on Solana, launched on Bags: the contract address, supply, who can mint or freeze it, the live price and who holds it, read on chain.`
+const DESCRIPTION = `${SYMBOL}, Hermes's token on Solana, launched on Bags: its address, supply, who can mint or freeze it, the live price and who holds it, read on chain.`
 
 export const metadata: Metadata = {
   title: `${TITLE} · Hermes`,

@@ -75,7 +75,9 @@ export async function generateMetadata({ params }: { params: Promise<{ pair: str
   const { pair } = await params
   const { a, b } = await load(pair)
   const [la, lb] = [routeLabel(a), routeLabel(b)]
-  const title = `${la} vs ${lb}: APY ${percent(a.apy)} vs ${percent(b.apy)} · Hermes`
+  const long = `${la} vs ${lb}: APY ${percent(a.apy)} vs ${percent(b.apy)} · Hermes`
+  // Search shows about 60 characters: a long pair keeps its names and APYs and drops the brand
+  const title = long.length > 62 ? `${la} vs ${lb}: ${percent(a.apy)} vs ${percent(b.apy)} APY` : long
   const score = (r: YieldRoute) => (r.safety ? `Safety ${r.safety.score}` : "not scored")
   const description = `${la} pays ${percent(a.apy)} (${score(a)}), ${lb} ${percent(b.apy)} (${score(b)}), read live today. Exit cost and risks side by side.`
   const path = `/compare/${pair}`
