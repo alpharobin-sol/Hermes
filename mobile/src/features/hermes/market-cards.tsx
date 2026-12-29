@@ -67,7 +67,7 @@ export function MarketRecordCard({ route }: { route: Route }) {
             <Row label="Read from" value={`${record.pool.name} on ${record.pool.dex}`} />
             <Row
               label="Pool depth"
-              value={`${usdShort(record.pool.liquidityUsd)} deep · ${usdShort(record.pool.volume24hUsd)} today`}
+              value={`${usdShort(record.pool.liquidityUsd)} deep${record.pool.volume24hUsd === null ? '' : ` · ${usdShort(record.pool.volume24hUsd)} today`}`}
             />
           </View>
           {record.pool.thin ? (

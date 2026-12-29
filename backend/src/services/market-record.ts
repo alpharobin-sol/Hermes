@@ -58,7 +58,7 @@ export interface RecordPoint {
 export interface StakingRecord {
   routeId: string;
   symbol: string;
-  pool: { address: string; name: string; dex: string; liquidityUsd: number; volume24hUsd: number; thin: boolean };
+  pool: { address: string; name: string; dex: string; liquidityUsd: number; volume24hUsd: number | null; thin: boolean };
   from: string; // the first day read
   days: number; // daily closes read
   worstDip: number; // the furthest a close fell under the token's own earlier high (negative)
@@ -229,7 +229,7 @@ function recordEntry(routeId: string) {
             dex: pool.dex,
             liquidityUsd: pool.liquidityUsd,
             volume24hUsd: pool.volume24hUsd,
-            thin: pool.volume24hUsd < THIN_POOL_USD,
+            thin: pool.volume24hUsd !== null && pool.volume24hUsd < THIN_POOL_USD,
           },
           ...record,
         };
