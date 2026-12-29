@@ -423,10 +423,11 @@ function PriceCredit({ sources, attribution }: { sources: HeldPortfolio['priceSo
   const entries = Object.entries(sources ?? {})
   if (!entries.length) return null
   const jupiter = entries.filter(([, source]) => source === 'Jupiter').map(([symbol]) => symbol)
-  if (jupiter.length === entries.length) {
+  if (!entries.some(([, source]) => source === 'CoinGecko')) {
+    const names = [...new Set(entries.map(([, source]) => source))].sort()
     return (
       <Txt muted style={type.micro}>
-        Prices from Jupiter
+        Prices from {names.join(' and ')}
       </Txt>
     )
   }

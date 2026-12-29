@@ -78,7 +78,7 @@ const BUDGETS: Record<'pro' | 'demo', Budget> = {
 
 export function budget(): Budget | null {
   const plan = coingeckoPlan();
-  return plan === 'keyless' ? null : BUDGETS[plan];
+  return plan === 'free' ? BUDGETS.demo : BUDGETS[plan];
 }
 
 // ---- Tracking settings (the admin's, kept in app_settings as solana_activity) ----
@@ -517,7 +517,7 @@ async function observeAssets(): Promise<void> {
   }
   // Price changes over 1 hour to 30 days for the listed ones, in one call of up to 250
   const ids = [...new Set(list.map((mint) => tokens.get(mint)?.coinId ?? assets.get(mint)?.coinId).filter((id): id is string => Boolean(id)))].slice(0, 250);
-  if (ids.length && run.data.errorCategory !== 'rate-limit') {
+  if (coingeckoPlan() !== 'free' && ids.length && run.data.errorCategory !== 'rate-limit') {
     run.data.calls++;
     try {
       const body = await coingecko<unknown>(

@@ -34,7 +34,7 @@ export function pegMarketFact(peg: PegLike, symbol: string): MarketFact {
     ? {
         label: 'Market price',
         value: 'Stale',
-        note: `CoinGecko’s last price is over 6 hours old: almost no one trades ${symbol} now, so Hermes doesn’t judge it`,
+        note: `Its last market price is over 6 hours old: almost no one trades ${symbol} now, so Hermes doesn’t judge it`,
       }
     : {
         label: 'Market price',
@@ -124,9 +124,7 @@ export function LivePriceTile({ base, live, symbol }: { base: PegLike | null; li
       foot={
         live?.marketAt && !live.marketStale ? (
           <Txt muted style={[type.micro, tabular]}>
-            {streaming
-              ? `CoinGecko’s price stream, ${clock(live.marketAt, true)}`
-              : `CoinGecko’s minute price, ${clock(live.marketAt, false)}`}
+            {streaming ? `Market price, ${clock(live.marketAt, true)}` : `Market price, ${clock(live.marketAt, false)}`}
           </Txt>
         ) : null
       }

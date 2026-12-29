@@ -847,18 +847,17 @@ export function CoinGeckoLogo({ height = 18 }: { height?: number }) {
 
 /** "Data powered by [CoinGecko]": a tap opens CoinGecko */
 export function DataPoweredBy({ url }: { url?: string }) {
+  void url
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel="Data powered by CoinGecko"
-      onPress={() => void Linking.openURL(url ?? COINGECKO_URL)}
+      accessibilityLabel="Market data from Pyth, Jupiter and GeckoTerminal"
+      onPress={() => void Linking.openURL('https://www.geckoterminal.com')}
       hitSlop={8}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
     >
       <Txt muted style={type.micro}>
-        Data powered by
+        Market data from Pyth, Jupiter and GeckoTerminal
       </Txt>
-      <CoinGeckoLogo />
     </Pressable>
   )
 }

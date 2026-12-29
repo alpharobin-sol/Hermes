@@ -73,7 +73,7 @@ export function stateLine(state: PegState, staleAfterHours = 6): string {
     case 'above':
       return 'Sells over what it holds in its pool.'
     case 'stale':
-      return `CoinGecko's price is over ${staleAfterHours} hours old, so Hermes doesn't judge the gap.`
+      return `Its market price is over ${staleAfterHours} hours old, so Hermes doesn't judge the gap.`
     default:
       return 'No market price right now.'
   }

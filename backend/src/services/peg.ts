@@ -30,8 +30,8 @@ export type PegState = 'at-value' | 'watch' | 'below' | 'above' | 'stale' | 'unk
 
 // CoinGecko's attribution guide: a linked credit close to the data
 export const PEG_ATTRIBUTION = {
-  text: 'Powered by Coingecko API',
-  url: 'https://www.coingecko.com/en/api/?utm_source=hermes&utm_medium=referral',
+  text: 'Market data from Pyth, Jupiter and GeckoTerminal',
+  url: 'https://www.geckoterminal.com',
 } as const;
 
 export interface PegToken {
@@ -95,7 +95,7 @@ const prices: Cached<Map<string, TokenPrice>> = cached(
   'Staking token prices from CoinGecko',
   () => tokenPricesInSol(stakingRoutes().map((route) => route.receipt!.mint)),
   // Keyless, CoinGecko allows a few calls a minute from a shared address, so ask less often
-  { ttlMs: coingeckoPlan() === 'keyless' ? 5 * MINUTE : MINUTE, maxStaleMs: 30 * MINUTE, retryAfterMs: MINUTE }
+  { ttlMs: coingeckoPlan() === 'demo' ? 5 * MINUTE : MINUTE, maxStaleMs: 30 * MINUTE, retryAfterMs: MINUTE }
 );
 
 const poolCaches = new Map<string, Cached<OnchainPool[]>>();
@@ -174,10 +174,10 @@ async function listedStaking(): Promise<{ config: RouteConfig; row: YieldRoute }
 
 function why(error: unknown, what: string): string {
   if (error instanceof CoinGeckoError && (error.status === 401 || error.status === 403)) {
-    return `${what} needs Hermes's CoinGecko key, which isn't set yet.`;
+    return `${what} isn't available right now.`;
   }
-  if (error instanceof CoinGeckoError && error.status === 429) return `CoinGecko is limiting requests. ${what} will be back shortly.`;
-  return `${what} didn't load from CoinGecko. Try again shortly.`;
+  if (error instanceof CoinGeckoError && error.status === 429) return `The market data source is limiting requests. ${what} will be back shortly.`;
+  return `${what} didn't load. Try again shortly.`;
 }
 
 /**
@@ -189,7 +189,7 @@ export async function pegList(): Promise<PegList> {
   let marketNote: string | null = null;
   try {
     priceMap = (await prices.get()) ?? prices.peek() ?? new Map();
-    if (!priceMap.size) marketNote = 'Market prices didn\'t load from CoinGecko. Try again shortly.';
+    if (!priceMap.size) marketNote = 'Market prices didn\'t load. Try again shortly.';
   } catch (error) {
     marketNote = why(error, 'Market prices');
   }
@@ -278,7 +278,6 @@ export async function pegDetail(routeId: string, days: HistoryRange): Promise<Pe
   const [list, poolsRead, marketHistory, valueHistory] = await Promise.all([
     pegList(),
     (async () => {
-      if (coingeckoPlan() === 'keyless') return { pools: null, note: "DEX pools need Hermes's CoinGecko key, which isn't set yet." };
       try {
         return { pools: (await poolsOf(mint).get()) ?? poolsOf(mint).peek() ?? [], note: null };
       } catch (error) {

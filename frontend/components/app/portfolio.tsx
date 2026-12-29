@@ -56,7 +56,7 @@ export interface Portfolio {
   earnedUsd: number | null;
   prices: Partial<Record<"SOL" | "USDC" | "USDT" | "JupUSD", number>>; // USD
   priceSources?: Partial<
-    Record<"SOL" | "USDC" | "USDT" | "JupUSD", "CoinGecko" | "Jupiter">
+    Record<"SOL" | "USDC" | "USDT" | "JupUSD", "CoinGecko" | "Pyth" | "Jupiter">
   >; // where each price came from
   totalChange24h?: { usd: number; share: number } | null; // what the positions' value moved in 24 hours from prices alone
   solPriceUsd?: number | null; // what SOL's price did to the SOL positions since their deposits
@@ -246,7 +246,10 @@ function PriceCredit({ sources }: { sources: Portfolio["priceSources"] }) {
   const jupiter = entries
     .filter(([, source]) => source === "Jupiter")
     .map(([symbol]) => symbol);
-  if (jupiter.length === entries.length) return <p>Prices from Jupiter</p>;
+  if (!entries.some(([, source]) => source === "CoinGecko")) {
+    const names = [...new Set(entries.map(([, source]) => source))].sort();
+    return <p>Prices from {names.join(" and ")}</p>;
+  }
   return (
     <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
       <DataPoweredBy />
