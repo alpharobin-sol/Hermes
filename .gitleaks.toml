@@ -50,4 +50,9 @@ regexes = [
   '''(?m)^[A-Z0-9_]+=\s*$''',
   # Host names, not keys
   '''api\.hermesagg\.xyz''',
+  # Over-the-air update manifests (frontend/lib/android-updates.json): each file's "key" is the 32-character
+  # MD5 fingerprint of a public bundle or asset, written by the Publish Android update workflow. gitleaks's
+  # generic-api-key rule reads `"key": "<hex>"` as a key, which failed Secret scan on every update since 1.0.3.
+  # Anchored to the bare field name, so `"api_key": …` and the like are still caught.
+  '''^key":\s*"[0-9a-f]{32}"$''',
 ]
