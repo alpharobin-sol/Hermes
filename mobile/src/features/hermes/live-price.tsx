@@ -124,9 +124,7 @@ export function LivePriceTile({ base, live, symbol }: { base: PegLike | null; li
       foot={
         live?.marketAt && !live.marketStale ? (
           <Txt muted style={[type.micro, tabular]}>
-            {streaming
-              ? `Market price, ${clock(live.marketAt, true)}`
-              : `Market price, ${clock(live.marketAt, false)}`}
+            {streaming ? `Market price, ${clock(live.marketAt, true)}` : `Market price, ${clock(live.marketAt, false)}`}
           </Txt>
         ) : null
       }
