@@ -7,7 +7,6 @@ import {
   AccessibilityInfo,
   ActivityIndicator,
   Image,
-  Linking,
   Modal,
   Pressable,
   ScrollView,
