@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
 import { AdminApiError } from "@/lib/admin/api"
 import { ago, dateTime, num, shortAddress, usd } from "@/lib/admin/format"
 import { protocolName } from "@/lib/protocol-logos"
-import { eventLabel, KIND_LABEL, query, type WalletClass, type WalletDirectory, type WalletProfile } from "@/lib/admin/insights"
+import { eventLabel, KIND_LABEL, query, stopLabel, type WalletClass, type WalletDirectory, type WalletProfile } from "@/lib/admin/insights"
 import { useAdminHref } from "../admin-shell"
 import {
   ClassTag,
@@ -459,6 +459,11 @@ function ProfileBody({
                 </Td>
                 <Td>
                   <StatusBadge status={t.status} />
+                  {t.stop && (
+                    <span className="block max-w-[16rem] truncate text-micro text-muted-foreground" title={t.stop.reason ?? undefined}>
+                      {stopLabel(t.stop)}
+                    </span>
+                  )}
                   {t.failure && (
                     <span className="block max-w-[16rem] truncate text-micro text-muted-foreground" title={t.failure}>
                       {t.failure}

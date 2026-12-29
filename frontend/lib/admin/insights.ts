@@ -104,6 +104,16 @@ export interface InsightTx {
   verifiedAt: string | null
   attempts: number
   failure: string | null
+  // Where the send stopped when it never landed, from the browser's or the app's report
+  stop: {
+    step: string
+    result: string
+    cause: string | null
+    reason: string | null
+    wallet: string | null
+    device: string | null
+    at: string | null
+  } | null
   sentVia: string | null
   source: "android" | "web" | null // the app or the website that asked for it, null when it wasn't recorded
   landedSeconds: number | null
@@ -373,4 +383,32 @@ export function query(params: Record<string, string | number | null | undefined 
   }
   const text = search.toString()
   return text ? `?${text}` : ""
+}
+
+const STOP_RESULT: Record<string, string> = {
+  declined: "Declined in the wallet",
+  "sign-failed": "The wallet failed to sign",
+  "wallet-failed": "The wallet's send failed",
+  failed: "The wallet's send failed",
+  "send-failed": "Hermes's send failed",
+  refused: "The network's test run refused it",
+  "not-landed": "Sent, never landed",
+  "no-answer": "The wallet never answered",
+}
+const DEVICE: Record<string, string> = {
+  phone: "a phone",
+  "phone-desktop": "a phone in desktop mode",
+  tablet: "a tablet",
+  "tablet-desktop": "a tablet in desktop mode",
+  computer: "a computer",
+}
+
+// "Declined in Phantom on a phone", for a transaction whose send stopped short
+export function stopLabel(stop: InsightTx["stop"]): string | null {
+  if (!stop) return null
+  const what = STOP_RESULT[stop.result] ?? stop.result
+  const wallet = stop.wallet && stop.wallet !== "unknown" && stop.wallet !== "other" ? ` in ${stop.wallet}` : ""
+  const device = stop.device && DEVICE[stop.device] ? ` on ${DEVICE[stop.device]}` : ""
+  const lead = stop.result === "declined" ? `Declined${wallet}${device}` : `${what}${wallet ? ` (${stop.wallet})` : ""}${device}`
+  return lead
 }

@@ -83,7 +83,7 @@ export default function Privacy() {
             ],
             [
               "Your transactions",
-              "Each transaction Hermes builds for your wallet: the route, the kind (deposit, withdrawal, Reroute, a claim link's gift or claim), the amount asked for and its dollar value at Jupiter's price then, what Hermes's choice of route saved against the next best route it checked (for a deposit, a withdrawal or a Reroute), the signature your browser or the Android app reports, whether the website or the Android app asked for it, and what the chain shows (whether it landed and was finalized, the time, the fee, and what moved in and out of your wallet). Kept for every wallet, with or without analytics, as Hermes's record of what it routed",
+              "Each transaction Hermes builds for your wallet: the route, the kind (deposit, withdrawal, Reroute, a claim link's gift or claim), the amount asked for and its dollar value at Jupiter's price then, what Hermes's choice of route saved against the next best route it checked (for a deposit, a withdrawal or a Reroute), the signature your browser or the Android app reports, whether the website or the Android app asked for it, and what the chain shows (whether it landed and was finalized, the time, the fee, and what moved in and out of your wallet). When one never lands, where it stopped and why: you declined it, your wallet app failed to sign or send it, or the network refused it, with the reason given (addresses and amounts taken out), your wallet app's name and the kind of screen. Kept for every wallet, with or without analytics, as Hermes's record of what it routed",
               "2 years",
             ],
             [

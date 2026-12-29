@@ -382,6 +382,7 @@ export interface TxRow {
   verifiedAt: string | null;
   attempts: number;
   failure: string | null;
+  stop: { step: string; result: string; cause: string | null; reason: string | null; wallet: string | null; device: string | null; at: string | null } | null;
   sentVia: string | null;
   source: string | null; // android, web, or null when it wasn't recorded
   landedSeconds: number | null;
@@ -423,6 +424,17 @@ function txRow(row: Record<string, any>): TxRow {
     verifiedAt: iso(row.verified_at),
     attempts: num(row.verify_attempts),
     failure: row.failure_reason ?? null,
+    stop: row.stop_result
+      ? {
+          step: row.stop_step,
+          result: row.stop_result,
+          cause: row.stop_cause ?? null,
+          reason: row.stop_reason ?? null,
+          wallet: row.stop_wallet ?? null,
+          device: row.stop_device ?? null,
+          at: iso(row.stopped_at),
+        }
+      : null,
     sentVia: row.sent_via ?? null,
     source: row.source ?? null,
     // Build to landing, signing included; a wallet that waited counts its wait

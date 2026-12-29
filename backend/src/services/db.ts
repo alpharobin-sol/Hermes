@@ -633,6 +633,16 @@ const SCHEMA = `
   alter table transactions add column if not exists saved_usd numeric;
   -- android (Hermes for Android) or web (a browser), null when neither or from before 27 Dec 2026
   alter table transactions add column if not exists source text;
+  -- Where a send stopped when it never landed (29 Dec 2026), from the browser's or the Android app's report: the step,
+  -- the result (declined, sign-failed, wallet-failed, refused, ...), the cause, the reason cleaned of addresses and amounts,
+  -- the wallet app's name and the kind of screen
+  alter table transactions add column if not exists stop_step text;
+  alter table transactions add column if not exists stop_result text;
+  alter table transactions add column if not exists stop_cause text;
+  alter table transactions add column if not exists stop_reason text;
+  alter table transactions add column if not exists stop_wallet text;
+  alter table transactions add column if not exists stop_device text;
+  alter table transactions add column if not exists stopped_at timestamptz;
   create index if not exists transactions_created on transactions (created_at desc);
   create index if not exists transactions_wallet on transactions (wallet_id, created_at desc);
   create index if not exists transactions_status on transactions (status, updated_at);
