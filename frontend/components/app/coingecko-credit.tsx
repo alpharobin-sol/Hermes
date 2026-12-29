@@ -26,7 +26,14 @@ export function CoinGeckoLogo({ size = "micro" }: { size?: keyof typeof LOGO_HEI
  * The market data's credit, beside the data. Since 29 Dec 2026 prices come from Pyth on chain and Jupiter, pools from the chain, and volume,
  * candles and token facts from GeckoTerminal's free API, which asks for its name linked. `url` is kept for callers.
  */
+// The source the API last named (its attribution's url): CoinGecko's when the API runs on a CoinGecko key
+let lastSourceUrl: string | undefined
+export function noteMarketSource(url: string | undefined): void {
+  if (url) lastSourceUrl = url
+}
+
 export function DataPoweredBy({
+  url,
   size = "micro",
   className,
 }: {
@@ -34,6 +41,18 @@ export function DataPoweredBy({
   size?: keyof typeof LOGO_HEIGHT
   className?: string
 }) {
+  const source = url ?? lastSourceUrl
+  if (source?.includes("coingecko.com")) {
+    // "Data powered by [CoinGecko]", the logo linked to CoinGecko, as the owner picked from CoinGecko's guide
+    return (
+      <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap", size === "small" ? "text-small" : "text-micro", className)}>
+        Data powered by
+        <a href={COINGECKO_URL} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 rounded-tile">
+          <CoinGeckoLogo size={size} />
+        </a>
+      </span>
+    )
+  }
   return (
     <span className={cn(size === "small" ? "text-small" : "text-micro", className)}>
       Market data from Pyth, Jupiter and{" "}

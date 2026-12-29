@@ -18,7 +18,7 @@ import { ClaimAPI, type ClaimTerms } from "@/lib/api/claim-api";
 import { MoveDialog, moveTargets, moveTokens } from "./move-dialog";
 import { PositionAlertToggle, useAlerts } from "./alerts";
 import { signedPercent } from "./coingecko-market";
-import { DataPoweredBy } from "./coingecko-credit";
+import { COINGECKO_URL, DataPoweredBy } from "./coingecko-credit";
 
 // What the connected wallet holds in each route Hermes lists and what it has earned. The API reads it live from the
 // chain, Kamino and Jupiter Lend, and keeps each wallet's answer a minute.
@@ -252,7 +252,7 @@ function PriceCredit({ sources }: { sources: Portfolio["priceSources"] }) {
   }
   return (
     <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
-      <DataPoweredBy />
+      <DataPoweredBy url={COINGECKO_URL} />
       {jupiter.length > 0 && (
         <span>Jupiter&apos;s price for {jupiter.join(" and ")}</span>
       )}

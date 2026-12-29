@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
 import { MarketCheckAPI, type MarketPrice } from "@/lib/api/market-check-api"
-import { DataPoweredBy } from "./coingecko-credit"
+import { DataPoweredBy, noteMarketSource } from "./coingecko-credit"
 
 // The price check before every swap Hermes builds: what leaves the wallet and what lands, both valued at CoinGecko's
 // prices. A swap within 0.5% of them is fair; from 0.5% under it says so, and from 1% under it warns. Fees aside.
@@ -37,7 +37,8 @@ function usePrices(mints: string[]): { prices: Record<string, MarketPrice | null
     }
     const controller = new AbortController()
     MarketCheckAPI.prices(wanted, { signal: controller.signal })
-      .then(({ prices }) => {
+      .then(({ prices, attribution }) => {
+        noteMarketSource(attribution?.url)
         const at = Date.now()
         for (const mint of wanted) seen.set(mint, { at, price: prices[mint] ?? null })
         setState({ key, prices: Object.fromEntries(wanted.map((mint) => [mint, prices[mint] ?? null])) })

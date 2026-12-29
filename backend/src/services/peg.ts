@@ -29,10 +29,17 @@ export const PEG_STALE_AFTER_MS = 6 * 60 * 60 * 1000;
 export type PegState = 'at-value' | 'watch' | 'below' | 'above' | 'stale' | 'unknown';
 
 // CoinGecko's attribution guide: a linked credit close to the data
+// The credit follows the source in use: CoinGecko's with a key and MARKET_DATA=coingecko, else the free ones
 export const PEG_ATTRIBUTION = {
-  text: 'Market data from Pyth, Jupiter and GeckoTerminal',
-  url: 'https://www.geckoterminal.com',
-} as const;
+  get text(): string {
+    return coingeckoPlan() === 'free' ? 'Market data from Pyth, Jupiter and GeckoTerminal' : 'Powered by CoinGecko API';
+  },
+  get url(): string {
+    return coingeckoPlan() === 'free'
+      ? 'https://www.geckoterminal.com'
+      : 'https://www.coingecko.com/en/api/?utm_source=hermes&utm_medium=referral';
+  },
+};
 
 export interface PegToken {
   id: string; // the Hermes route

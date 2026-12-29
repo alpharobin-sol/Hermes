@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
+import { marketSourceUrl } from './market-source'
 import { useQuery } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { router } from 'expo-router'
@@ -847,7 +848,23 @@ export function CoinGeckoLogo({ height = 18 }: { height?: number }) {
 
 /** "Data powered by [CoinGecko]": a tap opens CoinGecko */
 export function DataPoweredBy({ url }: { url?: string }) {
-  void url
+  const source = url ?? marketSourceUrl()
+  if (source?.includes('coingecko.com')) {
+    return (
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel="Data powered by CoinGecko"
+        onPress={() => void Linking.openURL(COINGECKO_URL)}
+        hitSlop={8}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+      >
+        <Txt muted style={type.micro}>
+          Data powered by
+        </Txt>
+        <CoinGeckoLogo />
+      </Pressable>
+    )
+  }
   return (
     <Pressable
       accessibilityRole="link"
