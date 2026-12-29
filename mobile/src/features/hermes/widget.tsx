@@ -260,7 +260,7 @@ export function HermesWidget({
       {/* CoinGecko's credit, and when this was read */}
       <FlexWidget style={{ flexDirection: 'row', justifyContent: 'space-between', width: 'match_parent', height: 14 }}>
         <TextWidget
-          text={sol?.source === 'Jupiter' ? 'SOL price by Jupiter' : 'Price data by CoinGecko'}
+          text=""
           style={{ fontSize: 11, fontFamily: REGULAR, color: palette.muted }}
           clickAction="OPEN_URI"
           clickActionData={{ uri: 'https://www.coingecko.com/en/api/?utm_source=hermes&utm_medium=referral' }}

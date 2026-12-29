@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { DataPoweredBy } from "@/components/app/coingecko-credit"
+import { MarketDataCredit } from "@/components/app/coingecko-credit"
 import { Callout, DocTitle, LINK, List, Section, Table, docMetadata } from "@/components/docs/docs-ui"
 
 export const metadata = docMetadata("market-check")
@@ -138,7 +138,7 @@ export default function MarketCheck() {
           ]}
         />
         <p>
-          <DataPoweredBy size="small" />
+          <MarketDataCredit />
         </p>
       </Section>
     </>

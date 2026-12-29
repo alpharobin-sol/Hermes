@@ -18,7 +18,7 @@ import { ClaimAPI, type ClaimTerms } from "@/lib/api/claim-api";
 import { MoveDialog, moveTargets, moveTokens } from "./move-dialog";
 import { PositionAlertToggle, useAlerts } from "./alerts";
 import { signedPercent } from "./coingecko-market";
-import { COINGECKO_URL, DataPoweredBy } from "./coingecko-credit";
+
 
 // What the connected wallet holds in each route Hermes lists and what it has earned. The API reads it live from the
 // chain, Kamino and Jupiter Lend, and keeps each wallet's answer a minute.
@@ -240,24 +240,8 @@ function hasPriceSource(portfolio: Portfolio): boolean {
 
 // Where Portfolio's dollar values come from: CoinGecko, with Jupiter's price for any token CoinGecko didn't answer for.
 // "Data powered by" beside CoinGecko's logo, the attribution CoinGecko's guide asks for.
-function PriceCredit({ sources }: { sources: Portfolio["priceSources"] }) {
-  const entries = Object.entries(sources ?? {});
-  if (!entries.length) return null;
-  const jupiter = entries
-    .filter(([, source]) => source === "Jupiter")
-    .map(([symbol]) => symbol);
-  if (!entries.some(([, source]) => source === "CoinGecko")) {
-    const names = [...new Set(entries.map(([, source]) => source))].sort();
-    return <p>Prices from {names.join(" and ")}</p>;
-  }
-  return (
-    <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
-      <DataPoweredBy url={COINGECKO_URL} />
-      {jupiter.length > 0 && (
-        <span>Jupiter&apos;s price for {jupiter.join(" and ")}</span>
-      )}
-    </p>
-  );
+function PriceCredit(_props: { sources: Portfolio["priceSources"] }) {
+  return null; // the market data credit is one line in the footers and Docs
 }
 
 const POSITION_COLUMNS =

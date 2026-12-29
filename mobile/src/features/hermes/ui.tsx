@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { marketSourceUrl } from './market-source'
 import { useQuery } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { router } from 'expo-router'
@@ -847,33 +846,17 @@ export function CoinGeckoLogo({ height = 18 }: { height?: number }) {
 }
 
 /** "Data powered by [CoinGecko]": a tap opens CoinGecko */
-export function DataPoweredBy({ url }: { url?: string }) {
-  const source = url ?? marketSourceUrl()
-  if (source?.includes('coingecko.com')) {
-    return (
-      <Pressable
-        accessibilityRole="link"
-        accessibilityLabel="Data powered by CoinGecko"
-        onPress={() => void Linking.openURL(COINGECKO_URL)}
-        hitSlop={8}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
-      >
-        <Txt muted style={type.micro}>
-          Data powered by
-        </Txt>
-        <CoinGeckoLogo />
-      </Pressable>
-    )
-  }
+// The market data's credit is one line in Settings (owner's call, 29 Dec 2026: no "powered by" on the screens)
+export function DataPoweredBy(_props: { url?: string }) {
+  return null
+}
+
+/** The one line, in Settings: "Data provided by CoinGecko and GeckoTerminal" */
+export function MarketDataCredit() {
   return (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityLabel="Market data from Pyth, Jupiter and GeckoTerminal"
-      onPress={() => void Linking.openURL('https://www.geckoterminal.com')}
-      hitSlop={8}
-    >
-      <Txt muted style={type.micro}>
-        Market data from Pyth, Jupiter and GeckoTerminal
+    <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(COINGECKO_URL)} hitSlop={8}>
+      <Txt muted style={{ ...type.micro, textAlign: 'center' }}>
+        Data provided by CoinGecko and GeckoTerminal
       </Txt>
     </Pressable>
   )
@@ -883,7 +866,6 @@ export function DataPoweredBy({ url }: { url?: string }) {
 export function CoinGeckoCredit({ attribution, extra }: { attribution?: Attribution; extra?: string }) {
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, rowGap: 4 }}>
-      <DataPoweredBy url={attribution?.url} />
       {extra ? (
         <Txt muted style={type.micro}>
           {extra}

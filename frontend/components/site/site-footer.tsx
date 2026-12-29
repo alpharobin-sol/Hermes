@@ -1,3 +1,4 @@
+import { MarketDataCredit } from "@/components/app/coingecko-credit"
 import Link from "next/link"
 import { ArrowUpRight } from "lucide-react"
 
@@ -97,6 +98,7 @@ export function SiteFooter({ wide = false }: { wide?: boolean }) {
             nothing here is investment advice.
           </p>
           <TokenAddress addressClassName="hover:text-foreground" />
+          <MarketDataCredit />
         </div>
       </div>
     </footer>

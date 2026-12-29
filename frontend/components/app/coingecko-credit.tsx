@@ -32,31 +32,22 @@ export function noteMarketSource(url: string | undefined): void {
   if (url) lastSourceUrl = url
 }
 
-export function DataPoweredBy({
-  url,
-  size = "micro",
-  className,
-}: {
-  url?: string
-  size?: keyof typeof LOGO_HEIGHT
-  className?: string
-}) {
-  const source = url ?? lastSourceUrl
-  if (source?.includes("coingecko.com")) {
-    // "Data powered by [CoinGecko]", the logo linked to CoinGecko, as the owner picked from CoinGecko's guide
-    return (
-      <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap", size === "small" ? "text-small" : "text-micro", className)}>
-        Data powered by
-        <a href={COINGECKO_URL} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 rounded-tile">
-          <CoinGeckoLogo size={size} />
-        </a>
-      </span>
-    )
-  }
+// The market data's credit is one line in the footers and Docs (owner's call, 29 Dec 2026: no "powered by" on the
+// screens). Kept so callers stay as they are; it draws nothing.
+export function DataPoweredBy(_props: { url?: string; size?: keyof typeof LOGO_HEIGHT; className?: string }) {
+  return null
+}
+
+/** The one line, for the footers and Docs: CoinGecko's attribution guide allows "Data provided by CoinGecko" */
+export function MarketDataCredit({ className }: { className?: string }) {
   return (
-    <span className={cn(size === "small" ? "text-small" : "text-micro", className)}>
-      Market data from Pyth, Jupiter and{" "}
-      <a href="https://www.geckoterminal.com" target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-2">
+    <span className={className}>
+      Data provided by{" "}
+      <a href={COINGECKO_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">
+        CoinGecko
+      </a>{" "}
+      and{" "}
+      <a href="https://www.geckoterminal.com/?utm_source=hermes&utm_medium=referral" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">
         GeckoTerminal
       </a>
     </span>

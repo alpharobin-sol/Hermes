@@ -1,3 +1,4 @@
+import { MarketDataCredit } from "@/components/app/coingecko-credit"
 import Link from "next/link"
 
 import { Mark } from "./mark"
@@ -24,6 +25,7 @@ export function AppFooter() {
             <Link href="/docs/cookies" className="py-1 text-muted-foreground transition-colors hover:text-foreground">
               Cookie policy
             </Link>
+            <MarketDataCredit className="py-1 text-muted-foreground" />
             <CookieSettingsButton className="py-1 text-muted-foreground transition-colors hover:text-foreground" />
             <Link href="/brand" className="py-1 text-muted-foreground transition-colors hover:text-foreground">
               Brand
