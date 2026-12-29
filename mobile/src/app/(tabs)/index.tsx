@@ -63,6 +63,7 @@ import {
   Txt,
   useSpoken,
 } from '@/features/hermes/ui'
+import { createWatch, NearContext } from '@/features/hermes/when-near'
 
 type Shown = 'top' | 'all'
 type SortBy = 'safety' | 'apy' | 'match'
@@ -90,6 +91,7 @@ export default function HomeScreen() {
   const { account, connect } = useMobileWallet()
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null)
   const scrollY = useRef(0)
+  const [near] = useState(createWatch)
   const amountRef = useRef<ComponentRef<typeof TextInput>>(null)
   // What the Safety Score tour lights: the route list, Top rated, and the picked route's Why
   const routesTarget = useRef<ComponentRef<typeof View>>(null)
@@ -496,7 +498,9 @@ export default function HomeScreen() {
         ref={scroll}
         onScroll={(event) => {
           scrollY.current = event.nativeEvent.contentOffset.y
+          near.check()
         }}
+        onContentSizeChange={near.check}
         scrollEventThrottle={32}
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingTop: 4, paddingBottom: 40, paddingHorizontal: 16, gap: 12 }}
@@ -835,7 +839,11 @@ export default function HomeScreen() {
             </Pressable>
           ) : null}
 
-          {picked && !splitting && details ? <RouteDetails route={picked} sameToken={forToken} /> : null}
+          {picked && !splitting && details ? (
+            <NearContext.Provider value={near}>
+              <RouteDetails route={picked} sameToken={forToken} />
+            </NearContext.Provider>
+          ) : null}
 
           {picked && !splitting ? (
             <View ref={scoreTarget} collapsable={false}>
