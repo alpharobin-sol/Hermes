@@ -36,7 +36,7 @@ export interface PegList {
 export interface StakingRecord {
   routeId: string
   symbol: string
-  pool: { address: string; name: string; dex: string; liquidityUsd: number; volume24hUsd: number; thin: boolean }
+  pool: { address: string; name: string; dex: string; liquidityUsd: number; volume24hUsd: number | null; thin: boolean }
   from: string
   days: number
   worstDip: number // the furthest a close fell under the token's own earlier high (negative)

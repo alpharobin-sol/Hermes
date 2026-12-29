@@ -276,7 +276,7 @@ async function freePools(mint: string): Promise<OnchainPool[]> {
       name: `${symbol(p.mintA)} / ${symbol(p.mintB)}`,
       dex: dexName(p.dex),
       liquidityUsd,
-      volume24hUsd: Number(listed?.volume?.h24) || 0, // 0 also when GeckoTerminal had no figure for the pool
+      volume24hUsd: volumeOf(listed?.volume?.h24), // null when GeckoTerminal had no figure for the pool
       priceSol: priceSol && priceSol > 0 ? priceSol : null,
       pairedWith: other,
     });
@@ -311,7 +311,7 @@ async function listedPools(mint: string): Promise<OnchainPool[]> {
       name: `${p?.baseToken?.symbol ?? '?'} / ${p?.quoteToken?.symbol ?? '?'}`,
       dex: dexName(String(p?.dexId ?? '')),
       liquidityUsd: Number(p?.liquidity?.usd) || 0,
-      volume24hUsd: Number(p?.volume?.h24) || 0,
+      volume24hUsd: volumeOf(p?.volume?.h24),
       priceSol,
       pairedWith: other,
     });
@@ -521,12 +521,19 @@ export async function priceHistoryInSol(mint: string, days: number): Promise<{ a
   return (data?.prices ?? []).filter(([at, price]) => at > 0 && price > 0).map(([at, price]) => ({ at, price }));
 }
 
+/** A 24-hour volume figure, or null when there is none */
+function volumeOf(value: unknown): number | null {
+  if (value === undefined || value === null || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
 export interface OnchainPool {
   address: string;
   name: string;
   dex: string;
   liquidityUsd: number;
-  volume24hUsd: number;
+  volume24hUsd: number | null; // null when no source gave a figure, never shown as $0
   priceSol: number | null; // what one of the token trades at in this pool, in SOL
   pairedWith: string; // the other token's mint
 }

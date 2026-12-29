@@ -57,10 +57,10 @@ export interface PegPool {
   name: string;
   dex: string;
   liquidityUsd: number;
-  volume24hUsd: number;
+  volume24hUsd: number | null; // null: no figure
   priceSol: number | null;
   gap: number | null; // this pool's price against the token's value
-  traded: boolean; // any volume in the last 24 hours: without it the price is the last trade's, however old
+  traded: boolean | null; // any volume in the last 24 hours (null: no figure): without it the price is the last trade's, however old
   pairedWith: string; // mint of the other token
 }
 
@@ -324,7 +324,7 @@ export async function pegDetail(routeId: string, days: HistoryRange): Promise<Pe
     pools: poolsRead.pools
       ? poolsRead.pools
           .slice(0, 6)
-          .map((pool) => ({ ...pool, gap: gapOf(pool.priceSol, value), traded: pool.volume24hUsd > 0 }))
+          .map((pool) => ({ ...pool, gap: gapOf(pool.priceSol, value), traded: pool.volume24hUsd === null ? null : pool.volume24hUsd > 0 }))
       : null,
     poolsNote: poolsRead.note,
     history: { days, bin: HISTORY_BINS[days], points, note: notes.length ? notes.join(' ') : null },
