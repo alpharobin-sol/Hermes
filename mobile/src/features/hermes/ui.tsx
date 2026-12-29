@@ -846,20 +846,9 @@ export function CoinGeckoLogo({ height = 18 }: { height?: number }) {
 }
 
 /** "Data powered by [CoinGecko]": a tap opens CoinGecko */
-// The market data's credit is one line in Settings (owner's call, 29 Dec 2026: no "powered by" on the screens)
+// No market data credit in the app (owner's call, 29 Dec 2026)
 export function DataPoweredBy(_props: { url?: string }) {
   return null
-}
-
-/** The one line, in Settings: "Data provided by CoinGecko and GeckoTerminal" */
-export function MarketDataCredit() {
-  return (
-    <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(COINGECKO_URL)} hitSlop={8}>
-      <Txt muted style={{ ...type.micro, textAlign: 'center' }}>
-        Data provided by CoinGecko and GeckoTerminal
-      </Txt>
-    </Pressable>
-  )
 }
 
 // CoinGecko's credit, placed with the prices it covers. extra: what else the line says, after the credit

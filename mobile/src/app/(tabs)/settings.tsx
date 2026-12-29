@@ -38,7 +38,6 @@ import {
   Segmented,
   Serif,
   Txt,
-  MarketDataCredit,
 } from '@/features/hermes/ui'
 
 const LINKS: [string, string][] = [
@@ -126,7 +125,6 @@ export default function SettingsScreen() {
         <Txt muted style={{ ...type.micro, textAlign: 'center' }}>
           {`Version ${Constants.expoConfig?.version ?? '1.0.0'}${updatedText()} · Mainnet beta, real funds`}
         </Txt>
-        <MarketDataCredit />
       </Plaque>
     </Screen>
   )
