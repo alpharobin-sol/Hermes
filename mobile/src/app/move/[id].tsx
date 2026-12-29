@@ -38,7 +38,21 @@ import { Side, SolscanLink } from '@/features/hermes/sign'
 import { errorText, followTransaction, isDeclined } from '@/features/hermes/solana'
 import { edgeText } from '@/features/hermes/router-label'
 import { fonts, radius, tabular, type, useTheme } from '@/features/hermes/theme'
-import { Button, Field, LabelCaps, Loading, Logo, Notice, Page, Plaque, Row, Serif, Txt } from '@/features/hermes/ui'
+import {
+  Button,
+  Field,
+  LabelCaps,
+  Loading,
+  Logo,
+  Notice,
+  Page,
+  Plaque,
+  Row,
+  Serif,
+  Txt,
+  stepWords,
+  useSpoken,
+} from '@/features/hermes/ui'
 
 // Reroute: move a position into another route, as the website's move dialog does
 // (frontend/components/app/move-dialog.tsx). Hermes proposes, the wallet signs. For the same token, a staking token to a
@@ -160,6 +174,11 @@ export default function MoveScreen() {
   })
   // Once signing starts, the quote the first step was built from; before, the live one
   const q = locked && built ? built : wanted ? quote.data : undefined
+  useSpoken(
+    q ? `${all ? 'all' : settled}:${to}` : null,
+    q ? `You get about ${exact(q.outAmount)} ${q.outputToken.symbol}.` : '',
+  )
+  useSpoken(step, stepWords(step, 'Reroute confirmed.'))
   const held = q ? Number(q.held) : heldStart
   // The whole position, as the API counts it
   const amountShown = all ? (q?.inAmount ?? amountInput(heldStart, decimals)) : typed

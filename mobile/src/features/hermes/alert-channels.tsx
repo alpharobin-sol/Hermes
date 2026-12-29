@@ -31,7 +31,7 @@ import {
 import { track } from './analytics'
 import type { Route } from './api'
 import { fonts, radius, tabular, type, useTheme } from './theme'
-import { Button, Notice, Sheet, Txt } from './ui'
+import { Button, Notice, Sheet, Txt, useSpoken } from './ui'
 
 // How alerts reach you, as on the website (frontend/components/app/alerts.tsx): the first time someone turns on an
 // alert, a sheet asks "How should Hermes reach you?": on this phone (its own notifications, Android asks first), by
@@ -601,7 +601,13 @@ function EmailForm({
   const [focused, setFocused] = useState(false)
   const valid = LOOKS_LIKE_EMAIL.test(value.trim())
 
+  // Said once the box is left or sent, never while typing, and gone as soon as it is fixed
+  const [checked, setChecked] = useState(false)
+  const problem = checked && !valid ? 'Enter the whole address, like you@example.com.' : message
+  useSpoken(problem, problem ?? '')
+
   async function submit() {
+    setChecked(true)
     if (!valid || sending) return
     setSending(true)
     await onSend(value)
@@ -628,7 +634,10 @@ function EmailForm({
           value={value}
           onChangeText={setValue}
           onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          onBlur={() => {
+            setFocused(false)
+            if (value.trim()) setChecked(true)
+          }}
           onSubmitEditing={() => void submit()}
           autoFocus
           autoCapitalize="none"
@@ -648,7 +657,7 @@ function EmailForm({
               height: 48,
               borderRadius: radius.row,
               borderWidth: 1,
-              borderColor: focused ? c.ink : c.frame,
+              borderColor: problem ? c.destructive : focused ? c.ink : c.frame,
               backgroundColor: c.background,
               paddingHorizontal: 14,
               color: c.foreground,
@@ -659,8 +668,8 @@ function EmailForm({
           ]}
         />
       </View>
-      {message ? <Txt style={{ ...type.small, color: c.destructive }}>{message}</Txt> : null}
-      <Button onPress={() => void submit()} disabled={!valid} busy={sending}>
+      {problem ? <Txt style={{ ...type.small, color: c.destructive }}>{problem}</Txt> : null}
+      <Button onPress={() => void submit()} busy={sending}>
         {sending ? 'Sending' : 'Email me a link'}
       </Button>
       <Txt muted style={type.small}>

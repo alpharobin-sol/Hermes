@@ -252,7 +252,7 @@ export function AmountMessages({
   // One line at Max. What makes it up is in the route's details (the picked route's column, or Details on the card).
   const atMaxNote = token.symbol === "SOL" && route?.solReserve != null && atMax && !balanceIssue
   return (
-    <>
+    <div role="status" className="contents">
       {balanceIssue && (
         <p className="text-small text-destructive">
           {balanceIssue === "insufficient"
@@ -271,7 +271,7 @@ export function AmountMessages({
           While in beta, {route.name} deposits are limited to {route.depositCap.toLocaleString()} {route.token} each.
         </p>
       )}
-    </>
+    </div>
   )
 }
 

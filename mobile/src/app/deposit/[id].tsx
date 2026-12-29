@@ -44,6 +44,8 @@ import {
   Serif,
   TokenMark,
   Txt,
+  stepWords,
+  useSpoken,
 } from '@/features/hermes/ui'
 import { PriceCheckRow } from '@/features/hermes/market-check'
 import { Amount, SeamArrow, SendState, Side, type SendStep as Step } from '@/features/hermes/sign'
@@ -101,6 +103,8 @@ export default function DepositScreen() {
     retry: false,
   })
   const q = quote.data
+  useSpoken(q ? `${amount}` : null, q ? `You get about ${amountText(q.outAmount)} ${q.outputToken.symbol}.` : '')
+  useSpoken(step.kind, stepWords(step.kind, 'Deposit confirmed.'))
 
   async function onConnect() {
     setConnectError(null)

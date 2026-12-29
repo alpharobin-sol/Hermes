@@ -184,7 +184,7 @@ function SinceDeposit({ portfolio }: { portfolio: Portfolio }) {
 
 // What Hermes's route choice saved this wallet on deposits that landed (GET /api/portfolio/:address/saved): on each,
 // the path Hermes took against the best other path it quoted, and no Hermes fee. Measured, never estimated.
-function SavedCell({ address }: { address: string }) {
+function SavedCell({ address, quiet = false }: { address: string; quiet?: boolean }) {
   const [saved, setSaved] = useState<{ usd: number; routed: number; deposits: number } | null>(null)
   useEffect(() => {
     const controller = new AbortController()
@@ -194,6 +194,8 @@ function SavedCell({ address }: { address: string }) {
       .catch(() => {})
     return () => controller.abort()
   }, [address])
+  // Beside an empty portfolio it shows only when there is something to show
+  if (quiet && !(saved && saved.usd > 0)) return null
   return (
     <div className="col-span-2 flex min-w-0 flex-col gap-1 px-4 py-3.5 @min-[44rem]:col-span-1">
       <dt className="label-caps text-micro">Saved by routing</dt>
@@ -306,6 +308,7 @@ export function PortfolioSection({
   const [shareOpen, setShareOpen] = useState(false);
   const [claimTerms, setClaimTerms] = useState<ClaimTerms | null>(null);
   const positions = portfolio?.positions ?? [];
+  const empty = positions.length === 0 && portfolio?.unavailable.length === 0
   const missingEarned = positions.some(
     (p) => p.earned === null && !p.earnedNote,
   );
@@ -373,7 +376,21 @@ export function PortfolioSection({
         </div>
       </div>
 
-      {portfolio ? (
+      {portfolio && empty ? (
+        // Nothing to total yet: say so and give the way in, in place of a row of zeros
+        <div className="flex flex-col items-center gap-2 rounded-field bg-background px-5 py-7 text-center">
+          <p className="m-0 text-lead font-semibold">Nothing earning yet</p>
+          <p className="m-0 max-w-[38ch] text-body text-muted-foreground">
+            Pick a route and it shows here, with what it is worth and what it has earned.
+          </p>
+          <Link href="/app" className="btn-teal pill-44 mt-2 text-body">
+            Compare routes
+          </Link>
+          <dl className="m-0 empty:hidden">
+            <SavedCell address={portfolio.address} quiet />
+          </dl>
+        </div>
+      ) : portfolio ? (
         // The totals, like the stat cards over Gloam's portfolio and Titan's profile: what the positions are worth, what
         // they have earned and how many routes hold them
         <dl className="m-0 grid grid-cols-2 gap-px overflow-hidden rounded-field bg-plate @min-[44rem]:grid-cols-4">
@@ -481,20 +498,6 @@ export function PortfolioSection({
           </button>
         </p>
       )}
-
-      {portfolio &&
-        positions.length === 0 &&
-        portfolio.unavailable.length === 0 && (
-          <p className="rounded-field bg-background px-3 py-4 text-center text-small text-muted-foreground">
-            No Hermes routes in this wallet yet.{" "}
-            <Link
-              href="/app"
-              className="font-medium text-ink underline underline-offset-2"
-            >
-              Find a route
-            </Link>
-          </p>
-        )}
 
       {positions.length > 0 && (
         // Phones and narrow cards: one stacked row per position. From 704px of positions (a laptop's Portfolio) a table, the
