@@ -341,8 +341,14 @@ function ProfileBody({
         <Stat label="Net flow" value={usd(summary.netUsd)} sub={summary.reroutes ? `${num(summary.reroutes)} Reroutes, not added` : "Deposits less withdrawals"} />
       </StatStrip>
 
+      <ScoreCard data={data} />
+      <StoryPanel data={data} />
+
       <div className={`grid grid-cols-[minmax(0,1fr)] ${GUTTER} xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]`}>
-        <ClassPanel data={data} reload={reload} />
+        <div className={`flex min-w-0 flex-col ${GUTTER}`}>
+          <ClassPanel data={data} reload={reload} />
+          <TagsPanel data={data} reload={reload} />
+        </div>
         <Panel title="Wallet apps" note="The wallet app named when it connected, from visitors who chose Accept All">
           {data.walletApps.length ? (
             <Table head={["App", "Connections", "First", "Last"]} align={["left", "right", "left", "left"]}>
@@ -534,6 +540,119 @@ function ProfileBody({
 }
 
 // Who this wallet is to Hermes: a user, or the team's own or a test wallet that stays out of every count
+// How long a wait reads: "4 min", "3 h", "2 days"
+function span(seconds: number): string {
+  if (seconds < 90) return `${seconds} s`
+  if (seconds < 5400) return `${Math.round(seconds / 60)} min`
+  if (seconds < 172800) return `${Math.round(seconds / 3600)} h`
+  return `${Math.round(seconds / 86400)} days`
+}
+
+const SOURCE_WORD: Record<string, string> = { web: "Website", android: "Android" }
+
+function ScoreCard({ data }: { data: WalletProfile }) {
+  const c = data.card
+  const user = data.class === "user"
+  return (
+    <StatStrip label="Score card" className="md:grid-cols-3 xl:grid-cols-6">
+      <Stat label="User number" value={user ? `#${num(c.rank)}` : "–"} sub={user ? `of ${num(c.users)} by first seen` : "Not counted: not a user"} />
+      <Stat label="Days active" value={num(c.daysActive)} sub={c.visits ? `${num(c.visits)} visits recorded` : "Visits need Accept All"} />
+      <Stat
+        label="First deposit"
+        value={c.secondsToFirstDeposit != null ? span(c.secondsToFirstDeposit) : "None yet"}
+        sub={c.firstDepositAt ? `after first seen, on ${dateTime(c.firstDepositAt)}` : `${num(c.stopped)} stopped short`}
+      />
+      <Stat label="Reroutes" value={num(c.reroutes)} sub={`${num(c.deposits)} deposits landed`} />
+      <Stat label="Claim links" value={`${num(c.gifts)} sent`} sub={`${num(c.claims)} claimed`} />
+      <Stat
+        label="Uses"
+        value={c.sources.length > 1 ? "Both" : c.sources.length ? SOURCE_WORD[c.sources[0]] ?? c.sources[0] : "–"}
+        sub={`${c.sources.length > 1 ? "Website and Android, " : ""}${c.alerts ? "alerts on" : "no alerts"}${c.declined ? `, declined ${num(c.declined)}` : ""}`}
+      />
+    </StatStrip>
+  )
+}
+
+function StoryPanel({ data }: { data: WalletProfile }) {
+  const [all, setAll] = useState(false)
+  const lines = all ? data.story : data.story.slice(0, 8)
+  return (
+    <Panel title="What it did" note="Each visit in plain words, newest first. Steps in the app show only after Accept All, or from the Android app">
+      {data.story.length ? (
+        <div className="flex flex-col gap-3">
+          <ol className="flex flex-col gap-2.5">
+            {lines.map((line, i) => (
+              <li key={`${line.day}-${i}`} className="grid grid-cols-[minmax(0,1fr)] gap-1 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:gap-3">
+                <span className="text-micro tabular-nums text-muted-foreground sm:pt-0.5">{line.day}</span>
+                <span className="text-small">{line.steps.join(" → ")}</span>
+              </li>
+            ))}
+          </ol>
+          {data.story.length > 8 && (
+            <button type="button" onClick={() => setAll(!all)} className="btn-soft pill-32 self-start text-small">
+              {all ? "Show less" : `Show all ${num(data.story.length)}`}
+            </button>
+          )}
+        </div>
+      ) : (
+        <EmptyNote>Nothing recorded yet</EmptyNote>
+      )}
+    </Panel>
+  )
+}
+
+function TagsPanel({ data, reload }: { data: WalletProfile; reload: () => Promise<void> }) {
+  const can = useCan("operator")
+  const { busy, error, run } = useAdminAction()
+  const [text, setText] = useState(data.tags.join(", "))
+  const [note, setNote] = useState(data.tagsNote ?? "")
+  useEffect(() => {
+    setText(data.tags.join(", "))
+    setNote(data.tagsNote ?? "")
+  }, [data.tags, data.tagsNote])
+  const tags = [...new Set(text.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean))]
+  const changed = tags.join(",") !== data.tags.join(",") || (note.trim() || null) !== (data.tagsNote ?? null)
+  const save = async () => {
+    const done = await run(`/insights/wallets/${encodeURIComponent(data.address)}/tags`, "PUT", { tags, note: note.trim() || null })
+    if (done) await reload()
+  }
+  return (
+    <Panel title="Tags and notes" note="The team's own labels, such as tester, partner or asked for help. They don't change any count">
+      <div className="flex flex-col gap-3">
+        <label className="flex flex-col gap-1.5">
+          <span className="text-small text-muted-foreground">Tags, split by commas</span>
+          <input
+            type="text"
+            value={text}
+            maxLength={300}
+            onChange={(e) => setText(e.target.value)}
+            disabled={!can || busy}
+            placeholder="tester, partner"
+            className={inputClass}
+          />
+        </label>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-small text-muted-foreground">Notes</span>
+          <textarea
+            value={note}
+            maxLength={500}
+            rows={3}
+            onChange={(e) => setNote(e.target.value)}
+            disabled={!can || busy}
+            placeholder="What they asked, what we told them"
+            className={cn(inputClass, "h-auto py-2")}
+          />
+        </label>
+        <button type="button" disabled={!can || busy || !changed} onClick={() => void save()} className="btn-frame pill-36 self-start text-small">
+          {busy ? "Saving" : "Save"}
+        </button>
+        {error && <Notice tone="critical">{error}</Notice>}
+        <RoleNote min="operator" />
+      </div>
+    </Panel>
+  )
+}
+
 function ClassPanel({ data, reload }: { data: WalletProfile; reload: () => Promise<void> }) {
   const can = useCan("operator")
   const { busy, error, run } = useAdminAction()

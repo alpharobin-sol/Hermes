@@ -563,6 +563,9 @@ const SCHEMA = `
     unique (address, network)
   );
   create index if not exists wallets_last_active on wallets (last_active_at desc);
+  -- An admin's own labels on a wallet (29 Dec 2026): "tester", "partner", "asked for help in Telegram"
+  alter table wallets add column if not exists tags text[] not null default '{}';
+  alter table wallets add column if not exists tags_note text;
 
   -- What a wallet did in the app: events the browser sent after Accept All (source web or android), and each
   -- transaction's stages, which the API records itself (source api). Checked against services/events.ts. Kept 400 days.

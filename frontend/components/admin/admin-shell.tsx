@@ -23,6 +23,7 @@ import {
   Menu,
   MousePointerClick,
   Network,
+  Footprints,
   Radar,
   Route,
   ScrollText,
@@ -73,6 +74,7 @@ type Key =
   | "activity"
   | "transactions"
   | "protocols"
+  | "journeys"
   | "routes"
   | "controls"
   | "safety"
@@ -110,6 +112,7 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
       { key: "activity", href: "/activity", label: "Activity", icon: MousePointerClick },
       { key: "transactions", href: "/transactions", label: "Transactions", icon: ArrowLeftRight },
       { key: "protocols", href: "/protocols", label: "Protocols", icon: Network },
+      { key: "journeys", href: "/journeys", label: "Journeys", icon: Footprints },
     ],
   },
   {

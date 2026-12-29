@@ -99,6 +99,9 @@ import {
   classSchema,
   filtersSchema,
   insightsSummary,
+  setWalletTags,
+  tagsSchema,
+  walletTags,
   transactionsTable,
   walletsTable,
   activityTable,
@@ -115,6 +118,7 @@ import {
   walletProfile,
   walletsSchema,
 } from './insights';
+import { journeys, journeysSchema, SEGMENTS, segmentSchema, segmentTable } from './journeys';
 
 /**
  * The admin API, under /api/admin, for the dashboard at admin.hermesagg.xyz. Every read needs a session; every change
@@ -836,6 +840,45 @@ function badRange(res: Response, error: unknown): boolean {
   return false;
 }
 
+router.get('/insights/journeys', requireAdmin('viewer'), async (req, res) => {
+  try {
+    if (!(await recordsOn(res))) return;
+    return res.json({ success: true, data: await journeys(journeysSchema.parse(req.query)) });
+  } catch (error) {
+    if (badRange(res, error)) return;
+    return fail(res, error);
+  }
+});
+
+router.get('/insights/segments/:id/export', requireAdmin('viewer'), async (req: AdminRequest, res) => {
+  try {
+    if (!(await recordsOn(res))) return;
+    const id = z.enum(SEGMENTS.map((s) => s.id) as [string, ...string[]], { errorMap: () => ({ message: 'Unknown segment' }) }).parse(req.params.id);
+    const { format } = insightsFile.parse({ format: Array.isArray(req.query.format) ? req.query.format[0] : req.query.format });
+    const table = await segmentTable(id, segmentSchema.parse(req.query));
+    await audit({
+      actor: req.admin!.email,
+      role: req.admin!.role,
+      ip: clientIp(req),
+      action: 'admin.export',
+      target: `segment:${id}`,
+      after: { query: req.query, format, rows: table.rows.length },
+    });
+    const stamp = new Date().toISOString().slice(0, 10);
+    res.set('Content-Disposition', `attachment; filename="hermes-${id}-${stamp}.${format}"`);
+    res.set('X-Rows', String(table.rows.length));
+    res.set('Cache-Control', 'no-store');
+    if (format === 'csv') {
+      res.set('Content-Type', 'text/csv; charset=utf-8');
+      return res.send(tableCsv(table));
+    }
+    res.set('Content-Type', XLSX_TYPE);
+    return res.send(tableXlsx(table, { title: `Hermes ${table.name}, ${stamp}` }));
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
 router.get('/insights/summary', requireAdmin('viewer'), async (req, res) => {
   try {
     if (!(await recordsOn(res))) return;
@@ -878,6 +921,21 @@ router.get('/insights/wallets/:address', requireAdmin('viewer'), async (req: Adm
 });
 
 // Internal and test wallets leave the counts; their records stay
+router.put('/insights/wallets/:address/tags', requireAdmin('operator'), async (req: AdminRequest, res) => {
+  try {
+    if (!(await recordsOn(res))) return;
+    const address = wallet.parse(req.params.address);
+    const next = tagsSchema.parse(req.body);
+    const before = await walletTags(address);
+    if (!before) throw new DepositError('Hermes has no record of this wallet', 404);
+    const after = { tags: [...new Set(next.tags)], note: next.note || null };
+    await change(req, 'wallet.tags', address, before, after, () => setWalletTags(address, next));
+    return res.json({ success: true, data: after });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
 router.put('/insights/wallets/:address/class', requireAdmin('operator'), async (req: AdminRequest, res) => {
   try {
     if (!(await recordsOn(res))) return;

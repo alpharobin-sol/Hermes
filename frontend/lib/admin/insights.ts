@@ -178,6 +178,26 @@ export interface WalletProfile {
   network: string
   class: WalletClass
   classNote: string | null
+  tags: string[]
+  tagsNote: string | null
+  card: {
+    rank: number // its place among users by first seen
+    users: number
+    daysActive: number
+    visits: number
+    firstDepositAt: string | null
+    secondsToFirstDeposit: number | null
+    deposits: number
+    reroutes: number
+    gifts: number
+    claims: number
+    declined: number
+    stopped: number
+    alerts: boolean
+    sources: string[] // "android", "web"
+  }
+  // What it did, newest line first: one line per visit or day
+  story: { day: string; steps: string[] }[]
   firstSeen: string
   lastActive: string
   summary: Flows & { volumeUsd: number; netUsd: number; transactions: number; statuses: Partial<Record<TxStatus, number>> }
@@ -411,4 +431,44 @@ export function stopLabel(stop: InsightTx["stop"]): string | null {
   const device = stop.device && DEVICE[stop.device] ? ` on ${DEVICE[stop.device]}` : ""
   const lead = stop.result === "declined" ? `Declined${wallet}${device}` : `${what}${wallet ? ` (${stop.wallet})` : ""}${device}`
   return lead
+}
+
+export interface JourneysData {
+  window: { from: string; to: string; days: number }
+  dropoff: {
+    built: number
+    signed: number
+    landed: number
+    stopped: number
+    stoppedWallets: number
+    reviewsClosed: number
+    reviewsClosedWallets: number
+    reasons: { reason: string; count: number; wallets: number }[]
+    apps: { app: string; device: string; reason: string; count: number; wallets: number }[]
+    routes: { route: string; name: string; built: number; landed: number; stopped: number }[]
+    recent: {
+      ref: string
+      at: string
+      kind: string
+      route: string
+      name: string
+      amount: number
+      token: string
+      wallet: string | null
+      reason: string
+      app: string | null
+      device: string | null
+      detail: string | null
+    }[]
+  }
+  firstDeposit: {
+    newWallets: number
+    deposited: number
+    medianSeconds: number | null
+    p75Seconds: number | null
+    medianVisits: number | null
+    buckets: { label: string; count: number }[]
+  }
+  cohorts: { week: string; size: number; marks: { weeks: number; deposited: number | null; holding: number | null }[] }[]
+  segments: { id: string; name: string; note: string; count: number }[]
 }
