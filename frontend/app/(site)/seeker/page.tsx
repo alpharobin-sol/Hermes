@@ -16,7 +16,7 @@ import score from "@/public/seeker/score.png"
 // Seeker, and every device the steps to find it by name.
 
 const TITLE = "Get Hermes on Seeker"
-const DESCRIPTION = `${SEEKER_APP_NAME} is in the Solana dApp Store. Compare Solana yield routes, see each one's Safety Score and deposit from your own wallet, on your Seeker.`
+const DESCRIPTION = `${SEEKER_APP_NAME} is in the Solana dApp Store. Compare Solana yield routes, see each Safety Score and deposit from your own wallet on your Seeker.`
 
 export const metadata: Metadata = {
   title: `${TITLE} · Hermes`,

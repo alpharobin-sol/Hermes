@@ -14,7 +14,7 @@ export const revalidate = 60
 
 const TITLE = "Solana activity"
 const DESCRIPTION =
-  "Where Solana's stake runs, country by country, and how the pools Hermes tracks trade: liquidity, volume and growth across DEXs, each figure's source named."
+  "Where Solana's stake runs, country by country, and how the pools Hermes tracks trade: liquidity, volume and growth across DEXs, with sources."
 
 export const metadata: Metadata = {
   title: `${TITLE}: stake by country and market activity · Hermes`,
