@@ -1,15 +1,15 @@
 {
   "1.0.3": {
     "manifest": {
-      "id": "bd2f517c-56e4-f3d6-ea2e-1178ba997f9b",
-      "createdAt": "2026-12-29T18:52:03.144Z",
+      "id": "0834a0f0-0e9f-9e3b-7e23-d620bbb918d1",
+      "createdAt": "2026-12-29T19:19:41.331Z",
       "runtimeVersion": "1.0.3",
       "launchAsset": {
-        "hash": "LIcpeXOXW9CkOf_xdoKe4Nqi8LfI9BDR1lfP3q_Zn4Y",
-        "key": "b6ff5f4f57e053762ff247a40f127b85",
+        "hash": "Dj4EMM_jbTt3-JDy8PpXn-uIcjxO3ld194ghJfNlCV0",
+        "key": "725e353c708d67905e089d32874e7823",
         "contentType": "application/javascript",
         "fileExtension": ".bundle",
-        "url": "https://github.com/alpharobin-sol/Hermes/releases/download/hermes-android-updates-1.0.3/2c87297973975bd0a439fff176829ee0daa2f0b7c8f410d1d657cfdeafd99f86.hbc"
+        "url": "https://github.com/alpharobin-sol/Hermes/releases/download/hermes-android-updates-1.0.3/0e3e0430cfe36d3b77f890f2f0fa579feb88723c4ede5775f7882125f365095d.hbc"
       },
       "assets": [
         {
@@ -371,7 +371,7 @@
         }
       ],
       "metadata": {
-        "commit": "24507a8625e390e406d902cb4861be3ba85f7bc8"
+        "commit": "966cb4a3efcabc92e48995309090bcf9eedd81a1"
       },
       "extra": {
         "expoClient": {
