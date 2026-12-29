@@ -1,6 +1,6 @@
+import { askHermes } from "@/lib/api/ask"
 // lib/api/move-api.ts
 
-import { getFullUrl } from "./yield-api"
 import type { DepositToken, DepositTransaction } from "./deposit-api"
 
 // Moving a position into another route. For the same token: a staking token to a staking token is one swap, anything
@@ -70,17 +70,7 @@ export interface MoveParams {
   userPublicKey: string
 }
 
-async function post<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
-  const res = await fetch(getFullUrl(path), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    signal,
-  })
-  const json = await res.json().catch(() => ({}))
-  if (!res.ok || !json?.success) throw new Error(json?.error || "Move request failed")
-  return json.data as T
-}
+const post = <T,>(path: string, body: unknown, signal?: AbortSignal) => askHermes<T>(path, body, "Move request failed", signal)
 
 export const MoveAPI = {
   quote: (params: MoveParams, signal?: AbortSignal) => post<MoveQuote>("/api/move/quote", params, signal),

@@ -6,6 +6,7 @@ import { Download, Loader2, Share2 } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
 import { Notice } from "./deposit-dialog"
+import { radioKeys, radioTab } from "./spoken"
 import type { Position } from "./portfolio"
 
 // Portfolio's share card (app/share-card/route.tsx): a picture of what this wallet earns, on the owner's card template,
@@ -142,7 +143,7 @@ export function ShareCardDialog({ positions, open, onOpenChange }: { positions: 
               <span id="share-amounts" className="label-caps text-micro">
                 Amounts
               </span>
-              <div role="radiogroup" aria-labelledby="share-amounts" className="segmented pill-32">
+              <div role="radiogroup" onKeyDown={radioKeys} aria-labelledby="share-amounts" className="segmented pill-32">
                 {[
                   { value: true, label: "Show" },
                   { value: false, label: "Hide" },
@@ -152,6 +153,7 @@ export function ShareCardDialog({ positions, open, onOpenChange }: { positions: 
                     type="button"
                     role="radio"
                     aria-checked={showAmounts === o.value}
+                    tabIndex={radioTab(showAmounts === o.value, 0)}
                     onClick={() => setShowAmounts(o.value)}
                     className={cn(
                       "pill text-small font-medium transition-colors",

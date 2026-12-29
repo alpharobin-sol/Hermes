@@ -8,6 +8,7 @@ import { ExternalLink, Loader2 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { NoAnswer } from "@/lib/api/ask"
 import { WithdrawAPI, type WithdrawFinish, type WithdrawQuote } from "@/lib/api/withdraw-api"
 import { formatPercent } from "@/lib/helpers/formatters"
 import { explorerTxUrl } from "@/lib/network"
@@ -20,6 +21,7 @@ import { reportUsage } from "@/lib/api/usage"
 import { TokenToggle, tokenChoices } from "./token-toggle"
 import { PriceCheck } from "./price-check"
 import { useQuoteTracking } from "./use-quote-tracking"
+import { Spoken } from "./spoken"
 import { edgeText, routerLabel } from "@/lib/router-label"
 
 // Withdraw from a position in the wallet, the way a deposit works in reverse: Hermes builds the transaction and the
@@ -81,6 +83,9 @@ export function WithdrawDialog({
   useQuoteTracking(open, "withdraw", position.routeId, status)
   const [quote, setQuote] = useState<WithdrawQuote | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // A quote Hermes never answered can be asked for again
+  const [attempt, setAttempt] = useState(0)
+  const [unanswered, setUnanswered] = useState(false)
   const [signature, setSignature] = useState<string | null>(null)
   const [step1, setStep1] = useState<string | null>(null) // step 1's signature, once it is confirmed
   const [finish, setFinish] = useState<WithdrawFinish | null>(null)
@@ -139,6 +144,7 @@ export function WithdrawDialog({
         .catch((err) => {
           if (err?.name === "AbortError") return
           setQuote(null)
+          setUnanswered(err instanceof NoAnswer)
           setError(errorText(err))
           setStatus("error")
         })
@@ -149,7 +155,7 @@ export function WithdrawDialog({
     }
     // status is left out on purpose: a quote should not re-run when it finishes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, wallet, amount, all, receive, position.routeId])
+  }, [open, wallet, amount, all, receive, position.routeId, attempt])
 
   const held = quote ? Number(quote.held) : heldStart
   const onAmount = (value: string) => {
@@ -293,10 +299,31 @@ export function WithdrawDialog({
       }`
     : "Withdrawal confirmed."
 
+  // Said to screen readers as it goes. Errors speak for themselves (Notice).
+  const spoken =
+    status === "quoting"
+      ? "Getting a quote."
+      : status === "ready" && quote
+        ? `You get about ${amountText(quote.outAmount)} ${quote.outputToken.symbol}.`
+        : status === "signing" || status === "step2-signing"
+          ? "Approve in your wallet."
+          : status === "confirming" || status === "step2-confirming"
+            ? "Sent. Confirming."
+            : status === "finishing"
+              ? "Building step 2."
+              : status === "success"
+                ? doneText
+                : status === "unconfirmed"
+                  ? "Sent, but not confirmed yet. Check Solscan before trying again."
+                  : ""
+  const askAgain = status === "error" && !quote && unanswered
+  const working = busy || (status === "quoting" && attempt > 0)
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[452px] gap-0 rounded-card border-gilt bg-card p-1 shadow-dialog sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
+          <Spoken>{spoken ?? ""}</Spoken>
           <DialogHeader className="flex-row items-start gap-3 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
             <RouteLogo routeId={position.routeId} name={position.name} className="size-11 text-lead" />
             <div className="flex min-w-0 flex-col gap-0.5">
@@ -476,9 +503,15 @@ export function WithdrawDialog({
             ) : (
               <button
                 type="button"
-                onClick={handleWithdraw}
-                // A failed build keeps its quote, so it can be tried again. A failed quote leaves none.
-                disabled={!quote || busy || status === "quoting" || !publicKey}
+                onClick={() => {
+                  if (working) return
+                  if (askAgain) setAttempt((n) => n + 1)
+                  else void handleWithdraw()
+                }}
+                // Working on it: the button stays focused but does nothing, since turning it off would drop the keyboard out
+                // of the dialog. A failed build keeps its quote, so it can be tried again.
+                disabled={!working && ((!quote && !askAgain) || status === "quoting" || !publicKey)}
+                aria-disabled={working}
                 className="btn-teal pill-52 w-full text-body"
               >
                 {busy && <Loader2 className="size-4 animate-spin" />}
@@ -496,7 +529,7 @@ export function WithdrawDialog({
                         ? "Approve the swap in wallet..."
                         : status === "step2-confirming"
                           ? "Confirming step 2..."
-                          : status === "error" && quote
+                          : status === "error" && (quote || askAgain)
                             ? "Try again"
                             : twoStep
                               ? "Withdraw and swap"

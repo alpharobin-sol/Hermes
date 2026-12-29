@@ -4,6 +4,7 @@ import Image from "next/image"
 
 import { cn } from "@/lib/utils"
 import { BASE_TOKENS } from "./tokens"
+import { radioKeys, radioTab } from "./spoken"
 
 // The tokens a position can leave in, or reroute into: the app's tokens (SOL, USDC), the position's own first. A USDT
 // position keeps USDT as its own while USDT routes are off the site.
@@ -37,8 +38,8 @@ export function TokenToggle({
       <span id={id} className="label-caps text-micro">
         {label}
       </span>
-      <div role="radiogroup" aria-labelledby={id} className="segmented pill-32">
-        {options.map((symbol) => {
+      <div role="radiogroup" onKeyDown={radioKeys} aria-labelledby={id} className="segmented pill-32">
+        {options.map((symbol, index) => {
           const active = symbol === value
           return (
             <button
@@ -46,6 +47,7 @@ export function TokenToggle({
               type="button"
               role="radio"
               aria-checked={active}
+              tabIndex={radioTab(active, index, !options.includes(value))}
               disabled={disabled}
               onClick={() => onChange(symbol)}
               className={cn(

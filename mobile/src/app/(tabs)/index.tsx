@@ -61,6 +61,7 @@ import {
   Tag,
   TokenMark,
   Txt,
+  useSpoken,
 } from '@/features/hermes/ui'
 
 type Shown = 'top' | 'all'
@@ -188,6 +189,11 @@ export default function HomeScreen() {
     .sort()
   const live = useLiveQuotes(token, valid ? value : 0, quoteIds, !focused)
   const quoted = valid ? bestQuoteRoute(pool, value, live, horizon) : null
+  // The best quote, said once for each amount and time, not again at every refresh
+  useSpoken(
+    quoted && live.status === 'ready' ? `${token}:${value}:${horizon}` : null,
+    quoted ? `Best quote: ${quoted.name}.` : '',
+  )
   const best = quoted ?? (match ? (viewRoutes[0] ?? null) : bestApyRoute(sorted))
   // The best route always shows, the way Titan always shows its best quote (owner's call, 15 Dec 2026): the token's
   // best APY, or its best quote once an amount is typed, joins Top rated in its sort place when it isn't top rated.

@@ -9,6 +9,7 @@ import { IS_DEVNET } from "@/lib/network"
 import type { YieldRoute } from "@/lib/api/yield-api"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { AmountInput } from "./amount-input"
+import { radioKeys, radioTab } from "./spoken"
 import { Medallion, RouteRows, formatApy } from "./rate-board"
 import { RouteDetail } from "./route-detail"
 import { AmountMessages, PrimaryAction, QUICK_AMOUNTS, RouteNotes, isOverCap, type BalanceIssue } from "./deposit-panel"
@@ -557,13 +558,14 @@ function TokenSheet({
           <SheetTitle className="font-display text-heading font-bold">Choose a token</SheetTitle>
           <SheetDescription className="mt-1 text-small text-muted-foreground">Tokens with at least one route.</SheetDescription>
         </div>
-        <div role="radiogroup" aria-label="Token" className="overflow-y-auto border-t border-hairline">
+        <div role="radiogroup" onKeyDown={(e) => radioKeys(e, false)} aria-label="Token" className="overflow-y-auto border-t border-hairline">
           {tokens.map((t) => (
             <button
               key={t.symbol}
               type="button"
               role="radio"
               aria-checked={t.symbol === selected}
+              tabIndex={radioTab(t.symbol === selected, 0)}
               onClick={() => onPick(t.symbol)}
               className={cn("flex w-full items-center gap-3 border-b border-row-line px-4 py-3.5 text-left", t.symbol === selected && "bg-accent")}
             >

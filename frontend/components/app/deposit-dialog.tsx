@@ -7,6 +7,7 @@ import { AlertCircle, AlertTriangle, ArrowDown, Check, CheckCircle2, ExternalLin
 
 import { cn } from "@/lib/utils"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { NoAnswer } from "@/lib/api/ask"
 import { DepositAPI, type DepositQuote } from "@/lib/api/deposit-api"
 import type { YieldRoute } from "@/lib/api/yield-api"
 import { formatPercent } from "@/lib/helpers/formatters"
@@ -22,6 +23,7 @@ import { MarketDataAPI, type StablePeg } from "@/lib/api/market-data-api"
 import { stableWarningText } from "./coingecko-market"
 import { PriceCheck } from "./price-check"
 import { useQuoteTracking } from "./use-quote-tracking"
+import { Spoken } from "./spoken"
 import { routerLabel } from "@/lib/router-label"
 
 type DepositStatus = "quoting" | "ready" | "signing" | "confirming" | "success" | "unconfirmed" | "error"
@@ -75,6 +77,9 @@ export function DepositDialog({
   useQuoteTracking(open, "deposit", route.id, status)
   const [quote, setQuote] = useState<DepositQuote | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // A quote Hermes never answered can be asked for again
+  const [attempt, setAttempt] = useState(0)
+  const [unanswered, setUnanswered] = useState(false)
   const [signature, setSignature] = useState<string | null>(null)
   const [progress, setProgress] = useState<{ current: number; total: number } | null>(null)
   // The deposit in flight, stopped when the dialog closes
@@ -100,12 +105,13 @@ export function DepositDialog({
       })
       .catch((err) => {
         if (err?.name === "AbortError") return
+        setUnanswered(err instanceof NoAnswer)
         setError(getErrorMessage(err))
         setStatus("error")
       })
 
     return () => controller.abort()
-  }, [open, route.id, amount, wallet])
+  }, [open, route.id, amount, wallet, attempt])
 
   // Closing the dialog stops following the deposit. One that lands shows in Portfolio.
   useEffect(() => {
@@ -241,7 +247,7 @@ export function DepositDialog({
     }
   }
 
-  const isBusy = status === "quoting" || status === "signing" || status === "confirming"
+  const sending = status === "signing" || status === "confirming"
 
   // The path Hermes built, and the ones it quoted and passed over, so the choice can be checked
   const pickedLabel = quote
@@ -253,10 +259,29 @@ export function DepositDialog({
     : ""
   const compared = quote?.compared ?? []
 
+  // Said to screen readers as it goes. Errors speak for themselves (Notice).
+  const spoken =
+    status === "quoting"
+      ? "Getting a quote."
+      : status === "ready" && quote
+        ? `You receive about ${formatTokenAmount(quote.outAmount)} ${quote.outputToken.symbol}.`
+        : status === "signing"
+          ? "Approve in your wallet."
+          : status === "confirming"
+            ? "Sent. Confirming."
+            : status === "success"
+              ? "Deposit confirmed."
+              : status === "unconfirmed"
+                ? "Sent, but not confirmed yet. Check Solscan before depositing again."
+                : ""
+  const askAgain = status === "error" && !quote && unanswered
+  const working = sending || (status === "quoting" && attempt > 0)
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[452px] gap-0 rounded-card border-gilt bg-card p-1 shadow-dialog sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
+          <Spoken>{spoken ?? ""}</Spoken>
           <DialogHeader className="flex-row items-start gap-3 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
             <Medallion route={route} className="size-11 text-lead" />
             <div className="flex min-w-0 flex-col gap-0.5">
@@ -434,8 +459,15 @@ export function DepositDialog({
             ) : (
               <button
                 type="button"
-                onClick={handleConfirm}
-                disabled={!quote || isBusy || !publicKey}
+                onClick={() => {
+                  if (working) return
+                  if (askAgain) setAttempt((n) => n + 1)
+                  else void handleConfirm()
+                }}
+                // Working on it: the button stays focused but does nothing, since turning it off would drop the keyboard out
+                // of the dialog. A failed build keeps its quote, so it can be tried again.
+                disabled={!working && ((!quote && !askAgain) || !publicKey)}
+                aria-disabled={working}
                 className="btn-teal pill-52 w-full text-body"
               >
                 {(status === "signing" || status === "confirming") && <Loader2 className="size-4 animate-spin" />}
@@ -445,7 +477,7 @@ export function DepositDialog({
                     ? progress
                       ? `Sending ${progress.current} of ${progress.total}...`
                       : "Confirming..."
-                    : status === "error" && quote
+                    : status === "error" && (quote || askAgain)
                       ? "Try again"
                       : "Confirm deposit"}
               </button>
@@ -567,7 +599,7 @@ export function Notice({ tone, children }: { tone: keyof typeof NOTICE_TONES; ch
   const Icon = tone === "success" ? CheckCircle2 : tone === "error" ? AlertCircle : AlertTriangle
   return (
     // An error stays selectable, so it can be copied into a message to the team
-    <div className={cn("flex items-start gap-2.5 rounded-row border px-3.5 py-3 text-small", NOTICE_TONES[tone], tone === "error" && "select-text")}>
+    <div role={tone === "error" ? "alert" : undefined} className={cn("flex items-start gap-2.5 rounded-row border px-3.5 py-3 text-small", NOTICE_TONES[tone], tone === "error" && "select-text")}>
       <Icon className="mt-0.5 size-4 shrink-0" />
       <span>{children}</span>
     </div>

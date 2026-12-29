@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import { AlertCircle, RotateCw } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -7,6 +8,7 @@ import type { RiskTier, YieldRoute } from "@/lib/api/yield-api"
 import { HIGH_UTILIZATION, borrowedPercent, exitTight, typeLabel, withdrawablePercent } from "@/lib/route-copy"
 import { RouteLogo } from "@/components/route-logo"
 import { HorizonToggle, LiveBadge, bestQuoteRoute, estimatedReturn, formatEarned, horizonSuffix, type Horizon, type LiveQuotes } from "./live-quotes"
+import { Spoken, radioKeys, radioTab } from "./spoken"
 import type { RouteQuote } from "@/lib/api/deposit-api"
 import {
   TOP_ROUTES,
@@ -239,10 +241,13 @@ export function RouteRows({
   // The best route shows in Top rated even when it isn't top rated (the panel adds it), so say so under the list
   const pinned = !match && view === "top-rated" && best && !isTopRated(best) ? best : null
   return (
-    <div role="radiogroup" aria-label={`${token} routes`} data-tour="routes" className="flex flex-col px-2 pb-2">
-      {listed.map((route) => (
+    <>
+    <BestQuoteSpoken token={token} amount={amount} horizon={horizon} best={best} live={live} />
+    <div role="radiogroup" onKeyDown={radioKeys} aria-label={`${token} routes`} data-tour="routes" className="flex flex-col px-2 pb-2">
+      {listed.map((route, index) => (
         <RouteRow
           key={route.id}
+          tabIndex={radioTab(route.id === selectedId, index, !listed.some((r) => r.id === selectedId))}
           route={route}
           best={route === best}
           bestLabel={bestLabel}
@@ -284,7 +289,19 @@ export function RouteRows({
         </p>
       )}
     </div>
+    </>
   )
+}
+
+// The best quote, said once for each amount and time, not again at every refresh
+function BestQuoteSpoken({ token, amount, horizon, best, live }: { token: string; amount: number; horizon: Horizon; best: YieldRoute | null; live: LiveQuotes }) {
+  const key = `${token}:${amount}:${horizon}`
+  const [said, setSaid] = useState({ key: "", text: "" })
+  const earned = best && amount > 0 && live.status === "ready" ? estimatedReturn(best, amount, live.byRoute[best.id], horizon) : null
+  if (said.key !== key && best && earned !== null && earned > 0) {
+    setSaid({ key, text: `Best quote: ${best.name}, ${formatEarned(earned, token)} ${token} ${horizonSuffix(horizon)}.` })
+  }
+  return <Spoken>{said.key === key ? said.text : ""}</Spoken>
 }
 
 // One route: the logo, the name with its tag and Safety Score, and one number over its unit: the APY before an
@@ -293,6 +310,7 @@ export function RouteRows({
 // picked route is the filled row; no radio, the way Titan marks the picked venue.
 function RouteRow({
   route,
+  tabIndex,
   best,
   bestLabel,
   quote,
@@ -301,6 +319,7 @@ function RouteRow({
   horizon,
   onSelect,
 }: {
+  tabIndex: number
   route: YieldRoute
   best: boolean
   bestLabel: string
@@ -320,6 +339,7 @@ function RouteRow({
       type="button"
       role="radio"
       aria-checked={selected}
+      tabIndex={tabIndex}
       onClick={onSelect}
       className={cn(
         "flex w-full items-center gap-3 rounded-row px-3 py-3 text-left transition-colors duration-150",
