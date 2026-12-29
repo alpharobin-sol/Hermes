@@ -83,7 +83,7 @@ function parts(h: Health): Part[] {
       ? { name: "Deposits", tone: "warning", word: "Maintenance", detail: "Deposits and live quotes are off for now. Withdrawals stay open." }
       : !h.deposits.open
         ? { name: "Deposits", tone: "warning", word: "Paused", detail: `${h.deposits.reason ?? "Paused for now."} Withdrawals stay open.` }
-        : { name: "Deposits", tone: "good", word: "Open", detail: "Built in the API, signed in your wallet, within the beta caps." },
+        : { name: "Deposits", tone: "good", word: "Open", detail: "Built in the API, signed in your wallet." },
   ]
 }
 

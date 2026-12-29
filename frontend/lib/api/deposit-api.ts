@@ -1,6 +1,6 @@
+import { askHermes } from "@/lib/api/ask";
 // lib/api/deposit-api.ts
 
-import { getFullUrl } from "./yield-api";
 import { SOLANA_NETWORK, type SolanaNetwork } from "../network";
 
 export interface DepositToken {
@@ -91,20 +91,7 @@ export interface DepositParams {
   payWith?: string; // pay with another token than the route's own: the amount stays in the route's token
 }
 
-async function post<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
-  const res = await fetch(getFullUrl(path), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    signal,
-  });
-
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok || !json?.success) {
-    throw new Error(json?.error || "Deposit request failed");
-  }
-  return json.data as T;
-}
+const post = <T,>(path: string, body: unknown, signal?: AbortSignal) => askHermes<T>(path, body, "Deposit request failed", signal);
 
 // A mismatch would build transactions for a chain the app does not send to
 function assertSameNetwork(network: SolanaNetwork) {

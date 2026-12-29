@@ -48,7 +48,7 @@ async function liveRoutes(): Promise<YieldRoute[] | null> {
   }
 }
 
-const FACTS = ["Non-custodial", "No Hermes fee today", "Beta: real funds, capped per deposit"]
+const FACTS = ["Non-custodial", "No Hermes fee today", "Beta: real funds"]
 
 const TOKENS = [
   { symbol: "SOL", icon: "/brand-logos/solanaTokenMark.svg" },
@@ -193,7 +193,7 @@ const FAQS = [
   {
     question: "Which routes can I use?",
     answer:
-      "Five liquid staking tokens (JitoSOL, mSOL, INF, jupSOL and hSOL), Kamino Lend and Jupiter Lend for SOL and USDC, Jupiter Lend for JupUSD (Jupiter's stablecoin), and Project 0 (formerly marginfi) for USDC. Every route on Hermes deposits inside Hermes. They are in beta, capped at 50 SOL, 10,000 USDC or 10,000 JupUSD per deposit.",
+      "Five liquid staking tokens (JitoSOL, mSOL, INF, jupSOL and hSOL), Kamino Lend and Jupiter Lend for SOL and USDC, Jupiter Lend for JupUSD (Jupiter's stablecoin), and Project 0 (formerly marginfi) for USDC. Every route on Hermes deposits inside Hermes. They are in beta. Hermes sets no cap on SOL and USDC deposits; JupUSD is capped at 10,000 per deposit. A protocol's own limit still applies.",
   },
   {
     question: "What can go wrong?",
@@ -213,7 +213,7 @@ const FAQS = [
   {
     question: "Can I spread a deposit across several routes?",
     answer:
-      "Yes. Turn on Split beside the amount. Hermes splits it evenly across the two or three top rated routes with the highest Safety Scores for that token. You approve once in your wallet, each part is an ordinary deposit, and each shows in Portfolio. While in beta a whole split stays within one deposit's cap.",
+      "Yes. Turn on Split beside the amount. Hermes splits it evenly across the two or three top rated routes with the highest Safety Scores for that token. You approve once in your wallet, each part is an ordinary deposit, and each shows in Portfolio.",
   },
   {
     question: "How do I withdraw?",

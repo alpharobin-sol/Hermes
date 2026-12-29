@@ -12,7 +12,14 @@ import { useBalance, useRoutes, useStable, useStatus } from '@/features/hermes/d
 import { stableWarning } from '@/features/hermes/market-cards'
 import { amountText, pctText } from '@/features/hermes/format'
 import { markStep } from '@/features/hermes/onboarding'
-import { incidentNote, liveWarning, routeLabel, routePaused, type DepositToken } from '@/features/hermes/routes'
+import {
+  incidentNote,
+  largeShareNote,
+  liveWarning,
+  routeLabel,
+  routePaused,
+  type DepositToken,
+} from '@/features/hermes/routes'
 import {
   decodeTransaction,
   errorText,
@@ -37,6 +44,8 @@ import {
   Serif,
   TokenMark,
   Txt,
+  stepWords,
+  useSpoken,
 } from '@/features/hermes/ui'
 import { PriceCheckRow } from '@/features/hermes/market-check'
 import { Amount, SeamArrow, SendState, Side, type SendStep as Step } from '@/features/hermes/sign'
@@ -94,6 +103,8 @@ export default function DepositScreen() {
     retry: false,
   })
   const q = quote.data
+  useSpoken(q ? `${amount}` : null, q ? `You get about ${amountText(q.outAmount)} ${q.outputToken.symbol}.` : '')
+  useSpoken(step.kind, stepWords(step.kind, 'Deposit confirmed.'))
 
   async function onConnect() {
     setConnectError(null)
@@ -368,6 +379,7 @@ export default function DepositScreen() {
         </Field>
       ) : null}
 
+      {largeShareNote(route, value) ? <Notice>{largeShareNote(route, value)}</Notice> : null}
       {liveWarning(route) ? <Notice>{liveWarning(route)}</Notice> : null}
       {stableWarning(stable.data, route.token) ? <Notice>{stableWarning(stable.data, route.token)}</Notice> : null}
       {incidentNote(route) ? <Notice tone="destructive">{incidentNote(route)}</Notice> : null}

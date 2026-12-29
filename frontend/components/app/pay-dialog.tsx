@@ -7,6 +7,7 @@ import { ExternalLink, Loader2 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { NoAnswer } from "@/lib/api/ask"
 import { DepositAPI, type DepositFinish, type DepositQuote } from "@/lib/api/deposit-api"
 import type { YieldRoute } from "@/lib/api/yield-api"
 import { formatPercent } from "@/lib/helpers/formatters"
@@ -20,6 +21,7 @@ import { markStep } from "@/lib/onboarding"
 import { reportUsage } from "@/lib/api/usage"
 import { PriceCheck } from "./price-check"
 import { useQuoteTracking } from "./use-quote-tracking"
+import { Spoken } from "./spoken"
 import { edgeText, routerLabel } from "@/lib/router-label"
 
 // A deposit paid with another token than the route's own (Pay with). One swap when Jupiter reaches the token the route
@@ -72,6 +74,9 @@ export function PayDialog({
   useQuoteTracking(open, "pay", route.id, status)
   const [quote, setQuote] = useState<DepositQuote | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // A quote Hermes never answered can be asked for again
+  const [attempt, setAttempt] = useState(0)
+  const [unanswered, setUnanswered] = useState(false)
   const [signature, setSignature] = useState<string | null>(null)
   const [step1, setStep1] = useState<string | null>(null) // the swap's signature, once it is confirmed
   const [finish, setFinish] = useState<DepositFinish | null>(null)
@@ -103,11 +108,12 @@ export function PayDialog({
       })
       .catch((err) => {
         if (err?.name === "AbortError") return
+        setUnanswered(err instanceof NoAnswer)
         setError(errorText(err))
         setStatus("error")
       })
     return () => controller.abort()
-  }, [open, route.id, amount, pay])
+  }, [open, route.id, amount, pay, attempt])
 
   const plan = quote?.pay ?? null
   const steps = plan?.steps ?? route.payWith?.steps ?? 1
@@ -271,10 +277,31 @@ export function PayDialog({
       ? `Deposit confirmed. ${amountText(finish?.quote.inAmount ?? quote?.inAmount ?? amount)} ${route.token} went into ${position ?? route.name} and is earning yield.`
       : `Deposit confirmed. Your ${quote?.outputToken.symbol ?? route.receipt} is in your wallet and earning yield.`
 
+  // Said to screen readers as it goes. Errors speak for themselves (Notice).
+  const spoken =
+    status === "quoting"
+      ? "Getting a quote."
+      : status === "ready" && quote
+        ? `You receive about ${amountText(quote.outAmount)} ${quote.outputToken.symbol}.`
+        : status === "signing" || status === "step2-signing"
+          ? "Approve in your wallet."
+          : status === "confirming" || status === "step2-confirming"
+            ? "Sent. Confirming."
+            : status === "finishing"
+              ? "Building step 2."
+              : status === "rent-ready" || status === "step2-ready"
+                ? "Ready to sign. Opening the account has a one-time cost, shown here."
+                : status === "success"
+                  ? doneText
+                  : ""
+  const askAgain = status === "error" && !quote && unanswered
+  const working = busy || (status === "quoting" && attempt > 0)
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[452px] gap-0 rounded-card border-gilt bg-card p-1 shadow-dialog sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
+          <Spoken>{spoken ?? ""}</Spoken>
           <DialogHeader className="flex-row items-start gap-3 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
             <Medallion route={route} className="size-11 text-lead" />
             <div className="flex min-w-0 flex-col gap-0.5">
@@ -371,7 +398,7 @@ export function PayDialog({
               </dl>
             )}
 
-            {status !== "success" && <RouteWarnings route={route} />}
+            {status !== "success" && <RouteWarnings route={route} amount={amount} />}
 
             {step1 && status !== "success" && (
               <Notice tone="success">
@@ -432,9 +459,15 @@ export function PayDialog({
             ) : (
               <button
                 type="button"
-                onClick={() => handleConfirm()}
-                // A failed build keeps its quote, so it can be tried again. A failed quote leaves none.
-                disabled={!quote || busy || status === "quoting" || !publicKey}
+                onClick={() => {
+                  if (working) return
+                  if (askAgain) setAttempt((n) => n + 1)
+                  else void handleConfirm()
+                }}
+                // Working on it: the button stays focused but does nothing, since turning it off would drop the keyboard out
+                // of the dialog. A failed build keeps its quote, so it can be tried again.
+                disabled={!working && ((!quote && !askAgain) || status === "quoting" || !publicKey)}
+                aria-disabled={working}
                 className="btn-teal pill-52 w-full text-body"
               >
                 {busy && <Loader2 className="size-4 animate-spin" />}
@@ -452,7 +485,7 @@ export function PayDialog({
                         ? "Approve step 2 in wallet..."
                         : status === "step2-confirming"
                           ? "Confirming step 2..."
-                          : status === "error" && quote
+                          : status === "error" && (quote || askAgain)
                             ? "Try again"
                             : steps === 2
                               ? "Swap and deposit"

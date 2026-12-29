@@ -1,6 +1,6 @@
+import { askHermes } from "@/lib/api/ask"
 // lib/api/withdraw-api.ts
 
-import { getFullUrl } from "./yield-api"
 import type { DepositToken } from "./deposit-api"
 
 // What a withdrawal from a position returns. The API reads the wallet's position and the reserve's liquidity.
@@ -63,17 +63,7 @@ export interface WithdrawParams {
   userPublicKey: string
 }
 
-async function post<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
-  const res = await fetch(getFullUrl(path), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    signal,
-  })
-  const json = await res.json().catch(() => ({}))
-  if (!res.ok || !json?.success) throw new Error(json?.error || "Withdrawal request failed")
-  return json.data as T
-}
+const post = <T,>(path: string, body: unknown, signal?: AbortSignal) => askHermes<T>(path, body, "Withdrawal request failed", signal)
 
 export const WithdrawAPI = {
   quote: (params: WithdrawParams, signal?: AbortSignal) => post<WithdrawQuote>("/api/withdraw/quote", params, signal),

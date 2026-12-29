@@ -262,7 +262,7 @@ export function SplitMessages({
 }) {
   const parts = split.routes.length
   return (
-    <>
+    <div role="status" className="contents">
       {balanceIssue && (
         <p className="text-small text-destructive">
           {balanceIssue === "insufficient"
@@ -280,7 +280,7 @@ export function SplitMessages({
           While in beta, a split is limited to {split.cap.toLocaleString()} {token.symbol} in all, like a single deposit.
         </p>
       )}
-    </>
+    </div>
   )
 }
 

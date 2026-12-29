@@ -8,6 +8,7 @@ import { ExternalLink, Loader2 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { NoAnswer } from "@/lib/api/ask"
 import { MoveAPI, type MoveFinish, type MoveLeg, type MoveQuote } from "@/lib/api/move-api"
 import type { YieldRoute } from "@/lib/api/yield-api"
 import { isTopRated, routePaused } from "@/lib/top-rated"
@@ -23,7 +24,9 @@ import { reportUsage } from "@/lib/api/usage"
 import { TokenToggle, tokenChoices } from "./token-toggle"
 import { PriceCheck } from "./price-check"
 import { useQuoteTracking } from "./use-quote-tracking"
+import { Spoken, radioKeys, radioTab } from "./spoken"
 import { edgeText } from "@/lib/router-label"
+import { largeShareNote } from "@/lib/route-copy"
 
 // Reroute: move a position into another route. Hermes proposes, the wallet signs. For the same token, a staking token to
 // a staking token is one Jupiter swap, and anything with lending in it is a withdrawal and a deposit. Into another token
@@ -129,6 +132,9 @@ export function MoveDialog({
   useQuoteTracking(open, "reroute", position.routeId, status)
   const [quote, setQuote] = useState<MoveQuote | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // A quote Hermes never answered can be asked for again
+  const [attempt, setAttempt] = useState(0)
+  const [unanswered, setUnanswered] = useState(false)
   const [signature, setSignature] = useState<string | null>(null)
   // The reroute step in flight, stopped when the dialog closes
   const inFlight = useRef<AbortController | null>(null)
@@ -199,6 +205,7 @@ export function MoveDialog({
         .catch((err) => {
           if (err?.name === "AbortError") return
           setQuote(null)
+          setUnanswered(err instanceof NoAnswer)
           setError(errorText(err))
           setStatus("error")
         })
@@ -209,7 +216,7 @@ export function MoveDialog({
     }
     // status is left out on purpose: a quote should not re-run when it finishes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, wallet, to, amount, all, position.routeId])
+  }, [open, wallet, to, amount, all, position.routeId, attempt])
 
   const held = quote ? Number(quote.held) : heldStart
   const onAmount = (value: string) => {
@@ -434,10 +441,33 @@ export function MoveDialog({
         : `Reroute confirmed. ${amountText(finish?.value ?? quote.outAmount)} ${quote.toToken} went into ${targetName}.`
       : "Reroute confirmed."
 
+  // Said to screen readers as it goes. Errors speak for themselves (Notice).
+  const spoken =
+    status === "quoting"
+      ? "Getting a quote."
+      : status === "ready" && quote
+        ? `You get about ${amountText(quote.outAmount)} ${quote.outputToken.symbol}${targetName ? ` in ${targetName}` : ""}.`
+        : status === "signing" || status === "next-signing"
+          ? "Approve in your wallet."
+          : status === "confirming" || status === "next-confirming"
+            ? "Sent. Confirming."
+            : status === "finishing"
+              ? `Building step ${next}.`
+              : status === "rent-ready" || status === "next-ready"
+                ? "Ready to sign. Opening the account has a one-time cost, shown here."
+                : status === "success"
+                  ? doneText
+                  : status === "unconfirmed"
+                    ? "Sent, but not confirmed yet. Check Solscan before trying again."
+                    : ""
+  const askAgain = status === "error" && !quote && unanswered
+  const working = busy || (status === "quoting" && attempt > 0)
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[452px] gap-0 rounded-card border-gilt bg-card p-1 shadow-dialog sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
+          <Spoken>{spoken ?? ""}</Spoken>
           <DialogHeader className="flex-row items-start gap-3 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
             <RouteLogo routeId={position.routeId} name={position.name} className="size-11 text-lead" />
             <div className="flex min-w-0 flex-col gap-0.5">
@@ -460,8 +490,8 @@ export function MoveDialog({
                 ) : (
                   <span className="label-caps text-micro">Reroute to</span>
                 )}
-                <div role="radiogroup" aria-label="Route to reroute to" className="flex flex-col gap-1">
-                  {shown.map((route) => {
+                <div role="radiogroup" onKeyDown={radioKeys} aria-label="Route to reroute to" className="flex flex-col gap-1">
+                  {shown.map((route, index) => {
                     const selected = route.id === to
                     return (
                       <button
@@ -469,6 +499,7 @@ export function MoveDialog({
                         type="button"
                         role="radio"
                         aria-checked={selected}
+                        tabIndex={radioTab(selected, index, !shown.some((r) => r.id === to))}
                         disabled={locked}
                         onClick={() => setTo(route.id)}
                         className={cn(
@@ -592,6 +623,9 @@ export function MoveDialog({
                 </Link>
               </Notice>
             )}
+            {target && quote && status !== "success" && largeShareNote(target, Number(quote.valueOut)) && (
+              <Notice tone="warning">{largeShareNote(target, Number(quote.valueOut))}</Notice>
+            )}
             {quote?.firstKaminoDeposit && !(finish && finish.leg === "deposit") && status !== "success" && (
               <Notice tone="plain">
                 A first Kamino deposit pays one-time account rent (about 0.03 SOL). Hermes shows it before you sign step {totalSteps}.
@@ -661,9 +695,15 @@ export function MoveDialog({
             ) : (
               <button
                 type="button"
-                onClick={() => handleMove()}
-                // A failed build keeps its quote, so it can be tried again. A failed quote leaves none.
-                disabled={!quote || busy || status === "quoting" || !publicKey || !to}
+                onClick={() => {
+                  if (working) return
+                  if (askAgain) setAttempt((n) => n + 1)
+                  else void handleMove()
+                }}
+                // Working on it: the button stays focused but does nothing, since turning it off would drop the keyboard out
+                // of the dialog. A failed build keeps its quote, so it can be tried again.
+                disabled={!working && ((!quote && !askAgain) || status === "quoting" || !publicKey || !to)}
+                aria-disabled={working}
                 className="btn-teal pill-52 w-full text-body"
               >
                 {busy && <Loader2 className="size-4 animate-spin" />}

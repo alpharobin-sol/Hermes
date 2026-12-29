@@ -219,12 +219,6 @@ export function DepositPanel({
               onConnect={onConnect}
               onReview={onReview}
             />
-            {/* The header's Mainnet beta pill already says real funds. Only the cap needs saying here. */}
-            {route?.deposit === "beta" && !IS_DEVNET && route.depositCap != null && (
-              <p className="-mt-1.5 text-center text-small text-muted-foreground">
-                Max {route.depositCap.toLocaleString()} {route.token} per deposit
-              </p>
-            )}
           </>
         )}
       </div>
@@ -258,7 +252,7 @@ export function AmountMessages({
   // One line at Max. What makes it up is in the route's details (the picked route's column, or Details on the card).
   const atMaxNote = token.symbol === "SOL" && route?.solReserve != null && atMax && !balanceIssue
   return (
-    <>
+    <div role="status" className="contents">
       {balanceIssue && (
         <p className="text-small text-destructive">
           {balanceIssue === "insufficient"
@@ -277,7 +271,7 @@ export function AmountMessages({
           While in beta, {route.name} deposits are limited to {route.depositCap.toLocaleString()} {route.token} each.
         </p>
       )}
-    </>
+    </div>
   )
 }
 

@@ -7,6 +7,7 @@ import Link from "next/link"
 import { cn } from "@/lib/utils"
 import type { YieldRoute } from "@/lib/api/yield-api"
 import { formatTokenAmount, type Token } from "./tokens"
+import { radioKeys, radioTab } from "./spoken"
 import type { BalanceIssue } from "./deposit-panel"
 
 // Pay with (Engine III, capital routing, part one): deposit into a route with another token than its own, SOL into a
@@ -113,7 +114,7 @@ export function PayWithPicker({ state, token, route }: { state: PayWithState; to
         <span id="pay-with-label" className="label-caps">
           Pay with
         </span>
-        <div role="radiogroup" aria-labelledby="pay-with-label" className="segmented pill-32">
+        <div role="radiogroup" onKeyDown={radioKeys} aria-labelledby="pay-with-label" className="segmented pill-32">
           {state.options.map((option) => {
             const own = option.symbol === token
             const active = own ? !paying : state.pay?.symbol === option.symbol
@@ -123,6 +124,7 @@ export function PayWithPicker({ state, token, route }: { state: PayWithState; to
                 type="button"
                 role="radio"
                 aria-checked={active}
+                tabIndex={radioTab(active, 0)}
                 onClick={() => state.onPay(own ? null : option.symbol)}
                 className={cn(
                   "pill text-small font-medium transition-colors",
@@ -178,7 +180,7 @@ export function PayMessages({
 }) {
   const pay = state.pay!
   return (
-    <>
+    <div role="status" className="contents">
       {balanceIssue && (
         <p className="text-small text-destructive">
           {balanceIssue === "insufficient"
@@ -191,6 +193,6 @@ export function PayMessages({
           Paying with {pay.symbol} needs about {state.reserve} SOL for fees and accounts. You have {formatTokenAmount(solShort, "SOL")} SOL.
         </p>
       )}
-    </>
+    </div>
   )
 }

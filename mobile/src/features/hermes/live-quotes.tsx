@@ -340,9 +340,9 @@ export function LiveBadge({ live }: { live: LiveQuotes }) {
   return (
     <View
       style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
-      accessibilityLiveRegion="polite"
+      // Seen, never read out by itself: as a live region it spoke every second. The best quote is said once instead.
       accessible
-      accessibilityLabel={loading ? 'Fetching quotes' : seconds !== null ? `Live, next in ${seconds} seconds` : 'Live'}
+      accessibilityLabel={loading ? 'Fetching quotes' : 'Live quotes'}
     >
       <View
         style={{

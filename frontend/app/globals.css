@@ -635,7 +635,7 @@
   }
 
   .btn-teal {
-    @apply bg-primary font-sans font-semibold text-primary-foreground transition-[filter] hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply bg-primary font-sans font-semibold text-primary-foreground transition-[filter] hover:brightness-105 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:opacity-50;
   }
   .btn-frame {
     @apply border border-frame bg-transparent font-sans font-semibold text-foreground transition-colors hover:border-gilt hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50;

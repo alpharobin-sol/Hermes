@@ -12,7 +12,14 @@ import { useRoutes, useStable } from '@/features/hermes/data'
 import { amountText, pctText } from '@/features/hermes/format'
 import { stableWarning } from '@/features/hermes/market-cards'
 import { PriceCheckRow } from '@/features/hermes/market-check'
-import { incidentNote, liveWarning, routeLabel, typeLabel, type DepositToken } from '@/features/hermes/routes'
+import {
+  incidentNote,
+  largeShareNote,
+  liveWarning,
+  routeLabel,
+  typeLabel,
+  type DepositToken,
+} from '@/features/hermes/routes'
 import { Amount, SeamArrow, Side, SolscanLink } from '@/features/hermes/sign'
 import {
   decodeTransaction,
@@ -26,7 +33,21 @@ import {
   signatureText,
 } from '@/features/hermes/solana'
 import { fonts, tabular, type, useTheme } from '@/features/hermes/theme'
-import { Button, Field, Loading, Logo, Notice, Page, Plaque, Row, SafetyText, Serif, Txt } from '@/features/hermes/ui'
+import {
+  Button,
+  Field,
+  Loading,
+  Logo,
+  Notice,
+  Page,
+  Plaque,
+  Row,
+  SafetyText,
+  Serif,
+  Txt,
+  stepWords,
+  useSpoken,
+} from '@/features/hermes/ui'
 import { edgeText, routerLabel } from '@/features/hermes/router-label'
 
 // A deposit paid with another token than the route's own (Pay with), as in the website's PayDialog
@@ -85,6 +106,8 @@ export default function PayScreen() {
     retry: false,
   })
   const q = quote.data
+  useSpoken(q ? `${amount}:${pay}` : null, q ? `You get about ${amountText(q.outAmount)} ${q.outputToken.symbol}.` : '')
+  useSpoken(status, stepWords(status, 'Deposit confirmed.'))
   const plan = q?.pay ?? null
   const steps = plan?.steps ?? route?.payWith?.steps ?? 1
 
@@ -427,6 +450,9 @@ export default function PayScreen() {
         </Field>
       ) : null}
 
+      {status !== 'success' && largeShareNote(route, Number(amount)) ? (
+        <Notice>{largeShareNote(route, Number(amount))}</Notice>
+      ) : null}
       {status !== 'success' && liveWarning(route) ? <Notice>{liveWarning(route)}</Notice> : null}
       {status !== 'success' && stableWarning(stable.data, pay) ? (
         <Notice>{stableWarning(stable.data, pay)}</Notice>

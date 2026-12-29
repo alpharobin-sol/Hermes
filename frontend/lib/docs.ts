@@ -157,12 +157,12 @@ export const DOC_GROUPS: DocGroup[] = [
       {
         slug: "fees",
         title: "Fees and limits",
-        summary: "Fees, beta caps and SOL kept back",
-        description: "Hermes charges no fee today. The beta caps per deposit, one-time account rent, and the SOL each route keeps back for fees.",
+        summary: "Fees, deposit limits and SOL kept back",
+        description: "Hermes charges no fee today. What limits a deposit, one-time account rent, and the SOL each route keeps back for fees.",
         icon: Receipt,
         sections: [
           { id: "fees", title: "Fees" },
-          { id: "caps", title: "Beta caps" },
+          { id: "caps", title: "Deposit limits" },
           { id: "rent", title: "One-time rent" },
           { id: "hold-back", title: "SOL kept back" },
           { id: "direct", title: "Against depositing directly" },

@@ -43,6 +43,8 @@ import {
   Serif,
   StatePill,
   Txt,
+  stepWords,
+  useSpoken,
 } from '@/features/hermes/ui'
 
 // Takes a position out, as Portfolio's Withdraw does on the website (frontend/components/app/withdraw-dialog.tsx): a
@@ -150,6 +152,11 @@ export default function WithdrawScreen() {
   })
   // Once signing starts, the quote step 1 was built from; before, the live one for what's asked
   const q = locked && built ? built : wanted ? quote.data : undefined
+  useSpoken(
+    q ? `${all ? 'all' : settled}:${into}` : null,
+    q ? `You get about ${exact(q.outAmount)} ${q.outputToken.symbol}.` : '',
+  )
+  useSpoken(status, stepWords(status, 'Withdrawal confirmed.'))
   const held = q ? Number(q.held) : heldStart
 
   // The protocol's withdrawal and a swap: in one transaction when both fit, else two signatures
