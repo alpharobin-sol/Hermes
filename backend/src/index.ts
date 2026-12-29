@@ -1,4 +1,5 @@
 import { sendAdminAlert, sendOpenHolds } from './services/admin-alerts';
+import { runAdminDigest } from './services/admin-digest';
 import { saveWeeklyReports } from './services/weekly-reports';
 import dotenv from 'dotenv';
 
@@ -109,6 +110,8 @@ function main() {
     void saveWeeklyReports();
     // Each staking token's DEX liquidity in SOL, every 10 minutes in memory, for the liquidity drain alert
     void readExitLiquidity();
+    // The admin's daily digest after 07:00 UTC and spike alerts every 10 minutes (services/admin-digest.ts)
+    void runAdminDigest();
   }, 60 * 1000);
 
   const shutdown = (signal: string) => {

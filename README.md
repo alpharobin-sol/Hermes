@@ -231,6 +231,8 @@ Where: **Android** is the native app, **Site** is [hermesagg.xyz](https://www.he
 | **One signature** | A withdrawal, a swap and a deposit in one transaction where they fit | Site, Android, API | 7 Dec |
 | **Learning from every swap** | Each swap measured against its quote once it lands. Slippage, the ranking and fees follow what really filled | API, Admin | 7 Dec |
 | **Learning from every send** | Each failed send traced to its cause. Hermes changes how it sends when a path keeps failing | Site, API, Admin | 11 Dec |
+| **Why a transaction stopped** | Each transaction that never lands keeps where it stopped and why (declined, the wallet failed, the network refused it), with the wallet app and screen | Site, Android, API, Admin | 29 Dec |
+| **Journeys** | For Hermes's admin: where people stop, weekly cohorts, time to first deposit, who left, top wallets, where visits come from, segments to download, each wallet's story and score card, a daily digest and spike alerts | Admin | 29 Dec |
 | **Cheaper deposits** | A lower fee ceiling, rent counted for your wallet's accounts, and every emptied account closed with its rent back | Site, Android, API | 11 Dec |
 | **A wallet with no SOL** | Says what to send before anything is built, in place of a failed simulation | Site, Android, API | 13 Dec |
 | **Nysa RWA Prime** | A USDC vault Nysa curates on Kamino, lending to borrowers who post tokenized real-world assets: deposit, Pay with, withdraw and Reroute | Site, Android, API | 15 Dec |
