@@ -478,6 +478,11 @@ export interface JourneysData {
     medianStayedDays: number | null
     recent: (WalletMoney & { stayedDays: number })[]
   }
+  sources: {
+    visits: number
+    bySource: { source: string; medium: string | null; visits: number; wallets: number; depositors: number }[]
+    byPage: { page: string; visits: number; wallets: number; depositors: number }[]
+  }
   top: { volume: (WalletMoney & { value: number })[]; held: (WalletMoney & { value: number })[]; protocols: (WalletMoney & { value: number })[] }
 }
 

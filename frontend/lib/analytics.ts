@@ -22,6 +22,7 @@ export type Kind = "deposit" | "split" | "pay" | "withdraw" | "reroute"
 export interface EventProps {
   wallet_connected: { walletApp?: string }
   wallet_disconnected: Record<string, never>
+  visit_started: { referrer?: string; ref?: string; utmSource?: string; utmMedium?: string; utmCampaign?: string; landing: string }
   page_viewed: { page: "app" | "portfolio" | "settings" }
   opportunity_list_viewed: { token: string; view: "top_rated" | "all" | "match"; sort: "safety" | "apy" | "match" }
   opportunity_viewed: { route: string }
@@ -151,6 +152,52 @@ export function track<K extends EventName>(name: K, props: EventProps[K]): void 
     })
     if (queue.length > MAX_QUEUE) queue = queue.slice(-MAX_QUEUE)
     if (!timer) timer = setTimeout(flush, FLUSH_MS)
+  } catch {
+    // Tracking never breaks the app
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Where a visit came from (29 Dec 2026). The first page of a visit is noted in memory only (nothing is stored before an
+// answer), and sent once as visit_started when analytics is allowed: the referring site's domain alone (never its
+// path), the ref and UTM tags, and the path the visit landed on (never the query or what follows #).
+
+let firstTouch: EventProps["visit_started"] | null = null
+let touchSent: string | null = null
+const tag = (value: string | null) => (value ? value.trim().slice(0, 60).replace(/[^\w .+-]/g, "") || undefined : undefined)
+
+export function noteFirstTouch(): void {
+  if (typeof window === "undefined" || firstTouch) return
+  try {
+    const url = new URL(window.location.href)
+    let referrer: string | undefined
+    try {
+      const host = document.referrer ? new URL(document.referrer).hostname.toLowerCase().replace(/^www\./, "") : ""
+      if (host && host !== url.hostname.replace(/^www\./, "")) referrer = host.slice(0, 80)
+    } catch {
+      referrer = undefined
+    }
+    firstTouch = {
+      referrer,
+      ref: tag(url.searchParams.get("ref"))?.replace(/ /g, ""),
+      utmSource: tag(url.searchParams.get("utm_source")),
+      utmMedium: tag(url.searchParams.get("utm_medium")),
+      utmCampaign: tag(url.searchParams.get("utm_campaign")),
+      landing: (url.pathname.replace(/[^\w./-]/g, "") || "/").slice(0, 120),
+    }
+  } catch {
+    firstTouch = { landing: "/" }
+  }
+}
+
+// Sends the visit's first page once per visit, if the visitor accepted analytics. Safe to call often.
+export function sendFirstTouch(): void {
+  try {
+    if (!firstTouch || typeof window === "undefined" || !allowed()) return
+    const session = sessionId()
+    if (!session || touchSent === session) return
+    touchSent = session
+    track("visit_started", firstTouch)
   } catch {
     // Tracking never breaks the app
   }

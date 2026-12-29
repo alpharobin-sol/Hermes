@@ -273,6 +273,47 @@ export function JourneysPage() {
             <TopWallets data={data} href={href} />
           </div>
 
+          <div className={`grid grid-cols-[minmax(0,1fr)] ${GUTTER} xl:grid-cols-2`}>
+            <Panel
+              title="Where they come from"
+              note="Each visit's source: its UTM source, else its ref, else the site that sent it, else Direct. From visitors who chose Accept All, since 29 Dec 2026"
+            >
+              {data.sources.bySource.length ? (
+                <Table head={["Source", "Visits", "Wallets", "Deposited"]} align={["left", "right", "right", "right"]}>
+                  {data.sources.bySource.map((r) => (
+                    <tr key={r.source}>
+                      <Td className="font-medium">
+                        {r.source}
+                        {r.medium && <span className="block text-micro text-muted-foreground">{r.medium}</span>}
+                      </Td>
+                      <Td className="text-right tabular-nums">{num(r.visits)}</Td>
+                      <Td className="text-right tabular-nums">{num(r.wallets)}</Td>
+                      <Td className="text-right tabular-nums">{num(r.depositors)}</Td>
+                    </tr>
+                  ))}
+                </Table>
+              ) : (
+                <EmptyNote>No visit recorded in this range</EmptyNote>
+              )}
+            </Panel>
+            <Panel title="Pages that bring depositors" note="The page each visit landed on, with how many of its wallets have had a deposit land">
+              {data.sources.byPage.length ? (
+                <Table head={["Landed on", "Visits", "Wallets", "Deposited"]} align={["left", "right", "right", "right"]}>
+                  {data.sources.byPage.map((r) => (
+                    <tr key={r.page}>
+                      <Td className="font-mono text-small [overflow-wrap:anywhere]">{r.page}</Td>
+                      <Td className="text-right tabular-nums">{num(r.visits)}</Td>
+                      <Td className="text-right tabular-nums">{num(r.wallets)}</Td>
+                      <Td className="text-right tabular-nums">{num(r.depositors)}</Td>
+                    </tr>
+                  ))}
+                </Table>
+              ) : (
+                <EmptyNote>No visit recorded in this range</EmptyNote>
+              )}
+            </Panel>
+          </div>
+
           <Panel title="Segments" note="Groups of wallets, counted now across every day. Download one for its wallets">
             <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2 2xl:grid-cols-3">
               {data.segments.map((s) => (

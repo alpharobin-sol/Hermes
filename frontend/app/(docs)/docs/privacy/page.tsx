@@ -88,7 +88,7 @@ export default function Privacy() {
             ],
             [
               "What you do in the app",
-              "On the website only after Accept All, in the Android app until you turn Analytics off in its Settings: the app pages you open, the token, sort, view and route you pick, the amounts you type (from the Android app only as their band: 0.1, 1, 10, 100 and so on), your Match answers, opening a route's details, the quotes you ask for and the dialogs you close, the alerts you turn on, and your wallet connecting or disconnecting (with your wallet app's name on the website). Each comes with a random id for the visit and, once you connect, your wallet's address. Never a balance, a key or anything else you type",
+              "On the website only after Accept All, in the Android app until you turn Analytics off in its Settings: where your visit came from (the site that linked you, its domain alone, any ref and UTM tags in the link, and the page you landed on, without anything after ? or #), the app pages you open, the token, sort, view and route you pick, the amounts you type (from the Android app only as their band: 0.1, 1, 10, 100 and so on), your Match answers, opening a route's details, the quotes you ask for and the dialogs you close, the alerts you turn on, and your wallet connecting or disconnecting (with your wallet app's name on the website). Each comes with a random id for the visit and, once you connect, your wallet's address. Never a balance, a key or anything else you type",
               "400 days",
             ],
             [

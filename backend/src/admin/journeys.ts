@@ -389,10 +389,54 @@ async function leaversAndTop(filters: Pick<Filters, 'include'>) {
   };
 }
 
+// ---------- Where they come from ----------
+
+// A visit's source: its UTM source, else its ref, else the site that sent it, else Direct
+const SOURCE_SQL = `coalesce(nullif(e.properties->>'utmSource', ''), nullif(e.properties->>'ref', ''), nullif(e.properties->>'referrer', ''), 'Direct')`;
+
+/**
+ * Visits by where they came from and the page they landed on (visit_started, after Accept All), with how many of
+ * those visits' wallets connected and how many have had a deposit land. A visit's earlier events are tied to its
+ * wallet when it connects, so its first page counts for the wallet.
+ */
+async function sources(filters: Filters) {
+  const w = windowOf(filters);
+  const base = `from activity_events e left join wallets w on w.id = e.wallet_id
+    where e.event_name = 'visit_started' and e.received_at >= $1 and e.received_at < $2 and (e.wallet_id is null or ${users(filters)})`;
+  const deposited = `exists (select 1 from transactions x where x.wallet_id = e.wallet_id and x.kind in ${DEPOSITS} and x.status in ${OK})`;
+  const [bySource, byPage, total] = await Promise.all([
+    pool!.query(
+      `select ${SOURCE_SQL} as source, max(e.properties->>'utmMedium') as medium, count(*) as visits,
+              count(distinct e.wallet_id) as wallets, count(distinct e.wallet_id) filter (where ${deposited}) as depositors
+       ${base} group by 1 order by 3 desc limit 40`,
+      [w.from, w.to]
+    ),
+    pool!.query(
+      `select e.properties->>'landing' as page, count(*) as visits, count(distinct e.wallet_id) as wallets,
+              count(distinct e.wallet_id) filter (where ${deposited}) as depositors
+       ${base} group by 1 order by 4 desc, 2 desc limit 30`,
+      [w.from, w.to]
+    ),
+    pool!.query(`select count(*) as visits ${base}`, [w.from, w.to]),
+  ]);
+  return {
+    visits: num(total.rows[0]?.visits),
+    bySource: bySource.rows.map((row) => ({ source: row.source as string, medium: (row.medium as string | null) ?? null, visits: num(row.visits), wallets: num(row.wallets), depositors: num(row.depositors) })),
+    byPage: byPage.rows.map((row) => ({ page: (row.page as string) ?? '/', visits: num(row.visits), wallets: num(row.wallets), depositors: num(row.depositors) })),
+  };
+}
+
 export const journeysSchema = filtersSchema;
 
 export async function journeys(filters: Filters) {
   const w = windowOf(filters);
-  const [drop, first, weeks, segments, money] = await Promise.all([dropoff(filters), firstDeposit(filters), cohorts(filters), segmentCounts(filters), leaversAndTop(filters)]);
-  return { window: { from: w.fromDay, to: w.toDay, days: w.days }, dropoff: drop, firstDeposit: first, cohorts: weeks, segments, ...money };
+  const [drop, first, weeks, segments, money, from] = await Promise.all([
+    dropoff(filters),
+    firstDeposit(filters),
+    cohorts(filters),
+    segmentCounts(filters),
+    leaversAndTop(filters),
+    sources(filters),
+  ]);
+  return { window: { from: w.fromDay, to: w.toDay, days: w.days }, dropoff: drop, firstDeposit: first, cohorts: weeks, segments, ...money, sources: from };
 }
