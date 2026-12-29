@@ -15,7 +15,7 @@ import { chainPools, symbolOf, usdOf } from './onchain-pools';
  */
 
 // 'free' (the default since 29 Dec 2026, when the free Analyst key ended): prices and their 24-hour move from Jupiter,
-// pools from DEX Screener, candles and token facts from GeckoTerminal's free API (read slowly), top holders on chain.
+// pools read on chain (volume from GeckoTerminal), candles and token facts from GeckoTerminal's free API (read slowly), top holders on chain.
 // CoinGecko's own API only with MARKET_DATA=coingecko and a key.
 export type CoinGeckoPlan = 'pro' | 'demo' | 'free';
 
@@ -154,40 +154,100 @@ async function freePrices(ids: string[]): Promise<Map<string, CoinPrice>> {
   return found;
 }
 
-const DEXSCREENER = 'https://api.dexscreener.com/token-pairs/v1/solana';
-const pairsCache = new Map<string, { at: number; pairs: any[] }>();
+const pairsCache = new Map<string, { at: number; pairs: Pair[] }>();
+const PAIRS_MS = 30 * 60_000;
 
-async function dexPairs(mint: string): Promise<any[]> {
+/** A pool as GeckoTerminal lists it, in the shape the rest of this file reads */
+interface Pair {
+  pairAddress: string;
+  dexId: string;
+  baseToken: { address: string; symbol: string };
+  quoteToken: { address: string; symbol: string };
+  priceNative: number; // one base token in quote tokens
+  priceUsd: number; // one base token in USD
+  liquidity: { usd: number };
+  volume: { h24: number };
+}
+
+const gtMint = (id: unknown) => String(id ?? '').replace(/^solana_/, '');
+
+/** A token's pools from GeckoTerminal's free API (its 20 deepest, with their tokens and 24-hour volume), kept 30 minutes */
+async function tokenPairs(mint: string): Promise<Pair[]> {
   const hit = pairsCache.get(mint);
-  if (hit && Date.now() - hit.at < 5 * 60_000) return hit.pairs;
-  const count = calls.get('dexscreener/token-pairs') ?? { ok: 0, failed: 0 };
-  calls.set('dexscreener/token-pairs', count);
+  if (hit && Date.now() - hit.at < PAIRS_MS) return hit.pairs;
   try {
-    const response = await http.get(`${DEXSCREENER}/${mint}`, { headers: { accept: 'application/json' }, timeout: 15_000 });
-    count.ok++;
-    const pairs = Array.isArray(response.data) ? response.data : [];
+    const data = await geckoTerminal<{ data?: any[]; included?: any[] }>(
+      `/networks/solana/tokens/${mint}/pools`,
+      { include: 'base_token,quote_token', page: 1 },
+      'tokens/pools'
+    );
+    const symbols = new Map<string, string>();
+    for (const item of data?.included ?? []) {
+      if (item?.type === 'token') symbols.set(gtMint(item.id), String(item?.attributes?.symbol ?? '?'));
+    }
+    const pairs: Pair[] = (data?.data ?? []).map((pool) => {
+      const at = pool?.attributes ?? {};
+      const rel = pool?.relationships ?? {};
+      const base = gtMint(rel?.base_token?.data?.id);
+      const quote = gtMint(rel?.quote_token?.data?.id);
+      return {
+        pairAddress: String(at.address ?? ''),
+        dexId: String(rel?.dex?.data?.id ?? ''),
+        baseToken: { address: base, symbol: symbols.get(base) ?? '?' },
+        quoteToken: { address: quote, symbol: symbols.get(quote) ?? '?' },
+        priceNative: Number(at.base_token_price_quote_token) || 0,
+        priceUsd: Number(at.base_token_price_usd) || 0,
+        liquidity: { usd: Number(at.reserve_in_usd) || 0 },
+        volume: { h24: Number(at?.volume_usd?.h24) || 0 },
+      };
+    });
     pairsCache.set(mint, { at: Date.now(), pairs });
     return pairs;
-  } catch (error: any) {
-    count.failed++;
+  } catch (error) {
     if (hit) return hit.pairs;
-    throw new CoinGeckoError(`DEX Screener: ${error?.response?.status ?? 'no answer'}`, error?.response?.status ?? null);
+    throw error;
   }
+}
+
+const volumeCache = new Map<string, { at: number; volume: number }>();
+
+/** 24-hour volume of pools by address, from GeckoTerminal (30 a call), kept 30 minutes */
+async function poolVolumes(addresses: string[]): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  const ask = addresses.filter((a) => {
+    const hit = volumeCache.get(a);
+    if (hit && Date.now() - hit.at < PAIRS_MS) out.set(a, hit.volume);
+    return !out.has(a);
+  });
+  if (!ask.length) return out;
+  const data = await geckoTerminal<{ data?: any[] }>(`/networks/solana/pools/multi/${ask.join(',')}`, {}, 'pools/multi');
+  for (const pool of data?.data ?? []) {
+    const address = String(pool?.attributes?.address ?? '');
+    const volume = Number(pool?.attributes?.volume_usd?.h24) || 0;
+    volumeCache.set(address, { at: Date.now(), volume });
+    out.set(address, volume);
+  }
+  return out;
 }
 
 /**
  * A token's pools against SOL, USDC or USDT, read from the chain: liquidity from each pool's vaults at Jupiter's
- * prices, the price from the pool's own account. Only volume comes from DEX Screener, which counts it off chain.
- * If the chain can't be read, DEX Screener's list stands in.
+ * prices, the price from the pool's own account. Only 24-hour volume comes from GeckoTerminal, which counts swaps
+ * off chain. If the chain can't be read, GeckoTerminal's list stands in.
  */
 async function freePools(mint: string): Promise<OnchainPool[]> {
   const chain = await chainPools(mint).catch((error) => {
-    logger.warn(`Onchain pools for ${mint} failed, DEX Screener stands in: ${error instanceof Error ? error.message : String(error)}`);
+    logger.warn(`Onchain pools for ${mint} failed, GeckoTerminal stands in: ${error instanceof Error ? error.message : String(error)}`);
     return null;
   });
-  if (!chain?.length) return dexScreenerPools(mint);
-  const pairs = await dexPairs(mint).catch(() => [] as any[]);
+  if (!chain?.length) return listedPools(mint);
+  const pairs = await tokenPairs(mint).catch(() => [] as Pair[]);
   const byAddress = new Map(pairs.map((p) => [String(p?.pairAddress ?? ''), p]));
+  // Pools past GeckoTerminal's first page: their volume by address, up to 30 in one call
+  const missing = chain.map((p) => p.address).filter((a) => !byAddress.has(a)).slice(0, 30);
+  for (const [address, volume] of await poolVolumes(missing).catch(() => new Map<string, number>())) {
+    byAddress.set(address, { volume: { h24: volume } } as Pair);
+  }
   const usd = await usdOf([...new Set([WSOL_MINT, ...chain.flatMap((p) => [p.mintA, p.mintB])])]);
   const solUsd = usd.get(WSOL_MINT) ?? null;
   const pools: OnchainPool[] = [];
@@ -209,12 +269,12 @@ async function freePools(mint: string): Promise<OnchainPool[]> {
       name: `${symbol(p.mintA)} / ${symbol(p.mintB)}`,
       dex: dexName(p.dex),
       liquidityUsd,
-      volume24hUsd: Number(listed?.volume?.h24) || 0,
+      volume24hUsd: Number(listed?.volume?.h24) || 0, // 0 also when GeckoTerminal had no figure for the pool
       priceSol: priceSol && priceSol > 0 ? priceSol : null,
       pairedWith: other,
     });
   }
-  if (!pools.length) return dexScreenerPools(mint);
+  if (!pools.length) return listedPools(mint);
   // A thin pool pricing the token far from the rest is stale: its depth still counts, its price doesn't lead
   const prices = pools.map((p) => p.priceSol).filter((v): v is number => v !== null).sort((a, b) => a - b);
   const median = prices.length ? prices[Math.floor(prices.length / 2)] : null;
@@ -223,9 +283,9 @@ async function freePools(mint: string): Promise<OnchainPool[]> {
     .sort((x, y) => y.liquidityUsd - x.liquidityUsd);
 }
 
-/** DEX Screener's list of a token's pools, when the chain can't be read */
-async function dexScreenerPools(mint: string): Promise<OnchainPool[]> {
-  const pairs = await dexPairs(mint);
+/** GeckoTerminal's list of a token's pools, when the chain can't be read */
+async function listedPools(mint: string): Promise<OnchainPool[]> {
+  const pairs = await tokenPairs(mint);
   const solUsd = (await freePrices(['solana']).catch(() => new Map())).get('solana')?.usd ?? null;
   const pools: OnchainPool[] = [];
   for (const p of pairs) {
@@ -233,8 +293,7 @@ async function dexScreenerPools(mint: string): Promise<OnchainPool[]> {
     const quote = String(p?.quoteToken?.address ?? '');
     if (base !== mint && quote !== mint) continue;
     const other = base === mint ? quote : base;
-    // DEX Screener lists pools against any token, some with made-up depth ("JitoSOL / ONe" at $178M on 29 Dec 2026):
-    // only pools against SOL or a dollar coin count, as Hermes's earlier source had them
+    // Only pools against SOL or a dollar coin count (DEX Screener listed "JitoSOL / ONe" at $178M on 29 Dec 2026)
     if (mint !== WSOL_MINT && other !== WSOL_MINT && other !== USDC && other !== USDT) continue;
     const native = Number(p?.priceNative);
     let priceSol: number | null = null;
@@ -694,9 +753,9 @@ export interface Ticker {
  */
 export async function coinTickers(id: string): Promise<Ticker[]> {
   if (isFree()) {
-    // Exchanges' books need CoinGecko: without it, the token's onchain pools from DEX Screener
+    // Exchanges' books need CoinGecko: without it, the token's onchain pools from GeckoTerminal
     const mint = mintOf(id);
-    return (await dexPairs(mint))
+    return (await tokenPairs(mint))
       .filter((p) => p?.baseToken?.address === mint || p?.quoteToken?.address === mint)
       .map(
         (p): Ticker => ({
