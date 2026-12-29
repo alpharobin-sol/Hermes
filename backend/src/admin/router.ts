@@ -118,6 +118,7 @@ import {
   walletProfile,
   walletsSchema,
 } from './insights';
+import { getPortfolio } from '../services/portfolio';
 import { journeys, journeysSchema, SEGMENTS, segmentSchema, segmentTable } from './journeys';
 
 /**
@@ -921,6 +922,35 @@ router.get('/insights/wallets/:address', requireAdmin('viewer'), async (req: Adm
 });
 
 // Internal and test wallets leave the counts; their records stay
+// What a wallet holds now in each route, read on chain the way Portfolio reads it (kept a minute)
+router.get('/insights/wallets/:address/holdings', requireAdmin('viewer'), async (req, res) => {
+  try {
+    const address = wallet.parse(req.params.address);
+    const p = await getPortfolio(address);
+    return res.json({
+      success: true,
+      data: {
+        totalUsd: p.totalUsd,
+        earnedUsd: p.earnedUsd,
+        unavailable: p.unavailable,
+        updatedAt: p.updatedAt,
+        positions: p.positions.map((x) => ({
+          routeId: x.routeId,
+          name: x.name,
+          holding: x.holding,
+          value: x.value,
+          token: x.token,
+          valueUsd: x.valueUsd,
+          earnedUsd: x.earnedUsd,
+          since: x.since,
+        })),
+      },
+    });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
 router.put('/insights/wallets/:address/tags', requireAdmin('operator'), async (req: AdminRequest, res) => {
   try {
     if (!(await recordsOn(res))) return;

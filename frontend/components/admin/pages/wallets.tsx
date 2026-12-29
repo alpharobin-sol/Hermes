@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
 import { AdminApiError } from "@/lib/admin/api"
 import { ago, dateTime, num, shortAddress, usd } from "@/lib/admin/format"
 import { protocolName } from "@/lib/protocol-logos"
-import { eventLabel, KIND_LABEL, query, stopLabel, type WalletClass, type WalletDirectory, type WalletProfile } from "@/lib/admin/insights"
+import { eventLabel, KIND_LABEL, query, stopLabel, type WalletClass, type WalletHoldings, type WalletDirectory, type WalletProfile } from "@/lib/admin/insights"
 import { useAdminHref } from "../admin-shell"
 import {
   ClassTag,
@@ -343,6 +343,7 @@ function ProfileBody({
 
       <ScoreCard data={data} />
       <StoryPanel data={data} />
+      <HoldingsPanel address={data.address} />
 
       <div className={`grid grid-cols-[minmax(0,1fr)] ${GUTTER} xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]`}>
         <div className={`flex min-w-0 flex-col ${GUTTER}`}>
@@ -570,6 +571,42 @@ function ScoreCard({ data }: { data: WalletProfile }) {
         sub={`${c.sources.length > 1 ? "Website and Android, " : ""}${c.alerts ? "alerts on" : "no alerts"}${c.declined ? `, declined ${num(c.declined)}` : ""}`}
       />
     </StatStrip>
+  )
+}
+
+function HoldingsPanel({ address }: { address: string }) {
+  const { data, error, loading } = useAdminData<WalletHoldings>(`/insights/wallets/${encodeURIComponent(address)}/holdings`, 120_000)
+  return (
+    <Panel title="Holds now" note="What this wallet holds in each route right now, read on chain the way Portfolio reads it. Not stored">
+      <ErrorNote error={error} />
+      {data ? (
+        <div className="flex flex-col gap-3">
+          {data.positions.length ? (
+            <Table head={["Route", "Holding", "Value", "Earned"]} align={["left", "right", "right", "right"]}>
+              {data.positions.map((p) => (
+                <tr key={p.routeId}>
+                  <Td className="font-medium">{p.name}</Td>
+                  <Td className="text-right tabular-nums">
+                    {num(p.holding.amount, 6)} <span className="text-muted-foreground">{p.holding.symbol}</span>
+                  </Td>
+                  <Td className="text-right tabular-nums">{p.valueUsd != null ? usd(p.valueUsd) : "–"}</Td>
+                  <Td className="text-right tabular-nums">{p.earnedUsd != null ? usd(p.earnedUsd) : "–"}</Td>
+                </tr>
+              ))}
+            </Table>
+          ) : (
+            <EmptyNote>Nothing in any route right now</EmptyNote>
+          )}
+          <p className="text-micro text-muted-foreground">
+            {data.totalUsd != null ? `${usd(data.totalUsd)} in all. ` : ""}
+            {data.unavailable.length ? `Not read just now: ${data.unavailable.join(", ")}. ` : ""}
+            Read {data.updatedAt.slice(11, 16)} UTC
+          </p>
+        </div>
+      ) : (
+        !error && <EmptyNote>{loading ? "Reading the chain" : "Nothing read yet"}</EmptyNote>
+      )}
+    </Panel>
   )
 }
 

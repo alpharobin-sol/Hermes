@@ -471,4 +471,32 @@ export interface JourneysData {
   }
   cohorts: { week: string; size: number; marks: { weeks: number; deposited: number | null; holding: number | null }[] }[]
   segments: { id: string; name: string; note: string; count: number }[]
+  leavers: {
+    count: number
+    depositors: number
+    reroutedFirst: number
+    medianStayedDays: number | null
+    recent: (WalletMoney & { stayedDays: number })[]
+  }
+  top: { volume: (WalletMoney & { value: number })[]; held: (WalletMoney & { value: number })[]; protocols: (WalletMoney & { value: number })[] }
+}
+
+export interface WalletMoney {
+  address: string
+  depositUsd: number
+  withdrawalUsd: number
+  rerouteUsd: number
+  reroutes: number
+  protocols: number
+  firstDepositAt: string | null
+  lastWithdrawalAt: string | null
+  lastActive: string
+}
+
+export interface WalletHoldings {
+  totalUsd: number | null
+  earnedUsd: number | null
+  unavailable: string[]
+  updatedAt: string
+  positions: { routeId: string; name: string; holding: { amount: number; symbol: string }; value: number | null; token: string; valueUsd: number | null; earnedUsd: number | null; since: string | null }[]
 }

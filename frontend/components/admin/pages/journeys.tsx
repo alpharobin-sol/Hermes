@@ -1,12 +1,13 @@
 "use client"
 
 import { AdminApiError } from "@/lib/admin/api"
-import { num, pct } from "@/lib/admin/format"
+import { useState } from "react"
+import { num, pct, usd } from "@/lib/admin/format"
 import { query, type JourneysData } from "@/lib/admin/insights"
 import { cn } from "@/lib/utils"
 import { RankedBars } from "../charts"
 import { ExportButton, FilterBar, useInsightFilters } from "../insights-kit"
-import { EmptyNote, ErrorNote, GUTTER, Notice, PageHeader, Panel, Stat, StatStrip, Table, Td, useAdminData } from "../ui"
+import { EmptyNote, ErrorNote, GUTTER, Notice, PageHeader, Panel, Segmented, Stat, StatStrip, Table, Td, useAdminData } from "../ui"
 import { useAdminHref } from "../admin-shell"
 
 // Where people stop before a transaction lands, how new wallets do week by week, saved groups of wallets to download,
@@ -42,6 +43,52 @@ function span(seconds: number | null): string {
   return `${Math.round(seconds / 86400)} days`
 }
 const share = (part: number, whole: number) => (whole ? pct(part / whole) : "–")
+
+function WalletLink({ address, href }: { address: string; href: (path: string) => string }) {
+  return (
+    <a href={href(`/wallets?address=${encodeURIComponent(address)}`)} className="font-mono text-small underline-offset-4 hover:underline">
+      {address.slice(0, 4)}…{address.slice(-4)}
+    </a>
+  )
+}
+
+type TopBy = "volume" | "held" | "protocols"
+const TOP: { value: TopBy; label: string; head: string; format: (v: number) => string }[] = [
+  { value: "volume", label: "Volume", head: "Volume", format: (v) => usd(v) },
+  { value: "held", label: "Held longest", head: "Days held", format: (v) => `${num(v)} d` },
+  { value: "protocols", label: "Protocols", head: "Protocols", format: (v) => num(v) },
+]
+
+function TopWallets({ data, href }: { data: JourneysData; href: (path: string) => string }) {
+  const [by, setBy] = useState<TopBy>("volume")
+  const pick = TOP.find((t) => t.value === by)!
+  const rows = data.top[by]
+  return (
+    <Panel
+      title="Top wallets"
+      note="Every day so far. Volume: deposits, withdrawals and Reroutes. Held longest: still in, from the first deposit"
+      action={<Segmented label="Top by" size="sm" value={by} onChange={setBy} options={TOP.map(({ value, label }) => ({ value, label }))} />}
+    >
+      {rows.length ? (
+        <Table head={["#", "Wallet", pick.head, "Put in", "Last active"]} align={["left", "left", "right", "right", "left"]}>
+          {rows.map((r, i) => (
+            <tr key={r.address}>
+              <Td className="tabular-nums text-muted-foreground">{i + 1}</Td>
+              <Td>
+                <WalletLink address={r.address} href={href} />
+              </Td>
+              <Td className="text-right tabular-nums font-medium">{pick.format(r.value)}</Td>
+              <Td className="text-right tabular-nums">{usd(r.depositUsd)}</Td>
+              <Td className="tabular-nums text-muted-foreground">{r.lastActive.slice(0, 10)}</Td>
+            </tr>
+          ))}
+        </Table>
+      ) : (
+        <EmptyNote>No wallet has deposited yet</EmptyNote>
+      )}
+    </Panel>
+  )
+}
 
 export function JourneysPage() {
   const { filters, set, api } = useInsightFilters("30")
@@ -130,9 +177,7 @@ export function JourneysPage() {
                     </Td>
                     <Td>
                       {r.wallet ? (
-                        <a href={href(`/wallets?address=${encodeURIComponent(r.wallet)}`)} className="font-mono text-small underline-offset-4 hover:underline">
-                          {r.wallet.slice(0, 4)}…{r.wallet.slice(-4)}
-                        </a>
+                        <WalletLink address={r.wallet} href={href} />
                       ) : (
                         "–"
                       )}
@@ -193,6 +238,39 @@ export function JourneysPage() {
                 </p>
               </div>
             </Panel>
+          </div>
+
+          <div className={`grid grid-cols-[minmax(0,1fr)] ${GUTTER} xl:grid-cols-2`}>
+            <Panel
+              title="Who left"
+              note="Wallets that took out 95% or more of what they put in, at the prices when built. Stayed: from their first deposit to their last withdrawal"
+            >
+              <div className="flex flex-col gap-4">
+                <p className="text-small text-muted-foreground">
+                  {num(data.leavers.count)} of {num(data.leavers.depositors)} wallets that deposited have left
+                  {data.leavers.medianStayedDays != null ? `, after ${num(data.leavers.medianStayedDays)} days at the median` : ""}.{" "}
+                  {num(data.leavers.reroutedFirst)} had rerouted before they left.
+                </p>
+                {data.leavers.recent.length ? (
+                  <Table head={["Wallet", "Put in", "Took out", "Stayed", "Left"]} align={["left", "right", "right", "right", "left"]}>
+                    {data.leavers.recent.map((r) => (
+                      <tr key={r.address}>
+                        <Td>
+                          <WalletLink address={r.address} href={href} />
+                        </Td>
+                        <Td className="text-right tabular-nums">{usd(r.depositUsd)}</Td>
+                        <Td className="text-right tabular-nums">{usd(r.withdrawalUsd)}</Td>
+                        <Td className="text-right tabular-nums">{num(r.stayedDays)} d</Td>
+                        <Td className="tabular-nums text-muted-foreground">{r.lastWithdrawalAt?.slice(0, 10)}</Td>
+                      </tr>
+                    ))}
+                  </Table>
+                ) : (
+                  <EmptyNote>No wallet has left</EmptyNote>
+                )}
+              </div>
+            </Panel>
+            <TopWallets data={data} href={href} />
           </div>
 
           <Panel title="Segments" note="Groups of wallets, counted now across every day. Download one for its wallets">

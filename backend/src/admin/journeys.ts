@@ -328,10 +328,71 @@ export async function segmentTable(id: string, filters: Pick<Filters, 'include'>
   };
 }
 
+// ---------- Who left, and top wallets ----------
+
+const FLOWS = `select w.id, w.address, w.first_seen_at, w.last_active_at,
+    coalesce(sum(coalesce(t.verified_usd, t.usd_value, 0)) filter (where t.kind in ${DEPOSITS}), 0) as deposit_usd,
+    coalesce(sum(coalesce(t.verified_usd, t.usd_value, 0)) filter (where t.kind = 'withdraw'), 0) as withdrawal_usd,
+    coalesce(sum(coalesce(t.verified_usd, t.usd_value, 0)) filter (where t.kind = 'move'), 0) as reroute_usd,
+    count(*) filter (where t.kind = 'move') as reroutes,
+    count(distinct t.protocol_id) filter (where t.kind in ${DEPOSITS}) as protocols,
+    min(t.created_at) filter (where t.kind in ${DEPOSITS}) as first_deposit_at,
+    max(t.created_at) filter (where t.kind = 'withdraw') as last_withdrawal_at,
+    max(t.created_at) as last_tx_at
+  from wallets w join transactions t on t.wallet_id = w.id and t.status in ${OK}`;
+
+/**
+ * Wallets that took out (in dollars, at the prices when built) 95% or more of what they put in: when they left,
+ * how long they had stayed from their first deposit, and whether they had rerouted first. Top wallets by volume,
+ * by how long they have held, and by how many protocols they used.
+ */
+async function leaversAndTop(filters: Pick<Filters, 'include'>) {
+  const rows = (
+    await pool!.query(`${FLOWS} where w.network = $1 and ${users(filters)} group by w.id`, [solanaNetwork()])
+  ).rows.map((row) => ({
+    address: row.address as string,
+    depositUsd: num(row.deposit_usd),
+    withdrawalUsd: num(row.withdrawal_usd),
+    rerouteUsd: num(row.reroute_usd),
+    reroutes: num(row.reroutes),
+    protocols: num(row.protocols),
+    firstDepositAt: iso(row.first_deposit_at),
+    lastWithdrawalAt: iso(row.last_withdrawal_at),
+    lastActive: iso(row.last_active_at)!,
+  }));
+  const depositors = rows.filter((r) => r.firstDepositAt);
+  const left = depositors
+    .filter((r) => r.depositUsd > 0 && r.withdrawalUsd >= r.depositUsd * 0.95 && r.lastWithdrawalAt)
+    .map((r) => ({
+      ...r,
+      stayedDays: Math.max(0, Math.round((Date.parse(r.lastWithdrawalAt!) - Date.parse(r.firstDepositAt!)) / 86_400_000)),
+    }))
+    .sort((a, b) => b.lastWithdrawalAt!.localeCompare(a.lastWithdrawalAt!));
+  const holders = depositors.filter((r) => r.depositUsd - r.withdrawalUsd > 0.5);
+  const now = Date.now();
+  const top = (list: typeof rows, by: (r: (typeof rows)[number]) => number) => [...list].sort((a, b) => by(b) - by(a)).slice(0, 10);
+  const stayed = left.map((r) => r.stayedDays).sort((a, b) => a - b);
+  return {
+    leavers: {
+      count: left.length,
+      depositors: depositors.length,
+      reroutedFirst: left.filter((r) => r.reroutes > 0).length,
+      medianStayedDays: stayed.length ? stayed[Math.floor(stayed.length / 2)] : null,
+      recent: left.slice(0, 25),
+    },
+    // Held = deposited more than taken out; the days from the first deposit to now
+    top: {
+      volume: top(depositors, (r) => r.depositUsd + r.withdrawalUsd + r.rerouteUsd).map((r) => ({ ...r, value: r.depositUsd + r.withdrawalUsd + r.rerouteUsd })),
+      held: top(holders, (r) => now - Date.parse(r.firstDepositAt!)).map((r) => ({ ...r, value: Math.round((now - Date.parse(r.firstDepositAt!)) / 86_400_000) })),
+      protocols: top(depositors.filter((r) => r.protocols > 0), (r) => r.protocols * 1e9 + r.depositUsd).map((r) => ({ ...r, value: r.protocols })),
+    },
+  };
+}
+
 export const journeysSchema = filtersSchema;
 
 export async function journeys(filters: Filters) {
   const w = windowOf(filters);
-  const [drop, first, weeks, segments] = await Promise.all([dropoff(filters), firstDeposit(filters), cohorts(filters), segmentCounts(filters)]);
-  return { window: { from: w.fromDay, to: w.toDay, days: w.days }, dropoff: drop, firstDeposit: first, cohorts: weeks, segments };
+  const [drop, first, weeks, segments, money] = await Promise.all([dropoff(filters), firstDeposit(filters), cohorts(filters), segmentCounts(filters), leaversAndTop(filters)]);
+  return { window: { from: w.fromDay, to: w.toDay, days: w.days }, dropoff: drop, firstDeposit: first, cohorts: weeks, segments, ...money };
 }
