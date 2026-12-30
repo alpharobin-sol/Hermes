@@ -25,6 +25,20 @@ export default function Contact() {
         </p>
       </Section>
 
+      <Section slug="contact" id="security">
+        <p>
+          Found a security bug in the site, the app or the API? Email{" "}
+          <a href="mailto:team@hermesagg.xyz?subject=Security" className={LINK}>
+            team@hermesagg.xyz
+          </a>{" "}
+          with &quot;Security&quot; in the subject. Say what you found, how to reproduce it and what it could put at risk.
+        </p>
+        <p>
+          Please keep it private until it is fixed, and test only with your own wallet. Never send a seed phrase or a private
+          key. Hermes has no paid bug bounty today.
+        </p>
+      </Section>
+
       <Section slug="contact" id="tala">
         <p>
           In the Telegram group, Tala, Hermes&apos;s bot, welcomes new members, removes scams, posts the token&apos;s buys and answers requests for links: send /links for every Hermes link, or /app, /docs, /api, /routes or /x for one. Tala also sends{" "}

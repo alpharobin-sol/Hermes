@@ -98,7 +98,6 @@ export default function MarketCheck() {
           do.
         </p>
         <List>
-          <li>The record is kept in memory for a day. After a restart, Hermes waits for 6 hours of readings before it judges.</li>
           <li>Pools that held under 1,000 SOL at their high are too thin to judge.</li>
         </List>
       </Section>

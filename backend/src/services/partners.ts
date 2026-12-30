@@ -5,7 +5,7 @@ import { protocolInfo } from './reporting';
 
 /**
  * PARTNERS AND THEIR KEYS
- * A partner is a protocol Hermes routes to that reads the activity Hermes sends into it (docs/PARTNERS.md). No
+ * A partner is a protocol Hermes routes to that reads the activity Hermes sends into it (the private notes). No
  * sign-in: a Hermes admin makes the partner, picks its protocols and issues it a key (owner's review, 15 Dec 2026).
  * Only a hash of each key is kept; the key is shown once. Every request reads the key, its partner and its protocols
  * from the database, so a suspended partner or a revoked key is refused on the next request.

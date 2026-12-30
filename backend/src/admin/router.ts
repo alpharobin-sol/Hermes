@@ -1164,7 +1164,7 @@ router.delete('/api/webhooks/:id', requireAdmin('owner'), async (req: AdminReque
   }
 });
 
-// ---------- Partners: the partner API's keys and scope (docs/PARTNERS.md) ----------
+// ---------- Partners: the partner API's keys and scope (the private notes) ----------
 
 const protocolIds = z
   .array(z.string().trim().toLowerCase().regex(/^[a-z0-9][a-z0-9-]{1,39}$/, 'A protocol id is lowercase letters, numbers and dashes'))

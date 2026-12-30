@@ -7,7 +7,7 @@ import { getRoute, InputToken, RouteConfig, TOKENS } from '../registry/routes';
 
 /**
  * REPORTING LEGS
- * Each transaction Hermes builds as one leg per protocol it touches (docs/PARTNERS.md, section 4), so a protocol sees
+ * Each transaction Hermes builds as one leg per protocol it touches (the private notes), so a protocol sees
  * what Hermes sent into it and took out of it:
  *   deposit, split part, Pay with      in  to the route's protocol
  *   withdrawal                         out of the route's protocol
