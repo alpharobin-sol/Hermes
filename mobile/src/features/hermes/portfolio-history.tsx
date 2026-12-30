@@ -1,7 +1,10 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
+import { useMobileWallet } from '@wallet-ui/react-native-kit'
+import { useEffect, useState } from 'react'
 import { Linking, Pressable, View } from 'react-native'
 
-import { Hermes, type WalletHistoryItem } from './api'
+import { HERMES_API, type WalletHistoryItem } from './api'
+import { forgetPass, onPass, passFromSignature, storedPass } from './history-pass'
 import { amountText, usdText } from './format'
 import { type, useTheme } from './theme'
 import { Button, Logo, Plaque, SectionHead, Txt } from './ui'
@@ -9,6 +12,24 @@ import { Button, Logo, Plaque, SectionHead, Txt } from './ui'
 // What the wallet did through Hermes, as on the website's Portfolio: deposits, splits, withdrawals, Reroutes, swaps,
 // gifts and claims that reached the chain, newest first, each opening its transaction on Solscan. Hermes's record
 // began on 14 Dec 2026, so nothing before it shows.
+//
+// Only the wallet's owner sees it: the wallet signs a short text once (no transaction, no fee), Hermes checks it and
+// hands back a pass for 7 days, kept on this phone. Without it the API shows nothing.
+
+class SignRequired extends Error {}
+
+async function page(address: string, pass: string, before?: string) {
+  const res = await fetch(`${HERMES_API}/api/portfolio/${address}/history${before ? `?before=${before}` : ''}`, {
+    headers: { accept: 'application/json', 'x-history-pass': pass },
+  })
+  if (res.status === 401) {
+    forgetPass(address)
+    throw new SignRequired()
+  }
+  const json = await res.json().catch(() => ({}))
+  if (!res.ok || !json?.success) throw new Error(json?.error ?? "Your history didn't load.")
+  return json.history as { items: WalletHistoryItem[]; next: string | null } | null
+}
 
 function when(at: string): string {
   const date = new Date(at)
@@ -35,13 +56,50 @@ function title(item: WalletHistoryItem): string {
 
 export function PortfolioHistory({ address }: { address: string }) {
   const { c } = useTheme()
+  const { signMessage } = useMobileWallet()
+  const [pass, setPass] = useState<string | null>(() => storedPass(address))
+  const [signing, setSigning] = useState(false)
+  const [signError, setSignError] = useState<string | null>(null)
+  // A pass that arrives while Portfolio is open (a sign-in, a transaction that just landed) opens History at once
+  useEffect(() => {
+    return onPass((from) => from === address && setPass(storedPass(address)))
+  }, [address])
   const history = useInfiniteQuery({
-    queryKey: ['hermes', 'history', address],
-    queryFn: ({ pageParam }) => Hermes.walletHistory(address, pageParam),
+    queryKey: ['hermes', 'history', address, pass],
+    enabled: !!pass,
+    retry: (count, error) => !(error instanceof SignRequired) && count < 2,
+    queryFn: async ({ pageParam }) => {
+      try {
+        return await page(address, pass!, pageParam)
+      } catch (error) {
+        if (error instanceof SignRequired) setPass(null)
+        throw error
+      }
+    },
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page?.next ?? undefined,
   })
-  const items = history.data?.pages.flatMap((page) => page?.items ?? []) ?? []
+  const items = history.data?.pages.flatMap((entry) => entry?.items ?? []) ?? []
+
+  const sign = async () => {
+    setSigning(true)
+    setSignError(null)
+    try {
+      const message = `Hermes: show my history\nWallet: ${address}\nIssued: ${new Date().toISOString()}`
+      const signed = await signMessage(new TextEncoder().encode(message))
+      // Some wallets hand back the text with the signature after it: the signature is the last 64 bytes
+      await passFromSignature(address, message, signed.slice(-64))
+    } catch (error) {
+      const text = error instanceof Error ? error.message : ''
+      setSignError(
+        /reject|declin|denied|cancel/i.test(text)
+          ? 'You declined in your wallet. Nothing was shared.'
+          : text || 'Signing didn’t finish. Try again.',
+      )
+    } finally {
+      setSigning(false)
+    }
+  }
 
   return (
     <View style={{ gap: 12, marginTop: 8 }}>
@@ -50,7 +108,18 @@ export function PortfolioHistory({ address }: { address: string }) {
         <Txt muted style={type.micro}>
           Since 14 Dec 2026
         </Txt>
-        {history.isLoading ? (
+        {!pass ? (
+          <View style={{ gap: 10 }}>
+            <Txt muted style={type.small}>
+              Only you can see your history. Sign a short message with your wallet to show it. It’s not a transaction:
+              nothing moves and there’s no fee.
+            </Txt>
+            <Button kind="soft" size={36} style={{ alignSelf: 'flex-start' }} onPress={() => void sign()}>
+              {signing ? 'Waiting for your wallet…' : 'Sign to see your history'}
+            </Button>
+            {signError ? <Txt style={{ ...type.small, color: c.destructive }}>{signError}</Txt> : null}
+          </View>
+        ) : history.isLoading ? (
           <Txt muted style={type.small}>
             Loading…
           </Txt>

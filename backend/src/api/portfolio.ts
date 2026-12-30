@@ -5,6 +5,7 @@ import { getPortfolio } from '../services/portfolio';
 import { markWallet } from '../services/wallets';
 import { pool } from '../services/db';
 import { ROUTES, TOKENS, getRoute } from '../registry/routes';
+import { claimFromBuild, openPass, passHolds } from '../services/history-pass';
 
 const router = Router();
 
@@ -85,13 +86,47 @@ const ACTIONS: Record<string, string> = {
 };
 
 /**
- * GET /api/portfolio/:address/history?before=<id>
+ * GET /api/portfolio/:address/history?before=<id>, with the x-history-pass header from POST .../history/pass
  * Everything this wallet did through Hermes that reached the chain, newest first, 30 at a time: deposits, splits,
  * withdrawals, Reroutes, swaps, gifts and claims, each with what left and reached the wallet, its state and its
  * signature. From Hermes's own record of the transactions it built (services/transactions.ts), which began on
  * 14 Dec 2026, so nothing before it shows. Only transactions that reached the chain: every one of them is public on
  * Solana with Hermes's mark, so this shows nothing the chain doesn't. Builds never signed are left out.
  */
+// A History pass from a Hermes transaction the device built and the wallet signed, once it landed as built
+router.post('/history/claim', async (req: Request, res: Response) => {
+  res.set('Cache-Control', 'no-store');
+  const { id, signature } = req.body ?? {};
+  if (typeof id !== 'string' || id.length > 100 || typeof signature !== 'string' || !/^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(signature)) {
+    return res.status(400).json({ success: false, error: 'Unknown transaction' });
+  }
+  try {
+    const result = await claimFromBuild(id, signature);
+    if (result === 'pending') return res.status(202).json({ success: false, pending: true });
+    if (!result) return res.status(404).json({ success: false, error: 'Unknown transaction' });
+    return res.json({ success: true, ...result });
+  } catch {
+    return res.status(503).json({ success: false, error: 'Try again' });
+  }
+});
+
+router.post('/:address/history/pass', (req: Request, res: Response) => {
+  let address: string;
+  try {
+    address = new PublicKey(req.params.address).toBase58();
+  } catch {
+    return res.status(400).json({ success: false, error: 'Invalid wallet address' });
+  }
+  res.set('Cache-Control', 'no-store');
+  const { message, signature } = req.body ?? {};
+  if (typeof message !== 'string' || typeof signature !== 'string' || message.length > 300 || signature.length > 400) {
+    return res.status(400).json({ success: false, error: 'Sign the text from your wallet.' });
+  }
+  const result = openPass(address, message, signature);
+  if ('error' in result) return res.status(401).json({ success: false, error: result.error });
+  return res.json({ success: true, ...result });
+});
+
 router.get('/:address/history', async (req: Request, res: Response) => {
   let address: string;
   try {
@@ -100,6 +135,10 @@ router.get('/:address/history', async (req: Request, res: Response) => {
     return res.status(400).json({ success: false, error: 'Invalid wallet address' });
   }
   res.set('Cache-Control', 'no-store');
+  // Only the wallet's owner: a pass from a signed text (services/history-pass.ts)
+  if (!passHolds(address, req.get('x-history-pass') ?? undefined)) {
+    return res.status(401).json({ success: false, error: 'Sign with your wallet to see your history.', code: 'sign_required' });
+  }
   if (!pool) return res.json({ success: true, history: null });
   const before = Number(req.query.before);
   const limit = 30;

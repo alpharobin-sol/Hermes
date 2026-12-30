@@ -89,8 +89,12 @@ export default function PortfolioDocs() {
           signed doesn&apos;t show.
         </p>
         <p>
-          History starts on 14 December 2026, when Hermes began keeping these records. Every transaction in it is
-          public on Solana, so it shows nothing the chain doesn&apos;t.
+          Only you can see it, and it usually takes nothing extra. Wallets that can sign in (Phantom, Solflare and
+          most others) prove the wallet is yours as they connect, in the same approval. Any deposit, withdrawal or
+          Reroute you make through Hermes proves it too, once it lands. Only if neither has happened on that browser
+          or phone does History ask you to sign a short message: not a transaction, nothing moves and there&apos;s no
+          fee. The proof lasts 7 days there. History starts on 14 December 2026, when Hermes began keeping these
+          records.
         </p>
       </Section>
     </>

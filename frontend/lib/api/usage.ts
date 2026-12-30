@@ -1,4 +1,5 @@
 import { getFullUrl } from "./yield-api"
+import { claimAfterLanding } from "../history-pass"
 
 // How a signed transaction went out: Jito alone, Jito then the RPC too after 20 seconds, the RPC, or the wallet's own
 // send. Kept by signature for the report, so Hermes can measure how its swaps land (Engine IV).
@@ -39,6 +40,8 @@ function post(body: unknown): void {
 // route for the admin, and measures what its swap filled at and how it landed. It never holds up or fails a send.
 export function reportUsage(id: string | null | undefined, signature: string | null | undefined): void {
   if (!id || !signature) return
+  // Once it lands as built, it opens Portfolio's History for the wallet here with no extra signature
+  claimAfterLanding(id, signature)
   const landedMs = landedIn.get(signature)
   post({
     id,

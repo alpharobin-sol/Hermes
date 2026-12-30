@@ -3,6 +3,8 @@ import { noteMarketSource } from './market-source'
 
 // The Hermes API. The app never talks to CoinGecko itself: Hermes holds the CoinGecko key on its server and answers
 // with the data and its credit, so no key ships in the APK.
+import { claimAfterLanding } from './history-pass'
+
 export const HERMES_API = (process.env.EXPO_PUBLIC_HERMES_API_URL || 'https://api.hermesagg.xyz').replace(/\/$/, '')
 export const HERMES_SITE = 'https://www.hermesagg.xyz'
 
@@ -442,11 +444,6 @@ export const Hermes = {
     })),
   // What the wallet holds in each route Hermes lists. The address goes to Hermes for this read only and isn't stored.
   // What Hermes's route choice saved this wallet on deposits that landed, against the next best path it quoted
-  walletHistory: (address: string, before?: string) =>
-    get<{ items: WalletHistoryItem[]; next: string | null } | null>(
-      `/api/portfolio/${address}/history${before ? `?before=${before}` : ''}`,
-      (json) => json.history,
-    ),
   saved: (address: string) =>
     get<{ usd: number; routed: number; deposits: number } | null>(
       `/api/portfolio/${address}/saved`,
@@ -492,6 +489,8 @@ export const Hermes = {
   // Tells Hermes a transaction it built was signed, so it can measure the swap's fill (Engine IV). Never the wallet.
   reportUsage: (id: string | null | undefined, signature: string) => {
     if (!id) return
+    // Once it lands as built, it opens Portfolio's History for the wallet on this phone with no extra signature
+    claimAfterLanding(id, signature)
     void fetch(`${HERMES_API}/api/usage/report`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

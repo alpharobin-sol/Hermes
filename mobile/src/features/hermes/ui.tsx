@@ -28,6 +28,7 @@ import { shortAddress, stateWords } from './format'
 import { fonts, MAT, motion, radius, tabular, type, useTheme } from './theme'
 import { WING_PATH, WORD_PATH } from './wordmark-path'
 import { useGetPrimarySkrDomain } from '@/features/wallet/data-access/use-get-primary-skr-domain'
+import { useHermesConnect } from './history-pass'
 
 // Hermes's brand kit for the app, after design-system/ and the website: the plaque and the arch, Roman capitals over
 // each section, pills for every button and toggle, protocol logos in circles, and live numbers in Inter's tabular
@@ -931,7 +932,8 @@ export function Screen({
 export function AppHeader() {
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
-  const { account, connect } = useMobileWallet()
+  const { account } = useMobileWallet()
+  const connect = useHermesConnect()
   const domain = useGetPrimarySkrDomain(account?.address)
   // The SNS or AllDomains name, as the website's header shows it, when there's no .skr name
   const named = useQuery({

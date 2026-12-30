@@ -7,6 +7,7 @@ import { FactTiles, type MarketFact } from './route-facts'
 import { full, useHoldBacks, type SolReservePart } from './route-data'
 import { type } from './theme'
 import { Button, Plaque, SectionHead, Txt } from './ui'
+import { useHermesConnect } from './history-pass'
 
 // What a deposit into the route costs and keeps back, part by part, as in the website's route details
 // (frontend/components/app/hold-back.tsx). Counted for the connected wallet when it is known (an account it already
@@ -64,7 +65,8 @@ function describe(part: SolReservePart, route: Route): MarketFact {
 }
 
 export function DepositCosts({ route }: { route: Route }) {
-  const { account, connect } = useMobileWallet()
+  const { account } = useMobileWallet()
+  const connect = useHermesConnect()
   const [connecting, setConnecting] = useState(false)
   const address = account?.address ? String(account.address) : undefined
   const mine = useHoldBacks(address)

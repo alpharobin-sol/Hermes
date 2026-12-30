@@ -26,6 +26,7 @@ import {
 } from '@/features/hermes/solana'
 import { fonts, radius, tabular, type, useTheme } from '@/features/hermes/theme'
 import { Button, Field, Loading, Logo, Notice, Page, Row, Serif, Txt } from '@/features/hermes/ui'
+import { useHermesConnect } from '@/features/hermes/history-pass'
 
 type PartStatus = 'waiting' | 'sending' | 'landed' | 'failed'
 
@@ -45,7 +46,8 @@ type SplitStatus = 'ready' | 'building' | 'signing' | 'landing' | 'done' | 'part
 export default function SplitScreen() {
   const { c } = useTheme()
   const params = useLocalSearchParams<{ token?: string; ids?: string; amounts?: string }>()
-  const { account, connect, signAndSendTransactions } = useMobileWallet()
+  const { account, signAndSendTransactions } = useMobileWallet()
+  const connect = useHermesConnect()
   const queryClient = useQueryClient()
   const routes = useRoutes()
   // The parts as they stood when the screen opened: what you review is what gets built
