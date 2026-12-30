@@ -782,7 +782,7 @@ function History({ route }: { route: YieldRoute }) {
 function SplitDetail({ routes }: { routes: YieldRoute[] }) {
   return (
     <div className="px-4 py-5 @md:px-5 @2xl:px-6">
-      <h2 className="text-title font-semibold">Split across {routes.length} top rated routes</h2>
+      <h2 className="text-title font-semibold">Split across {routes.length} {routes.every(isTopRated) ? "top rated" : "best-scoring"} routes</h2>
       <p className="mt-1 text-small text-muted-foreground">An even share in each. Pick one route in the list to end the split.</p>
       <div className="mt-4 overflow-x-auto">
         <table className="w-full border-collapse text-small">

@@ -11,7 +11,7 @@ import { Hermes, type DepositQuote, type Route, type SplitBuild } from '@/featur
 import { useRoutes } from '@/features/hermes/data'
 import { amountText, pctText } from '@/features/hermes/format'
 import { markStep } from '@/features/hermes/onboarding'
-import { incidentNote, TOKENS, type DepositToken } from '@/features/hermes/routes'
+import { incidentNote, isTopRated, TOKENS, type DepositToken } from '@/features/hermes/routes'
 import { Amount, Side, SolscanLink } from '@/features/hermes/sign'
 import {
   decodeTransaction,
@@ -272,7 +272,7 @@ export default function SplitScreen() {
     >
       <View style={{ gap: 2 }}>
         <Serif size="title" style={{ lineHeight: 26 }}>
-          Split across Top rated
+          {list.every((r) => r && isTopRated(r)) ? 'Split across Top rated' : 'Split across the best scored'}
         </Serif>
         <Txt muted style={type.small}>{`${list.length} routes · even parts · one approval`}</Txt>
       </View>

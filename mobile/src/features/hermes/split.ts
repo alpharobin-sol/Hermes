@@ -8,11 +8,22 @@ import { compareRoutes, DECIMALS, isTopRated, routePaused, type DepositToken } f
 
 export type SplitSize = 2 | 3
 
-// The routes a split can go into: top rated, open for deposits, in the app's default order
+// The lowest Safety Score a split takes when a token has fewer than two top rated routes
+export const SPLIT_FALLBACK_MIN = 60
+
+// The routes a split can go into, in the app's default order: top rated ones when the token has two or more, else
+// the best-scoring routes from 60 up that aren't high risk (as on the website)
 export function splitCandidates(routes: Route[]): Route[] {
-  return routes
-    .filter((route) => route.deposit !== null && !routePaused(route) && isTopRated(route))
+  const open = routes.filter((route) => route.deposit !== null && !routePaused(route))
+  const top = open.filter(isTopRated)
+  if (top.length >= 2) return top.sort(compareRoutes)
+  return open
+    .filter((route) => !!route.safety && route.safety.score >= SPLIT_FALLBACK_MIN && route.risk !== 'high')
     .sort(compareRoutes)
+}
+
+export function splitTopRated(routes: Route[]): boolean {
+  return routes.length > 0 && routes.every(isTopRated)
 }
 
 // Even parts in the token's smallest unit, the last taking what rounding leaves, so the parts add up to exactly what
