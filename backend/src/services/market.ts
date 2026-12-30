@@ -4,7 +4,7 @@ import { logger } from '../utils/logger';
 import { KAMINO_MAIN_MARKET, PROJECT0_GROUP, HERMES_ROUTES, RouteConfig, TOKENS } from '../registry/routes';
 import { cached, Cached } from './cache';
 import { dbReady, pool } from './db';
-import { jupiterBase, jupiterHeaders } from './jupiter';
+import { jupiterLendGet } from './jupiter';
 import { BANK_STATES, readBank, readBankConfig } from './project0';
 import { readPrime } from './hastra';
 import { readOnre } from './onre';
@@ -737,14 +737,12 @@ const project0 = cached(
 
 // ---------- Jupiter Lend ----------
 
-const jupiterLendBase = () => process.env.JUPITER_LEND_API_URL || jupiterBase('lend/v1');
-const jupiterLendHeaders = () => jupiterHeaders(jupiterLendBase());
 
 // Keyed by token mint: what a jl token is worth, from Jupiter Lend's earn API
 const jupiterLendEarn = cached(
   'Jupiter Lend share values',
   async () => {
-    const { data } = await http.get(`${jupiterLendBase()}/earn/tokens`, { headers: jupiterLendHeaders() });
+    const data = await jupiterLendGet('earn/tokens');
     const out = new Map<string, Reading>();
     for (const token of Array.isArray(data) ? data : []) {
       const route = HERMES_ROUTES.find((r) => r.source.kind === 'jupiter-lend' && r.source.mint === token.assetAddress);
@@ -771,7 +769,7 @@ const jupiterLendEarn = cached(
 const jupiterLendBorrowers = cached(
   'Jupiter Lend borrowers',
   async () => {
-    const { data } = await http.get(`${jupiterLendBase()}/borrow/vaults`, { headers: jupiterLendHeaders() });
+    const data = await jupiterLendGet('borrow/vaults');
     const vaults: any[] = Array.isArray(data) ? data : [];
     const out = new Map<string, Reading>();
     for (const route of HERMES_ROUTES.filter((r) => r.source.kind === 'jupiter-lend')) {

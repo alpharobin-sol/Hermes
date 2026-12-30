@@ -10,7 +10,7 @@ import { epochStarts } from './epochs';
 import { epochEndValues, EpochValue, recordEpochEnds, tokenValueSeries } from './history';
 import { readPrime } from './hastra';
 import { readOnre } from './onre';
-import { jupiterBase, jupiterHeaders } from './jupiter';
+import { jupiterLendGet } from './jupiter';
 import { readBank } from './project0';
 
 /**
@@ -528,9 +528,8 @@ const project0Rates = rateSource('Project 0 on chain', async () => {
 
 // Keyed by token mint
 const jupiterLendRates = rateSource('Jupiter Lend', async () => {
-  const url = `${process.env.JUPITER_LEND_API_URL || jupiterBase('lend/v1')}/earn/tokens`;
-  const response = await http.get(url, { headers: jupiterHeaders(url) });
-  const tokens: any[] = Array.isArray(response.data) ? response.data : [];
+  const data = await jupiterLendGet('earn/tokens');
+  const tokens: any[] = Array.isArray(data) ? data : [];
   const rates: RateMap = new Map();
   const now = Date.now();
 
