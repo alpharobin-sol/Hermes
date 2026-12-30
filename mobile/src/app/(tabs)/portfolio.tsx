@@ -26,6 +26,7 @@ import {
   type HeldPortfolio,
   type HeldPosition,
 } from '@/features/hermes/positions'
+import { PortfolioHistory } from '@/features/hermes/portfolio-history'
 import { SentLinks } from '@/features/hermes/sent-links'
 import { errorText, isDeclined } from '@/features/hermes/solana'
 import { fonts, radius, tabular, type, useTheme } from '@/features/hermes/theme'
@@ -247,6 +248,8 @@ export default function PortfolioScreen() {
               ) : null}
             </View>
           ) : null}
+
+          <PortfolioHistory address={address} />
 
           <SentLinks onChanged={refresh} />
 

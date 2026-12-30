@@ -184,8 +184,9 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "what", title: "What Portfolio shows" },
           { id: "earned", title: "How earned is counted" },
           { id: "yield-or-price", title: "Yield or SOL's price" },
+          { id: "history", title: "History" },
         ],
-        keywords: "positions balance earnings yield price dollars",
+        keywords: "positions balance earnings yield price dollars history activity transactions",
       },
       {
         slug: "withdrawing",

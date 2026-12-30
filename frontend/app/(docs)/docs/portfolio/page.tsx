@@ -77,6 +77,22 @@ export default function PortfolioDocs() {
           left out: Kamino&apos;s record of a position has no deposit dates.
         </p>
       </Section>
+      <Section slug="portfolio" id="history">
+        <p>
+          History, under your positions, lists everything you did through Hermes that reached the chain, newest first:
+          deposits, split deposits, withdrawals, Reroutes, swaps (the swap in a Pay with, or in a withdrawal into
+          another token), gifts sent and gifts claimed.
+        </p>
+        <p>
+          Each line says what left your wallet and what arrived, its value in dollars when Hermes built it, and when.
+          A transaction that failed on the chain says so. Tap a line to open it on Solscan. A transaction you never
+          signed doesn&apos;t show.
+        </p>
+        <p>
+          History starts on 14 December 2026, when Hermes began keeping these records. Every transaction in it is
+          public on Solana, so it shows nothing the chain doesn&apos;t.
+        </p>
+      </Section>
     </>
   )
 }
