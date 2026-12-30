@@ -107,7 +107,7 @@ A release, step by step:
 
    Run each line alone: a second pasted line can land in the password prompt.
 
-4. Publish a GitHub release tagged `hermes-android-vX.Y.Z` with the signed APK, then upload the same APK to the
+4. Publish a release tagged `hermes-android-vX.Y.Z` on `alpharobin-sol/hermes-android` (the public downloads repo) with the signed APK, then upload the same APK to the
    Publisher Portal.
 
 What's New for 1.0.1 (versionCode 2), for the portal's release form:
@@ -147,15 +147,15 @@ old version keep the old code. Settings shows "updated" and the date beside the 
 
 Keep `mobile/package.json` and its lock at the versions the APK was built with: a bumped package with native code changes the fingerprint and the update is refused (27 Dec 2026, after Dependabot's #213 did that). Raise them with the next APK.
 
-One click (27 Dec 2026): on GitHub, Actions → Publish Android update → Run workflow (publish, dry-run or rollback). It runs steps 2 to 4 below on `main` on GitHub's servers and opens the manifest PR; merge it and the site's deploy turns the update on. The steps by hand:
+One click (27 Dec 2026): on GitHub, Actions → Publish Android update → Run workflow (publish, dry-run or rollback). It uploads with the `ANDROID_RELEASES_TOKEN` secret, a fine-grained token with Contents read and write on `hermes-android` alone. It runs steps 2 to 4 below on `main` on GitHub's servers and opens the manifest PR; merge it and the site's deploy turns the update on. The steps by hand:
 
 1. Merge the change to `main` as usual, and check it in the web preview.
 2. On a checkout of `main`, in `mobile/`: `node scripts/publish-update.mjs --dry-run` exports the bundle and says what
    would go out. It refuses when the checkout's native fingerprint differs from the APK's in `store/runtimes.json`: then
    the change needs a new APK.
-3. `node scripts/publish-update.mjs` uploads the files to the GitHub pre-release `hermes-android-updates-<version>`
+3. `node scripts/publish-update.mjs` uploads the files to the pre-release `hermes-android-updates-<version>` on `alpharobin-sol/hermes-android`
    (named by SHA-256, only those it lacks), reads each back and checks its hash, then writes the manifest into
-   `frontend/lib/android-updates.json`. Needs `gh` signed in with write access to the repo.
+   `frontend/lib/android-updates.json`. Needs `gh` signed in with write access to that repo.
 4. Commit that file on a branch and merge it through a PR. Phones get the update once Vercel deploys it.
 5. To undo: `node scripts/publish-update.mjs --rollback`, then merge that file the same way. Phones go back to the code
    their APK shipped with, at their next two launches. Publishing again moves them forward.
@@ -166,6 +166,6 @@ APK is built, never from a build older than it.
 The trust root is the site's deploy: the manifest names each file's SHA-256, and the app refuses a file that doesn't
 match. Updates are not code-signed: that needs a certificate inside the APK and its key kept outside the repo.
 
-Releases: [1.0.0](https://github.com/alpharobin-sol/Hermes/releases/tag/hermes-android-v1.0.0) (9 Dec 2026),
-[1.0.1](https://github.com/alpharobin-sol/Hermes/releases/tag/hermes-android-v1.0.1) (once the owner signs and publishes
+Releases: [1.0.0](https://github.com/alpharobin-sol/hermes-android/releases/tag/hermes-android-v1.0.0) (9 Dec 2026),
+[1.0.1](https://github.com/alpharobin-sol/hermes-android/releases/tag/hermes-android-v1.0.1) (once the owner signs and publishes
 it).

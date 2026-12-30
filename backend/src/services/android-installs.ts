@@ -108,6 +108,9 @@ export interface ApkDownloads {
 
 let github: { at: number; value: ApkDownloads[] | null } = { at: 0, value: null };
 
+// Downloads counted on the main repo before the files moved to hermes-android (30 Dec 2026)
+const BEFORE_MOVE: Record<string, number> = { '1.0.0': 4, '1.0.2': 8 };
+
 /** Each release's APK and its downloads. The updates' pre-releases hold no APK, so they never count. */
 export function apkDownloads(releases: unknown): ApkDownloads[] {
   if (!Array.isArray(releases)) return [];
@@ -125,12 +128,12 @@ async function githubDownloads(): Promise<ApkDownloads[] | null> {
   if (Date.now() - github.at < (github.value ? 60 : 5) * 60_000) return github.value;
   github.at = Date.now();
   try {
-    const res = await fetch('https://api.github.com/repos/alpharobin-sol/Hermes/releases?per_page=100', {
+    const res = await fetch('https://api.github.com/repos/alpharobin-sol/hermes-android/releases?per_page=100', {
       headers: { accept: 'application/vnd.github+json', 'user-agent': 'hermes-api' },
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
-    github.value = apkDownloads(await res.json());
+    github.value = apkDownloads(await res.json()).map((apk) => ({ ...apk, downloads: apk.downloads + (BEFORE_MOVE[apk.version] ?? 0) }));
   } catch (error) {
     github.value = null;
     logger.info(`APK downloads not read: ${error instanceof Error ? error.message : error}`);

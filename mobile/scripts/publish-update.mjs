@@ -8,8 +8,8 @@
 //   node scripts/publish-update.mjs --stage <dir> # the files and manifest.json in <dir>, for a test server
 //                                                 # (HERMES_UPDATE_FILES_URL sets where the manifest says they are)
 //
-// The files go to a GitHub release of their own (hermes-android-updates-<version>, a pre-release), named by their
-// SHA-256. The manifest that says what runs goes in frontend/lib/android-updates.json, and reaches phones only once
+// The files go to a release of their own on the public downloads repo, alpharobin-sol/hermes-android
+// (hermes-android-updates-<version>, a pre-release), named by their SHA-256. The manifest that says what runs goes in frontend/lib/android-updates.json, and reaches phones only once
 // that change is merged through a PR and the site deploys: https://www.hermesagg.xyz/android/updates.
 //
 // An update must not need native code the APK lacks, or the app would fail to start. So the script compares this
@@ -27,7 +27,7 @@ import { fileURLToPath } from 'node:url'
 const MOBILE = join(dirname(fileURLToPath(import.meta.url)), '..')
 const UPDATES_JSON = join(MOBILE, '..', 'frontend', 'lib', 'android-updates.json')
 const RUNTIMES_JSON = join(MOBILE, 'store', 'runtimes.json')
-const REPO = process.env.HERMES_REPO || 'alpharobin-sol/Hermes'
+const REPO = process.env.HERMES_REPO || 'alpharobin-sol/hermes-android'
 const CLI = join(MOBILE, 'node_modules', 'expo-updates', 'bin', 'cli')
 
 const args = new Set(process.argv.slice(2))

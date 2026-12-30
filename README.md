@@ -11,7 +11,7 @@
 
 **Mainnet beta on Solana:** real funds · SOL, USDC and JupUSD · non-custodial · no Hermes fee today
 
-**[Hermes for Android](mobile/README.md)** on Solana Seeker: [download the APK](https://github.com/alpharobin-sol/Hermes/releases/tag/hermes-android-v1.0.2) or find it in the [Solana dApp Store](https://www.hermesagg.xyz/seeker)
+**[Hermes for Android](mobile/README.md)** on Solana Seeker: [download the APK](https://github.com/alpharobin-sol/hermes-android/releases/tag/hermes-android-v1.0.2) or find it in the [Solana dApp Store](https://www.hermesagg.xyz/seeker)
 
 Long Tail hackathon: [Screenshots](#screenshots) · [Set up](#set-up) · [How CoinGecko API is used](#how-coingecko-api-is-used) · [How Solana is used](#how-solana-is-used) · [Built from 1 December](#built-from-1-december-2026)
 
