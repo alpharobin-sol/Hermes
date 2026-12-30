@@ -664,7 +664,7 @@ const SCHEMA = `
     unique (transaction_id, token_mint)
   );
 
-  -- Partner reporting (15 Dec 2026, docs/PARTNERS.md; services/legs.ts): each transaction as one leg per protocol it
+  -- Partner reporting (15 Dec 2026, the private notes; services/legs.ts): each transaction as one leg per protocol it
   -- touches, in (a deposit, a Reroute's destination) or out (a withdrawal, a Reroute's source). method says how the leg
   -- reached the protocol, read from the chain: protocol_program (the protocol's own program ran with its pool, reserve,
   -- bank or token in the instruction), market_purchase or market_sale (its token reached or left the wallet through a

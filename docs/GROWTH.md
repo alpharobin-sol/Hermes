@@ -82,7 +82,7 @@ In order, each through the usual checks:
 
 1. Where your money goes: each route's programs and accounts with explorer links, on its route page and in the picked route's column. Verifiable, not claimed.
 2. A Security page in Docs: what Hermes checks before you sign (simulation, allow-lists, you the only signer, no keys), what it can't protect against, who operates it once the owner names the entity.
-3. The engine's change log (`docs/ENGINE.md`, Engine I): every change to a market's parameters, in public, with alerts for holders.
+3. The engine's change log (Engine I): every change to a market's parameters, in public, with alerts for holders.
 4. Funnel counts in the admin: the metrics above, aggregate and consent-gated.
 5. "What stopped you?" on closing the deposit dialog.
 6. Portfolio history and a statement to download.

@@ -33,7 +33,7 @@ import {
 } from "../ui"
 
 // Partners: protocols Hermes routes to that read the activity Hermes sends them through the partner API
-// (/partner-api/v1, docs/PARTNERS.md). No sign-in for partners: the owner makes the partner, picks its protocols,
+// (/partner-api/v1, the private notes). No sign-in for partners: the owner makes the partner, picks its protocols,
 // decides whether its answers carry wallet addresses and signatures, and issues its keys. Every change is audited.
 
 interface Protocol {

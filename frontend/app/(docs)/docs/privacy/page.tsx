@@ -219,7 +219,7 @@ export default function Privacy() {
             [
               "Your IP address",
               "Counts requests to stop floods, caps email sign-ups, and goes into the day's counts of API callers and Android phones (above), which keep no IP",
-              "In memory only, gone when the API restarts",
+              "In memory only, never saved to the database",
             ],
             [
               "An AI agent's name",
