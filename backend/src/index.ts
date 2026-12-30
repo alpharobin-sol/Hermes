@@ -35,6 +35,8 @@ import { warmStakeGeography } from './services/stake-geo';
 import { markUptime } from './services/uptime';
 import { adminEmails, adminSetupProblems } from './admin/auth';
 import { COMMIT } from './config/runtime';
+import { backfillSupply } from './services/supply-history';
+import { PERENA_SUPPLY } from './services/perena';
 
 const PORT = process.env.PORT || 3000;
 
@@ -82,6 +84,10 @@ function main() {
   // Solana's stake runs by country (read once now, then on the first visit after each hour)
   const solanaActivityTimer = startSolanaActivity();
   warmStakeGeography();
+  // Perena USD*: its supply over the last month, rebuilt once from the chain for the Safety Score's outflows
+  const supplyBackfill = () => void backfillSupply(PERENA_SUPPLY).catch(() => undefined);
+  setTimeout(supplyBackfill, 60_000);
+  setInterval(supplyBackfill, 6 * 60 * 60_000);
   // Phone alerts for watched routes and the public API's webhooks. Both checks run every 10 minutes and need
   // DATABASE_URL. Usage builds no one reported go after two hours, the public API's call counts are written, and the
   // uptime record is marked.

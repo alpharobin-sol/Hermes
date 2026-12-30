@@ -228,3 +228,11 @@ export async function quotePerenaDeposit(connection: Connection, usdcRaw: bigint
     .toDecimalPlaces(6, Decimal.ROUND_DOWN)
     .toFixed();
 }
+
+/** Where every USD* mint and burn passes, for its supply history (services/supply-history.ts) */
+export const PERENA_SUPPLY = {
+  routeId: 'perena-usd-star',
+  mint: USD_STAR.mint,
+  decimals: USD_STAR.decimals,
+  account: PERENA_VAULT.toBase58(),
+};
