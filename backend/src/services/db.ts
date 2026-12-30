@@ -274,6 +274,10 @@ const SCHEMA = `
     loss_share double precision
   );
 
+  -- Perena's first marks came from Perena's API, which rounds the price a unit under the vault's at times and read
+  -- as a fall on 30 Dec 2026; the vault's own price replaced it, so that mark starts again (only the old row matches)
+  delete from market_marks where route_id = 'perena-usd-star' and since < timestamptz '2026-12-30 15:30+00';
+
   -- Swap depth (services/depth.ts): what a Jupiter swap of each size returns, for each staking token both ways
   create table if not exists swap_depth (
     route_id text not null,
