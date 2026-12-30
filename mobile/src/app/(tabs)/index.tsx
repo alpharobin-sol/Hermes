@@ -64,6 +64,7 @@ import {
   useSpoken,
 } from '@/features/hermes/ui'
 import { createWatch, NearContext } from '@/features/hermes/when-near'
+import { useHermesConnect } from '@/features/hermes/history-pass'
 
 type Shown = 'top' | 'all'
 type SortBy = 'safety' | 'apy' | 'match'
@@ -88,7 +89,8 @@ export default function HomeScreen() {
   const routes = useRoutes()
   const status = useStatus()
   const focused = useIsFocused()
-  const { account, connect } = useMobileWallet()
+  const { account } = useMobileWallet()
+  const connect = useHermesConnect()
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null)
   const scrollY = useRef(0)
   const [near] = useState(createWatch)

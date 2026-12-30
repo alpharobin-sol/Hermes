@@ -1,11 +1,10 @@
-import { getBase58Decoder } from '@solana/kit'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Linking, Pressable, View } from 'react-native'
-import { createMMKV } from 'react-native-mmkv'
 
 import { HERMES_API, type WalletHistoryItem } from './api'
+import { forgetPass, onPass, passFromSignature, storedPass } from './history-pass'
 import { amountText, usdText } from './format'
 import { type, useTheme } from './theme'
 import { Button, Logo, Plaque, SectionHead, Txt } from './ui'
@@ -17,20 +16,6 @@ import { Button, Logo, Plaque, SectionHead, Txt } from './ui'
 // Only the wallet's owner sees it: the wallet signs a short text once (no transaction, no fee), Hermes checks it and
 // hands back a pass for 7 days, kept on this phone. Without it the API shows nothing.
 
-const storage = createMMKV({ id: 'hermes' })
-const passKey = (address: string) => `history.pass.${address}`
-
-function storedPass(address: string): string | null {
-  try {
-    const raw = storage.getString(passKey(address))
-    if (!raw) return null
-    const { pass, expires } = JSON.parse(raw)
-    return typeof pass === 'string' && Date.parse(expires) > Date.now() ? pass : null
-  } catch {
-    return null
-  }
-}
-
 class SignRequired extends Error {}
 
 async function page(address: string, pass: string, before?: string) {
@@ -38,7 +23,7 @@ async function page(address: string, pass: string, before?: string) {
     headers: { accept: 'application/json', 'x-history-pass': pass },
   })
   if (res.status === 401) {
-    storage.remove(passKey(address))
+    forgetPass(address)
     throw new SignRequired()
   }
   const json = await res.json().catch(() => ({}))
@@ -75,6 +60,10 @@ export function PortfolioHistory({ address }: { address: string }) {
   const [pass, setPass] = useState<string | null>(() => storedPass(address))
   const [signing, setSigning] = useState(false)
   const [signError, setSignError] = useState<string | null>(null)
+  // A pass that arrives while Portfolio is open (a sign-in, a transaction that just landed) opens History at once
+  useEffect(() => {
+    return onPass((from) => from === address && setPass(storedPass(address)))
+  }, [address])
   const history = useInfiniteQuery({
     queryKey: ['hermes', 'history', address, pass],
     enabled: !!pass,
@@ -98,15 +87,8 @@ export function PortfolioHistory({ address }: { address: string }) {
     try {
       const message = `Hermes: show my history\nWallet: ${address}\nIssued: ${new Date().toISOString()}`
       const signed = await signMessage(new TextEncoder().encode(message))
-      const res = await fetch(`${HERMES_API}/api/portfolio/${address}/history/pass`, {
-        method: 'POST',
-        headers: { accept: 'application/json', 'content-type': 'application/json' },
-        body: JSON.stringify({ message, signature: getBase58Decoder().decode(signed) }),
-      })
-      const json = await res.json().catch(() => ({}))
-      if (!res.ok || !json?.pass) throw new Error(json?.error ?? "Hermes couldn't check the signature. Try again.")
-      storage.set(passKey(address), JSON.stringify({ pass: json.pass, expires: json.expires }))
-      setPass(json.pass)
+      // Some wallets hand back the text with the signature after it: the signature is the last 64 bytes
+      await passFromSignature(address, message, signed.slice(-64))
     } catch (error) {
       const text = error instanceof Error ? error.message : ''
       setSignError(

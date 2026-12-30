@@ -49,6 +49,7 @@ import {
   useSpoken,
 } from '@/features/hermes/ui'
 import { edgeText, routerLabel } from '@/features/hermes/router-label'
+import { useHermesConnect } from '@/features/hermes/history-pass'
 
 // A deposit paid with another token than the route's own (Pay with), as in the website's PayDialog
 // (frontend/components/app/pay-dialog.tsx). One swap when Jupiter reaches the token the route puts in the wallet
@@ -74,7 +75,8 @@ type Status =
 export default function PayScreen() {
   const { c } = useTheme()
   const { id, amount, pay } = useLocalSearchParams<{ id: string; amount: string; pay: DepositToken }>()
-  const { account, connect, signAndSendTransaction, signAndSendTransactions } = useMobileWallet()
+  const { account, signAndSendTransaction, signAndSendTransactions } = useMobileWallet()
+  const connect = useHermesConnect()
   const queryClient = useQueryClient()
   const routes = useRoutes()
   const stable = useStable()

@@ -5,7 +5,7 @@ import { getPortfolio } from '../services/portfolio';
 import { markWallet } from '../services/wallets';
 import { pool } from '../services/db';
 import { ROUTES, TOKENS, getRoute } from '../registry/routes';
-import { openPass, passHolds } from '../services/history-pass';
+import { claimFromBuild, openPass, passHolds } from '../services/history-pass';
 
 const router = Router();
 
@@ -93,6 +93,23 @@ const ACTIONS: Record<string, string> = {
  * 14 Dec 2026, so nothing before it shows. Only transactions that reached the chain: every one of them is public on
  * Solana with Hermes's mark, so this shows nothing the chain doesn't. Builds never signed are left out.
  */
+// A History pass from a Hermes transaction the device built and the wallet signed, once it landed as built
+router.post('/history/claim', async (req: Request, res: Response) => {
+  res.set('Cache-Control', 'no-store');
+  const { id, signature } = req.body ?? {};
+  if (typeof id !== 'string' || id.length > 100 || typeof signature !== 'string' || !/^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(signature)) {
+    return res.status(400).json({ success: false, error: 'Unknown transaction' });
+  }
+  try {
+    const result = await claimFromBuild(id, signature);
+    if (result === 'pending') return res.status(202).json({ success: false, pending: true });
+    if (!result) return res.status(404).json({ success: false, error: 'Unknown transaction' });
+    return res.json({ success: true, ...result });
+  } catch {
+    return res.status(503).json({ success: false, error: 'Try again' });
+  }
+});
+
 router.post('/:address/history/pass', (req: Request, res: Response) => {
   let address: string;
   try {

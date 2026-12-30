@@ -7,6 +7,7 @@ import { Check, Wallet } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useWalletName } from "./use-wallet-name"
+import { holdAutoConnect, passFromSignature, signInInput } from "@/lib/history-pass"
 
 // The wallet adapter adds Mobile Wallet Adapter in a phone's own browser on Android: it opens whichever wallet app the
 // phone has (Phantom, Solflare, Seed Vault) to approve, then comes back here
@@ -27,7 +28,32 @@ export function ConnectWalletDialog({ open, onOpenChange }: { open: boolean; onO
   )
 
   // The provider's autoConnect connects once the selection lands. Calling connect() here would race it.
+  // A wallet that can sign in (Sign In With Solana) connects by signing in instead, in the same one approval, and that
+  // signature opens Portfolio's History for it with no extra step. Declining connects nothing, as a declined connect.
   const handleSelectWallet = (walletName: string) => {
+    const picked = all.find((w) => w.adapter.name === walletName)?.adapter
+    if (picked && "signIn" in picked && !picked.connected && wallet?.adapter.name !== walletName) {
+      onOpenChange(false)
+      holdAutoConnect(true)
+      select(walletName as any)
+      const signer = picked as typeof picked & {
+        signIn: (input: ReturnType<typeof signInInput>) => Promise<{ account: { address: string }; signedMessage: Uint8Array; signature: Uint8Array }>
+      }
+      signer
+        .signIn(signInInput())
+        .then((output) => {
+          void passFromSignature(output.account.address, new TextDecoder().decode(output.signedMessage), output.signature).catch(
+            () => undefined
+          )
+        })
+        .catch((err) => {
+          holdAutoConnect(false)
+          // Declined: nothing connects, as with a declined connect. Any other failure: connect the usual way.
+          if (!/reject|declin|denied|cancel/i.test(String(err?.message ?? err))) picked.connect().catch(() => undefined)
+        })
+        .finally(() => holdAutoConnect(false))
+      return
+    }
     if (wallet?.adapter.name === walletName) {
       // Already selected (e.g. the user rejected the first popup), so select() would be a no-op
       connect().catch((err) => console.warn("Wallet connection failed", err))

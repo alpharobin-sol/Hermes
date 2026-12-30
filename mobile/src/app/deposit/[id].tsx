@@ -50,6 +50,7 @@ import {
 import { PriceCheckRow } from '@/features/hermes/market-check'
 import { Amount, SeamArrow, SendState, Side, type SendStep as Step } from '@/features/hermes/sign'
 import { routerLabel } from '@/features/hermes/router-label'
+import { useHermesConnect } from '@/features/hermes/history-pass'
 
 const SHARES = [
   { label: '25%', share: 0.25 },
@@ -62,7 +63,8 @@ const SHARES = [
 export default function DepositScreen() {
   const { c } = useTheme()
   const { id, amount: preset } = useLocalSearchParams<{ id: string; amount?: string }>()
-  const { account, connect, signAndSendTransaction } = useMobileWallet()
+  const { account, signAndSendTransaction } = useMobileWallet()
+  const connect = useHermesConnect()
   const queryClient = useQueryClient()
   const routes = useRoutes()
   const status = useStatus()

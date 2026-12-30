@@ -1,5 +1,6 @@
 "use client"
 
+import { autoConnectAllowed } from "@/lib/history-pass"
 import { ReactNode, useEffect, useMemo, useRef } from "react"
 import { WalletAdapterNetwork } from "@solana/wallet-adapter-base"
 import { ConnectionProvider, WalletProvider, useWallet } from "@solana/wallet-adapter-react"
@@ -109,8 +110,9 @@ export default function WalletAdapterProvider({
 
   return (
     <ConnectionProvider endpoint={endpoint}>
-      {/* autoConnect lets select() connect the chosen wallet, and restores it on reload */}
-      <WalletProvider wallets={wallets} autoConnect>
+      {/* autoConnect lets select() connect the chosen wallet, and restores it on reload. It waits while a wallet
+          connects by signing in (lib/history-pass.ts), so that approval is the only one. */}
+      <WalletProvider wallets={wallets} autoConnect={autoConnectAllowed}>
         <WalletAnalytics />
         <WalletModalProvider>{children}</WalletModalProvider>
       </WalletProvider>

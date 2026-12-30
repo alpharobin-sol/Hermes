@@ -55,12 +55,14 @@ import {
 } from '@/features/hermes/ui'
 import { useGetPrimarySkrDomain } from '@/features/wallet/data-access/use-get-primary-skr-domain'
 import { useHasSeekerGenesisToken } from '@/features/wallet/data-access/use-has-seeker-genesis-token'
+import { useHermesConnect } from '@/features/hermes/history-pass'
 
 // What the connected wallet holds in each route Hermes lists, what it's worth and what it has earned, with Withdraw
 // and Reroute: the website's Portfolio on the phone. The address goes to Hermes for this read only and isn't stored
 // there. The phone keeps it while connected, for the home screen widget; Disconnect forgets it.
 export default function PortfolioScreen() {
-  const { account, connect, disconnect } = useMobileWallet()
+  const { account, disconnect } = useMobileWallet()
+  const connect = useHermesConnect()
   const queryClient = useQueryClient()
   const [connectError, setConnectError] = useState<string | null>(null)
   const [connecting, setConnecting] = useState(false)

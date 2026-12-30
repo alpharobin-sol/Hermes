@@ -26,6 +26,7 @@ import { SolscanLink } from '@/features/hermes/sign'
 import { decodeTransaction, errorText, isDeclined } from '@/features/hermes/solana'
 import { type, useTheme } from '@/features/hermes/theme'
 import { Button, LabelCaps, LinkRow, Loading, Logo, Notice, Page, Plaque, Serif, Txt } from '@/features/hermes/ui'
+import { useHermesConnect } from '@/features/hermes/history-pass'
 
 // Claims a gift someone sent through a claim link, as the website's claim page does (frontend/components/app/
 // claim-page.tsx). Paste the link: the key after the # stays on this phone, Hermes reads what the link holds by its
@@ -46,7 +47,8 @@ const usdText = (usd: number | null) =>
 
 export default function ClaimScreen() {
   const { c } = useTheme()
-  const { account, connect, signTransaction } = useMobileWallet()
+  const { account, signTransaction } = useMobileWallet()
+  const connect = useHermesConnect()
   const queryClient = useQueryClient()
   const wallet = useRef<LinkWallet | null>(null)
   const [view, setView] = useState<Step>({ kind: 'paste' })

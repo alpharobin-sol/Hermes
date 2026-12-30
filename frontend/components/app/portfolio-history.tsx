@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { ArrowUpRight } from "lucide-react"
-import bs58 from "bs58"
+import { PASS_EVENT, forgetPass, passFromSignature, storedPass } from "@/lib/history-pass"
 import { useWallet } from "@solana/wallet-adapter-react"
 import { cn } from "@/lib/utils"
 import { getFullUrl } from "@/lib/api/yield-api"
@@ -14,21 +14,8 @@ import { formatUsd } from "./portfolio"
 // swaps, gifts and claims that reached the chain, newest first, each with what left and reached the wallet and a
 // link to the transaction. Hermes's record began on 14 Dec 2026, so nothing before it shows.
 //
-// Only the wallet's owner sees it: the wallet signs a short text once (no transaction, no fee), Hermes checks it and
-// hands back a pass for 7 days, kept in this browser (hermes.history.<address>). Without it the API shows nothing.
-
-const passKey = (address: string) => `hermes.history.${address}`
-
-function storedPass(address: string): string | null {
-  try {
-    const raw = localStorage.getItem(passKey(address))
-    if (!raw) return null
-    const { pass, expires } = JSON.parse(raw)
-    return typeof pass === "string" && Date.parse(expires) > Date.now() ? pass : null
-  } catch {
-    return null
-  }
-}
+// Only the wallet's owner sees it, with a pass kept in this browser (lib/history-pass.ts). It usually comes with no
+// extra step: signing in as the wallet connects, or any Hermes transaction made here. Otherwise one short signature.
 
 interface Moved {
   symbol: string | null
@@ -105,7 +92,7 @@ export function PortfolioHistory({ address }: { address: string }) {
       })
       const body = await response.json()
       if (response.status === 401) {
-        localStorage.removeItem(passKey(address))
+        forgetPass(address)
         throw new SignRequired()
       }
       if (!response.ok || !body?.success) throw new Error(body?.error ?? "History didn't load")
@@ -116,9 +103,16 @@ export function PortfolioHistory({ address }: { address: string }) {
 
   // A pass kept from before opens History at once; without one it waits for the wallet's signature
   useEffect(() => {
-    const kept = storedPass(address)
-    setPass(kept)
-    setNeedsSign(!kept)
+    const take = () => {
+      const kept = storedPass(address)
+      setPass(kept)
+      setNeedsSign(!kept)
+    }
+    take()
+    // A pass that arrives while Portfolio is open (a transaction that just landed, a sign-in) opens History at once
+    const arrived = (event: Event) => (event as CustomEvent).detail === address && take()
+    window.addEventListener(PASS_EVENT, arrived)
+    return () => window.removeEventListener(PASS_EVENT, arrived)
   }, [address])
 
   const sign = async () => {
@@ -131,15 +125,7 @@ export function PortfolioHistory({ address }: { address: string }) {
     try {
       const message = `Hermes: show my history\nWallet: ${address}\nIssued: ${new Date().toISOString()}`
       const signature = await signMessage(new TextEncoder().encode(message))
-      const response = await fetch(getFullUrl(`/api/portfolio/${address}/history/pass`), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, signature: bs58.encode(signature) }),
-      })
-      const body = await response.json()
-      if (!response.ok || !body?.pass) throw new Error(body?.error ?? "Hermes couldn't check the signature. Try again.")
-      localStorage.setItem(passKey(address), JSON.stringify({ pass: body.pass, expires: body.expires }))
-      setPass(body.pass)
+      await passFromSignature(address, message, signature)
       setNeedsSign(false)
     } catch (error) {
       const text = error instanceof Error ? error.message : ""
