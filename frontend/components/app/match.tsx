@@ -11,6 +11,7 @@ import { isTopRated } from "@/lib/top-rated"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { SlidingToggle } from "@/components/ui/sliding-toggle"
 import { HORIZONS, estimatedReturn, type Horizon } from "./live-quotes"
+import { radioKeys, radioTab } from "./spoken"
 
 // Match: three answers (how much risk, how long, how soon the money may be needed) pick the routes that fit, ranked by
 // what each leaves over that time at today's APY once the exit cost is taken off. The shorter the stay, the more a
@@ -148,8 +149,8 @@ function Question<T extends string>({
   return (
     <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
       <legend className="label-caps mb-2 p-0 text-micro">{title}</legend>
-      <div role="radiogroup" aria-label={title} className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
-        {options.map((option) => {
+      <div role="radiogroup" onKeyDown={radioKeys} aria-label={title} className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+        {options.map((option, index) => {
           const selected = option.value === value
           return (
             <button
@@ -157,6 +158,7 @@ function Question<T extends string>({
               type="button"
               role="radio"
               aria-checked={selected}
+              tabIndex={radioTab(selected, index, !options.some((o) => o.value === value))}
               onClick={() => onChange(option.value)}
               className={cn(
                 "flex min-h-11 flex-col items-start gap-0.5 rounded-row border px-3 py-2 text-left transition-colors",

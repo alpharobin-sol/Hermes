@@ -78,7 +78,7 @@ const prices: Cached<Map<string, MarketPrice>> = cached(
     if (!byMint.size) throw new CoinGeckoError('CoinGecko simple/price: no prices for the market check', null);
     return byMint;
   },
-  { ttlMs: coingeckoPlan() === 'keyless' ? 5 * MINUTE : MINUTE, maxStaleMs: 15 * MINUTE, retryAfterMs: MINUTE }
+  { ttlMs: coingeckoPlan() === 'demo' ? 5 * MINUTE : MINUTE, maxStaleMs: 15 * MINUTE, retryAfterMs: MINUTE }
 );
 
 /**
@@ -209,7 +209,7 @@ function checkedTokens(route: RouteConfig): { token: RegistryToken; role: 'depos
 async function tokenControl(route: RouteConfig, token: RegistryToken, role: 'deposit' | 'hold'): Promise<TokenControl> {
   const pool = role === 'hold' ? stakePoolOf(route) : null;
   const [info, read, poolAuthority] = await Promise.all([
-    coingeckoPlan() === 'keyless' ? Promise.resolve(undefined) : quiet(infoOf(token.mint)),
+    quiet(infoOf(token.mint)),
     quiet(mintRead(token.mint)),
     pool ? quiet(stakePoolAuthority(pool)) : Promise.resolve(undefined),
   ]);
@@ -329,7 +329,7 @@ let lastLiquidityRead = 0;
 let readingLiquidity = false;
 
 export async function readExitLiquidity(): Promise<void> {
-  if (coingeckoPlan() === 'keyless' || readingLiquidity || Date.now() - lastLiquidityRead < READ_EVERY_MS) return;
+  if (readingLiquidity || Date.now() - lastLiquidityRead < READ_EVERY_MS) return;
   readingLiquidity = true;
   lastLiquidityRead = Date.now();
   try {
@@ -412,9 +412,9 @@ export interface MarketCheck {
 }
 
 function why(error: unknown): string {
-  if (error instanceof CoinGeckoError && (error.status === 401 || error.status === 403)) return "Markets need Hermes's CoinGecko key.";
-  if (error instanceof CoinGeckoError && error.status === 429) return 'CoinGecko is limiting requests. Markets will be back shortly.';
-  return "Markets didn't load from CoinGecko. Try again shortly.";
+  if (error instanceof CoinGeckoError && (error.status === 401 || error.status === 403)) return "Markets aren't available right now.";
+  if (error instanceof CoinGeckoError && error.status === 429) return 'The market data source is limiting requests. Markets will be back shortly.';
+  return "Markets didn't load. Try again shortly.";
 }
 
 export async function marketCheck(routeId: string): Promise<MarketCheck | null> {
@@ -428,7 +428,7 @@ export async function marketCheck(routeId: string): Promise<MarketCheck | null> 
     try {
       const id = (await coinIdsByMint()).get(route.receipt.mint);
       if (!id) {
-        venuesNote = `CoinGecko doesn't list ${route.receipt.symbol}'s markets yet.`;
+        venuesNote = `No pool lists ${route.receipt.symbol} yet.`;
       } else {
         const entry = tickersOf(id);
         let tickers: Ticker[] | undefined;
@@ -440,7 +440,7 @@ export async function marketCheck(routeId: string): Promise<MarketCheck | null> 
         }
         if (tickers) {
           venues = venuesFrom(tickers, route.receipt.mint, route.receipt.symbol);
-          if (!venues) venuesNote = `No market traded ${route.receipt.symbol} in the last 24 hours, on CoinGecko's list.`;
+          if (!venues) venuesNote = `No market traded ${route.receipt.symbol} in the last 24 hours.`;
         }
       }
     } catch (error) {

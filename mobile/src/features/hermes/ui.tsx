@@ -2,11 +2,11 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useQuery } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { router } from 'expo-router'
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
+  AccessibilityInfo,
   ActivityIndicator,
   Image,
-  Linking,
   Modal,
   Pressable,
   ScrollView,
@@ -48,6 +48,8 @@ const LOGOS: Record<string, number> = {
   project0: require('../../../assets/protocols/project0.png'),
   steakhouse: require('../../../assets/protocols/steakhouse.png'),
   nysa: require('../../../assets/protocols/nysa.png'),
+  hastra: require('../../../assets/protocols/hastra.png'),
+  onre: require('../../../assets/protocols/onre.png'),
 }
 const LOGO_KEYS = Object.keys(LOGOS).sort((a, b) => b.length - a.length)
 
@@ -627,6 +629,30 @@ export function Fresco({ height = 132 }: { height?: number }) {
 
 // ——— Notes ———
 
+// Tells a screen reader something once per key: the quote for an amount, a step of a payment, how it ended. A refresh
+// with the same key stays quiet.
+export function useSpoken(key: string | null, text: string) {
+  const said = useRef<string | null>(null)
+  useEffect(() => {
+    if (key === said.current) return
+    said.current = key
+    if (key && text) AccessibilityInfo.announceForAccessibility(text)
+  }, [key, text])
+}
+
+// Each step of a payment in the words a screen reader is given. Errors speak through their Notice.
+export function stepWords(status: string, done: string): string {
+  if (status.endsWith('signing')) return 'Approve in your wallet.'
+  if (status.endsWith('confirming') || status === 'landing') return 'Sent. Confirming.'
+  if (status === 'building' || status === 'finishing') return 'Building the transaction.'
+  if (status === 'rent-ready' || status === 'step2-ready' || status === 'next-ready') {
+    return 'Ready to sign. Opening the account has a one-time cost, shown here.'
+  }
+  if (status === 'success' || status === 'done') return done
+  if (status === 'unknown') return "Hermes can't tell yet whether it went out. Check before trying again."
+  return ''
+}
+
 export function Notice({
   children,
   tone = 'warning',
@@ -635,6 +661,9 @@ export function Notice({
   tone?: 'warning' | 'destructive' | 'ink'
 }) {
   const { c } = useTheme()
+  // An error is said as it appears
+  const alarm = tone === 'destructive' && typeof children === 'string' ? children : null
+  useSpoken(alarm, alarm ?? '')
   const tones = {
     warning: { bg: c.warningSurface, line: c.warningLine, ink: c.warning, icon: 'alert-circle-outline' as const },
     destructive: {
@@ -816,28 +845,15 @@ export function CoinGeckoLogo({ height = 18 }: { height?: number }) {
 }
 
 /** "Data powered by [CoinGecko]": a tap opens CoinGecko */
-export function DataPoweredBy({ url }: { url?: string }) {
-  return (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityLabel="Data powered by CoinGecko"
-      onPress={() => void Linking.openURL(url ?? COINGECKO_URL)}
-      hitSlop={8}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
-    >
-      <Txt muted style={type.micro}>
-        Data powered by
-      </Txt>
-      <CoinGeckoLogo />
-    </Pressable>
-  )
+// No market data credit in the app (owner's call, 29 Dec 2026)
+export function DataPoweredBy(_props: { url?: string }) {
+  return null
 }
 
 // CoinGecko's credit, placed with the prices it covers. extra: what else the line says, after the credit
 export function CoinGeckoCredit({ attribution, extra }: { attribution?: Attribution; extra?: string }) {
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, rowGap: 4 }}>
-      <DataPoweredBy url={attribution?.url} />
       {extra ? (
         <Txt muted style={type.micro}>
           {extra}

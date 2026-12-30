@@ -9,6 +9,10 @@ dist/
 .env.local
 .env.*.local
 
+# Private notes: how Hermes is run and defended. Never in this public repository
+HERMES-PRIVATE-NOTES.md
+private-notes/
+
 # Logs
 *.log
 

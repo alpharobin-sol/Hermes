@@ -285,7 +285,8 @@ export function HorizonToggle({ value, onChange, compact = false }: { value: Hor
   )
 }
 
-// The pulsing dot and countdown over the quotes, like a swap app's live indicator
+// The pulsing dot and countdown over the quotes, like a swap app's live indicator. Seen, never read out: a live region
+// here spoke every second. The routes say the best quote once instead.
 export function LiveBadge({ live, className }: { live: LiveQuotes; className?: string }) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -295,7 +296,7 @@ export function LiveBadge({ live, className }: { live: LiveQuotes; className?: s
   const loading = live.status === "loading"
   const seconds = live.nextAt ? Math.max(0, Math.ceil((live.nextAt - now) / 1000)) : null
   return (
-    <span className={cn("inline-flex items-center gap-1.5 text-micro font-medium text-muted-foreground", className)} aria-live="polite">
+    <span className={cn("inline-flex items-center gap-1.5 text-micro font-medium text-muted-foreground", className)}>
       <span className="relative flex size-2" aria-hidden="true">
         {loading && <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-75" />}
         <span className="relative inline-flex size-2 rounded-full bg-success" />

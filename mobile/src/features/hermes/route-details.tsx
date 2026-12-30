@@ -15,6 +15,7 @@ import { exitStat, TOP_RATED_MIN_SCORE } from './route-words'
 import { exitTight, isTopRated, ordinal, routeLabel, routeSlug, usdShort } from './routes'
 import { fonts, radius, tabular, type, useTheme } from './theme'
 import { Button, Diamond, InCard, LabelCaps, Notice, scoreColor, Txt } from './ui'
+import { WhenNear } from './when-near'
 
 // The picked route in detail, inside the deposit card, the way the website's phone card opens it from Details
 // (frontend/components/app/route-detail.tsx, RouteDetail inCard): four live numbers, what a deposit costs, the APY and
@@ -121,12 +122,22 @@ export function RouteDetails({ route, sameToken }: { route: Route; sameToken: Ro
             </Notice>
           ) : null}
           <DepositCosts route={route} />
-          <HistorySection route={route} />
+          <WhenNear key={`HistorySection-${route.id}`} height={720}>
+            <HistorySection route={route} />
+          </WhenNear>
           <ScoreSection route={route} />
-          <RouteGlobe route={route} />
-          <OnTheMarket route={route} />
-          <MarketCheckCard route={route} />
-          <MarketSection route={route} />
+          <WhenNear key={`RouteGlobe-${route.id}`} height={580}>
+            <RouteGlobe route={route} />
+          </WhenNear>
+          <WhenNear key={`OnTheMarket-${route.id}`} height={1550}>
+            <OnTheMarket route={route} />
+          </WhenNear>
+          <WhenNear key={`MarketCheckCard-${route.id}`} height={730}>
+            <MarketCheckCard route={route} />
+          </WhenNear>
+          <WhenNear key={`MarketSection-${route.id}`} height={1100}>
+            <MarketSection route={route} />
+          </WhenNear>
           <Button
             kind="soft"
             size={44}

@@ -345,7 +345,7 @@ export default function SplitScreen() {
         <Row label="Approvals" value="One, for every part" />
         <Row label="Sent" value="By your wallet" />
         {jitoTip > 0 ? <Row label="MEV protection" value={`Jito tip · ${jitoTip.toFixed(6)} SOL`} /> : null}
-        <Row label="Hermes fee" value="None" />
+        <Row label="Hermes fee" value="0%" />
       </Field>
 
       {/* Kept short for signing, like the single deposit: a part's recent incident only */}

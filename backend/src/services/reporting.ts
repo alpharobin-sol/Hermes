@@ -6,7 +6,7 @@ import type { Column, Table } from './report-table';
 
 /**
  * PARTNER REPORTING
- * What a protocol Hermes routes to reads about the activity Hermes sent into it (docs/PARTNERS.md). One module, so
+ * What a protocol Hermes routes to reads about the activity Hermes sent into it (the private notes). One module, so
  * the partner API (api/partner.ts) and the admin's view of a partner (admin/router.ts) count the same way.
  *
  * Every number comes from reporting legs (services/legs.ts): one leg per protocol a transaction touched. A leg shows

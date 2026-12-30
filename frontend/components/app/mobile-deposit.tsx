@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils"
 import { IS_DEVNET } from "@/lib/network"
 import type { YieldRoute } from "@/lib/api/yield-api"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
+import { AmountInput } from "./amount-input"
+import { radioKeys, radioTab } from "./spoken"
 import { Medallion, RouteRows, formatApy } from "./rate-board"
 import { RouteDetail } from "./route-detail"
 import { AmountMessages, PrimaryAction, QUICK_AMOUNTS, RouteNotes, isOverCap, type BalanceIssue } from "./deposit-panel"
@@ -150,14 +152,11 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
             )}
           </div>
           <div className="mt-1.5 flex items-center gap-3">
-            <input
+            <AmountInput
               id="mobile-amount"
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
               placeholder="0"
               value={amount}
-              onChange={(e) => onAmount(e.target.value)}
+              onValue={onAmount}
               aria-invalid={!!balanceIssue || overCap}
               className="min-w-0 flex-1 bg-transparent p-0 text-display-sm font-semibold text-foreground outline-none"
             />
@@ -275,7 +274,7 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
 
         {/* The button stays at the foot of the screen while the card is in view, so it is in reach with every route
             listed or the route's details open, and settles at the card's foot */}
-        <div className="sticky bottom-0 z-10 -mx-3 -mb-3 flex flex-col gap-2.5 rounded-b-card bg-card px-3 pb-3 pt-2 before:pointer-events-none before:absolute before:inset-x-0 before:-top-3 before:h-3 before:bg-linear-to-t before:from-card before:to-transparent">
+        <div data-sticky-action className="sticky bottom-0 z-10 -mx-3 -mb-3 flex flex-col gap-2.5 rounded-b-card bg-card px-3 pb-4 pt-2 before:pointer-events-none before:absolute before:inset-x-0 before:-top-3 before:h-3 before:bg-linear-to-t before:from-card before:to-transparent">
           {splitting ? (
             <SplitAction
               split={split!}
@@ -299,12 +298,6 @@ export const MobileDeposit = forwardRef<HTMLElement, MobileDepositProps>(functio
                 onConnect={onConnect}
                 onReview={onReview}
               />
-              {/* The toolbar's Mainnet beta pill already says real funds. Only the cap needs saying here. */}
-              {route?.deposit === "beta" && !IS_DEVNET && route.depositCap != null && (
-                <p className="-mt-0.5 text-center text-small text-muted-foreground">
-                  Max {route.depositCap.toLocaleString()} {route.token} per deposit
-                </p>
-              )}
             </>
           )}
         </div>
@@ -391,7 +384,7 @@ function BestRoute({
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="text-lead font-semibold">{route.name}</span>
-                {best && <span className={BEST_TAG}>{match ? "Best match" : "Best APY"}</span>}
+                {best && <span className={BEST_TAG}>{"Best quote"}</span>}
               </span>
               <span className="text-small text-muted-foreground">
                 <RouteTypeButton route={route} open={explainType} onToggle={() => setExplainType((open) => !open)} />
@@ -524,7 +517,7 @@ function RouteChoices({
           routes={routes}
           listed={listed}
           best={best}
-          bestLabel={quoted ? "Best quote" : match ? "Best match" : "Best APY"}
+          bestLabel={"Best quote"}
           live={live}
           selectedId={selectedId}
           onSelect={onSelect}
@@ -565,13 +558,14 @@ function TokenSheet({
           <SheetTitle className="font-display text-heading font-bold">Choose a token</SheetTitle>
           <SheetDescription className="mt-1 text-small text-muted-foreground">Tokens with at least one route.</SheetDescription>
         </div>
-        <div role="radiogroup" aria-label="Token" className="overflow-y-auto border-t border-hairline">
+        <div role="radiogroup" onKeyDown={(e) => radioKeys(e, false)} aria-label="Token" className="overflow-y-auto border-t border-hairline">
           {tokens.map((t) => (
             <button
               key={t.symbol}
               type="button"
               role="radio"
               aria-checked={t.symbol === selected}
+              tabIndex={radioTab(t.symbol === selected, 0)}
               onClick={() => onPick(t.symbol)}
               className={cn("flex w-full items-center gap-3 border-b border-row-line px-4 py-3.5 text-left", t.symbol === selected && "bg-accent")}
             >

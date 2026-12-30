@@ -1,0 +1,79 @@
+# Publish an over-the-air update for Hermes for Android (owner's ask, 27 Dec 2026: a one-click way to ship one).
+# Actions tab → "Publish Android update" → Run workflow. It runs mobile/scripts/publish-update.mjs on main: builds the
+# update, refuses if the native fingerprint differs from the APK's (mobile/store/runtimes.json), uploads the files to
+# the version's GitHub pre-release, checks each against its hash, then opens a PR with frontend/lib/android-updates.json.
+# Nothing reaches phones until that PR merges and the site deploys.
+name: Publish Android update
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: What to do
+        type: choice
+        default: publish
+        options:
+          - publish
+          - dry-run
+          - rollback
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: android-update
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish Android update
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install
+        working-directory: mobile
+        run: npm ci --no-audit --no-fund
+
+      - name: Publish
+        working-directory: mobile
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          case "$MODE" in
+            dry-run) node scripts/publish-update.mjs --dry-run ;;
+            rollback) node scripts/publish-update.mjs --rollback ;;
+            *) node scripts/publish-update.mjs ;;
+          esac
+
+      - name: Open the manifest PR
+        if: inputs.mode != 'dry-run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          if git diff --quiet -- frontend/lib/android-updates.json; then
+            echo "The manifest is unchanged: nothing to merge."
+            exit 0
+          fi
+          branch="android-update/${GITHUB_RUN_ID}"
+          git config user.name "alpharobin"
+          git config user.email "143618758+alpharobin-sol@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add frontend/lib/android-updates.json
+          if [ "$MODE" = rollback ]; then title="Android: roll phones back to the APK's code"; else title="Android: over-the-air update from main"; fi
+          git commit -m "$title"
+          git push origin "$branch"
+          body="Made by the Publish Android update workflow (run ${GITHUB_RUN_ID}, ${MODE}). The files are on the version's GitHub pre-release and checked against their hashes. Phones get it once this merges and the site deploys."
+          if ! gh api "repos/${GITHUB_REPOSITORY}/pulls" -f title="$title" -f head="$branch" -f base=main -f body="$body" --jq .html_url; then
+            echo "::warning::Could not open the PR (Settings → Actions → General → Allow GitHub Actions to create pull requests). Open it by hand: https://github.com/${GITHUB_REPOSITORY}/compare/main...${branch}"
+          fi

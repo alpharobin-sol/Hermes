@@ -210,7 +210,7 @@ export function depthSummary(route: YieldRoute): string | null {
   const token = route.receipt ?? "the token"
   return largest === null
     ? `Even the smallest swap of ${token} costs 1% or more one way.`
-    : `Under 1% both ways up to ${compactAmount(largest)} SOL in or ${compactAmount(largest)} ${token} out.`
+    : `Under 1% both ways up to ${compactAmount(largest)} ${route.token} in or ${compactAmount(largest)} ${token} out.`
 }
 
 // What a Jupiter swap costs at each size, buying the token with SOL and selling it back, against its pool value
@@ -223,7 +223,7 @@ export function SwapDepth({ route, className }: { route: YieldRoute; className?:
       <div className="rounded-field bg-plate px-4 py-3">
         <table className="w-full border-collapse text-small tabular-nums">
           <caption className="sr-only">
-            What a Jupiter swap of each size costs against {token}&apos;s value in its pool, buying with SOL and selling back to SOL
+            What a Jupiter swap of each size costs against {token}&apos;s value in its pool, buying with {route.token} and selling back to {route.token}
           </caption>
           <thead>
             <tr className="label-caps text-micro text-muted-foreground">
@@ -251,7 +251,7 @@ export function SwapDepth({ route, className }: { route: YieldRoute; className?:
         </table>
       </div>
       <p className="m-0 text-micro text-muted-foreground">
-        Size is SOL paid when buying and {token} sold when selling. Each cost is what the swap loses against {token}&apos;s value in its
+        Size is {route.token} paid when buying and {token} sold when selling. Each cost is what the swap loses against {token}&apos;s value in its
         pool, price impact and any discount together. Below zero: the market pays more than the pool.
       </p>
     </div>

@@ -7,7 +7,7 @@ import { connection, getRate } from './rates';
 import { DepositError } from './errors';
 import { assertFeeSol } from './fee-sol';
 import depositService, { DepositQuote, DepositTransaction } from './deposit';
-import { buildSwap, quoteSwap } from './swap';
+import { buildSwap, quoteSwap, beatOf } from './swap';
 import { solReserve } from './sol-reserve';
 import { tipSol } from './jito';
 import { BuiltExit, buildExit, quoteWithdrawal, WithdrawQuote } from './withdraw';
@@ -91,6 +91,7 @@ export interface MoveQuote {
   // or the move changes token (the price of what it holds then moves the value more than any APY)
   priceImpactPct: number;
   routeLabels: string[];
+  beat?: { label: string; bps: number }; // the next best route Hermes checked and how much less it pays, in basis points
   rentBackSol: string | null; // a full Kamino exit closes the Kamino account and returns its rent
   available: string | null; // lending: what can leave the old route right now
   firstKaminoDeposit: boolean; // a deposit into Kamino Lend may pay one-time account rent, shown before step 2
@@ -238,6 +239,7 @@ async function quoteSwapMove(from: RouteConfig, to: RouteConfig, request: MoveRe
     ...economics(valueIn, valueOut, fromApy, toApy),
     priceImpactPct,
     routeLabels: swap.routeLabels,
+    beat: beatOf(swap),
     rentBackSol: close.rentBack ? close.rentBack.toFixed() : null,
     available: null,
     firstKaminoDeposit: false,
@@ -540,6 +542,7 @@ async function crossQuote(from: RouteConfig, to: RouteConfig, request: MoveReque
     breakEvenDays: sameToken ? breakEvenDays : null,
     priceImpactPct: swap.priceImpactPct,
     routeLabels: [...(exit ? exit.routeLabels : []), ...swap.routeLabels],
+    beat: beatOf(swap),
     rentBackSol: exit ? exit.rentBackSol : close.rentBack ? close.rentBack.toFixed() : null,
     available: exit ? exit.available : null,
     firstKaminoDeposit: to.direct?.kind === 'kamino-lend',
@@ -698,6 +701,7 @@ async function finishCross(
         priceImpactPct: swapped.swap.priceImpactPct,
         slippageBps: swapped.swap.slippageBps,
         routeLabels: swapped.swap.routeLabels,
+        beat: beatOf(swapped.swap),
         compared: [],
         position: null,
         setupCostSol: null,
@@ -791,6 +795,7 @@ async function finishInOne(
       priceImpactPct: built.swap.priceImpactPct,
       slippageBps: built.swap.slippageBps,
       routeLabels: built.swap.routeLabels,
+      beat: beatOf(built.swap),
       compared: [],
       position: null,
       setupCostSol: rent > 0 ? new Decimal(rent).toDecimalPlaces(6, Decimal.ROUND_UP).toFixed() : null,

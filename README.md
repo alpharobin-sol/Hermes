@@ -2,14 +2,14 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="frontend/public/brand/hermes-wordmark-dark.svg">
-  <img src="frontend/public/brand/hermes-wordmark-light.svg" alt="Hermes" width="260">
+  <img src="frontend/public/brand/hermes-wordmark-light.svg" alt="Hermes Agg" width="260">
 </picture>
 
 ### Your guide to Solana yield. Live rates side by side, a Safety Score on every route, and a deposit you sign in your own wallet.
 
 [hermesagg.xyz](https://www.hermesagg.xyz) · [App](https://www.hermesagg.xyz/app) · [Routes](https://www.hermesagg.xyz/routes) · [Docs](https://www.hermesagg.xyz/docs) · [@Hermes_agg](https://x.com/Hermes_agg) · [Telegram](https://t.me/+I2pSaIdIykgwMDQ0)
 
-**Mainnet beta on Solana:** real funds, capped per deposit · SOL, USDC and JupUSD · non-custodial · no Hermes fee today
+**Mainnet beta on Solana:** real funds · SOL, USDC and JupUSD · non-custodial · no Hermes fee today
 
 **[Hermes for Android](mobile/README.md)** on Solana Seeker: [download the APK](https://github.com/alpharobin-sol/Hermes/releases/tag/hermes-android-v1.0.2) or find it in the [Solana dApp Store](https://www.hermesagg.xyz/seeker)
 
@@ -19,7 +19,7 @@ Long Tail hackathon: [Screenshots](#screenshots) · [Set up](#set-up) · [How Co
 
 ---
 
-Hermes is a Solana yield aggregator: it compares live Solana yields for SOL, USDC and JupUSD (JitoSOL, mSOL, INF, jupSOL, hSOL, Kamino Lend, Jupiter Lend, Project 0, Nysa RWA Prime) and scores each route for risk. Solana yield is spread across dozens of protocols, each with its own app and its own rate. Hermes reads the live rates from the chain and from each protocol, shows them side by side, and rates every route with a Safety Score built from live data. Pick a route and Hermes builds the deposit. Your wallet signs it, and the money goes straight to the protocol. It never passes through Hermes.
+Hermes is a Solana yield aggregator: it compares live Solana yields for SOL, USDC and JupUSD (JitoSOL, mSOL, INF, jupSOL, hSOL, Kamino Lend, Jupiter Lend, Project 0, Nysa RWA Prime, Hastra PRIME, OnRe ONyc) and scores each route for risk. Solana yield is spread across dozens of protocols, each with its own app and its own rate. Hermes reads the live rates from the chain and from each protocol, shows them side by side, and rates every route with a Safety Score built from live data. Pick a route and Hermes builds the deposit. Your wallet signs it, and the money goes straight to the protocol. It never passes through Hermes.
 
 A swap aggregator finds the best route for a trade. Hermes does the same for Solana yield, and tells you how far to trust each route.
 
@@ -112,6 +112,8 @@ cd frontend && npm run build && npm run check:type && npm run check:shape && npm
 
 ## How CoinGecko API is used
 
+> Since 29 Dec 2026, when the hackathon's free Analyst key ended, Hermes reads this market data from free sources: prices from Pyth's price accounts on chain (Jupiter for tokens Pyth doesn't price, and every 24-hour move), pools read from the chain (each DEX's pool accounts and vaults, with only their 24-hour volume from GeckoTerminal), candles and token facts from GeckoTerminal, and top holders on chain. The table below is how CoinGecko served it until then, and still does with `MARKET_DATA=coingecko` and a key.
+
 Hermes reads rates and safety from the chain. CoinGecko adds the market side: what the token you hold trades at, and how it has traded. You see both before you sign (screenshot 3).
 
 | What you see | CoinGecko API |
@@ -181,6 +183,8 @@ Where: **Android** is the native app, **Site** is [hermesagg.xyz](https://www.he
 | **Home screen widget** | SOL's price and 24-hour move from CoinGecko, your positions, and the top rated route for SOL and USDC | Android | 10 Dec |
 | **On the Solana dApp Store** | Listed as Hermes: Solana Yield, with [hermesagg.xyz/seeker](https://www.hermesagg.xyz/seeker) to find it | Android, Site | 13 Dec |
 | **Over-the-air updates** | New code downloads in the background, is checked against its SHA-256 and runs on the next launch. From 1.0.3 | Android, Site | 14 Dec |
+| **Install counts** | Installs, new installs per day and versions for Hermes's admin, from the update check. Keeps a keyed hash of a random id, never a wallet. From 1.0.3 | Android, Admin | 24 Dec |
+| **App transactions** | What the Android app built, what landed, what failed and why, and the money in and out, for Hermes's admin. Every version of the app | Admin | 27 Dec |
 | **The route globe in Details** | Where a staking route's validators run, or where its token trades, on a globe you drag. From 1.0.3 | Android | 15 Dec |
 
 ### CoinGecko's market data across Hermes
@@ -209,6 +213,11 @@ Where: **Android** is the native app, **Site** is [hermesagg.xyz](https://www.he
 | **Charts you can trace back** | APY, deposits and Safety over 7, 30 or 90 days, with pins for what happened: watch signs, changes to terms, leaving or rejoining Top rated | Site, Admin, Android | 15 Dec |
 | **APYs measured per epoch** | Each epoch's APY from the token's value at its end, over the epoch's real length, as Sanctum and Jito work it out | API | 15 Dec |
 | **Rewards counted while funded** | A vault's own reward shown apart from its lending APY, with the day it runs out, and counted only until then over 1 month, 6 months or a year | Site, Android, API | 15 Dec |
+| **Hastra PRIME** | USDC into Hastra's PRIME, private credit from Figure's home equity loans, in one transaction built from Hastra's own programs: deposit, Pay with, withdraw and Reroute | Site, Android, API | 26 Dec |
+| **OnRe ONyc** | USDC into ONyc, reinsurance yield from OnRe, built from OnRe's own program (or the market when it gives more), with OnRe's country restrictions in Docs and the Terms | Site, Android, API | 28 Dec |
+| **Comparison pages** | A page for every pair of routes on the same token (`/compare/jitosol-vs-msol`): both routes' live APY, Safety Score, deposits and exit side by side, what can go wrong with each and questions answered from live data, linked from each route page and listed in the sitemap | Site | 27 Dec |
+| **Weekly report** | `/reports`: every finished week (Monday to Sunday UTC) worked out from Hermes's own rate history, each route's average APY, its move from the week before, its median Safety Score and its deposits, with a page per week, each saved once it ends and kept for good, in the sitemap and the footer | Site | 27 Dec |
+| **Second swap router** | Every swap a wallet signs is priced on Jupiter and DFlow at the same moment, and Hermes builds whichever pays out more, still with the user as the only signer, simulated and MEV-protected. The review names the router: "DFlow via Manifest" | Site, Android, API | 27 Dec |
 
 ### Swaps and moves
 
@@ -222,12 +231,15 @@ Where: **Android** is the native app, **Site** is [hermesagg.xyz](https://www.he
 | **One signature** | A withdrawal, a swap and a deposit in one transaction where they fit | Site, Android, API | 7 Dec |
 | **Learning from every swap** | Each swap measured against its quote once it lands. Slippage, the ranking and fees follow what really filled | API, Admin | 7 Dec |
 | **Learning from every send** | Each failed send traced to its cause. Hermes changes how it sends when a path keeps failing | Site, API, Admin | 11 Dec |
+| **Why a transaction stopped** | Each transaction that never lands keeps where it stopped and why (declined, the wallet failed, the network refused it), with the wallet app and screen | Site, Android, API, Admin | 29 Dec |
+| **Journeys** | For Hermes's admin: where people stop, weekly cohorts, time to first deposit, who left, top wallets, where visits come from, segments to download, each wallet's story and score card, a daily digest and spike alerts | Admin | 29 Dec |
 | **Cheaper deposits** | A lower fee ceiling, rent counted for your wallet's accounts, and every emptied account closed with its rent back | Site, Android, API | 11 Dec |
 | **A wallet with no SOL** | Says what to send before anything is built, in place of a failed simulation | Site, Android, API | 13 Dec |
 | **Nysa RWA Prime** | A USDC vault Nysa curates on Kamino, lending to borrowers who post tokenized real-world assets: deposit, Pay with, withdraw and Reroute | Site, Android, API | 15 Dec |
 | **JupUSD Earn** | Jupiter's stablecoin lent through Jupiter Lend for jlJupUSD: a third token beside SOL and USDC, with deposit, Pay with, withdraw, Reroute and a check of JupUSD against $1 | Site, API (Android with its next update) | 18 Dec |
 | **Claim links** | Gift SOL, USDC, JupUSD, a staking token or a Jupiter Lend position with a link. The one-time wallet's key stays in the link, the person who opens it claims into their own wallet and pays the claim's fee unless the sender turns on Sponsor gas, a link can ask a question that must be answered first, a pasted link shows a preview card, and both transactions carry Hermes's mark | Site, API, Android (from the next over-the-air update) | 19 Dec |
 | **Share card** | Portfolio draws a card of what a wallet earns, one position or all of them, with the live APY and Safety Score read on the server and amounts shown or hidden, to download or share; no wallet address on it | Site | 19 Dec |
+| **Saved by routing** | Portfolio shows what Hermes's choice of route saved on each landed deposit, withdrawal and Reroute, against the next best route it checked (the protocol's deposit, Jupiter or DFlow), in dollars when built, beside the Hermes fee (none); since 28 Dec every swap review names the next best route and how much less it pays | Site, Android (over-the-air update) | 22 Dec, 28 Dec |
 
 ### For developers, AI agents and partners
 
@@ -281,6 +293,8 @@ Hermes routes to these protocols. A route shows only while its live rate loads, 
 | Sanctum Infinity | INF | Liquid staking | Jupiter |
 | Jupiter, Helius | jupSOL, hSOL | Liquid staking | Jupiter |
 | Kamino Lend | A position in your own Kamino account | Lending: SOL, USDC | Kamino's transaction API, checked and simulated |
+| Hastra PRIME | PRIME in the wallet, worth more wYLDS as Hastra posts each price | Private credit: USDC | Hermes, from Hastra's Anchor programs, simulated |
+| OnRe ONyc | ONyc in the wallet, worth more USDC each day at OnRe's NAV | Reinsurance: USDC | Hermes, from OnRe's program and IDL, simulated |
 | Jupiter Lend | jlWSOL, jlUSDC | Lending: SOL, USDC | Jupiter Lend's deposit instruction |
 | Project 0 (formerly marginfi) | A position in your own Project 0 account | Lending: USDC | Built by Hermes from the program's interface |
 | Nysa RWA Prime | Shares in a Kamino vault Nysa curates, staked in the vault's farm | Lending vault: USDC | Kamino's transaction API, checked and simulated |
@@ -309,7 +323,7 @@ Risk follows the score: low from 80, moderate from 60. The score reads live data
 - **No keys.** Hermes never asks for or handles a private key or seed phrase.
 - **Every transaction is checked before you sign.** Only the programs a deposit needs, you as the only signer, no stray transfers or approvals.
 - **Simulated first.** A deposit or withdrawal that would fail stops before your wallet sees it. The app shows the SOL for fees and any account rent before you sign.
-- **Beta caps.** 50 SOL or 10,000 USDC per deposit.
+- **Deposit limits.** No Hermes cap on SOL or USDC deposits (10,000 per JupUSD deposit). A protocol's own limit still applies, and a swap that moves the price over 1% is refused.
 
 More in [SECURITY.md](SECURITY.md).
 

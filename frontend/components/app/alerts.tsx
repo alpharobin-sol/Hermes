@@ -1287,15 +1287,19 @@ function EmailForm({
   const [value, setValue] = useState(initial)
   const [sending, setSending] = useState(false)
   const valid = LOOKS_LIKE_EMAIL.test(value.trim())
+  // Said once the box is left or sent, never while typing, and gone as soon as it is fixed
+  const [checked, setChecked] = useState(false)
+  const problem = checked && !valid ? "Enter the whole address, like you@example.com." : message
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
+    setChecked(true)
     if (!valid || sending) return
     setSending(true)
     await onSend(value)
     setSending(false)
   }
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-3">
       <p>Hermes will email you when {about} changes. First it sends a link, so only you can turn these on.</p>
       <label className="flex flex-col gap-1.5">
         <span className="label-caps">Email</span>
@@ -1306,12 +1310,17 @@ function EmailForm({
           autoFocus
           value={value}
           onChange={(event) => setValue(event.target.value)}
+          onBlur={() => value.trim() && setChecked(true)}
+          aria-invalid={!!problem}
+          aria-describedby="alert-email-problem"
           placeholder="you@example.com"
-          className="h-12 rounded-row border border-input bg-background px-3.5 text-lead text-foreground outline-none focus:border-ink"
+          className="h-12 rounded-row border border-input bg-background px-3.5 text-lead text-foreground outline-none focus:border-ink aria-invalid:border-destructive"
         />
       </label>
-      {message && <p className="text-small text-destructive">{message}</p>}
-      <button type="submit" disabled={!valid || sending} className="btn-teal pill-48 w-full text-body">
+      <p id="alert-email-problem" role="alert" className={cn("text-small text-destructive", !problem && "sr-only")}>
+        {problem}
+      </p>
+      <button type="submit" disabled={sending} className="btn-teal pill-48 w-full text-body">
         {sending ? (
           <>
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />

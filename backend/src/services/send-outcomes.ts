@@ -1,6 +1,7 @@
 import { logger } from '../utils/logger';
 import { dbReady, pool } from './db';
 import { getRoute } from '../registry/routes';
+import { requestSource, RequestSource } from './request-source';
 
 /**
  * SEND OUTCOMES (Engine IV, 11 Dec 2026)
@@ -23,7 +24,7 @@ import { getRoute } from '../registry/routes';
  * made-up reports can't steer it.
  */
 
-export const SEND_KINDS = ['deposit', 'pay', 'split', 'withdraw', 'move'] as const;
+export const SEND_KINDS = ['deposit', 'pay', 'split', 'withdraw', 'move', 'gift', 'claim'] as const;
 export type SendKind = (typeof SEND_KINDS)[number];
 
 // step: 'jito' (Hermes's send to Jito), 'wallet-send' (the wallet's own send) or 'end' (how the send ended)
@@ -114,6 +115,8 @@ export interface OutcomeReport {
 }
 
 const MOBILE_WALLET_ADAPTER = 'Mobile Wallet Adapter';
+// A claim link can carry a wallet's own SOL, USDC or JupUSD (services/claim-links.ts), which is no route
+const knownRoute = (id: string) => !!getRoute(id) || /^token-(SOL|USDC|JupUSD)$/.test(id);
 const on = async () => !!pool && (await dbReady());
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -136,7 +139,8 @@ async function vouch(id: string | null | undefined, step: SendStep): Promise<boo
 
 export async function recordSendOutcome(report: OutcomeReport): Promise<'ok' | 'unknown'> {
   if (!RESULTS[report.step].includes(report.result)) return 'unknown';
-  if (!getRoute(report.routeId)) return 'unknown';
+  if (!knownRoute(report.routeId)) return 'unknown';
+  const source = requestSource() ?? '';
   if (!(await on())) return 'unknown';
   try {
     const reason = cleanSendReason(report.reason ?? '');
@@ -145,17 +149,29 @@ export async function recordSendOutcome(report: OutcomeReport): Promise<'ok' | '
     const wallet = walletLabel(report.wallet);
     const verified = await vouch(report.id, report.step);
     await pool!.query(
-      `insert into send_outcomes (day, kind, route_id, step, result, cause, reason, via, wallet, device, verified, count)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 1)
-       on conflict (day, kind, route_id, step, result, cause, reason, via, wallet, device, verified)
+      `insert into send_outcomes (day, kind, route_id, step, result, cause, reason, via, wallet, device, verified, source, count)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 1)
+       on conflict (day, kind, route_id, step, result, cause, reason, via, wallet, device, verified, source)
        do update set count = send_outcomes.count + 1`,
-      [today(), report.kind, report.routeId, report.step, report.result, cause, reason, via, wallet, report.device, verified]
+      [today(), report.kind, report.routeId, report.step, report.result, cause, reason, via, wallet, report.device, verified, source]
     );
     if (verified && report.step === 'jito') {
       jitoAttempts.push({ at: Date.now(), ok: report.result === 'accepted' });
       while (jitoAttempts.length && (jitoAttempts[0].at < Date.now() - JITO_WINDOW_MS || jitoAttempts.length > 200)) jitoAttempts.shift();
     }
     if (verified && report.step === 'wallet-send') walletsRead = 0;
+    // A send that stopped short is kept on its transaction's record, so the admin shows why that one never landed
+    const stopped = !['landed', 'accepted', 'sent'].includes(report.result) && report.step !== 'jito';
+    if (stopped && report.id) {
+      await pool!
+        .query(
+          `update transactions set stop_step = $2, stop_result = $3, stop_cause = $4, stop_reason = nullif($5, ''),
+             stop_wallet = $6, stop_device = $7, stopped_at = now(), updated_at = now()
+           where build_id = $1 and status in ('initiated', 'signature_received', 'expired', 'abandoned', 'failed')`,
+          [report.id, report.step, report.result, cause, reason, wallet, report.device]
+        )
+        .catch((error) => logger.info(`Send stop not kept on its record: ${error instanceof Error ? error.message : error}`));
+    }
     if (report.result !== 'landed' && report.result !== 'accepted' && report.result !== 'sent') {
       logger.info(`Send ${report.step} ${report.result} (${cause}) ${report.kind} ${report.routeId} ${wallet} ${report.device}${reason ? `: ${reason}` : ''}`);
     }
@@ -303,7 +319,7 @@ export interface SendOutcomeStats {
 const OK_ENDS = new Set(['landed']);
 const USER_ENDS = new Set(['declined']);
 
-export async function sendOutcomeStats(days: number): Promise<SendOutcomeStats> {
+export async function sendOutcomeStats(days: number, source?: RequestSource): Promise<SendOutcomeStats> {
   const empty: SendOutcomeStats = {
     days,
     ends: { total: 0, landed: 0, failed: 0, declined: 0, stopped: 0 },
@@ -320,9 +336,12 @@ export async function sendOutcomeStats(days: number): Promise<SendOutcomeStats> 
   if (!(await on())) return empty;
   const rows: { kind: string; route_id: string; step: string; result: string; cause: string; reason: string; via: string; wallet: string; device: string; count: number }[] = (
     await pool!.query(
-      `select kind, route_id, step, result, cause, reason, via, wallet, device, sum(count)::int as count from send_outcomes
-       where day >= (current_date - ($1::int - 1)) group by kind, route_id, step, result, cause, reason, via, wallet, device`,
-      [days]
+      `select kind, route_id, step, result, cause, reason, via,
+         case when source = 'android' and wallet = 'unknown' then 'Hermes for Android' else wallet end as wallet,
+         device, sum(count)::int as count from send_outcomes
+       where day >= (current_date - ($1::int - 1)) and ($2::text is null or source = $2)
+       group by 1, 2, 3, 4, 5, 6, 7, 8, 9`,
+      [days, source ?? null]
     )
   ).rows;
   const stats = empty;

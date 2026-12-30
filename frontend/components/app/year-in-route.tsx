@@ -128,7 +128,7 @@ export function YearInRoute({
       </div>
       <MarketFacts facts={facts} className="mt-4 grid-cols-2 @3xl:grid-cols-4" />
       <p className="mt-3 text-micro text-muted-foreground">
-        Past prices from CoinGecko&apos;s daily data, not a forecast.{year.usd ? " In dollars, the rest of the move is SOL's own price." : ""} The
+        Past prices from daily closes on Solana's DEX pools, not a forecast.{year.usd ? " In dollars, the rest of the move is SOL's own price." : ""} The
         line is what {symbol} sold for at each day&apos;s close, so it dips when the market price slips under the SOL behind it
         {record.pool.thin ? `. ${record.pool.name} has few trades, so a close can rest on a handful of them` : ""}.
       </p>

@@ -95,7 +95,9 @@ export type RateSource =
   | { kind: 'kamino'; reserve: string } // Kamino Lend main market reserve
   | { kind: 'kamino-vault'; vault: string } // Kamino lending vault
   | { kind: 'project0'; bank: string } // Project 0 bank account on chain
-  | { kind: 'jupiter-lend'; mint: string }; // Jupiter Lend earn token
+  | { kind: 'jupiter-lend'; mint: string } // Jupiter Lend earn token
+  | { kind: 'hastra' } // Hastra's PRIME pool on chain: its stored price, supply and backing
+  | { kind: 'onre' }; // OnRe's market stats on chain: ONyc's NAV, APY, supply and TVL
 
 // A deposit straight into the protocol. LST deposits are quoted against Jupiter on mainnet.
 export type DirectDeposit =
@@ -104,7 +106,9 @@ export type DirectDeposit =
   | { kind: 'kamino-lend'; market: string; reserve: string } // supply to a Kamino Lend reserve, mainnet only
   | { kind: 'kamino-vault'; vault: string; farm: string; shares: TokenInfo } // deposit into a Kamino vault, mainnet only
   | { kind: 'project0'; group: string; bank: string; accountIndex: number } // lend to a Project 0 bank, mainnet only
-  | { kind: 'jupiter-lend' }; // supply to Jupiter Lend Earn for its jl token, mainnet only
+  | { kind: 'jupiter-lend' } // supply to Jupiter Lend Earn for its jl token, mainnet only
+  | { kind: 'hastra' } // USDC into wYLDS, staked for PRIME, in one transaction (services/hastra.ts), mainnet only
+  | { kind: 'onre' }; // USDC into ONyc through OnRe's permissionless offer (services/onre.ts), mainnet only
 
 export interface RouteConfig {
   id: string; // unique, used by the deposit API
@@ -121,6 +125,7 @@ export interface RouteConfig {
   trackedFrom?: string; // where trackedSince comes from, when not DefiLlama's first record
   curator?: string; // a vault's curator, who picks the reserves it lends to
   defillamaPool?: string; // DefiLlama pool for deposit history (Safety Score outflows), until Hermes keeps its own
+  depositAccount?: string; // The token account that holds the route's deposits: its balance history is read from the chain for outflows
   // Names in DefiLlama's hacks list for the protocol and the team that runs it. Their incidents lower the Safety Score.
   incidents: string[];
   deposit: Partial<Record<SolanaNetwork, DepositStatus>>;
@@ -367,7 +372,57 @@ export const ROUTES: RouteConfig[] = [
     trackedFrom: "Kamino's vault history",
     deposit: { 'mainnet-beta': 'beta' },
   },
+  // Hastra's PRIME: USDC wrapped into wYLDS and staked in the PRIME pool, which earns from home equity loans Figure
+  // makes on Provenance. PRIME sits in the wallet and rises in wYLDS as Hastra posts each new price.
+  {
+    id: 'hastra-prime',
+    protocol: 'hastra',
+    incidents: ['Hastra', 'Figure'],
+    name: 'Hastra PRIME',
+    category: 'lending',
+    token: 'USDC',
+    receipt: { symbol: 'PRIME', mint: '3b8X44fLF9ooXaUm3hhSgjpmVs6rZZ3pPoGnGahc3Uu7', decimals: 6 },
+    direct: { kind: 'hastra' },
+    website: 'https://hastra.io',
+    source: { kind: 'hastra' },
+    // The PRIME pool's first deposit, read on chain
+    trackedSince: '2025-11-26',
+    trackedFrom: 'the PRIME pool on chain',
+    depositAccount: 'FvkbfMm98jefJWrqkvXvsSZ9RFaRBae8k6c1jaYA5vY3',
+    deposit: { 'mainnet-beta': 'beta' },
+  },
+  // OnRe's ONyc: USDC minted into ONyc at its NAV through OnRe's permissionless offer. ONyc earns from reinsurance
+  // premiums OnRe, a reinsurer licensed in Bermuda, collects; its NAV rises daily. ONyc sits in the wallet.
+  {
+    id: 'onre-onyc',
+    protocol: 'onre',
+    incidents: ['OnRe', 'Onre'],
+    name: 'OnRe ONyc',
+    category: 'lending',
+    token: 'USDC',
+    receipt: { symbol: 'ONyc', mint: '5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5', decimals: 9 },
+    direct: { kind: 'onre' },
+    website: 'https://onre.finance',
+    source: { kind: 'onre' },
+    // ONyc launched on Solana in mid 2025 (OnRe's docs)
+    trackedSince: '2025-06-01',
+    trackedFrom: "OnRe's market stats on chain",
+    // DefiLlama's ONyc pool (same APY, 11.02% on 28 Dec 2026): deposit history for outflows until Hermes's own covers two weeks
+    defillamaPool: '7083d6a5-e3cb-4eeb-8204-f1b735e4ecbb',
+    deposit: { 'mainnet-beta': 'beta' },
+  },
 ];
+
+// Routes whose receipt is valued at the protocol's own price and sold on Jupiter to come out: PRIME and ONyc
+export function pricedReceipt(route: RouteConfig): boolean {
+  return route.source.kind === 'hastra' || route.source.kind === 'onre';
+}
+
+// Routes whose deposit leaves a token in the wallet: staking tokens, jl tokens, PRIME and ONyc. They come out by selling that
+// token, so withdrawals, Reroutes, Pay with and the hold-back treat them alike.
+export function holdsReceipt(route: RouteConfig): boolean {
+  return route.category === 'liquid-staking' || route.direct?.kind === 'jupiter-lend' || pricedReceipt(route);
+}
 
 export function getRoute(id: string): RouteConfig | undefined {
   return ROUTES.find((route) => route.id === id.toLowerCase());
@@ -418,17 +473,21 @@ export function depositStatus(route: RouteConfig, network: SolanaNetwork): Depos
   return route.deposit[network] ?? null;
 }
 
-// Largest single deposit into a mainnet route while it is in beta, in the deposit token. The admin can change these
-// without a redeploy (Controls), and set a lower cap on one route.
-export const BETA_DEPOSIT_CAPS: Record<InputToken, number> = {
-  SOL: Number(process.env.BETA_DEPOSIT_CAP_SOL || 50),
-  USDC: 10_000,
+// Largest single deposit into a mainnet route while it is in beta, in the deposit token. Null: no Hermes cap (owner's
+// call, 28 Dec 2026, for SOL and USDC; it was 50 SOL and 10,000 USDC). What still limits a deposit: the room under the
+// protocol's own limit (deposit.ts), 1% of price impact on a swap, and the balance. The admin can set a cap again without
+// a redeploy (Controls), or one on a single route.
+export const BETA_DEPOSIT_CAPS: Record<InputToken, number | null> = {
+  SOL: null,
+  USDC: null,
   USDT: 10_000,
   JupUSD: 10_000,
 };
 
-export function betaCap(token: InputToken): number {
-  return globalControls().betaCaps?.[token] ?? BETA_DEPOSIT_CAPS[token];
+export function betaCap(token: InputToken): number | null {
+  // A saved null means no cap, so only a token the admin never set falls back to the default
+  const saved = globalControls().betaCaps?.[token];
+  return saved === undefined ? BETA_DEPOSIT_CAPS[token] : saved;
 }
 
 export function depositCap(route: RouteConfig, network: SolanaNetwork): number | null {

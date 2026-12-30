@@ -1,12 +1,10 @@
 import Link from "next/link"
 
-import { DataPoweredBy } from "@/components/app/coingecko-credit"
-import { Callout, DocTitle, LINK, List, Out, Section, Table, docMetadata } from "@/components/docs/docs-ui"
+import { MarketDataCredit } from "@/components/app/coingecko-credit"
+import { Callout, DocTitle, LINK, List, Section, Table, docMetadata } from "@/components/docs/docs-ui"
 
 export const metadata = docMetadata("market-check")
 
-const COINGECKO = "https://www.coingecko.com/en/api/?utm_source=hermes&utm_medium=referral"
-const GECKOTERMINAL = "https://www.geckoterminal.com/?utm_source=hermes&utm_medium=referral"
 
 export default function MarketCheck() {
   return (
@@ -14,37 +12,33 @@ export default function MarketCheck() {
       <DocTitle slug="market-check">
         <p>
           Three questions before you deposit: is the price fair, who controls the token, and can you get out? Hermes answers each
-          with CoinGecko&apos;s market data beside its own reads of the chain.
+          with market data from Pyth, Jupiter and GeckoTerminal beside its own reads of the chain.
         </p>
       </DocTitle>
 
       <Section slug="market-check" id="price-check">
         <p>
-          Before you sign, Hermes values every swap it builds at CoinGecko&apos;s prices: what leaves your wallet against what lands.
+          Before you sign, Hermes values every swap it builds at Jupiter&apos;s prices: what leaves your wallet against what lands.
           The deposit, Pay with, withdraw and Reroute dialogs show it as Price check.
         </p>
         <List>
           <li>
-            Within 0.5% either way, it reads &ldquo;Within 0.08% of the market price&rdquo;, with &ldquo;Data powered by&rdquo; and
-            CoinGecko&apos;s logo under it.
+            Within 0.5% either way, it reads &ldquo;Within 0.08% of the market price&rdquo;.
           </li>
           <li>From 0.5% under, it turns amber. From 1% under, red.</li>
-          <li>Over means what lands is worth more than CoinGecko&apos;s price says.</li>
+          <li>Over means what lands is worth more than the market price says.</li>
         </List>
-        <p>
-          On 9 Dec 2026, 1 SOL into jupSOL through Jupiter returned 0.8178 jupSOL, 0.34% over CoinGecko&apos;s price.
-        </p>
         <Callout>
           <p>
-            CoinGecko&apos;s price blends many markets and updates about every minute, so a gap under 0.5% says little. The check
+            The market price blends many pools and updates about every minute, so a gap under 0.5% says little. The check
             leaves out network fees and the Jito tip.
           </p>
         </Callout>
         <p>The check is left out when there is nothing to price:</p>
         <List>
           <li>A lending deposit, which is a position in the protocol, not a token in your wallet.</li>
-          <li>A jl token, which CoinGecko doesn&apos;t price.</li>
-          <li>A token CoinGecko hasn&apos;t seen trade in 6 hours.</li>
+          <li>A jl token, which has no market price of its own.</li>
+          <li>A token whose market price is over 6 hours old.</li>
         </List>
       </Section>
 
@@ -79,22 +73,19 @@ export default function MarketCheck() {
 
       <Section slug="market-check" id="markets">
         <p>
-          For a staking token, Hermes lists where it trades from CoinGecko&apos;s markets: each market&apos;s volume over 24 hours
-          and the selling that moves its price 2% down. Onchain, only Solana pools against SOL or a dollar stablecoin count. A pool
+          For a staking token, Hermes lists the pools on Solana that trade it, read from the chain: what each pool holds and the price it trades at,
+          with its volume over 24 hours from GeckoTerminal, since the chain keeps no record of volume. Only Solana pools against SOL or a dollar stablecoin count. A pool
           against another small token is not a real way out.
         </p>
-        <List>
-          <li>JitoSOL, 9 Dec 2026: about $1.22M of selling moved its price 2% across 11 markets, 6 of them exchanges. $12.8M traded that day.</li>
-        </List>
         <p>
-          An exchange needs a deposit there first. Hermes exits through Jupiter, onchain, and each route&apos;s Market section shows
+          Hermes exits through Jupiter, onchain, and each route&apos;s Market section shows
           what a Jupiter sale costs at each size.
         </p>
       </Section>
 
       <Section slug="market-check" id="pools">
         <p>
-          Every 30 minutes Hermes reads each staking token&apos;s DEX pools from GeckoTerminal and adds up their liquidity against
+          Every 30 minutes Hermes reads what each staking token&apos;s DEX pools hold from the chain and adds up their liquidity against
           SOL and dollars, counted in SOL so that SOL&apos;s own price moves don&apos;t count. On 9 Dec JitoSOL&apos;s pools held
           111,273 SOL.
         </p>
@@ -107,15 +98,14 @@ export default function MarketCheck() {
           do.
         </p>
         <List>
-          <li>The record is kept in memory for a day. After a restart, Hermes waits for 6 hours of readings before it judges.</li>
           <li>Pools that held under 1,000 SOL at their high are too thin to judge.</li>
         </List>
       </Section>
 
       <Section slug="market-check" id="holders">
         <p>
-          Each staking token&apos;s route page shows who holds it: how many wallets, how that changed in 30 days, and the largest
-          10 with CoinGecko&apos;s names for them and their share of the supply.
+          Each staking token&apos;s route page shows who holds it: how many wallets and the largest 10 accounts with their share
+          of the supply.
         </p>
         <p>
           Hermes reads each of the 10 on chain to tell two kinds apart. An account no key controls (a pool, a vault, a lending
@@ -127,43 +117,27 @@ export default function MarketCheck() {
 
       <Section slug="market-check" id="live-price">
         <p>
-          A staking token&apos;s route page and its picked route show its market price against the SOL behind it in its pool.
-          While that price is on your screen, it is live: Hermes&apos;s API holds CoinGecko&apos;s price stream for the tokens
-          people are watching, and the page asks it every 5 seconds. A Live mark and the price&apos;s time show beside it.
+          A staking token&apos;s route page and its picked route show its market price against the SOL behind it in its pool,
+          from Jupiter&apos;s price every minute.
         </p>
-        <List>
-          <li>CoinGecko streams a traded coin&apos;s price about every 10 seconds, in dollars. The token in SOL is its price over SOL&apos;s.</li>
-          <li>Nothing is asked while the price is off screen or the tab is hidden, and the stream lets a token go 90 seconds after the last ask.</li>
-          <li>
-            Until the stream has the token, or while it pauses (a daily cap Hermes keeps on its CoinGecko credits, or a dropped
-            connection), the minute price shows instead, without the Live mark.
-          </li>
-        </List>
       </Section>
 
       <Section slug="market-check" id="sources">
         <Table
           head={["What", "From", "Read every"]}
           rows={[
-            ["A staking token's price while you watch it", "CoinGecko's price stream", "About 10 seconds"],
-            ["Prices for the price check", "CoinGecko", "Minute"],
-            ["Markets and their depth", "CoinGecko", "2 hours"],
-            ["Mint and freeze flags", "GeckoTerminal", "6 hours"],
-            ["The largest holders and 30 days of holder counts", "GeckoTerminal", "6 hours"],
-            ["Whether a holder has a key", "Hermes, on chain", "6 hours"],
-            ["Pools and their liquidity", "GeckoTerminal", "30 minutes"],
+            ["Prices", "Pyth, read on chain (Jupiter for tokens Pyth doesn't price)", "Minute"],
+            ["Their move over 24 hours", "Jupiter", "Minute"],
+            ["Pools, their liquidity and price", "Hermes, on chain", "30 minutes"],
+            ["Pool volume over 24 hours", "GeckoTerminal", "30 minutes"],
+            ["Price history", "GeckoTerminal", "Hour"],
+            ["Holder count and mint and freeze flags", "GeckoTerminal", "6 hours"],
+            ["The largest holders, and whether each has a key", "Hermes, on chain", "6 hours"],
             ["Mint and freeze authorities", "Hermes, on chain", "Hour"],
           ]}
         />
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <DataPoweredBy url={COINGECKO} size="small" />
-          <span>
-            On-chain data provided by <Out href={GECKOTERMINAL}>GeckoTerminal</Out>
-          </span>
-        </p>
         <p>
-          CoinGecko&apos;s terms keep this data on Hermes&apos;s own pages and apps, so it is never part of the public API, the MCP
-          server or webhooks.
+          <MarketDataCredit />
         </p>
       </Section>
     </>

@@ -179,7 +179,8 @@ export interface Outliers {
   ceiling: number
 }
 
-export type Caps = { SOL: number; USDC: number; USDT: number }
+// Null: no cap
+export type Caps = { SOL: number | null; USDC: number | null; USDT: number | null }
 
 export interface GlobalControls {
   depositsPaused: boolean
@@ -355,6 +356,41 @@ export interface WalletStats {
   }
   days: { day: string; active: number; new: number; times: number }[]
   weeks: { from: string; to: string; active: number; new: number; back: number | null; before: number | null }[]
+}
+
+// GET /api/admin/android: installs of Hermes for Android (backend services/android-installs.ts)
+export interface AndroidStats {
+  on: boolean // false while the API has no ADMIN_SECRET or database
+  since: string | null // the first install counted
+  installs: { total: number; today: number; range: number; active7: number; active30: number }
+  versions: { version: string; installs: number; active30: number }[]
+  days: { day: string; installs: number; phones: number }[] // phones: an estimate, every version
+  phonesToday: number
+  github: { version: string; downloads: number; publishedAt: string }[] | null // null when GitHub didn't answer
+}
+
+// GET /api/admin/android/transactions: what the app built, landed and failed (backend services/android-transactions.ts)
+export interface AndroidTransactions {
+  on: boolean
+  since: string | null // the first transaction recorded from the app
+  totals: {
+    built: number
+    signed: number
+    landed: number
+    failed: number // on chain, or never landed
+    waiting: number
+    refused: number // never built
+    stopped: number // built, stopped before the chain
+    declined: number
+    successRate: number | null
+    wallets: number
+  }
+  days: { day: string; built: number; signed: number; landed: number; failed: number }[]
+  money: { depositUsd: number; withdrawalUsd: number; rerouteUsd: number; netUsd: number }
+  allTime: { depositUsd: number; withdrawalUsd: number; netUsd: number; wallets: number }
+  tokens: { token: string; deposited: number; withdrawn: number; net: number; netUsd: number }[]
+  reasons: { at: "refused" | "sending" | "chain"; result: string; cause: string; reason: string; count: number }[]
+  routes: { routeId: string; built: number; landed: number; failed: number; refused: number; stopped: number }[]
 }
 
 // The route inflows count as value routed: a deposit, a split's part, a Reroute's deposit

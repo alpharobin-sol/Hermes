@@ -2,7 +2,6 @@ import { ROUTES } from '../registry/routes';
 import { cached, Cached } from './cache';
 import {
   CoinGeckoError,
-  coingeckoPlan,
   DailyCandle,
   holderCounts,
   poolDailyCandles,
@@ -59,7 +58,7 @@ export interface RecordPoint {
 export interface StakingRecord {
   routeId: string;
   symbol: string;
-  pool: { address: string; name: string; dex: string; liquidityUsd: number; volume24hUsd: number; thin: boolean };
+  pool: { address: string; name: string; dex: string; liquidityUsd: number; volume24hUsd: number | null; thin: boolean };
   from: string; // the first day read
   days: number; // daily closes read
   worstDip: number; // the furthest a close fell under the token's own earlier high (negative)
@@ -88,11 +87,11 @@ export interface Reading<T> {
 }
 
 function why(error: unknown, what: string): string {
-  if (coingeckoPlan() === 'keyless' || (error instanceof CoinGeckoError && (error.status === 401 || error.status === 403))) {
-    return `${what} needs Hermes's CoinGecko key, which isn't set yet.`;
+  if ((error instanceof CoinGeckoError && (error.status === 401 || error.status === 403))) {
+    return `${what} isn't available right now.`;
   }
-  if (error instanceof CoinGeckoError && error.status === 429) return `CoinGecko is limiting requests. ${what} will be back shortly.`;
-  return `${what} didn't load from CoinGecko. Try again shortly.`;
+  if (error instanceof CoinGeckoError && error.status === 429) return `The market data source is limiting requests. ${what} will be back shortly.`;
+  return `${what} didn't load. Try again shortly.`;
 }
 
 // A cache that also remembers why its last read failed, so the app can say so
@@ -230,7 +229,7 @@ function recordEntry(routeId: string) {
             dex: pool.dex,
             liquidityUsd: pool.liquidityUsd,
             volume24hUsd: pool.volume24hUsd,
-            thin: pool.volume24hUsd < THIN_POOL_USD,
+            thin: pool.volume24hUsd !== null && pool.volume24hUsd < THIN_POOL_USD,
           },
           ...record,
         };

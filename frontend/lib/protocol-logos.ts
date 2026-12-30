@@ -16,6 +16,8 @@ const LOGOS: Record<string, string> = {
   project0: "/protocols/project0.svg",
   steakhouse: "/protocols/steakhouse.svg",
   nysa: "/protocols/nysa.png",
+  hastra: "/protocols/hastra.svg",
+  onre: "/protocols/onre.png",
 }
 
 const TOKEN_MARKS: Record<string, string> = {
@@ -53,6 +55,8 @@ const NAMES: Record<string, string> = {
   kamino: "Kamino",
   steakhouse: "Steakhouse",
   nysa: "Nysa",
+  hastra: "Hastra",
+  onre: "OnRe",
   lulo: "Lulo",
 }
 

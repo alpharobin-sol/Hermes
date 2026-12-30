@@ -418,7 +418,18 @@ const FILE_TYPES = [
  * Every row a list's filters match as a file, from the API (up to 100,000, each download in the audit log): CSV or
  * Excel, the same files the partner reports are.
  */
-export function ExportButton({ kind, query, label = "Download" }: { kind: ExportKind; query: string; label?: string }) {
+export function ExportButton({
+  kind,
+  query,
+  label = "Download",
+  endpoint,
+}: {
+  kind: ExportKind | string
+  query: string
+  label?: string
+  // Another download than the Insights exports (a segment's wallets)
+  endpoint?: string
+}) {
   const [format, setFormat] = useState<"csv" | "xlsx">("csv")
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
@@ -429,7 +440,7 @@ export function ExportButton({ kind, query, label = "Download" }: { kind: Export
     setBusy(true)
     setResult(null)
     try {
-      const file = await adminDownload(`/insights/export/${kind}?${params}`, `hermes-${kind}-${today()}.${format}`)
+      const file = await adminDownload(`${endpoint ?? `/insights/export/${kind}`}?${params}`, `hermes-${kind}-${today()}.${format}`)
       setResult({ ok: true, text: `${file.name} · ${file.rows.toLocaleString("en-US")} ${file.rows === 1 ? "row" : "rows"}` })
     } catch (error) {
       setResult({ ok: false, text: error instanceof Error ? error.message : "Download failed" })

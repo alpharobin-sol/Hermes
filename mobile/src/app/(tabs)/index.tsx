@@ -4,6 +4,7 @@ import { router, useIsFocused, useLocalSearchParams } from 'expo-router'
 import { useEffect, useRef, useState, type ComponentRef } from 'react'
 import { Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native'
 
+import { useAmountText } from '@/features/hermes/amount'
 import { AlertChannels, followRoute, useAlertState } from '@/features/hermes/alert-channels'
 import { unwatch } from '@/features/hermes/alerts'
 import { track, useAnalyticsPage } from '@/features/hermes/analytics'
@@ -60,7 +61,9 @@ import {
   Tag,
   TokenMark,
   Txt,
+  useSpoken,
 } from '@/features/hermes/ui'
+import { createWatch, NearContext } from '@/features/hermes/when-near'
 
 type Shown = 'top' | 'all'
 type SortBy = 'safety' | 'apy' | 'match'
@@ -88,6 +91,7 @@ export default function HomeScreen() {
   const { account, connect } = useMobileWallet()
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null)
   const scrollY = useRef(0)
+  const [near] = useState(createWatch)
   const amountRef = useRef<ComponentRef<typeof TextInput>>(null)
   // What the Safety Score tour lights: the route list, Top rated, and the picked route's Why
   const routesTarget = useRef<ComponentRef<typeof View>>(null)
@@ -112,6 +116,10 @@ export default function HomeScreen() {
   const [details, setDetails] = useState(false)
   const [input, setInput] = useState('')
   const [quick, setQuick] = useState<string | null>(null)
+  const box = useAmountText(input, (next) => {
+    setInput(next)
+    setQuick(null)
+  })
   const [tokenSheet, setTokenSheet] = useState(false)
   const [splitOn, setSplitOn] = useState(false)
   const [splitSize, setSplitSize] = useState<SplitSize>(3)
@@ -183,6 +191,11 @@ export default function HomeScreen() {
     .sort()
   const live = useLiveQuotes(token, valid ? value : 0, quoteIds, !focused)
   const quoted = valid ? bestQuoteRoute(pool, value, live, horizon) : null
+  // The best quote, said once for each amount and time, not again at every refresh
+  useSpoken(
+    quoted && live.status === 'ready' ? `${token}:${value}:${horizon}` : null,
+    quoted ? `Best quote: ${quoted.name}.` : '',
+  )
   const best = quoted ?? (match ? (viewRoutes[0] ?? null) : bestApyRoute(sorted))
   // The best route always shows, the way Titan always shows its best quote (owner's call, 15 Dec 2026): the token's
   // best APY, or its best quote once an amount is typed, joins Top rated in its sort place when it isn't top rated.
@@ -192,7 +205,7 @@ export default function HomeScreen() {
       ? sorted.filter((route) => route === best || viewRoutes.includes(route))
       : viewRoutes
   const picked = inView.find((r) => r.id === pickedId) ?? inView[0] ?? null
-  const bestLabel = quoted ? 'Best quote' : match ? 'Best match' : 'Best APY'
+  const bestLabel = 'Best quote'
 
   // In-app events (features/hermes/analytics.ts), as the website sends them: the page each time its tab comes into
   // view; the list each time its token or view settles; an amount once typing has settled; and the live quotes the
@@ -485,7 +498,9 @@ export default function HomeScreen() {
         ref={scroll}
         onScroll={(event) => {
           scrollY.current = event.nativeEvent.contentOffset.y
+          near.check()
         }}
+        onContentSizeChange={near.check}
         scrollEventThrottle={32}
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingTop: 4, paddingBottom: 40, paddingHorizontal: 16, gap: 12 }}
@@ -551,11 +566,7 @@ export default function HomeScreen() {
             >
               <TextInput
                 ref={amountRef}
-                value={input}
-                onChangeText={(text) => {
-                  setInput(text.replace(',', '.').replace(/[^0-9.]/g, ''))
-                  setQuick(null)
-                }}
+                {...box}
                 placeholder="0"
                 placeholderTextColor={c.placeholder}
                 keyboardType="decimal-pad"
@@ -791,7 +802,7 @@ export default function HomeScreen() {
             <IntoTile
               route={picked}
               best={!!picked && picked.id === best?.id && (inView.length > 1 || (!match && forToken.length > 1))}
-              bestLabel={match ? 'Best match' : 'Best APY'}
+              bestLabel={'Best quote'}
               count={inView.length}
               token={token}
               totalForToken={forToken.length}
@@ -828,7 +839,11 @@ export default function HomeScreen() {
             </Pressable>
           ) : null}
 
-          {picked && !splitting && details ? <RouteDetails route={picked} sameToken={forToken} /> : null}
+          {picked && !splitting && details ? (
+            <NearContext.Provider value={near}>
+              <RouteDetails route={picked} sameToken={forToken} />
+            </NearContext.Provider>
+          ) : null}
 
           {picked && !splitting ? (
             <View ref={scoreTarget} collapsable={false}>
@@ -861,13 +876,6 @@ export default function HomeScreen() {
                 {blocked ?? `Review ${splitting ? 'split' : 'deposit'}${beta ? ' · beta' : ''}`}
               </Button>
             )}
-            {beta && cap != null ? (
-              <Txt muted style={{ ...type.small, textAlign: 'center' }}>
-                {splitting
-                  ? `Max ${cap.toLocaleString('en-US')} ${token} in all while in beta`
-                  : `Max ${cap.toLocaleString('en-US')} ${token} per deposit`}
-              </Txt>
-            ) : null}
           </View>
         </Panel>
 

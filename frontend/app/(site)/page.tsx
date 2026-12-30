@@ -48,7 +48,7 @@ async function liveRoutes(): Promise<YieldRoute[] | null> {
   }
 }
 
-const FACTS = ["Non-custodial", "No Hermes fee today", "Beta: real funds, capped per deposit"]
+const FACTS = ["Non-custodial", "No Hermes fee today", "Beta: real funds"]
 
 const TOKENS = [
   { symbol: "SOL", icon: "/brand-logos/solanaTokenMark.svg" },
@@ -135,7 +135,7 @@ const AUDIENCES: { icon: LucideIcon; title: string; body: string }[] = [
   {
     icon: CircleDollarSign,
     title: "Stablecoin savers",
-    body: "Lend USDC on Kamino Lend, Jupiter Lend, Project 0 and Nysa's RWA Prime vault. No impermanent loss, and you see how much can be withdrawn.",
+    body: "Lend USDC on Kamino Lend, Jupiter Lend, Project 0 and Nysa's RWA Prime vault, or earn from private credit with Hastra PRIME. No impermanent loss, and you see how much can be withdrawn.",
   },
   {
     icon: Activity,
@@ -175,14 +175,9 @@ const ROADMAP = [
     title: "Signals and Reroute",
     body: "Alerts for the routes you watch and the positions you hold, on your phone, by email or on Telegram, and Reroute: Hermes proposes a better top rated route and you sign.",
   },
-  {
-    status: "Later",
-    title: "Autopilot",
-    body: "An opt-in vault that reroutes and exits on signals for you. Only after a Hermes program, an outside security review and deposit caps.",
-  },
 ]
 
-const STATUS_DOT: Record<string, string> = { Live: "bg-success", Next: "bg-beta-dot", Later: "bg-placeholder" }
+const STATUS_DOT: Record<string, string> = { Live: "bg-success" }
 
 const FAQS = [
   {
@@ -198,7 +193,7 @@ const FAQS = [
   {
     question: "Which routes can I use?",
     answer:
-      "Five liquid staking tokens (JitoSOL, mSOL, INF, jupSOL and hSOL), Kamino Lend and Jupiter Lend for SOL and USDC, Jupiter Lend for JupUSD (Jupiter's stablecoin), and Project 0 (formerly marginfi) for USDC. Every route on Hermes deposits inside Hermes. They are in beta, capped at 50 SOL, 10,000 USDC or 10,000 JupUSD per deposit.",
+      "Five liquid staking tokens (JitoSOL, mSOL, INF, jupSOL and hSOL), Kamino Lend and Jupiter Lend for SOL and USDC, Jupiter Lend for JupUSD (Jupiter's stablecoin), and Project 0 (formerly marginfi) for USDC. Every route on Hermes deposits inside Hermes. They are in beta. Hermes sets no cap on SOL and USDC deposits; JupUSD is capped at 10,000 per deposit. A protocol's own limit still applies.",
   },
   {
     question: "What can go wrong?",
@@ -218,7 +213,7 @@ const FAQS = [
   {
     question: "Can I spread a deposit across several routes?",
     answer:
-      "Yes. Turn on Split beside the amount. Hermes splits it evenly across the two or three top rated routes with the highest Safety Scores for that token. You approve once in your wallet, each part is an ordinary deposit, and each shows in Portfolio. While in beta a whole split stays within one deposit's cap.",
+      "Yes. Turn on Split beside the amount. Hermes splits it evenly across the two or three top rated routes with the highest Safety Scores for that token. You approve once in your wallet, each part is an ordinary deposit, and each shows in Portfolio.",
   },
   {
     question: "How do I withdraw?",
@@ -874,10 +869,10 @@ function Roadmap() {
     <section id="roadmap" className="reveal site-frame scroll-mt-24 pt-20 md:pt-32">
       <SectionHead
         eyebrow="Roadmap"
-        title="Where Hermes is going"
-        intro="The index first, then the router, then automation. One route at a time, each one checked before it goes in."
+        title="What Hermes does today"
+        intro="The index first, then the router, then signals. One route at a time, each one checked before it goes in."
       />
-      <ol className="m-0 grid grid-cols-1 list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
+      <ol className="m-0 grid grid-cols-1 list-none gap-4 p-0 md:grid-cols-3">
         {ROADMAP.map((stage, index) => (
           <li key={stage.title} className="plaque arch [--arch:96px]">
             <div className="plaque-inner flex h-full flex-col items-center gap-2 px-5 pb-6 pt-8 text-center">

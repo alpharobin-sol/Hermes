@@ -29,10 +29,17 @@ export const PEG_STALE_AFTER_MS = 6 * 60 * 60 * 1000;
 export type PegState = 'at-value' | 'watch' | 'below' | 'above' | 'stale' | 'unknown';
 
 // CoinGecko's attribution guide: a linked credit close to the data
+// The credit follows the source in use: CoinGecko's with a key and MARKET_DATA=coingecko, else the free ones
 export const PEG_ATTRIBUTION = {
-  text: 'Powered by Coingecko API',
-  url: 'https://www.coingecko.com/en/api/?utm_source=hermes&utm_medium=referral',
-} as const;
+  get text(): string {
+    return coingeckoPlan() === 'free' ? 'Market data from Pyth, Jupiter and GeckoTerminal' : 'Powered by CoinGecko API';
+  },
+  get url(): string {
+    return coingeckoPlan() === 'free'
+      ? 'https://www.geckoterminal.com'
+      : 'https://www.coingecko.com/en/api/?utm_source=hermes&utm_medium=referral';
+  },
+};
 
 export interface PegToken {
   id: string; // the Hermes route
@@ -57,10 +64,10 @@ export interface PegPool {
   name: string;
   dex: string;
   liquidityUsd: number;
-  volume24hUsd: number;
+  volume24hUsd: number | null; // null: no figure
   priceSol: number | null;
   gap: number | null; // this pool's price against the token's value
-  traded: boolean; // any volume in the last 24 hours: without it the price is the last trade's, however old
+  traded: boolean | null; // any volume in the last 24 hours (null: no figure): without it the price is the last trade's, however old
   pairedWith: string; // mint of the other token
 }
 
@@ -95,7 +102,7 @@ const prices: Cached<Map<string, TokenPrice>> = cached(
   'Staking token prices from CoinGecko',
   () => tokenPricesInSol(stakingRoutes().map((route) => route.receipt!.mint)),
   // Keyless, CoinGecko allows a few calls a minute from a shared address, so ask less often
-  { ttlMs: coingeckoPlan() === 'keyless' ? 5 * MINUTE : MINUTE, maxStaleMs: 30 * MINUTE, retryAfterMs: MINUTE }
+  { ttlMs: coingeckoPlan() === 'demo' ? 5 * MINUTE : MINUTE, maxStaleMs: 30 * MINUTE, retryAfterMs: MINUTE }
 );
 
 const poolCaches = new Map<string, Cached<OnchainPool[]>>();
@@ -174,10 +181,10 @@ async function listedStaking(): Promise<{ config: RouteConfig; row: YieldRoute }
 
 function why(error: unknown, what: string): string {
   if (error instanceof CoinGeckoError && (error.status === 401 || error.status === 403)) {
-    return `${what} needs Hermes's CoinGecko key, which isn't set yet.`;
+    return `${what} isn't available right now.`;
   }
-  if (error instanceof CoinGeckoError && error.status === 429) return `CoinGecko is limiting requests. ${what} will be back shortly.`;
-  return `${what} didn't load from CoinGecko. Try again shortly.`;
+  if (error instanceof CoinGeckoError && error.status === 429) return `The market data source is limiting requests. ${what} will be back shortly.`;
+  return `${what} didn't load. Try again shortly.`;
 }
 
 /**
@@ -189,7 +196,7 @@ export async function pegList(): Promise<PegList> {
   let marketNote: string | null = null;
   try {
     priceMap = (await prices.get()) ?? prices.peek() ?? new Map();
-    if (!priceMap.size) marketNote = 'Market prices didn\'t load from CoinGecko. Try again shortly.';
+    if (!priceMap.size) marketNote = 'Market prices didn\'t load. Try again shortly.';
   } catch (error) {
     marketNote = why(error, 'Market prices');
   }
@@ -278,7 +285,6 @@ export async function pegDetail(routeId: string, days: HistoryRange): Promise<Pe
   const [list, poolsRead, marketHistory, valueHistory] = await Promise.all([
     pegList(),
     (async () => {
-      if (coingeckoPlan() === 'keyless') return { pools: null, note: "DEX pools need Hermes's CoinGecko key, which isn't set yet." };
       try {
         return { pools: (await poolsOf(mint).get()) ?? poolsOf(mint).peek() ?? [], note: null };
       } catch (error) {
@@ -325,7 +331,7 @@ export async function pegDetail(routeId: string, days: HistoryRange): Promise<Pe
     pools: poolsRead.pools
       ? poolsRead.pools
           .slice(0, 6)
-          .map((pool) => ({ ...pool, gap: gapOf(pool.priceSol, value), traded: pool.volume24hUsd > 0 }))
+          .map((pool) => ({ ...pool, gap: gapOf(pool.priceSol, value), traded: pool.volume24hUsd === null ? null : pool.volume24hUsd > 0 }))
       : null,
     poolsNote: poolsRead.note,
     history: { days, bin: HISTORY_BINS[days], points, note: notes.length ? notes.join(' ') : null },

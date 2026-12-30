@@ -638,11 +638,6 @@ function StepPreview({ step, route, wallets, mobile }: { step: OnboardingStep; r
             <span className="text-micro text-muted-foreground">APY</span>
           </span>
         </div>
-        {route.deposit === "beta" && !IS_DEVNET && route.depositCap != null && (
-          <p className="mt-2 border-t border-hairline pt-2 text-micro text-muted-foreground">
-            Up to {route.depositCap.toLocaleString()} {route.token} per deposit while Hermes is in beta.
-          </p>
-        )}
       </div>
     )
   }

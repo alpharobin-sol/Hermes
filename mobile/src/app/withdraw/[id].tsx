@@ -6,6 +6,7 @@ import { Linking, Text, View } from 'react-native'
 
 import { useQuoteTracking } from '@/features/hermes/analytics'
 import { HERMES_SITE } from '@/features/hermes/api'
+import { edgeText } from '@/features/hermes/router-label'
 import { usePeg } from '@/features/hermes/data'
 import { gapText } from '@/features/hermes/format'
 import { PriceCheckRow } from '@/features/hermes/market-check'
@@ -42,6 +43,8 @@ import {
   Serif,
   StatePill,
   Txt,
+  stepWords,
+  useSpoken,
 } from '@/features/hermes/ui'
 
 // Takes a position out, as Portfolio's Withdraw does on the website (frontend/components/app/withdraw-dialog.tsx): a
@@ -149,6 +152,11 @@ export default function WithdrawScreen() {
   })
   // Once signing starts, the quote step 1 was built from; before, the live one for what's asked
   const q = locked && built ? built : wanted ? quote.data : undefined
+  useSpoken(
+    q ? `${all ? 'all' : settled}:${into}` : null,
+    q ? `You get about ${exact(q.outAmount)} ${q.outputToken.symbol}.` : '',
+  )
+  useSpoken(status, stepWords(status, 'Withdrawal confirmed.'))
   const held = q ? Number(q.held) : heldStart
 
   // The protocol's withdrawal and a swap: in one transaction when both fit, else two signatures
@@ -445,13 +453,14 @@ export default function WithdrawScreen() {
               ) : (
                 <Row label="Quote" value={swapped ? swapLabel(q.routeLabels) : (q.position ?? position.name)} />
               )}
+              {edgeText(q.beat) ? <Row label="Next best route" value={edgeText(q.beat)!} /> : null}
               {q.method === 'jupiter-swap' && q.value ? (
                 <Row label={lending ? 'Worth' : 'Worth in the pool'} value={`${exact(q.value)} ${position.token}`} />
               ) : null}
               {swapped && cost !== null ? (
                 <Row
                   label={q.method === 'jupiter-swap' && !lending ? 'Exit cost' : 'Cost to swap'}
-                  value={cost <= 0.0001 ? (cost <= 0 ? 'None' : '<0.01%') : percent(cost)}
+                  value={cost <= 0.0001 ? (cost <= 0 ? '0%' : '<0.01%') : percent(cost)}
                   valueStyle={cost > 0.005 ? { color: c.warning } : undefined}
                 />
               ) : null}
@@ -498,7 +507,7 @@ export default function WithdrawScreen() {
                 <Row label="Account rent back" value={`${exact(q.rentBackSol)} SOL`} />
               ) : null}
               {token ? <Row label="Market gap now" value={gapText(token.gap)} /> : null}
-              <Row label="Hermes fee" value="None" />
+              <Row label="Hermes fee" value="0%" />
             </Field>
           ) : null}
 

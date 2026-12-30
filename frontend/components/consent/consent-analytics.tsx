@@ -1,6 +1,9 @@
 "use client"
 
+import { useEffect } from "react"
 import { Analytics, type BeforeSendEvent } from "@vercel/analytics/next"
+
+import { noteFirstTouch, sendFirstTouch } from "@/lib/analytics"
 
 import { readConsent, useConsent } from "@/lib/consent"
 
@@ -25,6 +28,11 @@ function clean(event: BeforeSendEvent): BeforeSendEvent | null {
 // Vercel Web Analytics loads only once the visitor accepts
 export function ConsentAnalytics() {
   const consent = useConsent()
+  // The visit's first page, noted in memory on load and sent once analytics is allowed (lib/analytics.ts)
+  useEffect(() => noteFirstTouch(), [])
+  useEffect(() => {
+    if (consent?.analytics) sendFirstTouch()
+  }, [consent?.analytics])
   if (!consent?.analytics) return null
   return <Analytics beforeSend={clean} />
 }

@@ -8,6 +8,8 @@ import { buildMarinadeDeposit, quoteMarinadeDeposit } from './marinade-deposit';
 import { buildKaminoDeposit, KaminoDepositPlan } from './kamino-deposit';
 import { buildJupiterLendDeposit, quoteJupiterLendDeposit } from './jupiter-lend-deposit';
 import { buildKaminoVaultDeposit, KaminoVault, KaminoVaultDepositPlan } from './kamino-vault';
+import { buildPrimeDeposit, quotePrimeDeposit } from './hastra';
+import { buildOnreDeposit, quoteOnreDeposit } from './onre';
 import { buildProject0Deposit, Project0Deposit, Project0DepositPlan } from './project0';
 import { DepositError, SimulationError } from './errors';
 import { buildSwap, quoteSwap, SwapQuote } from './swap';
@@ -63,6 +65,7 @@ export interface DepositQuote {
   slippageBps: number;
   routeLabels: string[];
   compared: { method: DepositMethod; label: string; outAmount: string }[]; // other paths quoted for this deposit
+  beat?: { label: string; bps: number }; // the next best route Hermes checked and how much less it pays, in basis points
   position: string | null; // where a lending deposit is held (e.g. "Kamino Lend") when no token reaches the wallet
   setupCostSol: string | null; // one-time account rent in SOL, when known (lending quotes with a wallet)
   jitoTipSol?: number | null; // a swap's Jito tip (services/jito.ts)
@@ -246,9 +249,17 @@ export class DepositService {
     const [best, ...others] = candidates;
     best.quote.compared = others.map((other) => ({
       method: other.quote.method,
-      label: other.quote.method === 'jupiter-swap' ? 'Jupiter' : other.quote.routeLabels[0],
+      label: other.quote.method === 'jupiter-swap' ? (other.quote.routeLabels[0] === 'DFlow' ? 'DFlow' : 'Jupiter') : other.quote.routeLabels[0],
       outAmount: other.quote.outAmount,
     }));
+    // The swap's other router, priced at the same moment (services/swap.ts): one more path Hermes checked
+    for (const candidate of candidates) {
+      const swap = candidate.swap;
+      if (!swap?.alt || swap.alt.outAmount <= 0n || swap.outAmount <= 0n) continue;
+      // In UI units, scaled from the swap's own quote
+      const altOut = new Decimal(candidate.quote.outAmount).mul(swap.alt.outAmount.toString()).div(swap.outAmount.toString());
+      if (altOut.lt(best.quote.outAmount)) best.quote.compared.push({ method: 'jupiter-swap', label: swap.alt.label, outAmount: altOut.toFixed() });
+    }
     return best;
   }
 
@@ -289,12 +300,16 @@ export class DepositService {
       return { quote: { ...this.positionQuote(route, network, amount), setupCostSol: plan?.setupCostSol ?? null } };
     }
 
-    if (direct.kind === 'jupiter-lend') {
+    if (direct.kind === 'jupiter-lend' || direct.kind === 'hastra' || direct.kind === 'onre') {
       const token = TOKENS[route.token];
       const receipt = route.receipt!;
       const raw = new Decimal(request.amount).mul(new Decimal(10).pow(token.decimals)).floor();
-      const shares = await quoteJupiterLendDeposit(token, raw);
-      const outAmount = shares.div(new Decimal(10).pow(receipt.decimals)).toFixed();
+      const outAmount =
+        direct.kind === 'hastra'
+          ? await quotePrimeDeposit(connection, BigInt(raw.toFixed(0)))
+          : direct.kind === 'onre'
+          ? await quoteOnreDeposit(connection, BigInt(raw.toFixed(0)))
+          : (await quoteJupiterLendDeposit(token, raw)).div(new Decimal(10).pow(receipt.decimals)).toFixed();
       return {
         quote: {
           network,
@@ -505,6 +520,44 @@ export class DepositService {
       };
     }
 
+    // The PRIME builder checks the balance and the pool's price, and simulates itself
+    if (direct.kind === 'hastra') {
+      const token = TOKENS[route.token];
+      const plan = await buildPrimeDeposit(
+        this.getConnection('mainnet-beta'),
+        BigInt(new Decimal(quote.inAmount).mul(new Decimal(10).pow(token.decimals)).floor().toFixed(0)),
+        user
+      );
+      const transaction = Buffer.from(plan.transaction.serialize()).toString('base64');
+      logger.info(`Built Hastra PRIME deposit: ${quote.inAmount} USDC -> ${plan.outAmount} PRIME`);
+      return {
+        quote: { ...quote, outAmount: plan.outAmount, minOutAmount: plan.outAmount },
+        transaction,
+        transactions: [transaction],
+        lastValidBlockHeight: plan.lastValidBlockHeight,
+        prioritizationFeeLamports: 0,
+      };
+    }
+
+    // The ONyc builder checks the balance, the offer and OnRe's price, and simulates itself
+    if (direct.kind === 'onre') {
+      const token = TOKENS[route.token];
+      const plan = await buildOnreDeposit(
+        this.getConnection('mainnet-beta'),
+        BigInt(new Decimal(quote.inAmount).mul(new Decimal(10).pow(token.decimals)).floor().toFixed(0)),
+        user
+      );
+      const transaction = Buffer.from(plan.transaction.serialize()).toString('base64');
+      logger.info(`Built OnRe ONyc deposit: ${quote.inAmount} USDC -> ${plan.outAmount} ONyc`);
+      return {
+        quote: { ...quote, outAmount: plan.outAmount, minOutAmount: plan.outAmount },
+        transaction,
+        transactions: [transaction],
+        lastValidBlockHeight: plan.lastValidBlockHeight,
+        prioritizationFeeLamports: 0,
+      };
+    }
+
     // Jupiter Lend's builder checks the balance and simulates itself
     if (direct.kind === 'jupiter-lend') {
       const token = TOKENS[route.token];
@@ -593,6 +646,10 @@ function directLabel(route: RouteConfig): string {
       return 'Project 0 main pool';
     case 'jupiter-lend':
       return 'Jupiter Lend Earn';
+    case 'hastra':
+      return 'Hastra PRIME pool';
+    case 'onre':
+      return "OnRe's ONyc offer";
     default:
       return `${route.name} stake pool`;
   }

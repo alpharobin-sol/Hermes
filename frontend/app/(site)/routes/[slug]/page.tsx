@@ -37,6 +37,7 @@ import { LiveDot } from "@/components/site/live-dot"
 import { RouteList, bySafety, percent } from "@/components/site/route-list"
 import { ScoreShowcase, scoreColor } from "@/components/site/score-showcase"
 import { SITE_URL } from "@/lib/site"
+import { comparePath } from "@/lib/compare"
 
 // A page per route ("JitoSOL APY today"): the live rate, the Safety Score part by part, what can go wrong, how to
 // get in and out, and the other routes for the same token. Hermes's own data for searches no one else answers live.
@@ -119,7 +120,6 @@ function questions(route: YieldRoute): { question: string; answer: string }[] {
     route.category === "liquid-staking"
       ? "It moves as Solana's staking rewards change from one epoch to the next."
       : "It moves as borrowers borrow more or less."
-  const cap = route.depositCap ? ` In beta, up to ${route.depositCap.toLocaleString("en-US")} ${route.token} per deposit.` : ""
   return [
     {
       question: `What is the ${label} APY today?`,
@@ -131,7 +131,7 @@ function questions(route: YieldRoute): { question: string; answer: string }[] {
     },
     {
       question: `How do I deposit into ${label}?`,
-      answer: `Open it in Hermes, connect your wallet and type an amount. Hermes builds the deposit, simulates it, and your wallet signs it. The funds go straight to ${route.name}, never through Hermes.${cap}`,
+      answer: `Open it in Hermes, connect your wallet and type an amount. Hermes builds the deposit, simulates it, and your wallet signs it. The funds go straight to ${route.name}, never through Hermes.`,
     },
     {
       question: `How do I get out of ${label}?`,
@@ -147,9 +147,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const label = routeLabel(route)
   const score = route.safety ? `, Safety ${route.safety.score}` : ""
   const title = `${label} APY Today: ${percent(route.apy)}${score} · Hermes`
+  // Under 160 characters with the longest route name, so search results show it whole
   const description = `${label} pays ${percent(route.apy)} APY today, read live. ${
-    route.safety ? `Safety Score ${route.safety.score}/100 from live data, part by part.` : "See how it scores as data comes in."
-  } What can go wrong, how to get out, and a deposit you sign in your own wallet.`
+    route.safety ? `Safety Score ${route.safety.score}/100.` : "Not scored yet."
+  } What can go wrong, how to exit, and a deposit you sign yourself.`
   const path = `/routes/${slug}`
   return {
     title,
@@ -287,7 +288,7 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
             </div>
             <ul className="m-0 mt-6 flex list-none flex-wrap justify-center gap-x-5 gap-y-2 p-0 text-small font-medium">
               {[
-                route.depositCap ? `Beta: up to ${route.depositCap.toLocaleString("en-US")} ${route.token} per deposit` : "Beta",
+                "Beta",
                 "No Hermes fee today",
                 "You sign in your own wallet",
               ].map((fact) => (
@@ -421,8 +422,8 @@ async function OnTheMarket({ route }: { route: YieldRoute }) {
         />
         <p className="mt-4 text-body text-muted-foreground">
           {staking
-            ? `Its value only rises, so a close under an earlier high is a fall under its value: the worst close is a floor on how far it fell. Hermes reads the pool value on chain and the market price from CoinGecko, live while it is on your screen, and warns from 0.5% under.`
-            : `Prices from CoinGecko every minute. Hermes warns before a deposit when ${route.token} trades 0.5% or more under $1.`}
+            ? `Its value only rises, so a close under an earlier high is a fall under its value: the worst close is a floor on how far it fell. Hermes reads the pool value on chain and the market price from Jupiter, every minute, and warns from 0.5% under.`
+            : `Prices from Jupiter every minute. Hermes warns before a deposit when ${route.token} trades 0.5% or more under $1.`}
         </p>
         <CoinGeckoCredits data={data} size="small" className="mt-4 text-small text-muted-foreground" />
       </div>
@@ -458,7 +459,7 @@ async function MarketCheckSection({ route }: { route: YieldRoute }) {
         />
         <p className="mt-4 text-body text-muted-foreground">
           Hermes reads each token&apos;s mint account on chain beside GeckoTerminal&apos;s flags. Before you sign any swap, Hermes also checks what
-          you get against CoinGecko&apos;s prices.
+          you get against market prices.
         </p>
         {check.venues && <p className="mt-4 text-body text-muted-foreground">{venuesSummary(check.venues, symbol)}</p>}
         {!check.venues && check.venuesNote && staking && <p className="mt-4 text-body text-muted-foreground">{check.venuesNote}</p>}
@@ -609,6 +610,22 @@ function Compare({ route, sameToken }: { route: YieldRoute; sameToken: YieldRout
               <RouteList routes={sameToken} currentId={route.id} />
             </div>
           </div>
+          {sameToken.length > 1 && (
+            <nav aria-label={`Compare ${routeLabel(route)}`} className="mt-5">
+              <p className="m-0 text-center text-small text-muted-foreground">Side by side</p>
+              <ul className="m-0 mt-2 flex list-none flex-wrap justify-center gap-2 p-0">
+                {sameToken
+                  .filter((other) => other.id !== route.id)
+                  .map((other) => (
+                    <li key={other.id}>
+                      <Link href={comparePath(route, other)} className="btn-soft pill-32 text-small">
+                        {routeLabel(route)} vs {routeLabel(other)}
+                      </Link>
+                    </li>
+                  ))}
+              </ul>
+            </nav>
+          )}
           <p className="mt-4 text-center">
             <Link href="/routes" className="inline-flex items-center gap-1.5 text-body font-semibold hover:text-ink">
               Routes for every token

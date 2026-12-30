@@ -1,14 +1,11 @@
-# Render blueprint for the Hermes API (backend/)
-# Render → New → Blueprint → pick this repo. Fill in the secrets it asks for.
+# Render blueprint for the Hermes API (backend/). Settings are explained in backend/.env.example.
 services:
   - type: web
     name: hermes-api
     runtime: node
     plan: free
     rootDir: backend
-    # NODE_OPTIONS is cleared for the build so the runtime heap cap below never applies to tsc
     buildCommand: NODE_OPTIONS= npm install --include=dev && NODE_OPTIONS= npm run build
-    # Free plan has 512 MB RAM. The API runs around 150 MB.
     startCommand: node --max-old-space-size=300 dist/index.js
     healthCheckPath: /health
     envVars:
@@ -18,57 +15,27 @@ services:
         value: https://www.hermesagg.xyz,https://hermesagg.xyz,https://hermes-three-beta.vercel.app
       - key: LOG_LEVEL
         value: info
-      # Real funds. Must match the frontend's NEXT_PUBLIC_SOLANA_NETWORK on Vercel.
-      # Set both to devnet to test with test SOL.
       - key: SOLANA_NETWORK
         value: mainnet-beta
-      # Largest single SOL deposit into a route that is still in beta
-      - key: BETA_DEPOSIT_CAP_SOL
-        value: "50"
-      # Secrets: Render asks for these when you create the blueprint
       - key: JUPITER_API_KEY
         sync: false
-      # CoinGecko key for market prices, history, DEX pools and holders (route pages and the Android app). Keyless works with tight limits and no pools.
-      # A Demo key also needs COINGECKO_API_PLAN=demo.
       - key: COINGECKO_API_KEY
         sync: false
-      # Optional: a private mainnet RPC (Helius, Triton). Defaults to solana-rpc.publicnode.com
       - key: SOLANA_RPC_URL
         sync: false
-      # Portfolio: an RPC that keeps full wallet history (a Helius RPC URL with its key), for what staking tokens and
-      # Jupiter Lend have earned. Without it the portfolio leaves those earnings out.
       - key: SOLANA_HISTORY_RPC_URL
         sync: false
-      # Hermes's own rate history: Supabase Postgres, Session pooler connection string. Without it history is off.
       - key: DATABASE_URL
         sync: false
-      # Optional: fixed keys for phone alerts. Without them Hermes creates a pair once and keeps it in the database.
       - key: VAPID_PUBLIC_KEY
         sync: false
       - key: VAPID_PRIVATE_KEY
         sync: false
-      # Email alerts, sent through Resend (resend.com). Off without a key: alerts then go to phones only.
-      # The sending domain (hermesagg.xyz) must be verified in Resend first.
       - key: RESEND_API_KEY
         sync: false
-      # Optional: ALERTS_FROM_EMAIL (default "Hermes <alerts@hermesagg.xyz>"), EMAIL_DAILY_LIMIT (default 100,
-      # Resend's free plan)
-      # Public API keys (/v1) are made on the admin's API page. Optional: PUBLIC_API_KEYS, more keys as name:key pairs,
-      # comma separated, each key 16 characters or more. A key raises a team's limit from 30 to 600 requests a minute
-      # (PUBLIC_API_PER_MINUTE and PUBLIC_API_KEYED_PER_MINUTE change them) and lets it register webhooks. Webhook
-      # secrets are encrypted with WEBHOOKS_SECRET (32 or more characters), or ADMIN_SECRET when it isn't set; without
-      # either, or without DATABASE_URL, webhooks are off. Keep the one in use: changing it breaks every webhook's secret.
-      # Tala, the Telegram group's bot (backend/src/tala). Off without a token.
-      # The token from @BotFather for the bot. Its handle comes from Telegram, so a new bot needs only a new token.
       - key: TELEGRAM_BOT_TOKEN
         sync: false
-      # The Hermes group's id. Send /groupid in the group as an admin and Tala replies with it.
       - key: TELEGRAM_GROUP_ID
         sync: false
-      # Tala's answers come from Claude. Without a key Tala still welcomes and moderates, and points questions to Docs.
       - key: ANTHROPIC_API_KEY
         sync: false
-      # Optional: TALA_MODEL (default claude-haiku-5-5), TALA_DAILY_ANSWERS (default 300),
-      # TALA_AUTO_ANSWER=false to answer only when mentioned, replied to or asked with /ask,
-      # TALA_BUYS_MINT, TALA_BUYS_RPC_URL and TALA_BUYS_IMAGE for the buys feed.
-      # Tala also sends alerts to anyone who links Telegram in Settings, by a link to the bot's own handle.

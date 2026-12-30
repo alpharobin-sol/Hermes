@@ -28,7 +28,7 @@ import { tableXlsx, XLSX_TYPE } from '../services/xlsx';
 
 /**
  * THE PARTNER API
- * https://api.hermesagg.xyz/partner-api/v1, for protocols Hermes routes to (docs/PARTNERS.md, /docs/partner-api):
+ * https://api.hermesagg.xyz/partner-api/v1, for protocols Hermes routes to (/docs/partner-api):
  * the activity Hermes sent into and out of the partner's own protocols, read only.
  * - GET only. Any other method answers 405, and nothing here writes but the usage count and the export log.
  * - Authorization: Bearer hpk_... A key a Hermes admin issued; its partner, protocols and limit are read from the

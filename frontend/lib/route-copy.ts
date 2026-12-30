@@ -10,6 +10,8 @@ export const CATEGORY_LABELS: Record<YieldRoute["category"], string> = {
 
 // The route type as shown: a lending route with a curator is a vault
 export function typeLabel(route: YieldRoute): string {
+  if (route.protocol === "hastra") return "Private credit"
+  if (route.protocol === "onre") return "Reinsurance"
   return route.curator ? "Lending vault" : CATEGORY_LABELS[route.category]
 }
 
@@ -76,6 +78,20 @@ export function rewardNote(route: YieldRoute): string {
 
 // Plain labels for new users: what a route type is, where its yield comes from and how you get out
 export function explainRoute(route: YieldRoute): { what: string; yieldFrom: string; out: string } {
+  if (route.protocol === "onre") {
+    return {
+      what: 'Your USDC buys ONyc from OnRe at its NAV, in one transaction. ONyc stays in your wallet and is worth a little more USDC each day.',
+      yieldFrom: 'Premiums from reinsurance that OnRe, a reinsurer licensed in Bermuda, writes, and the return on the collateral held behind it.',
+      out: 'Sell ONyc for USDC on Jupiter from Portfolio. OnRe also redeems ONyc for USDC on request.',
+    }
+  }
+  if (route.protocol === "hastra") {
+    return {
+      what: "Your USDC becomes wYLDS, one for one, and is staked in Hastra's PRIME pool in the same transaction. PRIME stays in your wallet and is worth a little more wYLDS each time Hastra posts a new price.",
+      yieldFrom: "Interest on home equity lines of credit that Figure makes on its Provenance blockchain, paid into the pool as wYLDS.",
+      out: "Sell PRIME for USDC on Jupiter from your Portfolio. Hastra also redeems PRIME for wYLDS at once, and wYLDS for USDC on request.",
+    }
+  }
   if (route.curator) {
     return {
       what: `A Kamino vault lends your ${route.token} across several Kamino reserves. ${route.curator} picks the reserves and how much goes to each. You hold vault shares, which grow as interest comes in.`,
@@ -116,6 +132,12 @@ export function incidentNote(route: YieldRoute): string | null {
 }
 
 function baseRisk(route: YieldRoute): string {
+  if (route.protocol === "onre") {
+    return "ONyc's yield comes from reinsurance off chain: a large insured loss, such as a major hurricane, could lower what ONyc is worth. Its collateral is held off chain, which Hermes can't check, and OnRe can pause its program. ONyc can trade below its NAV on Jupiter, and OnRe's own redemption waits on a request."
+  }
+  if (route.protocol === "hastra") {
+    return "PRIME's yield comes from home equity loans off chain: borrowers who don't repay, or a fault at Figure or on Provenance, could lower what PRIME is worth. Hastra's price comes from a Chainlink feed, and Hastra can pause the pool or freeze accounts. PRIME can trade below its value on Jupiter, and wYLDS back to USDC waits on Hastra."
+  }
   if (route.curator) {
     const now = typeof route.withdrawable === "number" ? ` Right now ${Math.round(route.withdrawable * 100)}% of it can leave.` : ""
     return `Your ${route.token} is lent through Kamino reserves that ${route.curator} picks. A withdrawal waits when those reserves are mostly borrowed.${now} A bug or bad debt in Kamino, or a poor pick by the curator, could lose funds.`
@@ -133,6 +155,8 @@ function baseRisk(route: YieldRoute): string {
 // ("Kamino Lend USDC"), the vault's own name when it already says the token ("Steakhouse USDC")
 export function routeLabel(route: YieldRoute): string {
   if (route.category === "liquid-staking" && route.receipt) return route.receipt
+  // A route named for its token already: "Hastra PRIME"
+  if (route.receipt && route.name.includes(route.receipt)) return route.name
   return route.name.toLowerCase().includes(route.token.toLowerCase()) ? route.name : `${route.name} ${route.token}`
 }
 
@@ -165,9 +189,10 @@ export function usd(value: number): string {
 
 // How easily money leaves today: the exit cost for a staking token, what can leave or what is borrowed for lending
 export function exitStat(route: YieldRoute): { value: string; label: string } | null {
-  if (route.category === "liquid-staking") {
+  // Hastra's PRIME, though a lending route, leaves by a sale on Jupiter like a staking token
+  if (route.category === "liquid-staking" || route.protocol === "hastra" || route.protocol === "onre") {
     return typeof route.exitCost === "number"
-      ? { value: `${(route.exitCost * 100).toFixed(2)}%`, label: "lost selling back to SOL today" }
+      ? { value: `${(route.exitCost * 100).toFixed(2)}%`, label: `lost selling back to ${route.token} today` }
       : null
   }
   const withdrawable = withdrawablePercent(route)
@@ -181,4 +206,18 @@ export function exitStat(route: YieldRoute): { value: string; label: string } | 
 export function ordinal(n: number): string {
   const suffix = n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th"
   return `${n}${suffix}`
+}
+
+// Hermes sets no cap on USDC deposits, so one can be large beside a small lending route. Its rate was read before the
+// deposit, and a deposit of 10% or more of what the route holds can lower it. Lending in a stablecoin only: the amount
+// is about its value in dollars, as `tvl` is.
+export const LARGE_SHARE = 0.1
+
+export function largeShareNote(route: YieldRoute, amount: number): string | null {
+  if (route.category !== "lending" || route.token === "SOL" || !(route.tvl > 0) || !(amount > 0)) return null
+  const share = amount / route.tvl
+  if (share < LARGE_SHARE) return null
+  const size =
+    share >= 2 ? `${Math.round(share)} times what` : share >= 1 ? "more than everything" : `${Math.round(share * 100)}% of what`
+  return `This is ${size} ${route.name} holds today. A deposit this large can lower its rate once it lands.`
 }

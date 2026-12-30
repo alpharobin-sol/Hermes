@@ -74,7 +74,8 @@ export interface Outliers {
 
 export const DEFAULT_OUTLIERS: Outliers = { enabled: true, factor: 3, minJump: 0.15, ceiling: 1 };
 
-export type BetaCaps = { SOL: number; USDC: number; USDT: number; JupUSD?: number };
+// Null: no cap for that token
+export type BetaCaps = { SOL: number | null; USDC: number | null; USDT: number | null; JupUSD?: number | null };
 
 export interface GlobalControls {
   depositsPaused: boolean; // no deposit, split or Reroute is built. Withdrawals stay open.
@@ -82,7 +83,7 @@ export interface GlobalControls {
   maintenance: boolean; // deposits and live quotes off, a notice across the app. Portfolio and withdrawals stay open.
   maintenanceMessage: string | null;
   banner: Banner | null;
-  betaCaps: BetaCaps | null; // null: the defaults (BETA_DEPOSIT_CAP_SOL, 10,000 USDC and USDT)
+  betaCaps: BetaCaps | null; // null: the defaults (BETA_DEPOSIT_CAPS in registry/routes.ts)
   scoring: Scoring;
   outliers: Outliers;
 }

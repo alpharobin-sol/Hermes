@@ -18,7 +18,7 @@ import { ClaimAPI, type ClaimTerms } from "@/lib/api/claim-api";
 import { MoveDialog, moveTargets, moveTokens } from "./move-dialog";
 import { PositionAlertToggle, useAlerts } from "./alerts";
 import { signedPercent } from "./coingecko-market";
-import { DataPoweredBy } from "./coingecko-credit";
+
 
 // What the connected wallet holds in each route Hermes lists and what it has earned. The API reads it live from the
 // chain, Kamino and Jupiter Lend, and keeps each wallet's answer a minute.
@@ -56,7 +56,7 @@ export interface Portfolio {
   earnedUsd: number | null;
   prices: Partial<Record<"SOL" | "USDC" | "USDT" | "JupUSD", number>>; // USD
   priceSources?: Partial<
-    Record<"SOL" | "USDC" | "USDT" | "JupUSD", "CoinGecko" | "Jupiter">
+    Record<"SOL" | "USDC" | "USDT" | "JupUSD", "CoinGecko" | "Pyth" | "Jupiter">
   >; // where each price came from
   totalChange24h?: { usd: number; share: number } | null; // what the positions' value moved in 24 hours from prices alone
   solPriceUsd?: number | null; // what SOL's price did to the SOL positions since their deposits
@@ -182,6 +182,37 @@ function SinceDeposit({ portfolio }: { portfolio: Portfolio }) {
   );
 }
 
+// What Hermes's route choice saved this wallet on deposits that landed (GET /api/portfolio/:address/saved): on each,
+// the path Hermes took against the best other path it quoted, and no Hermes fee. Measured, never estimated.
+function SavedCell({ address, quiet = false }: { address: string; quiet?: boolean }) {
+  const [saved, setSaved] = useState<{ usd: number; routed: number; deposits: number } | null>(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch(getFullUrl(`/api/portfolio/${address}/saved`), { cache: "no-store", signal: controller.signal })
+      .then((r) => r.json())
+      .then((body) => setSaved(body?.saved ?? null))
+      .catch(() => {})
+    return () => controller.abort()
+  }, [address])
+  // Beside an empty portfolio it shows only when there is something to show
+  if (quiet && !(saved && saved.usd > 0)) return null
+  return (
+    <div className="col-span-2 flex min-w-0 flex-col gap-1 px-4 py-3.5 @min-[44rem]:col-span-1">
+      <dt className="label-caps text-micro">Saved by routing</dt>
+      <dd className={cn("m-0 truncate text-heading font-semibold", saved && saved.usd > 0 ? "text-success" : "text-muted-foreground")}>
+        {saved === null ? "—" : formatUsd(saved.usd)}
+      </dd>
+      <dd className="m-0 text-micro text-muted-foreground">
+        {saved === null
+          ? "Not known yet"
+          : saved.routed > 0
+            ? `Best route on ${saved.routed} of ${saved.deposits} transactions · 0% Hermes fee`
+            : "Against the next best route · 0% Hermes fee"}
+      </dd>
+    </div>
+  )
+}
+
 export function formatUsd(value: number): string {
   if (value !== 0 && Math.abs(value) < 0.01)
     return value < 0 ? "−<$0.01" : "<$0.01";
@@ -209,21 +240,8 @@ function hasPriceSource(portfolio: Portfolio): boolean {
 
 // Where Portfolio's dollar values come from: CoinGecko, with Jupiter's price for any token CoinGecko didn't answer for.
 // "Data powered by" beside CoinGecko's logo, the attribution CoinGecko's guide asks for.
-function PriceCredit({ sources }: { sources: Portfolio["priceSources"] }) {
-  const entries = Object.entries(sources ?? {});
-  if (!entries.length) return null;
-  const jupiter = entries
-    .filter(([, source]) => source === "Jupiter")
-    .map(([symbol]) => symbol);
-  if (jupiter.length === entries.length) return <p>Prices from Jupiter</p>;
-  return (
-    <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
-      <DataPoweredBy />
-      {jupiter.length > 0 && (
-        <span>Jupiter&apos;s price for {jupiter.join(" and ")}</span>
-      )}
-    </p>
-  );
+function PriceCredit(_props: { sources: Portfolio["priceSources"] }) {
+  return null; // the market data credit is one line in the footers and Docs
 }
 
 const POSITION_COLUMNS =
@@ -277,6 +295,7 @@ export function PortfolioSection({
   const [shareOpen, setShareOpen] = useState(false);
   const [claimTerms, setClaimTerms] = useState<ClaimTerms | null>(null);
   const positions = portfolio?.positions ?? [];
+  const empty = positions.length === 0 && portfolio?.unavailable.length === 0
   const missingEarned = positions.some(
     (p) => p.earned === null && !p.earnedNote,
   );
@@ -344,10 +363,24 @@ export function PortfolioSection({
         </div>
       </div>
 
-      {portfolio ? (
+      {portfolio && empty ? (
+        // Nothing to total yet: say so and give the way in, in place of a row of zeros
+        <div className="flex flex-col items-center gap-2 rounded-field bg-background px-5 py-7 text-center">
+          <p className="m-0 text-lead font-semibold">Nothing earning yet</p>
+          <p className="m-0 max-w-[38ch] text-body text-muted-foreground">
+            Pick a route and it shows here, with what it is worth and what it has earned.
+          </p>
+          <Link href="/app" className="btn-teal pill-44 mt-2 text-body">
+            Compare routes
+          </Link>
+          <dl className="m-0 empty:hidden">
+            <SavedCell address={portfolio.address} quiet />
+          </dl>
+        </div>
+      ) : portfolio ? (
         // The totals, like the stat cards over Gloam's portfolio and Titan's profile: what the positions are worth, what
         // they have earned and how many routes hold them
-        <dl className="m-0 grid grid-cols-2 gap-px overflow-hidden rounded-field bg-plate @min-[44rem]:grid-cols-3">
+        <dl className="m-0 grid grid-cols-2 gap-px overflow-hidden rounded-field bg-plate @min-[44rem]:grid-cols-4">
           <div className="flex min-w-0 flex-col gap-1 px-4 py-3.5">
             <dt className="label-caps text-micro">Value</dt>
             <dd className="m-0 truncate text-heading font-semibold">
@@ -416,6 +449,7 @@ export function PortfolioSection({
               Held in this wallet
             </dd>
           </div>
+          <SavedCell address={portfolio.address} />
         </dl>
       ) : status === "error" ? null : (
         <span
@@ -451,20 +485,6 @@ export function PortfolioSection({
           </button>
         </p>
       )}
-
-      {portfolio &&
-        positions.length === 0 &&
-        portfolio.unavailable.length === 0 && (
-          <p className="rounded-field bg-background px-3 py-4 text-center text-small text-muted-foreground">
-            No Hermes routes in this wallet yet.{" "}
-            <Link
-              href="/app"
-              className="font-medium text-ink underline underline-offset-2"
-            >
-              Find a route
-            </Link>
-          </p>
-        )}
 
       {positions.length > 0 && (
         // Phones and narrow cards: one stacked row per position. From 704px of positions (a laptop's Portfolio) a table, the

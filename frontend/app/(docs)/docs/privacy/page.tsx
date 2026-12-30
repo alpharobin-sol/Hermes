@@ -6,7 +6,7 @@ export const metadata = docMetadata("privacy")
 
 // The date this policy last changed. If Hermes starts collecting anything new, change this page first, and bump
 // CONSENT_VERSION in lib/consent.ts when it touches the cookie banner's answer.
-const UPDATED = "21 December 2026"
+const UPDATED = "29 December 2026"
 
 export default function Privacy() {
   return (
@@ -83,12 +83,12 @@ export default function Privacy() {
             ],
             [
               "Your transactions",
-              "Each transaction Hermes builds for your wallet: the route, the kind (deposit, withdrawal, Reroute, a claim link's gift or claim), the amount asked for and its dollar value at Jupiter's price then, the signature your browser or the Android app reports, and what the chain shows (whether it landed and was finalized, the time, the fee, and what moved in and out of your wallet). Kept for every wallet, with or without analytics, as Hermes's record of what it routed",
+              "Each transaction Hermes builds for your wallet: the route, the kind (deposit, withdrawal, Reroute, a claim link's gift or claim), the amount asked for and its dollar value at Jupiter's price then, what Hermes's choice of route saved against the next best route it checked (for a deposit, a withdrawal or a Reroute), the signature your browser or the Android app reports, whether the website or the Android app asked for it, and what the chain shows (whether it landed and was finalized, the time, the fee, and what moved in and out of your wallet). When one never lands, where it stopped and why: you declined it, your wallet app failed to sign or send it, or the network refused it, with the reason given (addresses and amounts taken out), your wallet app's name and the kind of screen. Hermes's team can also read, for a wallet in these records, what it holds in each route right now, from the chain as Portfolio reads it; that read isn't stored. Kept for every wallet, with or without analytics, as Hermes's record of what it routed",
               "2 years",
             ],
             [
               "What you do in the app",
-              "On the website only after Accept All, in the Android app until you turn Analytics off in its Settings: the app pages you open, the token, sort, view and route you pick, the amounts you type (from the Android app only as their band: 0.1, 1, 10, 100 and so on), your Match answers, opening a route's details, the quotes you ask for and the dialogs you close, the alerts you turn on, and your wallet connecting or disconnecting (with your wallet app's name on the website). Each comes with a random id for the visit and, once you connect, your wallet's address. Never a balance, a key or anything else you type",
+              "On the website only after Accept All, in the Android app until you turn Analytics off in its Settings: where your visit came from (the site that linked you, its domain alone, any ref and UTM tags in the link, and the page you landed on, without anything after ? or #), the app pages you open, the token, sort, view and route you pick, the amounts you type (from the Android app only as their band: 0.1, 1, 10, 100 and so on), your Match answers, opening a route's details, the quotes you ask for and the dialogs you close, the alerts you turn on, and your wallet connecting or disconnecting (with your wallet app's name on the website). Each comes with a random id for the visit and, once you connect, your wallet's address. Never a balance, a key or anything else you type",
               "400 days",
             ],
             [
@@ -104,6 +104,16 @@ export default function Privacy() {
             [
               "Wallet counts",
               "How many different wallets used Hermes each day, and how many connected, built, deposited, withdrew or rerouted, with how often. Each wallet goes through a keyed hash into a count that keeps no wallet or hash and can't give one back",
+              "400 days. A running total since counting began is kept",
+            ],
+            [
+              "Android app installs",
+              "From version 1.0.3, a keyed hash of the random id the app makes the first time it opens, with its version and when it first and last opened, to count installs. It isn't tied to your wallet, your name or anything you do in the app, and uninstalling the app ends the id. Turn Analytics off in the app's Settings and later opens aren't counted",
+              "400 days after the app last opened",
+            ],
+            [
+              "Android phones per day",
+              "How many different phones used the Android app each day. Each phone's IP address and client go through a keyed hash into a count that keeps no IP or hash and can't give one back",
               "400 days. A running total since counting began is kept",
             ],
             [
@@ -123,7 +133,7 @@ export default function Privacy() {
             ],
             [
               "How sends went",
-              "For each transaction Hermes built, how each step went in your browser or the Android app (signed, refused by the network's test run, taken by Jito, sent by your wallet, landed or not), the reason given with addresses and amounts taken out, how it was sent, your wallet app's name (such as Phantom) and the kind of screen (a phone, a phone in desktop mode, a tablet or a computer), counted per day. Which steps of a build were reported is kept with the build until it is counted. They name no wallet or transaction",
+              "For each transaction Hermes built, how each step went in your browser or the Android app (signed, refused by the network's test run, taken by Jito, sent by your wallet, landed or not), the reason given with addresses and amounts taken out, whether it was the website or the Android app, how it was sent, your wallet app's name (such as Phantom) and the kind of screen (a phone, a phone in desktop mode, a tablet or a computer), counted per day. Which steps of a build were reported is kept with the build until it is counted. They name no wallet or transaction",
               "90 days",
             ],
             [
@@ -175,8 +185,8 @@ export default function Privacy() {
           record (each sign it saw on a route, on a staking token anywhere on Solana or in a protocol&apos;s program code,
           the reading against its normal, and whether it paused deposits, kept 90 days) are about routes, tokens,
           protocols and Hermes itself, not people. So are the records behind the Solana activity page: the addresses of
-          the pools it tracks with their DEX and tokens, and a log of each read from CoinGecko and the chain (what was asked
-          for, what came back and any error, kept 30 days). CoinGecko&apos;s figures themselves are kept in memory only.
+          the pools it tracks with their DEX and tokens, and a log of each read from the market data sources and the chain (what was asked
+          for, what came back and any error, kept 30 days). The market figures themselves are kept in memory only.
         </p>
         <p>
           The Solana activity page and each route&apos;s globe place validators&apos; stake in a country from the public
@@ -208,8 +218,8 @@ export default function Privacy() {
             ],
             [
               "Your IP address",
-              "Counts requests to stop floods, caps email sign-ups, and goes into the day's count of API callers (above), which keeps no IP",
-              "In memory only, gone when the API restarts",
+              "Counts requests to stop floods, caps email sign-ups, and goes into the day's counts of API callers and Android phones (above), which keep no IP",
+              "In memory only, never saved to the database",
             ],
             [
               "An AI agent's name",
@@ -270,8 +280,9 @@ export default function Privacy() {
         </p>
         <p>
           Each time it opens, the app asks hermesagg.xyz whether a newer build of its own code is out, with the
-          app&apos;s version, the platform and the ids of the build it runs and the one it shipped with. Nothing about you
-          or your wallet goes with it, and Hermes keeps no record of the request. When one is out, the app downloads its
+          app&apos;s version, the platform, the ids of the build it runs and the one it shipped with, and a random id the
+          app made the first time it opened. Nothing about you or your wallet goes with it. Hermes counts installs from
+          it, keeping only a keyed hash of that id (above). When one is out, the app downloads its
           files from GitHub, where Hermes keeps them, checks each against the fingerprint Hermes published, and runs it
           from the next time it opens. Like any request, these show your IP address to Vercel and GitHub.
         </p>
@@ -292,8 +303,7 @@ export default function Privacy() {
         <p>
           In the group&apos;s buys topic, Tala posts every buy of the token the admins set up: the amount, about what it
           cost, the buyer&apos;s wallet address shortened, and the transaction, all public on the chain. Tala reads them
-          from the chain and keeps nothing about the buyer. CoinGecko&apos;s trade stream tells Tala when a trade lands in
-          the token&apos;s pools, so it reads that trade sooner: Hermes sends CoinGecko only the pools&apos; addresses.
+          from the chain and keeps nothing about the buyer.
         </p>
       </Section>
 
@@ -348,6 +358,10 @@ export default function Privacy() {
               "Jupiter",
               "Your browser asks it for swap quotes and prices. The API asks it to build swaps for your wallet and reads Jupiter Lend positions, and the price of $HERMES for its page and for the buys Tala posts",
             ],
+            [
+              "DFlow",
+              "A second swap router. The API asks it for the price of each swap your wallet would sign, with no wallet, and when its route pays out more, asks it to build that swap for your wallet's address",
+            ],
             ["DexScreener", "Lists the pools of $HERMES for its page and for the buys Tala posts. No wallet or other data about you goes to it"],
             [
               "DB-IP",
@@ -362,8 +376,8 @@ export default function Privacy() {
               "Kamino and others. The API asks them to build deposits and withdrawals for your wallet, and reads your Kamino positions for Portfolio and for the SOL a deposit keeps back",
             ],
             [
-              "CoinGecko",
-              "The API reads market prices (live while a route page is open) and price history, DEX pools, holders, token authorities and where tokens trade, for the route pages, the price check, Portfolio and the Android app, the pools and tokens on the Solana activity page, and the trades in the Hermes token's pools for Tala's buys. No wallet or other data about you goes to it",
+              "DEX Screener and GeckoTerminal",
+              "GeckoTerminal: pool volume, price history and token flags; DEX Screener: the $HERMES page's pools. For the route pages, the price check, Portfolio and the Android app, and the pools on the Solana activity page. No wallet or other data about you goes to them",
             ],
             ["Anthropic", "Writes Tala's answers, when they are on"],
           ]}

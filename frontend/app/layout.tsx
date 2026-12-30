@@ -66,6 +66,7 @@ export const metadata: Metadata = {
     "Solana stablecoin yield",
     "JupUSD yield",
     "Nysa RWA Prime",
+    "Hastra PRIME",
     "Kamino vs Jupiter Lend",
     "non-custodial yield",
     "Solana yield API",

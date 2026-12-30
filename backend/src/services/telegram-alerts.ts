@@ -179,3 +179,16 @@ export async function sendTelegramAlert(chatId: number, notices: Notice[]): Prom
     return 'failed';
   }
 }
+
+/** A plain message to one chat, for Hermes's own team (services/admin-alerts.ts) */
+export async function sendTelegramText(chatId: number, text: string): Promise<boolean> {
+  const api = telegram();
+  if (!api) return false;
+  try {
+    await api.sendMessage(chatId, text, { link_preview_options: { is_disabled: true } });
+    return true;
+  } catch (error) {
+    logger.warn(`Telegram admin alert failed: ${error instanceof Error ? error.message : error}`);
+    return false;
+  }
+}

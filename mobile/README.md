@@ -11,7 +11,7 @@ every route. Built for the Long Tail hackathon (Superteam Earn x CoinGecko), See
   ([hermes-android-1.0.2.apk](https://github.com/alpharobin-sol/Hermes/releases/download/hermes-android-v1.0.2/hermes-android-1.0.2.apk),
   about 48 MB). Open it on your phone, and Android asks once to allow installs from your browser. Or find Hermes: Solana
   Yield in the Solana dApp Store on a Seeker ([hermesagg.xyz/seeker](https://www.hermesagg.xyz/seeker)).
-- Real funds: the app runs on Solana mainnet, in beta, capped at 50 SOL or 10,000 USDC per deposit. Start small.
+- Real funds: the app runs on Solana mainnet, in beta. Start small.
 
 ## What it does
 

@@ -149,6 +149,26 @@ export async function POST(request: Request) {
   } catch {
     return Response.json({ error: "Send the card's positions as JSON." }, { status: 400 })
   }
+  return draw(body, null)
+}
+
+// The Download button opens this address itself (owner's report, 21 Dec 2026: Download did nothing in a phone's in-app
+// browser, which ignores a download made from the page's memory). A plain address served as an attachment is saved by
+// the browser or the phone's own download manager. `d` is the same JSON the POST takes, in base64url: route ids and,
+// only if the person chose to show them, the amounts, to Hermes's own site and nowhere else.
+export async function GET(request: Request) {
+  const url = new URL(request.url)
+  let body: unknown
+  try {
+    body = JSON.parse(Buffer.from(url.searchParams.get("d") ?? "", "base64url").toString("utf8"))
+  } catch {
+    return Response.json({ error: "That isn't a card Hermes can draw." }, { status: 400 })
+  }
+  const name = (url.searchParams.get("name") ?? "hermes-card").replace(/[^a-z0-9-]/gi, "").slice(0, 60) || "hermes-card"
+  return draw(body, `${name}.jpg`)
+}
+
+async function draw(body: unknown, attachment: string | null) {
   const card = parse(body)
   if (!card) return Response.json({ error: "That isn't a card Hermes can draw." }, { status: 400 })
 
@@ -232,5 +252,11 @@ export async function POST(request: Request) {
       }
     )
   )
-  return new Response(image.body, { headers: { "content-type": "image/jpeg", "cache-control": "no-store" } })
+  return new Response(image.body, {
+    headers: {
+      "content-type": "image/jpeg",
+      "cache-control": "no-store",
+      ...(attachment ? { "content-disposition": `attachment; filename="${attachment}"`, "x-robots-tag": "noindex" } : {}),
+    },
+  })
 }

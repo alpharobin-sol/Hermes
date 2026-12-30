@@ -13,7 +13,7 @@ import { ASSOCIATED_TOKEN_PROGRAM_ID, TOKEN_PROGRAM_ID, getAssociatedTokenAddres
 import { logger } from '../utils/logger';
 import { DirectDeposit, TokenInfo, TOKENS } from '../registry/routes';
 import { depositBudgetInstructions } from './compute-budget';
-import { compileMarked } from './hermes-mark';
+import { compileMarked, fitsPacket } from './hermes-mark';
 import { DepositError, SimulationError } from './errors';
 import { loadLookupTables } from './kamino-deposit';
 import { tokenAmount } from './jupiter-lend-deposit';
@@ -118,8 +118,28 @@ export async function kaminoVaultTransaction(
   const { instructions, lookupTables } = await kaminoVaultInstructions(connection, vault, token, user, action, amount, raw, all);
   const budget = await depositBudgetInstructions(connection, [new PublicKey(vault.vault)], KAMINO_VAULT_COMPUTE_UNITS);
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
-  const transaction = compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [...budget, ...instructions], lookupTables });
+  const transaction = compileVault(user, blockhash, budget, instructions, lookupTables);
   return { transaction, lastValidBlockHeight };
+}
+
+/**
+ * The vault's instructions with Hermes's compute budget, or without it when the budget alone would take the
+ * transaction past Solana's 1,232 bytes: on 21 Dec 2026 every whole Nysa RWA Prime withdrawal (Kamino's instructions
+ * and the close of the emptied shares account) came to 1,236 bytes with it. Without a budget Solana gives each
+ * instruction 200,000 compute units, more than a vault withdrawal uses, at the base fee.
+ */
+export function compileVault(
+  user: PublicKey,
+  blockhash: string,
+  budget: TransactionInstruction[],
+  instructions: TransactionInstruction[],
+  lookupTables: AddressLookupTableAccount[]
+): VersionedTransaction {
+  const withBudget = compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [...budget, ...instructions], lookupTables });
+  if (fitsPacket(withBudget)) return withBudget;
+  const bare = compileMarked({ payer: user, recentBlockhash: blockhash, instructions, lookupTables });
+  if (fitsPacket(bare)) return bare;
+  throw new DepositError('This transaction is too large for Solana. Try a part of the amount first.', 422);
 }
 
 /**

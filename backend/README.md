@@ -72,31 +72,9 @@ Live rates come from the chain or from the protocol itself, never from an aggreg
 
 If a source fails, its last good rates serve for up to 15 minutes (an hour for DefiLlama), then its routes drop out. The API never shows an estimate in place of a live number.
 
-## Safety Score
+## Safety Score, history and alerts
 
-Every route gets a score from 0 to 100: four parts from live data, up to 25 points each. Each part comes back with its points, what it measured and its source.
-
-| Part | Measures | 0 points | 25 points | Source |
-| --- | --- | --- | --- | --- |
-| Size | Money in the route now (TVL) | $10M or less | $1B or more (log scale) | the route's rate source |
-| Track record | How long the protocol has held deposits | new | 4 years or more | `trackedSince` in the registry: the first day DefiLlama recorded the protocol |
-| Outflows | Largest fall in deposits within the last 30 days, in tokens so price moves don't count | 40% or more | 10% or less | Hermes's own history once it covers two weeks. Until then Kamino's history, or DefiLlama's pool history in SOL. |
-| Exit, lending | Share of the reserve that can't be withdrawn right now: borrowed (Kamino), or borrowed or held back by the withdrawal limit (Jupiter Lend) | 100% | 90% or less | rate source |
-| Exit, liquid staking | Price impact of selling 10,000 of the token for SOL | 5% or more | 1% or less | Jupiter quote |
-
-The history behind the score refreshes in the background (outflows every hour, exit quotes every 30 minutes), so requests don't wait on it. Right after a restart, a request waits up to 12 seconds for it. A route with any part missing has `safety: null`. Jupiter Lend's history on DefiLlama has gaps, so outflows accept two weeks of data in the window and say how many days they saw. The score does not measure smart contract or depeg risk.
-
-The risk tier follows the score: low at 80 and above, moderate from 60, high below. A route without a score gets its tier from TVL: low at $100M and above, moderate from $10M, high below. A lending reserve with 95% or more borrowed or held back is at least moderate, since withdrawals may have to wait.
-
-## History
-
-With `DATABASE_URL` set (Supabase Postgres in production, Session pooler string), Hermes records every route's APY, TVL, deposits in its own token, token value and withdrawable share every 10 minutes in `rate_snapshots`, and keeps 90 days. It feeds the Safety Score's outflows and INF's APY. It is never in the quote path, and if the database is down everything else keeps working. `GET /health` shows whether history is on and when it last recorded.
-
-## Alerts
-
-Three ways, the user's pick: web push on the device, email (Resend, confirmed by a link) or Telegram (through Tala). Each is offered only while it is set up (`GET /api/alerts/channels`). A sign-up stores the watched route ids and, for Portfolio's positions bell, the held route ids. Never the wallet.
-
-Every 10 minutes the API checks watched and held routes against its history and sends at most one alert per device or address, route and kind a day: `apy-drop` (down 20% or more and at least half a point in a day), `better-route` (a top rated route for the same token paying a point more than a watched route, or half a point more than a held one), `depeg` (a staking token selling on Jupiter 1% or more below its pool value), `outflow` (15% or more of a route's deposits gone in a day), `exit-tight` (5% or less of a lending reserve withdrawable) and `left-top-rated` (Safety Score below 80). Email and Telegram bundle each check's changes into one message. Needs `DATABASE_URL`.
+What users see is explained in the Docs: [Safety Score](https://www.hermesagg.xyz/docs/safety-score) and [Alerts](https://www.hermesagg.xyz/docs/alerts). How they work inside is in the team's private notes.
 
 ## Endpoints
 

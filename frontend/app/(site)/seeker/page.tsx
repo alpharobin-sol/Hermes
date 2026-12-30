@@ -16,14 +16,14 @@ import score from "@/public/seeker/score.png"
 // Seeker, and every device the steps to find it by name.
 
 const TITLE = "Get Hermes on Seeker"
-const DESCRIPTION = `${SEEKER_APP_NAME} is in the Solana dApp Store. Compare Solana yield routes, see each one's Safety Score and deposit from your own wallet, on your Seeker.`
+const DESCRIPTION = `${SEEKER_APP_NAME} is in the Solana dApp Store. Compare Solana yield routes, see each Safety Score and deposit from your own wallet on your Seeker.`
 
 export const metadata: Metadata = {
   title: `${TITLE} · Hermes`,
   description: DESCRIPTION,
   alternates: { canonical: SEEKER_PATH },
-  openGraph: { type: "website", url: SEEKER_PATH, siteName: "Hermes", title: TITLE, description: DESCRIPTION, locale: "en_US" },
-  twitter: { card: "summary_large_image", site: "@Hermes_agg", title: TITLE, description: DESCRIPTION },
+  openGraph: { type: "website", images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Hermes, your guide to Solana yield" }], url: SEEKER_PATH, siteName: "Hermes", title: TITLE, description: DESCRIPTION, locale: "en_US" },
+  twitter: { card: "summary_large_image", images: ["/opengraph-image"], site: "@Hermes_agg", title: TITLE, description: DESCRIPTION },
 }
 
 const APP_DATA = {
@@ -151,7 +151,7 @@ export default async function SeekerPage() {
           ))}
         </ul>
         <p className="mx-auto mt-8 max-w-[720px] text-balance text-center text-small text-muted-foreground">
-          Free in the Solana dApp Store as {SEEKER_PACKAGE}. No Hermes fee today. Mainnet beta: deposits move real funds and are capped per deposit, so
+          Free in the Solana dApp Store as {SEEKER_PACKAGE}. No Hermes fee today. Mainnet beta: deposits move real funds, so
           start small.
         </p>
       </section>

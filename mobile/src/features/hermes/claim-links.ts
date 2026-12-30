@@ -15,8 +15,8 @@ import {
 } from '@solana/kit'
 import { createMMKV } from 'react-native-mmkv'
 
-import { get, HermesError, post } from './api'
-import { isDeclined, rpc } from './solana'
+import { get, Hermes, HermesError, post } from './api'
+import { errorText, isDeclined, rpc } from './solana'
 
 // Claim links on the phone, the same links as the website's (frontend/lib/claim-links.ts, backend/src/services/
 // claim-links.ts): a position gifted through a link that carries a one-time wallet's key after the `#`. The key stays on
@@ -395,26 +395,43 @@ type SignOnly = (transaction: Transaction) => Promise<Transaction>
 /**
  * Sends a claim: the claimer's wallet signs first as the fee payer (it may add its own checks to the message), then
  * the link wallet signs for its tokens over that same message, then Hermes sends it and follows it to the chain. The
- * wallet only signs here, since the link's signature must go on after it.
+ * wallet only signs here, since the link's signature must go on after it. How it ended is reported to Hermes with the
+ * reason (never the wallet, the link or the signature), as every other send is.
  */
 export async function sendFromLink(
   transaction: Transaction,
   link: LinkWallet,
   signTransaction: SignOnly,
+  build: { usageId: string | null; routeId: string },
 ): Promise<{ signature: string; failed: boolean }> {
+  const ended = (result: string, reason: string | null = null) =>
+    Hermes.reportSend(build.usageId, { kind: 'claim', routeId: build.routeId, step: 'end', result, reason, via: 'rpc' })
   // A sponsored link pays its own claim: only the link wallet signs, so the claimer's wallet has nothing to approve
   const signers = Object.keys(transaction.signatures)
   const linkOnly = signers.length === 1 && signers[0] === link.address
-  const signed = linkOnly ? transaction : await signTransaction(transaction)
-  const complete = await partiallySignTransaction([link.keyPair], signed)
+  let complete: Awaited<ReturnType<typeof partiallySignTransaction>>
+  try {
+    const signed = linkOnly ? transaction : await signTransaction(transaction)
+    complete = await partiallySignTransaction([link.keyPair], signed)
+  } catch (error) {
+    const declined = isDeclined(error)
+    ended(declined ? 'declined' : 'sign-failed', declined ? null : errorText(error))
+    throw error
+  }
   const wire = getBase64EncodedWireTransaction(complete) as Base64EncodedWireTransaction
   // The network's test run first, so a claim that would fail never goes out
-  const test = await rpc.simulateTransaction(wire, { encoding: 'base64', commitment: 'confirmed' }).send()
+  const test = await rpc
+    .simulateTransaction(wire, { encoding: 'base64', commitment: 'confirmed' })
+    .send()
+    .catch((error: unknown) => {
+      ended('send-failed', errorText(error))
+      throw error
+    })
   if (test.value.err) {
     const logs = test.value.logs ?? []
-    const short =
-      JSON.stringify(test.value.err, (_, v) => (typeof v === 'bigint' ? String(v) : v)).includes('InsufficientFunds') ||
-      logs.some((l) => /insufficient lamports/i.test(l))
+    const refusal = JSON.stringify(test.value.err, (_, v) => (typeof v === 'bigint' ? String(v) : v))
+    const short = refusal.includes('InsufficientFunds') || logs.some((l) => /insufficient lamports/i.test(l))
+    ended('refused', short ? `insufficient lamports ${refusal}` : refusal)
     throw new ClaimError(
       short
         ? 'Your wallet needs a little SOL for the network fee. Add about 0.001 SOL, then claim again. Nothing has moved.'
@@ -437,11 +454,13 @@ export async function sendFromLink(
       .then((r) => r.value[0])
       .catch(() => null)
     if (status && (status.confirmationStatus === 'confirmed' || status.confirmationStatus === 'finalized')) {
+      ended(status.err != null ? 'failed' : 'landed')
       return { signature, failed: status.err != null }
     }
     // Not seen yet: the same bytes again, as Hermes does with every transaction it sends
     void send()
   }
+  ended('not-landed')
   throw new ClaimError(
     `Hermes didn’t see the claim land in time. Check it on Solscan before trying again: ${signature}`,
   )

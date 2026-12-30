@@ -21,7 +21,7 @@ export default function PayWithDocs() {
           &quot;You pay about 1.599 SOL.&quot;
         </p>
         <p>
-          The amount stays in the route&apos;s token, so the live quotes, the cap and what a route earns read the same as
+          The amount stays in the route&apos;s token, so the live quotes, any cap and what a route earns read the same as
           for a plain deposit. Only what leaves your wallet changes.
         </p>
       </Section>
@@ -118,7 +118,7 @@ export default function PayWithDocs() {
             </Link>
             )
           </li>
-          <li>how many steps, the Safety Score and the Hermes fee (none)</li>
+          <li>how many steps, the Safety Score and the Hermes fee (0%)</li>
         </List>
         <p>
           Hermes builds and simulates every swap, with you as the only signer, like any deposit. A swap with a price
@@ -129,11 +129,11 @@ export default function PayWithDocs() {
       <Section slug="pay-with" id="good-to-know">
         <List>
           <li>
-            The cap counts in the route&apos;s token, the same{" "}
+            The same{" "}
             <Link href="/docs/fees#caps" className={LINK}>
-              beta cap
+              deposit limits
             </Link>{" "}
-            as a plain deposit.
+            apply as for a plain deposit, counted in the route&apos;s token.
           </li>
           <li>
             Paying with SOL keeps back SOL for the swap&apos;s accounts and fees, as much as a staking token deposit does,
@@ -148,7 +148,7 @@ export default function PayWithDocs() {
             Step II has to follow within 30 minutes of the swap. After that, deposit the tokens from the app as usual.
           </li>
           <li>
-            If the swap lands more than the route takes (its cap, or the room left in a lending reserve), step II
+            If the swap lands more than the route takes (a cap, or the room left in a lending reserve), step II
             deposits what fits and the rest stays in your wallet.
           </li>
         </List>

@@ -10,7 +10,7 @@ import { Linking, Pressable, RefreshControl, Text, View } from 'react-native'
 import { AlertChannels, useAlertState } from '@/features/hermes/alert-channels'
 import { followPositions, stopFollowingPositions, syncHeld } from '@/features/hermes/alerts'
 import { track, useAnalyticsPage } from '@/features/hermes/analytics'
-import { HERMES_SITE, type Attribution, type PegToken, type Route } from '@/features/hermes/api'
+import { Hermes, HERMES_SITE, type Attribution, type PegToken, type Route } from '@/features/hermes/api'
 import { Claims } from '@/features/hermes/claim-links'
 import { useBalance, usePeg, useRoutes } from '@/features/hermes/data'
 import { amountText, gapText, pctText, shortAddress, usdText } from '@/features/hermes/format'
@@ -197,7 +197,13 @@ export default function PortfolioScreen() {
             </View>
           ) : null}
 
-          <Totals portfolio={data} held={held.length} attribution={peg.data?.attribution} onRetry={refresh} />
+          <Totals
+            address={address}
+            portfolio={data}
+            held={held.length}
+            attribution={peg.data?.attribution}
+            onRetry={refresh}
+          />
 
           <SinceDeposit portfolio={data} />
 
@@ -255,11 +261,13 @@ export default function PortfolioScreen() {
 
 // What the positions are worth, what they have earned, their 24-hour move and how many routes hold them
 function Totals({
+  address,
   portfolio,
   held,
   attribution,
   onRetry,
 }: {
+  address: string
   portfolio: HeldPortfolio
   held: number
   attribution?: Attribution
@@ -270,6 +278,11 @@ function Totals({
   const total = portfolio.totalUsd
   const earned = portfolio.earnedUsd
   const sol = portfolio.prices?.SOL
+  const { data: saved } = useQuery({
+    queryKey: ['hermes', 'saved', address],
+    queryFn: () => Hermes.saved(address),
+    staleTime: 60_000,
+  })
   return (
     <Plaque
       innerStyle={{ paddingBottom: 12, gap: 6 }}
@@ -314,6 +327,15 @@ function Totals({
               value: total !== null && sol ? `≈ ${roughSol(total / sol)}` : '—',
               note: "at SOL's price now",
             },
+            {
+              label: 'Saved by routing',
+              value: saved ? usdText(saved.usd) : '—',
+              note:
+                saved && saved.routed > 0
+                  ? `best route on ${saved.routed} of ${saved.deposits} transactions`
+                  : 'against the next best path',
+            },
+            { label: 'Hermes fee', value: '$0', note: 'on every route' },
           ]}
         />
       }
@@ -397,23 +419,8 @@ function SinceDeposit({ portfolio }: { portfolio: HeldPortfolio }) {
 
 // Where the dollar values come from: CoinGecko, with Jupiter's price for any token CoinGecko didn't answer for. The 24h
 // move counts prices only, on what the wallet holds now.
-function PriceCredit({ sources, attribution }: { sources: HeldPortfolio['priceSources']; attribution?: Attribution }) {
-  const entries = Object.entries(sources ?? {})
-  if (!entries.length) return null
-  const jupiter = entries.filter(([, source]) => source === 'Jupiter').map(([symbol]) => symbol)
-  if (jupiter.length === entries.length) {
-    return (
-      <Txt muted style={type.micro}>
-        Prices from Jupiter
-      </Txt>
-    )
-  }
-  return (
-    <CoinGeckoCredit
-      attribution={attribution}
-      extra={jupiter.length ? `Jupiter's price for ${jupiter.join(' and ')}` : undefined}
-    />
-  )
+function PriceCredit(_props: { sources: HeldPortfolio['priceSources']; attribution?: Attribution }) {
+  return null // the market data credit is one line in Settings
 }
 
 // Solana takes every fee in SOL from the wallet that signs. Selling a staking token back to SOL needs about 0.0008

@@ -1,3 +1,5 @@
+import { HASTRA_PRIME_PROGRAM } from './hastra';
+import { ONRE_PROGRAM } from './onre';
 import { VersionedTransactionResponse } from '@solana/web3.js';
 import { logger } from '../utils/logger';
 import { pool } from './db';
@@ -5,7 +7,7 @@ import { getRoute, InputToken, RouteConfig, TOKENS } from '../registry/routes';
 
 /**
  * REPORTING LEGS
- * Each transaction Hermes builds as one leg per protocol it touches (docs/PARTNERS.md, section 4), so a protocol sees
+ * Each transaction Hermes builds as one leg per protocol it touches (the private notes), so a protocol sees
  * what Hermes sent into it and took out of it:
  *   deposit, split part, Pay with      in  to the route's protocol
  *   withdrawal                         out of the route's protocol
@@ -71,6 +73,10 @@ export function protocolMark(route: RouteConfig): { programs: string[]; account:
       return route.receipt ? { programs: [JUPITER_LEND], account: route.receipt.mint } : null;
     case 'project0':
       return { programs: [PROJECT0], account: source.bank };
+    case 'hastra':
+      return route.receipt ? { programs: [HASTRA_PRIME_PROGRAM.toBase58()], account: route.receipt.mint } : null;
+    case 'onre':
+      return route.receipt ? { programs: [ONRE_PROGRAM.toBase58()], account: route.receipt.mint } : null;
     default:
       return null;
   }

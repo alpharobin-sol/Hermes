@@ -1,3 +1,6 @@
+import { sendAdminAlert, sendOpenHolds } from './services/admin-alerts';
+import { runAdminDigest } from './services/admin-digest';
+import { saveWeeklyReports } from './services/weekly-reports';
 import dotenv from 'dotenv';
 
 // Load environment variables before anything reads them
@@ -14,6 +17,7 @@ import { loadControls } from './services/controls';
 import { sweepUsage } from './services/usage';
 import { sweepSendOutcomes } from './services/send-outcomes';
 import { flushWalletCounts } from './services/wallets';
+import { flushInstalls } from './services/android-installs';
 import { flushEvents, runEventsMaintenance } from './services/events';
 import { runTransactionsMaintenance } from './services/transactions';
 import { loadFits } from './services/fuse';
@@ -61,12 +65,16 @@ function main() {
   } else logger.info('API payments off: API_PAYMENTS_WALLET is not set');
   // The minute watch (services/watch.ts, after Hylo): a new sign on a route goes to alerts and webhooks at once
   onWatchEvent((event) => {
+    // Hermes's own team first (services/admin-alerts.ts): by email and Telegram, routes and programs alike
+    void sendAdminAlert(event).catch(() => undefined);
     // A token Hermes doesn't route to reaches people through the routes exposed to it, which get their own event. A
     // program's change is for the admin only.
     if (!isRouteSubject(event.routeId)) return;
     void checkAlertsNow();
     void checkWebhooksNow();
   });
+  // Holds already open when the API starts, sent once each (after the first watch pass has read them back)
+  setTimeout(() => void sendOpenHolds().catch(() => undefined), 3 * 60_000);
   const refreshTimer = startRateRefresh();
   // The Solana-wide watch: every staking token's value every 15 seconds, and the routes exposed to one that moves
   const solanaWatchTimer = startSolanaWatch();
@@ -90,14 +98,20 @@ function main() {
     void flushPartnerUsage();
     // Distinct wallets per day, for the admin's Users page
     void flushWalletCounts();
+    // Installs of Hermes for Android, for the admin's Android app page
+    void flushInstalls();
     // The admin's intelligence: in-app events written, transactions finalized or read again (services/events.ts,
     // services/transactions.ts)
     void runEventsMaintenance();
     void runTransactionsMaintenance();
     // Hermes's own uptime record, a mark every 5 minutes (the status page)
     void markUptime();
+    // The weekly report's archive: each finished week saved once (services/weekly-reports.ts, at most hourly)
+    void saveWeeklyReports();
     // Each staking token's DEX liquidity in SOL, every 10 minutes in memory, for the liquidity drain alert
     void readExitLiquidity();
+    // The admin's daily digest after 07:00 UTC and spike alerts every 10 minutes (services/admin-digest.ts)
+    void runAdminDigest();
   }, 60 * 1000);
 
   const shutdown = (signal: string) => {
@@ -107,7 +121,7 @@ function main() {
     clearInterval(solanaWatchTimer);
     clearInterval(solanaActivityTimer);
     // Counts kept in memory are written before the process exits (at most 5 seconds), so a deploy loses none
-    const flushed = Promise.allSettled([flushApiUsage(), flushApiCallers(), flushPartnerUsage(), flushWalletCounts(), flushEvents()]);
+    const flushed = Promise.allSettled([flushApiUsage(), flushApiCallers(), flushPartnerUsage(), flushWalletCounts(), flushInstalls(), flushEvents()]);
     server.close(() => {
       logger.info('HTTP server closed');
       void Promise.race([flushed, new Promise((resolve) => setTimeout(resolve, 5000))]).then(() => process.exit(0));

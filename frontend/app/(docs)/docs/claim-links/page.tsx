@@ -20,8 +20,8 @@ export default function ClaimLinksDocs() {
           link&apos;s account.
         </p>
         <p>
-          Your browser makes a new wallet just for that link. Your one transaction moves the tokens into it and opens its token account, whose rent comes back to you when the
-          link is claimed or taken back. The link carries that wallet&apos;s key after the <C>#</C>. Browsers
+          Your browser makes a new wallet just for that link. Your one transaction moves the tokens into it and opens its token account, whose small rent goes to whoever claims it
+          (back to you when you take it back, or when you sponsored the claim). The link carries that wallet&apos;s key after the <C>#</C>. Browsers
           never send that part of an address to any server, so Hermes never sees the key: only the link wallet&apos;s
           public address.
         </p>

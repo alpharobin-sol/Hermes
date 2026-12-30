@@ -37,7 +37,7 @@ export function pegMarketFact(peg: PegToken, symbol: string): MarketFact {
     ? {
         label: "Market price",
         value: "Stale",
-        note: `CoinGecko's last price is over 6 hours old: almost no one trades ${symbol} now, so Hermes doesn't judge it`,
+        note: `Its last market price is over 6 hours old: almost no one trades ${symbol} now, so Hermes doesn't judge it`,
       }
     : {
         label: "Market price",
@@ -104,7 +104,7 @@ export function coingeckoFacts(data: RouteMarketData, symbol: string): MarketFac
       facts.push({
         label: "Worst hour in 90 days",
         value: signedPercent(stable.worst90d.gap),
-        note: `On ${day(stable.worst90d.at)}, from CoinGecko's hourly prices`,
+        note: `On ${day(stable.worst90d.at)}, from hourly prices on Solana's DEX pools`,
         tone: tone(stable.worst90d.gap),
       })
     }
@@ -115,7 +115,7 @@ export function coingeckoFacts(data: RouteMarketData, symbol: string): MarketFac
 // A warning before a deposit into a route paid in a stablecoin trading under $1
 export function stableWarningText(stable: StablePeg | null): string | null {
   if (!stable || stable.gap === null || stable.gap > PEG_WATCH) return null
-  return `${stable.symbol} trades at $${stable.price?.toFixed(4)}, ${signedPercent(stable.gap).replace("−", "")} under $1 (CoinGecko). This route pays in ${stable.symbol}.`
+  return `${stable.symbol} trades at $${stable.price?.toFixed(4)}, ${signedPercent(stable.gap).replace("−", "")} under $1. This route pays in ${stable.symbol}.`
 }
 
 // The credits CoinGecko's attribution guide asks for, next to the data: "Data powered by" beside CoinGecko's logo, and
@@ -132,19 +132,11 @@ export function CoinGeckoCredits({
   return (
     <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-1", className ?? "text-small text-muted-foreground")}>
       <DataPoweredBy url={data.attribution?.url} size={size} />
-      {data.record?.record || data.record?.holders ? <GeckoTerminalCredit url={data.record.onchainAttribution.url} /> : null}
     </div>
   )
 }
 
 // "On-chain data provided by GeckoTerminal", the name linked to GeckoTerminal
-export function GeckoTerminalCredit({ url }: { url: string }) {
-  return (
-    <span>
-      On-chain data provided by{" "}
-      <a href={url} target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-2">
-        GeckoTerminal
-      </a>
-    </span>
-  )
+export function GeckoTerminalCredit(_props: { url: string }) {
+  return null // one line in the footers and Docs
 }

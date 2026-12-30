@@ -1,3 +1,4 @@
+import { burnPayRouter } from '../admin/burn-pay';
 import express, { Express, Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -15,7 +16,10 @@ import moveRouter from './move';
 import pegRouter from './peg';
 import marketCheckRouter from './market-check';
 import tokenRouter from './token';
+import { reportsRouter } from './reports';
 import analyticsRouter from './analytics';
+import { noteInstall, notePhone } from '../services/android-installs';
+import { trackSource } from '../services/request-source';
 import { apiLimiter, expensiveGlobalLimiter, expensivePerClientLimiter, EXPENSIVE_PATHS } from './rate-limit';
 import { historyEnabled, lastSnapshot } from '../services/history';
 import { talaWebhook } from '../tala';
@@ -115,7 +119,21 @@ export function createApp(): Express {
   app.use('/api', apiLimiter);
   app.use(EXPENSIVE_PATHS, expensiveGlobalLimiter, expensivePerClientLimiter);
 
+  // Hermes for Android: its calls go into the day's count of phones, and the site passes on each app open, read from the
+  // app's update check (frontend/app/android/updates/route.ts)
+  app.use('/api', (req: Request, _res: Response, next: NextFunction) => {
+    notePhone(req);
+    next();
+  });
+  // The app or the website, kept with the transactions, refused builds and send reports the request leads to
+  app.use('/api', trackSource);
+  app.post('/api/android/opens', (req: Request, res: Response) => {
+    const ok = noteInstall(req.body?.id, req.body?.version);
+    res.status(ok ? 202 : 400).json({ success: ok });
+  });
+
   // The public API, with its own limits (api/v1.ts), and the same answers as MCP tools for AI agents (api/mcp.ts)
+  app.use('/burn-pay', burnPayRouter);
   app.use('/v1', v1Router);
   app.use('/mcp', mcpRouter);
   app.use('/mcp', mcpParseError);
@@ -136,6 +154,7 @@ export function createApp(): Express {
   app.use('/api/peg', pegRouter);
   app.use('/api/market-check', marketCheckRouter);
   app.use('/api/token', tokenRouter);
+  app.use('/api/reports', reportsRouter);
   app.use('/api/intelligence', intelligenceRouter);
   // The app's in-app events for the admin, sent only after Accept All (services/events.ts)
   app.use('/api/analytics', analyticsRouter);

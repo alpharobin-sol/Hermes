@@ -2,7 +2,7 @@ import axios, { AxiosInstance } from 'axios';
 import { AccountInfo, PublicKey } from '@solana/web3.js';
 import { getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID, unpackAccount } from '@solana/spl-token';
 import { logger } from '../utils/logger';
-import { Category, InputToken, KAMINO_MAIN_MARKET, offHermes, ROUTES, RouteConfig, TokenInfo, TOKENS } from '../registry/routes';
+import { Category, InputToken, KAMINO_MAIN_MARKET, offHermes, pricedReceipt, ROUTES, RouteConfig, TokenInfo, TOKENS } from '../registry/routes';
 import { cached, Cached } from './cache';
 import { connection, getRate, http, solPrice, tokenPrices } from './rates';
 import { coingeckoPlan, usdPrices, UsdPrice } from './coingecko';
@@ -77,7 +77,7 @@ export interface Portfolio {
   updatedAt: string;
 }
 
-export type PriceSource = 'CoinGecko' | 'Jupiter';
+export type PriceSource = 'CoinGecko' | 'Pyth' | 'Jupiter';
 
 // CoinGecko's coin ids for the tokens routes take
 const COINGECKO_IDS: Record<InputToken, string> = { SOL: 'solana', USDC: 'usd-coin', USDT: 'tether', JupUSD: 'jupusd' };
@@ -92,7 +92,7 @@ const PRICE_STALE_MS = 15 * 60_000;
 const coingeckoPrices: Cached<Map<string, UsdPrice>> = cached(
   'Portfolio prices from CoinGecko',
   () => usdPrices(Object.values(COINGECKO_IDS)),
-  { ttlMs: coingeckoPlan() === 'keyless' ? 5 * 60_000 : 60_000, maxStaleMs: PRICE_STALE_MS, retryAfterMs: 60_000 }
+  { ttlMs: coingeckoPlan() === 'demo' ? 5 * 60_000 : 60_000, maxStaleMs: PRICE_STALE_MS, retryAfterMs: 60_000 }
 );
 
 interface Prices {
@@ -109,7 +109,7 @@ async function portfolioPrices(): Promise<Prices> {
     const row = gecko?.get(COINGECKO_IDS[symbol]);
     if (row && (row.updatedAt === null || now - row.updatedAt < PRICE_STALE_MS)) {
       prices.usd.set(symbol, row.usd);
-      prices.sources.set(symbol, 'CoinGecko');
+      prices.sources.set(symbol, coingeckoPlan() === 'free' ? 'Pyth' : 'CoinGecko');
       if (row.change24h !== null) prices.change24h.set(symbol, row.change24h);
       continue;
     }
@@ -167,7 +167,8 @@ const LAMPORTS = 1e9;
 const kaminoApi = process.env.KAMINO_API_URL || 'https://api.kamino.finance';
 const lendApi = createJupiterClient('lend/v1', { override: process.env.JUPITER_LEND_API_URL });
 
-const LST_ROUTES = ROUTES.filter((route) => route.category === 'liquid-staking' && route.receipt);
+// Tokens in the wallet valued at their own rate: staking tokens (SOL per token) and PRIME (USDC per PRIME)
+const LST_ROUTES = ROUTES.filter((route) => (route.category === 'liquid-staking' || pricedReceipt(route)) && route.receipt);
 const KAMINO_ROUTES = ROUTES.filter((route) => route.source.kind === 'kamino');
 const JUPITER_LEND_ROUTES = ROUTES.filter((route) => route.source.kind === 'jupiter-lend' && route.receipt);
 const VAULT_ROUTES = ROUTES.filter((route) => route.source.kind === 'kamino-vault');
@@ -911,7 +912,7 @@ export function sinceDeposit(
   if (!basis || basis.costUsd === null) {
     return {
       sinceDeposit: null,
-      sinceDepositNote: basis ? "SOL's price part isn't known: CoinGecko has no SOL price for a deposit's hour." : null,
+      sinceDepositNote: basis ? "SOL's price part isn't known: there is no SOL price for a deposit's hour." : null,
     };
   }
   return {

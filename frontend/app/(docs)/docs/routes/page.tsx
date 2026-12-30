@@ -45,6 +45,42 @@ export default function Routes() {
           APY it is and when it runs out at today&apos;s pace, and counts it only until then when it works out what a
           deposit leaves over 1 month, 6 months or a year.
         </p>
+        <H3>Private credit</H3>
+        <p>
+          Hastra PRIME earns from home equity lines of credit that Figure makes on its Provenance blockchain. Your USDC
+          becomes wYLDS, one for one, and is staked in the PRIME pool in the same transaction, so PRIME lands in your
+          wallet. PRIME is worth a little more wYLDS each time Hastra posts a new price from a Chainlink feed. To get out,
+          Hermes sells PRIME for USDC on Jupiter from Portfolio. Hastra also redeems PRIME for wYLDS at once, and wYLDS for
+          USDC on request.
+        </p>
+        <p>
+          The loans are off chain: borrowers who don&apos;t repay, or a fault at Figure or on Provenance, could lower what
+          PRIME is worth. Hastra can pause the pool and freeze accounts.
+        </p>
+        <H3>Reinsurance</H3>
+        <p>
+          OnRe ONyc earns from reinsurance that OnRe, a reinsurer licensed in Bermuda, writes: the premiums it collects and
+          the return on the collateral held behind them. Your USDC buys ONyc at its NAV, from OnRe&apos;s own program or on
+          the market when that gives more, and ONyc lands in your wallet. It is worth a little more USDC each day. To get
+          out, Hermes sells ONyc for USDC on Jupiter from Portfolio.
+        </p>
+        <p>
+          A large insured loss, such as a major hurricane, could lower what ONyc is worth. Its collateral is held off chain,
+          which Hermes can&apos;t check, and OnRe can pause its program.
+        </p>
+        <Callout tone="warning">
+          OnRe&apos;s terms don&apos;t allow people in many countries to use ONyc, among them the United States, Canada, the
+          UK, every EU and EEA country, Australia, Nigeria and South Africa. ONyc bought outside OnRe&apos;s own app carries
+          no right to redeem it with OnRe, so you get out by selling it on the market. Check{" "}
+          <a href="https://docs.onre.finance/legal/onyc-excluded-jurisdictions" target="_blank" rel="noopener noreferrer">
+            OnRe&apos;s list of excluded countries
+          </a>{" "}
+          and its{" "}
+          <a href="https://docs.onre.finance/legal/open-access-interface-terms-of-use" target="_blank" rel="noopener noreferrer">
+            terms
+          </a>{" "}
+          before you deposit.
+        </Callout>
         <H3>Routes Hermes no longer offers</H3>
         <p>
           Hermes no longer offers Binance (BNSOL), Drift (dSOL), Bybit (bbSOL), JPool (JSOL), BlazeStake (bSOL), the
@@ -135,7 +171,7 @@ export default function Routes() {
           the same token. Launch app there opens Hermes on that route.
         </p>
         <p>
-          Each page also shows the route on the market, from CoinGecko. For a staking token: what it sells for against the
+          Each page also shows the route on the market. For a staking token: what it sells for against the
           SOL behind it in its pool, its worst close in a year under its own earlier high, what holding it earned in SOL
           and how many wallets hold it. For a USDC or JupUSD route: the stablecoin against $1, since the route pays you back in it, and
           Hermes warns before a deposit when it trades 0.5% or more under. The Hermes app for Android shows the same.

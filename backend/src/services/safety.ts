@@ -1,11 +1,12 @@
 import { PublicKey } from '@solana/web3.js';
 import { StakePoolLayout, ValidatorListLayout } from '@solana/spl-stake-pool';
 import { solanaNetwork } from '../config/runtime';
-import { depositStatus, KAMINO_MAIN_MARKET, ROUTES, RouteConfig } from '../registry/routes';
+import { depositStatus, KAMINO_MAIN_MARKET, pricedReceipt, ROUTES, RouteConfig } from '../registry/routes';
 import { cached, Cached } from './cache';
 import { exitSale, SAFETY_EXIT_SIZE } from './depth';
 import { connection, getRate, http, Rate, SOURCE_LABELS } from './rates';
 import { depositHistory } from './history';
+import { accountBalanceHistory } from './chain-history';
 import { routeControl, scoring } from './controls';
 import { activeHold } from './holds';
 import { backingApplies, refreshMarkets, routeBacking } from './market';
@@ -217,6 +218,26 @@ async function hermesOutflow(route: RouteConfig): Promise<Outflow | null> {
   return { fall: largestFall(points.map((point) => point.value)), days, source: 'Hermes history' };
 }
 
+// The deposit account's balance at each day's end, read from the chain: in tokens, so price moves don't count
+async function chainOutflow(account: string): Promise<Outflow> {
+  const series = await accountBalanceHistory(account, Math.round(OUTFLOW_WINDOW_MS / DAY_MS));
+  if (series.length < MIN_POINTS) throw new Error(`only ${series.length} days of history on chain`);
+  return { fall: largestFall(series.map((point) => point.value)), days: series.length, source: 'Solana (on chain)' };
+}
+
+// Tries each source in turn and keeps the first that answers, so no single provider decides
+async function firstOf(sources: (() => Promise<Outflow>)[]): Promise<Outflow> {
+  const errors: string[] = [];
+  for (const source of sources) {
+    try {
+      return await source();
+    } catch (error) {
+      errors.push(error instanceof Error ? error.message : String(error));
+    }
+  }
+  throw new Error(errors.join('; ') || 'no deposit history source');
+}
+
 const outflowCaches = new Map<string, Cached<Outflow>>();
 
 // Undefined for routes with no deposit history source
@@ -235,7 +256,9 @@ function outflows(route: RouteConfig): Cached<Outflow> | undefined {
             ? // DefiLlama tracks only what can be withdrawn from Project 0's banks, and its supply history is paid
               () => Promise.reject(new Error("no deposit history until Hermes's own covers two weeks"))
             : () => defillamaOutflow(route);
-    const fetcher = async () => (await hermesOutflow(route)) ?? fallback();
+    const account = route.depositAccount;
+    const fetcher = async () =>
+      (await hermesOutflow(route)) ?? firstOf(account ? [() => chainOutflow(account), fallback] : [fallback]);
     entry = cached(`deposit history for ${route.id}`, fetcher, {
       ttlMs: HOUR_MS,
       maxStaleMs: DAY_MS,
@@ -250,7 +273,7 @@ function exitPart(route: RouteConfig, rate: Rate): SafetyPart | undefined {
   const max = weight('exit');
   const base = { key: 'exit' as const, label: 'Exit', max };
 
-  if (route.category === 'lending') {
+  if (route.category === 'lending' && !pricedReceipt(route)) {
     if (rate.utilization !== undefined) {
       const borrowed = Math.min(1, rate.utilization);
       return {
@@ -274,10 +297,11 @@ function exitPart(route: RouteConfig, rate: Rate): SafetyPart | undefined {
     };
   }
 
-  // The sale of 10,000 tokens, from the token's swap depth (services/depth.ts)
+  // The sale of 10,000 tokens, from the token's swap depth (services/depth.ts). Hastra's PRIME too: its own way back to
+  // USDC waits on Hastra, so the market is the exit that is open right away
   const quote = exitSale(route, EXIT_SAMPLE);
   if (!quote || !route.receipt) return undefined;
-  const sale = `Selling ${EXIT_SAMPLE.toLocaleString('en-US')} ${route.receipt.symbol} for SOL`;
+  const sale = `Selling ${EXIT_SAMPLE.toLocaleString('en-US')} ${route.receipt.symbol} for ${route.token}`;
   const small = (share: number) => (share < 0.0001 ? 'less than 0.01%' : formatPercent(share, 2));
 
   // Without the token's pool value, price impact alone
@@ -287,13 +311,20 @@ function exitPart(route: RouteConfig, rate: Rate): SafetyPart | undefined {
 
   // Against the pool value, so a depeg counts as well as price impact. (Jupiter's price impact is measured from its
   // own reference price, so the loss isn't split into the two.)
-  const loss = 1 - quote.outSol / (EXIT_SAMPLE * rate.tokenValue);
-  const pool = route.source.kind === 'marinade' ? "Marinade's pool" : route.source.kind === 'infinity' ? 'the Infinity pool' : 'its stake pool';
+  const loss = 1 - quote.out / (EXIT_SAMPLE * rate.tokenValue);
+  const pool =
+    route.source.kind === 'marinade'
+      ? "Marinade's pool"
+      : route.source.kind === 'infinity'
+        ? 'the Infinity pool'
+        : pricedReceipt(route)
+          ? null // valued at the protocol's own price, not held in a pool
+          : 'its stake pool';
   return {
     ...base,
     points: points(Math.max(0, loss), 0.05, 0.01, max),
-    detail: `${sale} returns ${loss <= 0 ? 'at least its value' : `${small(loss)} less than its value`} in ${pool}.`,
-    source: route.source.kind === 'marinade' ? "Jupiter, Marinade's API" : 'Jupiter, on chain',
+    detail: `${sale} returns ${loss <= 0 ? 'at least its value' : `${small(loss)} less than its value`} ${pool ? `in ${pool}` : route.source.kind === 'onre' ? "at OnRe's NAV" : "at the PRIME pool's price"}.`,
+    source: route.source.kind === 'marinade' ? "Jupiter, Marinade's API" : route.source.kind === 'hastra' ? 'Jupiter, Hastra on chain' : route.source.kind === 'onre' ? 'Jupiter, OnRe on chain' : 'Jupiter, on chain',
   };
 }
 

@@ -4,8 +4,10 @@ import { logger } from '../utils/logger';
 import { KAMINO_MAIN_MARKET, PROJECT0_GROUP, HERMES_ROUTES, RouteConfig, TOKENS } from '../registry/routes';
 import { cached, Cached } from './cache';
 import { dbReady, pool } from './db';
-import { jupiterBase, jupiterHeaders } from './jupiter';
+import { jupiterLendGet } from './jupiter';
 import { BANK_STATES, readBank, readBankConfig } from './project0';
+import { readPrime } from './hastra';
+import { readOnre } from './onre';
 import { connection, http } from './rates';
 
 /**
@@ -735,14 +737,12 @@ const project0 = cached(
 
 // ---------- Jupiter Lend ----------
 
-const jupiterLendBase = () => process.env.JUPITER_LEND_API_URL || jupiterBase('lend/v1');
-const jupiterLendHeaders = () => jupiterHeaders(jupiterLendBase());
 
 // Keyed by token mint: what a jl token is worth, from Jupiter Lend's earn API
 const jupiterLendEarn = cached(
   'Jupiter Lend share values',
   async () => {
-    const { data } = await http.get(`${jupiterLendBase()}/earn/tokens`, { headers: jupiterLendHeaders() });
+    const data = await jupiterLendGet('earn/tokens');
     const out = new Map<string, Reading>();
     for (const token of Array.isArray(data) ? data : []) {
       const route = HERMES_ROUTES.find((r) => r.source.kind === 'jupiter-lend' && r.source.mint === token.assetAddress);
@@ -769,7 +769,7 @@ const jupiterLendEarn = cached(
 const jupiterLendBorrowers = cached(
   'Jupiter Lend borrowers',
   async () => {
-    const { data } = await http.get(`${jupiterLendBase()}/borrow/vaults`, { headers: jupiterLendHeaders() });
+    const data = await jupiterLendGet('borrow/vaults');
     const vaults: any[] = Array.isArray(data) ? data : [];
     const out = new Map<string, Reading>();
     for (const route of HERMES_ROUTES.filter((r) => r.source.kind === 'jupiter-lend')) {
@@ -801,9 +801,54 @@ const jupiterLendBorrowers = cached(
   SOURCE_OPTIONS
 );
 
+// Hastra's PRIME pool: the wYLDS in its vault against what PRIME holders are owed at the stored price. Rewards are
+// minted into the vault before a new price counts them, so the vault holds at least what PRIME is worth. The price, the
+// value PRIME compounds on, only rises.
+const hastra = cached(
+  'Hastra PRIME market',
+  async (): Promise<Reading> => {
+    const state = await readPrime(connection);
+    const owed = state.supply * state.price;
+    const source = 'the PRIME pool on chain';
+    const backing: BackingReading =
+      state.backing < owed * (1 - 0.001)
+        ? {
+            status: 'short',
+            source,
+            detail: `The PRIME pool holds ${compact(state.backing)} wYLDS, less than the ${compact(owed)} wYLDS its ${compact(state.supply)} PRIME are worth at ${state.price.toFixed(4)} wYLDS each.`,
+          }
+        : {
+            status: 'ok',
+            source,
+            detail: `The PRIME pool holds ${compact(state.backing)} wYLDS, at least the ${compact(owed)} wYLDS its ${compact(state.supply)} PRIME are worth at ${state.price.toFixed(4)} wYLDS each.`,
+          };
+    backing.mark = { value: state.price, tolerance: 1e-6, subject: 'PRIME', meaning: "PRIME's price falls only when the loans behind it lose value." };
+    return { backing, terms: { source, terms: {}, params: { price: state.price, maxStalenessS: state.maxStalenessS } } };
+  },
+  SOURCE_OPTIONS
+);
+
 // ---------- Per route ----------
 
-const SOURCES: Cached<unknown>[] = [stakePools, marinade, infinity, kaminoChain, kaminoTerms, kaminoVaults, project0, jupiterLendEarn, jupiterLendBorrowers];
+// OnRe's ONyc: its collateral (reinsurance trust accounts in Bermuda) is held off chain, which Hermes can't read. What
+// the chain shows: the USDC offer is open, and ONyc's NAV, the value it compounds on, only rises.
+const onre = cached(
+  'OnRe ONyc market',
+  async (): Promise<Reading> => {
+    const state = await readOnre(connection);
+    const source = "OnRe's market stats on chain";
+    const backing: BackingReading = {
+      status: 'ok',
+      source,
+      detail: `ONyc is worth ${state.nav.toFixed(4)} USDC each by OnRe's NAV, ${compact(state.supply)} ONyc in all. Its collateral is held off chain in a Bermuda reinsurance trust, which Hermes can't check: Hermes watches that the NAV never falls.`,
+    };
+    backing.mark = { value: state.nav, tolerance: 1e-6, subject: 'ONyc', meaning: "ONyc's NAV falls only when OnRe's reinsurance takes a loss." };
+    return { backing, terms: { source, terms: {}, params: { nav: state.nav, open: state.open ? 1 : 0, feeBps: state.feeBps } } };
+  },
+  SOURCE_OPTIONS
+);
+
+const SOURCES: Cached<unknown>[] = [stakePools, marinade, infinity, kaminoChain, kaminoTerms, kaminoVaults, project0, jupiterLendEarn, jupiterLendBorrowers, hastra, onre];
 
 // The readings behind a route, newest of each source within a day
 function readingsFor(route: RouteConfig): (Reading | undefined)[] {
@@ -823,6 +868,10 @@ function readingsFor(route: RouteConfig): (Reading | undefined)[] {
       return [project0.peek()?.get(source.bank)];
     case 'jupiter-lend':
       return [jupiterLendEarn.peek()?.get(source.mint), jupiterLendBorrowers.peek()?.get(source.mint)];
+    case 'hastra':
+      return [hastra.peek()];
+    case 'onre':
+      return [onre.peek()];
     default:
       return [];
   }

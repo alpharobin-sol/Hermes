@@ -212,6 +212,17 @@ const SCHEMA = `
     count integer not null default 0,
     primary key (day, kind, route_id, stage, reason)
   );
+  -- The Android app or the website (services/request-source.ts), empty when neither or from before 27 Dec 2026
+  alter table usage_failures add column if not exists source text not null default '';
+  do $$ begin
+    if not exists (
+      select 1 from information_schema.key_column_usage
+      where table_schema = current_schema() and table_name = 'usage_failures' and constraint_name = 'usage_failures_pkey' and column_name = 'source'
+    ) then
+      alter table usage_failures drop constraint usage_failures_pkey;
+      alter table usage_failures add primary key (day, kind, route_id, stage, reason, source);
+    end if;
+  end $$;
   -- A hash of each counted signature, so one transaction counts once. Kept a week.
   create table if not exists usage_seen (
     sig_hash text primary key,
@@ -330,6 +341,16 @@ const SCHEMA = `
     count integer not null default 0,
     primary key (day, kind, route_id, step, result, cause, reason, via, wallet, device, verified)
   );
+  alter table send_outcomes add column if not exists source text not null default '';
+  do $$ begin
+    if not exists (
+      select 1 from information_schema.key_column_usage
+      where table_schema = current_schema() and table_name = 'send_outcomes' and constraint_name = 'send_outcomes_pkey' and column_name = 'source'
+    ) then
+      alter table send_outcomes drop constraint send_outcomes_pkey;
+      alter table send_outcomes add primary key (day, kind, route_id, step, result, cause, reason, via, wallet, device, verified, source);
+    end if;
+  end $$;
 
   -- When each epoch began: its first block's time (services/epochs.ts). APYs are measured over each epoch's real length.
   create table if not exists epoch_starts (
@@ -476,6 +497,26 @@ const SCHEMA = `
     since date not null
   );
 
+  -- Phones that opened Hermes for Android, 1.0.3 and later (services/android-installs.ts): a keyed hash of the random id
+  -- the app makes at its first open, never the id. Kept 400 days after the last open.
+  create table if not exists android_installs (
+    id text primary key,
+    first_version text not null,
+    version text not null,
+    first_seen timestamptz not null default now(),
+    last_seen timestamptz not null default now()
+  );
+  create index if not exists android_installs_first_seen on android_installs (first_seen);
+
+  -- The weekly report's archive (services/weekly-reports.ts, 27 Dec 2026): each finished week, Monday to Sunday UTC,
+  -- saved once from the rate history and kept for good, so a week stays on /reports after the history's 90 days.
+  -- Rates, scores and deposits per route only: no wallet or request.
+  create table if not exists weekly_reports (
+    week_start date primary key,
+    rows jsonb not null,
+    saved_at timestamptz not null default now()
+  );
+
   -- Hermes's own uptime record (services/uptime.ts): one mark per 5 minutes the API ran, 90 days
   create table if not exists uptime_slots (
     slot timestamptz primary key,
@@ -522,6 +563,9 @@ const SCHEMA = `
     unique (address, network)
   );
   create index if not exists wallets_last_active on wallets (last_active_at desc);
+  -- An admin's own labels on a wallet (29 Dec 2026): "tester", "partner", "asked for help in Telegram"
+  alter table wallets add column if not exists tags text[] not null default '{}';
+  alter table wallets add column if not exists tags_note text;
 
   -- What a wallet did in the app: events the browser sent after Accept All (source web or android), and each
   -- transaction's stages, which the API records itself (source api). Checked against services/events.ts. Kept 400 days.
@@ -586,6 +630,22 @@ const SCHEMA = `
   );
   -- Which of Hermes's on-chain marks the built transaction carries (services/hermes-mark.ts): swap, hermes or none
   alter table transactions add column if not exists onchain_mark text;
+  -- What Hermes's route choice saved on this deposit, in its token and dollars when it was built: what the path it took
+  -- was expected to land over the best other path it quoted (services/deposit.ts), never a guess about other apps
+  alter table transactions add column if not exists saved_amount numeric;
+  alter table transactions add column if not exists saved_usd numeric;
+  -- android (Hermes for Android) or web (a browser), null when neither or from before 27 Dec 2026
+  alter table transactions add column if not exists source text;
+  -- Where a send stopped when it never landed (29 Dec 2026), from the browser's or the Android app's report: the step,
+  -- the result (declined, sign-failed, wallet-failed, refused, ...), the cause, the reason cleaned of addresses and amounts,
+  -- the wallet app's name and the kind of screen
+  alter table transactions add column if not exists stop_step text;
+  alter table transactions add column if not exists stop_result text;
+  alter table transactions add column if not exists stop_cause text;
+  alter table transactions add column if not exists stop_reason text;
+  alter table transactions add column if not exists stop_wallet text;
+  alter table transactions add column if not exists stop_device text;
+  alter table transactions add column if not exists stopped_at timestamptz;
   create index if not exists transactions_created on transactions (created_at desc);
   create index if not exists transactions_wallet on transactions (wallet_id, created_at desc);
   create index if not exists transactions_status on transactions (status, updated_at);
@@ -604,7 +664,7 @@ const SCHEMA = `
     unique (transaction_id, token_mint)
   );
 
-  -- Partner reporting (15 Dec 2026, docs/PARTNERS.md; services/legs.ts): each transaction as one leg per protocol it
+  -- Partner reporting (15 Dec 2026, the private notes; services/legs.ts): each transaction as one leg per protocol it
   -- touches, in (a deposit, a Reroute's destination) or out (a withdrawal, a Reroute's source). method says how the leg
   -- reached the protocol, read from the chain: protocol_program (the protocol's own program ran with its pool, reserve,
   -- bank or token in the instruction), market_purchase or market_sale (its token reached or left the wallet through a

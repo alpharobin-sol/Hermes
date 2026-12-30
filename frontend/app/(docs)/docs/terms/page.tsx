@@ -5,7 +5,7 @@ import { Callout, DocTitle, LINK, List, Section, docMetadata } from "@/component
 export const metadata = docMetadata("terms")
 
 // The date these terms last changed. Change it with the words, and say so on X and in Telegram when a change matters.
-const UPDATED = "12 December 2026"
+const UPDATED = "29 December 2026"
 
 export default function Terms() {
   return (
@@ -48,19 +48,21 @@ export default function Terms() {
           </li>
           <li>
             You are responsible for knowing and following the laws that apply to you, taxes included. Some protocols set
-            their own limits on who may use them, and those apply to you too.
+            their own limits on who may use them, and those apply to you too. OnRe&apos;s terms, for example, don&apos;t
+            allow people in the United States, Canada, the UK, the EU and EEA, Nigeria and many other countries to use ONyc,
+            and give ONyc bought outside OnRe&apos;s app no right to redeem with OnRe (see Routes in the Docs).
           </li>
         </List>
       </Section>
 
       <Section slug="terms" id="beta">
         <p>
-          Hermes is in beta on Solana mainnet. Deposits use real funds, so start small. Each deposit is capped while
-          Hermes is in beta:{" "}
+          Hermes is in beta on Solana mainnet. Deposits use real funds, so start small. Some routes have a
+          cap per deposit:{" "}
           <Link href="/docs/fees#caps" className={LINK}>
             Fees and limits
           </Link>{" "}
-          lists today&apos;s caps.
+          lists today&apos;s limits.
         </p>
         <p>
           Features change. Hermes may pause deposits, a route or the whole app at any time, for example while a source is
@@ -112,8 +114,8 @@ export default function Terms() {
           </li>
           <li>Sources can be wrong or late. Hermes shows where each number comes from so you can check it.</li>
           <li>
-            Market prices, price history, pools and holder counts come from the CoinGecko API, which is CoinGecko&apos;s
-            property. CoinGecko bears no responsibility for any financial decision you make with them.
+            Market prices, price history, pools and holder counts come from Pyth, Jupiter and GeckoTerminal and from Hermes's own reads of the chain. They
+            bear no responsibility for any financial decision you make with them.
           </li>
         </List>
       </Section>

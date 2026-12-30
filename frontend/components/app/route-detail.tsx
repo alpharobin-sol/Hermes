@@ -22,6 +22,7 @@ import { MarketCheckAPI, type MarketCheck } from "@/lib/api/market-check-api"
 import { MarketCheckCredits, tokenControlFacts, venuesSummary, VenuesTable } from "./market-check"
 import { Medallion, formatApy } from "./rate-board"
 import { SafetyBreakdown, SafetyParts, riskLevel } from "./safety"
+import { WhenNear } from "./when-near"
 
 // The picked route beside the list on a laptop or desktop, the way Titan shows the picked token's chart and stats
 // between its token list and its swap card (owner's ask, 6 Dec 2026: fill the screen like Titan and Gloam). Live
@@ -242,7 +243,9 @@ function Detail({ route, sameToken, inCard }: { route: YieldRoute; sameToken: Yi
 
       <DepositCosts route={route} />
 
-      <History route={route} />
+      <WhenNear height={620}>
+        <History route={route} />
+      </WhenNear>
 
       <div data-tour={inCard ? undefined : "score"} className="px-4 pb-6 pt-3 @md:px-5 @2xl:px-6">
         {route.safety ? (
@@ -259,13 +262,18 @@ function Detail({ route, sameToken, inCard }: { route: YieldRoute; sameToken: Yi
         )}
       </div>
 
-      <RouteGlobe routeId={route.id} routeName={route.name} />
+      {/* The heaviest part of the page: a 3D scene and its map, built again for every route picked */}
+      <WhenNear height={580}>
+        <RouteGlobe routeId={route.id} routeName={route.name} />
+      </WhenNear>
 
-      <OnTheMarket route={route} />
+      <WhenNear height={3300}>
+        <OnTheMarket route={route} />
 
-      <MarketCheckBlock route={route} />
+        <MarketCheckBlock route={route} />
 
-      <Market route={route} />
+        <Market route={route} />
+      </WhenNear>
 
       {inCard && (
         <div className="px-4 pb-4 @md:px-5">

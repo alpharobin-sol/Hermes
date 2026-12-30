@@ -26,7 +26,7 @@ router.get('/prices', async (req: Request, res: Response) => {
     return res.json({ success: true, prices, attribution: MARKET_CHECK_ATTRIBUTION });
   } catch (error) {
     logger.warn(`Market check prices failed: ${error instanceof Error ? error.message : error}`);
-    return res.status(502).json({ success: false, error: "Prices didn't load from CoinGecko. Try again." });
+    return res.status(502).json({ success: false, error: "Prices didn't load. Try again." });
   }
 });
 

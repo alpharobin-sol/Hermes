@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Platform, TextInput, View } from 'react-native'
 
+import { useAmountText } from '@/features/hermes/amount'
 import { syncHeld } from '@/features/hermes/alerts'
 import { useQuoteTracking } from '@/features/hermes/analytics'
 import { Hermes } from '@/features/hermes/api'
@@ -11,7 +12,14 @@ import { useBalance, useRoutes, useStable, useStatus } from '@/features/hermes/d
 import { stableWarning } from '@/features/hermes/market-cards'
 import { amountText, pctText } from '@/features/hermes/format'
 import { markStep } from '@/features/hermes/onboarding'
-import { incidentNote, liveWarning, routeLabel, routePaused, type DepositToken } from '@/features/hermes/routes'
+import {
+  incidentNote,
+  largeShareNote,
+  liveWarning,
+  routeLabel,
+  routePaused,
+  type DepositToken,
+} from '@/features/hermes/routes'
 import {
   decodeTransaction,
   errorText,
@@ -36,9 +44,12 @@ import {
   Serif,
   TokenMark,
   Txt,
+  stepWords,
+  useSpoken,
 } from '@/features/hermes/ui'
 import { PriceCheckRow } from '@/features/hermes/market-check'
 import { Amount, SeamArrow, SendState, Side, type SendStep as Step } from '@/features/hermes/sign'
+import { routerLabel } from '@/features/hermes/router-label'
 
 const SHARES = [
   { label: '25%', share: 0.25 },
@@ -61,6 +72,7 @@ export default function DepositScreen() {
   const balance = useBalance(account?.address, token)
   const sol = useBalance(account?.address, 'SOL')
   const [input, setInput] = useState(preset ?? '')
+  const box = useAmountText(input, setInput)
   const [amount, setAmount] = useState(preset ?? '') // the typed amount, settled for quoting
   const [step, setStep] = useState<Step>({ kind: 'review' })
   // In-app events (features/hermes/analytics.ts): a quote asked for, and left unsigned if it closes before signing
@@ -91,6 +103,8 @@ export default function DepositScreen() {
     retry: false,
   })
   const q = quote.data
+  useSpoken(q ? `${amount}` : null, q ? `You get about ${amountText(q.outAmount)} ${q.outputToken.symbol}.` : '')
+  useSpoken(step.kind, stepWords(step.kind, 'Deposit confirmed.'))
 
   async function onConnect() {
     setConnectError(null)
@@ -193,7 +207,7 @@ export default function DepositScreen() {
     ? q.method === 'direct'
       ? `${route.name}, direct`
       : q.routeLabels.length
-        ? `Jupiter via ${[...new Set(q.routeLabels)].join(', ')}`
+        ? routerLabel([...new Set(q.routeLabels)], ', ')
         : 'Jupiter'
     : null
 
@@ -255,8 +269,7 @@ export default function DepositScreen() {
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <TextInput
-              value={input}
-              onChangeText={(text) => setInput(text.replace(',', '.').replace(/[^0-9.]/g, ''))}
+              {...box}
               placeholder="0.00"
               placeholderTextColor={c.placeholder}
               keyboardType="decimal-pad"
@@ -362,10 +375,11 @@ export default function DepositScreen() {
             <Row label="One-time account rent" value={`${amountText(q.setupCostSol, 4)} SOL`} />
           ) : null}
           {q.jitoTipSol ? <Row label="MEV protection" value={`Jito tip · ${q.jitoTipSol.toFixed(6)} SOL`} /> : null}
-          <Row label="Hermes fee" value="None" />
+          <Row label="Hermes fee" value="0%" />
         </Field>
       ) : null}
 
+      {largeShareNote(route, value) ? <Notice>{largeShareNote(route, value)}</Notice> : null}
       {liveWarning(route) ? <Notice>{liveWarning(route)}</Notice> : null}
       {stableWarning(stable.data, route.token) ? <Notice>{stableWarning(stable.data, route.token)}</Notice> : null}
       {incidentNote(route) ? <Notice tone="destructive">{incidentNote(route)}</Notice> : null}

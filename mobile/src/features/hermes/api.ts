@@ -1,4 +1,5 @@
 import { Dimensions } from 'react-native'
+import { noteMarketSource } from './market-source'
 
 // The Hermes API. The app never talks to CoinGecko itself: Hermes holds the CoinGecko key on its server and answers
 // with the data and its credit, so no key ships in the APK.
@@ -43,10 +44,10 @@ export interface PegPool {
   name: string
   dex: string
   liquidityUsd: number
-  volume24hUsd: number
+  volume24hUsd: number | null // null: no figure
   priceSol: number | null
   gap: number | null
-  traded: boolean
+  traded: boolean | null
   pairedWith: string
 }
 
@@ -79,7 +80,7 @@ export interface Position {
 export interface Portfolio {
   positions: Position[]
   totalUsd: number | null
-  priceSources?: Partial<Record<'SOL' | 'USDC' | 'USDT' | 'JupUSD', 'CoinGecko' | 'Jupiter'>> // where each price came from
+  priceSources?: Partial<Record<'SOL' | 'USDC' | 'USDT' | 'JupUSD', 'CoinGecko' | 'Pyth' | 'Jupiter'>> // where each price came from
   totalChange24h?: { usd: number; share: number } | null // the positions' move in 24 hours from prices alone
   unavailable: string[]
   updatedAt: string
@@ -104,6 +105,7 @@ export interface WithdrawQuote {
   priceImpactPct: number
   slippageBps: number
   routeLabels: string[]
+  beat?: { label: string; bps: number } // the next best route Hermes checked, and how much less it pays
   value: string | null // what the tokens are worth in their pool
   held: string
   available?: string | null // lending: what the reserve can pay out right now, in the route's token
@@ -214,6 +216,7 @@ export interface DepositQuote {
   priceImpactPct: number
   slippageBps: number
   routeLabels: string[]
+  beat?: { label: string; bps: number } // the next best route Hermes checked, and how much less it pays
   compared?: { method: string; label?: string; outAmount: string }[]
   position?: string | null // lending: where the deposit is held, nothing lands in the wallet
   setupCostSol?: string | null // one-time account rent in SOL on a first deposit
@@ -233,6 +236,7 @@ export interface PayPlan {
   priceImpactPct: number
   slippageBps: number
   routeLabels: string[]
+  beat?: { label: string; bps: number } // the next best route Hermes checked, and how much less it pays
   steps: 1 | 2
   jitoTipSol?: number | null
   leftover?: string | null // one transaction into a position: what the swap buys above the deposit, kept in the wallet
@@ -263,7 +267,7 @@ export interface SplitBuild {
 export interface StakingRecord {
   routeId: string
   symbol: string
-  pool: { address: string; name: string; dex: string; liquidityUsd: number; volume24hUsd: number; thin: boolean }
+  pool: { address: string; name: string; dex: string; liquidityUsd: number; volume24hUsd: number | null; thin: boolean }
   from: string
   days: number
   worstDip: number // the furthest a close fell under the token's own earlier high
@@ -421,7 +425,10 @@ export const Hermes = {
   stable: () => get<StableList>('/api/peg/stable', (json) => json.stable),
   marketCheck: (id: string) => get<MarketCheck>(`/api/market-check/${encodeURIComponent(id)}`, (json) => json.check),
   marketPrices: (mints: string[]) =>
-    get<Record<string, MarketPrice>>(`/api/market-check/prices?mints=${mints.join(',')}`, (json) => json.prices ?? {}),
+    get<Record<string, MarketPrice>>(`/api/market-check/prices?mints=${mints.join(',')}`, (json) => {
+      noteMarketSource(json.attribution?.url)
+      return json.prices ?? {}
+    }),
   drains: () =>
     get<{ routeId: string; symbol: string; drain: LiquidityDrain }[]>(
       '/api/market-check/drains',
@@ -434,6 +441,12 @@ export const Hermes = {
       attribution: json.attribution,
     })),
   // What the wallet holds in each route Hermes lists. The address goes to Hermes for this read only and isn't stored.
+  // What Hermes's route choice saved this wallet on deposits that landed, against the next best path it quoted
+  saved: (address: string) =>
+    get<{ usd: number; routed: number; deposits: number } | null>(
+      `/api/portfolio/${address}/saved`,
+      (json) => json.saved,
+    ),
   portfolio: (address: string, fresh = false) =>
     get<Portfolio>(`/api/portfolio/${address}${fresh ? '?fresh=1' : ''}`, (json) => json.portfolio),
   withdrawQuote: (params: { routeId: string; amount?: string; all?: boolean; userPublicKey: string }) =>
@@ -446,11 +459,13 @@ export const Hermes = {
   reportSend: (
     usageId: string | null | undefined,
     outcome: {
-      kind: 'deposit' | 'pay' | 'split' | 'withdraw' | 'move'
+      kind: 'deposit' | 'pay' | 'split' | 'withdraw' | 'move' | 'gift' | 'claim'
       routeId: string
       step: 'wallet-send' | 'end'
       result: string
       reason?: string | null
+      // Who sent it: the wallet, or Hermes through the network's RPC (a claim)
+      via?: 'wallet' | 'rpc'
     },
   ) => {
     const { width, height } = Dimensions.get('screen')
@@ -462,7 +477,7 @@ export const Hermes = {
         outcome: {
           ...outcome,
           reason: outcome.reason ? outcome.reason.slice(0, 600) : null,
-          via: 'wallet',
+          via: outcome.via ?? 'wallet',
           wallet: null,
           device: Math.min(width, height) < 600 ? 'phone' : 'tablet',
         },

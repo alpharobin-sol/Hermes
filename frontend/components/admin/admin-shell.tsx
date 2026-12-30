@@ -23,12 +23,14 @@ import {
   Menu,
   MousePointerClick,
   Network,
+  Footprints,
   Radar,
   Route,
   ScrollText,
   Search,
   ShieldCheck,
   Siren,
+  Smartphone,
   Users,
   Wallet,
   type LucideIcon,
@@ -64,6 +66,7 @@ type Key =
   | "intelligence"
   | "data"
   | "users"
+  | "android"
   | "usage"
   | "alerts"
   | "insights"
@@ -71,6 +74,7 @@ type Key =
   | "activity"
   | "transactions"
   | "protocols"
+  | "journeys"
   | "routes"
   | "controls"
   | "safety"
@@ -95,6 +99,7 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
       { key: "intelligence", href: "/intelligence", label: "Intelligence", icon: Radar },
       { key: "data", href: "/data", label: "Data health", icon: Activity },
       { key: "users", href: "/users", label: "Users", icon: Users },
+      { key: "android", href: "/android", label: "Android app", icon: Smartphone },
       { key: "usage", href: "/usage", label: "Usage", icon: BarChart3 },
       { key: "alerts", href: "/alerts", label: "Alerts", icon: Bell },
     ],
@@ -107,6 +112,7 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
       { key: "activity", href: "/activity", label: "Activity", icon: MousePointerClick },
       { key: "transactions", href: "/transactions", label: "Transactions", icon: ArrowLeftRight },
       { key: "protocols", href: "/protocols", label: "Protocols", icon: Network },
+      { key: "journeys", href: "/journeys", label: "Journeys", icon: Footprints },
     ],
   },
   {

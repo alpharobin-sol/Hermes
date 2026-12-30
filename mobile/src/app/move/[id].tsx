@@ -33,11 +33,26 @@ import {
   type MoveQuote,
 } from '@/features/hermes/positions'
 import { AmountInput, TokenToggle, WideRow } from '@/features/hermes/positions-ui'
-import { incidentNote, isTopRated, liveWarning } from '@/features/hermes/routes'
+import { incidentNote, isTopRated, largeShareNote, liveWarning } from '@/features/hermes/routes'
 import { Side, SolscanLink } from '@/features/hermes/sign'
 import { errorText, followTransaction, isDeclined } from '@/features/hermes/solana'
+import { edgeText } from '@/features/hermes/router-label'
 import { fonts, radius, tabular, type, useTheme } from '@/features/hermes/theme'
-import { Button, Field, LabelCaps, Loading, Logo, Notice, Page, Plaque, Row, Serif, Txt } from '@/features/hermes/ui'
+import {
+  Button,
+  Field,
+  LabelCaps,
+  Loading,
+  Logo,
+  Notice,
+  Page,
+  Plaque,
+  Row,
+  Serif,
+  Txt,
+  stepWords,
+  useSpoken,
+} from '@/features/hermes/ui'
 
 // Reroute: move a position into another route, as the website's move dialog does
 // (frontend/components/app/move-dialog.tsx). Hermes proposes, the wallet signs. For the same token, a staking token to a
@@ -159,6 +174,11 @@ export default function MoveScreen() {
   })
   // Once signing starts, the quote the first step was built from; before, the live one
   const q = locked && built ? built : wanted ? quote.data : undefined
+  useSpoken(
+    q ? `${all ? 'all' : settled}:${to}` : null,
+    q ? `You get about ${exact(q.outAmount)} ${q.outputToken.symbol}.` : '',
+  )
+  useSpoken(step, stepWords(step, 'Reroute confirmed.'))
   const held = q ? Number(q.held) : heldStart
   // The whole position, as the API counts it
   const amountShown = all ? (q?.inAmount ?? amountInput(heldStart, decimals)) : typed
@@ -612,7 +632,7 @@ export default function MoveScreen() {
                 label="Cost to reroute"
                 value={
                   cost <= 0
-                    ? 'None'
+                    ? '0%'
                     : costShare < 0.0001
                       ? '<0.01%'
                       : // The amount only when it shows: under 0.0001 SOL or 0.01 USDC, the share alone
@@ -637,6 +657,7 @@ export default function MoveScreen() {
                 <Row label="Makes the cost back in" value={`About ${q.breakEvenDays} days`} />
               ) : null}
               <Row label="Steps" value={stepsText(groupsOf(q))} />
+              {edgeText(q.beat) ? <Row label="Next best route" value={edgeText(q.beat)!} /> : null}
               {step === 'rent-ready' && Number(q.setupCostSol) > 0 ? (
                 <Row label="One-time account rent" value={`${exact(q.setupCostSol ?? 0)} SOL`} />
               ) : null}
@@ -651,13 +672,16 @@ export default function MoveScreen() {
               {q.rentBackSol && Number(q.rentBackSol) > 0 ? (
                 <Row label="Account rent back" value={`${exact(q.rentBackSol)} SOL`} />
               ) : null}
-              <Row label="Hermes fee" value="None" />
+              <Row label="Hermes fee" value="0%" />
             </Field>
           ) : wanted && to && quote.isFetching ? (
             <Loading label="Fetching quote" />
           ) : null}
 
           {/* What is true of the new route right now, as in the deposit dialog */}
+          {warnings && q && largeShareNote(warnings, Number(q.valueOut)) ? (
+            <Notice>{largeShareNote(warnings, Number(q.valueOut))}</Notice>
+          ) : null}
           {warnings && liveWarning(warnings) ? <Notice>{liveWarning(warnings)}</Notice> : null}
           {warnings && incidentNote(warnings) ? <Notice tone="destructive">{incidentNote(warnings)}</Notice> : null}
           {warnings && cross && stableWarning(stable.data, warnings.token) ? (

@@ -178,7 +178,7 @@ function VenuesTable({ venues, symbol }: { venues: Venues; symbol: string }) {
         ))}
       </View>
       <Txt muted style={type.micro}>
-        {`To −2% is the selling that moves each market’s price 2% down, from CoinGecko. An exchange needs a deposit there first. Hermes exits through Jupiter, onchain${venues.more > 0 ? `. ${venues.more} smaller ${venues.more === 1 ? 'market' : 'markets'} not shown` : ''}.`}
+        {`Pools on Solana that trade it, read from the chain. Volume from GeckoTerminal. Hermes exits through Jupiter, onchain${venues.more > 0 ? `. ${venues.more} smaller ${venues.more === 1 ? 'market' : 'markets'} not shown` : ''}.`}
       </Txt>
     </View>
   )
@@ -216,7 +216,7 @@ export function MarketCheckCard({ route }: { route: Route }) {
       <Plaque>
         <Txt muted style={type.small}>
           Hermes reads each token’s mint account on chain beside GeckoTerminal’s flags. Before you sign any swap, Hermes
-          also checks what you get against CoinGecko’s prices.
+          also checks what you get against market prices.
         </Txt>
         {query.isLoading ? <Loading /> : null}
         {facts.length > 0 ? <FactTiles facts={facts} /> : null}

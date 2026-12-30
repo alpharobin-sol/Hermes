@@ -145,7 +145,7 @@ export function VenuesTable({ venues, symbol, className }: { venues: Venues; sym
         </table>
       </div>
       <p className="m-0 text-micro text-muted-foreground">
-        To −2% is the selling that moves each market&apos;s price 2% down, from CoinGecko. An exchange needs a deposit there first.
+        Pools on Solana that trade it, read from the chain. Volume from GeckoTerminal.
         Hermes exits through Jupiter, onchain{venues.more > 0 ? `. ${venues.more} smaller ${venues.more === 1 ? "market" : "markets"} not shown` : ""}.
       </p>
     </div>

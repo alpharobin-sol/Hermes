@@ -25,10 +25,15 @@ export default function PortfolioDocs() {
           made in Project 0&apos;s own app show there.
         </p>
         <p>
-          Values are in US dollars at CoinGecko&apos;s prices for SOL, USDC and JupUSD, or Jupiter&apos;s for a token
-          CoinGecko doesn&apos;t answer for; Portfolio names which. Under the total, the move over 24 hours counts prices
+          Values are in US dollars at Jupiter&apos;s prices. Under the total, the move over 24 hours counts prices
           only: what you hold now at today&apos;s prices against the prices a day ago. A deposit or withdrawal in that time
           doesn&apos;t count as a move.
+        </p>
+        <p>
+          Saved by routing adds up what Hermes&apos;s choice of route gained you on each deposit, withdrawal and Reroute
+          that landed: what the route it took was expected to pay over the next best route it checked (the
+          protocol&apos;s own deposit, Jupiter or DFlow), in dollars when it was built. It compares only routes Hermes
+          checked, not other apps. Hermes charges no fee, so nothing is taken off it.
         </p>
       </Section>
 
@@ -67,7 +72,7 @@ export default function PortfolioDocs() {
           price. SOL&apos;s price took the 10 SOL from $1,320 to $620, −$700.
         </p>
         <p>
-          SOL&apos;s price at each deposit comes from CoinGecko: the hourly price for the last 90 days, the daily price
+          SOL&apos;s price at each deposit comes from SOL&apos;s deepest DEX pools on GeckoTerminal: the hourly price for the last 90 days, the daily price
           before that, for up to a year. USDC positions aren&apos;t split, since USDC holds close to $1. Kamino Lend SOL is
           left out: Kamino&apos;s record of a position has no deposit dates.
         </p>

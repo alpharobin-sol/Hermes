@@ -365,18 +365,41 @@ export interface ClaimBuild {
 }
 
 /**
- * Who made a link: the fee payer of the link wallet's first transaction, its gift. The link's token account rent goes
- * back there. Null when the history can't be read; the rent then goes to the claimer.
+ * Who made a link: the fee payer of the link wallet's first transaction that landed and funded it, its gift. The link's
+ * token account rent goes back there. Anyone can send the link wallet transactions once its address is on chain, so the
+ * whole history is paged to its true start (a window of the latest would let 50 dust transfers name someone else),
+ * failed transactions are skipped, and the first one must have paid the link SOL or tokens. Null when the history can't
+ * be read, runs too long or its first transaction funded nothing; the rent then goes to the claimer.
  */
+const SENDER_HISTORY_PAGES = 5;
 async function senderOf(link: PublicKey): Promise<PublicKey | null> {
   try {
     const history = historyUrl ? new Connection(historyUrl, 'confirmed') : connection;
-    const signatures = await history.getSignaturesForAddress(link, { limit: 50 }, 'confirmed');
-    const first = signatures[signatures.length - 1];
-    if (!first) return null;
-    const tx = await history.getTransaction(first.signature, { maxSupportedTransactionVersion: 0, commitment: 'confirmed' });
-    const payer = tx?.transaction.message.staticAccountKeys[0];
-    return payer && !payer.equals(link) ? payer : null;
+    let oldest: string | null = null;
+    let before: string | undefined;
+    for (let page = 0; ; page++) {
+      const batch = await history.getSignaturesForAddress(link, { limit: 1000, ...(before ? { before } : {}) }, 'confirmed');
+      if (batch.length === 0) break;
+      for (const entry of batch) if (!entry.err) oldest = entry.signature;
+      if (batch.length < 1000) break;
+      if (page + 1 >= SENDER_HISTORY_PAGES) return null;
+      before = batch[batch.length - 1].signature;
+    }
+    if (!oldest) return null;
+    const tx = await history.getTransaction(oldest, { maxSupportedTransactionVersion: 0, commitment: 'confirmed' });
+    if (!tx?.meta || tx.meta.err) return null;
+    const keys = tx.transaction.message.getAccountKeys({ accountKeysFromLookups: tx.meta.loadedAddresses });
+    const payer = keys.get(0);
+    if (!payer || payer.equals(link)) return null;
+    const at = keys.staticAccountKeys.findIndex((key) => key.equals(link));
+    const gotSol = at >= 0 && (tx.meta.postBalances[at] ?? 0) > (tx.meta.preBalances[at] ?? 0);
+    const owner = link.toBase58();
+    const before0 = (index: number, mint: string) =>
+      Number(tx.meta!.preTokenBalances?.find((b) => b.accountIndex === index && b.mint === mint)?.uiTokenAmount.amount ?? 0);
+    const gotTokens = (tx.meta.postTokenBalances ?? []).some(
+      (b) => b.owner === owner && Number(b.uiTokenAmount.amount) > before0(b.accountIndex, b.mint)
+    );
+    return gotSol || gotTokens ? payer : null;
   } catch {
     return null;
   }
@@ -423,7 +446,10 @@ export async function buildClaim(request: { link: string; recipient: string }): 
       400
     );
   }
-  const refund = sender ?? recipient;
+  // When the claimer's wallet signs, every lamport the claim frees goes to that wallet: a wallet's scanner then sees a
+  // transaction that only adds to the signer, never one that sends rent to an address it doesn't know, which is how
+  // drainers close accounts. A sponsored claim is signed by the link alone, so its rent and leftover SOL go home.
+  const refund = sponsored ? (sender ?? recipient) : recipient;
   const payer = sponsored ? link : recipient;
 
   const instructions: TransactionInstruction[] = [];

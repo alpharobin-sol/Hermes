@@ -94,7 +94,7 @@ export default function Rerouting() {
           <li>what the new route earns in a year at today&apos;s rates, next to the old one</li>
           <li>for the same token, how many days the higher APY takes to make the cost back</li>
         </List>
-        <p>Rerouting follows the same beta caps as deposits, and is in beta.</p>
+        <p>Rerouting follows the same limits as deposits, and is in beta.</p>
         <Callout tone="warning">
           <p>Rates move, so these numbers are today&apos;s picture, not a promise.</p>
         </Callout>

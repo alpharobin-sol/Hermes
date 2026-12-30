@@ -1,5 +1,5 @@
 import { solanaNetwork } from '../config/runtime';
-import { depositStatus, HERMES_ROUTES, RouteConfig, TOKENS } from '../registry/routes';
+import { depositStatus, HERMES_ROUTES, pricedReceipt, RouteConfig, TOKENS } from '../registry/routes';
 import { logger } from '../utils/logger';
 import { cached, Cached } from './cache';
 import { dbReady, pool } from './db';
@@ -8,9 +8,10 @@ import { quoteSwap } from './swap';
 
 /**
  * SWAP DEPTH (Engine II, 7 Dec 2026)
- * For every staking token, what a Jupiter swap returns at six sizes on a log scale, both ways: SOL into the token
- * (0.1 to 10,000 SOL) and the token back to SOL (0.1 to 10,000 tokens). Against the token's SOL value in its pool, each
- * size gives the cost of getting in or out at that size today: price impact and any gap to the pool value together.
+ * For every route whose way out is a sale of its token (staking tokens, and Hastra's PRIME since 27 Dec 2026), what a
+ * Jupiter swap returns at six sizes on a log scale, both ways: the route's own token (SOL, or USDC for PRIME) into the
+ * receipt (0.1 to 10,000) and the receipt back (0.1 to 10,000 tokens). Against the token's value in its pool, each size
+ * gives the cost of getting in or out at that size today: price impact and any gap to the pool value together.
  *
  * - The exit cost behind the site's real yield is the sale of 10 tokens, and the Safety Score's exit part the sale of
  *   10,000: both read from here, so one sweep serves all three.
@@ -55,8 +56,14 @@ interface Sweep {
 const sweeps = new Map<string, Cached<Sweep>>();
 let lastPurge = 0;
 
+// Routes left by selling their token on Jupiter: staking tokens, and Hastra's PRIME, whose own way back to USDC waits on
+// Hastra (services/hastra.ts)
+export function soldToExit(route: RouteConfig): boolean {
+  return (route.category === 'liquid-staking' || pricedReceipt(route)) && !!route.receipt;
+}
+
 export function depthApplies(route: RouteConfig): boolean {
-  return route.category === 'liquid-staking' && !!route.receipt && solanaNetwork() === 'mainnet-beta';
+  return soldToExit(route) && solanaNetwork() === 'mainnet-beta';
 }
 
 async function stored(route: RouteConfig, direction: DepthDirection): Promise<Sweep | null> {
@@ -95,7 +102,8 @@ function depthSweep(route: RouteConfig, direction: DepthDirection): Cached<Sweep
   if (entry) return entry;
 
   const receipt = route.receipt!;
-  const [input, output] = direction === 'in' ? [TOKENS.SOL, receipt] : [receipt, TOKENS.SOL];
+  const base = TOKENS[route.token]; // SOL for staking tokens, USDC for PRIME
+  const [input, output] = direction === 'in' ? [base, receipt] : [receipt, base];
   let first = true;
   let last: Sweep | null = null;
 
@@ -164,15 +172,16 @@ export function refreshDepth(): Promise<void> {
 }
 
 /**
- * What a sale of `size` tokens back to SOL returned at the last reading, with its price impact. Never fetches.
+ * What a sale of `size` tokens back to the route's own token returned at the last reading, in that token, with its
+ * price impact. Never fetches.
  */
-export function exitSale(route: RouteConfig, size: number): { outSol: number; impact: number } | undefined {
+export function exitSale(route: RouteConfig, size: number): { out: number; impact: number } | undefined {
   if (!depthApplies(route)) return undefined;
   const point = depthSweep(route, 'out')
     .peek()
     ?.points.find((p) => p.size === size);
   if (!point || point.out === null || point.impact === null || !(point.out > 0)) return undefined;
-  return { outSol: point.out, impact: point.impact };
+  return { out: point.out, impact: point.impact };
 }
 
 /**
@@ -185,7 +194,7 @@ export function routeDepth(route: RouteConfig, rate: Rate | undefined): RouteDep
   if (!into || !out) return null;
   const cost = (direction: DepthDirection, point: DepthPoint): RouteDepthPoint => {
     if (point.out === null) return { size: point.size, cost: null, impact: null };
-    // In: the tokens' pool value against the SOL paid. Out: the SOL received against the tokens' pool value.
+    // In: the tokens' pool value against what was paid. Out: what came back against the tokens' pool value.
     const value = direction === 'in' ? (point.out * tokenValue) / point.size : point.out / (point.size * tokenValue);
     return { size: point.size, cost: 1 - value, impact: point.impact };
   };

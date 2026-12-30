@@ -422,3 +422,40 @@ export async function emailTargets(): Promise<EmailTarget[]> {
   ).rows;
   return rows.map((row) => ({ token: row.token, address: row.email, routes: row.routes, held: row.held }));
 }
+
+/**
+ * A sign the watch raised, to Hermes's own team (services/admin-alerts.ts): what it saw, whether deposits paused, and
+ * the admin page that has the full report. Sent before the daily cap's admin reserve, like sign-in codes.
+ */
+/**
+ * A note to Hermes's own team (the daily digest, a spike in failures): lines of text and one button into the admin.
+ * Sent before the daily cap's admin reserve, like sign-in codes.
+ */
+export async function sendAdminNote(
+  address: string,
+  note: { eyebrow: string; subject: string; lines: string[]; link: string; button: string; footer: string }
+): Promise<boolean> {
+  const text = [...note.lines, '', `Open it in the admin: ${note.link}`].join('\n');
+  const html = page({
+    preheader: note.lines[0] ?? note.subject,
+    eyebrow: note.eyebrow,
+    title: escape(note.subject),
+    body: `${note.lines.map((line) => paragraph(escape(line))).join('\n')}
+<tr><td align="center" style="padding:24px 32px 0">${button(note.link, note.button)}</td></tr>`,
+    footer: note.footer,
+  });
+  return send(address, note.subject, text, html, undefined, 0);
+}
+
+export async function sendAdminWatchEmail(address: string, subject: string, lines: string[], link: string): Promise<boolean> {
+  const text = [...lines, '', `Open it in the admin: ${link}`].join('\n');
+  const html = page({
+    preheader: lines[0] ?? subject,
+    eyebrow: 'Hermes watch',
+    title: escape(subject),
+    body: `${lines.map((line) => paragraph(escape(line))).join('\n')}
+<tr><td align="center" style="padding:24px 32px 0">${button(link, 'Open Intelligence')}</td></tr>`,
+    footer: 'Sent to Hermes admins when the watch raises a sign. Set who gets these with ADMIN_ALERT_EMAILS on Render.',
+  });
+  return send(address, subject, text, html, undefined, 0);
+}

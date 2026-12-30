@@ -1,7 +1,7 @@
 import { PublicKey } from '@solana/web3.js';
 import { getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import { solanaNetwork } from '../config/runtime';
-import { depositStatus, RouteConfig, HERMES_ROUTES } from '../registry/routes';
+import { depositStatus, RouteConfig, HERMES_ROUTES, holdsReceipt } from '../registry/routes';
 import { logger } from '../utils/logger';
 import { kaminoMainReserves, kaminoVaultShares } from './portfolio';
 import { Project0Deposit, project0Account } from './project0';
@@ -25,7 +25,7 @@ const kept = new Map<string, { at: number; value: Promise<Map<string, boolean>> 
 
 // The account a route's first deposit opens for good, when it is one Hermes can look up on chain
 function chainAccount(route: RouteConfig, user: PublicKey): PublicKey | null {
-  if (route.category === 'liquid-staking' || route.direct?.kind === 'jupiter-lend') {
+  if (holdsReceipt(route)) {
     return getAssociatedTokenAddressSync(new PublicKey(route.receipt!.mint), user, true, TOKEN_PROGRAM_ID);
   }
   if (route.direct?.kind === 'project0') return project0Account(route.direct as Project0Deposit, user);

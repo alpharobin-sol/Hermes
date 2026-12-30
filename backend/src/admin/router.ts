@@ -1,3 +1,5 @@
+import { androidStats } from '../services/android-installs';
+import { androidTransactions } from '../services/android-transactions';
 import { Router, Response } from 'express';
 import cors from 'cors';
 import { rateLimit } from 'express-rate-limit';
@@ -57,6 +59,7 @@ import { activeHolds } from '../services/holds';
 import { intelReport } from '../services/intel';
 import { alertStats, broadcast, broadcastReach, testSend } from './alerts-admin';
 import { buildBurn, burnHistory, burnStatus, creatorFees } from './burn';
+import { burnRequestState, createBurnRequest } from './burn-pay';
 import { paymentTerms } from '../services/api-pay';
 import { keyPaymentsSummary } from '../services/key-orders';
 import { apiUsageSummary, createApiKey, DEFAULT_KEYED_PER_MINUTE, envClients, listApiKeys, revokeApiKey } from '../services/api-keys';
@@ -96,6 +99,9 @@ import {
   classSchema,
   filtersSchema,
   insightsSummary,
+  setWalletTags,
+  tagsSchema,
+  walletTags,
   transactionsTable,
   walletsTable,
   activityTable,
@@ -112,6 +118,8 @@ import {
   walletProfile,
   walletsSchema,
 } from './insights';
+import { getPortfolio } from '../services/portfolio';
+import { journeys, journeysSchema, SEGMENTS, segmentSchema, segmentTable } from './journeys';
 
 /**
  * The admin API, under /api/admin, for the dashboard at admin.hermesagg.xyz. Every read needs a session; every change
@@ -501,7 +509,11 @@ router.delete('/controls/banner', requireAdmin('operator'), async (req: AdminReq
 router.put('/controls/caps', requireAdmin('owner'), async (req: AdminRequest, res) => {
   try {
     const body = z
-      .object({ SOL: z.number().positive().max(1e6), USDC: z.number().positive().max(1e9), USDT: z.number().positive().max(1e9) })
+      .object({
+        SOL: z.number().positive().max(1e6).nullable(),
+        USDC: z.number().positive().max(1e9).nullable(),
+        USDT: z.number().positive().max(1e9).nullable(),
+      })
       .nullable()
       .parse(req.body?.caps ?? null);
     await saveControls(req, 'controls.beta-caps', (c) => ({ ...c, betaCaps: body }), (c) => c.betaCaps);
@@ -556,6 +568,16 @@ router.put('/controls/outliers', requireAdmin('owner'), async (req: AdminRequest
 });
 
 // ---------- Data health ----------
+
+// Why sends fail, for the app or the website alone (/data carries both together)
+router.get('/sends', requireAdmin('viewer'), async (req, res) => {
+  try {
+    const source = req.query.source === 'android' || req.query.source === 'web' ? req.query.source : undefined;
+    return res.json({ success: true, data: await sendOutcomeStats(7, source) });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
 
 router.get('/data', requireAdmin('viewer'), async (_req, res) => {
   try {
@@ -782,6 +804,27 @@ router.get('/users', requireAdmin('viewer'), async (req, res) => {
   }
 });
 
+// ---------- Android app: installs, phones a day and the APK's downloads ----------
+
+router.get('/android', requireAdmin('viewer'), async (req, res) => {
+  try {
+    const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
+    return res.json({ success: true, data: await androidStats(days) });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// The app's transactions: what it built, what landed, what failed and why, and the money in and out
+router.get('/android/transactions', requireAdmin('viewer'), async (req, res) => {
+  try {
+    const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
+    return res.json({ success: true, data: await androidTransactions(days) });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
 // ---------- Insights: wallets, activity, transactions and protocols from the intelligence records ----------
 
 // The records need the database; without it each insight page says so
@@ -798,6 +841,45 @@ function badRange(res: Response, error: unknown): boolean {
   }
   return false;
 }
+
+router.get('/insights/journeys', requireAdmin('viewer'), async (req, res) => {
+  try {
+    if (!(await recordsOn(res))) return;
+    return res.json({ success: true, data: await journeys(journeysSchema.parse(req.query)) });
+  } catch (error) {
+    if (badRange(res, error)) return;
+    return fail(res, error);
+  }
+});
+
+router.get('/insights/segments/:id/export', requireAdmin('viewer'), async (req: AdminRequest, res) => {
+  try {
+    if (!(await recordsOn(res))) return;
+    const id = z.enum(SEGMENTS.map((s) => s.id) as [string, ...string[]], { errorMap: () => ({ message: 'Unknown segment' }) }).parse(req.params.id);
+    const { format } = insightsFile.parse({ format: Array.isArray(req.query.format) ? req.query.format[0] : req.query.format });
+    const table = await segmentTable(id, segmentSchema.parse(req.query));
+    await audit({
+      actor: req.admin!.email,
+      role: req.admin!.role,
+      ip: clientIp(req),
+      action: 'admin.export',
+      target: `segment:${id}`,
+      after: { query: req.query, format, rows: table.rows.length },
+    });
+    const stamp = new Date().toISOString().slice(0, 10);
+    res.set('Content-Disposition', `attachment; filename="hermes-${id}-${stamp}.${format}"`);
+    res.set('X-Rows', String(table.rows.length));
+    res.set('Cache-Control', 'no-store');
+    if (format === 'csv') {
+      res.set('Content-Type', 'text/csv; charset=utf-8');
+      return res.send(tableCsv(table));
+    }
+    res.set('Content-Type', XLSX_TYPE);
+    return res.send(tableXlsx(table, { title: `Hermes ${table.name}, ${stamp}` }));
+  } catch (error) {
+    return fail(res, error);
+  }
+});
 
 router.get('/insights/summary', requireAdmin('viewer'), async (req, res) => {
   try {
@@ -841,6 +923,50 @@ router.get('/insights/wallets/:address', requireAdmin('viewer'), async (req: Adm
 });
 
 // Internal and test wallets leave the counts; their records stay
+// What a wallet holds now in each route, read on chain the way Portfolio reads it (kept a minute)
+router.get('/insights/wallets/:address/holdings', requireAdmin('viewer'), async (req, res) => {
+  try {
+    const address = wallet.parse(req.params.address);
+    const p = await getPortfolio(address);
+    return res.json({
+      success: true,
+      data: {
+        totalUsd: p.totalUsd,
+        earnedUsd: p.earnedUsd,
+        unavailable: p.unavailable,
+        updatedAt: p.updatedAt,
+        positions: p.positions.map((x) => ({
+          routeId: x.routeId,
+          name: x.name,
+          holding: x.holding,
+          value: x.value,
+          token: x.token,
+          valueUsd: x.valueUsd,
+          earnedUsd: x.earnedUsd,
+          since: x.since,
+        })),
+      },
+    });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.put('/insights/wallets/:address/tags', requireAdmin('operator'), async (req: AdminRequest, res) => {
+  try {
+    if (!(await recordsOn(res))) return;
+    const address = wallet.parse(req.params.address);
+    const next = tagsSchema.parse(req.body);
+    const before = await walletTags(address);
+    if (!before) throw new DepositError('Hermes has no record of this wallet', 404);
+    const after = { tags: [...new Set(next.tags)], note: next.note || null };
+    await change(req, 'wallet.tags', address, before, after, () => setWalletTags(address, next));
+    return res.json({ success: true, data: after });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
 router.put('/insights/wallets/:address/class', requireAdmin('operator'), async (req: AdminRequest, res) => {
   try {
     if (!(await recordsOn(res))) return;
@@ -1039,7 +1165,7 @@ router.delete('/api/webhooks/:id', requireAdmin('owner'), async (req: AdminReque
   }
 });
 
-// ---------- Partners: the partner API's keys and scope (docs/PARTNERS.md) ----------
+// ---------- Partners: the partner API's keys and scope (the private notes) ----------
 
 const protocolIds = z
   .array(z.string().trim().toLowerCase().regex(/^[a-z0-9][a-z0-9-]{1,39}$/, 'A protocol id is lowercase letters, numbers and dashes'))
@@ -1313,6 +1439,28 @@ router.post('/burn/sent', requireAdmin('owner'), async (req: AdminRequest, res) 
   } catch (error) {
     return fail(res, error);
   }
+});
+
+// A one-time Solana Pay link for the burn wallet's app to sign in, so the page can stay signed in on another browser
+router.post('/burn/request', requireAdmin('owner'), async (req: AdminRequest, res) => {
+  try {
+    const body = z.object({ account: wallet, amountRaw: z.string().regex(/^\d+$/).max(30), close: z.boolean() }).parse(req.body);
+    const made = createBurnRequest(body);
+    // Hermes's own API address, never Render's: wallets judge a request by its domain, and an onrender.com host
+    // reads as a stranger's site (Jupiter flagged it as a scam)
+    const host = req.get('host') || '';
+    const local = /^(localhost|127\.)/.test(host);
+    const base = local ? `http://${host}` : (process.env.PUBLIC_API_URL || 'https://api.hermesagg.xyz').replace(/\/$/, '');
+    const link = `${base}/burn-pay/${made.id}`;
+    await audit({ actor: req.admin!.email, role: req.admin!.role, action: 'burn.requested', target: body.account, after: { amountRaw: body.amountRaw, close: body.close }, ip: clientIp(req) });
+    return res.json({ success: true, data: { id: made.id, expiresAt: made.expiresAt, url: `solana:${encodeURIComponent(link)}` } });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+router.get('/burn/request/:id', requireAdmin('owner'), async (req, res) => {
+  return res.json({ success: true, data: burnRequestState(String(req.params.id)) });
 });
 
 export default router;

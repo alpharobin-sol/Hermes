@@ -1,40 +1,17 @@
-import Link from "next/link"
-
 import { Mark } from "./mark"
 import { SocialLinks } from "./social-links"
-import { CookieSettingsButton } from "@/components/consent/consent-banner"
-import { TokenAddress } from "@/components/site/token-address"
 
+// The app's footer: the mark, the copyright, and the X and Telegram links (owner's calls, 29 Dec 2026). Terms,
+// Privacy, Cookie settings, Status, Brand and $HERMES stay in the site's footer and Docs.
+// A band of the card fill across the full width, like the site footer (owner, 29 Dec 2026: "cover the surface").
 export function AppFooter() {
   return (
-    <footer className="mt-auto">
+    <footer className="mt-auto bg-card">
       <div className="app-frame flex flex-wrap items-center justify-between gap-4 pb-9 pt-7">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <div className="flex items-center gap-3">
-            <Mark className="h-[22px]" />
-            <span className="text-small text-muted-foreground">© {new Date().getFullYear()} Hermes</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-small">
-            <Link href="/docs/terms" className="py-1 text-muted-foreground transition-colors hover:text-foreground">
-              Terms
-            </Link>
-            <Link href="/docs/privacy" className="py-1 text-muted-foreground transition-colors hover:text-foreground">
-              Privacy
-            </Link>
-            <Link href="/docs/cookies" className="py-1 text-muted-foreground transition-colors hover:text-foreground">
-              Cookie policy
-            </Link>
-            <CookieSettingsButton className="py-1 text-muted-foreground transition-colors hover:text-foreground" />
-            <Link href="/brand" className="py-1 text-muted-foreground transition-colors hover:text-foreground">
-              Brand
-            </Link>
-            <Link href="/status" className="py-1 text-muted-foreground transition-colors hover:text-foreground">
-              Status
-            </Link>
-          </div>
-          <TokenAddress className="text-small text-muted-foreground" addressClassName="hover:text-foreground" />
+        <div className="flex items-center gap-3">
+          <Mark className="h-[22px]" />
+          <span className="text-small text-muted-foreground">© {new Date().getFullYear()} Hermes</span>
         </div>
-
         <SocialLinks />
       </div>
     </footer>

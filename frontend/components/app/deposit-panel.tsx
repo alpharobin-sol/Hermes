@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils"
 import { IS_DEVNET } from "@/lib/network"
 import type { YieldRoute } from "@/lib/api/yield-api"
 import { SOL_FEE_RESERVE } from "@/hooks/use-token-balances"
+import { AmountInput } from "./amount-input"
 import { HIGH_UTILIZATION, Medallion, borrowedPercent, exitTight, formatApy, withdrawablePercent } from "./rate-board"
 import { formatTokenAmount, type Token } from "./tokens"
 import { TokenPicker, type TokenChoice } from "./token-picker"
@@ -111,14 +112,11 @@ export function DepositPanel({
             {split && <SplitToggle split={split} />}
           </div>
           <div className="pill-field pill-40 relative flex items-center gap-3 border border-transparent bg-background has-[input:focus]:border-ink">
-            <input
+            <AmountInput
               id="deposit-amount"
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
               placeholder="0.00"
               value={amount}
-              onChange={(e) => onAmount(e.target.value)}
+              onValue={onAmount}
               aria-invalid={!!balanceIssue || overCap}
               className="min-w-0 flex-1 bg-transparent p-0 text-heading font-semibold text-foreground outline-none md:text-display-sm"
             />
@@ -221,12 +219,6 @@ export function DepositPanel({
               onConnect={onConnect}
               onReview={onReview}
             />
-            {/* The header's Mainnet beta pill already says real funds. Only the cap needs saying here. */}
-            {route?.deposit === "beta" && !IS_DEVNET && route.depositCap != null && (
-              <p className="-mt-1.5 text-center text-small text-muted-foreground">
-                Max {route.depositCap.toLocaleString()} {route.token} per deposit
-              </p>
-            )}
           </>
         )}
       </div>
@@ -260,7 +252,7 @@ export function AmountMessages({
   // One line at Max. What makes it up is in the route's details (the picked route's column, or Details on the card).
   const atMaxNote = token.symbol === "SOL" && route?.solReserve != null && atMax && !balanceIssue
   return (
-    <>
+    <div role="status" className="contents">
       {balanceIssue && (
         <p className="text-small text-destructive">
           {balanceIssue === "insufficient"
@@ -279,7 +271,7 @@ export function AmountMessages({
           While in beta, {route.name} deposits are limited to {route.depositCap.toLocaleString()} {route.token} each.
         </p>
       )}
-    </>
+    </div>
   )
 }
 

@@ -22,6 +22,7 @@ import {
   signatureText,
   type Landing,
 } from './solana'
+import { routerLabel } from './router-label'
 
 // Portfolio, Withdraw and Reroute on the phone, the same as the website's (frontend/components/app/portfolio.tsx,
 // withdraw-dialog.tsx, move-dialog.tsx and lib/api/withdraw-api.ts, move-api.ts): the same API, rules and words.
@@ -106,6 +107,7 @@ export interface WithdrawFinish {
   minOutAmount: string
   cost: number
   routeLabels: string[]
+  beat?: { label: string; bps: number } // the next best route Hermes checked, and how much less it pays
   jitoTipSol?: number | null
   usageId?: string | null
 }
@@ -146,6 +148,7 @@ export interface MoveQuote {
   breakEvenDays: number | null // null: the new route earns less, or the token changes
   priceImpactPct: number
   routeLabels: string[]
+  beat?: { label: string; bps: number } // the next best route Hermes checked, and how much less it pays
   rentBackSol: string | null
   available: string | null // lending: what can leave the old route right now
   firstKaminoDeposit: boolean
@@ -300,7 +303,7 @@ export function amountInput(value: number, decimals: number): string {
 
 // Where a swap's quote came from, the way Titan names the venue that won: "Jupiter via Meteora"
 export function swapLabel(labels: string[]): string {
-  return `Jupiter${labels.length > 0 ? ` via ${labels.join(' → ')}` : ''}`
+  return routerLabel(labels)
 }
 
 // ——— Signing ———
@@ -315,13 +318,13 @@ const MAYBE_SENT =
   'Your wallet stopped before Hermes heard back, so it may have gone out. Check Portfolio before you try again.'
 
 // How each send goes is reported for this withdrawal or Reroute and the route it leaves (Engine IV), as the website
-// does: the wallet's send, then how it ended. Never the wallet's address or the signature.
+// does: the wallet's send, then how it ended. A gift reports the same. Never the wallet's address or the signature.
 export interface SendReport {
-  kind: 'withdraw' | 'move'
+  kind: 'withdraw' | 'move' | 'gift'
   routeId: string
 }
 
-function reportFailure(usageId: string | null | undefined, report: SendReport, error: unknown) {
+export function reportFailure(usageId: string | null | undefined, report: SendReport, error: unknown) {
   const result = sendResult(error)
   Hermes.reportSend(usageId, { ...report, step: 'wallet-send', result: result.send, reason: result.reason })
   Hermes.reportSend(usageId, { ...report, step: 'end', result: result.end, reason: result.reason })

@@ -1,3 +1,4 @@
+import { MarketDataCredit } from "@/components/app/coingecko-credit"
 import Link from "next/link"
 import { ArrowUpRight } from "lucide-react"
 
@@ -23,6 +24,7 @@ const COLUMNS = [
   {
     title: "Learn",
     links: [
+      { href: "/reports", label: "Weekly report" },
       { href: "/#how", label: "How it works" },
       { href: "/#safety", label: "Safety Score" },
       { href: "/#alerts", label: "Alerts" },
@@ -92,10 +94,11 @@ export function SiteFooter({ wide = false }: { wide?: boolean }) {
         {/* The beta note and $HERMES's address, as Gloam's footer sets $GLOAM's beside its copyright */}
         <div className="flex flex-col gap-1 text-small text-muted-foreground">
           <p className="m-0">
-            © {new Date().getFullYear()} Hermes. Beta: real funds on Solana mainnet, capped per deposit. Rates move, and
+            © {new Date().getFullYear()} Hermes. Beta: real funds on Solana mainnet. Rates move, and
             nothing here is investment advice.
           </p>
           <TokenAddress addressClassName="hover:text-foreground" />
+          <MarketDataCredit />
         </div>
       </div>
     </footer>
