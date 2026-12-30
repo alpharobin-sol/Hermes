@@ -1,5 +1,6 @@
 import { HASTRA_PRIME_PROGRAM } from './hastra';
 import { ONRE_PROGRAM } from './onre';
+import { PERENA_PROGRAM } from './perena';
 import { VersionedTransactionResponse } from '@solana/web3.js';
 import { logger } from '../utils/logger';
 import { pool } from './db';
@@ -77,6 +78,8 @@ export function protocolMark(route: RouteConfig): { programs: string[]; account:
       return route.receipt ? { programs: [HASTRA_PRIME_PROGRAM.toBase58()], account: route.receipt.mint } : null;
     case 'onre':
       return route.receipt ? { programs: [ONRE_PROGRAM.toBase58()], account: route.receipt.mint } : null;
+    case 'perena':
+      return route.receipt ? { programs: [PERENA_PROGRAM.toBase58()], account: route.receipt.mint } : null;
     default:
       return null;
   }

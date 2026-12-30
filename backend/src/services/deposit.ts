@@ -10,6 +10,7 @@ import { buildJupiterLendDeposit, quoteJupiterLendDeposit } from './jupiter-lend
 import { buildKaminoVaultDeposit, KaminoVault, KaminoVaultDepositPlan } from './kamino-vault';
 import { buildPrimeDeposit, quotePrimeDeposit } from './hastra';
 import { buildOnreDeposit, quoteOnreDeposit } from './onre';
+import { buildPerenaDeposit, quotePerenaDeposit } from './perena';
 import { buildProject0Deposit, Project0Deposit, Project0DepositPlan } from './project0';
 import { DepositError, SimulationError } from './errors';
 import { buildSwap, quoteSwap, SwapQuote } from './swap';
@@ -300,7 +301,7 @@ export class DepositService {
       return { quote: { ...this.positionQuote(route, network, amount), setupCostSol: plan?.setupCostSol ?? null } };
     }
 
-    if (direct.kind === 'jupiter-lend' || direct.kind === 'hastra' || direct.kind === 'onre') {
+    if (direct.kind === 'jupiter-lend' || direct.kind === 'hastra' || direct.kind === 'onre' || direct.kind === 'perena') {
       const token = TOKENS[route.token];
       const receipt = route.receipt!;
       const raw = new Decimal(request.amount).mul(new Decimal(10).pow(token.decimals)).floor();
@@ -309,6 +310,8 @@ export class DepositService {
           ? await quotePrimeDeposit(connection, BigInt(raw.toFixed(0)))
           : direct.kind === 'onre'
           ? await quoteOnreDeposit(connection, BigInt(raw.toFixed(0)))
+          : direct.kind === 'perena'
+          ? await quotePerenaDeposit(connection, BigInt(raw.toFixed(0)))
           : (await quoteJupiterLendDeposit(token, raw)).div(new Decimal(10).pow(receipt.decimals)).toFixed();
       return {
         quote: {
@@ -539,6 +542,25 @@ export class DepositService {
       };
     }
 
+    // The USD* builder checks the SDK's instructions and Perena's price, and simulates itself
+    if (direct.kind === 'perena') {
+      const token = TOKENS[route.token];
+      const plan = await buildPerenaDeposit(
+        this.getConnection('mainnet-beta'),
+        BigInt(new Decimal(quote.inAmount).mul(new Decimal(10).pow(token.decimals)).floor().toFixed(0)),
+        user
+      );
+      const transaction = Buffer.from(plan.transaction.serialize()).toString('base64');
+      logger.info(`Built Perena USD* deposit: ${quote.inAmount} USDC -> ${plan.outAmount} USD*`);
+      return {
+        quote: { ...quote, outAmount: plan.outAmount, minOutAmount: plan.outAmount },
+        transaction,
+        transactions: [transaction],
+        lastValidBlockHeight: plan.lastValidBlockHeight,
+        prioritizationFeeLamports: 0,
+      };
+    }
+
     // The ONyc builder checks the balance, the offer and OnRe's price, and simulates itself
     if (direct.kind === 'onre') {
       const token = TOKENS[route.token];
@@ -650,6 +672,8 @@ function directLabel(route: RouteConfig): string {
       return 'Hastra PRIME pool';
     case 'onre':
       return "OnRe's ONyc offer";
+    case 'perena':
+      return "Perena's USD* vault";
     default:
       return `${route.name} stake pool`;
   }

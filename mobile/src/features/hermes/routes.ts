@@ -22,6 +22,7 @@ export const DECIMALS: Record<DepositToken, number> = { SOL: 9, USDC: 6, JupUSD:
 export function typeLabel(route: Route): string {
   if (route.protocol === 'hastra') return 'Private credit'
   if (route.protocol === 'onre') return 'Reinsurance'
+  if (route.protocol === 'perena') return 'Yield stablecoin'
   if (route.curator) return 'Lending vault'
   return route.category === 'lending' ? 'Lending' : 'Liquid staking'
 }
@@ -97,13 +98,28 @@ export function exitStat(route: Route): { value: string; label: string } | null 
   return null
 }
 
+// A share as a percent, one decimal under 1% so 0.44% never reads as 0%
+export function sharePercent(share: number): number {
+  const percent = share * 100
+  return percent > 0 && percent < 1 ? Math.round(percent * 10) / 10 : Math.round(percent)
+}
+
+// What a tight exit means for the route: lending waits on borrowers, Perena's vault on Perena bringing funds back
+export function tightExitNote(route: Route): string {
+  if (route.protocol === 'perena' && typeof route.withdrawable === 'number') {
+    return `Only ${sharePercent(route.withdrawable)}% of what Perena's vault holds can be withdrawn right now. A larger withdrawal waits until Perena brings funds back.`
+  }
+  return 'Almost all of this reserve is borrowed right now, so a withdrawal may wait until borrowers repay.'
+}
+
 // A live warning worth showing before signing: a reserve nearly all borrowed or held back
 export function liveWarning(route: Route): string | null {
   if (typeof route.utilization === 'number' && route.utilization >= HIGH_UTILIZATION) {
     return `${Math.min(100, Math.round(route.utilization * 100))}% of this reserve is borrowed, so a withdrawal may wait until borrowers repay.`
   }
   if (typeof route.withdrawable === 'number' && route.withdrawable <= 1 - HIGH_UTILIZATION) {
-    return `Only ${Math.round(route.withdrawable * 100)}% of it can be withdrawn right now, so a withdrawal may wait.`
+    if (route.protocol === 'perena') return tightExitNote(route)
+    return `Only ${sharePercent(route.withdrawable)}% of it can be withdrawn right now, so a withdrawal may wait.`
   }
   return null
 }
@@ -115,6 +131,13 @@ export function incidentNote(route: Route): string | null {
 
 // Plain labels for new users: what a route type is, where its yield comes from and how you get out
 export function explainRoute(route: Route): { what: string; yieldFrom: string; out: string } {
+  if (route.protocol === 'perena') {
+    return {
+      what: "Your USDC goes into Perena's USD* vault at its share price, in one transaction. USD* stays in your wallet and is worth a little more USDC each day.",
+      yieldFrom: 'Where Perena puts the USDC: delta-neutral positions on exchanges, lending and tokenized assets.',
+      out: 'Withdraw from Portfolio: the vault pays USDC at its price, less a 0.05% fee. Only the USDC the vault holds itself can leave at once; past that, Perena has to bring funds back first.',
+    }
+  }
   if (route.protocol === 'onre') {
     return {
       what: 'Your USDC buys ONyc from OnRe at its NAV, in one transaction. ONyc stays in your wallet and is worth a little more USDC each day.',
@@ -161,7 +184,10 @@ export function explainRoute(route: Route): { what: string; yieldFrom: string; o
 export function whatCanGoWrong(route: Route): string {
   const incident = incidentNote(route)
   let base: string
-  if (route.protocol === 'onre') {
+  if (route.protocol === 'perena') {
+    base =
+      "USD*'s yield comes from positions Perena runs, much of them off chain on exchanges, which Hermes can't check: a loss there, or an exchange failing, could lower what USD* is worth. Only a small part of the vault can be withdrawn at once, so a large withdrawal may wait. Perena can pause its vault."
+  } else if (route.protocol === 'onre') {
     base =
       "ONyc's yield comes from reinsurance off chain: a large insured loss, such as a major hurricane, could lower what ONyc is worth. Its collateral is held off chain, which Hermes can't check, and OnRe can pause its program. ONyc can trade below its NAV on Jupiter, and OnRe's own redemption waits on a request."
   } else if (route.protocol === 'hastra') {

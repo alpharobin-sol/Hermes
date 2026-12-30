@@ -12,6 +12,7 @@ export const CATEGORY_LABELS: Record<YieldRoute["category"], string> = {
 export function typeLabel(route: YieldRoute): string {
   if (route.protocol === "hastra") return "Private credit"
   if (route.protocol === "onre") return "Reinsurance"
+  if (route.protocol === "perena") return "Yield stablecoin"
   return route.curator ? "Lending vault" : CATEGORY_LABELS[route.category]
 }
 
@@ -24,9 +25,19 @@ export function borrowedPercent(route: YieldRoute): number | null {
 
 // Lending sources that report what can leave right now instead of what is borrowed (Jupiter Lend, vaults)
 export function withdrawablePercent(route: YieldRoute): number | null {
-  return typeof route.utilization !== "number" && typeof route.withdrawable === "number"
-    ? Math.round(route.withdrawable * 100)
-    : null
+  if (typeof route.utilization === "number" || typeof route.withdrawable !== "number") return null
+  // Under 1%, one decimal, so 0.44% never reads as 0%
+  const percent = route.withdrawable * 100
+  return percent > 0 && percent < 1 ? Math.round(percent * 10) / 10 : Math.round(percent)
+}
+
+// What a tight exit means for the route: lending waits on borrowers, Perena's vault on Perena bringing funds back
+export function tightExitNote(route: YieldRoute): string {
+  if (route.protocol === "perena") {
+    const share = withdrawablePercent(route)
+    return `Only ${share ?? "a small part"}${share !== null ? "%" : ""} of what Perena's vault holds can be withdrawn right now. A larger withdrawal waits until Perena brings funds back.`
+  }
+  return "Almost all of this reserve is borrowed right now, so a withdrawal may wait until borrowers repay."
 }
 
 // Little can be withdrawn right now: 95% or more of the reserve is borrowed or held back
@@ -78,6 +89,13 @@ export function rewardNote(route: YieldRoute): string {
 
 // Plain labels for new users: what a route type is, where its yield comes from and how you get out
 export function explainRoute(route: YieldRoute): { what: string; yieldFrom: string; out: string } {
+  if (route.protocol === "perena") {
+    return {
+      what: "Your USDC goes into Perena's USD* vault at its share price, in one transaction. USD* stays in your wallet and is worth a little more USDC each day.",
+      yieldFrom: "Where Perena puts the USDC: delta-neutral positions on exchanges, lending and tokenized assets.",
+      out: "Withdraw from Portfolio: the vault pays USDC at its price, less a 0.05% fee. Only the USDC the vault holds itself can leave at once; past that, Perena has to bring funds back first.",
+    }
+  }
   if (route.protocol === "onre") {
     return {
       what: 'Your USDC buys ONyc from OnRe at its NAV, in one transaction. ONyc stays in your wallet and is worth a little more USDC each day.',
@@ -132,6 +150,9 @@ export function incidentNote(route: YieldRoute): string | null {
 }
 
 function baseRisk(route: YieldRoute): string {
+  if (route.protocol === "perena") {
+    return "USD*'s yield comes from positions Perena runs, much of them off chain on exchanges, which Hermes can't check: a loss there, or an exchange failing, could lower what USD* is worth. Only a small part of the vault can be withdrawn at once, so a large withdrawal may wait. Perena can pause its vault."
+  }
   if (route.protocol === "onre") {
     return "ONyc's yield comes from reinsurance off chain: a large insured loss, such as a major hurricane, could lower what ONyc is worth. Its collateral is held off chain, which Hermes can't check, and OnRe can pause its program. ONyc can trade below its NAV on Jupiter, and OnRe's own redemption waits on a request."
   }

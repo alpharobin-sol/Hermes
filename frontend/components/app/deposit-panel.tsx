@@ -9,6 +9,7 @@ import type { YieldRoute } from "@/lib/api/yield-api"
 import { SOL_FEE_RESERVE } from "@/hooks/use-token-balances"
 import { AmountInput } from "./amount-input"
 import { HIGH_UTILIZATION, Medallion, borrowedPercent, exitTight, formatApy, withdrawablePercent } from "./rate-board"
+import { tightExitNote } from "@/lib/route-copy"
 import { formatTokenAmount, type Token } from "./tokens"
 import { TokenPicker, type TokenChoice } from "./token-picker"
 import { RouteAlertToggle } from "./alerts"
@@ -298,8 +299,14 @@ export function RouteNotes({ route }: { route: YieldRoute }) {
       )}
       {withdrawablePercent(route) !== null && exitTight(route) && (
         <Note>
-          Only {withdrawablePercent(route)}% of this {route.token} reserve can be withdrawn right now. Withdrawals may have to
-          wait until borrowers repay or {route.name}&apos;s withdrawal limit widens.
+          {route.protocol === "perena" ? (
+            tightExitNote(route)
+          ) : (
+            <>
+              Only {withdrawablePercent(route)}% of this {route.token} reserve can be withdrawn right now. Withdrawals may have
+              to wait until borrowers repay or {route.name}&apos;s withdrawal limit widens.
+            </>
+          )}
         </Note>
       )}
       {routePaused(route) && (

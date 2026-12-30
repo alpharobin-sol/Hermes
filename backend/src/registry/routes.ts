@@ -97,7 +97,8 @@ export type RateSource =
   | { kind: 'project0'; bank: string } // Project 0 bank account on chain
   | { kind: 'jupiter-lend'; mint: string } // Jupiter Lend earn token
   | { kind: 'hastra' } // Hastra's PRIME pool on chain: its stored price, supply and backing
-  | { kind: 'onre' }; // OnRe's market stats on chain: ONyc's NAV, APY, supply and TVL
+  | { kind: 'onre' } // OnRe's market stats on chain: ONyc's NAV, APY, supply and TVL
+  | { kind: 'perena' }; // Perena's API for USD*'s price and APY, its supply on chain
 
 // A deposit straight into the protocol. LST deposits are quoted against Jupiter on mainnet.
 export type DirectDeposit =
@@ -108,7 +109,8 @@ export type DirectDeposit =
   | { kind: 'project0'; group: string; bank: string; accountIndex: number } // lend to a Project 0 bank, mainnet only
   | { kind: 'jupiter-lend' } // supply to Jupiter Lend Earn for its jl token, mainnet only
   | { kind: 'hastra' } // USDC into wYLDS, staked for PRIME, in one transaction (services/hastra.ts), mainnet only
-  | { kind: 'onre' }; // USDC into ONyc through OnRe's permissionless offer (services/onre.ts), mainnet only
+  | { kind: 'onre' } // USDC into ONyc through OnRe's permissionless offer (services/onre.ts), mainnet only
+  | { kind: 'perena' }; // USDC into USD* and back through Perena's vault, with Perena's vault SDK (services/perena.ts), mainnet only
 
 export interface RouteConfig {
   id: string; // unique, used by the deposit API
@@ -389,6 +391,25 @@ export const ROUTES: RouteConfig[] = [
     trackedSince: '2025-11-26',
     trackedFrom: 'the PRIME pool on chain',
     depositAccount: 'FvkbfMm98jefJWrqkvXvsSZ9RFaRBae8k6c1jaYA5vY3',
+    deposit: { 'mainnet-beta': 'beta' },
+  },
+  // Perena's USD*: USDC deposited into Perena's USD* vault at its share price. Perena puts the USDC into delta-neutral
+  // positions on exchanges, lending and tokenized assets; the share price rises as they earn. USD* sits in the wallet
+  // and comes out through the vault (Jupiter's market for it is thin), so it's a position for withdrawals.
+  {
+    id: 'perena-usd-star',
+    protocol: 'perena',
+    incidents: ['Perena'],
+    name: 'Perena USD*',
+    category: 'lending',
+    token: 'USDC',
+    receipt: { symbol: 'USD*', mint: 'star9agSpjiFe3M49B3RniVU4CMBBEK3Qnaqn3RGiFM', decimals: 6 },
+    direct: { kind: 'perena' },
+    website: 'https://perena.org',
+    source: { kind: 'perena' },
+    // DefiLlama lists Perena from 31 Jan 2025
+    trackedSince: '2025-01-31',
+    trackedFrom: "DefiLlama's Perena listing",
     deposit: { 'mainnet-beta': 'beta' },
   },
   // OnRe's ONyc: USDC minted into ONyc at its NAV through OnRe's permissionless offer. ONyc earns from reinsurance

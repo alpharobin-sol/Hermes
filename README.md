@@ -19,7 +19,7 @@ Long Tail hackathon: [Screenshots](#screenshots) · [Set up](#set-up) · [How Co
 
 ---
 
-Hermes is a Solana yield aggregator: it compares live Solana yields for SOL, USDC and JupUSD (JitoSOL, mSOL, INF, jupSOL, hSOL, Kamino Lend, Jupiter Lend, Project 0, Nysa RWA Prime, Hastra PRIME, OnRe ONyc) and scores each route for risk. Solana yield is spread across dozens of protocols, each with its own app and its own rate. Hermes reads the live rates from the chain and from each protocol, shows them side by side, and rates every route with a Safety Score built from live data. Pick a route and Hermes builds the deposit. Your wallet signs it, and the money goes straight to the protocol. It never passes through Hermes.
+Hermes is a Solana yield aggregator: it compares live Solana yields for SOL, USDC and JupUSD (JitoSOL, mSOL, INF, jupSOL, hSOL, Kamino Lend, Jupiter Lend, Project 0, Nysa RWA Prime, Hastra PRIME, OnRe ONyc, Perena USD*) and scores each route for risk. Solana yield is spread across dozens of protocols, each with its own app and its own rate. Hermes reads the live rates from the chain and from each protocol, shows them side by side, and rates every route with a Safety Score built from live data. Pick a route and Hermes builds the deposit. Your wallet signs it, and the money goes straight to the protocol. It never passes through Hermes.
 
 A swap aggregator finds the best route for a trade. Hermes does the same for Solana yield, and tells you how far to trust each route.
 
@@ -215,6 +215,7 @@ Where: **Android** is the native app, **Site** is [hermesagg.xyz](https://www.he
 | **Rewards counted while funded** | A vault's own reward shown apart from its lending APY, with the day it runs out, and counted only until then over 1 month, 6 months or a year | Site, Android, API | 15 Dec |
 | **Hastra PRIME** | USDC into Hastra's PRIME, private credit from Figure's home equity loans, in one transaction built from Hastra's own programs: deposit, Pay with, withdraw and Reroute | Site, Android, API | 26 Dec |
 | **OnRe ONyc** | USDC into ONyc, reinsurance yield from OnRe, built from OnRe's own program (or the market when it gives more), with OnRe's country restrictions in Docs and the Terms | Site, Android, API | 28 Dec |
+| **Perena USD*** | USDC into Perena's USD* vault and back, built with Perena's own vault SDK, withdrawals through the vault, with how little can leave at once and Perena's country limits shown | Site, Android, API | 30 Dec |
 | **Comparison pages** | A page for every pair of routes on the same token (`/compare/jitosol-vs-msol`): both routes' live APY, Safety Score, deposits and exit side by side, what can go wrong with each and questions answered from live data, linked from each route page and listed in the sitemap | Site | 27 Dec |
 | **Weekly report** | `/reports`: every finished week (Monday to Sunday UTC) worked out from Hermes's own rate history, each route's average APY, its move from the week before, its median Safety Score and its deposits, with a page per week, each saved once it ends and kept for good, in the sitemap and the footer | Site | 27 Dec |
 | **Second swap router** | Every swap a wallet signs is priced on Jupiter and DFlow at the same moment, and Hermes builds whichever pays out more, still with the user as the only signer, simulated and MEV-protected. The review names the router: "DFlow via Manifest" | Site, Android, API | 27 Dec |
@@ -295,6 +296,7 @@ Hermes routes to these protocols. A route shows only while its live rate loads, 
 | Kamino Lend | A position in your own Kamino account | Lending: SOL, USDC | Kamino's transaction API, checked and simulated |
 | Hastra PRIME | PRIME in the wallet, worth more wYLDS as Hastra posts each price | Private credit: USDC | Hermes, from Hastra's Anchor programs, simulated |
 | OnRe ONyc | ONyc in the wallet, worth more USDC each day at OnRe's NAV | Reinsurance: USDC | Hermes, from OnRe's program and IDL, simulated |
+| Perena USD* | USD* in the wallet, worth more USDC each day at Perena's price | Yield stablecoin: USDC | Perena's vault SDK, checked and simulated by Hermes |
 | Jupiter Lend | jlWSOL, jlUSDC | Lending: SOL, USDC | Jupiter Lend's deposit instruction |
 | Project 0 (formerly marginfi) | A position in your own Project 0 account | Lending: USDC | Built by Hermes from the program's interface |
 | Nysa RWA Prime | Shares in a Kamino vault Nysa curates, staked in the vault's farm | Lending vault: USDC | Kamino's transaction API, checked and simulated |

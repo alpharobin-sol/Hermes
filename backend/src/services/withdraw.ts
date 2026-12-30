@@ -34,6 +34,7 @@ import { expectOne, FusePart, fuseSwap, keepBack, learnFit } from './fuse';
 import { closeInstruction, Project0Deposit, project0Position, withdrawInstruction } from './project0';
 import { closeEmptied, costShare, down, heldSale, holdsToken, landed, RECEIVE_TOKENS, swapLanded, walletBalance } from './cross-token';
 import { assertFeeSol, feeSol, lacksSol, noSolError } from './fee-sol';
+import { buildPerenaWithdraw, readPerena, USD_STAR } from './perena';
 
 /**
  * HERMES WITHDRAWALS
@@ -467,6 +468,39 @@ async function buildVault(route: RouteConfig, request: WithdrawRequest, user: Pu
   };
 }
 
+// Perena USD*: the shares sit in the wallet and come out through Perena's vault, at its price less its burn fee
+async function perenaPosition(user: PublicKey) {
+  const account = getAssociatedTokenAddressSync(new PublicKey(USD_STAR.mint), user, true);
+  const [info, state] = await Promise.all([connection.getAccountInfo(account), readPerena(connection)]);
+  const raw = info && info.data.length >= 72 ? info.data.readBigUInt64LE(64) : 0n;
+  return { raw, shares: new Decimal(raw.toString()).div(1e6), state };
+}
+
+async function quotePerena(route: RouteConfig, request: WithdrawRequest, user: PublicKey) {
+  const token = TOKENS[route.token];
+  const [position, available] = await Promise.all([perenaPosition(user), availableNow(route)]);
+  const perShare = new Decimal(position.state.price).mul(1 - position.state.burnFeeBps / 10_000);
+  const held = position.shares.mul(perShare).toDecimalPlaces(token.decimals, Decimal.ROUND_DOWN);
+  const amount = request.all ? held : new Decimal(request.amount!).toDecimalPlaces(token.decimals, Decimal.ROUND_DOWN);
+  checkAmount(route, amount, held, available, route.name);
+  return { quote: lendingQuote(route, amount.toFixed(), held.toFixed(), available, route.name), position, perShare };
+}
+
+async function buildPerena(route: RouteConfig, request: WithdrawRequest, user: PublicKey): Promise<BuiltExit> {
+  const { quote, position, perShare } = await quotePerena(route, request, user);
+  const shares = request.all
+    ? position.raw
+    : BigInt(Decimal.min(position.shares, new Decimal(quote.inAmount).div(perShare)).mul(1e6).floor().toFixed(0));
+  const plan = await buildPerenaWithdraw(connection, shares, user);
+  logger.info(`Built Perena USD* withdrawal: ${shares} raw USD* for ${plan.outAmount} USDC`);
+  return {
+    quote: { ...quote, outAmount: plan.outAmount, minOutAmount: plan.outAmount },
+    transaction: Buffer.from(plan.transaction.serialize()).toString('base64'),
+    lastValidBlockHeight: plan.lastValidBlockHeight,
+    part: { instructions: plan.instructions, tables: plan.tables },
+  };
+}
+
 async function quoteProject0(route: RouteConfig, request: WithdrawRequest, user: PublicKey) {
   const token = TOKENS[route.token];
   const direct = route.direct as Project0Deposit;
@@ -839,6 +873,7 @@ async function quoteOwn(route: RouteConfig, request: WithdrawRequest, user: Publ
   if (route.source.kind === 'kamino-vault') return (await quoteVault(route, request, user)).quote;
   if (route.source.kind === 'project0') return (await quoteProject0(route, request, user)).quote;
   if (route.source.kind === 'jupiter-lend') return (await quoteJupiterLend(route, request, user)).quote;
+  if (route.source.kind === 'perena') return (await quotePerena(route, request, user)).quote;
   throw new DepositError(`Hermes can't withdraw from ${route.name} yet.`, 422);
 }
 
@@ -856,6 +891,7 @@ async function buildOwn(route: RouteConfig, request: WithdrawRequest, user: Publ
   if (route.source.kind === 'kamino-vault') return buildVault(route, request, user);
   if (route.source.kind === 'project0') return buildProject0(route, request, user);
   if (route.source.kind === 'jupiter-lend') return buildJupiterLend(route, request, user);
+  if (route.source.kind === 'perena') return buildPerena(route, request, user);
   throw new DepositError(`Hermes can't withdraw from ${route.name} yet.`, 422);
 }
 

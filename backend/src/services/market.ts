@@ -8,6 +8,7 @@ import { jupiterLendGet } from './jupiter';
 import { BANK_STATES, readBank, readBankConfig } from './project0';
 import { readPrime } from './hastra';
 import { readOnre } from './onre';
+import { readPerena } from './perena';
 import { connection, http } from './rates';
 
 /**
@@ -848,7 +849,25 @@ const onre = cached(
   SOURCE_OPTIONS
 );
 
-const SOURCES: Cached<unknown>[] = [stakePools, marinade, infinity, kaminoChain, kaminoTerms, kaminoVaults, project0, jupiterLendEarn, jupiterLendBorrowers, hastra, onre];
+// Perena's USD*: most of what backs it (delta-neutral positions on exchanges, lending, tokenized assets) is off chain,
+// which Hermes can't check. What Hermes reads: the vault's share price, which only rises, and its fees.
+const perena = cached(
+  'Perena USD* vault',
+  async (): Promise<Reading> => {
+    const state = await readPerena(connection);
+    const source = "Perena's API and vault on chain";
+    const backing: BackingReading = {
+      status: 'ok',
+      source,
+      detail: `USD* is worth ${state.price.toFixed(4)} USDC each by Perena's price, ${compact(state.supply)} USD* in all. The vault holds ${compact(state.cash)} USDC itself; the rest sits in positions Perena runs, much of it off chain, which Hermes can't check: Hermes watches that the price never falls.`,
+    };
+    backing.mark = { value: state.price, tolerance: 1e-6, subject: 'USD*', meaning: "USD*'s price falls only when Perena's positions take a loss." };
+    return { backing, terms: { source, terms: {}, params: { price: state.price, mintFeeBps: state.mintFeeBps, burnFeeBps: state.burnFeeBps } } };
+  },
+  SOURCE_OPTIONS
+);
+
+const SOURCES: Cached<unknown>[] = [stakePools, marinade, infinity, kaminoChain, kaminoTerms, kaminoVaults, project0, jupiterLendEarn, jupiterLendBorrowers, hastra, onre, perena];
 
 // The readings behind a route, newest of each source within a day
 function readingsFor(route: RouteConfig): (Reading | undefined)[] {
@@ -872,6 +891,8 @@ function readingsFor(route: RouteConfig): (Reading | undefined)[] {
       return [hastra.peek()];
     case 'onre':
       return [onre.peek()];
+    case 'perena':
+      return [perena.peek()];
     default:
       return [];
   }

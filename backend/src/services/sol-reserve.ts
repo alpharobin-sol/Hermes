@@ -56,6 +56,10 @@ function accounts(route: RouteConfig, perByte: number): { stays: number; tempora
     // the PRIME account, and the wYLDS account the deposit passes through, left open and empty
     return { stays: 2 * tokenAccount, temporary: 0 };
   }
+  if (route.direct?.kind === 'perena') {
+    // the USD* account, opened by the SDK's idempotent create
+    return { stays: tokenAccount, temporary: 0 };
+  }
   if (route.direct?.kind === 'onre') {
     // the ONyc account, opened by OnRe's program
     return { stays: tokenAccount, temporary: 0 };

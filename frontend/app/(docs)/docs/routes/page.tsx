@@ -81,6 +81,26 @@ export default function Routes() {
           </a>{" "}
           before you deposit.
         </Callout>
+        <H3>Yield stablecoins</H3>
+        <p>
+          Perena USD* is a share of Perena&apos;s USD* vault. Your USDC goes into the vault at its share price, through
+          Perena&apos;s own program, and USD* lands in your wallet. It is worth a little more USDC each day as the vault
+          earns: Perena puts the USDC into delta-neutral positions on exchanges, lending and tokenized assets. To get out,
+          withdraw from Portfolio: the vault pays USDC at its price, less a 0.05% fee.
+        </p>
+        <p>
+          Much of what backs USD* sits in positions Perena runs off chain, which Hermes can&apos;t check, so a loss there, or
+          an exchange failing, could lower what USD* is worth. Only the USDC the vault holds itself can leave at once, a
+          small part of it, so a large withdrawal may wait until Perena brings funds back. Perena can pause its vault.
+        </p>
+        <Callout tone="warning">
+          Perena&apos;s app isn&apos;t available in the United States and a number of other countries, among them Russia,
+          Iran, North Korea, Venezuela and several in Africa. Check{" "}
+          <a href="https://perena.gitbook.io/perena/regional-availability" target="_blank" rel="noopener noreferrer">
+            Perena&apos;s regional availability
+          </a>{" "}
+          before you deposit.
+        </Callout>
         <H3>Routes Hermes no longer offers</H3>
         <p>
           Hermes no longer offers Binance (BNSOL), Drift (dSOL), Bybit (bbSOL), JPool (JSOL), BlazeStake (bSOL), the

@@ -1,5 +1,5 @@
 import type { Route } from './api'
-import { isTopRated } from './routes'
+import { isTopRated, sharePercent } from './routes'
 
 // The website's longer words for a route (frontend/lib/route-copy.ts and its route pages), where they differ from the
 // app's shorter lines in routes.ts. Used in a route's Details on Home.
@@ -27,7 +27,7 @@ export function exitStat(route: Route): { value: string; label: string } | null 
       : null
   }
   if (typeof route.utilization !== 'number' && typeof route.withdrawable === 'number') {
-    return { value: `${Math.round(route.withdrawable * 100)}%`, label: 'can be withdrawn right now' }
+    return { value: `${sharePercent(route.withdrawable)}%`, label: 'can be withdrawn right now' }
   }
   if (typeof route.utilization === 'number') {
     return { value: `${Math.min(100, Math.round(route.utilization * 100))}%`, label: 'of the reserve is borrowed' }
