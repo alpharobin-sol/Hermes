@@ -3,7 +3,7 @@ import { jupiterPrices } from './jupiter-prices';
 import { logger } from '../utils/logger';
 import { cached } from './cache';
 import { connection, getRate, http } from './rates';
-import { jupiterBase, jupiterHeaders } from './jupiter';
+import { jupiterLendGet } from './jupiter';
 import { i80f48, PROJECT0_PROGRAM } from './project0';
 import { HERMES_ROUTES, KAMINO_MAIN_MARKET, PROJECT0_GROUP, RouteConfig, TOKENS } from '../registry/routes';
 
@@ -329,13 +329,11 @@ const kaminoBackers = cached(
 
 // ---------- Jupiter Lend ----------
 
-const jupiterLendBase = () => process.env.JUPITER_LEND_API_URL || jupiterBase('lend/v1');
 
 const jupiterLendBackers = cached(
   'Jupiter Lend collateral',
   async () => {
-    const url = `${jupiterLendBase()}/borrow/vaults`;
-    const { data } = await http.get(url, { headers: jupiterHeaders(jupiterLendBase()) });
+    const data = await jupiterLendGet('borrow/vaults');
     if (!Array.isArray(data)) throw new Error('unexpected Jupiter Lend vaults');
     const out = new Map<string, RouteBackers>();
     for (const route of lending().filter((r) => r.source.kind === 'jupiter-lend')) {
