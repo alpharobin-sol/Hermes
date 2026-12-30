@@ -1088,8 +1088,8 @@ function SplitChip({ on, onPress }: { on: boolean; onPress: () => void }) {
     <Pressable
       accessibilityRole="switch"
       accessibilityState={{ checked: on }}
-      accessibilityLabel="Split across Top rated"
-      accessibilityHint="Spreads the deposit evenly across the top rated routes, in one approval"
+      accessibilityLabel="Split across several routes"
+      accessibilityHint="Spreads the deposit evenly across the best-scoring routes, in one approval"
       onPress={onPress}
       style={({ pressed }) => ({
         flexDirection: 'row',

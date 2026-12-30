@@ -38,9 +38,23 @@ const SIZES: SplitSize[] = [2, 3]
 
 const DECIMALS: Record<string, number> = { SOL: 9, USDC: 6, USDT: 6 }
 
-// The routes a split can go into: top rated with an in-app deposit, in the app's default order
+// The lowest Safety Score a split takes when a token has fewer than two top rated routes
+export const SPLIT_FALLBACK_MIN = 60
+
+// The routes a split can go into, in the app's default order: top rated ones when the token has two or more, else
+// the best-scoring routes from 60 up that aren't high risk
 export function splitCandidates(routes: YieldRoute[]): YieldRoute[] {
-  return routes.filter((route) => route.deposit && isTopRated(route)).sort(compareRoutes("safety"))
+  const open = routes.filter((route) => route.deposit)
+  const top = open.filter(isTopRated)
+  if (top.length >= 2) return top.sort(compareRoutes("safety"))
+  return open
+    .filter((route) => !!route.safety && route.safety.score >= SPLIT_FALLBACK_MIN && route.risk !== "high")
+    .sort(compareRoutes("safety"))
+}
+
+// True when the split's routes are all top rated
+export function splitTopRated(routes: YieldRoute[]): boolean {
+  return routes.length > 0 && routes.every(isTopRated)
 }
 
 /**
@@ -89,7 +103,7 @@ function splitReturn(routes: YieldRoute[], amounts: string[], live: LiveQuotes, 
 }
 
 export interface SplitState {
-  available: boolean // two or more top rated routes with deposits for this token
+  available: boolean // two or more split routes (top rated, else Safety 60 and up) with deposits for this token
   on: boolean
   onChange: (on: boolean) => void
   size: SplitSize
@@ -113,8 +127,8 @@ export function SplitToggle({ split, className }: { split: SplitState; className
       type="button"
       role="switch"
       aria-checked={split.on}
-      aria-label="Split across Top rated"
-      title="Spread the deposit evenly across the top rated routes, in one approval"
+      aria-label="Split across several routes"
+      title="Spread the deposit evenly across the best-scoring routes, in one approval"
       onClick={() => split.onChange(!split.on)}
       className={cn(
         // The switch's track sits in the round end like an icon circle: the same gap on top, bottom and side
@@ -177,7 +191,7 @@ export function SplitCard({ split, token, showHorizon = false }: { split: SplitS
       </div>
 
       <p className="m-0 flex items-center justify-between gap-2 px-3 pb-1 pt-2.5 text-micro text-muted-foreground">
-        <span>Top rated routes only · One approval</span>
+        <span>{splitTopRated(split.routes) ? "Top rated routes only" : `Safety ${SPLIT_FALLBACK_MIN} or more, none top rated yet`} · One approval</span>
         <Link href="/docs/split" className="inline-flex shrink-0 items-center gap-1 hover:text-foreground">
           <Info className="size-3" aria-hidden="true" />
           How it works
@@ -539,7 +553,7 @@ export function SplitDialog({
       <DialogContent className="max-w-[452px] gap-0 rounded-card border-gilt bg-card p-1 shadow-dialog sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
           <DialogHeader className="gap-0.5 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
-            <DialogTitle className="font-display text-heading font-bold">Split across Top rated</DialogTitle>
+            <DialogTitle className="font-display text-heading font-bold">{splitTopRated(routes) ? "Split across Top rated" : "Split across the best scored"}</DialogTitle>
             <DialogDescription className="text-small text-muted-foreground">
               {routes.length} routes · even parts · one approval
             </DialogDescription>

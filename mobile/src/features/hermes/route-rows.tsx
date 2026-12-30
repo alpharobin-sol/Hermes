@@ -304,7 +304,7 @@ export function SplitCard({
         }}
       >
         <Txt muted style={type.micro}>
-          Top rated only · One approval
+          {routes.every(isTopRated) ? 'Top rated only' : 'Safety 60 or more, none top rated yet'} · One approval
         </Txt>
         <Pressable
           accessibilityRole="link"
