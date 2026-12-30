@@ -89,8 +89,9 @@ export default function PortfolioDocs() {
           signed doesn&apos;t show.
         </p>
         <p>
-          History starts on 14 December 2026, when Hermes began keeping these records. Every transaction in it is
-          public on Solana, so it shows nothing the chain doesn&apos;t.
+          Only you can see it. The first time, Hermes asks your wallet to sign a short message. It isn&apos;t a
+          transaction: nothing moves and there&apos;s no fee. It proves the wallet is yours, and lasts 7 days on that
+          browser or phone. History starts on 14 December 2026, when Hermes began keeping these records.
         </p>
       </Section>
     </>

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { ArrowUpRight } from "lucide-react"
+import bs58 from "bs58"
+import { useWallet } from "@solana/wallet-adapter-react"
 import { cn } from "@/lib/utils"
 import { getFullUrl } from "@/lib/api/yield-api"
 import { RouteLogo } from "@/components/route-logo"
@@ -11,6 +13,22 @@ import { formatUsd } from "./portfolio"
 // What the wallet did through Hermes (GET /api/portfolio/:address/history): deposits, splits, withdrawals, Reroutes,
 // swaps, gifts and claims that reached the chain, newest first, each with what left and reached the wallet and a
 // link to the transaction. Hermes's record began on 14 Dec 2026, so nothing before it shows.
+//
+// Only the wallet's owner sees it: the wallet signs a short text once (no transaction, no fee), Hermes checks it and
+// hands back a pass for 7 days, kept in this browser (hermes.history.<address>). Without it the API shows nothing.
+
+const passKey = (address: string) => `hermes.history.${address}`
+
+function storedPass(address: string): string | null {
+  try {
+    const raw = localStorage.getItem(passKey(address))
+    if (!raw) return null
+    const { pass, expires } = JSON.parse(raw)
+    return typeof pass === "string" && Date.parse(expires) > Date.now() ? pass : null
+  } catch {
+    return null
+  }
+}
 
 interface Moved {
   symbol: string | null
@@ -64,7 +82,14 @@ function title(item: HistoryItem): string {
   return item.route ? `${item.action} · ${item.route.name}` : item.action
 }
 
+class SignRequired extends Error {}
+
 export function PortfolioHistory({ address }: { address: string }) {
+  const { signMessage } = useWallet()
+  const [pass, setPass] = useState<string | null>(null)
+  const [needsSign, setNeedsSign] = useState(false)
+  const [signing, setSigning] = useState(false)
+  const [signError, setSignError] = useState<string | null>(null)
   const [items, setItems] = useState<HistoryItem[] | null>(null)
   const [next, setNext] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
@@ -73,15 +98,59 @@ export function PortfolioHistory({ address }: { address: string }) {
   const load = useCallback(
     async (before?: string) => {
       const query = before ? `?before=${before}` : ""
-      const response = await fetch(getFullUrl(`/api/portfolio/${address}/history${query}`), { cache: "no-store" })
+      if (!pass) throw new SignRequired()
+      const response = await fetch(getFullUrl(`/api/portfolio/${address}/history${query}`), {
+        cache: "no-store",
+        headers: { "x-history-pass": pass },
+      })
       const body = await response.json()
+      if (response.status === 401) {
+        localStorage.removeItem(passKey(address))
+        throw new SignRequired()
+      }
       if (!response.ok || !body?.success) throw new Error(body?.error ?? "History didn't load")
       return body.history as { items: HistoryItem[]; next: string | null } | null
     },
-    [address]
+    [address, pass]
   )
 
+  // A pass kept from before opens History at once; without one it waits for the wallet's signature
   useEffect(() => {
+    const kept = storedPass(address)
+    setPass(kept)
+    setNeedsSign(!kept)
+  }, [address])
+
+  const sign = async () => {
+    if (!signMessage) {
+      setSignError("This wallet can't sign a message. Your history shows in a wallet that can.")
+      return
+    }
+    setSigning(true)
+    setSignError(null)
+    try {
+      const message = `Hermes: show my history\nWallet: ${address}\nIssued: ${new Date().toISOString()}`
+      const signature = await signMessage(new TextEncoder().encode(message))
+      const response = await fetch(getFullUrl(`/api/portfolio/${address}/history/pass`), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message, signature: bs58.encode(signature) }),
+      })
+      const body = await response.json()
+      if (!response.ok || !body?.pass) throw new Error(body?.error ?? "Hermes couldn't check the signature. Try again.")
+      localStorage.setItem(passKey(address), JSON.stringify({ pass: body.pass, expires: body.expires }))
+      setPass(body.pass)
+      setNeedsSign(false)
+    } catch (error) {
+      const text = error instanceof Error ? error.message : ""
+      setSignError(/reject|declin|denied|cancel/i.test(text) ? "You declined in your wallet. Nothing was shared." : text || "Signing didn't finish. Try again.")
+    } finally {
+      setSigning(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!pass) return
     let live = true
     setItems(null)
     setFailed(false)
@@ -91,7 +160,13 @@ export function PortfolioHistory({ address }: { address: string }) {
         setItems(history?.items ?? [])
         setNext(history?.next ?? null)
       })
-      .catch(() => live && setFailed(true))
+      .catch((error) => {
+        if (!live) return
+        if (error instanceof SignRequired) {
+          setPass(null)
+          setNeedsSign(true)
+        } else setFailed(true)
+      })
     return () => {
       live = false
     }
@@ -118,7 +193,22 @@ export function PortfolioHistory({ address }: { address: string }) {
         <span className="text-micro text-muted-foreground">Since 14 Dec 2026</span>
       </div>
 
-      {failed && items === null ? (
+      {needsSign ? (
+        <div className="flex flex-col items-start gap-3">
+          <p className="m-0 text-small text-muted-foreground">
+            Only you can see your history. Sign a short message with your wallet to show it. It&apos;s not a
+            transaction: nothing moves and there&apos;s no fee.
+          </p>
+          <button type="button" onClick={sign} disabled={signing} className="btn-soft pill-40 text-small">
+            {signing ? "Waiting for your wallet…" : "Sign to see your history"}
+          </button>
+          {signError && (
+            <p role="alert" className="m-0 select-text text-small text-destructive">
+              {signError}
+            </p>
+          )}
+        </div>
+      ) : failed && items === null ? (
         <p className="m-0 text-small text-muted-foreground">Your history didn&apos;t load. Try again in a moment.</p>
       ) : items === null ? (
         <p className="m-0 text-small text-muted-foreground">Loading…</p>
