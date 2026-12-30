@@ -311,7 +311,8 @@ export async function positionDepositPart(route: RouteConfig, raw: bigint, user:
 
 // Measured on 7 Dec: Kamino Lend's deposit is eight instructions and about 760 bytes on its own, so beside a swap it fits
 // only with a one-pool route and no Jito tip. Hermes keeps the tip and the best route, so these stay two signatures.
-export const DEPOSIT_NEVER_FITS_AFTER_SWAP = new Set<DirectDeposit['kind']>(['kamino-lend']);
+// Perena's USD* deposit comes from Perena's SDK as a whole plan, not a part Hermes chains, so it stays its own step.
+export const DEPOSIT_NEVER_FITS_AFTER_SWAP = new Set<DirectDeposit['kind']>(['kamino-lend', 'perena']);
 
 // ---------- What Hermes learned about fitting ----------
 

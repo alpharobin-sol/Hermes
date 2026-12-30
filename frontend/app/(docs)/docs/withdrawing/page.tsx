@@ -71,6 +71,10 @@ export default function Withdrawing() {
               "OnRe ONyc",
               "Sells your ONyc for USDC on Jupiter, with what it's worth at OnRe's NAV shown beside what you get. ONyc bought outside OnRe's own app can't be redeemed with OnRe.",
             ],
+            [
+              "Perena USD*",
+              "Pays your USD* back in USDC through Perena's vault, at its price less a 0.05% fee. Only the USDC the vault holds itself can leave at once, so a large withdrawal may have to wait.",
+            ],
           ]}
         />
         <Callout>

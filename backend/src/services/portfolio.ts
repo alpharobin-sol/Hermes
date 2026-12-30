@@ -168,7 +168,8 @@ const kaminoApi = process.env.KAMINO_API_URL || 'https://api.kamino.finance';
 const lendApi = createJupiterClient('lend/v1', { override: process.env.JUPITER_LEND_API_URL });
 
 // Tokens in the wallet valued at their own rate: staking tokens (SOL per token) and PRIME (USDC per PRIME)
-const LST_ROUTES = ROUTES.filter((route) => (route.category === 'liquid-staking' || pricedReceipt(route)) && route.receipt);
+// USD* too: shares in the wallet, worth Perena's price each
+const LST_ROUTES = ROUTES.filter((route) => (route.category === 'liquid-staking' || pricedReceipt(route) || route.source.kind === 'perena') && route.receipt);
 const KAMINO_ROUTES = ROUTES.filter((route) => route.source.kind === 'kamino');
 const JUPITER_LEND_ROUTES = ROUTES.filter((route) => route.source.kind === 'jupiter-lend' && route.receipt);
 const VAULT_ROUTES = ROUTES.filter((route) => route.source.kind === 'kamino-vault');

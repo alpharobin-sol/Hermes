@@ -8,7 +8,7 @@ import { AlertTriangle, ArrowRight, RotateCw } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { YieldAPI, type HistoryRange, type RouteChanges, type RouteHistory, type YieldRoute } from "@/lib/api/yield-api"
 import { isTopRated, TOP_RATED_MIN_SCORE } from "@/lib/top-rated"
-import { apyWindowText, rewardNote, rewardShort, exitStat, exitTight, ordinal, routeLabel, routePath, sourceName, typeLabel, usd, watchNote } from "@/lib/route-copy"
+import { apyWindowText, rewardNote, rewardShort, exitStat, exitTight, ordinal, routeLabel, routePath, sourceName, tightExitNote, typeLabel, usd, watchNote } from "@/lib/route-copy"
 import { eventTone, LineChart, niceRange, type ChartEvent, type Point } from "@/components/charts/chart-kit"
 import { SlidingToggle } from "@/components/ui/sliding-toggle"
 import { Collateral, collateralSummary, depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "./market"
@@ -237,7 +237,7 @@ function Detail({ route, sameToken, inCard }: { route: YieldRoute; sameToken: Yi
       {exitTight(route) && (
         <p className="mx-4 mt-4 flex items-start gap-2.5 rounded-row border border-warning-line bg-warning-surface px-4 py-3 text-small @md:mx-5 @2xl:mx-6">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
-          Almost all of this reserve is borrowed right now, so a withdrawal may wait until borrowers repay.
+          {tightExitNote(route)}
         </p>
       )}
 

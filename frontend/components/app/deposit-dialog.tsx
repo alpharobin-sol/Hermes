@@ -13,7 +13,7 @@ import type { YieldRoute } from "@/lib/api/yield-api"
 import { formatPercent } from "@/lib/helpers/formatters"
 import { IS_DEVNET, explorerTxUrl } from "@/lib/network"
 import { HIGH_UTILIZATION, Medallion, exitTight, typeLabel, withdrawablePercent } from "./rate-board"
-import { incidentNote, largeShareNote } from "@/lib/route-copy"
+import { incidentNote, largeShareNote, tightExitNote } from "@/lib/route-copy"
 import { RouteAlertToggle, useAlerts } from "./alerts"
 import { isDeclined, jitoOn, notSentText, sendAndWatch, sendSigned, sendsThroughJito, signAllReported, useSlowWallet } from "@/lib/send-transaction"
 import { markPortfolioChanged } from "@/lib/portfolio-changed"
@@ -507,8 +507,14 @@ export function RouteWarnings({ route, amount }: { route: YieldRoute; amount: nu
       )}
       {withdrawablePercent(route) !== null && exitTight(route) && (
         <Notice tone="warning">
-          Only {withdrawablePercent(route)}% of this {route.token} reserve can be withdrawn right now. Withdrawals may have to
-          wait until borrowers repay or {route.name}&apos;s withdrawal limit widens.
+          {route.protocol === "perena" ? (
+            tightExitNote(route)
+          ) : (
+            <>
+              Only {withdrawablePercent(route)}% of this {route.token} reserve can be withdrawn right now. Withdrawals may have
+              to wait until borrowers repay or {route.name}&apos;s withdrawal limit widens.
+            </>
+          )}
         </Notice>
       )}
       {incidentNote(route) && <Notice tone="warning">{incidentNote(route)}</Notice>}

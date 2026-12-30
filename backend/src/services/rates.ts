@@ -10,6 +10,7 @@ import { epochStarts } from './epochs';
 import { epochEndValues, EpochValue, recordEpochEnds, tokenValueSeries } from './history';
 import { readPrime } from './hastra';
 import { readOnre } from './onre';
+import { readPerena } from './perena';
 import { jupiterLendGet } from './jupiter';
 import { readBank } from './project0';
 
@@ -611,6 +612,27 @@ const onreRates = rateSource('OnRe on chain', async () => {
   ]);
 });
 
+// Keyed "perena". USD*'s price and APY (7 days) from Perena's API, its supply from the mint on chain, so deposits are
+// supply × price. Withdrawable: the USDC the vault holds itself, the part that can leave at once (33K USDC, 0.44% of
+// deposits, on 30 Dec 2026: Perena's SDK routes no more than that through its Kamino and Marginfi positions that day).
+const perenaRates = rateSource('Perena', async () => {
+  const state = await readPerena(connection);
+  const deposits = state.supply * state.price;
+  return new Map([
+    [
+      'perena',
+      {
+        apy: state.apy / 100,
+        tvl: deposits,
+        deposits,
+        tokenValue: state.price,
+        withdrawable: deposits > 0 ? Math.min(1, state.cash / deposits) : undefined,
+        updatedAt: Date.now(),
+      },
+    ],
+  ]);
+});
+
 export const SOURCE_LABELS: Record<RateSource['kind'], string> = {
   'stake-pool': 'On-chain',
   infinity: 'On-chain',
@@ -622,6 +644,7 @@ export const SOURCE_LABELS: Record<RateSource['kind'], string> = {
   'jupiter-lend': 'Jupiter Lend',
   hastra: 'On-chain',
   onre: 'On-chain',
+  perena: 'Perena',
 };
 
 /**
@@ -649,6 +672,8 @@ export async function getRate(source: RateSource): Promise<Rate | undefined> {
       return (await hastraRates.get())?.get('hastra');
     case 'onre':
       return (await onreRates.get())?.get('onre');
+    case 'perena':
+      return (await perenaRates.get())?.get('perena');
   }
 }
 
@@ -656,5 +681,5 @@ export async function getRate(source: RateSource): Promise<Rate | undefined> {
  * Fetch every source whose cache is due, so requests hit a warm cache
  */
 export async function refreshRates(): Promise<void> {
-  await Promise.all([stakePoolRates, infinityRates, marinadeRates, kaminoRates, kaminoVaultRates, project0Rates, jupiterLendRates, hastraRates, onreRates].map((source) => source.get()));
+  await Promise.all([stakePoolRates, infinityRates, marinadeRates, kaminoRates, kaminoVaultRates, project0Rates, jupiterLendRates, hastraRates, onreRates, perenaRates].map((source) => source.get()));
 }

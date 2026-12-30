@@ -12,7 +12,7 @@ import { OnTheMarket } from './route-on-market'
 import { ScoreSection } from './route-sections'
 import { rewardShort } from './route-facts'
 import { exitStat, TOP_RATED_MIN_SCORE } from './route-words'
-import { exitTight, isTopRated, ordinal, routeLabel, routeSlug, usdShort } from './routes'
+import { exitTight, isTopRated, ordinal, routeLabel, routeSlug, tightExitNote, usdShort } from './routes'
 import { fonts, radius, tabular, type, useTheme } from './theme'
 import { Button, Diamond, InCard, LabelCaps, Notice, scoreColor, Txt } from './ui'
 import { WhenNear } from './when-near'
@@ -118,7 +118,7 @@ export function RouteDetails({ route, sameToken }: { route: Route; sameToken: Ro
         <View style={{ padding: 12, paddingTop: 16, gap: 28 }}>
           {exitTight(route) ? (
             <Notice>
-              Almost all of this reserve is borrowed right now, so a withdrawal may wait until borrowers repay.
+              {tightExitNote(route)}
             </Notice>
           ) : null}
           <DepositCosts route={route} />

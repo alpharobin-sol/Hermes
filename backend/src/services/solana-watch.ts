@@ -379,6 +379,9 @@ export function routePrograms(route: RouteConfig): string[] {
     case 'onre':
       out.push('onreuGhHHgVzMWSkj2oQDLDtvvGvoepBPkqyaubFcwe');
       break;
+    case 'perena':
+      out.push('save8RQVPMWNTzU18t3GBvBkN9hT7jsGjiCQ28FpD9H');
+      break;
   }
   return out;
 }

@@ -18,6 +18,7 @@ const LOGOS: Record<string, string> = {
   nysa: "/protocols/nysa.png",
   hastra: "/protocols/hastra.svg",
   onre: "/protocols/onre.png",
+  perena: "/protocols/perena.png",
 }
 
 const TOKEN_MARKS: Record<string, string> = {
@@ -57,6 +58,7 @@ const NAMES: Record<string, string> = {
   nysa: "Nysa",
   hastra: "Hastra",
   onre: "OnRe",
+  perena: "Perena",
   lulo: "Lulo",
 }
 

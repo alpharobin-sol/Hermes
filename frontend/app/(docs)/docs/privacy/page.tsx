@@ -6,7 +6,7 @@ export const metadata = docMetadata("privacy")
 
 // The date this policy last changed. If Hermes starts collecting anything new, change this page first, and bump
 // CONSENT_VERSION in lib/consent.ts when it touches the cookie banner's answer.
-const UPDATED = "29 December 2026"
+const UPDATED = "30 December 2026"
 
 export default function Privacy() {
   return (
@@ -361,6 +361,10 @@ export default function Privacy() {
             [
               "DFlow",
               "A second swap router. The API asks it for the price of each swap your wallet would sign, with no wallet, and when its route pays out more, asks it to build that swap for your wallet's address",
+            ],
+            [
+              "Perena",
+              "The API reads USD*'s price and APY from Perena's API for the Perena USD* route. No wallet or other data about you goes to it: Hermes builds Perena deposits and withdrawals itself, from your wallet's public address, with Perena's own code",
             ],
             ["DexScreener", "Lists the pools of $HERMES for its page and for the buys Tala posts. No wallet or other data about you goes to it"],
             [
