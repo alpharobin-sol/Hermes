@@ -1,0 +1,674 @@
+{
+ "asOf": "2026-12-27T12:44:46.717Z",
+ "topRatedMin": 80,
+ "data": [
+  {
+   "id": "jito",
+   "name": "Jito",
+   "type": "liquid-staking",
+   "token": "SOL",
+   "receipt": "JitoSOL",
+   "apy": 0.048514222627196624,
+   "apyWindow": "the last epoch",
+   "reward": null,
+   "topRated": true,
+   "risk": "low",
+   "safety": {
+    "score": 93,
+    "parts": [
+     {
+      "label": "Size",
+      "points": 22,
+      "max": 25,
+      "detail": "$589M deposited.",
+      "source": "On-chain"
+     },
+     {
+      "label": "Track record",
+      "points": 25,
+      "max": 25,
+      "detail": "Deposits tracked since Nov 2022.",
+      "source": "DefiLlama's first record"
+     },
+     {
+      "label": "Outflows",
+      "points": 25,
+      "max": 25,
+      "detail": "Deposits fell at most 4% in the last 30 days, counted in SOL.",
+      "source": "Hermes history"
+     },
+     {
+      "label": "Exit",
+      "points": 25,
+      "max": 25,
+      "detail": "Selling 10,000 JitoSOL for SOL returns 0.11% less than its value in its stake pool.",
+      "source": "Jupiter, on chain"
+     }
+    ],
+    "deductions": [
+     {
+      "label": "Validator spread",
+      "points": -4,
+      "detail": "629 validators hold the stake. The largest holds 25%.",
+      "source": "the stake pool on chain"
+     }
+    ]
+   },
+   "links": {
+    "page": "https://www.hermesagg.xyz/routes/jitosol"
+   }
+  },
+  {
+   "id": "kamino-sol",
+   "name": "Kamino Lend",
+   "type": "lending",
+   "token": "SOL",
+   "receipt": null,
+   "apy": 0.03661014821891606,
+   "apyWindow": "today",
+   "reward": null,
+   "topRated": true,
+   "risk": "low",
+   "safety": {
+    "score": 85,
+    "parts": [
+     {
+      "label": "Size",
+      "points": 15,
+      "max": 25,
+      "detail": "$156M deposited.",
+      "source": "Kamino"
+     },
+     {
+      "label": "Track record",
+      "points": 20,
+      "max": 25,
+      "detail": "Deposits tracked since Oct 2023.",
+      "source": "DefiLlama's first record"
+     },
+     {
+      "label": "Outflows",
+      "points": 25,
+      "max": 25,
+      "detail": "Deposits fell at most 9% in the last 30 days, counted in SOL.",
+      "source": "Hermes history"
+     },
+     {
+      "label": "Exit",
+      "points": 25,
+      "max": 25,
+      "detail": "89% of the reserve is borrowed. $17.5M can be withdrawn now.",
+      "source": "Kamino"
+     }
+    ],
+    "deductions": []
+   },
+   "links": {
+    "page": "https://www.hermesagg.xyz/routes/kamino-lend-sol"
+   }
+  },
+  {
+   "id": "marinade",
+   "name": "Marinade",
+   "type": "liquid-staking",
+   "token": "SOL",
+   "receipt": "mSOL",
+   "apy": 0.05023547792002766,
+   "apyWindow": "14 days",
+   "reward": null,
+   "topRated": true,
+   "risk": "low",
+   "safety": {
+    "score": 82,
+    "parts": [
+     {
+      "label": "Size",
+      "points": 14,
+      "max": 25,
+      "detail": "$124M deposited.",
+      "source": "Marinade"
+     },
+     {
+      "label": "Track record",
+      "points": 25,
+      "max": 25,
+      "detail": "Deposits tracked since Aug 2021.",
+      "source": "DefiLlama's first record"
+     },
+     {
+      "label": "Outflows",
+      "points": 19,
+      "max": 25,
+      "detail": "Deposits fell at most 17% in the last 30 days, counted in SOL.",
+      "source": "Hermes history"
+     },
+     {
+      "label": "Exit",
+      "points": 25,
+      "max": 25,
+      "detail": "Selling 10,000 mSOL for SOL returns 0.48% less than its value in Marinade's pool.",
+      "source": "Jupiter, Marinade's API"
+     }
+    ],
+    "deductions": [
+     {
+      "label": "Validator spread",
+      "points": -1,
+      "detail": "39 validators hold the stake. The largest holds 15%.",
+      "source": "Marinade's validator records"
+     }
+    ]
+   },
+   "links": {
+    "page": "https://www.hermesagg.xyz/routes/msol"
+   }
+  },
+  {
+   "id": "sanctum-infinity",
+   "name": "Sanctum Infinity",
+   "type": "liquid-staking",
+   "token": "SOL",
+   "receipt": "INF",
+   "apy": 0.05290433587272845,
+   "apyWindow": "the last 10 epochs",
+   "reward": null,
+   "topRated": true,
+   "risk": "low",
+   "safety": {
+    "score": 80,
+    "parts": [
+     {
+      "label": "Size",
+      "points": 13,
+      "max": 25,
+      "detail": "$106M deposited.",
+      "source": "On-chain"
+     },
+     {
+      "label": "Track record",
+      "points": 17,
+      "max": 25,
+      "detail": "Deposits tracked since Mar 2024.",
+      "source": "DefiLlama's first record"
+     },
+     {
+      "label": "Outflows",
+      "points": 25,
+      "max": 25,
+      "detail": "Deposits fell at most 6% in the last 30 days, counted in SOL.",
+      "source": "Hermes history"
+     },
+     {
+      "label": "Exit",
+      "points": 25,
+      "max": 25,
+      "detail": "Selling 10,000 INF for SOL returns 0.26% less than its value in the Infinity pool.",
+      "source": "Jupiter, on chain"
+     }
+    ],
+    "deductions": []
+   },
+   "links": {
+    "page": "https://www.hermesagg.xyz/routes/inf"
+   }
+  },
+  {
+   "id": "jupiter",
+   "name": "Jupiter",
+   "type": "liquid-staking",
+   "token": "SOL",
+   "receipt": "jupSOL",
+   "apy": 0.05158148786880308,
+   "apyWindow": "the last 10 epochs",
+   "reward": null,
+   "topRated": false,
+   "risk": "moderate",
+   "safety": {
+    "score": 71,
+    "parts": [
+     {
+      "label": "Size",
+      "points": 18,
+      "max": 25,
+      "detail": "$294M deposited.",
+      "source": "On-chain"
+     },
+     {
+      "label": "Track record",
+      "points": 15,
+      "max": 25,
+      "detail": "Deposits tracked since Aug 2024.",
+      "source": "DefiLlama's first record"
+     },
+     {
+      "label": "Outflows",
+      "points": 23,
+      "max": 25,
+      "detail": "Deposits fell at most 12% in the last 30 days, counted in SOL.",
+      "source": "Hermes history"
+     },
+     {
+      "label": "Exit",
+      "points": 25,
+      "max": 25,
+      "detail": "Selling 10,000 jupSOL for SOL returns 0.20% less than its value in its stake pool.",
+      "source": "Jupiter, on chain"
+     }
+    ],
+    "deductions": [
+     {
+      "label": "Validator spread",
+      "points": -10,
+      "detail": "8 validators hold the stake. The largest holds 84%.",
+      "source": "the stake pool on chain"
+     }
+    ]
+   },
+   "links": {
+    "page": "https://www.hermesagg.xyz/routes/jupsol"
+   }
+  },
+  {
+   "id": "jupiter-lend-usdc",
+   "name": "Jupiter Lend",
+   "type": "lending",
+   "token": "USDC",
+   "receipt": "jlUSDC",
+   "apy": 0.043624760454665304,
+   "apyWindow": "today",
+   "reward": null,
+   "topRated": false,
+   "risk": "moderate",
+   "safety": {
+    "score": 69,
+    "parts": [
+     {
+      "label": "Size",
+      "points": 20,
+      "max": 25,
+      "detail": "$380M deposited.",
+      "source": "Jupiter Lend"
+     },
+     {
+      "label": "Track record",
+      "points": 8,
+      "max": 25,
+      "detail": "Deposits tracked since Aug 2025.",
+      "source": "DefiLlama's first record"
+     },
+     {
+      "label": "Outflows",
+      "points": 16,
+      "max": 25,
+      "detail": "Deposits fell at most 21% in the last 30 days, counted in USDC.",
+      "source": "Hermes history"
+     },
+     {
+      "label": "Exit",
+      "points": 25,
+      "max": 25,
+      "detail": "13% of deposits ($48.0M) can be withdrawn now. The rest is lent out or held back by Jupiter Lend's withdrawal limit.",
+      "source": "Jupiter Lend"
+     }
+    ],
+    "deductions": []
+   },
+   "links": {
+    "page": "https://www.hermesagg.xyz/routes/jupiter-lend-usdc"
+   }
+  },
+  {
+   "id": "hastra-prime",
+   "name": "Hastra PRIME",
+   "type": "lending",
+   "token": "USDC",
+   "receipt": "PRIME",
+   "apy": 0.057653100000000006,
+   "apyWindow": "today",
+   "reward": null,
+   "topRated": false,
+   "risk": "moderate",
+   "safety": {
+    "score": 65,
+    "parts": [
+     {
+      "label": "Size",
+      "points": 13,
+      "max": 25,
+      "detail": "$113M deposited.",
+      "source": "On-chain"
+     },
+     {
+      "label": "Track record",
+      "points": 7,
+      "max": 25,
+      "detail": "Deposits tracked since Nov 2025.",
+      "source": "the PRIME pool on chain"
+     },
+     {
+      "label": "Outflows",
+      "points": 20,
+      "max": 25,
+      "detail": "Deposits fell at most 16% in the last 30 days, counted in USDC.",
+      "source": "Solana (on chain)"
+     },
+     {
+      "label": "Exit",
+      "points": 25,
+      "max": 25,
+      "detail": "Selling 10,000 PRIME for USDC returns 0.03% less than its value in the PRIME pool's price.",
+      "source": "Jupiter, Hastra on chain"
+     }
+    ],
+    "deductions": []
+   },
+   "links": {
+    "page": "https://www.hermesagg.xyz/routes/hastra-prime-usdc"
+   }
+  },
+  {
+   "id": "jupiter-lend-jupusd",
+   "name": "Jupiter Lend",
+   "type": "lending",
+   "token": "JupUSD",
+   "receipt": "jlJupUSD",
+   "apy": 0.054851501343023634,
+   "apyWindow": "today",
+   "reward": null,
+   "topRated": false,
+   "risk": "moderate",
+   "safety": {
+    "score": 62,
+    "parts": [
+     {
+      "label": "Size",
+      "points": 7,
+      "max": 25,
+      "detail": "$33.1M deposited.",
+      "source": "Jupiter Lend"
+     },
+     {
+      "label": "Track record",
+      "points": 8,
+      "max": 25,
+      "detail": "Deposits tracked since Aug 2025.",
+      "source": "DefiLlama's first record"
+     },
+     {
+      "label": "Outflows",
+      "points": 22,
+      "max": 25,
+      "detail": "Deposits fell at most 13% in the last 30 days, counted in JupUSD.",
+      "source": "DefiLlama"
+     },
+     {
+      "label": "Exit",
+      "points": 25,
+      "max": 25,
+      "detail": "10% of deposits ($3.4M) can be withdrawn now. The rest is lent out or held back by Jupiter Lend's withdrawal limit.",
+      "source": "Jupiter Lend"
+     }
+    ],
+    "deductions": []
+   },
+   "links": {
+    "page": "https://www.hermesagg.xyz/routes/jupiter-lend-jupusd"
+   }
+  },
+  {
+   "id": "jupiter-lend-sol",
+   "name": "Jupiter Lend",
+   "type": "lending",
+   "token": "SOL",
+   "receipt": "jlWSOL",
+   "apy": 0.03624126707373852,
+   "apyWindow": "today",
+   "reward": null,
+   "topRated": false,
+   "risk": "moderate",
+   "safety": {
+    "score": 62,
+    "parts": [
+     {
+      "label": "Size",
+      "points": 4,
+      "max": 25,
+      "detail": "$19.3M deposited.",
+      "source": "Jupiter Lend"
+     },
+     {
+      "label": "Track record",
+      "points": 8,
+      "max": 25,
+      "detail": "Deposits tracked since Aug 2025.",
+      "source": "DefiLlama's first record"
+     },
+     {
+      "label": "Outflows",
+      "points": 25,
+      "max": 25,
+      "detail": "Deposits fell at most 6% in the last 30 days, counted in SOL.",
+      "source": "Hermes history"
+     },
+     {
+      "label": "Exit",
+      "points": 25,
+      "max": 25,
+      "detail": "25% of deposits ($4.8M) can be withdrawn now. The rest is lent out or held back by Jupiter Lend's withdrawal limit.",
+      "source": "Jupiter Lend"
+     }
+    ],
+    "deductions": []
+   },
+   "links": {
+    "page": "https://www.hermesagg.xyz/routes/jupiter-lend-sol"
+   }
+  },
+  {
+   "id": "project0-usdc",
+   "name": "Project 0",
+   "type": "lending",
+   "token": "USDC",
+   "receipt": null,
+   "apy": 0.07091502192462733,
+   "apyWindow": "today",
+   "reward": null,
+   "topRated": false,
+   "risk": "moderate",
+   "safety": {
+    "score": 61,
+    "parts": [
+     {
+      "label": "Size",
+      "points": 0,
+      "max": 25,
+      "detail": "$6.1M deposited.",
+      "source": "On-chain"
+     },
+     {
+      "label": "Track record",
+      "points": 24,
+      "max": 25,
+      "detail": "Deposits tracked since Feb 2023.",
+      "source": "DefiLlama's first record, as marginfi"
+     },
+     {
+      "label": "Outflows",
+      "points": 23,
+      "max": 25,
+      "detail": "Deposits fell at most 13% in the last 30 days, counted in USDC.",
+      "source": "Hermes history"
+     },
+     {
+      "label": "Exit",
+      "points": 14,
+      "max": 25,
+      "detail": "95% of the reserve is borrowed. $333K can be withdrawn now.",
+      "source": "On-chain"
+     }
+    ],
+    "deductions": []
+   },
+   "links": {
+    "page": "https://www.hermesagg.xyz/routes/project-0-usdc"
+   }
+  },
+  {
+   "id": "kamino-usdc",
+   "name": "Kamino Lend",
+   "type": "lending",
+   "token": "USDC",
+   "receipt": null,
+   "apy": 0.03999250096106599,
+   "apyWindow": "today",
+   "reward": null,
+   "topRated": false,
+   "risk": "high",
+   "safety": {
+    "score": 56,
+    "parts": [
+     {
+      "label": "Size",
+      "points": 11,
+      "max": 25,
+      "detail": "$73.2M deposited.",
+      "source": "Kamino"
+     },
+     {
+      "label": "Track record",
+      "points": 20,
+      "max": 25,
+      "detail": "Deposits tracked since Oct 2023.",
+      "source": "DefiLlama's first record"
+     },
+     {
+      "label": "Outflows",
+      "points": 0,
+      "max": 25,
+      "detail": "Deposits fell at most 57% in the last 30 days, counted in USDC.",
+      "source": "Hermes history"
+     },
+     {
+      "label": "Exit",
+      "points": 25,
+      "max": 25,
+      "detail": "87% of the reserve is borrowed. $9.8M can be withdrawn now.",
+      "source": "Kamino"
+     }
+    ],
+    "deductions": []
+   },
+   "links": {
+    "page": "https://www.hermesagg.xyz/routes/kamino-lend-usdc"
+   }
+  },
+  {
+   "id": "helius",
+   "name": "Helius",
+   "type": "liquid-staking",
+   "token": "SOL",
+   "receipt": "hSOL",
+   "apy": 0.05078360704972203,
+   "apyWindow": "the last 10 epochs",
+   "reward": null,
+   "topRated": false,
+   "risk": "high",
+   "safety": {
+    "score": 54,
+    "parts": [
+     {
+      "label": "Size",
+      "points": 6,
+      "max": 25,
+      "detail": "$29.1M deposited.",
+      "source": "On-chain"
+     },
+     {
+      "label": "Track record",
+      "points": 15,
+      "max": 25,
+      "detail": "Deposits tracked since Aug 2024.",
+      "source": "DefiLlama's first record"
+     },
+     {
+      "label": "Outflows",
+      "points": 18,
+      "max": 25,
+      "detail": "Deposits fell at most 18% in the last 30 days, counted in SOL.",
+      "source": "Hermes history"
+     },
+     {
+      "label": "Exit",
+      "points": 25,
+      "max": 25,
+      "detail": "Selling 10,000 hSOL for SOL returns 0.20% less than its value in its stake pool.",
+      "source": "Jupiter, on chain"
+     }
+    ],
+    "deductions": [
+     {
+      "label": "Validator spread",
+      "points": -10,
+      "detail": "All the stake sits with one validator. If it goes down, rewards pause until it is back.",
+      "source": "the stake pool on chain"
+     }
+    ]
+   },
+   "links": {
+    "page": "https://www.hermesagg.xyz/routes/hsol"
+   }
+  },
+  {
+   "id": "nysa-rwa-prime",
+   "name": "Nysa RWA Prime",
+   "type": "lending-vault",
+   "token": "USDC",
+   "receipt": null,
+   "apy": 0.11115927785028205,
+   "apyWindow": "today",
+   "reward": {
+    "apy": 0.06821800741956614,
+    "endsAt": "2027-01-11T12:00:23.512Z"
+   },
+   "topRated": false,
+   "risk": "high",
+   "safety": {
+    "score": 42,
+    "parts": [
+     {
+      "label": "Size",
+      "points": 0,
+      "max": 25,
+      "detail": "$382K deposited.",
+      "source": "Kamino"
+     },
+     {
+      "label": "Track record",
+      "points": 1,
+      "max": 25,
+      "detail": "Deposits tracked since Oct 2026.",
+      "source": "Kamino's vault history"
+     },
+     {
+      "label": "Outflows",
+      "points": 16,
+      "max": 25,
+      "detail": "Deposits fell at most 21% in the last 30 days, counted in USDC.",
+      "source": "Kamino"
+     },
+     {
+      "label": "Exit",
+      "points": 25,
+      "max": 25,
+      "detail": "88% of deposits ($335K) can be withdrawn now. The rest is lent to borrowers in the Kamino reserves the vault uses.",
+      "source": "Kamino, on chain"
+     }
+    ],
+    "deductions": []
+   },
+   "links": {
+    "page": "https://www.hermesagg.xyz/routes/nysa-rwa-prime-usdc"
+   }
+  }
+ ]
+}

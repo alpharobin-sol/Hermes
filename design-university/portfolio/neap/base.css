@@ -1,0 +1,15 @@
+@font-face{font-family:"Neap Tide";src:url(fonts/anybody.woff2);font-weight:100 900;font-stretch:50% 150%;font-display:swap}
+@font-face{font-family:"Neap Text";src:url(fonts/instrument-sans.woff2);font-weight:400 700;font-stretch:75% 100%;font-display:swap}
+:root{ /* primitives */ --ink:#0f2420;--deep:#1c4a43;--sea:#5f9e8f;--swell:#b9d8cc;--foam:#eef1ea;--float:#ff5a1f;--dusk:#f3c3a2;
+ /* roles */ --ground:var(--swell);--on-ground:var(--ink);--water:var(--deep);--on-water:var(--foam);--act:var(--float);--on-act:var(--ink);--line:currentColor;
+ /* one spacing step is 4px */ --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s6:24px;--s8:32px;--s12:48px;--s20:80px;--s30:120px;
+ --t-small:15px;--t-body:17px;--t-lead:21px;--quick:140ms;--move:240ms;--ease:cubic-bezier(.2,.8,.2,1);--w:100%}
+*{box-sizing:border-box;margin:0}html{-webkit-text-size-adjust:100%}body{font:400 var(--t-body)/1.45 "Neap Text",sans-serif;background:var(--ground);color:var(--on-ground);-webkit-font-smoothing:antialiased}
+.big{font-family:"Neap Tide",sans-serif;font-weight:800;font-stretch:var(--w);line-height:.88;letter-spacing:-.012em;text-wrap:balance}
+.num{font-variant-numeric:tabular-nums}
+button,.btn{font:600 var(--t-body)/1 "Neap Text",sans-serif;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:52px;padding:0 var(--s6);background:var(--act);color:var(--on-act);text-decoration:none;transition:transform var(--quick) var(--ease),background-color var(--quick)}
+.btn:hover{background:#ff7140}.btn:active{background:#f0531a;transform:translateY(2px)}.btn.ink{background:var(--ink);color:var(--foam)}.btn.ink:active{background:var(--ink)}.btn.ink:hover{background:var(--deep)}.btn[aria-disabled=true]{background:var(--sea);color:var(--ink);cursor:not-allowed}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

@@ -1,0 +1,18 @@
+@font-face{font-family:"Hermes Cormorant";src:url(../../../frontend/assets/fonts/HermesCormorant-SemiBold.ttf);font-weight:600;font-display:swap}
+@font-face{font-family:Inter;src:url(../../../frontend/assets/fonts/Inter-Medium.ttf);font-weight:400 500;font-display:swap}
+@font-face{font-family:Inter;src:url(../../../frontend/assets/fonts/HermesInter-SemiBold.ttf);font-weight:600;font-display:swap}
+:root{--background:#160b08;--foreground:#f7e6c4;--muted:#c7a988;--card:#21130e;--secondary:#2c1a13;--ink:#3fd0d2;--primary:#1ab5b7;--on-primary:#2b140e;--fig:#e3a868;--clay:#160b08;--ground:#160b08;--mark:#3fd0d2;color-scheme:dark}
+[data-theme=aurora]{--background:#f6ead0;--foreground:#2b140e;--muted:#6b4a36;--card:#fcf5e6;--secondary:#efddb8;--ink:#086668;--fig:#2b140e;--clay:#e3a868;--ground:#e3a868;--mark:#05474a;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--background);color:var(--foreground);font:500 15px/24px Inter,system-ui,sans-serif;letter-spacing:-.009em;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Hermes Cormorant",Georgia,serif;font-weight:600;letter-spacing:-.005em;margin:0;text-wrap:balance}
+p{margin:0}a{color:inherit}button{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--focus,var(--ink));outline-offset:2px}
+.frame{width:min(100%,1504px);margin-inline:auto;padding-inline:32px}
+.num{font-weight:600;font-variant-numeric:tabular-nums}.muted{color:var(--muted)}
+.skip{position:absolute;left:16px;top:-60px;z-index:9;background:var(--foreground);color:var(--background);padding:10px 18px;border-radius:22px}.skip:focus{top:12px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.top{display:flex;align-items:center;justify-content:space-between;height:76px}.top svg{height:26px;width:auto;display:block}
+.seg{display:inline-flex;padding:2px;border-radius:22px;background:var(--secondary)}.seg button{height:40px;padding:0 17px;border-radius:20px;transition:background-color .15s ease-out,color .15s ease-out;color:var(--muted)}.seg button[aria-pressed=true]{background:var(--foreground);color:var(--background)}
+.btn{display:inline-flex;align-items:center;height:48px;padding:0 24px;border-radius:24px;background:var(--primary);color:var(--on-primary);font-weight:600;text-decoration:none;transition:filter .15s ease-out}.btn:hover{filter:brightness(1.05)}
+@media(max-width:640px){.frame{padding-inline:16px}.top{height:64px}}
