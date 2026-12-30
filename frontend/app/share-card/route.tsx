@@ -174,7 +174,7 @@ async function draw(body: unknown, attachment: string | null) {
 
   let routes: YieldRoute[]
   try {
-    routes = await YieldAPI.getRoutes(undefined, { revalidate: 60, signal: AbortSignal.timeout(10_000) })
+    routes = await YieldAPI.getRoutes(undefined, { revalidate: 900, signal: AbortSignal.timeout(10_000) })
   } catch {
     return Response.json({ error: "Hermes couldn't read today's rates. Try again in a minute." }, { status: 503 })
   }

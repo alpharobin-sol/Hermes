@@ -16,8 +16,8 @@ import { scoreColor } from "@/components/site/score-showcase"
 import { SITE_URL } from "@/lib/site"
 
 // "JitoSOL vs mSOL": two routes on the same token side by side, every number live. Hermes's own data for a search
-// people make before picking one. Rendered on the server and kept a minute, like the route pages.
-export const revalidate = 60
+// people make before picking one. Rendered on the server and kept an hour: these pages are for search, and every pair has one.
+export const revalidate = 3600
 
 export async function generateStaticParams() {
   return []
@@ -25,7 +25,7 @@ export async function generateStaticParams() {
 
 async function load(pair: string): Promise<{ a: YieldRoute; b: YieldRoute }> {
   if (!/^[a-z0-9-]{1,100}$/.test(pair)) notFound()
-  const routes = await YieldAPI.getRoutes(undefined, { revalidate: 60, signal: AbortSignal.timeout(10_000) })
+  const routes = await YieldAPI.getRoutes(undefined, { revalidate: 3600, signal: AbortSignal.timeout(10_000) })
   // Split on "-vs-" where both halves name a route ("kamino-lend-usdc-vs-project-0-usdc")
   for (let at = pair.indexOf("-vs-"); at !== -1; at = pair.indexOf("-vs-", at + 1)) {
     const a = routes.find((route) => routeSlug(route) === pair.slice(0, at))
@@ -189,7 +189,7 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
                     <th scope="col" className="w-[34%] py-3 text-left"><span className="sr-only">Measure</span></th>
                     {[a, b].map((r) => (
                       <th key={r.id} scope="col" className="py-3 text-left font-semibold">
-                        <Link href={routePath(r)} className="hover:text-ink">
+                        <Link href={routePath(r)} prefetch={false} className="hover:text-ink">
                           {routeLabel(r)}
                         </Link>
                       </th>
@@ -216,7 +216,7 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
         </div>
         <p className="mt-3 flex items-center justify-center gap-2 text-center text-small text-muted-foreground">
           <LiveDot className="shrink-0" />
-          <span>Read {readAt(a)} · refreshed every minute</span>
+          <span>Read {readAt(a)} · refreshed every hour</span>
         </p>
       </section>
 
@@ -225,7 +225,7 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
           <div key={r.id} className="rounded-card border border-hairline bg-card p-5 md:p-6">
             <h2 className="font-display text-heading font-semibold">What can go wrong with {routeLabel(r)}</h2>
             <p className="mt-3 text-body text-muted-foreground">{whatCanGoWrong(r)}</p>
-            <Link href={routePath(r)} className="mt-4 inline-flex items-center gap-1.5 text-body font-semibold hover:text-ink">
+            <Link href={routePath(r)} prefetch={false} className="mt-4 inline-flex items-center gap-1.5 text-body font-semibold hover:text-ink">
               {routeLabel(r)} in full
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>

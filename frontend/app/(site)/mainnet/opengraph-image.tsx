@@ -6,8 +6,8 @@ import { asJpeg } from "@/lib/og-jpeg"
 import { isMainnetLive, MAINNET_DAY, MAINNET_TIME } from "@/lib/mainnet"
 
 // /mainnet's share image, for the countdown post on X and Telegram: Night like the countdown film, the date in large
-// type, and Tala holding up the sealed letter in an arch. After the launch it says the mainnet is live. Kept a minute.
-export const revalidate = 60
+// type, and Tala holding up the sealed letter in an arch. After the launch it says the mainnet is live. Kept an hour.
+export const revalidate = 3600
 export const alt = "Hermes mainnet goes live on Monday 14 December at 14:00 UTC"
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/jpeg"

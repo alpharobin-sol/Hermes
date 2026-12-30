@@ -20,7 +20,7 @@ import {
 } from "@/lib/mainnet"
 
 // The words on /mainnet that change at the launch: a countdown to Monday 14 December, 14:00 UTC, then "is live" with
-// the way into the app. The server renders it at its own time (the page is kept a minute); the browser takes over with
+// the way into the app. The server renders it at its own time (the page is kept an hour); the browser takes over with
 // its clock, ticking on each second, and switches by itself at zero.
 const UNITS = [
   { key: "days", long: "Days", short: "Days" },

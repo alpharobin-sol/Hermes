@@ -8,9 +8,9 @@ import { isTopRated } from "@/lib/top-rated"
 
 // The site's share image, for X, Telegram and search: the headline and the top rated routes right now, with their live
 // APY and Safety Score, beside the fresco of Hermes with his caduceus (the owner's pick, as on the route pages). Pages
-// with their own image (each route) keep theirs. Drawn on the server and kept for a minute. If the API is down the
+// with their own image (each route) keep theirs. Drawn on the server and kept for an hour. If the API is down the
 // board is left out, like the landing page.
-export const revalidate = 60
+export const revalidate = 3600
 export const alt = "Hermes, your guide to Solana yield: today's top rated routes with their live APY and Safety Score"
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/jpeg"
@@ -45,7 +45,7 @@ const bySafety = (a: YieldRoute, b: YieldRoute) => (b.safety?.score ?? -1) - (a.
 
 async function topRated(): Promise<YieldRoute[]> {
   try {
-    const routes = await YieldAPI.getRoutes(undefined, { revalidate: 60, signal: AbortSignal.timeout(10_000) })
+    const routes = await YieldAPI.getRoutes(undefined, { revalidate: 3600, signal: AbortSignal.timeout(10_000) })
     return routes.filter((route) => route.deposit && isTopRated(route)).sort(bySafety).slice(0, 3)
   } catch {
     return []

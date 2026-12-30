@@ -35,13 +35,13 @@ import banner from "@/public/brand/aurora-banner.jpg"
 import bannerDepth from "@/public/brand/aurora-banner-depth.jpg"
 
 // The landing page: what Hermes is, with the live board, rates, numbers and a real Safety Score breakdown in it.
-// The app itself is at /app. Live data renders on the server, refreshed at most once a minute, so search engines
+// The app itself is at /app. Live data renders on the server, refreshed at most every 15 minutes, so search engines
 // see real numbers. If the API is down, every live part is left out rather than filled in.
-export const revalidate = 60
+export const revalidate = 900
 
 async function liveRoutes(): Promise<YieldRoute[] | null> {
   try {
-    const routes = await YieldAPI.getRoutes(undefined, { revalidate: 60, signal: AbortSignal.timeout(10_000) })
+    const routes = await YieldAPI.getRoutes(undefined, { revalidate: 900, signal: AbortSignal.timeout(10_000) })
     return routes.length > 0 ? routes : null
   } catch {
     return null
@@ -408,6 +408,7 @@ function RateTape({ routes }: { routes: YieldRoute[] }) {
               <li key={`${route.id}-${index}`} aria-hidden={index >= sorted.length || undefined} className="flex items-center whitespace-nowrap">
                 <Link
                   href={routePath(route)}
+                  prefetch={false}
                   tabIndex={index >= sorted.length ? -1 : undefined}
                   className="group flex items-center gap-2.5 py-3.5 pl-6"
                 >
@@ -511,7 +512,7 @@ function LiveNumbers({ routes }: { routes: YieldRoute[] }) {
       </div>
       <p className="mt-3 flex items-center justify-center gap-2 text-center text-small text-muted-foreground">
         <LiveDot />
-        From the chain and the protocols, refreshed every minute
+        From the chain and the protocols, refreshed every 15 minutes
       </p>
     </section>
   )

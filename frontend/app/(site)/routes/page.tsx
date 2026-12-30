@@ -8,9 +8,9 @@ import { LiveDot } from "@/components/site/live-dot"
 import { RouteList, bySafety, percent } from "@/components/site/route-list"
 import { typeLabel } from "@/lib/route-copy"
 
-// Every route Hermes deposits into, by token, each opening its own page. Live on the server, refreshed at most once
-// a minute. If the API is down the list is left out rather than filled in.
-export const revalidate = 60
+// Every route Hermes deposits into, by token, each opening its own page. Live on the server, refreshed at most every
+// 15 minutes. If the API is down the list is left out rather than filled in.
+export const revalidate = 900
 
 export const metadata: Metadata = {
   title: "Solana Yield Routes: Live APYs and Safety Scores · Hermes",
@@ -34,7 +34,7 @@ function kinds(routes: YieldRoute[]): string {
 
 async function liveRoutes(): Promise<YieldRoute[] | null> {
   try {
-    const routes = await YieldAPI.getRoutes(undefined, { revalidate: 60, signal: AbortSignal.timeout(10_000) })
+    const routes = await YieldAPI.getRoutes(undefined, { revalidate: 900, signal: AbortSignal.timeout(10_000) })
     return routes.length > 0 ? routes : null
   } catch {
     return null
@@ -103,7 +103,7 @@ export default async function RoutesIndex() {
       {routes && !isNaN(updated) && (
         <p className="mt-8 flex items-center justify-center gap-2 text-center text-small text-muted-foreground">
           <LiveDot />
-          Read {new Date(updated).toISOString().slice(11, 16)} UTC from the chain and the protocols, refreshed every minute. Sorted
+          Read {new Date(updated).toISOString().slice(11, 16)} UTC from the chain and the protocols, refreshed every 15 minutes. Sorted
           by Safety Score, then APY. The diamond marks Top rated.
         </p>
       )}
