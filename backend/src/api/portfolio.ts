@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import { Router, Request, Response } from 'express';
 import { PublicKey } from '@solana/web3.js';
 import { logger } from '../utils/logger';
@@ -6,6 +7,44 @@ import { markWallet } from '../services/wallets';
 import { pool } from '../services/db';
 import { ROUTES, TOKENS, getRoute } from '../registry/routes';
 import { claimFromBuild, openPass, passHolds } from '../services/history-pass';
+import { clientKey } from './rate-limit';
+import { chainHistory, hermesBuilt, symbolsFor } from '../services/wallet-history';
+
+// History is open to the connected wallet (owner's call, 31 Dec 2026), like a block explorer: every successful
+// transaction of the wallet, read from the chain (services/wallet-history.ts), Hermes's own ones labelled. So nobody can walk Hermes for many wallets' activity, one visitor reads at most 5 different wallets an
+// hour (more pages of the same wallet don't count). A wallet with a pass (a sign-in or a transaction made there) is
+// never counted. Kept in memory as a hash of the visitor, gone within the hour.
+const HISTORY_WALLETS_PER_HOUR = Number(process.env.HISTORY_WALLETS_PER_HOUR || 5);
+// Two more caps, so scraping stays slow even from many addresses: 20 page loads per visitor in 10 minutes, and 500
+// different wallets an hour across every visitor without a pass (a wallet's own owner, with a pass, is never held)
+const HISTORY_PAGES_PER_10_MIN = 20;
+const HISTORY_WALLETS_ALL_PER_HOUR = Number(process.env.HISTORY_WALLETS_ALL_PER_HOUR || 500);
+const historyPages = new Map<string, number[]>();
+let historyAll = { since: Date.now(), wallets: new Set<string>() };
+const historyLooks = new Map<string, { since: number; wallets: Set<string> }>();
+function historyAllowed(visitor: string, address: string): boolean {
+  const now = Date.now();
+  const key = createHash('sha256').update(visitor).digest('base64url');
+  let entry = historyLooks.get(key);
+  if (!entry || now - entry.since > 3_600_000) {
+    entry = { since: now, wallets: new Set() };
+    historyLooks.set(key, entry);
+  }
+  if (historyLooks.size > 50_000) for (const [k, v] of historyLooks) if (now - v.since > 3_600_000) historyLooks.delete(k);
+  const pages = (historyPages.get(key) ?? []).filter((at) => now - at < 600_000);
+  if (pages.length >= HISTORY_PAGES_PER_10_MIN) return false;
+  if (now - historyAll.since > 3_600_000) historyAll = { since: now, wallets: new Set() };
+  if (!entry.wallets.has(address)) {
+    if (entry.wallets.size >= HISTORY_WALLETS_PER_HOUR) return false;
+    if (!historyAll.wallets.has(address) && historyAll.wallets.size >= HISTORY_WALLETS_ALL_PER_HOUR) return false;
+    entry.wallets.add(address);
+    historyAll.wallets.add(address);
+  }
+  pages.push(now);
+  historyPages.set(key, pages);
+  if (historyPages.size > 50_000) for (const [k, v] of historyPages) if (!v.some((at) => now - at < 600_000)) historyPages.delete(k);
+  return true;
+}
 
 const router = Router();
 
@@ -136,55 +175,46 @@ router.get('/:address/history', async (req: Request, res: Response) => {
   }
   res.set('Cache-Control', 'no-store');
   // Only the wallet's owner: a pass from a signed text (services/history-pass.ts)
-  if (!passHolds(address, req.get('x-history-pass') ?? undefined)) {
-    return res.status(401).json({ success: false, error: 'Sign with your wallet to see your history.', code: 'sign_required' });
+  if (!passHolds(address, req.get('x-history-pass') ?? undefined) && !historyAllowed(clientKey(req), address)) {
+    return res.status(429).json({ success: false, error: 'Too many wallets looked up from here. Try again in an hour.' });
   }
-  if (!pool) return res.json({ success: true, history: null });
-  const before = Number(req.query.before);
-  const limit = 30;
+  const before = typeof req.query.before === 'string' && /^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(req.query.before) ? req.query.before : undefined;
   try {
-    const { rows } = await pool.query(
-      `select t.id, t.kind, t.route_id, t.from_route_id, t.token, t.requested_amount, t.verified_amount,
-              coalesce(t.verified_usd, t.usd_value)::float as usd, t.status, t.signature, t.failure_reason, t.source,
-              coalesce(t.block_time, t.created_at) as at,
-              coalesce((select json_agg(json_build_object('mint', x.token_mint, 'amount', x.amount_decimal::float, 'direction', x.direction))
-                          from transaction_transfers x where x.transaction_id = t.id), '[]'::json) as moved
-         from transactions t join wallets w on w.id = t.wallet_id
-        where w.address = $1 and t.signature is not null and t.status in ('confirmed', 'finalized', 'failed')
-          and ($2::bigint is null or t.id < $2)
-        order by t.id desc limit $3`,
-      [address, Number.isFinite(before) && before > 0 ? before : null, limit + 1]
-    );
-    const items = rows.slice(0, limit).map((row) => {
-      const route = getRoute(row.route_id);
-      const from = row.from_route_id ? getRoute(row.from_route_id) : undefined;
+    const page = await chainHistory(address, before);
+    const built = await hermesBuilt(page.items.map((item) => item.signature));
+    const names = await symbolsFor(page.items.flatMap((item) => item.moved.map((entry) => entry.mint)).filter((mint) => !SYMBOLS.has(mint)));
+    const SOL = 'So11111111111111111111111111111111111111112';
+    const known = (mint: string) => SYMBOLS.has(mint) || !!names.get(mint);
+    // Spam: something only arrived, and all of it is an unverified token or a speck of SOL (dust sent to be seen)
+    const spam = (item: (typeof page.items)[number]) =>
+      !built.has(item.signature) &&
+      item.read &&
+      item.moved.every((entry) => entry.direction === 'in') &&
+      item.moved.every((entry) => (entry.mint === SOL ? entry.amount < 0.001 : !known(entry.mint)));
+    const items = page.items.filter((item) => !spam(item)).map((item) => {
+      const hermes = built.get(item.signature);
+      const route = hermes?.route_id ? getRoute(hermes.route_id) : undefined;
+      const from = hermes?.from_route_id ? getRoute(hermes.from_route_id) : undefined;
+      const outs = item.moved.filter((entry) => entry.direction === 'out').length;
+      const ins = item.moved.length - outs;
       return {
-        id: String(row.id),
-        action: ACTIONS[row.kind] ?? 'Transaction',
-        kind: row.kind,
+        id: item.signature,
+        action: hermes ? (ACTIONS[hermes.kind] ?? 'Transaction') : !item.read ? 'Transaction' : outs && ins ? 'Swap' : ins ? 'Received' : 'Sent',
+        viaHermes: !!hermes,
         route: route ? { id: route.id, name: route.name, protocol: route.protocol } : null,
         from: from ? { id: from.id, name: from.name, protocol: from.protocol } : null,
-        token: row.token,
-        amount: Number(row.verified_amount ?? row.requested_amount),
-        usd: row.usd === null ? null : Number(row.usd),
-        moved: (row.moved as { mint: string; amount: number; direction: string }[])
-          .filter((entry) => entry.amount !== 0)
-          .map((entry) => ({
-            symbol: SYMBOLS.get(entry.mint) ?? null,
-            mint: entry.mint,
-            amount: Math.abs(entry.amount),
-            direction: entry.direction,
-          })),
-        state: row.status === 'failed' ? 'failed' : 'landed',
-        signature: row.signature as string,
-        at: new Date(row.at).toISOString(),
-        app: row.source === 'android' ? 'android' : row.source === 'web' ? 'web' : null,
+        usd: hermes?.usd === null || hermes?.usd === undefined ? null : Number(hermes.usd),
+        moved: item.moved.map((entry) => ({
+          symbol: SYMBOLS.get(entry.mint) ?? names.get(entry.mint) ?? null,
+          mint: entry.mint,
+          amount: entry.amount,
+          direction: entry.direction,
+        })),
+        signature: item.signature,
+        at: item.at,
       };
     });
-    return res.json({
-      success: true,
-      history: { items, next: rows.length > limit ? items[items.length - 1].id : null, since: '2026-12-14' },
-    });
+    return res.json({ success: true, history: { items, next: page.next } });
   } catch (error) {
     logger.warn(`History read failed: ${error instanceof Error ? error.message : error}`);
     return res.status(502).json({ success: false, error: "Your history didn't load. Try again." });
