@@ -1,33 +1,26 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { useMobileWallet } from '@wallet-ui/react-native-kit'
-import { useEffect, useState } from 'react'
 import { Linking, Pressable, View } from 'react-native'
 
 import { HERMES_API, type WalletHistoryItem } from './api'
-import { forgetPass, onPass, passFromSignature, storedPass } from './history-pass'
+import { storedPass } from './history-pass'
 import { amountText, usdText } from './format'
 import { type, useTheme } from './theme'
 import { Button, Logo, Plaque, SectionHead, Txt } from './ui'
 
-// What the wallet did through Hermes, as on the website's Portfolio: deposits, splits, withdrawals, Reroutes, swaps,
-// gifts and claims that reached the chain, newest first, each opening its transaction on Solscan. Hermes's record
-// began on 14 Dec 2026, so nothing before it shows.
+// Every successful transaction of the connected wallet, as on the website's Portfolio: read from the chain, newest
+// first, each opening on Solscan; Hermes's own ones carry their route and Hermes's tag. Spam airdrops are left out.
 //
-// Only the wallet's owner sees it: the wallet signs a short text once (no transaction, no fee), Hermes checks it and
-// hands back a pass for 7 days, kept on this phone. Without it the API shows nothing.
+// Open to the connected wallet, like a block explorer: it shows only what the chain shows, and the API lets one visitor
+// read only a few wallets an hour (backend/src/api/portfolio.ts).
 
-class SignRequired extends Error {}
-
-async function page(address: string, pass: string, before?: string) {
+async function page(address: string, before?: string) {
+  // A pass from a sign-in or a transaction made here keeps this wallet out of the per-visitor limit
+  const pass = storedPass(address)
   const res = await fetch(`${HERMES_API}/api/portfolio/${address}/history${before ? `?before=${before}` : ''}`, {
-    headers: { accept: 'application/json', 'x-history-pass': pass },
+    headers: { accept: 'application/json', ...(pass ? { 'x-history-pass': pass } : {}) },
   })
-  if (res.status === 401) {
-    forgetPass(address)
-    throw new SignRequired()
-  }
   const json = await res.json().catch(() => ({}))
-  if (!res.ok || !json?.success) throw new Error(json?.error ?? "Your history didn't load.")
+  if (!res.ok || !json?.success) throw new Error(json?.error ?? 'Your history didn’t load. Pull down to try again.')
   return json.history as { items: WalletHistoryItem[]; next: string | null } | null
 }
 
@@ -39,14 +32,24 @@ function when(at: string): string {
   return `${date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}, ${time}`
 }
 
+// Enough digits to read a small amount (0.00042 USDC); a token Jupiter doesn't verify shows as its shortened mint
+function moveText(entry: WalletHistoryItem['moved'][number]): string {
+  const symbol = entry.symbol ?? `${entry.mint.slice(0, 4)}…${entry.mint.slice(-4)}`
+  const digits = entry.symbol === 'SOL' ? 4 : 2
+  const text =
+    entry.amount > 0 && entry.amount < 10 ** -digits
+      ? entry.amount.toLocaleString(undefined, { maximumSignificantDigits: 3 })
+      : amountText(entry.amount, digits)
+  return `${text} ${symbol}`
+}
+
 function movedText(item: WalletHistoryItem): string {
   const side = (direction: 'in' | 'out', sign: string) =>
     item.moved
-      .filter((entry) => entry.direction === direction && entry.symbol)
-      .map((entry) => `${sign}${amountText(entry.amount, entry.symbol === 'SOL' ? 4 : 2)} ${entry.symbol}`)
+      .filter((entry) => entry.direction === direction)
+      .map((entry) => `${sign}${moveText(entry)}`)
       .join(', ')
-  const text = [side('out', '−'), side('in', '+')].filter(Boolean).join(' → ')
-  return text || `${amountText(item.amount, item.token === 'SOL' ? 4 : 2)} ${item.token}`
+  return [side('out', '−'), side('in', '+')].filter(Boolean).join(' → ') || 'Open on Solscan to see it'
 }
 
 function title(item: WalletHistoryItem): string {
@@ -56,80 +59,31 @@ function title(item: WalletHistoryItem): string {
 
 export function PortfolioHistory({ address }: { address: string }) {
   const { c } = useTheme()
-  const { signMessage } = useMobileWallet()
-  const [pass, setPass] = useState<string | null>(() => storedPass(address))
-  const [signing, setSigning] = useState(false)
-  const [signError, setSignError] = useState<string | null>(null)
-  // A pass that arrives while Portfolio is open (a sign-in, a transaction that just landed) opens History at once
-  useEffect(() => {
-    return onPass((from) => from === address && setPass(storedPass(address)))
-  }, [address])
   const history = useInfiniteQuery({
-    queryKey: ['hermes', 'history', address, pass],
-    enabled: !!pass,
-    retry: (count, error) => !(error instanceof SignRequired) && count < 2,
-    queryFn: async ({ pageParam }) => {
-      try {
-        return await page(address, pass!, pageParam)
-      } catch (error) {
-        if (error instanceof SignRequired) setPass(null)
-        throw error
-      }
-    },
+    queryKey: ['hermes', 'history', address],
+    queryFn: ({ pageParam }) => page(address, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page?.next ?? undefined,
   })
   const items = history.data?.pages.flatMap((entry) => entry?.items ?? []) ?? []
 
-  const sign = async () => {
-    setSigning(true)
-    setSignError(null)
-    try {
-      const message = `Hermes: show my history\nWallet: ${address}\nIssued: ${new Date().toISOString()}`
-      const signed = await signMessage(new TextEncoder().encode(message))
-      // Some wallets hand back the text with the signature after it: the signature is the last 64 bytes
-      await passFromSignature(address, message, signed.slice(-64))
-    } catch (error) {
-      const text = error instanceof Error ? error.message : ''
-      setSignError(
-        /reject|declin|denied|cancel/i.test(text)
-          ? 'You declined in your wallet. Nothing was shared.'
-          : text || 'Signing didn’t finish. Try again.',
-      )
-    } finally {
-      setSigning(false)
-    }
-  }
-
   return (
     <View style={{ gap: 12, marginTop: 8 }}>
       <SectionHead eyebrow="History" />
       <Plaque innerStyle={{ gap: 4 }}>
-        <Txt muted style={type.micro}>
-          Since 14 Dec 2026
-        </Txt>
-        {!pass ? (
-          <View style={{ gap: 10 }}>
-            <Txt muted style={type.small}>
-              Only you can see your history. Sign a short message with your wallet to show it. It’s not a transaction:
-              nothing moves and there’s no fee.
-            </Txt>
-            <Button kind="soft" size={36} style={{ alignSelf: 'flex-start' }} onPress={() => void sign()}>
-              {signing ? 'Waiting for your wallet…' : 'Sign to see your history'}
-            </Button>
-            {signError ? <Txt style={{ ...type.small, color: c.destructive }}>{signError}</Txt> : null}
-          </View>
-        ) : history.isLoading ? (
+        {history.isLoading ? (
           <Txt muted style={type.small}>
             Loading…
           </Txt>
         ) : history.isError ? (
           <Txt muted style={type.small}>
-            Your history didn’t load. Pull down to try again.
+            {history.error instanceof Error
+              ? history.error.message
+              : 'Your history didn’t load. Pull down to try again.'}
           </Txt>
         ) : items.length === 0 ? (
           <Txt muted style={type.small}>
-            Nothing yet. Every deposit, withdrawal, Reroute and swap you make through Hermes shows here.
+            Nothing yet. Every transaction this wallet makes shows here.
           </Txt>
         ) : (
           items.map((item) => (
@@ -160,9 +114,11 @@ export function PortfolioHistory({ address }: { address: string }) {
                 </Txt>
               </View>
               <View style={{ alignItems: 'flex-end', gap: 2 }}>
-                <Txt style={{ ...type.small, color: item.state === 'failed' ? c.destructive : c.muted }}>
-                  {item.state === 'failed' ? 'Failed' : item.usd !== null ? usdText(item.usd) : 'Landed'}
-                </Txt>
+                {item.viaHermes ? (
+                  <Txt muted style={type.micro}>
+                    {item.usd !== null ? `${usdText(item.usd)} · Hermes` : 'Hermes'}
+                  </Txt>
+                ) : null}
                 <Txt muted style={type.micro}>
                   {when(item.at)}
                 </Txt>

@@ -503,13 +503,11 @@ export const Hermes = {
 export interface WalletHistoryItem {
   id: string
   action: string
+  viaHermes: boolean
   route: { id: string; name: string } | null
   from: { id: string; name: string } | null
-  token: string
-  amount: number
   usd: number | null
-  moved: { symbol: string | null; amount: number; direction: 'in' | 'out' }[]
-  state: 'landed' | 'failed'
+  moved: { symbol: string | null; mint: string; amount: number; direction: 'in' | 'out' }[]
   signature: string
   at: string
 }

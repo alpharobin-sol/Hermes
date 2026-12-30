@@ -22,7 +22,7 @@ const EXPENSIVE_GLOBAL = Number(process.env.RATE_LIMIT_EXPENSIVE_GLOBAL || 1200)
 
 // The visitor behind Cloudflare, or the socket IP otherwise. ipKeyGenerator collapses IPv6 to a /64 so a single
 // client can't walk a whole range to get a fresh limit each request.
-function clientKey(req: Request): string {
+export function clientKey(req: Request): string {
   const forwarded = req.headers['cf-connecting-ip'];
   const cfip = Array.isArray(forwarded) ? forwarded[0] : forwarded;
   return ipKeyGenerator(cfip || req.ip || 'unknown');

@@ -79,22 +79,19 @@ export default function PortfolioDocs() {
       </Section>
       <Section slug="portfolio" id="history">
         <p>
-          History, under your positions, lists everything you did through Hermes that reached the chain, newest first:
-          deposits, split deposits, withdrawals, Reroutes, swaps (the swap in a Pay with, or in a withdrawal into
-          another token), gifts sent and gifts claimed.
+          History, under your positions, lists every successful transaction of the wallet you connect, newest first,
+          read from the chain: what left your wallet and what arrived, and when. The ones you made through Hermes
+          (deposits, withdrawals, Reroutes, Pay with swaps, gifts and claims) carry their route and Hermes&apos;s tag;
+          the rest are named by what moved: Swap, Received or Sent. Tap a line to open it on Solscan.
         </p>
         <p>
-          Each line says what left your wallet and what arrived, its value in dollars when Hermes built it, and when.
-          A transaction that failed on the chain says so. Tap a line to open it on Solscan. A transaction you never
-          signed doesn&apos;t show.
+          Spam is left out: tokens airdropped to get your attention, and specks of SOL sent the same way. A token that
+          Jupiter doesn&apos;t verify shows as its address, never the name it claims, since fake tokens copy real names.
         </p>
         <p>
-          Only you can see it, and it usually takes nothing extra. Wallets that can sign in (Phantom, Solflare and
-          most others) prove the wallet is yours as they connect, in the same approval. Any deposit, withdrawal or
-          Reroute you make through Hermes proves it too, once it lands. Only if neither has happened on that browser
-          or phone does History ask you to sign a short message: not a transaction, nothing moves and there&apos;s no
-          fee. The proof lasts 7 days there. History starts on 14 December 2026, when Hermes began keeping these
-          records.
+          There&apos;s nothing to sign. Like a block explorer, History shows only what the chain already shows, and
+          Hermes lets one visitor look up only a few wallets an hour, so nobody can use it to go through many
+          wallets.
         </p>
       </Section>
     </>
