@@ -442,6 +442,11 @@ export const Hermes = {
     })),
   // What the wallet holds in each route Hermes lists. The address goes to Hermes for this read only and isn't stored.
   // What Hermes's route choice saved this wallet on deposits that landed, against the next best path it quoted
+  walletHistory: (address: string, before?: string) =>
+    get<{ items: WalletHistoryItem[]; next: string | null } | null>(
+      `/api/portfolio/${address}/history${before ? `?before=${before}` : ''}`,
+      (json) => json.history,
+    ),
   saved: (address: string) =>
     get<{ usd: number; routed: number; deposits: number } | null>(
       `/api/portfolio/${address}/saved`,
@@ -493,4 +498,19 @@ export const Hermes = {
       body: JSON.stringify({ id, signature, via: 'wallet' }),
     }).catch(() => undefined)
   },
+}
+
+// What a wallet did through Hermes that reached the chain (GET /api/portfolio/:address/history)
+export interface WalletHistoryItem {
+  id: string
+  action: string
+  route: { id: string; name: string } | null
+  from: { id: string; name: string } | null
+  token: string
+  amount: number
+  usd: number | null
+  moved: { symbol: string | null; amount: number; direction: 'in' | 'out' }[]
+  state: 'landed' | 'failed'
+  signature: string
+  at: string
 }
