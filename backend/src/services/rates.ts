@@ -1,3 +1,4 @@
+import { recordSupply } from './supply-history';
 import axios from 'axios';
 import axiosRetry from 'axios-retry';
 import { Connection, PublicKey } from '@solana/web3.js';
@@ -558,6 +559,7 @@ const jupiterLendRates = rateSource('Jupiter Lend', async () => {
 const hastraRates = rateSource('Hastra on chain', async () => {
   const state = await readPrime(connection);
   const deposits = state.supply * state.price;
+  void recordSupply('perena-usd-star', state.supply);
   let apy: number | undefined;
   let source: string | undefined;
   let apyWindow: string | undefined;

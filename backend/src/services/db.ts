@@ -47,6 +47,15 @@ const SCHEMA = `
   );
   alter table rate_snapshots add column if not exists safety_score double precision;
 
+  -- A token's supply at each UTC day's close, for routes whose deposits are a token's whole supply (services/supply-history.ts)
+  create table if not exists supply_history (
+    route_id text not null,
+    day date not null,
+    supply double precision not null,
+    source text not null,
+    primary key (route_id, day)
+  );
+
   create table if not exists app_settings (
     key text primary key,
     value text not null
