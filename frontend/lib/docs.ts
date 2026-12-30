@@ -424,9 +424,10 @@ export const DOC_GROUPS: DocGroup[] = [
         icon: MessageCircle,
         sections: [
           { id: "channels", title: "Where to find Hermes" },
+          { id: "security", title: "Report a security bug" },
           { id: "tala", title: "Tala" },
         ],
-        keywords: "support telegram tala x twitter email partnerships seed phrase scam",
+        keywords: "security bug vulnerability report disclosure support telegram tala x twitter email partnerships seed phrase scam",
       },
     ],
   },
