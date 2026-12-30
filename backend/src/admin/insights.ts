@@ -382,6 +382,7 @@ export interface TxRow {
   verifiedAt: string | null;
   attempts: number;
   failure: string | null;
+  stop: { step: string; result: string; cause: string | null; reason: string | null; wallet: string | null; device: string | null; at: string | null } | null;
   sentVia: string | null;
   source: string | null; // android, web, or null when it wasn't recorded
   landedSeconds: number | null;
@@ -423,6 +424,17 @@ function txRow(row: Record<string, any>): TxRow {
     verifiedAt: iso(row.verified_at),
     attempts: num(row.verify_attempts),
     failure: row.failure_reason ?? null,
+    stop: row.stop_result
+      ? {
+          step: row.stop_step,
+          result: row.stop_result,
+          cause: row.stop_cause ?? null,
+          reason: row.stop_reason ?? null,
+          wallet: row.stop_wallet ?? null,
+          device: row.stop_device ?? null,
+          at: iso(row.stopped_at),
+        }
+      : null,
     sentVia: row.sent_via ?? null,
     source: row.source ?? null,
     // Build to landing, signing included; a wallet that waited counts its wait
@@ -772,7 +784,7 @@ export async function walletProfile(address: string, before: number | null) {
   if (!wallet) return null;
   const id = wallet.id;
 
-  const [summary, statuses, protocols, protocolEvents, assets, apps, timeline, transactions, transfers] = await Promise.all([
+  const [summary, statuses, protocols, protocolEvents, assets, apps, timeline, transactions, transfers, card] = await Promise.all([
     pool!.query(`select ${txSums()}, count(*) as transactions from transactions t where t.wallet_id = $1`, [id]),
     pool!.query(`select t.status, count(*) as n from transactions t where t.wallet_id = $1 group by 1`, [id]),
     pool!.query(
@@ -808,6 +820,29 @@ export async function walletProfile(address: string, before: number | null) {
        join transactions t on t.id = tt.transaction_id where t.wallet_id = $1 order by tt.transaction_id desc limit 400`,
       [id]
     ),
+    // The score card: where it ranks among users by first seen, how many days it came, and its milestones
+    pool!.query(
+      `select
+         (select count(*) + 1 from wallets o where o.network = w.network and o.class = 'user' and o.first_seen_at < w.first_seen_at) as rank,
+         (select count(*) from wallets o where o.network = w.network and o.class = 'user') as users,
+         (select count(distinct d) from (
+            select (received_at at time zone 'UTC')::date as d from activity_events where wallet_id = w.id and source <> 'api'
+            union select (created_at at time zone 'UTC')::date from transactions where wallet_id = w.id) days) as days_active,
+         (select count(distinct session_id) from activity_events where wallet_id = w.id and session_id is not null) as visits,
+         (select min(created_at) from transactions where wallet_id = w.id and kind in (${list(DEPOSIT_KINDS)}) and status in (${list(OK)})) as first_deposit_at,
+         (select count(*) from transactions where wallet_id = w.id and kind in (${list(DEPOSIT_KINDS)}) and status in (${list(OK)})) as deposits,
+         (select count(*) from transactions where wallet_id = w.id and kind = '${REROUTE_KIND}' and status in (${list(OK)})) as reroutes,
+         (select count(*) from transactions where wallet_id = w.id and kind = 'gift' and status in (${list(OK)})) as gifts,
+         (select count(*) from transactions where wallet_id = w.id and kind = 'claim' and status in (${list(OK)})) as claims,
+         (select count(*) from transactions where wallet_id = w.id and stop_result = 'declined') as declined,
+         (select count(*) from transactions where wallet_id = w.id and status in ('abandoned', 'expired', 'failed')) as stopped,
+         (select count(*) from activity_events where wallet_id = w.id and event_name = 'alerts_enabled') as alerts,
+         (select array_agg(distinct s) from (
+            select source as s from transactions where wallet_id = w.id and source is not null
+            union select source from activity_events where wallet_id = w.id and source in ('web', 'android')) src) as sources
+       from wallets w where w.id = $1`,
+      [id]
+    ),
   ]);
 
   const transfersBy = new Map<number, { mint: string; amount: number; direction: string }[]>();
@@ -827,6 +862,10 @@ export async function walletProfile(address: string, before: number | null) {
     network: wallet.network as string,
     class: wallet.class as string,
     classNote: (wallet.class_note as string | null) ?? null,
+    tags: (wallet.tags as string[] | null) ?? [],
+    tagsNote: (wallet.tags_note as string | null) ?? null,
+    card: cardOf(card.rows[0], wallet.first_seen_at),
+    story: storyOf(events, transactions.rows.map(txRow)),
     firstSeen: iso(wallet.first_seen_at)!,
     lastActive: iso(wallet.last_active_at)!,
     summary: {
@@ -853,6 +892,134 @@ export async function walletProfile(address: string, before: number | null) {
     transactions: transactions.rows.map((row) => ({ ...txRow(row), transfers: transfersBy.get(Number(row.id)) ?? [] })),
     explorer: `https://solscan.io/account/${wallet.address}${wallet.network === 'devnet' ? '?cluster=devnet' : ''}`,
   };
+}
+
+function cardOf(row: Record<string, any> | undefined, firstSeen: Date) {
+  const firstDeposit = row?.first_deposit_at ? new Date(row.first_deposit_at) : null;
+  return {
+    // Its place among users by first seen; null for an internal or test wallet's own count
+    rank: num(row?.rank),
+    users: num(row?.users),
+    daysActive: num(row?.days_active),
+    visits: num(row?.visits),
+    firstDepositAt: iso(firstDeposit),
+    // From the first time Hermes saw the wallet to its first deposit that landed
+    secondsToFirstDeposit: firstDeposit ? Math.max(0, Math.round((firstDeposit.getTime() - new Date(firstSeen).getTime()) / 1000)) : null,
+    deposits: num(row?.deposits),
+    reroutes: num(row?.reroutes),
+    gifts: num(row?.gifts),
+    claims: num(row?.claims),
+    declined: num(row?.declined),
+    stopped: num(row?.stopped),
+    alerts: num(row?.alerts) > 0,
+    sources: ((row?.sources as string[] | null) ?? []).filter(Boolean).sort(),
+  };
+}
+
+const KIND_WORD: Record<string, string> = {
+  deposit: 'deposit',
+  split: 'split deposit',
+  withdraw: 'withdrawal',
+  move: 'Reroute',
+  'move-out': 'Reroute',
+  gift: 'claim link',
+  claim: 'claim',
+};
+const STOP_WORD: Record<string, string> = {
+  declined: 'declined it in the wallet',
+  'sign-failed': 'the wallet failed to sign',
+  'wallet-failed': "the wallet's send failed",
+  failed: "the wallet's send failed",
+  'send-failed': "Hermes's send failed",
+  refused: "the network's test run refused it",
+  'not-landed': 'it never landed',
+  'no-answer': 'the wallet never answered',
+};
+
+/**
+ * What a wallet did, read as a story, oldest first: one line per visit or day, its steps joined by arrows. Built from
+ * the events it sent (after Accept All, or from the app) and every transaction Hermes built for it.
+ */
+function storyOf(events: EventRow[], txs: TxRow[]): { day: string; steps: string[] }[] {
+  type Step = { at: string; text: string; key: string };
+  const steps: Step[] = [];
+  for (const e of events) {
+    if (e.source === 'api') continue;
+    const route = e.route ? (getRoute(e.route)?.name ?? e.route) : '';
+    const text =
+      e.name === 'wallet_connected'
+        ? `Connected ${String(e.properties.walletApp ?? 'a wallet')}`
+        : e.name === 'wallet_disconnected'
+          ? 'Disconnected'
+          : e.name === 'opportunity_viewed'
+            ? `Opened ${route}`
+            : e.name === 'protocol_detail_viewed'
+              ? `Read ${route}'s ${e.properties.part === 'why' ? 'score' : 'details'}`
+              : e.name === 'amount_entered'
+                ? `Typed ${e.amount ?? ''} ${e.token ?? ''}`.replace(/\s+/g, ' ').trim()
+                : e.name === 'quote_requested'
+                  ? `Reviewed a ${KIND_WORD[String(e.properties.kind)] ?? String(e.properties.kind)}${route ? ` into ${route}` : ''}`
+                  : e.name === 'quote_rejected'
+                    ? 'Closed the review unsigned'
+                    : e.name === 'portfolio_viewed'
+                      ? 'Checked Portfolio'
+                      : e.name === 'alerts_enabled'
+                        ? 'Turned on alerts'
+                        : e.name === 'page_viewed'
+                          ? ''
+                          : '';
+    if (text) steps.push({ at: e.at, text, key: text });
+  }
+  for (const t of txs) {
+    const kind = KIND_WORD[t.kind] ?? t.kind;
+    const name = getRoute(t.route)?.name ?? t.route;
+    const into = t.kind === 'withdraw' ? ` from ${name}` : ` into ${name}`;
+    const amount = `${Number(t.requested.toPrecision(6))} ${t.token}`;
+    const end =
+      t.status === 'confirmed' || t.status === 'finalized'
+        ? `${kind[0].toUpperCase()}${kind.slice(1)} of ${amount}${into} landed`
+        : t.stop
+          ? `Built a ${kind} of ${amount}${into}, then ${STOP_WORD[t.stop.result] ?? t.stop.result}${t.stop.wallet && t.stop.wallet !== 'unknown' ? ` (${t.stop.wallet})` : ''}`
+          : t.status === 'failed'
+            ? `A ${kind} of ${amount}${into} failed on chain`
+            : t.status === 'abandoned' || t.status === 'expired'
+              ? `Built a ${kind} of ${amount}${into}, never signed`
+              : `Built a ${kind} of ${amount}${into}, waiting`;
+    steps.push({ at: t.createdAt, text: end, key: end });
+  }
+  steps.sort((a, b) => a.at.localeCompare(b.at));
+  // Repeats in a row read once ("Opened jito" three times is one step)
+  const lines: { day: string; steps: string[] }[] = [];
+  let lastAt = 0;
+  for (const step of steps) {
+    const at = new Date(step.at).getTime();
+    const day = step.at.slice(0, 10);
+    const line = lines[lines.length - 1];
+    // A gap of more than 30 minutes starts a new line, as a new visit does
+    if (!line || at - lastAt > 30 * 60 * 1000 || line.day !== day) lines.push({ day, steps: [step.text] });
+    else if (line.steps[line.steps.length - 1] !== step.text) line.steps.push(step.text);
+    lastAt = at;
+  }
+  return lines.reverse().slice(0, 60);
+}
+
+export const tagsSchema = z.object({
+  tags: z.array(z.string().trim().toLowerCase().min(1).max(30).regex(/^[\w .+-]+$/)).max(12),
+  note: z.string().trim().max(500).nullable().optional(),
+});
+
+export async function walletTags(address: string): Promise<{ tags: string[]; note: string | null } | null> {
+  const row = (await pool!.query(`select tags, tags_note from wallets where address = $1 and network = $2`, [address, solanaNetwork()])).rows[0];
+  return row ? { tags: row.tags ?? [], note: row.tags_note ?? null } : null;
+}
+
+export async function setWalletTags(address: string, value: z.infer<typeof tagsSchema>): Promise<void> {
+  await pool!.query(`update wallets set tags = $3, tags_note = $4 where address = $1 and network = $2`, [
+    address,
+    solanaNetwork(),
+    [...new Set(value.tags.map((tag) => tag.trim().toLowerCase()).filter(Boolean))],
+    value.note || null,
+  ]);
 }
 
 export const classSchema = z.object({

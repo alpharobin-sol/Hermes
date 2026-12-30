@@ -35,6 +35,19 @@ const SORTS = ['safety', 'apy', 'match'] as const;
 export const CLIENT_EVENTS: Record<string, { category: Category; fields: Record<string, Field> }> = {
   wallet_connected: { category: 'wallet', fields: { walletApp: { kind: 'text', max: 40, pattern: /^[\w .+-]+$/, optional: true } } },
   wallet_disconnected: { category: 'wallet', fields: {} },
+  // A visit's first page (29 Dec 2026): the site that sent it (its domain alone), its ref and UTM tags, and the page it
+  // landed on (the path alone, no query or #). Sent once per visit, after Accept All.
+  visit_started: {
+    category: 'discovery',
+    fields: {
+      referrer: { kind: 'text', max: 80, pattern: /^[a-z0-9.-]+$/, optional: true },
+      ref: { kind: 'text', max: 60, pattern: /^[\w.+-]+$/, optional: true },
+      utmSource: { kind: 'text', max: 60, pattern: /^[\w .+-]+$/, optional: true },
+      utmMedium: { kind: 'text', max: 60, pattern: /^[\w .+-]+$/, optional: true },
+      utmCampaign: { kind: 'text', max: 60, pattern: /^[\w .+-]+$/, optional: true },
+      landing: { kind: 'text', max: 120, pattern: /^\/[\w./-]*$/ },
+    },
+  },
   page_viewed: { category: 'discovery', fields: { page: { kind: 'enum', values: ['app', 'portfolio', 'settings'] } } },
   opportunity_list_viewed: {
     category: 'discovery',

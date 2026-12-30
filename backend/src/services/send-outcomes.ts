@@ -160,6 +160,18 @@ export async function recordSendOutcome(report: OutcomeReport): Promise<'ok' | '
       while (jitoAttempts.length && (jitoAttempts[0].at < Date.now() - JITO_WINDOW_MS || jitoAttempts.length > 200)) jitoAttempts.shift();
     }
     if (verified && report.step === 'wallet-send') walletsRead = 0;
+    // A send that stopped short is kept on its transaction's record, so the admin shows why that one never landed
+    const stopped = !['landed', 'accepted', 'sent'].includes(report.result) && report.step !== 'jito';
+    if (stopped && report.id) {
+      await pool!
+        .query(
+          `update transactions set stop_step = $2, stop_result = $3, stop_cause = $4, stop_reason = nullif($5, ''),
+             stop_wallet = $6, stop_device = $7, stopped_at = now(), updated_at = now()
+           where build_id = $1 and status in ('initiated', 'signature_received', 'expired', 'abandoned', 'failed')`,
+          [report.id, report.step, report.result, cause, reason, wallet, report.device]
+        )
+        .catch((error) => logger.info(`Send stop not kept on its record: ${error instanceof Error ? error.message : error}`));
+    }
     if (report.result !== 'landed' && report.result !== 'accepted' && report.result !== 'sent') {
       logger.info(`Send ${report.step} ${report.result} (${cause}) ${report.kind} ${report.routeId} ${wallet} ${report.device}${reason ? `: ${reason}` : ''}`);
     }

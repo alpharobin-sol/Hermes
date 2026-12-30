@@ -9,6 +9,7 @@ import {
   eventLabel,
   KIND_LABEL,
   query,
+  stopLabel,
   TX_STATUS_LABEL,
   type InsightTx,
   type TransactionDetail,
@@ -343,6 +344,11 @@ function List({
                 <span className="flex flex-col gap-0.5">
                   <StatusBadge status={tx.status} />
                   {tx.amountMismatch && <Badge tone="warning">Amount off</Badge>}
+                  {tx.stop && (
+                    <span className="block max-w-[16rem] truncate text-micro text-muted-foreground" title={tx.stop.reason ?? undefined}>
+                      {stopLabel(tx.stop)}
+                    </span>
+                  )}
                 </span>
               </Td>
               <Td>
@@ -477,6 +483,12 @@ function Detail({ id, book, onClose, onChanged }: { id: string; book: ReturnType
         <>
           <Facts items={fields} className="md:grid-cols-3 xl:grid-cols-4" />
           {data.failure && <Notice tone="critical">{data.failure}</Notice>}
+          {data.stop && (
+            <Notice tone={data.stop.result === "declined" ? "info" : "warning"}>
+              {stopLabel(data.stop)}
+              {data.stop.reason ? `: ${data.stop.reason}` : ""}
+            </Notice>
+          )}
 
           <div className={`grid grid-cols-[minmax(0,1fr)] ${GUTTER} xl:grid-cols-2`}>
             <section className="min-w-0">
