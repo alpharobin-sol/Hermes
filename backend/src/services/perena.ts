@@ -46,7 +46,7 @@ function vaultClient(connection: Connection): VaultClient {
 }
 
 export interface PerenaState {
-  price: number; // USDC per USD*
+  price: number; // USDC per USD*, from the vault's accounting (Perena's API if the vault can't be read)
   apy: number; // Perena's 7-day APY, in percent
   supply: number; // USD* in existence
   burnFeeBps: number;
@@ -67,7 +67,10 @@ export async function readPerena(connection: Connection): Promise<PerenaState> {
     vaultClient(connection).account.fetchVault(address(PERENA_VAULT.toBase58())),
     connection.getAccountInfo(cashAccount),
   ]);
-  const p = Number(price.data?.price);
+  // The vault's own accounting: the share price it mints and burns at, in USDC with 6 decimals. Perena's API rounds
+  // or lags it by a unit at times, so the chain comes first and the API only stands in when the vault can't be read.
+  const chainPrice = Number((vault as any)?.accounting?.mintSharePrice?.toString?.() ?? NaN) / 1e6;
+  const p = chainPrice > 0.5 && chainPrice < 10 ? chainPrice : Number(price.data?.price);
   const a = Number(apy.data?.apy);
   if (!(p > 0.5 && p < 10)) throw new Error(`unexpected USD* price ${price.data?.price}`);
   if (!Number.isFinite(a)) throw new Error(`unexpected USD* APY ${apy.data?.apy}`);

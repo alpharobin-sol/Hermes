@@ -855,7 +855,7 @@ const perena = cached(
   'Perena USD* vault',
   async (): Promise<Reading> => {
     const state = await readPerena(connection);
-    const source = "Perena's API and vault on chain";
+    const source = "Perena's vault on chain";
     const backing: BackingReading = {
       status: 'ok',
       source,
