@@ -116,11 +116,7 @@ export function RouteDetails({ route, sameToken }: { route: Route; sameToken: Ro
       </View>
       <InCard>
         <View style={{ padding: 12, paddingTop: 16, gap: 28 }}>
-          {exitTight(route) ? (
-            <Notice>
-              {tightExitNote(route)}
-            </Notice>
-          ) : null}
+          {exitTight(route) ? <Notice>{tightExitNote(route)}</Notice> : null}
           <DepositCosts route={route} />
           <WhenNear key={`HistorySection-${route.id}`} height={720}>
             <HistorySection route={route} />
