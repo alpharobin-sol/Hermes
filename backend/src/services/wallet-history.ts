@@ -139,8 +139,8 @@ export async function hermesBuilt(signatures: string[]) {
 // Token symbols Hermes doesn't list, from Jupiter's token list (comma-separated mints, one call), kept a day. Only a
 // token Jupiter marks verified keeps its symbol: spam airdrops copy real names with look-alike letters ("ՍSDΤ"), so an
 // unverified token shows as its shortened mint, and a transaction that only brought those in is left out.
-const symbols = new Map<string, { symbol: string | null; at: number }>();
-export async function symbolsFor(mints: string[]): Promise<Map<string, string | null>> {
+const symbols = new Map<string, { symbol: string | null; icon: string | null; at: number }>();
+export async function symbolsFor(mints: string[]): Promise<Map<string, { symbol: string | null; icon: string | null }>> {
   const now = Date.now();
   const missing = [...new Set(mints)].filter((mint) => {
     const kept = symbols.get(mint);
@@ -152,15 +152,15 @@ export async function symbolsFor(mints: string[]): Promise<Map<string, string | 
         params: { query: missing.slice(0, 100).join(',') },
         timeout: 8_000,
       });
-      const found = new Map<string, string>();
+      const found = new Map<string, { symbol: string; icon: string | null }>();
       for (const token of Array.isArray(response.data) ? response.data : []) {
         const verified = token?.isVerified === true || (Array.isArray(token?.tags) && token.tags.includes('verified'));
-        if (token?.id && typeof token.symbol === 'string' && verified) found.set(token.id, token.symbol);
+        if (token?.id && typeof token.symbol === 'string' && verified) found.set(token.id, { symbol: token.symbol, icon: typeof token.icon === 'string' && /^https:\/\//.test(token.icon) ? token.icon : null });
       }
-      for (const mint of missing) symbols.set(mint, { symbol: found.get(mint) ?? null, at: now });
+      for (const mint of missing) symbols.set(mint, { symbol: found.get(mint)?.symbol ?? null, icon: found.get(mint)?.icon ?? null, at: now });
     } catch {
       // Unnamed this time: the app shows the mint, shortened
     }
   }
-  return new Map(mints.map((mint) => [mint, symbols.get(mint)?.symbol ?? null]));
+  return new Map(mints.map((mint) => [mint, { symbol: symbols.get(mint)?.symbol ?? null, icon: symbols.get(mint)?.icon ?? null }]));
 }
