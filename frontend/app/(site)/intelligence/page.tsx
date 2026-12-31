@@ -8,9 +8,9 @@ import type { Layer } from "@/components/intelligence/globe-view"
 
 // Solana activity (owner's ask, 15 Dec 2026, with a brief and four globe references): where Solana's stake runs, by the
 // country each validator's server sits in, and how the pools Hermes tracks are trading. CoinGecko supplies the market
-// data and Hermes works out the rest, each figure marked with who produced it. Read on the server every minute so a
+// data and Hermes works out the rest, each figure marked with who produced it. Read on the server every 10 minutes so a
 // crawler sees real numbers; the explorer reads again in the browser. Nothing here places a user or a wallet anywhere.
-export const revalidate = 60
+export const revalidate = 600
 
 const TITLE = "Solana activity"
 const DESCRIPTION =
@@ -46,11 +46,11 @@ function initialFrom(params: Record<string, string | string[] | undefined>): Exp
 
 export default async function IntelligencePage({ searchParams }: { searchParams: Search }) {
   const initial = initialFrom(await searchParams)
-  // The default view is read on the server and kept a minute; a filtered link is read in the browser
+  // The default view is read on the server and kept 10 minutes; a filtered link is read in the browser
   const plain = initial.window === "24h" && !initial.dex && !initial.asset
   const [dashboard, stake] = await Promise.all([
-    plain ? ActivityAPI.dashboard({ window: "24h" }, { next: { revalidate: 60 } } as RequestInit).catch(() => null) : Promise.resolve(null),
-    !initial.route ? ActivityAPI.stake(undefined, { next: { revalidate: 300 } } as RequestInit).catch(() => null) : Promise.resolve(null),
+    plain ? ActivityAPI.dashboard({ window: "24h" }, { next: { revalidate: 600 } } as RequestInit).catch(() => null) : Promise.resolve(null),
+    !initial.route ? ActivityAPI.stake(undefined, { next: { revalidate: 900 } } as RequestInit).catch(() => null) : Promise.resolve(null),
   ])
 
   return (

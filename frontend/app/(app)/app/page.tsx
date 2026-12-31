@@ -3,8 +3,8 @@ import { YieldPanel } from "@/components/app/yield-panel"
 import { YieldAPI, type YieldRoute } from "@/lib/api/yield-api"
 
 // Rates render on the server too, so search engines and link previews see live routes instead of a loading state.
-// The page regenerates at most once a minute, and the browser refreshes the rates as soon as it loads.
-export const revalidate = 60
+// The page regenerates at most every 15 minutes, and the browser refreshes the rates as soon as it loads.
+export const revalidate = 900
 
 export const metadata: Metadata = {
   title: "Compare Live Solana Yields · Hermes",
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 async function serverRoutes(): Promise<YieldRoute[] | null> {
   try {
-    return await YieldAPI.getRoutes(undefined, { revalidate: 60, signal: AbortSignal.timeout(10_000) })
+    return await YieldAPI.getRoutes(undefined, { revalidate: 900, signal: AbortSignal.timeout(10_000) })
   } catch {
     // The API is asleep or down: the browser loads the rates as before
     return null

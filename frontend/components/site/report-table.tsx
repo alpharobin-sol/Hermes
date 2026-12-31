@@ -37,7 +37,7 @@ export function ReportTable({ token, rows }: { token: string; rows: WeekRow[] })
             <tr key={row.route.id} className="border-t border-hairline">
               <th scope="row" className="py-3 pr-3 text-left font-semibold">
                 {row.live ? (
-                  <Link href={routePath(row.route as YieldRoute)} className="hover:text-ink">
+                  <Link href={routePath(row.route as YieldRoute)} prefetch={false} className="hover:text-ink">
                     {routeLabel(row.route as YieldRoute)}
                   </Link>
                 ) : (

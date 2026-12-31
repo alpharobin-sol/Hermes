@@ -288,7 +288,7 @@ function Results({
               const top = route === best
               return (
                 <li key={route.id} className="border-t border-row-line first:border-t-0">
-                  <Link href={routePath(route)} className="group flex items-center gap-3 py-3.5">
+                  <Link href={routePath(route)} prefetch={false} className="group flex items-center gap-3 py-3.5">
                     <RouteLogo routeId={route.id} name={route.name} className="size-10 text-body" />
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">

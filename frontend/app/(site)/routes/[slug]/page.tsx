@@ -41,9 +41,9 @@ import { comparePath } from "@/lib/compare"
 
 // A page per route ("JitoSOL APY today"): the live rate, the Safety Score part by part, what can go wrong, how to
 // get in and out, and the other routes for the same token. Hermes's own data for searches no one else answers live.
-// Rendered on the server and refreshed at most once a minute. If the API is down the last good page stays up, with
+// Rendered on the server and refreshed at most every 15 minutes. If the API is down the last good page stays up, with
 // the time it was read. A route whose source fails drops out, like it does in the app.
-export const revalidate = 60
+export const revalidate = 900
 
 const TOKEN_ICONS: Record<string, string> = {
   SOL: "/brand-logos/solanaTokenMark.svg",
@@ -53,10 +53,10 @@ const TOKEN_ICONS: Record<string, string> = {
 }
 
 async function allRoutes(): Promise<YieldRoute[]> {
-  return YieldAPI.getRoutes(undefined, { revalidate: 60, signal: AbortSignal.timeout(10_000) })
+  return YieldAPI.getRoutes(undefined, { revalidate: 900, signal: AbortSignal.timeout(10_000) })
 }
 
-// No pages at build time: each renders on its first visit and is kept for a minute after. A deploy never waits on
+// No pages at build time: each renders on its first visit and is kept for 15 minutes after. A deploy never waits on
 // the API, and an API that is down during a build can't fail it.
 export async function generateStaticParams() {
   return []
@@ -333,7 +333,7 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
       <p className="mt-3 flex items-center justify-center gap-2 text-center text-small text-muted-foreground">
         <LiveDot className="shrink-0" />
         <span>
-          Read {readAt(route)} · APY{apyWindowText(route)} and deposits from {sourceName(route)} · refreshed every minute
+          Read {readAt(route)} · APY{apyWindowText(route)} and deposits from {sourceName(route)} · refreshed every 15 minutes
         </span>
       </p>
     </section>
@@ -402,7 +402,7 @@ function Score({ route }: { route: YieldRoute }) {
 // CoinGecko's market data for the route: a staking token's price against its value and its year on the market, or the
 // stablecoin a route pays in against $1. Left out when the API can't read it, so the page still renders.
 async function OnTheMarket({ route }: { route: YieldRoute }) {
-  const data = await routeMarketData(route, { revalidate: 60, signal: AbortSignal.timeout(5_000) })
+  const data = await routeMarketData(route, { revalidate: 900, signal: AbortSignal.timeout(5_000) })
   if (!data) return null
   const symbol = route.receipt ?? route.token
   const facts = coingeckoFacts(data, symbol)
@@ -439,7 +439,7 @@ async function OnTheMarket({ route }: { route: YieldRoute }) {
 // The Market check: who controls the route's tokens (GeckoTerminal's flags and Hermes's read of each mint account) and,
 // for a staking token, where it trades and how deep (CoinGecko). Left out when the API can't read it.
 async function MarketCheckSection({ route }: { route: YieldRoute }) {
-  const check = await MarketCheckAPI.check(route.id, { revalidate: 60, signal: AbortSignal.timeout(5_000) }).catch(() => null)
+  const check = await MarketCheckAPI.check(route.id, { revalidate: 900, signal: AbortSignal.timeout(5_000) }).catch(() => null)
   if (!check) return null
   const facts = tokenControlFacts(check, route.name)
   if (facts.length === 0 && !check.venues) return null
@@ -476,7 +476,7 @@ async function MarketCheckSection({ route }: { route: YieldRoute }) {
 // The record of changes, read on the server with the page. Null when it can't be read, so the page still renders.
 async function loadChanges(route: YieldRoute) {
   try {
-    return await YieldAPI.getChanges(route.id, { revalidate: 60, signal: AbortSignal.timeout(5_000) })
+    return await YieldAPI.getChanges(route.id, { revalidate: 900, signal: AbortSignal.timeout(5_000) })
   } catch {
     return null
   }
@@ -618,7 +618,7 @@ function Compare({ route, sameToken }: { route: YieldRoute; sameToken: YieldRout
                   .filter((other) => other.id !== route.id)
                   .map((other) => (
                     <li key={other.id}>
-                      <Link href={comparePath(route, other)} className="btn-soft pill-32 text-small">
+                      <Link href={comparePath(route, other)} prefetch={false} className="btn-soft pill-32 text-small">
                         {routeLabel(route)} vs {routeLabel(other)}
                       </Link>
                     </li>

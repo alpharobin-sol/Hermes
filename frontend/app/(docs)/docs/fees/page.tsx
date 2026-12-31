@@ -5,8 +5,8 @@ import { YieldAPI, type SolReservePartKind, type YieldRoute } from "@/lib/api/yi
 
 export const metadata = docMetadata("fees")
 
-// Rent and hold-backs follow the network's rent, so they come live from the API (kept a minute), never typed in
-export const revalidate = 60
+// Rent and hold-backs follow the network's rent, so they come live from the API (kept an hour), never typed in
+export const revalidate = 3600
 
 // A part (0.000754 reads 0.00075) and a hold-back as the app keeps it back (to 0.0001 SOL)
 const sol = (value: number) => `${value.toLocaleString("en-US", { maximumSignificantDigits: 2 })} SOL`
@@ -16,7 +16,7 @@ const part = (route: YieldRoute | undefined, kind: SolReservePartKind) =>
 const LIVE_MISSING = "Shown before you sign"
 
 export default async function Fees() {
-  const routes = await YieldAPI.getRoutes(undefined, { revalidate: 60 }).catch(() => [] as YieldRoute[])
+  const routes = await YieldAPI.getRoutes(undefined, { revalidate: 3600 }).catch(() => [] as YieldRoute[])
   const byId = (id: string) => routes.find((route) => route.id === id)
   const staking = routes.filter((route) => route.category === "liquid-staking" && route.solReserve != null)
   const stakingReserve = staking.length ? Math.max(...staking.map((route) => route.solReserve!)) : null

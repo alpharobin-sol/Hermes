@@ -14,14 +14,14 @@ import talaWide from "@/public/brand/mascot/tala-render-delivering.jpg"
 import talaSquare from "@/public/brand/mascot/tala-render-delivering-square.jpg"
 
 // The mainnet countdown (owner's ask, 11 Dec 2026, after Gloam's and Monad's): Tala with the letter, a live countdown
-// to Monday 14 December, 14:00 UTC, a calendar file, and what goes live with live numbers. Kept a minute like the
-// landing page; the countdown itself runs in the browser and turns to "is live" at zero. If the API is down, the live
+// to Monday 14 December, 14:00 UTC, a calendar file, and what goes live with live numbers. Kept an hour (the launch has
+// passed); the countdown itself runs in the browser and turns to "is live" at zero. If the API is down, the live
 // numbers are left out.
-export const revalidate = 60
+export const revalidate = 3600
 
 async function liveRoutes(): Promise<YieldRoute[] | null> {
   try {
-    const routes = await YieldAPI.getRoutes(undefined, { revalidate: 60, signal: AbortSignal.timeout(10_000) })
+    const routes = await YieldAPI.getRoutes(undefined, { revalidate: 3600, signal: AbortSignal.timeout(10_000) })
     return routes.length > 0 ? routes : null
   } catch {
     return null
@@ -169,7 +169,7 @@ function WhatGoesLive({ routes }: { routes: YieldRoute[] | null }) {
       {routes && (
         <p className="mt-4 flex items-center justify-center gap-2 text-center text-small text-muted-foreground">
           <LiveDot />
-          Counted from the live routes, refreshed every minute
+          Counted from the live routes, refreshed every hour
         </p>
       )}
     </section>

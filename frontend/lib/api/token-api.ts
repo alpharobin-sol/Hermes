@@ -77,10 +77,10 @@ export interface HermesToken {
   burns: TokenBurns | null
 }
 
-// On the server, kept a minute like the page. Null when the API doesn't answer.
+// On the server, kept 5 minutes like the page. Null when the API doesn't answer.
 export async function getHermesToken(): Promise<HermesToken | null> {
   try {
-    const res = await fetch(getFullUrl("/api/token"), { next: { revalidate: 60 }, signal: AbortSignal.timeout(10_000) })
+    const res = await fetch(getFullUrl("/api/token"), { next: { revalidate: 300 }, signal: AbortSignal.timeout(10_000) })
     if (!res.ok) return null
     const body = (await res.json()) as { success?: boolean; token?: HermesToken }
     return body.success && body.token ? body.token : null

@@ -25,6 +25,8 @@ export function RouteList({ routes, currentId }: { routes: YieldRoute[]; current
           <li key={route.id} className="border-t border-hairline first:border-t-0">
             <Link
               href={routePath(route)}
+              // A prefetch regenerates a stale page, so a list of routes would rebuild each page it shows
+              prefetch={false}
               aria-current={current ? "page" : undefined}
               className={cn(
                 "flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-secondary/60 md:px-5",

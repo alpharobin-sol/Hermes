@@ -22,8 +22,8 @@ import { LiveDot } from "@/components/site/live-dot"
 // (gloam.trade/token) is the model: the token up front, the facts that make it checkable, what it is, how to get it, the
 // contract to check yourself, the questions holders ask and a line that promises nothing. Hermes's version says only
 // what is true today: the facts read live from the chain (/api/token), the market from Jupiter, the pools from DEX
-// Screener, and no job for the token that Hermes hasn't given it. Kept a minute; a part whose source fails is left out.
-export const revalidate = 60
+// Screener, and no job for the token that Hermes hasn't given it. Kept 5 minutes; a part whose source fails is left out.
+export const revalidate = 300
 
 const SYMBOL = `$${HERMES_TOKEN.symbol}`
 const TITLE = `${SYMBOL} token`
@@ -67,7 +67,7 @@ const FAQS = [
   },
   {
     question: "Where do the numbers on this page come from?",
-    answer: "The supply, the authorities and the holders are read from the Solana chain by Hermes. The price, market cap and volume come from Jupiter, and the pools from DEX Screener. This page reads them again every minute.",
+    answer: "The supply, the authorities and the holders are read from the Solana chain by Hermes. The price, market cap and volume come from Jupiter, and the pools from DEX Screener. This page reads them again every 5 minutes.",
   },
 ]
 

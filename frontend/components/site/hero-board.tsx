@@ -62,7 +62,7 @@ export function HeroBoard({ columns, total }: { columns: BoardColumn[]; total: n
       <ul className="m-0 mt-3 list-none p-0">
         {column.routes.map((route) => (
           <li key={route.id} className="border-t border-row-line first:border-t-0">
-            <Link href={route.href} className="group flex items-center gap-3 py-3">
+            <Link href={route.href} prefetch={false} className="group flex items-center gap-3 py-3">
               <RouteLogo routeId={route.id} name={route.name} className="size-9 text-body" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="truncate text-body font-semibold underline-offset-4 group-hover:underline">
@@ -83,7 +83,7 @@ export function HeroBoard({ columns, total }: { columns: BoardColumn[]; total: n
 
       <p className="mt-auto border-t border-row-line pt-3 text-small text-muted-foreground">
         Top rated: a Safety Score of 80 or more, and no lending reserve nearly all borrowed. Rates from the chain and the
-        protocols, refreshed every minute.
+        protocols, refreshed every 15 minutes.
       </p>
       <Link
         href="/app"
