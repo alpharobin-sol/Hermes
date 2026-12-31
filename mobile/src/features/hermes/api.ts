@@ -507,7 +507,7 @@ export interface WalletHistoryItem {
   route: { id: string; name: string } | null
   from: { id: string; name: string } | null
   usd: number | null
-  moved: { symbol: string | null; mint: string; amount: number; direction: 'in' | 'out' }[]
+  moved: { symbol: string | null; icon: string | null; mint: string; amount: number; direction: 'in' | 'out' }[]
   signature: string
   at: string
 }

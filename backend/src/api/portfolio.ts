@@ -194,6 +194,7 @@ router.get('/:address/history', async (req: Request, res: Response) => {
           order by t.id desc limit 26`,
         [address, Number.isFinite(cursor) && cursor > 0 ? cursor : null]
       );
+      const looks = await symbolsFor(rows.flatMap((row) => (row.moved as { mint: string }[]).map((entry) => entry.mint)));
       const items = rows.slice(0, 25).map((row) => {
         const route = row.route_id ? getRoute(row.route_id) : undefined;
         const from = row.from_route_id ? getRoute(row.from_route_id) : undefined;
@@ -206,7 +207,7 @@ router.get('/:address/history', async (req: Request, res: Response) => {
           usd: row.usd === null ? null : Number(row.usd),
           moved: (row.moved as { mint: string; amount: number; direction: 'in' | 'out' }[])
             .filter((entry) => entry.amount !== 0)
-            .map((entry) => ({ symbol: SYMBOLS.get(entry.mint) ?? null, mint: entry.mint, amount: Math.abs(entry.amount), direction: entry.direction })),
+            .map((entry) => ({ symbol: SYMBOLS.get(entry.mint) ?? looks.get(entry.mint)?.symbol ?? null, icon: looks.get(entry.mint)?.icon ?? null, mint: entry.mint, amount: Math.abs(entry.amount), direction: entry.direction })),
           signature: row.signature as string,
           at: new Date(row.at).toISOString(),
         };
@@ -221,9 +222,9 @@ router.get('/:address/history', async (req: Request, res: Response) => {
   try {
     const page = await chainHistory(address, before);
     const built = await hermesBuilt(page.items.map((item) => item.signature));
-    const names = await symbolsFor(page.items.flatMap((item) => item.moved.map((entry) => entry.mint)).filter((mint) => !SYMBOLS.has(mint)));
+    const names = await symbolsFor(page.items.flatMap((item) => item.moved.map((entry) => entry.mint)));
     const SOL = 'So11111111111111111111111111111111111111112';
-    const known = (mint: string) => SYMBOLS.has(mint) || !!names.get(mint);
+    const known = (mint: string) => SYMBOLS.has(mint) || !!names.get(mint)?.symbol;
     // Spam: something only arrived, and all of it is an unverified token or a speck of SOL (dust sent to be seen)
     const spam = (item: (typeof page.items)[number]) =>
       !built.has(item.signature) &&
@@ -244,7 +245,8 @@ router.get('/:address/history', async (req: Request, res: Response) => {
         from: from ? { id: from.id, name: from.name, protocol: from.protocol } : null,
         usd: hermes?.usd === null || hermes?.usd === undefined ? null : Number(hermes.usd),
         moved: item.moved.map((entry) => ({
-          symbol: SYMBOLS.get(entry.mint) ?? names.get(entry.mint) ?? null,
+          symbol: SYMBOLS.get(entry.mint) ?? names.get(entry.mint)?.symbol ?? null,
+          icon: names.get(entry.mint)?.icon ?? null,
           mint: entry.mint,
           amount: entry.amount,
           direction: entry.direction,
