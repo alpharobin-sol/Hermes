@@ -4,6 +4,8 @@ import { DurableObject } from "cloudflare:workers";
 // request to it and wakes it each minute, so the background work never sleeps.
 const PORT = 8080;
 const IDLE_MS = 15 * 60 * 1000;
+// Bump to restart the container on the next request, so it reads new settings.
+const GENERATION = "2";
 
 type Env = Record<string, unknown> & { API: DurableObjectNamespace<ApiContainer> };
 
@@ -20,6 +22,11 @@ export class ApiContainer extends DurableObject<Env> {
 
   private async start(): Promise<void> {
     const c = this.ctx.container!;
+    if (c.running && (await this.ctx.storage.get("generation")) !== GENERATION) {
+      await c.destroy();
+      for (let i = 0; i < 60 && c.running; i++) await scheduler.wait(500);
+    }
+    await this.ctx.storage.put("generation", GENERATION);
     if (!c.running) {
       // Every plain-text variable and secret on the Worker becomes the API's environment.
       const env: Record<string, string> = { PORT: String(PORT) };
