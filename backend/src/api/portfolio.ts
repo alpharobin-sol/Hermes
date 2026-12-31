@@ -178,6 +178,45 @@ router.get('/:address/history', async (req: Request, res: Response) => {
   if (!passHolds(address, req.get('x-history-pass') ?? undefined) && !historyAllowed(clientKey(req), address)) {
     return res.status(429).json({ success: false, error: 'Too many wallets looked up from here. Try again in an hour.' });
   }
+  // ?view=hermes: only what the wallet did through Hermes, from Hermes's own record (no chain reads)
+  if (req.query.view === 'hermes') {
+    if (!pool) return res.json({ success: true, history: { items: [], next: null } });
+    const cursor = Number(req.query.before);
+    try {
+      const { rows } = await pool.query(
+        `select t.id, t.kind, t.route_id, t.from_route_id, coalesce(t.verified_usd, t.usd_value)::float as usd, t.signature,
+                coalesce(t.block_time, t.created_at) as at,
+                coalesce((select json_agg(json_build_object('mint', x.token_mint, 'amount', x.amount_decimal::float, 'direction', x.direction))
+                            from transaction_transfers x where x.transaction_id = t.id), '[]'::json) as moved
+           from transactions t join wallets w on w.id = t.wallet_id
+          where w.address = $1 and t.signature is not null and t.status in ('confirmed', 'finalized')
+            and ($2::bigint is null or t.id < $2)
+          order by t.id desc limit 26`,
+        [address, Number.isFinite(cursor) && cursor > 0 ? cursor : null]
+      );
+      const items = rows.slice(0, 25).map((row) => {
+        const route = row.route_id ? getRoute(row.route_id) : undefined;
+        const from = row.from_route_id ? getRoute(row.from_route_id) : undefined;
+        return {
+          id: String(row.id),
+          action: ACTIONS[row.kind] ?? 'Transaction',
+          viaHermes: true,
+          route: route ? { id: route.id, name: route.name, protocol: route.protocol } : null,
+          from: from ? { id: from.id, name: from.name, protocol: from.protocol } : null,
+          usd: row.usd === null ? null : Number(row.usd),
+          moved: (row.moved as { mint: string; amount: number; direction: 'in' | 'out' }[])
+            .filter((entry) => entry.amount !== 0)
+            .map((entry) => ({ symbol: SYMBOLS.get(entry.mint) ?? null, mint: entry.mint, amount: Math.abs(entry.amount), direction: entry.direction })),
+          signature: row.signature as string,
+          at: new Date(row.at).toISOString(),
+        };
+      });
+      return res.json({ success: true, history: { items, next: rows.length > 25 ? items[items.length - 1].id : null } });
+    } catch (error) {
+      logger.warn(`History read failed: ${error instanceof Error ? error.message : error}`);
+      return res.status(502).json({ success: false, error: "Your history didn't load. Try again." });
+    }
+  }
   const before = typeof req.query.before === 'string' && /^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(req.query.before) ? req.query.before : undefined;
   try {
     const page = await chainHistory(address, before);

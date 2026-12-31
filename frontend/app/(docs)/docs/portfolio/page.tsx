@@ -79,10 +79,10 @@ export default function PortfolioDocs() {
       </Section>
       <Section slug="portfolio" id="history">
         <p>
-          History, under your positions, lists every successful transaction of the wallet you connect, newest first,
-          read from the chain: what left your wallet and what arrived, and when. The ones you made through Hermes
-          (deposits, withdrawals, Reroutes, Pay with swaps, gifts and claims) carry their route and Hermes&apos;s tag;
-          the rest are named by what moved: Swap, Received or Sent. Tap a line to open it on Solscan.
+          History, under your positions, opens on what you did in Hermes: deposits, withdrawals, Reroutes, Pay with
+          swaps, gifts and claims that went through, newest first, each with its route, what left your wallet and what
+          arrived, and its dollar value. All adds every other successful transaction of the wallet, read from the
+          chain and named by what moved: Swap, Received or Sent. Tap a line to open it on Solscan.
         </p>
         <p>
           Spam is left out: tokens airdropped to get your attention, and specks of SOL sent the same way. A token that
