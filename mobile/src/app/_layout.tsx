@@ -77,6 +77,7 @@ function Themed() {
         <Stack.Screen name="pay/[id]" options={{ animation: 'slide_from_bottom', animationDuration: motion.travel }} />
         <Stack.Screen name="move/[id]" options={{ animation: 'slide_from_bottom', animationDuration: motion.travel }} />
         <Stack.Screen name="gift/[id]" options={{ animation: 'slide_from_bottom', animationDuration: motion.travel }} />
+        <Stack.Screen name="receive" options={{ animation: 'slide_from_bottom', animationDuration: motion.travel }} />
         <Stack.Screen name="claim" options={{ animation: 'slide_from_bottom', animationDuration: motion.travel }} />
       </Stack>
       <StatusBar style={name === 'night' ? 'light' : 'dark'} />

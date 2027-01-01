@@ -266,6 +266,7 @@ Where: **Android** is the native app, **Site** is [hermesagg.xyz](https://www.he
 | **Brand** | [hermesagg.xyz/brand](https://www.hermesagg.xyz/brand): the name, the logo in vector, colours, type, Tala, and a kit to download | Site | 5 Dec |
 | **Admin dashboard** | Email code and authenticator sign-in, roles, and an audit log the database won't let anyone edit. Pauses, caps, the banner and the score's settings without a deploy | Admin | 5 Dec |
 | **Every screen** | Phones, phones in desktop mode, tablets, laptops and wide screens, each laid out on purpose | Site | 6 Dec |
+| **Deposit to your wallet** | Portfolio's Deposit shows the wallet's address as a Solana Pay QR code for SOL, USDC or JupUSD, to copy or scan, and says when funds arrive. Over the air from 1.0.3 | Site, Android | 1 Jan |
 | **Users and Insights** | Distinct wallets per day without keeping a wallet in the counts, and pages for wallets, activity, transactions and protocols | Admin | 8 Dec |
 | **A route's Details on a phone** | The picked route in full inside the phone's deposit card | Site | 9 Dec |
 | **Tala** | The Telegram group's welcome check and anti-spam, the buys feed, links on request, and alerts for anyone who links Telegram | Telegram | 9 Dec |

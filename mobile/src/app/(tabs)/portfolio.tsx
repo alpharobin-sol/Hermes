@@ -502,6 +502,12 @@ function WalletCard({
                 ))}
             </View>
           ) : null}
+          {/* Fund this wallet from an exchange or another wallet: its address as a QR code and to copy */}
+          <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+            <Button kind="soft" size={44} icon="qr-code-outline" onPress={() => router.push('/receive')}>
+              Deposit
+            </Button>
+          </View>
           {holds && sol.data !== undefined && sol.data < SOL_TO_WITHDRAW ? (
             <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
               <Notice>{`${sol.data > 0 ? 'This wallet has almost no SOL.' : 'This wallet has no SOL.'} Solana takes a small fee in SOL for every transaction, so withdrawing needs about ${SOL_TO_WITHDRAW} SOL here. Send a little SOL to this wallet first.`}</Notice>

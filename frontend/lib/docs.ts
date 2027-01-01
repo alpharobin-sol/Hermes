@@ -182,11 +182,12 @@ export const DOC_GROUPS: DocGroup[] = [
         icon: Wallet,
         sections: [
           { id: "what", title: "What Portfolio shows" },
+          { id: "deposit", title: "Deposit to your wallet" },
           { id: "earned", title: "How earned is counted" },
           { id: "yield-or-price", title: "Yield or SOL's price" },
           { id: "history", title: "History" },
         ],
-        keywords: "positions balance earnings yield price dollars history activity transactions",
+        keywords: "positions balance earnings yield price dollars history activity transactions deposit receive qr code address fund",
       },
       {
         slug: "withdrawing",
