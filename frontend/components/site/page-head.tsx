@@ -2,40 +2,30 @@ import type { ReactNode } from "react"
 import Link from "next/link"
 import { ChevronRight } from "lucide-react"
 
-import { cn } from "@/lib/utils"
-
-// The top of every page on the site that isn't the landing page: a label, one serif headline, one line under it, and
-// what sits beside them on a computer (facts or the page's button). A hairline closes it.
+// The words at the top of every page on the site that isn't the landing page: a label, one serif headline, one line under
+// it, and the page's button or facts below. They sit in a PageField, or on the page itself where a page opens with a
+// picture of its own (the blog).
 export function PageHead({
   id,
   eyebrow,
   title,
   intro,
   children,
-  rule = true,
 }: {
   id?: string
   eyebrow?: string
   title: ReactNode
   intro?: ReactNode
   children?: ReactNode
-  rule?: boolean
 }) {
   return (
-    <header
-      className={cn(
-        "grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16",
-        rule && "border-b border-hairline pb-10 md:pb-12"
-      )}
-    >
-      <div className="flex max-w-[680px] flex-col gap-4">
-        {eyebrow && <span className="eyebrow">{eyebrow}</span>}
-        <h1 id={id} className="text-balance break-words font-display text-display font-medium md:text-display-lg">
-          {title}
-        </h1>
-        {intro && <p className="text-body text-muted-foreground md:text-lead">{intro}</p>}
-      </div>
-      {children}
+    <header className="flex max-w-[640px] flex-col gap-4">
+      {eyebrow && <span className="eyebrow">{eyebrow}</span>}
+      <h1 id={id} className="text-balance break-words font-display text-display font-medium md:text-display-lg">
+        {title}
+      </h1>
+      {intro && <p className="max-w-[540px] text-body text-muted-foreground md:text-lead">{intro}</p>}
+      {children && <div className="mt-3">{children}</div>}
     </header>
   )
 }

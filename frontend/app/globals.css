@@ -745,11 +745,8 @@
   }
 
   /* The site's footer (components/site/site-footer.tsx): the hero's other end, the same field inset from the
-     screen's edges, with the seated Hermes across its foot. The art carries its own sky above the figure, starting at
-     #160b08, the field's colour, and fades in from the top, so the words sit on its sky with no edge anywhere.
-     It is pinned to the bottom; the field leaves room under the words for the figure itself, which starts 44.3% down
-     the wide art (2880 x 2194) and 39.7% down the phones' (2:3), so: 55.7% of 76.18cqw, and 60.3% of 150cqw.
-     The numbers come from design-system/assets/ascii/render-figure.sh; redraw it, recheck them. */
+     screen's edges, with the fresco across its foot (components/site/aurora-frieze.tsx). The field is night and the
+     painting comes up out of it, so the words sit on the dark with no edge anywhere; the disc is never faded. */
   .footer-inset {
     container-type: inline-size;
     padding: 0 6px 6px;
@@ -763,93 +760,345 @@
     position: relative;
     isolation: isolate;
     overflow: hidden;
-    padding-bottom: calc(90.5cqw + 20px);
     border-radius: var(--radius-card);
     background-color: var(--hero-night);
   }
   @media (width >= 48rem) {
     .footer-field {
-      padding-bottom: calc(42.4cqw + 32px);
       border-radius: var(--radius-panel);
     }
   }
-  /* On the dark page the field has no edge at its top, so its words line up with the page's own left edge */
-  .dark .footer-words {
+  /* The words keep the page's own left edge: the field's inset is taken back */
+  .footer-words,
+  .page-field-words {
     margin-inline: -6px;
   }
   @media (width >= 48rem) {
-    .dark .footer-words {
+    .footer-words,
+    .page-field-words {
       margin-inline: -12px;
     }
   }
-  .footer-art {
-    position: absolute;
-    inset-inline: 0;
-    bottom: 0;
-    z-index: 0;
-    aspect-ratio: 2 / 3;
-    pointer-events: none;
+
+  /* The Aurora frieze. --disc: an ellipse in shares of the picture, the disc's place in the render (its centre at 555,63
+     and its radius 61 in the 1485 x 495 of the source that is drawn; the phones' crop starts 150 in and is 742 wide). */
+  .aurora {
+    --disc: radial-gradient(ellipse 8.4% 12.6% at 54.6% 12.75%, #000 98%, transparent);
+    --lens-x: 50%;
+    --lens-y: 50%;
+    position: relative;
+    margin-top: 40px;
+    aspect-ratio: 3 / 2;
     -webkit-user-select: none;
     user-select: none;
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 24%);
-    mask-image: linear-gradient(to bottom, transparent 0, #000 24%);
+    touch-action: pan-y;
+    -webkit-mask-image: var(--disc), linear-gradient(to bottom, transparent 0, rgb(0 0 0 / 0.5) 22%, #000 46%);
+    mask-image: var(--disc), linear-gradient(to bottom, transparent 0, rgb(0 0 0 / 0.5) 22%, #000 46%);
   }
   @media (width >= 48rem) {
-    .footer-art {
-      aspect-ratio: 2880 / 2194;
+    .aurora {
+      --disc: radial-gradient(ellipse 4.2% 12.6% at 37.4% 12.75%, #000 98%, transparent);
+      margin-top: 24px;
+      aspect-ratio: 3 / 1;
     }
   }
-  .footer-art img {
+  .aurora img {
+    position: absolute;
+    inset: 0;
     display: block;
     width: 100%;
     height: 100%;
+    pointer-events: none;
+  }
+  .aurora .aurora-lens {
+    opacity: 0;
+    -webkit-mask-image: radial-gradient(circle clamp(90px, 13cqw, 210px) at var(--lens-x) var(--lens-y), #000 62%, transparent);
+    mask-image: radial-gradient(circle clamp(90px, 13cqw, 210px) at var(--lens-x) var(--lens-y), #000 62%, transparent);
+    transition: opacity 200ms;
+  }
+  .aurora[data-lens="on"] .aurora-lens {
+    opacity: 1;
   }
 
-  /* A feature on the landing page: a card of the same sky, with its faint characters, and a piece of the app rising from
-     its bottom edge, the hero's motif at a small size, over the gold of the dawn */
-  .feature-card {
+  /* The top of an inner page (components/site/page-field.tsx): the dawn from the left, where the words are, to the right,
+     where a piece of the fresco comes out of the light. Every piece is 1.9 wide to 1 high and whole. It fades out under
+     the floating header, so the menu is always on the plain field, and toward the words. Under 1024px it follows them. */
+  .page-field {
+    --art-side: linear-gradient(#000, #000);
+    --art-top: linear-gradient(to bottom, transparent 0, rgb(0 0 0 / 0.55) 22%, #000 48%);
+    --disc: linear-gradient(transparent, transparent);
+    container-type: inline-size;
     position: relative;
     isolation: isolate;
     display: flex;
     flex-direction: column;
-    justify-content: flex-end;
-    min-height: 260px;
-    padding: 28px 24px 0;
     overflow: hidden;
-    border-radius: var(--radius-panel);
-    background: linear-gradient(to top, #f0b661 0, #f8d694 64px, #fdeecb 190px, #faf5ec 100%);
+    border-radius: var(--radius-card);
+    background: linear-gradient(100deg, #fdf8ee 0, #fdefd2 52%, #f7d08a 100%);
   }
-  .dark .feature-card {
-    background: linear-gradient(to top, #f3c57a 0, #b5742a 64px, #5a3413 150px, #331e10 250px, #26160d 100%);
+  .dark .page-field {
+    background: linear-gradient(100deg, #24150d 0, #3b2112 50%, #8a4c1c 100%);
     box-shadow: inset 0 0 0 1px rgb(243 197 122 / 0.14);
   }
-  .feature-card::before {
+  /* With no piece of the fresco, the hero's sky: the same faint characters */
+  .page-field:not(:has(.page-field-art))::before {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
-    /* the sky layer's top half: thin overhead, thickest at its horizon, which lands near the card's foot */
-    background: url("/art/hero-sky-1560.webp") center top / 240% auto no-repeat;
-    opacity: 0.9;
+    background: url("/art/hero-sky-1560.webp") center top / max(130%, 1100px) auto no-repeat;
     pointer-events: none;
   }
-  @media (width >= 48rem) {
-    .feature-card {
-      min-height: 320px;
-      padding: 32px 28px 0;
-    }
-  }
-  :root:not(.dark) .feature-card::before {
+  :root:not(.dark) .page-field:not(:has(.page-field-art))::before {
     filter: brightness(0) invert(0.2) sepia(1) saturate(2.2);
     opacity: 0.35;
   }
-  .feature-fragment {
+  .page-field-words {
+    position: relative;
+    z-index: 1;
+    padding-top: 112px;
+    padding-bottom: 32px;
+  }
+  .page-field-art {
+    order: 1;
+    width: 130cqw;
+    margin-inline: -15cqw;
+    aspect-ratio: 1.9;
+    pointer-events: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-mask-image: var(--disc), var(--art-side), var(--art-top);
+    mask-image: var(--disc), var(--art-side), var(--art-top);
+    -webkit-mask-composite: source-over, source-in;
+    mask-composite: add, intersect;
+  }
+  .page-field-art img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  /* The disc is never faded: its place in the piece, in shares of it (centre 555,63 and radius 61 in the source) */
+  .page-field:has([data-crop="apollo"]) {
+    --disc: radial-gradient(ellipse 6.6% 12.5% at 46.3% 12.7%, #000 98%, transparent);
+  }
+  @media (width >= 48rem) {
+    .page-field {
+      border-radius: var(--radius-panel);
+    }
+    .page-field-words {
+      padding-top: 148px;
+      padding-bottom: 56px;
+    }
+    .page-field-art {
+      width: 100cqw;
+      margin-inline: 0;
+    }
+  }
+  @media (width >= 64rem) {
+    .page-field {
+      --art-side: linear-gradient(to right, transparent 2%, rgb(0 0 0 / 0.3) 18%, #000 42%);
+      min-height: clamp(480px, 36vw, 660px);
+      justify-content: flex-end;
+    }
+    .page-field[data-compact] {
+      min-height: clamp(440px, 32vw, 580px);
+    }
+    .page-field-art {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: auto;
+      height: min(100% - 80px, 31cqw);
+    }
+    /* A panel stands on the right: the piece moves between it and the words, and fades out behind it */
+    .page-field[data-beside] {
+      --art-side: linear-gradient(to right, transparent 2%, rgb(0 0 0 / 0.3) 18%, #000 40%, #000 62%, transparent 98%);
+    }
+    .page-field[data-beside] .page-field-art {
+      right: 12cqw;
+    }
+  }
+  @media (64rem <= width < 80rem) {
+    .page-field[data-beside] .page-field-art {
+      display: none;
+    }
+  }
+  @media (forced-colors: active) {
+    .page-field-art {
+      display: none;
+    }
+  }
+
+  /* A panel of the same sky on the landing page: the hero's dawn at a small size, its gold at the foot, with the sky's
+     faint characters. It holds pieces of the product, each on its own solid card. */
+  .dawn {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: var(--radius-panel);
+    background: linear-gradient(to top, #f0b661 0, #f8d694 20%, #fdeecb 58%, #faf5ec 100%);
+  }
+  .dark .dawn {
+    background: linear-gradient(to top, #f3c57a 0, #c07c30 16%, #643a15 38%, #351f11 66%, #26160d 100%);
+    box-shadow: inset 0 0 0 1px rgb(243 197 122 / 0.14);
+  }
+  .dawn::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    /* the sky layer's top half: thin overhead, thickest at its horizon, which lands near the panel's foot */
+    background: url("/art/hero-sky-1560.webp") center top / max(160%, 1100px) auto no-repeat;
+    opacity: 0.9;
+    pointer-events: none;
+  }
+  :root:not(.dark) .dawn::before {
+    filter: brightness(0) invert(0.2) sepia(1) saturate(2.2);
+    opacity: 0.35;
+  }
+  /* A line of words at the panel's foot, on the gold: umber in both themes */
+  .dawn-note {
+    color: #2b140e;
+  }
+
+  /* Routes passing through Hermes (components/site/home-gate.tsx): one row drawn twice, unread and read, each cut off at
+     the line in the middle, so a card changes exactly where it crosses. It stops under the pointer. */
+  .gate {
+    --gate-card: 288px;
+    --gate-gap: 20px;
+    position: relative;
+    height: 300px;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent);
+  }
+  .gate-lane {
+    position: absolute;
+    inset: 44px 0 0;
+    overflow: hidden;
+    clip-path: inset(0 50% 0 0);
+  }
+  .gate-lane[data-read] {
+    clip-path: inset(0 0 0 50%);
+  }
+  .gate-track {
+    display: flex;
+    width: max-content;
+    padding-top: 16px;
+    animation: gate-pass 90s linear infinite;
+  }
+  .gate:hover .gate-track,
+  .gate[data-stopped] .gate-track {
+    animation-play-state: paused;
+  }
+  @keyframes gate-pass {
+    from {
+      transform: translateX(-50%);
+    }
+    to {
+      transform: none;
+    }
+  }
+  .gate-card {
+    width: var(--gate-card);
+    margin-right: var(--gate-gap);
+    padding: 20px;
     border: 1px solid var(--border);
-    border-bottom: 0;
-    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    border-radius: var(--radius-card);
+    background-color: color-mix(in srgb, var(--card) 62%, transparent);
+  }
+  .gate-lane[data-read] .gate-card {
     background-color: var(--card);
+    box-shadow: 0 18px 40px -20px rgb(22 11 8 / 0.5);
+  }
+  .gate-line {
+    position: absolute;
+    top: 26px;
+    bottom: 0;
+    left: 50%;
+    width: 2px;
+    margin-left: -1px;
+    background: linear-gradient(to bottom, var(--teal-fill), var(--teal-fill) 82%, transparent);
+    box-shadow: 0 0 28px 4px rgb(26 181 183 / 0.35);
+  }
+  /* The disc from the fresco (design-system/assets/ascii/render-fresco.sh) */
+  .gate-disc {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    margin-left: -26px;
+    border-radius: 9999px;
+    background-color: #0f8f92;
+  }
+  /* Reduced motion: the row stands still with a card halfway through */
+  @media (prefers-reduced-motion: reduce) {
+    .gate-track {
+      margin-left: 50%;
+      transform: translateX(calc((var(--gate-card) + var(--gate-gap)) * -3.5 + var(--gate-gap) / 2));
+      animation: none;
+    }
+  }
+
+  /* A part of the Safety Score as characters, one for each point it can have (components/site/home-score.tsx) */
+  .score-cells {
+    display: flex;
+    margin-top: 2px;
+    color: var(--muted-foreground);
+    font-size: var(--text-small);
+    font-weight: 600;
+    line-height: 16px;
+  }
+  .score-cells > span {
+    flex: 1 1 0;
+    min-width: 0;
+    text-align: center;
+  }
+  .score-cells > [data-on] {
+    color: var(--teal);
+  }
+
+  /* Cream paper on the dark page: what has come into the light (a route past the gate, an alert that reached you). It
+     carries the light theme's own inks, so everything on it keeps its contrast. In light the cards are white already. */
+  .dark .lit {
+    --card: #fdf3de;
+    --foreground: #23110b;
+    --muted-foreground: #6c5549;
+    --border: #fdf3de;
+    --hairline: rgb(35 17 11 / 0.12);
+    --row-line: rgb(35 17 11 / 0.12);
+    --teal: #086264;
     color: var(--foreground);
-    box-shadow: 0 18px 48px rgb(22 11 8 / 0.12);
+  }
+
+  /* A sheet of code on the landing page and in Docs (components/site/code-sheet.tsx). It is the page turned over, so code never sinks into the page it is on: cream
+     paper with umber ink in dark, umber with cream ink in light. Every colour on it passes 4.5:1. */
+  .code-sheet {
+    --sheet: #231610;
+    --sheet-ink: #f7e6c4;
+    --sheet-quiet: #cdb799;
+    --sheet-line: rgb(247 230 196 / 0.14);
+    --sheet-key: #f3c57a;
+    --sheet-text: #5fdcdc;
+    --sheet-number: #ffb78f;
+    overflow: hidden;
+    border-radius: var(--radius-field);
+    background-color: var(--sheet);
+    color: var(--sheet-ink);
+  }
+  .code-sheet[data-large] {
+    border-radius: var(--radius-panel);
+  }
+  .dark .code-sheet {
+    --sheet: #fdf3de;
+    --sheet-ink: #23110b;
+    --sheet-quiet: #6c5549;
+    --sheet-line: rgb(35 17 11 / 0.12);
+    --sheet-key: #7a2f16;
+    --sheet-text: #086264;
+    --sheet-number: #8a4b00;
   }
 
   /* The product: centred, its top --show above the crest. Its lower part fades out before the crest, so the land
@@ -932,69 +1181,6 @@
       rgb(var(--haze) / calc(0.14 * var(--haze-strength))) 52%,
       transparent 100%
     );
-  }
-
-  /* The landing page's trust field (components/site/home-trust.tsx): inset like the hero, the seated Hermes faint on the
-     right. Warm off-white in light; in dark the card's umber, lit by gold from the right, behind the figure. */
-  .trust-inset {
-    padding-inline: 6px;
-  }
-  @media (width >= 48rem) {
-    .trust-inset {
-      padding-inline: 12px;
-    }
-  }
-  .trust-field {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    border-radius: var(--radius-card);
-    --trust-tile: #ffffff;
-    background-color: #faf5ec;
-  }
-  .dark .trust-field {
-    --trust-tile: #35241a;
-    background: radial-gradient(70% 90% at 88% 100%, rgb(226 156 76 / 0.34), rgb(226 156 76 / 0.1) 46%, transparent 76%), #231610;
-    box-shadow: inset 0 0 0 1px rgb(243 197 122 / 0.12);
-  }
-  @media (width >= 48rem) {
-    .trust-field {
-      border-radius: var(--radius-panel);
-    }
-  }
-  .trust-art {
-    position: absolute;
-    right: -8%;
-    bottom: -6%;
-    width: min(70%, 620px);
-    aspect-ratio: 1040 / 1152;
-    opacity: 0.1;
-    pointer-events: none;
-    -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 96%);
-    mask-image: linear-gradient(to bottom, #000 40%, transparent 96%);
-  }
-  /* The marble is drawn pale, for a dark ground; by day it turns to ink */
-  :root:not(.dark) .trust-art {
-    filter: grayscale(1) invert(1) sepia(0.6);
-  }
-  .trust-art img {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-  @media (width >= 64rem) {
-    .trust-art {
-      right: auto;
-      left: -4%;
-      bottom: -14%;
-      width: 560px;
-      opacity: 0.12;
-    }
-  }
-  @media (forced-colors: active) {
-    .trust-art {
-      display: none;
-    }
   }
 
   /* The sidebar, in Docs and the admin. Five numbers set every size (components/sidebar/sidebar.tsx). */

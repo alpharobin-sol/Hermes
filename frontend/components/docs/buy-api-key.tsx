@@ -5,6 +5,7 @@ import { Check, Copy, ExternalLink, KeyRound, Loader2, RefreshCw } from "lucide-
 
 import { getFullUrl } from "@/lib/api/yield-api"
 import { copyText } from "@/components/site/token-address"
+import { CodeSheet } from "@/components/site/code-sheet"
 import { LINK } from "@/components/docs/docs-ui"
 
 // Buy a paid API key, or renew one, on the Docs page (backend/src/services/key-orders.ts): name the app, pay in USDC or
@@ -403,12 +404,9 @@ export function BuyApiKey({ api }: { api: string }) {
                 <code className="min-w-0 flex-1 font-mono text-small break-all text-foreground">{step.key}</code>
                 <CopyButton value={step.key} label="key" />
               </div>
-              <figure className="m-0 overflow-hidden rounded-row bg-background">
-                <figcaption className="label-caps px-4 pt-3 text-muted-foreground">Try it</figcaption>
-                <pre className="m-0 overflow-x-auto px-4 py-3 font-mono text-small text-foreground">
-                  <code>{`curl -H "x-api-key: ${step.key}" \\\n  "${api}/v1/routes?token=SOL&topRated=true"`}</code>
-                </pre>
-              </figure>
+              <CodeSheet head={<span className="font-semibold text-(--sheet-quiet)">Try it</span>}>
+                {`curl -H "x-api-key: ${step.key}" \\\n  "${api}/v1/routes?token=SOL&topRated=true"`}
+              </CodeSheet>
             </>
           ) : (
             <p className="text-body">

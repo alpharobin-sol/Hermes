@@ -5,12 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Tala, the Hermes mascot: a felt messenger in Hermes's winged hat, carrying a sealed letter. Renders, construction, palette, states, sizes, rules and files.">
 <title>Tala Mascot Sheet</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
+@font-face { font-family: "Source Serif 4 Display"; src: url("../../../frontend/app/fonts/SourceSerif4Display-Variable.woff2") format("woff2"); font-weight: 400 600; }
+@font-face { font-family: Onest; src: url("../../../frontend/app/fonts/Onest-Variable.woff2") format("woff2"); font-weight: 400 700; }
 /* Plan
-   1. Hermes brand: Aurora (light) and Night (dark) tokens, Cormorant headlines, Inter text, no italic.
+   1. Hermes brand: Aurora (light) and Night (dark) tokens, Source Serif 4 headlines, Onest text, no italic.
    2. Hero on an arched plaque with the felt master, then a facts row.
    3. Sections in Roman numerals: why, renders, construction, palette, states, sizes, rules, files, next.
    4. Figures sit on a plate fill. Tala's own colours never change with the theme.
@@ -39,17 +38,17 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--bg); color: var(--fg);
-  font: 400 15px/1.6 Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  font: 400 15px/1.6 Onest, system-ui, sans-serif; font-variant-numeric: tabular-nums;
   padding: 0 max(5vw, 16px, env(safe-area-inset-right, 0px)) 64px max(5vw, 16px, env(safe-area-inset-left, 0px));
   transition: background-color 150ms, color 150ms;
 }
 main { max-width: 1180px; margin: 0 auto; }
-h1, h2, h3, .serif { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; font-variant-numeric: lining-nums; letter-spacing: -0.005em; }
+h1, h2, h3, .serif { font-family: "Source Serif 4 Display", Georgia, serif; font-weight: 600; font-variant-numeric: lining-nums; letter-spacing: -0.005em; }
 h1 { font-size: clamp(56px, 9vw, 96px); line-height: 1; margin: 6px 0 12px; font-weight: 700; }
 h2 { font-size: clamp(30px, 4vw, 40px); line-height: 1.1; margin: 0 0 10px; }
-h3 { font-family: Inter, sans-serif; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 24px 0 10px; }
+h3 { font-family: Onest, sans-serif; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 24px 0 10px; }
 p { margin: 0 0 12px; max-width: 68ch; }
-.eyebrow { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 700; font-size: 15px; letter-spacing: .14em; text-transform: uppercase; color: var(--ornament); font-variant-numeric: lining-nums; }
+.eyebrow { font-family: "Source Serif 4 Display", Georgia, serif; font-weight: 700; font-size: 15px; letter-spacing: .14em; text-transform: uppercase; color: var(--ornament); font-variant-numeric: lining-nums; }
 .lead { font-size: 17px; line-height: 1.55; color: var(--fg); max-width: 56ch; }
 .muted { color: var(--muted); }
 code { font: 500 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); }
@@ -57,10 +56,10 @@ a { color: inherit; text-decoration-color: var(--gilt); text-underline-offset: 3
 a:hover { text-decoration-color: var(--fg); }
 
 .top { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; }
-.mark { display: flex; align-items: center; gap: 10px; font: 600 15px Inter, sans-serif; }
+.mark { display: flex; align-items: center; gap: 10px; font: 600 15px Onest, sans-serif; }
 .mark svg { width: 18px; height: 22px; }
 .toggle { display: inline-flex; padding: 2px; border-radius: 999px; background: var(--secondary); }
-.toggle button { font: 600 13px Inter, sans-serif; color: var(--muted); background: none; border: 0; height: 32px; padding: 0 16px; border-radius: 999px; cursor: pointer; transition: background-color 150ms, color 150ms; }
+.toggle button { font: 600 13px Onest, sans-serif; color: var(--muted); background: none; border: 0; height: 32px; padding: 0 16px; border-radius: 999px; cursor: pointer; transition: background-color 150ms, color 150ms; }
 .toggle button[aria-pressed="true"] { background: var(--card); color: var(--fg); }
 button:focus-visible, a:focus-visible { outline: 2px solid var(--ornament); outline-offset: 2px; }
 
@@ -76,20 +75,20 @@ section { padding: 56px 0 0; }
 section > header { margin-bottom: 20px; }
 .why { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .why article { background: var(--card); border-radius: 24px; padding: 20px; }
-.why h4 { font-family: "Cormorant Garamond", Georgia, serif; font-size: 22px; font-weight: 700; margin: 0 0 6px; line-height: 1.2; }
+.why h4 { font-family: "Source Serif 4 Display", Georgia, serif; font-size: 22px; font-weight: 700; margin: 0 0 6px; line-height: 1.2; }
 .why p { font-size: 14px; color: var(--muted); margin: 0; }
-.greek { font-family: "Cormorant Garamond", "Gentium Plus", Georgia, serif; font-size: 18px; color: var(--fg); }
-.ask { margin-top: 20px; font-family: "Cormorant Garamond", Georgia, serif; font-size: 26px; font-weight: 600; line-height: 1.25; }
+.greek { font-family: "Source Serif 4 Display", "Gentium Plus", Georgia, serif; font-size: 18px; color: var(--fg); }
+.ask { margin-top: 20px; font-family: "Source Serif 4 Display", Georgia, serif; font-size: 26px; font-weight: 600; line-height: 1.25; }
 
 .con { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .con .stage { background: var(--plate); border-radius: 24px; padding: 16px; }
 .cl { stroke: var(--ornament); }
 .cf { fill: var(--ornament); }
 .tagc { fill: var(--card); stroke: var(--ornament); stroke-width: 3; }
-.tagt { fill: var(--ornament); font: 700 22px "Cormorant Garamond", Georgia, serif; }
+.tagt { fill: var(--ornament); font: 700 22px "Source Serif 4 Display", Georgia, serif; }
 ol.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 ol.steps li { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--card); }
-ol.steps em { grid-row: span 2; font-style: normal; font-family: "Cormorant Garamond", Georgia, serif; font-weight: 700; font-size: 20px; color: var(--ornament); line-height: 1.3; }
+ol.steps em { grid-row: span 2; font-style: normal; font-family: "Source Serif 4 Display", Georgia, serif; font-weight: 700; font-size: 20px; color: var(--ornament); line-height: 1.3; }
 ol.steps b { font-weight: 600; }
 ol.steps span { font-size: 14px; color: var(--muted); }
 
@@ -132,7 +131,7 @@ ol.steps span { font-size: 14px; color: var(--muted); }
 
 ul.files { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 ul.files li { background: var(--card); border-radius: 12px; padding: 10px 14px; display: grid; gap: 2px; min-width: 0; }
-ul.files .dl { justify-self: start; font: 600 14px Inter, sans-serif; color: var(--fg); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--gilt); text-underline-offset: 3px; transition: text-decoration-color 150ms; }
+ul.files .dl { justify-self: start; font: 600 14px Onest, sans-serif; color: var(--fg); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--gilt); text-underline-offset: 3px; transition: text-decoration-color 150ms; }
 ul.files .dl:hover { text-decoration-color: var(--fg); }
 ul.files .dl:disabled { text-decoration: none; cursor: default; color: var(--muted); }
 ul.files .st { font-size: 12px; color: var(--muted); min-height: 0; }

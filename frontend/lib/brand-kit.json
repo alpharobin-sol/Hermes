@@ -184,6 +184,66 @@
       ]
     },
     {
+      "id": "type",
+      "title": "Type",
+      "items": [
+        {
+          "label": "Onest",
+          "note": "Interface, numbers and body · weights 400 to 700 · SIL Open Font License",
+          "files": [
+            {
+              "label": "Web, variable",
+              "src": "/brand/kit/type/Onest-Variable.woff2",
+              "from": "app/fonts/Onest-Variable.woff2",
+              "zip": "type/Onest-Variable.woff2"
+            },
+            {
+              "label": "TTF 400",
+              "src": "/brand/kit/type/Onest-400.ttf",
+              "from": "assets/fonts/Onest-400.ttf",
+              "zip": "type/Onest-400.ttf"
+            },
+            {
+              "label": "TTF 600",
+              "src": "/brand/kit/type/Onest-600.ttf",
+              "from": "assets/fonts/Onest-600.ttf",
+              "zip": "type/Onest-600.ttf"
+            },
+            {
+              "label": "Licence",
+              "src": "/brand/kit/type/OFL-Onest.txt",
+              "from": "app/fonts/OFL-Onest.txt",
+              "zip": "type/OFL-Onest.txt"
+            }
+          ]
+        },
+        {
+          "label": "Source Serif 4 Display",
+          "note": "Headlines, never numbers or buttons · weight 500 · SIL Open Font License",
+          "files": [
+            {
+              "label": "Web, variable",
+              "src": "/brand/kit/type/SourceSerif4Display-Variable.woff2",
+              "from": "app/fonts/SourceSerif4Display-Variable.woff2",
+              "zip": "type/SourceSerif4Display-Variable.woff2"
+            },
+            {
+              "label": "TTF 500",
+              "src": "/brand/kit/type/SourceSerif4Display-500.ttf",
+              "from": "assets/fonts/SourceSerif4Display-500.ttf",
+              "zip": "type/SourceSerif4Display-500.ttf"
+            },
+            {
+              "label": "Licence",
+              "src": "/brand/kit/type/OFL-SourceSerif4.txt",
+              "from": "app/fonts/OFL-SourceSerif4.txt",
+              "zip": "type/OFL-SourceSerif4.txt"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "social",
       "title": "Social",
       "items": [
@@ -240,6 +300,18 @@
       "id": "art",
       "title": "Art",
       "items": [
+        {
+          "label": "The Aurora",
+          "note": "2880 × 960 · Guido Reni's fresco in characters, public domain, the colours and the site's art come from it",
+          "files": [
+            {
+              "label": "JPEG",
+              "src": "/brand/kit/art/hermes-aurora.jpg",
+              "from": "assets/images/kit/hermes-aurora.jpg",
+              "zip": "art/hermes-aurora.jpg"
+            }
+          ]
+        },
         {
           "label": "The figure",
           "note": "2048 × 1152 · Hermes in characters, original art, free to use with Hermes",

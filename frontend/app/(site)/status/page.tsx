@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 
 import { readHealth, type Health } from "@/lib/api/health"
+import { PageField } from "@/components/site/page-field"
 import { PageHead } from "@/components/site/page-head"
 import { LiveDot } from "@/components/site/live-dot"
 import { StatusChip, StatusIcon, type StatusIconName, type StatusTone } from "@/components/ui/status-chip"
@@ -107,74 +108,78 @@ export default async function StatusPage() {
         : { tone: "bad" as Tone, word: "The API isn't answering", line: "Rates, deposits and alerts wait until it's back. This page reads it again within a minute." }
 
   return (
-    <div className="site-frame pb-20 pt-10 md:pb-28 md:pt-16">
-      <PageHead eyebrow="Status" title="Hermes status" intro={head.line}>
-        <div className="flex flex-col gap-2 self-start lg:items-end lg:self-end">
-          <p role="status">
-            <State tone={head.tone} large>
-              {head.word}
-            </State>
-          </p>
-          <p className="flex items-center gap-2 text-small text-muted-foreground">
-            {read.state === "ok" && <LiveDot />}
-            Read {time(read.asOf)}, refreshed every minute
-          </p>
-        </div>
-      </PageHead>
+    <div>
+      <PageField compact labelledBy="status-title">
+        <PageHead id="status-title" eyebrow="Status" title="Hermes status" intro={head.line}>
+          <div className="flex flex-col gap-2">
+            <p role="status">
+              <State tone={head.tone} large>
+                {head.word}
+              </State>
+            </p>
+            <p className="flex items-center gap-2 text-small text-muted-foreground">
+              {read.state === "ok" && <LiveDot />}
+              Read {time(read.asOf)}, refreshed every minute
+            </p>
+          </div>
+        </PageHead>
+      </PageField>
 
-      {health && (
-        <section aria-labelledby="now-title" className="mt-10">
-          <h2 id="now-title" className="text-title font-semibold">
-            Right now
-          </h2>
-          <ul className="panel m-0 mt-4 list-none overflow-hidden p-0">
-            {parts(health).map((part) => (
-              <li
-                key={part.name}
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-row-line px-4 py-4 last:border-b-0 md:grid-cols-[180px_minmax(0,1fr)_auto] md:px-6"
-              >
-                <h3 className="text-body font-semibold">{part.name}</h3>
-                <p className="text-small text-muted-foreground max-md:col-span-2 max-md:row-start-2 md:text-body">{part.detail}</p>
-                <State tone={part.tone}>{part.word}</State>
+      <div className="site-frame pb-20 md:pb-28">
+        {health && (
+          <section aria-labelledby="now-title" className="mt-10">
+            <h2 id="now-title" className="text-title font-semibold">
+              Right now
+            </h2>
+            <ul className="panel m-0 mt-4 list-none overflow-hidden p-0">
+              {parts(health).map((part) => (
+                <li
+                  key={part.name}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-row-line px-4 py-4 last:border-b-0 md:grid-cols-[180px_minmax(0,1fr)_auto] md:px-6"
+                >
+                  <h3 className="text-body font-semibold">{part.name}</h3>
+                  <p className="text-small text-muted-foreground max-md:col-span-2 max-md:row-start-2 md:text-body">{part.detail}</p>
+                  <State tone={part.tone}>{part.word}</State>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {health?.uptime && (
+          <section aria-labelledby="uptime-title" className="panel mt-6 p-4 md:p-6">
+            <UptimePanel uptime={health.uptime} asOf={read.state === "ok" ? read.asOf : new Date().toISOString()} />
+          </section>
+        )}
+
+        <section aria-labelledby="method-title" className="mt-16 grid grid-cols-1 gap-12 md:mt-24 lg:grid-cols-2 lg:gap-16">
+          <div>
+            <h2 id="method-title" className="font-display text-display-sm font-medium">
+              How it&apos;s measured
+            </h2>
+            <ul className="m-0 mt-6 flex list-none flex-col border-b border-hairline p-0 text-body [&>li]:border-t [&>li]:border-hairline [&>li]:py-3.5">
+              <li>Every 5 minutes the running API marks the slot, with how many listed routes had a live rate and whether deposits were open.</li>
+              <li>A slot with no mark counts as down, with no live rate and deposits closed. Days are UTC, and today counts up to the last full slot.</li>
+              <li>
+                Marks wait in memory while the database is away, so a database outage isn&apos;t counted as the API being down. An
+                outside monitor also checks the API every 5 minutes.
               </li>
-            ))}
-          </ul>
+              <li>The record keeps counts only, 90 days. No request, IP or wallet.</li>
+            </ul>
+          </div>
+          <div>
+            <h2 className="font-display text-display-sm font-medium">For apps and agents</h2>
+            <p className="mt-6 border-t border-hairline pt-4 text-body">
+              The same numbers come from <code className="font-mono text-small text-foreground">GET /v1/health</code> on the public
+              API and from the MCP tool <code className="font-mono text-small text-foreground">service_health</code>, so your app can
+              pause its own flows while Hermes is degraded.{" "}
+              <Link href="/docs/api" className="font-semibold text-foreground underline underline-offset-4">
+                API docs
+              </Link>
+            </p>
+          </div>
         </section>
-      )}
-
-      {health?.uptime && (
-        <section aria-labelledby="uptime-title" className="panel mt-6 p-4 md:p-6">
-          <UptimePanel uptime={health.uptime} asOf={read.state === "ok" ? read.asOf : new Date().toISOString()} />
-        </section>
-      )}
-
-      <section aria-labelledby="method-title" className="mt-16 grid grid-cols-1 gap-12 md:mt-24 lg:grid-cols-2 lg:gap-16">
-        <div>
-          <h2 id="method-title" className="font-display text-display-sm font-medium">
-            How it&apos;s measured
-          </h2>
-          <ul className="m-0 mt-6 flex list-none flex-col border-b border-hairline p-0 text-body [&>li]:border-t [&>li]:border-hairline [&>li]:py-3.5">
-            <li>Every 5 minutes the running API marks the slot, with how many listed routes had a live rate and whether deposits were open.</li>
-            <li>A slot with no mark counts as down, with no live rate and deposits closed. Days are UTC, and today counts up to the last full slot.</li>
-            <li>
-              Marks wait in memory while the database is away, so a database outage isn&apos;t counted as the API being down. An
-              outside monitor also checks the API every 5 minutes.
-            </li>
-            <li>The record keeps counts only, 90 days. No request, IP or wallet.</li>
-          </ul>
-        </div>
-        <div>
-          <h2 className="font-display text-display-sm font-medium">For apps and agents</h2>
-          <p className="mt-6 border-t border-hairline pt-4 text-body">
-            The same numbers come from <code className="font-mono text-small text-foreground">GET /v1/health</code> on the public
-            API and from the MCP tool <code className="font-mono text-small text-foreground">service_health</code>, so your app can
-            pause its own flows while Hermes is degraded.{" "}
-            <Link href="/docs/api" className="font-semibold text-foreground underline underline-offset-4">
-              API docs
-            </Link>
-          </p>
-        </div>
-      </section>
+      </div>
     </div>
   )
 }

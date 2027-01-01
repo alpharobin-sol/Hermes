@@ -7,6 +7,7 @@ import { isTopRated, TOP_RATED_MIN_SCORE } from "@/lib/top-rated"
 import { isMainnetLive, MAINNET_AT, MAINNET_DAY, MAINNET_MS, MAINNET_NOTE, MAINNET_PATH, MAINNET_TIME, MAINNET_YEAR } from "@/lib/mainnet"
 import { RouteLogo } from "@/components/route-logo"
 import { protocolName } from "@/lib/protocol-logos"
+import { PageField } from "@/components/site/page-field"
 import { PageSection } from "@/components/site/page-head"
 import { MainnetCountdown } from "@/components/site/mainnet-countdown"
 import { LiveDot } from "@/components/site/live-dot"
@@ -92,10 +93,9 @@ function TalaArt() {
 
 function Hero({ now }: { now: number }) {
   return (
-    <section className="site-frame grid grid-cols-1 gap-10 pt-10 md:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center lg:gap-16">
+    <PageField halves beside={<TalaArt />}>
       <MainnetCountdown initialNow={now} />
-      <TalaArt />
-    </section>
+    </PageField>
   )
 }
 

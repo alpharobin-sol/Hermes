@@ -3,6 +3,7 @@ import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 
 import { ActivityAPI, ACTIVITY_WINDOWS, type ActivityWindow, type Dashboard, type StakeAnswer } from "@/lib/api/intelligence-api"
+import { PageField } from "@/components/site/page-field"
 import { PageHead } from "@/components/site/page-head"
 import { Explorer, type ExplorerInitial } from "@/components/intelligence/explorer"
 import type { Layer } from "@/components/intelligence/globe-view"
@@ -56,20 +57,19 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
 
   return (
     <div className="pb-8">
-      <section aria-labelledby="intel-title" className="site-frame pt-10 md:pt-16">
+      <PageField art="dance" labelledBy="intel-title">
         <PageHead
           id="intel-title"
-          rule={false}
           eyebrow="Intelligence"
           title="Solana, seen from Hermes"
-          intro="Where the network’s stake runs, country by country, and how the pools Hermes tracks are trading. Turn the globe, pick a country or a pool, and every number names where it came from."
+          intro="Where the network’s stake runs and how its pools are trading. Turn the globe, and every number names where it came from."
         >
-          <Link href="/app" className="btn-primary pill-40 gap-2 self-start whitespace-nowrap text-body lg:self-end">
+          <Link href="/app" className="btn-primary pill-40 gap-2 whitespace-nowrap text-body">
             Compare Solana yield
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
         </PageHead>
-      </section>
+      </PageField>
 
       <div className="site-frame pt-8 md:pt-10">
         <Explorer initial={initial} initialDashboard={dashboard as Dashboard | null} initialStake={stake as StakeAnswer | null} />

@@ -11,6 +11,7 @@ import { explainRoute, exitStat, percent, routeLabel, routePath, routeSlug, sour
 import { comparePath, compareSlug } from "@/lib/compare"
 import { LiveDot } from "@/components/site/live-dot"
 import { RouteLogo } from "@/components/route-logo"
+import { PageField } from "@/components/site/page-field"
 import { Breadcrumb, PageHead } from "@/components/site/page-head"
 import { SITE_URL } from "@/lib/site"
 
@@ -146,21 +147,23 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
   return (
     <div>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
-      <section className="site-frame pt-6 md:pt-10">
+      <PageField art="dance" compact labelledBy="pair-title">
         <Breadcrumb trail={[{ href: "/routes", label: "Routes" }]} current={`${la} vs ${lb}`} />
         <PageHead
-          rule={false}
+          id="pair-title"
           eyebrow={`${a.token} routes compared`}
           title={`${la} vs ${lb}`}
           intro={`Both earn on ${a.token}. Here is how they compare today, every number read live.`}
         >
-          <Link href={`/app?token=${encodeURIComponent(a.token)}`} className="btn-primary pill-40 gap-2 self-start whitespace-nowrap text-body lg:self-end">
+          <Link href={`/app?token=${encodeURIComponent(a.token)}`} className="btn-primary pill-40 gap-2 whitespace-nowrap text-body">
             Compare with an amount
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
         </PageHead>
+      </PageField>
 
-        <div className="panel mt-10 overflow-hidden px-4 md:px-6">
+      <section aria-label="Side by side" className="site-frame">
+        <div className="panel mt-8 md:mt-12 overflow-hidden px-4 md:px-6">
           <table className="w-full table-fixed border-collapse text-small tabular-nums md:text-body">
             <caption className="sr-only">
               {la} and {lb} side by side

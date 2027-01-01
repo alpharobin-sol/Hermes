@@ -48,6 +48,7 @@ public/brand/kit/*.zip
 public/brand/kit/art/
 public/brand/kit/logo/
 public/brand/kit/guide/
+public/brand/kit/type/
 .vinext/
 .cloudflare/
 /public/_files/

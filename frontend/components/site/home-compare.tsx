@@ -53,37 +53,29 @@ export function HomeCompare({ routes }: { routes: YieldRoute[] | null }) {
   }
 
   return (
-    <section aria-labelledby="compare-title" className="panel @container overflow-hidden shadow-plaque">
+    <div className="panel @container overflow-hidden shadow-plaque">
       <div className="flex flex-col gap-5 border-b border-hairline p-4 md:p-6">
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <div className="flex flex-col gap-1">
-            <h2 id="compare-title" className="text-title font-semibold">
-              Compare without a wallet
-            </h2>
-            <p className="text-small text-muted-foreground">Top rated routes, with what each would leave after costs.</p>
+        {tokens.length > 1 && (
+          <div role="radiogroup" aria-label="Token" className="segmented pill-36 self-start">
+            {tokens.map((option) => (
+              <button
+                key={option.symbol}
+                type="button"
+                role="radio"
+                aria-checked={option.symbol === symbol}
+                onClick={() => setSymbol(option.symbol)}
+                className={cn(
+                  "pill pill-32 gap-2 text-small font-semibold transition-colors",
+                  option.symbol === symbol ? "bg-card text-foreground dark:bg-secondary" : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={option.icon} alt="" width={16} height={16} className="size-4 rounded-full" />
+                {option.symbol}
+              </button>
+            ))}
           </div>
-          {tokens.length > 1 && (
-            <div role="radiogroup" aria-label="Token" className="segmented pill-36">
-              {tokens.map((option) => (
-                <button
-                  key={option.symbol}
-                  type="button"
-                  role="radio"
-                  aria-checked={option.symbol === symbol}
-                  onClick={() => setSymbol(option.symbol)}
-                  className={cn(
-                    "pill pill-32 gap-2 text-small font-semibold transition-colors",
-                    option.symbol === symbol ? "bg-card text-foreground dark:bg-secondary" : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={option.icon} alt="" width={16} height={16} className="size-4 rounded-full" />
-                  {option.symbol}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        )}
         <div className="grid gap-4 @2xl:grid-cols-[minmax(0,1fr)_auto] @2xl:items-start @2xl:gap-6">
           <AmountField
             id="home-amount"
@@ -101,7 +93,6 @@ export function HomeCompare({ routes }: { routes: YieldRoute[] | null }) {
           <div className="flex flex-col gap-2">
             <span className="label-caps flex min-h-6 items-baseline">Held for</span>
             <HorizonToggle value={horizon} onChange={setHorizon} />
-            <span className="text-small text-muted-foreground">At today&apos;s rates. Rates move.</span>
           </div>
         </div>
       </div>
@@ -140,8 +131,7 @@ export function HomeCompare({ routes }: { routes: YieldRoute[] | null }) {
 
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-hairline bg-plate px-4 py-3 md:px-6">
         <p className="m-0 max-w-[620px] text-small text-muted-foreground">
-          Today&apos;s APY over {horizonLong}, with today&apos;s exit cost taken off. Compare adds a live entry quote for your
-          amount and the full review before you sign.
+          Today&apos;s APY over {horizonLong}, less today&apos;s exit cost. Rates move.
         </p>
         {routes !== null && (
           <Link href={`/app?token=${symbol}&view=all`} onClick={keepAmount} className="inline-flex items-center gap-1.5 text-body font-semibold hover:text-teal">
@@ -150,6 +140,6 @@ export function HomeCompare({ routes }: { routes: YieldRoute[] | null }) {
           </Link>
         )}
       </div>
-    </section>
+    </div>
   )
 }

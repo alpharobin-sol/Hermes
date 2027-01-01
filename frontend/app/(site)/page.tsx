@@ -1,23 +1,24 @@
 import type React from "react"
 import Link from "next/link"
-import { ArrowRight, Bell } from "lucide-react"
+import { ArrowRight, ArrowUpRight, Bell } from "lucide-react"
 
 import { YieldAPI, type YieldRoute } from "@/lib/api/yield-api"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { HomeCompare } from "@/components/site/home-compare"
 import { HeroPanel } from "@/components/site/hero-panel"
 import { HeroReveal } from "@/components/site/hero-reveal"
-import { ScoreExample } from "@/components/site/home-sections"
-import { HomeFeatures } from "@/components/site/home-features"
+import { HomeAlerts } from "@/components/site/home-alerts"
+import { HomeGate } from "@/components/site/home-gate"
+import { HomeScore } from "@/components/site/home-score"
 import { HomeIntegrations } from "@/components/site/home-integrations"
 import { DevelopersSection, TrustSection } from "@/components/site/home-trust"
-import { proofRoutes, scoreExampleRoute } from "@/components/site/home-picks"
+import { scoreExampleRoute } from "@/components/site/home-picks"
 import { isTopRated, routePaused, TOP_RATED_MIN_SCORE } from "@/lib/top-rated"
 
-// The landing page: the question Hermes answers, a comparison that needs no wallet, one route's score with its
-// sources, two routes side by side as the review shows them, and short answers. The app itself is at /app.
-// Live data renders on the server, refreshed at most every 15 minutes, so search engines see real numbers. If the API is
-// down, the comparison says so and the worked examples are left out rather than filled in.
+// The landing page, one idea to a screen: the question Hermes answers, what it reads behind a rate, a comparison that needs
+// no wallet, one route's score to open part by part, what you can do, alerts, how funds move, the API and short answers.
+// The app itself is at /app. Live data renders on the server, refreshed at most every 15 minutes, so search engines see
+// real numbers. If the API is down, the comparison says so and the worked examples are left out rather than filled in.
 export const revalidate = 900
 
 async function liveRoutes(): Promise<YieldRoute[] | null> {
@@ -29,21 +30,17 @@ async function liveRoutes(): Promise<YieldRoute[] | null> {
   }
 }
 
-const ALERT_KINDS = [
-  { title: "Rate drop", body: "A route you watch falls 20% or more, and at least half a point, in a day." },
-  { title: "A better route", body: "A top rated route for the same token pays a point or more above it." },
-  { title: "Reserve nearly all borrowed", body: "5% or less of a lending reserve can be withdrawn right now." },
-  { title: "Score drop", body: `The route's Safety Score falls below ${TOP_RATED_MIN_SCORE}.` },
-  { title: "Depeg", body: "A staking token sells for 1% or more below its SOL value." },
-  { title: "Deposits leaving", body: "15% or more of a route's deposits leave in a day." },
-  { title: "Terms changed", body: "A deposit limit, what borrowers may take, a fee or the price feed changes." },
-  { title: "Backing check failed", body: "Less is behind a token or share than its holders are owed." },
-  { title: "Pools emptying", body: "A staking token's trading pools lose 35% or more of their liquidity in a day." },
-  { title: "Value jump or fall", body: "At once: a token's or share's value moves more than staking explains, and Hermes pauses deposits." },
-  { title: "Collateral off its price", body: "At once: collateral behind a route's loans trades well under what the protocol counts." },
-  { title: "A token it holds moved", body: "At once: a staking token a route holds or lends against is pushed up or down anywhere on Solana." },
+// What you can do on Hermes, each with its page in Docs
+const STEPS = [
+  { title: "Compare", body: "Every live rate, with what you'd keep after costs.", href: "/docs/quotes" },
+  { title: "Deposit", body: "Built by Hermes, signed by you, straight into the protocol.", href: "/docs/routes#deposits" },
+  { title: "Split", body: "One amount across the two or three best scored routes, in one approval.", href: "/docs/split" },
+  { title: "Reroute", body: "When a better route opens, move to it from Portfolio.", href: "/docs/rerouting" },
+  { title: "Withdraw", body: "The cost of leaving first, then your signature.", href: "/docs/withdrawing" },
+  { title: "Gift", body: "Send a position to anyone with a link. It keeps earning.", href: "/docs/claim-links" },
 ]
 
+// The six people ask first. Everything else is in Docs.
 const FAQS = [
   {
     question: "What is Hermes?",
@@ -56,16 +53,6 @@ const FAQS = [
       "No. Each deposit goes straight from your wallet to the protocol in a transaction you sign, and so does each withdrawal. What you get back, like JitoSOL or a Kamino position, is yours. Hermes has no vault of its own and never sees your keys.",
   },
   {
-    question: "Do I need a wallet to compare?",
-    answer:
-      "No. Rates, projected returns, Safety Scores and exit terms are open to anyone. A wallet is only needed to deposit, and nothing is sent until you approve it there.",
-  },
-  {
-    question: "Which routes can I use?",
-    answer:
-      "Five liquid staking tokens (JitoSOL, mSOL, INF, jupSOL and hSOL), Kamino Lend and Jupiter Lend for SOL and USDC, Jupiter Lend for JupUSD (Jupiter's stablecoin), and Project 0 (formerly marginfi) for USDC. Every route on Hermes deposits inside Hermes. They are in beta. Hermes sets no cap on SOL and USDC deposits; JupUSD is capped at 10,000 per deposit. A protocol's own limit still applies.",
-  },
-  {
     question: "What can go wrong?",
     answer:
       "A staking token can trade below its SOL value for a while. A bug in a protocol's program could lose funds. A lending reserve can be fully borrowed, so withdrawals wait until borrowers repay. A protocol or its team can be hacked. Rates move. The Safety Score weighs what live data can show, and alerts tell you when a route changes, but neither removes the risk. Start small.",
@@ -76,29 +63,9 @@ const FAQS = [
       "Four parts from live data, 25 points each: size, track record, 30-day outflows and how easily you can exit. Up to 10 points come off when one validator holds most of a pool's stake, and up to 25 for a recent hack of the protocol or its team. Every part shows what it measured and where the number came from. The score does not cover smart contract bugs or a sudden depeg.",
   },
   {
-    question: "What does Top rated mean?",
-    answer:
-      "The view Hermes opens with: only routes that score 80 or more, and no lending reserve that is nearly all borrowed. It means fewer surprises, not no risk. Tap All routes to compare everything.",
-  },
-  {
-    question: "Can I spread a deposit across several routes?",
-    answer:
-      "Yes. Turn on Split above the routes. Hermes splits it evenly across the two or three top rated routes with the highest Safety Scores for that token. You approve once in your wallet, each part is an ordinary deposit, and each shows in Portfolio.",
-  },
-  {
     question: "How do I withdraw?",
     answer:
       "Open Portfolio, tap Withdraw under a position and sign. Staking tokens swap back to SOL at the market price, and Hermes shows the exit cost first. Lending pays your token back when the reserve has room. You can also take it out in another token, USDC from a SOL route or SOL from a USDC route.",
-  },
-  {
-    question: "Can Hermes move my funds to a better route?",
-    answer:
-      "Yes, with Reroute: Hermes proposes, you sign. In Portfolio, Hermes proposes a reroute under a position when a top rated route for the same token pays at least half a point more today. Tap Reroute to see the cost, what the new route earns in a year at today's rates and how long it takes to make the cost back. A staking token to a staking token is one swap. A reroute with lending in it is two steps you sign one after the other, and if the second fails the funds wait in your wallet. A reroute can change the token too, SOL to USDC or back, in one to three steps.",
-  },
-  {
-    question: "Can Hermes alert me?",
-    answer:
-      "Yes. Tap the bell under a route, or turn on alerts for your positions in Portfolio. Hermes tells your phone or computer, your email or your Telegram when a rate falls, a better top rated route opens, a staking token trades below its value, deposits leave, a reserve is nearly all borrowed, or a score drops below 80. On iPhone, add Hermes to your Home Screen first, or use email or Telegram. Hermes stores your notification address, email address or Telegram chat and the routes you watch or hold, never your wallet.",
   },
   {
     question: "Does Hermes charge a fee?",
@@ -121,16 +88,16 @@ const FAQ_DATA = {
 export default async function Landing() {
   const routes = await liveRoutes()
   const scoreRoute = routes ? scoreExampleRoute(routes) : null
-  const pair = routes ? proofRoutes(routes) : null
   return (
     <div>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_DATA) }} />
       <Hero routes={routes} />
       {routes && <HomeIntegrations routes={routes} />}
       <Statement />
-      {routes && <Features routes={routes} scoreRoute={scoreRoute} pair={pair} />}
+      {routes && <GateSection routes={routes} />}
       <CompareSection routes={routes} />
       {scoreRoute && <ScoreSection route={scoreRoute} />}
+      <StepsSection />
       <AlertsSection />
       <TrustSection />
       <DevelopersSection route={routes ? apiExampleRoute(routes) : null} />
@@ -262,36 +229,31 @@ function SectionHead({ eyebrow, title, follow, children, id }: { eyebrow: string
   )
 }
 
-// Three things Hermes reads before a deposit, centred like the reference's feature overview
-function Features({ routes, scoreRoute, pair }: { routes: YieldRoute[]; scoreRoute: YieldRoute | null; pair: [YieldRoute, YieldRoute] | null }) {
+// What a rate leaves out: live routes pass through Hermes and come out whole
+function GateSection({ routes }: { routes: YieldRoute[] }) {
   return (
-    <section id="how" aria-labelledby="features-title" className="site-frame scroll-mt-24">
-      <div className="mx-auto flex max-w-[760px] flex-col items-center gap-5 text-center">
-        <Eyebrow center>Before you deposit</Eyebrow>
-        <SectionTitle id="features-title" title="Three things decide a deposit." follow="Hermes shows each, with its source." />
-      </div>
-      <div className="mt-12 md:mt-16">
-        <HomeFeatures routes={routes} scoreRoute={scoreRoute} pair={pair} />
+    <section id="how" aria-labelledby="gate-title" className="scroll-mt-24 px-1.5 md:px-3">
+      <div className="dawn pb-10 pt-14 md:pb-16 md:pt-20">
+        <div className="mx-auto flex max-w-[760px] flex-col items-center gap-5 px-5 text-center">
+          <Eyebrow center>How it works</Eyebrow>
+          <SectionTitle id="gate-title" title="A rate is one number." follow="Hermes reads the rest." />
+        </div>
+        <HomeGate routes={routes} />
+        <p className="dawn-note m-0 mt-6 px-5 text-center text-small font-medium">At today&apos;s rates, after the cost of getting out. Rates move.</p>
       </div>
     </section>
   )
 }
 
-// The working comparison: the heading on the left, what it does on the right, then the panel
+// The working comparison, under one line
 function CompareSection({ routes }: { routes: YieldRoute[] | null }) {
   return (
     <section id="compare" aria-labelledby="compare-section-title" className="site-frame scroll-mt-24 pt-24 md:pt-36">
-      <div className="grid gap-6 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:items-end md:gap-16">
-        <div className="flex flex-col gap-5">
-          <Eyebrow>Compare</Eyebrow>
-          <SectionTitle id="compare-section-title" title="Try it with your amount." follow="No wallet needed." />
-        </div>
-        <p className="max-w-[460px] text-body text-muted-foreground md:text-lead">
-          Type an amount and see what each top rated route would leave after costs. A row opens Compare with the same
-          amount, where you can review the deposit before your wallet signs.
-        </p>
+      <div className="flex flex-col gap-5">
+        <Eyebrow>Compare</Eyebrow>
+        <SectionTitle id="compare-section-title" title="Try it with your amount." follow="Every route answers." />
       </div>
-      <div className="mt-10 md:mt-12">
+      <div className="mt-8 md:mt-10">
         <HomeCompare routes={routes} />
       </div>
     </section>
@@ -303,53 +265,71 @@ function ScoreSection({ route }: { route: YieldRoute }) {
     <section
       id="safety"
       aria-labelledby="score-title"
-      className="site-frame grid scroll-mt-24 gap-10 pt-24 md:pt-36 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16"
+      className="site-frame grid scroll-mt-24 grid-cols-[minmax(0,1fr)] gap-10 pt-24 md:pt-36 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:items-center lg:gap-16"
     >
-      <div className="lg:sticky lg:top-28 lg:self-start">
-        <SectionHead id="score-title" eyebrow="Safety Score" title="Every number has a source." follow="This is one route's, part by part.">
-          <p className="max-w-[440px] text-body text-muted-foreground md:text-lead">
-            0 to 100, built from live data. Four parts worth 25 points each, then deductions. Top rated means{" "}
-            {TOP_RATED_MIN_SCORE} or more, and no lending reserve that is nearly all borrowed.
-          </p>
-          <Link href="/docs/safety-score" className="inline-flex items-center gap-1.5 text-body font-semibold hover:text-teal">
-            How we score routes
-            <ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
-        </SectionHead>
-      </div>
-      <ScoreExample route={route} />
+      <SectionHead id="score-title" eyebrow="Safety Score" title="A score you can open." follow="Every part names its source.">
+        <p className="max-w-[420px] text-body text-muted-foreground md:text-lead">
+          0 to 100 from live data, four parts of 25. {TOP_RATED_MIN_SCORE} or more is Top rated.
+        </p>
+        <Link href="/docs/safety-score" className="inline-flex items-center gap-1.5 text-body font-semibold hover:text-teal">
+          How we score routes
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </Link>
+      </SectionHead>
+      <HomeScore route={route} />
     </section>
   )
 }
 
-// What Hermes watches for you, one line each. The bell sits under every route in the app.
+// Everything Hermes does once you've picked, one ruled line each, a whole line to tap
+function StepsSection() {
+  return (
+    <section
+      id="steps"
+      aria-labelledby="steps-title"
+      className="site-frame grid scroll-mt-24 grid-cols-[minmax(0,1fr)] gap-10 pt-24 md:pt-36 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:gap-16"
+    >
+      <SectionHead id="steps-title" eyebrow="In the app" title="One guide," follow="in and out." />
+      <ul className="m-0 list-none border-b border-hairline p-0">
+        {STEPS.map((step) => (
+          <li key={step.title} className="border-t border-hairline">
+            <Link href={step.href} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 py-5 md:grid-cols-[180px_minmax(0,1fr)_auto] md:py-6">
+              <span className="font-display text-heading font-medium transition-colors group-hover:text-teal">{step.title}</span>
+              <span className="text-body text-muted-foreground max-md:col-start-1 max-md:row-start-2 md:text-lead">{step.body}</span>
+              <ArrowUpRight className="size-5 text-muted-foreground transition-colors group-hover:text-teal max-md:col-start-2 max-md:row-span-2 max-md:row-start-1" aria-hidden="true" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 function AlertsSection() {
   return (
     <section
       id="alerts"
       aria-labelledby="alerts-title"
-      className="site-frame grid scroll-mt-24 gap-10 pt-24 md:pt-36 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16"
+      className="site-frame grid scroll-mt-24 grid-cols-[minmax(0,1fr)] gap-10 pt-24 md:pt-36 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)] lg:items-center lg:gap-16"
     >
-      <div className="lg:sticky lg:top-28 lg:self-start">
-        <SectionHead id="alerts-title" eyebrow="Alerts" title="Alerts," follow="not another dashboard.">
-          <p className="max-w-[440px] text-body text-muted-foreground md:text-lead">
-            Tap the bell under a route, or turn on alerts for your positions. Your phone, your inbox or your Telegram
-            hears about it when something changes. Hermes never stores your wallet.
+      <div className="lg:order-2">
+        <SectionHead id="alerts-title" eyebrow="Alerts" title="Hermes watches." follow="You hear when it matters.">
+          <p className="max-w-[420px] text-body text-muted-foreground md:text-lead">
+            A rate falls, a better route opens, a way out gets tight. Tap the bell under any route.
           </p>
-          <Link href="/app" className="btn-frame pill-40 w-fit gap-2 text-body">
-            <Bell className="size-4" aria-hidden="true" />
-            Turn on alerts
-          </Link>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <Link href="/app" className="btn-frame pill-40 w-fit gap-2 text-body">
+              <Bell className="size-4" aria-hidden="true" />
+              Turn on alerts
+            </Link>
+            <Link href="/docs/alerts" className="inline-flex items-center gap-1.5 text-body font-semibold hover:text-teal">
+              Everything it watches
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </div>
         </SectionHead>
       </div>
-      <dl className="m-0 grid grid-cols-1 border-t border-hairline sm:grid-cols-2 sm:gap-x-10">
-        {ALERT_KINDS.map((kind) => (
-          <div key={kind.title} className="flex flex-col gap-1 border-b border-hairline py-4">
-            <dt className="text-body font-semibold">{kind.title}</dt>
-            <dd className="m-0 text-small text-muted-foreground">{kind.body}</dd>
-          </div>
-        ))}
-      </dl>
+      <HomeAlerts />
     </section>
   )
 }

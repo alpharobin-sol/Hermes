@@ -1,6 +1,6 @@
 # ASCII art
 
-Every picture on the site is drawn in characters. A source picture is made for Hermes, then a script redraws it as
+Every picture on the site is drawn in characters. The source is Guido Reni's Aurora or a picture made for Hermes, and a script redraws it as
 coloured ASCII: each cell is one Onest character, centred in its cell and chosen by how much light falls there, over a
 darker copy of the picture in its palette (night, gold or paper). From a distance it reads as
 the picture; up close it is type.
@@ -9,6 +9,8 @@ the picture; up close it is type.
 - `figure.py`: a figure on a plain backdrop. Finds the figure by colour (marble is far less saturated than the red
   behind it) and redraws the backdrop as the Hermes field. `--alpha` keeps only the figure, transparent around it;
   `--pad-top` adds more backdrop above it.
+- `fresco.py`: a painting with its own colours kept. A darker copy of it under the characters, the characters in its
+  light, its yellow sky pulled to Hermes's gold.
 
 The characters, light to dense: ` .-:*~+=xo0#8`, Onest SemiBold sorted by how much of the cell each one fills,
 leaving out the ones wider than a cell.
@@ -32,18 +34,31 @@ bash design-system/assets/ascii/render-hero.sh
 It writes AVIF and WebP into `frontend/public/art`. The skyline is found in the source (where the bright horizon
 turns sharply darker), smoothed, and used as one silhouette for the land and its characters.
 
+## The Aurora
+
+Guido Reni's Aurora (1614, public domain), the fresco Hermes's colours come from, with the Hermes disc where Apollo had his
+head. The disc is drawn whole over the characters, so the logo stays sharp.
+
+- `aurora-frieze-*` (1440 and 2880 wide, 3 to 1) and `aurora-frieze-portrait-*` (600 and 1200, 3 to 2, for phones): across
+  the site footer's foot. `aurora-painting-*` is the same frame without characters: a lens under the pointer shows it
+  (`frontend/components/site/aurora-frieze.tsx`).
+- `aurora-{apollo,hours,dance}-*` (1000 and 2000 wide, 1.9 to 1): the top of the site's inner pages
+  (`frontend/components/site/page-field.tsx`). The site's stylesheet fades each one out under the header and toward the
+  words, and keeps the disc whole from its place in the picture: change a crop and the numbers in `.aurora` and
+  `.page-field` change with it.
+- `frontend/assets/images/kit/hermes-aurora.jpg` (2880 wide): the brand kit and the brand page.
+
+```bash
+bash design-system/assets/ascii/render-fresco.sh
+```
+
 ## The seated Hermes
 
-One source, cut four ways by `render-figure.sh`:
+One source, cut by `render-figure.sh`:
 
-- `hermes-statue-*` (1040 wide, transparent): the figure alone, behind "You sign everything" on the landing page.
-- `hermes-statue-map.webp` (128 × 142, grey is light, alpha is the figure): the same figure as light alone, for the
+- `hermes-statue-map.webp` (128 × 142, grey is light, alpha is the figure): the figure as light alone, for the
   hero. Its lens (`frontend/components/site/hero-reveal.tsx`) draws the characters itself, in the browser, so they can
   turn over under the pointer.
-- `hermes-footer-*` (2880 × 2194, and 1200 × 1800 for phones): the site footer, cut below the lap, with more of the
-  backdrop above so its sky runs up behind the footer's words. Its top row is #160b08, the footer's colour, and the
-  figure starts 44.3% down (39.7% on phones); `.footer-field` in `frontend/app/globals.css` leaves room for it from
-  those numbers.
 - `frontend/assets/images/hermes-og.jpg` (1200 × 630): the share images for the site and every route page.
 - The brand kit (`frontend/assets/images/kit`): the whole frame, a portrait crop, the X header, and the hills.
 
@@ -53,7 +68,10 @@ bash design-system/assets/ascii/render-figure.sh
 
 ## Sources
 
-Made for Hermes with Z-Image-Turbo (Tongyi-MAI, Apache-2.0) on the Hugging Face Space `mcp-tools/Z-Image-Turbo`, from
+`sources/aurora-reni-1614.jpg` (1500 × 500): Guido Reni, Aurora, 1614, a ceiling fresco, public domain. The crop Hermes has
+used since its first banner, with the mark as Apollo.
+
+The rest were made for Hermes with Z-Image-Turbo (Tongyi-MAI, Apache-2.0) on the Hugging Face Space `mcp-tools/Z-Image-Turbo`, from
 a text prompt alone: no reference image, no artist's name, no photo of anyone's work. 9 steps.
 
 - `sources/hills-610018.webp` (1872 × 1248, seed 610018): "Wide cinematic landscape photograph of smooth rolling grassy

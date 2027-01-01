@@ -5,6 +5,7 @@ import { ArrowUpRight, Info, TriangleAlert } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { docHref, docPage } from "@/lib/docs"
+import { CodeSheet } from "@/components/site/code-sheet"
 
 // The parts every Docs page is made of: its title, sections with headings from lib/docs.ts, notes, tables, steps and
 // cards. Server components, so the words are in the HTML for search engines and Tala.
@@ -99,21 +100,16 @@ export function Table({ head, rows, wide }: { head: string[]; rows: ReactNode[][
   )
 }
 
-// Code to copy: a block on the card's fill in the system's monospace, its language over it. Long lines scroll inside.
+// Code to copy, its language over it, on the sheet the landing page uses. Long lines scroll inside.
 export function Code({ label, children }: { label?: string; children: string }) {
   return (
-    <figure className="m-0 overflow-hidden rounded-field bg-card">
-      {label && <figcaption className="label-caps px-4 pt-3 text-muted-foreground">{label}</figcaption>}
-      <pre className="m-0 overflow-x-auto px-4 py-3 font-mono text-small text-foreground">
-        <code>{children}</code>
-      </pre>
-    </figure>
+    <CodeSheet head={label && <span className="font-semibold text-(--sheet-quiet)">{label}</span>}>{children}</CodeSheet>
   )
 }
 
 // A name from the code inside a sentence
 export function C({ children }: { children: ReactNode }) {
-  return <code className="rounded-tile bg-card px-1.5 py-0.5 font-mono text-small">{children}</code>
+  return <code className="rounded-tile bg-secondary px-1.5 py-0.5 font-mono text-small">{children}</code>
 }
 
 const NUMERALS = ["1", "2", "3", "4", "5", "6"]

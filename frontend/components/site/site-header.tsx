@@ -19,11 +19,15 @@ const LINKS = [
   { href: "/docs", label: "Docs" },
 ]
 
+// The pages that open on a field of their own (the landing page's hero, or a PageField), so the button is an outline from
+// the first paint
+const ON_FIELD = /^\/(routes|compare|token|intelligence|brand|status|seeker|mainnet)?(\/|$)/
+
 // wide: Docs. The bar spans the screen and sits flush with the top, so the Docs columns keep their edges (and the
 // sticky offsets in app/(docs)/docs/layout.tsx stay 64 and 76px).
 export function SiteHeader({ wide = false }: { wide?: boolean }) {
   const pathname = usePathname()
-  const [tone, setTone] = useState<"page" | "hero" | "field">(pathname === "/" ? "hero" : "page")
+  const [tone, setTone] = useState<"page" | "hero" | "field">(ON_FIELD.test(pathname) ? "hero" : "page")
   const [atTop, setAtTop] = useState(true)
   const bar = useRef<HTMLDivElement>(null)
 

@@ -6,6 +6,8 @@ import { AlertCircle, ArrowRight } from "lucide-react"
 import { YieldAPI, type YieldRoute } from "@/lib/api/yield-api"
 import { isTopRated, TOP_RATED_MIN_SCORE } from "@/lib/top-rated"
 import { typeLabel } from "@/lib/route-copy"
+import { PageField } from "@/components/site/page-field"
+import { HeadFact, PageHead } from "@/components/site/page-head"
 import { RoutesTable } from "@/components/site/routes-table"
 
 // Every route Hermes deposits into, by token, each opening its own page. Facts first: how many, how many top rated,
@@ -53,71 +55,63 @@ export default async function RoutesIndex() {
   const oldest = times.length > 0 ? new Date(Math.min(...times)).toISOString().slice(11, 16) : null
 
   return (
-    <div className="site-frame pb-20 pt-10 md:pb-28 md:pt-16">
-      <header className="grid gap-8 border-b border-hairline pb-10 md:pb-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16">
-        <div className="flex max-w-[640px] flex-col gap-4">
-          <span className="eyebrow">Routes</span>
-          <h1 className="text-balance font-display text-display font-medium md:text-display-lg">Every route, with the facts first.</h1>
-          <p className="text-body text-muted-foreground md:text-lead">
-            Every Solana yield route Hermes deposits into, with today&apos;s APY, what one token would leave after a
-            year, the Safety Score and the exit. Open one for every part of its score and what can go wrong.
-          </p>
-        </div>
-        {routes && (
-          <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 sm:gap-10">
-            <Fact label="Routes" value={String(routes.length)} />
-            <Fact label={`Top rated, ${TOP_RATED_MIN_SCORE}+`} value={String(routes.filter(isTopRated).length)} />
-            <Fact label="Oldest reading" value={oldest ? `${oldest} UTC` : "Unknown"} />
-          </dl>
-        )}
-      </header>
+    <div>
+      <PageField art="hours" labelledBy="routes-title">
+        <PageHead
+          id="routes-title"
+          eyebrow="Routes"
+          title="Every route, with the facts first."
+          intro="What each one pays today, what it scores and how you get out."
+        >
+          {routes && (
+            <dl className="m-0 flex flex-wrap gap-x-10 gap-y-4">
+              <HeadFact label="Routes">{routes.length}</HeadFact>
+              <HeadFact label={`Top rated, ${TOP_RATED_MIN_SCORE}+`}>{routes.filter(isTopRated).length}</HeadFact>
+              <HeadFact label="Oldest reading">{oldest ? `${oldest} UTC` : "Unknown"}</HeadFact>
+            </dl>
+          )}
+        </PageHead>
+      </PageField>
 
-      {groups.length === 0 ? (
-        <p role="status" className="mt-10 flex items-start gap-2.5 text-body text-muted-foreground">
-          <AlertCircle className="mt-1 size-4 shrink-0 text-warning" aria-hidden="true" />
-          Live rates are unavailable right now, so no routes are listed. No figure here is a zero. Try again in a minute.
-        </p>
-      ) : (
-        <div className="mt-12 flex flex-col gap-14 md:mt-14">
-          {groups.map((group) => (
-            <section key={group.symbol} id={group.symbol.toLowerCase()} aria-labelledby={`${group.symbol}-title`} className="scroll-mt-24">
-              <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-                <div className="flex items-center gap-3">
-                  <Image src={group.icon} alt="" width={32} height={32} className="size-8" />
-                  <div>
-                    <h2 id={`${group.symbol}-title`} className="text-title font-semibold">
-                      {group.symbol} routes
-                    </h2>
-                    <p className="text-small text-muted-foreground">{kinds(group.routes)}</p>
+      <div className="site-frame pb-20 pt-4 md:pb-28">
+        {groups.length === 0 ? (
+          <p role="status" className="mt-10 flex items-start gap-2.5 text-body text-muted-foreground">
+            <AlertCircle className="mt-1 size-4 shrink-0 text-warning" aria-hidden="true" />
+            Live rates are unavailable right now, so no routes are listed. No figure here is a zero. Try again in a minute.
+          </p>
+        ) : (
+          <div className="mt-12 flex flex-col gap-14 md:mt-14">
+            {groups.map((group) => (
+              <section key={group.symbol} id={group.symbol.toLowerCase()} aria-labelledby={`${group.symbol}-title`} className="scroll-mt-24">
+                <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+                  <div className="flex items-center gap-3">
+                    <Image src={group.icon} alt="" width={32} height={32} className="size-8" />
+                    <div>
+                      <h2 id={`${group.symbol}-title`} className="text-title font-semibold">
+                        {group.symbol} routes
+                      </h2>
+                      <p className="text-small text-muted-foreground">{kinds(group.routes)}</p>
+                    </div>
                   </div>
+                  <Link
+                    href={`/app?token=${group.symbol}&view=all`}
+                    className="inline-flex items-center gap-1.5 text-body font-semibold hover:text-teal"
+                  >
+                    Compare with an amount
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                  </Link>
                 </div>
-                <Link
-                  href={`/app?token=${group.symbol}&view=all`}
-                  className="inline-flex items-center gap-1.5 text-body font-semibold hover:text-teal"
-                >
-                  Compare with an amount
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                </Link>
-              </div>
-              <RoutesTable routes={group.routes} label={`${group.symbol} routes`} />
-            </section>
-          ))}
-          <p className="m-0 max-w-[720px] text-small text-muted-foreground">
-            Sorted by Safety Score, then APY. Projected net is one token held a year at today&apos;s APY, with today&apos;s
-            exit cost taken off and no entry swap counted. The score doesn&apos;t count smart contract bugs or a sudden
-            depeg.
-          </p>
-        </div>
-      )}
-    </div>
-  )
-}
-
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <dt className="label-caps">{label}</dt>
-      <dd className="figure m-0 text-heading font-semibold">{value}</dd>
+                <RoutesTable routes={group.routes} label={`${group.symbol} routes`} />
+              </section>
+            ))}
+            <p className="m-0 max-w-[720px] text-small text-muted-foreground">
+              Sorted by Safety Score, then APY. Projected net is one token held a year at today&apos;s APY, with today&apos;s
+              exit cost taken off and no entry swap counted. The score doesn&apos;t count smart contract bugs or a sudden
+              depeg.
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

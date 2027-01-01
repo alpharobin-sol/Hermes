@@ -34,6 +34,7 @@ import { routeMarketData } from "@/lib/api/market-data-api"
 import { MarketCheckAPI } from "@/lib/api/market-check-api"
 import { checkedSymbols, MarketCheckCredits, tokenControlFacts, venuesSummary, VenuesTable } from "@/components/app/market-check"
 import { LiveDot } from "@/components/site/live-dot"
+import { PageField } from "@/components/site/page-field"
 import { RoutesTable } from "@/components/site/routes-table"
 import { ScoreExample } from "@/components/site/home-sections"
 import { SITE_URL } from "@/lib/site"
@@ -239,7 +240,8 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
   ]
 
   return (
-    <section className="site-frame pt-8 md:pt-12">
+    <>
+      <PageField art="hours" compact labelledBy="route-title">
       <nav aria-label="Breadcrumb" className="mb-6 text-small text-muted-foreground">
         <ol className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0">
           <li>
@@ -264,24 +266,26 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
         </ol>
       </nav>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16">
-        <div className="flex max-w-[680px] flex-col gap-4">
+      <div className="flex flex-col gap-6">
+        <div className="flex max-w-[600px] flex-col gap-4">
           <span className="eyebrow flex items-center gap-2">
             <Image src={TOKEN_ICONS[route.token] ?? TOKEN_ICONS.SOL} alt="" width={14} height={14} className="size-3.5" />
             {typeLabel(route)} · {route.token}
           </span>
-          <h1 className="text-balance break-words font-display text-display font-medium md:text-display-lg">{label} APY today</h1>
+          <h1 id="route-title" className="text-balance break-words font-display text-display font-medium md:text-display-lg">{label} APY today</h1>
           <p className="text-body text-muted-foreground md:text-lead">{intro(route)}</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Link href={`/app?route=${encodeURIComponent(route.id)}`} className="btn-primary pill pill-40 max-w-full gap-2 text-body max-sm:flex-1 sm:whitespace-nowrap">
+          <Link href={`/app?route=${encodeURIComponent(route.id)}`} className="btn-primary pill pill-40 max-w-full gap-2 text-body sm:whitespace-nowrap">
             Compare with an amount
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
         </div>
       </div>
+      </PageField>
 
-      <dl className="m-0 mt-10 grid grid-cols-2 border-y border-hairline lg:grid-cols-4">
+      <section aria-label="Today" className="site-frame">
+      <dl className="m-0 mt-8 grid grid-cols-2 border-y border-hairline lg:grid-cols-4">
         {stats.map((stat, index) => (
           <div
             key={stat.label}
@@ -323,7 +327,8 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
         <span>Beta</span>
         <span>No Hermes fee today</span>
       </p>
-    </section>
+      </section>
+    </>
   )
 }
 

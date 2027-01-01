@@ -17,6 +17,7 @@ import {
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { AddressBox } from "@/components/site/address-box"
 import { LiveDot } from "@/components/site/live-dot"
+import { PageField } from "@/components/site/page-field"
 
 // $HERMES, Hermes's token on Solana (owner's ask, 14 Dec 2026: "Build the /token page like Gloam's"). Gloam's /token
 // (gloam.trade/token) is the model: the token up front, the facts that make it checkable, what it is, how to get it, the
@@ -152,28 +153,10 @@ export default async function TokenPage() {
 function Hero({ token }: { token: HermesToken | null }) {
   const market = token?.market
   return (
-    <section aria-labelledby="token-title" className="site-frame pt-10 md:pt-16">
-      <div className="grid grid-cols-1 items-center gap-10 border-b border-hairline pb-12 md:pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:gap-16">
-        <div className="flex min-w-0 flex-col gap-4">
-          <span className="eyebrow">Token on Solana</span>
-          <h1 id="token-title" className="font-display text-display-lg font-medium md:text-hero">
-            {SYMBOL}
-          </h1>
-          <p className="max-w-[560px] text-body text-muted-foreground md:text-lead">
-            The token of Hermes, your guide to Solana yield. Launched on Bags, with every token started in its launch pool and no one able to mint more.
-          </p>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <a href={TOKEN_LINKS.bags} target="_blank" rel="noopener noreferrer" className="btn-primary pill-40 gap-2 whitespace-nowrap text-body">
-              Buy on Bags
-              <ArrowUpRight className="size-4" aria-hidden="true" />
-            </a>
-            <a href="#contract" className="btn-frame pill-40 gap-2 whitespace-nowrap text-body">
-              Check the contract
-              <ArrowDown className="size-4" aria-hidden="true" />
-            </a>
-          </div>
-        </div>
-
+    <PageField
+      art="apollo"
+      labelledBy="token-title"
+      beside={
         <div className="panel min-w-0 p-5 md:p-6">
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -216,8 +199,28 @@ function Hero({ token }: { token: HermesToken | null }) {
             </p>
           )}
         </div>
+      }
+    >
+      <div className="flex max-w-[480px] flex-col gap-4">
+        <span className="eyebrow">Token on Solana</span>
+        <h1 id="token-title" className="font-display text-display-lg font-medium md:text-hero">
+          {SYMBOL}
+        </h1>
+        <p className="text-body text-muted-foreground md:text-lead">
+          The token of Hermes. Launched on Bags, with every token started in its launch pool and no one able to mint more.
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <a href={TOKEN_LINKS.bags} target="_blank" rel="noopener noreferrer" className="btn-primary pill-40 gap-2 whitespace-nowrap text-body">
+            Buy on Bags
+            <ArrowUpRight className="size-4" aria-hidden="true" />
+          </a>
+          <a href="#contract" className="btn-frame pill-40 gap-2 whitespace-nowrap text-body">
+            Check the contract
+            <ArrowDown className="size-4" aria-hidden="true" />
+          </a>
+        </div>
       </div>
-    </section>
+    </PageField>
   )
 }
 

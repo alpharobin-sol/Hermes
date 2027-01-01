@@ -5,7 +5,8 @@ import QRCode from "qrcode"
 import { cn } from "@/lib/utils"
 import { SITE_URL } from "@/lib/site"
 import { SEEKER_APP_NAME, SEEKER_APP_SUBTITLE, SEEKER_PACKAGE, SEEKER_PATH } from "@/lib/seeker"
-import { PageSection } from "@/components/site/page-head"
+import { PageField } from "@/components/site/page-field"
+import { PageHead, PageSection } from "@/components/site/page-head"
 import { SeekerGet } from "@/components/site/seeker-get"
 import home from "@/public/seeker/home.png"
 import quotes from "@/public/seeker/quotes.png"
@@ -89,36 +90,32 @@ export default async function SeekerPage() {
   return (
     <div>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(APP_DATA) }} />
-      <section aria-labelledby="seeker-title" className="site-frame pt-10 md:pt-16">
-        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-16">
-          <div className="min-w-0">
-            <span className="eyebrow">Hermes for Android</span>
-            <h1 id="seeker-title" className="mt-4 text-balance font-display text-display font-medium md:text-display-lg">
-              Hermes is on Seeker
-            </h1>
-            <p className="mt-4 max-w-[560px] text-body text-muted-foreground md:text-lead">
-              Hermes for Android is in the Solana dApp Store. Compare Solana yield routes, see each one&apos;s Safety Score and deposit from your own wallet, on
-              your phone.
-            </p>
+      <PageField halves labelledBy="seeker-title" beside={<Screens />}>
+        <PageHead
+          id="seeker-title"
+          eyebrow="Hermes for Android"
+          title="Hermes is on Seeker"
+          intro="Compare Solana yield, see each Safety Score and deposit from your own wallet, on your phone."
+        >
+          <StoreCard />
+          <SeekerGet className="mt-4" qr={<span className="contents" dangerouslySetInnerHTML={{ __html: qrSvg }} />} />
+        </PageHead>
+      </PageField>
 
-            <StoreCard className="mt-8" />
-            <SeekerGet className="mt-4" qr={<span className="contents" dangerouslySetInnerHTML={{ __html: qrSvg }} />} />
-
-            <h2 className="label-caps mt-10">Find it in the store</h2>
-            <ol className="m-0 mt-3 list-none border-b border-hairline p-0">
-              {STEPS.map((step, index) => (
-                <li key={step.text} className="grid grid-cols-[28px_minmax(0,1fr)] gap-3 border-t border-hairline py-3.5 text-body">
-                  <span className="figure text-small font-semibold text-muted-foreground" aria-hidden="true">
-                    {index + 1}
-                  </span>
-                  <span>{step.text}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-
-          <Screens />
-        </div>
+      <section aria-labelledby="find-title" className="site-frame pt-16 md:pt-24">
+        <h2 id="find-title" className="sr-only">
+          Find it in the store
+        </h2>
+        <ol className="m-0 grid list-none gap-x-8 gap-y-6 p-0 md:grid-cols-3">
+          {STEPS.map((step, index) => (
+            <li key={step.text} className="flex gap-4 border-t border-gilt pt-5 text-lead">
+              <span className="figure font-semibold text-ornament" aria-hidden="true">
+                {index + 1}
+              </span>
+              <span>{step.text}</span>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section aria-labelledby="inside-title" className="site-frame pb-20 pt-20 md:pb-28 md:pt-28">

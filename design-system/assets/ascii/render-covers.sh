@@ -42,7 +42,7 @@ const out = process.env.OUT
     await sharp(`${out}/${scene}-night.png`).resize({ width: 1120 }).jpeg({ quality: 82, mozjpeg: true }).toFile(`assets/images/covers/${scene}.jpg`)
   }
   // The seated Hermes, already drawn at 16:9 for the brand kit
-  const hermes = "public/brand/kit/art/hermes-figure.jpg"
+  const hermes = "assets/images/kit/hermes-figure.jpg"
   await sharp(hermes).resize({ width: 1920 }).webp({ quality: 80, effort: 6 }).toFile("public/art/covers/hermes-night.webp")
   await sharp(hermes).resize({ width: 1120 }).jpeg({ quality: 82, mozjpeg: true }).toFile("assets/images/covers/hermes.jpg")
 })()

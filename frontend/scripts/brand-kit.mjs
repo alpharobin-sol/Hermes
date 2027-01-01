@@ -15,7 +15,8 @@ const README = `Hermes brand kit
 https://www.hermesagg.xyz/brand
 
 Hermes is a guide to Solana yield. This kit holds the brand guidelines (a 16:9 PDF), the logo, the app icons, the
-profile photo, the X header, three announcement cards, the hero art, the views drawn in characters, Tala the mascot and
+two typefaces, the
+profile photo, the X header, three announcement cards, the Aurora in characters, the hero art, the views drawn in characters, Tala the mascot and
 the design tokens. The brand page shows how to use each one.
 
 The logo
@@ -51,8 +52,9 @@ Colour
 
 Type
 - Onest for the interface, numbers and body text, with tabular figures for rates.
-- Source Serif 4 Display for the home headline and a few editorial heads, never for numbers or buttons.
-- Both are free under the SIL Open Font License on Google Fonts. The word in the logo is Onest Bold, outlined and
+- Source Serif 4 Display for headlines, at weight 500, never for numbers or buttons.
+- These two are the only Hermes typefaces. Both are free under the SIL Open Font License, and their files are in type/.
+  The word in the logo is Onest Bold, outlined and
   tracked tighter: use the logo files, never type the word.
 
 Words
@@ -60,7 +62,8 @@ Words
 - Write "Hermes routes to Kamino" or "integrates with". Never "partnered with".
 - Never write "audited", "risk-free", "guaranteed", "safest" or "free forever", and never promise a return.
 
-The hero figure is original art made for Hermes (an open-weight image model under Apache-2.0, from a text prompt
+The Aurora is Guido Reni's fresco of 1614 (public domain), redrawn in characters with the Hermes disc where Apollo had
+his head. Crop it, never recolour it. The hero figure is original art made for Hermes (an open-weight image model under Apache-2.0, from a text prompt
 alone). It may be used with Hermes, cropped but not recoloured, and never behind numbers or in a place where someone
 signs a transaction. Tala is Hermes's own: the felt renders were made with an image model, and the flat files are drawn
 in SVG to match them.

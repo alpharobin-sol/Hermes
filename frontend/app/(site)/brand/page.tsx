@@ -10,6 +10,8 @@ import { Download, FileText, X } from "lucide-react"
 import kit from "@/lib/brand-kit.json"
 import tokens from "@/public/brand/kit/hermes-tokens.json"
 import { BrandColors, CopyLine, type Swatch } from "@/components/site/brand-copy"
+import { PageField } from "@/components/site/page-field"
+import { PageHead } from "@/components/site/page-head"
 import { Mark } from "@/components/app/layout/mark"
 import { Wordmark } from "@/components/app/layout/wordmark"
 
@@ -267,17 +269,14 @@ export default async function BrandPage() {
 
   return (
     <div className="pb-24 md:pb-32">
-      <header className="site-frame pt-10 md:pt-16">
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-8 border-b border-hairline pb-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16 md:pb-12">
-          <div className="flex max-w-[680px] flex-col gap-4">
-            <span className="eyebrow">Brand guide</span>
-            <h1 className="text-balance font-display text-display font-medium md:text-display-lg">The wing, the word and the way Hermes looks.</h1>
-            <p className="text-body text-muted-foreground md:text-lead">
-              The logo was resharpened in December 2026: the same wing, drawn cleaner, and the word set in Onest, the typeface the product uses. This page shows how
-              to use it with the colours, type and art around it, and every file is here to download.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3 self-start lg:self-end">
+      <PageField art="apollo" labelledBy="brand-title">
+        <PageHead
+          id="brand-title"
+          eyebrow="Brand guide"
+          title="The wing, the word and the light they came from."
+          intro="The logo, the colours, the type and the art, with every file to download. The colours are Guido Reni's Aurora."
+        >
+          <div className="flex flex-wrap gap-3">
             <a href={zipHref} download className="btn-primary pill pill-40 gap-2 whitespace-nowrap text-body">
               <Download className="size-4" aria-hidden="true" />
               Brand kit
@@ -290,7 +289,9 @@ export default async function BrandPage() {
               {guideSize && <span className="hidden sm:inline">· {guideSize}</span>}
             </a>
           </div>
-        </div>
+        </PageHead>
+      </PageField>
+      <div className="site-frame">
         <nav aria-label="On this page" className="mt-5">
           <ul className="m-0 flex list-none flex-wrap gap-x-6 gap-y-2 p-0">
             {SECTIONS.map((section) => (
@@ -302,7 +303,7 @@ export default async function BrandPage() {
             ))}
           </ul>
         </nav>
-      </header>
+      </div>
 
       <Section id="logo" eyebrow="Logo" title="Teal wing, ink word.">
         <p className="max-w-[640px] text-body text-muted-foreground md:text-lead">
@@ -457,8 +458,8 @@ export default async function BrandPage() {
             <span className="label-caps">Source Serif 4 Display · editorial heads</span>
             <p className="mt-6 font-display text-display font-medium leading-tight">Your guide to Solana yield.</p>
             <p className="mt-4 text-body text-muted-foreground">
-              The home headline and a few section heads, set at weight 500. Never for numbers, buttons or anything in a
-              money flow.
+              Headlines, set at weight 500. Never for numbers, buttons or anything in a money flow. Both typefaces are free
+              under the SIL Open Font License, and their files are in Downloads.
             </p>
           </div>
         </div>
@@ -517,13 +518,20 @@ export default async function BrandPage() {
       </Section>
 
       <Section id="imagery" eyebrow="Imagery" title="Everything drawn in characters.">
+        <figure className="m-0 mb-10 overflow-hidden rounded-card border border-border">
+          <Image src="/brand/kit/art/hermes-aurora.jpg" alt="Guido Reni's Aurora in coloured characters: the Hours dancing around Apollo, the Hermes disc where his head was" width={2880} height={960} sizes="(min-width: 1440px) 1376px, 100vw" className="h-auto w-full" />
+          <figcaption className="border-t border-border bg-card px-4 py-3.5 text-small text-muted-foreground md:px-6">
+            Guido Reni&apos;s Aurora, 1614, public domain. Every Hermes colour comes from it. In characters it closes the site
+            and opens its inner pages, and the disc stays sharp.
+          </figcaption>
+        </figure>
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-16">
           <figure className="m-0 self-start overflow-hidden rounded-card border border-border">
             <Image src="/brand/kit/art/hermes-figure.jpg" alt="A marble Hermes in a winged cap, drawn in coloured characters on night" width={2048} height={1152} sizes="(min-width: 1024px) 720px, 100vw" className="h-auto w-full" />
           </figure>
           <div className="flex flex-col gap-4">
             <p className="text-body text-muted-foreground md:text-lead">
-              Every picture is ASCII: a source made for Hermes, redrawn as coloured Onest characters over a darker
+              Every picture is ASCII: the Aurora, or a source made for Hermes, redrawn as coloured Onest characters over a darker
               copy of itself. From a distance it reads as the picture; up close it is type. The hills and this seated
               Hermes carry the homepage; the views below carry Docs, the app, the whitepaper and posts, in three
               palettes: night for dark grounds, gold for the morning sky, paper for light grounds.

@@ -43,8 +43,8 @@ export default async function BlogPage() {
   const weeks = newestFirst(reports)
   return (
     <div className="site-frame pb-20 pt-10 md:pb-28 md:pt-16">
-      <PageHead eyebrow="Blog" title="Solana yield, in plain words" intro="Research from our own readings, guides to what pays you and what can go wrong, and every week's rates." rule={false}>
-        <a href={X_URL} target="_blank" rel="noopener noreferrer" className="btn-frame pill-40 text-body max-lg:hidden">
+      <PageHead eyebrow="Blog" title="Solana yield, in plain words" intro="Research from our own readings, guides, and every week's rates.">
+        <a href={X_URL} target="_blank" rel="noopener noreferrer" className="btn-frame pill-40 text-body">
           Follow @Hermes_agg
         </a>
       </PageHead>
