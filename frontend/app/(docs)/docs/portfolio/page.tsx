@@ -37,6 +37,19 @@ export default function PortfolioDocs() {
         </p>
       </Section>
 
+      <Section slug="portfolio" id="deposit">
+        <p>
+          Deposit, under your wallet&apos;s balances, shows your wallet&apos;s address as a QR code. Pick SOL, USDC or
+          JupUSD, then scan it with another wallet app, or copy the address into an exchange&apos;s withdrawal form. The QR
+          code is a Solana Pay link, so a wallet that reads it fills in the address and the token.
+        </p>
+        <p>
+          Send only on the Solana network: funds sent on another network can be lost. While Deposit is open it reads
+          your wallet every few seconds and says when something arrives. Nothing passes through Hermes: it only shows
+          your address. Then pick a route to put it to work.
+        </p>
+      </Section>
+
       <Section slug="portfolio" id="earned">
         <p>Earned is what a position is worth now minus what you paid in, network fees aside.</p>
         <Table

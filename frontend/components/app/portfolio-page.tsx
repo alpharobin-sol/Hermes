@@ -4,11 +4,12 @@ import { PortfolioHistory } from "./portfolio-history"
 import { useEffect, useRef, useState } from "react"
 import Image from "next/image"
 import { useWallet } from "@solana/wallet-adapter-react"
-import { Check, Copy, Gift, Wallet } from "lucide-react"
+import { ArrowDownToLine, Check, Copy, Gift, QrCode, Wallet } from "lucide-react"
 
 import { useTokenBalances } from "@/hooks/use-token-balances"
 import { Notice } from "./deposit-dialog"
 import { GiftDialog } from "./gift-dialog"
+import { ReceiveDialog } from "./receive-dialog"
 import { ClaimAPI } from "@/lib/api/claim-api"
 import { PortfolioSection, formatUsd, usePortfolio, type Portfolio, type Position } from "./portfolio"
 import { BASE_TOKENS, formatTokenAmount } from "./tokens"
@@ -25,6 +26,7 @@ export function PortfolioPage() {
   const { status, portfolio, refresh } = usePortfolio(address, true)
   const [connectOpen, setConnectOpen] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [receiveOpen, setReceiveOpen] = useState(false)
   // Bumped after a withdrawal, so the wallet's balances read again
   const [balancesKey, setBalancesKey] = useState(0)
   const short = address ? `${address.slice(0, 4)}...${address.slice(-4)}` : ""
@@ -120,8 +122,25 @@ export function PortfolioPage() {
                 refresh()
               }}
             />
+
+            {/* Fund this wallet from an exchange or another wallet: its address as a QR code and to copy */}
+            <button
+              type="button"
+              onClick={() => setReceiveOpen(true)}
+              className="btn-soft pill-44 w-full justify-center text-body"
+            >
+              <ArrowDownToLine className="size-4" aria-hidden />
+              <span>Deposit</span>
+              <QrCode className="size-4 text-muted-foreground" aria-hidden />
+            </button>
           </div>
         </section>
+        <ReceiveDialog
+          address={address}
+          open={receiveOpen}
+          onOpenChange={setReceiveOpen}
+          onArrived={() => setBalancesKey((key) => key + 1)}
+        />
 
         <section aria-label="Positions" className="panel lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <div className="flex flex-col gap-6 p-5 md:p-6">
