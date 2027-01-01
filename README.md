@@ -220,6 +220,7 @@ Where: **Android** is the native app, **Site** is [hermesagg.xyz](https://www.he
 | **Comparison pages** | A page for every pair of routes on the same token (`/compare/jitosol-vs-msol`): both routes' live APY, Safety Score, deposits and exit side by side, what can go wrong with each and questions answered from live data, linked from each route page and listed in the sitemap | Site | 27 Dec |
 | **Weekly report** | `/reports`: every finished week (Monday to Sunday UTC) worked out from Hermes's own rate history, each route's average APY, its move from the week before, its median Safety Score and its deposits, with a page per week, each saved once it ends and kept for good, in the sitemap and the footer | Site | 27 Dec |
 | **Second swap router** | Every swap a wallet signs is priced on Jupiter and DFlow at the same moment, and Hermes builds whichever pays out more, still with the user as the only signer, simulated and MEV-protected. The review names the router: "DFlow via Manifest" | Site, Android, API | 27 Dec |
+| **The Hermes vault (not deployed)** | Hermes's own USDC vault program in [`vault/`](vault): lends through Kamino Lend or any protocol with an adapter, each capped and added by a timelocked proposal, withdrawals never stopped, no fee, and a post-quantum signature on every admin change. Tested against Kamino's mainnet reserve. [docs/VAULT.md](docs/VAULT.md) | Solana program | 1 Jan |
 
 ### Swaps and moves
 
@@ -425,6 +426,7 @@ Full reference: [backend/README.md](backend/README.md).
 | [AGENTS.md](AGENTS.md) | What is live, every decision and the rules |
 | [docs/VISION.md](docs/VISION.md) | What Hermes is for and where it's going |
 | [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) | The checks every route passes before it takes deposits |
+| [docs/VAULT.md](docs/VAULT.md) | The Hermes vault: its spec, adapter standard, post-quantum design and threat model |
 | [docs/](docs/README.md) | Every team note, grouped: the engine, Solana activity, partners, DefiLlama, growth |
 | [design-system/](design-system/README.md) | The brand book: voice, colour, type, the plaque and arch, tokens and components |
 | [backend/README.md](backend/README.md) | The API: rate sources, Safety Score, endpoints |

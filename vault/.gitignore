@@ -1,0 +1,8 @@
+target/
+test-ledger/
+.anchor/
+# Mainnet programs and accounts the tests load, fetched by scripts/fixtures.sh. Kamino Lend is under its own licence,
+# so its program is never committed here.
+tests/fixtures/
+# Program keypairs are deploy keys: never commit one
+*-keypair.json

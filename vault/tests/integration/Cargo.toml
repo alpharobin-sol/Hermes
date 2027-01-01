@@ -1,0 +1,25 @@
+[package]
+name = "vault-tests"
+version = "0.1.0"
+description = "Integration tests for the Hermes vault, run in LiteSVM"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+anchor-lang = "1.2.2"
+anchor-spl = "1.2.2"
+hermes-vault = { path = "../../programs/hermes-vault", features = ["no-entrypoint"] }
+mock-adapter = { path = "../mock-adapter", features = ["no-entrypoint"] }
+litesvm = "0.18.6"
+solana-keypair = "3"
+solana-signer = "3"
+solana-transaction = "4"
+solana-message = "4"
+solana-compute-budget-interface = "3"
+solana-account = "4"
+solana-transaction-error = "3.4"
+solana-instruction-error = "2.5"
+serde_json = "1"
+base64 = "0.22"

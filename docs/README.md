@@ -15,6 +15,7 @@ Notes for the team, grouped by what they cover. For users, the Docs on the site 
 | Doc | What it holds |
 | --- | --- |
 | [INTEGRATIONS.md](INTEGRATIONS.md) | The gate every route passes before it takes deposits, and each route's checks so far |
+| [VAULT.md](VAULT.md) | The Hermes vault program in [../vault](../vault): spec, roles, adapter standard, post-quantum design, threat model |
 | [../backend/README.md](../backend/README.md) | The API: rate sources, Safety Score, endpoints |
 | [../frontend/README.md](../frontend/README.md) | The web app: layout, settings, design |
 | [../mobile/README.md](../mobile/README.md) | Hermes for Android |

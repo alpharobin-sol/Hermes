@@ -126,3 +126,45 @@ jobs:
 
       - name: Format
         run: npx prettier --check .
+
+  vault:
+    name: Vault program
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: vault
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Rust
+        run: rustup update stable && rustup default stable
+
+      # Agave's toolchain for Solana programs: cargo build-sbf
+      - name: Agave
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/v4.4.2/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cache/solana
+            vault/target
+          key: vault-${{ runner.os }}-${{ hashFiles('vault/Cargo.lock') }}
+
+      # The tests load both programs from target/deploy. The Kamino tests skip: their mainnet fixtures aren't fetched here.
+      - name: Build the programs
+        run: |
+          cargo build-sbf --manifest-path programs/hermes-vault/Cargo.toml
+          cargo build-sbf --manifest-path tests/mock-adapter/Cargo.toml
+
+      - name: Lint
+        run: cargo clippy -p hermes-vault -p mock-adapter -p vault-tests --all-targets -- -D warnings
+
+      - name: Tests
+        run: cargo test -p hermes-vault --lib && cargo test -p vault-tests

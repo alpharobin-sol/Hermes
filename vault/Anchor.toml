@@ -1,0 +1,23 @@
+[toolchain]
+anchor_version = "1.2.2"
+
+[features]
+resolution = true
+skip-lint = false
+
+# A placeholder address for local builds and tests. The real program keypair is made at deploy time and never
+# committed (docs/VAULT.md, Deploy).
+[programs.localnet]
+hermes_vault = "D724FahDKbXGF7f5RmeuEB1WGAtY5GfgU6Awio17KjDD"
+# Test only, never deployed.
+mock_adapter = "7uGLmBLCk6XntrfbFvoPBRKCKfyTj5XDa4zJWfpXkqhY"
+
+[workspace]
+members = ["programs/hermes-vault", "tests/mock-adapter"]
+
+[provider]
+cluster = "localnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "cargo test -p vault-tests"
