@@ -120,17 +120,39 @@ export function apkDownloads(releases: unknown): ApkDownloads[] {
   });
 }
 
+const APK_REPOS = ['alpharobin-sol/hermes-android', 'alpharobin-sol/Hermes'];
+
+/** One row per version, the downloads of its copies added up, published at the earliest copy's time */
+export function mergeDownloads(rows: ApkDownloads[]): ApkDownloads[] {
+  const byVersion = new Map<string, ApkDownloads>();
+  for (const row of rows) {
+    const seen = byVersion.get(row.version);
+    if (!seen) byVersion.set(row.version, { ...row });
+    else {
+      seen.downloads += row.downloads;
+      if (row.publishedAt < seen.publishedAt) seen.publishedAt = row.publishedAt;
+    }
+  }
+  return [...byVersion.values()];
+}
+
 async function githubDownloads(): Promise<ApkDownloads[] | null> {
   // An hour once read, five minutes after a failure (GitHub allows 60 keyless reads an hour per address)
   if (Date.now() - github.at < (github.value ? 60 : 5) * 60_000) return github.value;
   github.at = Date.now();
   try {
-    const res = await fetch('https://api.github.com/repos/alpharobin-sol/Hermes/releases?per_page=100', {
-      headers: { accept: 'application/vnd.github+json', 'user-agent': 'hermes-api' },
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
-    github.value = apkDownloads(await res.json());
+    // The APKs moved to their own repository (30 Dec 2026); downloads before the move stay counted on Hermes's
+    const lists = await Promise.all(
+      APK_REPOS.map(async (repo) => {
+        const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=100`, {
+          headers: { accept: 'application/vnd.github+json', 'user-agent': 'hermes-api' },
+          signal: AbortSignal.timeout(8000),
+        });
+        if (!res.ok) throw new Error(`GitHub answered ${res.status} for ${repo}`);
+        return apkDownloads(await res.json());
+      }),
+    );
+    github.value = mergeDownloads(lists.flat());
   } catch (error) {
     github.value = null;
     logger.info(`APK downloads not read: ${error instanceof Error ? error.message : error}`);

@@ -7,8 +7,8 @@ route you pick. Your wallet signs it. Routed deposits never touch Hermes.
 The same Hermes as [hermesagg.xyz](https://www.hermesagg.xyz), on the same API, with CoinGecko's market data woven into
 every route. Built for the Long Tail hackathon (Superteam Earn x CoinGecko), Seeker Mobile Apps track.
 
-- Download the APK: [Hermes for Android 1.0.2](https://github.com/alpharobin-sol/Hermes/releases/tag/hermes-android-v1.0.2)
-  ([hermes-android-1.0.2.apk](https://github.com/alpharobin-sol/Hermes/releases/download/hermes-android-v1.0.2/hermes-android-1.0.2.apk),
+- Download the APK: [Hermes for Android 1.0.2](https://github.com/alpharobin-sol/hermes-android/releases/tag/hermes-android-v1.0.2)
+  ([hermes-android-1.0.2.apk](https://github.com/alpharobin-sol/hermes-android/releases/download/hermes-android-v1.0.2/hermes-android-1.0.2.apk),
   about 48 MB). Open it on your phone, and Android asks once to allow installs from your browser. Or find Hermes: Solana
   Yield in the Solana dApp Store on a Seeker ([hermesagg.xyz/seeker](https://www.hermesagg.xyz/seeker)).
 - Real funds: the app runs on Solana mainnet, in beta. Start small.

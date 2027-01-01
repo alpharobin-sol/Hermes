@@ -186,7 +186,7 @@ export default function Terms() {
       <Section slug="terms" id="app-stores">
         <p>
           Hermes for Android is the Hermes app for Android phones and the Solana Seeker. You may get it from the Solana
-          dApp Store or from Hermes&apos;s GitHub releases. These terms are its end user license.
+          dApp Store or from the releases of Hermes&apos;s hermes-android repository on GitHub. These terms are its end user license.
         </p>
         <List>
           <li>
