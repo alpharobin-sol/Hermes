@@ -153,7 +153,7 @@ export function ProofCompare({ pair }: { pair: [YieldRoute, YieldRoute] }) {
             <Link key={route.id} href={routePath(route)} className="group flex min-w-0 flex-col gap-2">
               <Medallion route={route} className="size-9" />
               <span className="flex flex-col">
-                <span className="truncate text-body font-semibold group-hover:underline">{route.name}</span>
+                <span className="truncate text-body font-semibold">{route.name}</span>
                 <span className="truncate text-small text-muted-foreground">{typeLabel(route)}</span>
               </span>
             </Link>

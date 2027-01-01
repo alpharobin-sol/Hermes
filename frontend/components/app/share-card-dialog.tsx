@@ -157,7 +157,7 @@ export function ShareCardDialog({ positions, open, onOpenChange }: { positions: 
                     onClick={() => setShowAmounts(o.value)}
                     className={cn(
                       "pill text-small font-medium transition-colors",
-                      showAmounts === o.value ? "bg-card text-foreground" : "text-muted-foreground hover:text-foreground"
+                      showAmounts === o.value ? "bg-card text-foreground dark:bg-secondary" : "text-muted-foreground hover:text-foreground"
                     )}
                   >
                     <span>{o.label}</span>

@@ -90,7 +90,7 @@ export function StakeMapPanel() {
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
             {/* The map, on ink whatever the theme, as on the public page */}
-            <div className="dark relative h-[300px] overflow-hidden rounded-field bg-[#0c0e11] text-foreground sm:h-[380px] lg:h-[460px]">
+            <div className="dark relative h-[300px] overflow-hidden rounded-field bg-[#220c0f] text-foreground sm:h-[380px] lg:h-[460px]">
               {geo ? (
                 <GlobeCanvas
                   key={scope}

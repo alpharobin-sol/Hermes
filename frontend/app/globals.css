@@ -4,7 +4,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /* ============================================= */
-/* LIGHT: the default. Parchment ground, ink text, white product panels with thin dividers. */
+/* LIGHT: a choice. Parchment ground, ink text, white product panels with thin dividers. */
 /* Teal is the one product accent: selection and live data. Warnings and errors have their own colours and always a  */
 /* text label. Every text pair below passes 4.5:1 on background, card, secondary, accent and plate. */
 /* Oxblood and terracotta belong to the hero field (--hero-*), not to controls. */
@@ -67,55 +67,57 @@
 }
 
 /* ============================================= */
-/* DARK: ink-based, never brown. Set by next-themes; a choice in Settings. */
+/* DARK: the default. Hermes's oxblood, the same #331317 as the hero and the footer, so the page and its fields are   */
+/* one ground. Ivory words, warm fills a step lighter, teal for live data. Every text pair passes 4.5:1. Set by        */
+/* next-themes; the footer and Settings switch it (Light, Dark, Auto).                                                 */
 /* ============================================= */
 .dark {
-  --background: #0f1114;
-  --foreground: #f2f0eb;
+  --background: #331317;
+  --foreground: #f7f2e8;
 
-  --card: #171a1e;
-  --card-foreground: #f2f0eb;
-  --popover: #1b1e23;
-  --popover-foreground: #f2f0eb;
+  --card: #411b1f;
+  --card-foreground: #f7f2e8;
+  --popover: #4a2125;
+  --popover-foreground: #f7f2e8;
 
-  --primary: #f2f0eb;
+  --primary: #f7f2e8;
   --primary-foreground: #15171b;
 
-  --secondary: #22262c;
-  --secondary-foreground: #f2f0eb;
+  --secondary: #56292d;
+  --secondary-foreground: #f7f2e8;
 
-  --muted: #1e2126;
-  --muted-foreground: #a0a4ab;
+  --muted: #4a2226;
+  --muted-foreground: #d9beb3;
 
-  --accent: #112b2b;
-  --accent-foreground: #f2f0eb;
+  --accent: #57302f;
+  --accent-foreground: #f7f2e8;
 
-  --teal: #5ed0d2;
+  --teal: #74dcdd;
   --teal-fill: #1ab5b7;
-  --ornament: #e8a18e;
+  --ornament: #f0ab90;
 
-  --success: #8ccb9b;
-  --warning: #e5b25b;
-  --destructive: #f28b7d;
-  --warning-surface: #2a2212;
-  --warning-line: #5a4518;
-  --destructive-surface: #2e1816;
-  --destructive-line: #6a2b25;
-  --teal-surface: #10292a;
-  --teal-line: #1e5354;
+  --success: #a6dcb1;
+  --warning: #f0c272;
+  --destructive: #ffb3a6;
+  --warning-surface: #523011;
+  --warning-line: #96662a;
+  --destructive-surface: #611f1b;
+  --destructive-line: #b0503f;
+  --teal-surface: #1f3b3d;
+  --teal-line: #3a7476;
 
-  --gilt: #3a3f46;
-  --frame: #30343a;
-  --hairline: #262a30;
-  --row-line: #22262b;
-  --plate: #13161a;
-  --beta-dot: #e5b25b;
-  --placeholder: #8a8f97;
+  --gilt: #7f514d;
+  --frame: #663b3b;
+  --hairline: #552d2f;
+  --row-line: #4e272a;
+  --plate: #391619;
+  --beta-dot: #f0c272;
+  --placeholder: #c0a096;
 
-  --border: #2a2e34;
-  --input: #3a3f46;
-  --ring: #5ed0d2;
-  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03);
+  --border: #5c3435;
+  --input: #7f514d;
+  --ring: #74dcdd;
+  --card-shadow: inset 0 1px 0 rgb(247 242 232 / 0.04);
   --chart-1: #1ab5b7;
 
   /* The hero field is the same art in both themes */
@@ -205,6 +207,7 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-teal: var(--teal);
   --color-teal-fill: var(--teal-fill);
+  --color-chart-1: var(--chart-1);
   --color-ornament: var(--ornament);
   --color-success: var(--success);
   --color-warning: var(--warning);
@@ -353,12 +356,12 @@
       box-shadow 150ms ease-out;
   }
   .dark .glass-bar {
-    --glass-fill: rgb(15 17 20 / 0.7);
-    --glass-line: rgb(242 240 235 / 0.1);
-    --glass-sheen: rgb(242 240 235 / 0.06);
+    --glass-fill: rgb(51 19 23 / 0.74);
+    --glass-line: rgb(247 242 232 / 0.12);
+    --glass-sheen: rgb(247 242 232 / 0.08);
     --glass-drop: 0 10px 24px -18px rgb(0 0 0 / 0.6);
-    --glass-hover: rgb(242 240 235 / 0.08);
-    --glass-cta-hover: rgb(242 240 235 / 0.86);
+    --glass-hover: rgb(247 242 232 / 0.08);
+    --glass-cta-hover: #ffffff;
   }
   /* On the hero's field: oxblood glass, ivory words. The same in both themes, like the field. */
   .glass-bar[data-tone="field"] {
@@ -633,6 +636,15 @@
       border-radius: var(--radius-panel);
     }
   }
+  /* On the oxblood page the field has no edge at its top, so its words line up with the page's own left edge */
+  .dark .footer-words {
+    margin-inline: -6px;
+  }
+  @media (width >= 48rem) {
+    .dark .footer-words {
+      margin-inline: -12px;
+    }
+  }
   .footer-art {
     position: absolute;
     inset-inline: 0;
@@ -687,6 +699,9 @@
       min-height: 320px;
       padding: 32px 28px 0;
     }
+  }
+  .dark .feature-card {
+    box-shadow: inset 0 0 0 1px rgb(247 242 232 / 0.08);
   }
   .feature-fragment {
     border: 1px solid var(--border);
@@ -748,8 +763,8 @@
     );
   }
 
-  /* The landing page's ink field (components/site/home-trust.tsx): inset like the hero, ink instead of oxblood, the
-     seated Hermes faint on the right. A hairline keeps it apart from the page in dark mode. */
+  /* The landing page's trust field (components/site/home-trust.tsx): inset like the hero, the seated Hermes faint on the
+     right. Ink on light; on the oxblood page, a deeper oxblood. A hairline keeps it apart from the page. */
   .trust-inset {
     padding-inline: 6px;
   }
@@ -763,8 +778,13 @@
     isolation: isolate;
     overflow: hidden;
     border-radius: var(--radius-card);
+    --trust-tile: #17191d;
     background-color: #15171b;
     box-shadow: inset 0 0 0 1px rgb(247 242 232 / 0.08);
+  }
+  .dark .trust-field {
+    --trust-tile: #2b0f13;
+    background-color: #260d10;
   }
   @media (width >= 48rem) {
     .trust-field {
@@ -994,7 +1014,7 @@
     pointer-events: none;
   }
   .dark .route-logo::after {
-    box-shadow: inset 0 0 0 1px rgb(242 240 235 / 0.12);
+    box-shadow: inset 0 0 0 1px rgb(247 242 232 / 0.14);
   }
 
   /* Controls. A size class (.pill-20 to .pill-52) sets the height, the padding and an icon's size; never h-* or px-*
@@ -1090,7 +1110,7 @@
     gap: max(var(--pill-g), var(--pill-px, 16px) - (1lh - 1cap) / 2);
   }
 
-  /* The primary action: ink on light, parchment on dark */
+  /* The primary action: ink on light, ivory on oxblood */
   .btn-primary {
     @apply bg-primary font-sans font-semibold text-primary-foreground transition-[background-color,opacity] hover:bg-primary/90 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:opacity-45;
   }

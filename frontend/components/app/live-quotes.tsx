@@ -280,7 +280,7 @@ export function HorizonToggle({ value, onChange, compact = false }: { value: Hor
       value={value}
       onChange={onChange}
       size={compact ? "pill-32" : "pill-36"}
-      fill={compact ? "bg-card text-foreground" : "bg-secondary text-foreground"}
+      fill={compact ? "bg-card text-foreground dark:bg-secondary" : "bg-secondary text-foreground"}
     />
   )
 }

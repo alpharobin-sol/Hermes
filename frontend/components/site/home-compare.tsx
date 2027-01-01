@@ -73,7 +73,7 @@ export function HomeCompare({ routes }: { routes: YieldRoute[] | null }) {
                   onClick={() => setSymbol(option.symbol)}
                   className={cn(
                     "pill pill-32 gap-2 text-small font-semibold transition-colors",
-                    option.symbol === symbol ? "bg-card text-foreground" : "text-muted-foreground hover:text-foreground"
+                    option.symbol === symbol ? "bg-card text-foreground dark:bg-secondary" : "text-muted-foreground hover:text-foreground"
                   )}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}

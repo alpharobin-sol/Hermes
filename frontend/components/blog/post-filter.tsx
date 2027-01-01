@@ -23,7 +23,7 @@ export function PostFilter({ children }: { children: ReactNode }) {
             type="button"
             aria-pressed={filter === key}
             onClick={() => setFilter(key)}
-            className={`pill text-small font-medium transition-colors duration-150 ${filter === key ? "bg-card text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            className={`pill text-small font-medium transition-colors duration-150 ${filter === key ? "bg-card text-foreground dark:bg-secondary" : "text-muted-foreground hover:text-foreground"}`}
           >
             {short ? (
               <>

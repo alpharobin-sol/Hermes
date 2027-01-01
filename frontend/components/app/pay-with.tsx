@@ -128,7 +128,7 @@ export function PayWithPicker({ state, token, route }: { state: PayWithState; to
                 onClick={() => state.onPay(own ? null : option.symbol)}
                 className={cn(
                   "pill text-small font-medium transition-colors",
-                  active ? "bg-card text-foreground" : "text-muted-foreground hover:text-foreground"
+                  active ? "bg-card text-foreground dark:bg-secondary" : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 <Image src={option.icon} alt="" width={20} height={20} className="pill-icon" />

@@ -18,6 +18,7 @@ VIEWS=(
   "sun-ink sun ink 2400 1000 16"
   "bust-oxblood bust oxblood 1200 1200 13"
   "bust-ink bust ink 1200 1200 13"
+  "column-oxblood column oxblood 800 1600 14"
   "column-ink column ink 800 1600 14"
   "column-parchment column parchment 800 1600 14"
 )

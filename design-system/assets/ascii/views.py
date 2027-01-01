@@ -3,8 +3,8 @@
 Each scene is drawn here in code (a temple front, a single column, a sun going down behind hills, layered hills) or cut from the seated Hermes (sources/hermes-seated-553836.webp, a bust from its head and
 shoulders). Then every cell becomes one Onest SemiBold character, chosen by the light there, in one of three palettes:
 
-  oxblood    the hero field: oxblood overhead, terracotta low on the left, marble lit in apricot and ivory
-  ink        the dark theme: ink ground, the subject in warm greys to ivory
+  oxblood    the hero field and the dark theme: oxblood overhead, terracotta low on the left, marble lit in apricot and ivory
+  ink        an ink ground, the subject in warm greys to ivory
   parchment  the light theme: parchment ground, the subject in ink, densest where it is darkest
 
   python3 views.py temple OUT.png --palette ink --width 2400 --height 800 --font 16

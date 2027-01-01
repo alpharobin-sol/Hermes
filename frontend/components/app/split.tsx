@@ -180,7 +180,7 @@ export function SplitCard({ split, token, showHorizon = false }: { split: SplitS
                 onClick={() => split.onSize(size)}
                 className={cn(
                   "pill text-small font-medium transition-colors",
-                  split.size === size ? "bg-card text-foreground" : "text-muted-foreground hover:text-foreground"
+                  split.size === size ? "bg-card text-foreground dark:bg-secondary" : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 {size} routes

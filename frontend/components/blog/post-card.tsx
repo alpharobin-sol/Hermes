@@ -56,7 +56,7 @@ export function PostCard({ post, heading: Heading = "h2" }: { post: Post; headin
   return (
     <Link href={post.href} prefetch={false} className="cover-link group block rounded-card">
       <PostCover cover={post.cover} minutes={post.minutes} sizes="(min-width: 1024px) 440px, (min-width: 640px) 50vw, 100vw" />
-      <Heading className="mt-4 line-clamp-2 text-pretty text-lead font-semibold underline-offset-4 group-hover:underline">{post.title}</Heading>
+      <Heading className="mt-4 line-clamp-2 text-pretty text-lead font-semibold">{post.title}</Heading>
       <PostMeta post={post} className="mt-1.5" />
     </Link>
   )
@@ -68,7 +68,7 @@ export function ReportRow({ post }: { post: Post }) {
     <Link href={post.href} prefetch={false} className="cover-link group grid grid-cols-[112px_minmax(0,1fr)] items-center gap-4 rounded-field py-4 sm:grid-cols-[136px_minmax(0,1fr)_auto] sm:gap-6">
       <PostCover cover={post.cover} className="rounded-field" sizes="136px" />
       <span className="min-w-0">
-        <span className="line-clamp-2 text-pretty text-body font-semibold underline-offset-4 group-hover:underline">{post.title}</span>
+        <span className="line-clamp-2 text-pretty text-body font-semibold">{post.title}</span>
         <time dateTime={post.date} className="mt-1 block text-small text-muted-foreground">
           {post.dateLabel}
         </time>
@@ -84,7 +84,7 @@ export function PostRow({ post }: { post: Post }) {
     <Link href={post.href} prefetch={false} className="cover-link group grid grid-cols-[136px_minmax(0,1fr)] items-start gap-3 rounded-field">
       <PostCover cover={post.cover} className="rounded-field" sizes="136px" />
       <span className="min-w-0">
-        <span className="line-clamp-3 text-pretty text-body font-semibold underline-offset-4 group-hover:underline">{post.title}</span>
+        <span className="line-clamp-3 text-pretty text-body font-semibold">{post.title}</span>
         <span className="mt-1 block text-small text-muted-foreground">{post.kind === "Weekly report" ? post.dateLabel : post.kind}</span>
       </span>
     </Link>

@@ -51,7 +51,7 @@ function FlatMapInner({
   if (layer === "stake") {
     return (
       <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 m-auto h-full w-full" role="img" aria-label="Map of Solana's stake by country">
-        <path d={sphere} fill="#12161a" stroke="rgba(26,181,183,0.25)" />
+        <path d={sphere} fill="#2e1115" stroke="rgba(26,181,183,0.25)" />
         {shapes.map(({ country, d }) => {
           const s = stake.get(country.id) ?? 0
           const isOn = selected?.kind === "country" && selected.code === country.id
@@ -59,8 +59,8 @@ function FlatMapInner({
             <path
               key={country.id + country.properties.n}
               d={d}
-              fill={isOn ? "rgba(200,255,252,0.95)" : s > 0 ? shade(Math.sqrt(s / top)) : "rgba(70,44,32,0.6)"}
-              stroke={isOn ? "#e8fffd" : "rgba(12,14,17,0.9)"}
+              fill={isOn ? "rgba(200,255,252,0.95)" : s > 0 ? shade(Math.sqrt(s / top)) : "rgba(96,56,53,0.8)"}
+              stroke={isOn ? "#e8fffd" : "rgba(34,12,15,0.9)"}
               strokeWidth={0.5}
               onPointerEnter={() => onHover({ kind: "country", code: country.id })}
               onPointerLeave={() => onHover(null)}
@@ -116,7 +116,7 @@ function FlatMapInner({
       {dexOrder.map((dexId, index) => (
         <g key={dexId}>
           <ellipse cx={cx} cy={cy} rx={step * (index + 1) * 1.6} ry={step * (index + 1)} fill="none" stroke="rgba(26,181,183,0.2)" />
-          <text x={cx + step * (index + 1) * 1.6 + 4} y={cy - 4} fontSize={11} fill="rgba(199,169,136,0.9)" className="font-sans">
+          <text x={cx + step * (index + 1) * 1.6 + 4} y={cy - 4} fontSize={11} fill="rgba(232,214,200,0.9)" className="font-sans">
             {dexNames.get(dexId) ?? dexId}
           </text>
         </g>

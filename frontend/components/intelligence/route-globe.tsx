@@ -94,7 +94,7 @@ export function RouteGlobe({ routeId, routeName }: { routeId: string; routeName:
                   setPicked(value)
                   setSelected(null)
                 }}
-                className={cn("pill text-small font-medium transition-colors", layer === value ? "bg-card text-foreground" : "text-muted-foreground hover:text-foreground")}
+                className={cn("pill text-small font-medium transition-colors", layer === value ? "bg-card text-foreground dark:bg-secondary" : "text-muted-foreground hover:text-foreground")}
               >
                 <span>{value === "stake" ? "Stake" : "Markets"}</span>
               </button>
@@ -103,7 +103,7 @@ export function RouteGlobe({ routeId, routeName }: { routeId: string; routeName:
         )}
       </div>
 
-      <div className="dark mt-4 overflow-hidden rounded-field bg-[#0c0e11] text-foreground">
+      <div className="dark mt-4 overflow-hidden rounded-field bg-[#220c0f] text-foreground">
         <GlobeCanvas
           className="h-[300px] @lg:h-[340px] @2xl:h-[380px]"
           label={showStake ? `A globe of ${routeName}'s stake by country` : `An abstract globe of the pools Hermes tracks for ${symbol}`}

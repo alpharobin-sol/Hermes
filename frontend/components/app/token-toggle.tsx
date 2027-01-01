@@ -52,7 +52,7 @@ export function TokenToggle({
               onClick={() => onChange(symbol)}
               className={cn(
                 "pill text-small font-medium transition-colors disabled:opacity-60",
-                active ? "bg-card text-foreground" : "text-muted-foreground hover:text-foreground"
+                active ? "bg-card text-foreground dark:bg-secondary" : "text-muted-foreground hover:text-foreground"
               )}
             >
               {TOKEN_ICONS[symbol] && <Image src={TOKEN_ICONS[symbol]} alt="" width={20} height={20} className="pill-icon" />}

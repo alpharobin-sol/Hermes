@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react"
 
 import { SocialLinks } from "@/components/app/layout/social-links"
 import { Wordmark } from "@/components/app/layout/wordmark"
+import { ThemeToggle } from "@/components/app/ThemeToggle"
 import { CookieSettingsButton } from "@/components/consent/consent-banner"
 import { TokenAddress } from "./token-address"
 
@@ -64,76 +65,81 @@ export function SiteFooter({ wide = false }: { wide?: boolean }) {
   return (
     <footer className="footer-inset mt-auto">
       <div className="footer-field text-hero-ivory">
-        <div className={`${frame} relative z-10`}>
-          <div className="grid gap-8 border-b border-hero-ivory/12 pb-14 pt-16 md:grid-cols-[minmax(0,1fr)_auto] md:items-end md:gap-12 md:pb-20 md:pt-24">
-            <div className="flex flex-col gap-5">
-              <span className="eyebrow flex items-center gap-2.5 text-hero-ivory-muted">
-                <span aria-hidden="true" className="size-1.5 bg-[#B64C32]" />
-                Before you deposit
-              </span>
-              <h2 className="max-w-[720px] text-balance font-display text-display-sm font-medium md:text-display lg:text-display-lg">
-                See what you'd keep <span className="text-hero-ivory-muted/70">before your wallet signs.</span>
-              </h2>
+        <div className="footer-words relative z-10">
+          <div className={frame}>
+            <div className="grid gap-8 border-b border-hero-ivory/12 pb-14 pt-16 md:grid-cols-[minmax(0,1fr)_auto] md:items-end md:gap-12 md:pb-20 md:pt-24">
+              <div className="flex flex-col gap-5">
+                <span className="eyebrow flex items-center gap-2.5 text-hero-ivory-muted">
+                  <span aria-hidden="true" className="size-1.5 bg-[#B64C32]" />
+                  Before you deposit
+                </span>
+                <h2 className="max-w-[720px] text-balance font-display text-display-sm font-medium md:text-display lg:text-display-lg">
+                  See what you'd keep <span className="text-hero-ivory-muted/70">before your wallet signs.</span>
+                </h2>
+              </div>
+              <div className="flex flex-col gap-3 min-[480px]:flex-row">
+                <Link
+                  href="/app"
+                  className="pill pill-40 gap-2 whitespace-nowrap bg-hero-ivory text-body font-semibold text-[#15171B] transition-colors hover:bg-white"
+                >
+                  Launch app
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/docs"
+                  className="pill pill-40 whitespace-nowrap border border-hero-ivory/30 text-body font-semibold text-hero-ivory transition-colors hover:border-hero-ivory/60 hover:bg-hero-ivory/5"
+                >
+                  Read the docs
+                </Link>
+              </div>
             </div>
-            <div className="flex flex-col gap-3 min-[480px]:flex-row">
-              <Link
-                href="/app"
-                className="pill pill-40 gap-2 whitespace-nowrap bg-hero-ivory text-body font-semibold text-[#15171B] transition-colors hover:bg-white"
-              >
-                Launch app
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </Link>
-              <Link
-                href="/docs"
-                className="pill pill-40 whitespace-nowrap border border-hero-ivory/30 text-body font-semibold text-hero-ivory transition-colors hover:border-hero-ivory/60 hover:bg-hero-ivory/5"
-              >
-                Read the docs
-              </Link>
-            </div>
-          </div>
 
-          <div className="grid gap-12 pt-14 md:pt-16 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
-            <div className="flex flex-col items-start gap-5">
-              <Wordmark tone="dark" className="h-[24px]" />
-              <p className="max-w-[360px] text-body text-hero-ivory-muted md:text-lead">
-                Your guide to Solana yield: live rates side by side, and a Safety Score on every route.
-              </p>
-              <SocialLinks tone="field" className="mt-2" />
+            <div className="grid gap-12 pt-14 md:pt-16 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
+              <div className="flex flex-col items-start gap-5">
+                <Wordmark tone="dark" className="h-[24px]" />
+                <p className="max-w-[360px] text-body text-hero-ivory-muted md:text-lead">
+                  Your guide to Solana yield: live rates side by side, and a Safety Score on every route.
+                </p>
+                <SocialLinks tone="field" className="mt-2" />
+              </div>
+              <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4">
+                {COLUMNS.map((column) => (
+                  <div key={column.title}>
+                    <p className="m-0 mb-5 text-body font-semibold text-hero-ivory">{column.title}</p>
+                    <ul className="m-0 flex list-none flex-col gap-3 p-0">
+                      {column.links.map((item) => (
+                        <li key={item.label}>
+                          {"consent" in item ? (
+                            <CookieSettingsButton className={`text-left ${link}`} />
+                          ) : "external" in item ? (
+                            <a href={item.href} target="_blank" rel="noopener noreferrer" className={link}>
+                              {item.label}
+                            </a>
+                          ) : (
+                            <Link href={item.href} className={link}>
+                              {item.label}
+                            </Link>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </nav>
             </div>
-            <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4">
-              {COLUMNS.map((column) => (
-                <div key={column.title}>
-                  <p className="m-0 mb-5 text-body font-semibold text-hero-ivory">{column.title}</p>
-                  <ul className="m-0 flex list-none flex-col gap-3 p-0">
-                    {column.links.map((item) => (
-                      <li key={item.label}>
-                        {"consent" in item ? (
-                          <CookieSettingsButton className={`text-left ${link}`} />
-                        ) : "external" in item ? (
-                          <a href={item.href} target="_blank" rel="noopener noreferrer" className={link}>
-                            {item.label}
-                          </a>
-                        ) : (
-                          <Link href={item.href} className={link}>
-                            {item.label}
-                          </Link>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
+
+            {/* The small print, and the theme switch at its end. Dark tokens: the field is oxblood in both themes */}
+            <div className="dark mt-14 flex flex-col gap-6 border-t border-hero-ivory/12 pt-6 text-small text-hero-ivory-muted/80 md:mt-16 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
+              <div className="flex min-w-0 flex-col gap-3">
+                <p className="m-0">
+                  © {new Date().getFullYear()} Hermes. Beta: real funds on Solana mainnet. Rates move, and nothing here is investment advice.
+                </p>
+                <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:gap-x-8">
+                  <TokenAddress addressClassName="hover:text-hero-ivory" />
+                  <MarketDataCredit />
                 </div>
-              ))}
-            </nav>
-          </div>
-
-          {/* The beta note, then $HERMES's address and where the market data comes from. Dark tokens: the field is dark in both themes */}
-          <div className="dark mt-14 flex flex-col gap-3 border-t border-hero-ivory/12 pt-6 text-small text-hero-ivory-muted/80 md:mt-16">
-            <p className="m-0">
-              © {new Date().getFullYear()} Hermes. Beta: real funds on Solana mainnet. Rates move, and nothing here is investment advice.
-            </p>
-            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-8">
-              <TokenAddress addressClassName="hover:text-hero-ivory" />
-              <MarketDataCredit />
+              </div>
+              <ThemeToggle className="shrink-0 self-start lg:self-auto" />
             </div>
           </div>
         </div>

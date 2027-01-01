@@ -490,7 +490,7 @@ function Holders({ holders }: { holders: NonNullable<HermesToken["holders"]> }) 
             </span>
             <span className="hidden text-right text-small tabular-nums text-muted-foreground sm:block">{tokens(holder.amount)}</span>
             <span className="flex items-center justify-end gap-3">
-              <span className="hidden h-1.5 w-full max-w-[96px] overflow-hidden rounded-full bg-plate sm:block" aria-hidden="true">
+              <span className="hidden h-1.5 w-full max-w-[96px] overflow-hidden rounded-full bg-secondary sm:block" aria-hidden="true">
                 <span className="block h-full rounded-full bg-chart-1" style={{ width: `${Math.max(2, holder.share * 100)}%` }} />
               </span>
               <span className="w-14 text-right text-body font-semibold tabular-nums">{percent(holder.share)}</span>

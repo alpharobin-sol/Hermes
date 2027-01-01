@@ -53,7 +53,7 @@ export default async function BlogPage() {
         <Link href={latest.href} className="cover-link group grid grid-cols-1 gap-6 rounded-card lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-center lg:gap-12">
           <PostCover cover={latest.cover} minutes={latest.minutes} large sizes="(min-width: 1024px) 800px, 100vw" />
           <span className="flex min-w-0 flex-col">
-            <h2 className="text-balance font-display text-display-sm font-medium underline-offset-4 group-hover:underline md:text-display">{latest.title}</h2>
+            <h2 className="text-balance font-display text-display-sm font-medium md:text-display">{latest.title}</h2>
             <span className="mt-4 max-w-[46ch] text-pretty text-body text-muted-foreground md:text-lead">{latest.summary}</span>
             <span className="mt-6 flex items-center gap-3">
               <AuthorAvatar className="size-10" />

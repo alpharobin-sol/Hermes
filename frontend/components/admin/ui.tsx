@@ -317,7 +317,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(option.value)}
           className={cn(
             "pill gap-1.5 text-small font-medium transition-colors duration-150 disabled:cursor-not-allowed",
-            value === option.value ? "bg-card text-foreground shadow-[0_0_0_1px_var(--hairline)]" : "text-muted-foreground hover:text-foreground"
+            value === option.value ? "bg-card text-foreground dark:bg-secondary shadow-[0_0_0_1px_var(--hairline)]" : "text-muted-foreground hover:text-foreground"
           )}
         >
           {option.label}

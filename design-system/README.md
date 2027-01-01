@@ -5,7 +5,8 @@ How Hermes speaks and looks: its words, colours, type, shapes, motion and art. E
 `npm run tokens` in `frontend`. `npm run check:tokens` (also in CI) fails when `tokens.json`, `tokens.css` and
 `globals.css` disagree, on a shadow that isn't a token and on a transition off the motion tokens.
 
-Light is the default theme. Dark is ink-based, never brown (December 2026 overhaul).
+Dark is the default theme: oxblood, the same ground as the hero and the footer (1 January 2027). Light, on parchment, is a choice
+in the footer and in Settings, with Auto for the device's own. Pages print in light.
 
 | Path | What |
 | --- | --- |
@@ -58,12 +59,13 @@ Real copy to match:
 
 ## Colour
 
-Two grounds carry almost everything: parchment and ink. Every text pair holds 4.5:1 in both themes.
+Two grounds carry almost everything: oxblood (dark, the default) and parchment (light). Every text pair holds 4.5:1 in both themes.
 
 | Colour | Hex | Role |
 | --- | --- | --- |
 | Parchment | #F7F5F0 | The light ground |
-| Ink | #15171B | Text, figures and the primary action. The dark theme's ground is a deeper ink (#0F1114) |
+| Ink | #15171B | Text, figures and the primary action on light grounds |
+| Deep oxblood | #331317 | The dark theme's ground, the same as the hero and the footer |
 | Oxblood | #471418 | The hero field and editorial labels (`ornament`). Never a button or data |
 | Terracotta | #B64C32 | The light in the hero field. Accents only, never text on parchment |
 | Teal | #1AB5B7 | The logo's colour (`teal-fill`): the wing, selection bars, live dots, chart lines. Never text |
@@ -71,7 +73,7 @@ Two grounds carry almost everything: parchment and ink. Every text pair holds 4.
 
 - Set the page on `background`. Put product panels, dialogs and the route list on `card` (white on parchment).
 - Set text in `foreground`; labels, sources, units and read times in `muted-foreground`.
-- The primary action is ink (`primary`), parchment at night. One per view. Everything else is a frame
+- The primary action is ink (`primary`) on light and ivory on oxblood. One per view. Everything else is a frame
   (`btn-frame`), a fill (`secondary`) or a link.
 - Semantic colours always come with a word: `success` (Confirmed, Healthy), `warning` (Careful, Stale, Exit may wait),
   `destructive` (Failed, Declined). Colour alone never says good or wrong.

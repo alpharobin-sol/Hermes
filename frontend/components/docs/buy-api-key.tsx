@@ -218,7 +218,7 @@ export function BuyApiKey({ api }: { api: string }) {
                   setError(null)
                 }}
                 className={`pill text-body font-medium transition-colors duration-150 ${
-                  mode === value ? "bg-card text-foreground" : "text-muted-foreground hover:text-foreground"
+                  mode === value ? "bg-card text-foreground dark:bg-secondary" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {value === "new" ? "New key" : "Renew a key"}
@@ -236,7 +236,7 @@ export function BuyApiKey({ api }: { api: string }) {
                     aria-pressed={asset === value}
                     onClick={() => setAsset(value)}
                     className={`pill text-body font-medium transition-colors duration-150 ${
-                      asset === value ? "bg-card text-foreground" : "text-muted-foreground hover:text-foreground"
+                      asset === value ? "bg-card text-foreground dark:bg-secondary" : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
                     {assetName(value)}

@@ -58,7 +58,7 @@ export function ViewToggle({ value, onChange, compact = false }: { value: View; 
             "pill whitespace-nowrap text-small font-medium transition-colors",
             option.value === value
               ? compact
-                ? "bg-card text-foreground"
+                ? "bg-card text-foreground dark:bg-secondary"
                 : "bg-secondary text-foreground"
               : "text-muted-foreground hover:text-foreground"
           )}
@@ -106,7 +106,7 @@ export function SortToggle({ value, onChange, compact = false }: { value: SortBy
             "pill text-small font-medium transition-colors",
             option.value === value
               ? compact
-                ? "bg-card text-foreground"
+                ? "bg-card text-foreground dark:bg-secondary"
                 : "bg-secondary text-foreground"
               : "text-muted-foreground hover:text-foreground"
           )}

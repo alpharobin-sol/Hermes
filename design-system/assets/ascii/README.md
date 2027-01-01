@@ -130,7 +130,7 @@ the site's AVIF and WebP to `frontend/public/art/views` and the kit's JPEGs to `
 - Palettes: `oxblood` (the hero field), `ink` (dark grounds, the subject in warm greys to ivory) and `parchment` (light
   grounds, the subject in ink, densest where it is darkest, with a floor so a lit edge keeps a few marks).
 - In use: the Docs overview's banner and the not-found and error pages' column (`frontend/components/site/view-art.tsx`
-  swaps parchment and ink with the theme), and the brand page's Imagery section.
+  swaps parchment and oxblood with the theme), and the brand page's Imagery section.
 
   bash design-system/assets/ascii/render-views.sh
 

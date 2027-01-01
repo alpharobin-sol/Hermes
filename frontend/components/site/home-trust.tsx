@@ -105,7 +105,7 @@ export function TrustSection() {
           </div>
           <ul className="m-0 grid list-none gap-px self-start overflow-hidden rounded-card border border-hero-ivory/12 bg-hero-ivory/12 p-0 sm:grid-cols-2">
             {TRUST.map(({ icon: Icon, title, body }) => (
-              <li key={title} className="flex flex-col gap-3 bg-[#17191d] p-6 md:p-7">
+              <li key={title} className="flex flex-col gap-3 bg-(--trust-tile) p-6 md:p-7">
                 <Icon className="size-5 text-hero-ivory-muted" strokeWidth={1.75} aria-hidden="true" />
                 <h3 className="text-body font-semibold text-hero-ivory">{title}</h3>
                 <p className="m-0 text-small leading-relaxed text-hero-ivory-muted">{body}</p>

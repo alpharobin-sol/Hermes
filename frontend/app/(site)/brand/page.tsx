@@ -87,8 +87,8 @@ const LADDER = [
 // The colours that carry the brand, in the order they're used most
 const CORE = [
   { label: "Parchment", hex: "#F7F5F0", role: "The ground. Pages, the light theme.", on: INK },
-  { label: "Ink", hex: "#15171B", role: "Text, figures and the main button. The dark theme's ground.", on: PARCHMENT },
-  { label: "Oxblood", hex: "#471418", role: "The hero field and editorial labels. Never a button or data.", on: PARCHMENT },
+  { label: "Ink", hex: "#15171B", role: "Text, figures and the main button on light grounds.", on: PARCHMENT },
+  { label: "Oxblood", hex: "#471418", role: "The hero field and, a step deeper at #331317, the dark theme. Never a button or data.", on: PARCHMENT },
   { label: "Terracotta", hex: "#B64C32", role: "The light in the hero field. Accents only, never text on parchment.", on: PARCHMENT },
   { label: "Teal", hex: "#1AB5B7", role: "The wing, selection bars and live dots. Never text.", on: INK },
   { label: "Teal text", hex: "#0A6668", role: "Links, live figures and the best number in a list.", on: PARCHMENT },
@@ -312,10 +312,10 @@ export default async function BrandPage() {
           <LogoTile label="Lockup on light grounds" note="The default" ground={PARCHMENT} files={filesOf("Lockup on light grounds")}>
             <Wordmark className="h-10" tone="light" />
           </LogoTile>
-          <LogoTile label="Lockup on dark grounds" note="Ink and the dark theme" ground={INK} files={filesOf("Lockup on dark grounds")}>
+          <LogoTile label="Lockup on dark grounds" note="Ink and other dark grounds" ground={INK} files={filesOf("Lockup on dark grounds")}>
             <Wordmark className="h-10" tone="dark" />
           </LogoTile>
-          <LogoTile label="On the hero field" note="The same dark lockup" ground={FIELD} files={filesOf("Lockup on dark grounds")}>
+          <LogoTile label="On the hero field" note="And the dark theme. The same dark lockup" ground={FIELD} files={filesOf("Lockup on dark grounds")}>
             <Wordmark className="h-10" tone="dark" />
           </LogoTile>
           <LogoTile label="Android app icon" note="Hermes for Android and the dApp Store" ground={PARCHMENT} files={filesOf("Android app icon")}>
@@ -410,10 +410,11 @@ export default async function BrandPage() {
         </ul>
       </Section>
 
-      <Section id="colour" eyebrow="Colour" title="Parchment and ink, with a warm field.">
+      <Section id="colour" eyebrow="Colour" title="Oxblood, parchment and ink.">
         <p className="max-w-[640px] text-body text-muted-foreground md:text-lead">
-          Two colours carry almost everything. Ink is the main action. Teal marks what&apos;s live or picked. Green, amber
-          and red always come with words: colour alone never says good or wrong.
+          Hermes opens on oxblood, and parchment is the light choice. The main button is ivory on oxblood and ink on
+          parchment. Teal marks what&apos;s live or picked. Green, amber and red always come with words: colour alone
+          never says good or wrong.
         </p>
         <ul className="m-0 mt-8 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
           {CORE.map((colour) => (
@@ -433,7 +434,7 @@ export default async function BrandPage() {
         </ul>
         <h3 className="mt-14 text-title font-semibold">Every colour, both themes</h3>
         <p className="mt-2 max-w-[640px] text-body text-muted-foreground">
-          Light comes first. Dark is ink-based, never brown. Click a colour to copy it.
+          Dark is oxblood and comes first. Light is parchment. Click a colour to copy it.
         </p>
         <div className="mt-6">
           <BrandColors swatches={swatches} />
@@ -499,7 +500,7 @@ export default async function BrandPage() {
             <h3 className="text-title font-semibold">Rules</h3>
             <ul className="m-0 mt-5 flex list-none flex-col border-b border-hairline p-0">
               {[
-                "One ink button per view. Everything else is a frame, a fill or a link.",
+                "One main button per view. Everything else is a frame, a fill or a link.",
                 "Controls have soft corners, 8px at most. No oversized pills.",
                 "Surfaces are flat: one fill and a hairline. Glass only on the site's header bar. No gold chrome.",
                 "Motion is a colour or a slide under 200ms. Nothing moves in a money flow unless it shows progress.",

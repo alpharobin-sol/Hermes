@@ -31,13 +31,13 @@ const DESCRIPTION =
 const X_HANDLE = "@Hermes_agg"
 
 // Phones: the keyboard shrinks the page on Android (as Safari already does), so a sheet with a field (a withdrawal's
-// amount, an alert's email) rises above the keyboard instead of sitting behind it. The browser's bar takes the
-// light theme's parchment, the default; ThemeColor sets the dark theme's ink when dark is picked.
+// amount, an alert's email) rises above the keyboard instead of sitting behind it. The browser's bar takes
+// oxblood, the default theme's ground; ThemeColor sets parchment when light is showing.
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   interactiveWidget: "resizes-content",
-  themeColor: "#f7f5f0",
+  themeColor: "#331317",
 }
 
 // The share image (opengraph-image.tsx, twitter-image.tsx: live top rated routes) sits next to this file, and Next adds its tags.
@@ -141,9 +141,9 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className={`${onest.variable} ${serif.variable} font-sans`}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }} />
-        {/* Light is the default. Dark is a choice in Settings, not taken from the system setting, so a page never
-            switches under someone mid-flow. */}
-        <ThemeProvider defaultTheme="light" enableSystem={false} disableTransitionOnChange>
+        {/* Dark, Hermes's oxblood, is the default. Light and Auto (the device's own setting) are choices in the footer and
+            in Settings. */}
+        <ThemeProvider defaultTheme="dark" enableSystem disableTransitionOnChange>
           <ThemeColor />
           {/* The landing page (site) and the app (app) each bring their own header, footer and the cookie banner. The
               admin (admin.hermesagg.xyz) sets no cookie and loads no analytics, so it has no banner. */}

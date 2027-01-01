@@ -344,8 +344,14 @@
         },
         {
           "label": "The column",
-          "note": "A tall ornament for margins and side panels · ink and parchment · JPEG 800 × 1600",
+          "note": "A tall ornament for margins and side panels · oxblood, ink and parchment · JPEG 800 × 1600",
           "files": [
+            {
+              "label": "Oxblood",
+              "src": "/brand/kit/art/views/hermes-column-oxblood.jpg",
+              "zip": "art/views/hermes-column-oxblood.jpg",
+              "from": "assets/images/kit/views/hermes-column-oxblood.jpg"
+            },
             {
               "label": "Ink",
               "src": "/brand/kit/art/views/hermes-column-ink.jpg",

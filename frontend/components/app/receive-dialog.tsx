@@ -119,7 +119,7 @@ export function ReceiveDialog({
                     onClick={() => setSymbol(option.symbol)}
                     className={cn(
                       "pill text-small font-medium transition-colors",
-                      active ? "bg-card text-foreground" : "text-muted-foreground hover:text-foreground"
+                      active ? "bg-card text-foreground dark:bg-secondary" : "text-muted-foreground hover:text-foreground"
                     )}
                   >
                     <Image src={option.icon} alt="" width={24} height={24} className="pill-icon" />
