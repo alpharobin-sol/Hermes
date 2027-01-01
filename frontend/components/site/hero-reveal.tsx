@@ -3,9 +3,10 @@
 import { useEffect, useRef } from "react"
 
 // The hero's hidden picture, shown the way Gloam's hero shows its banknotes: nothing at rest, and where the pointer
-// goes a soft lens uncovers it. Under the sky are characters, with the seated Hermes drawn in them on either side of
-// the headline; over the hills the same lens lights the land and its characters turn over as it passes. It sweeps
-// across once on load, and once over the hills on a touch screen, so people without a pointer see it too.
+// goes a soft lens uncovers it. In the sky is the seated Hermes, drawn in characters on either side of the headline and
+// kept low, an engraving rather than a picture; over the hills the same lens lights the land and its characters turn
+// over as it passes. Nothing plays by itself on load, when the product is rising; on a touch screen it passes once over
+// the hills as they come up, so people without a pointer see it too.
 // Two canvases the size of the lens travel with it: one behind the product panel, one in front of the land. They draw
 // only while something moves. A picture only: nothing in it can be focused or clicked.
 // Reduced motion keeps the lens under the pointer and drops the sweep, the easing and the turning characters.
@@ -13,8 +14,9 @@ import { useEffect, useRef } from "react"
 const RADIUS = 250
 const CELL_W = 5.7
 const CELL_H = 9.5
-const INTRO_DELAY_MS = 700
-const INTRO_MS = 3400
+const SWEEP_MS = 3400
+// How bright the figure gets, out of 1
+const FIGURE = 0.62
 
 // Onest SemiBold, by how much of a cell each one fills: the same characters as the pictures (design-system/assets/ascii)
 const RAMP = ".-:*~+=xo0#8"
@@ -108,11 +110,12 @@ export function HeroReveal() {
       landBox = rel(landImage)
       const tall = (w: number) => (w * 142) / 128
       if (width >= 1000) {
-        const w = Math.max(320, Math.min(500, width * 0.33))
-        const edge = Math.max(-44, width / 2 - 790)
+        // Narrow enough to stand clear of the headline
+        const w = Math.max(270, Math.min(430, width * 0.265))
+        const edge = Math.max(-26, width / 2 - 760)
         statues = [
-          { left: edge, top: 52, width: w, height: tall(w), flip: true, strength: 1 },
-          { left: width - edge - w, top: 52, width: w, height: tall(w), flip: false, strength: 1 },
+          { left: edge, top: 76, width: w, height: tall(w), flip: true, strength: 1 },
+          { left: width - edge - w, top: 76, width: w, height: tall(w), flip: false, strength: 1 },
         ]
       } else {
         const w = Math.min(560, width * 1.02)
@@ -200,9 +203,9 @@ export function HeroReveal() {
       for (const q of quiet) {
         const dx = Math.max(q.left - px, 0, px - q.right)
         const dy = Math.max(q.top - py, 0, py - q.bottom)
-        room = Math.min(room, Math.hypot(dx, dy) / 48)
+        room = Math.min(room, Math.hypot(dx, dy) / 110)
       }
-      return 0.14 + 0.86 * room
+      return 0.06 + 0.94 * room
     }
 
     const drawSky = (left: number, top: number, tick: number) => {
@@ -219,32 +222,17 @@ export function HeroReveal() {
           const near = falloff(Math.hypot(cx - x, cy - y))
           if (near < 0.02) continue
           const light = marbleAt(cx, cy)
-          const seed = hash(col, row)
-          let index: number
-          let tint: number
-          let alpha: number
-          if (light > 0) {
-            index = Math.min(RAMP.length - 1, Math.floor((light + (seed - 0.5) * 0.14) * RAMP.length))
-            if (index < 0) continue
-            tint = Math.min(3, Math.floor(light * 4))
-            alpha = 0.6 + 0.4 * light
-          } else {
-            // The sky: characters gather and thin out in slow drifts
-            const drift = 0.5 + 0.5 * Math.sin(col * 0.061 + row * 0.093) * Math.cos(col * 0.027 - row * 0.071)
-            if (seed > 0.2 + 0.5 * drift) continue
-            index = Math.floor(hash(col, row, 1) * (3 + 6 * drift))
-            tint = 1
-            alpha = 0.16 + 0.24 * drift
-          }
-          const loud = near * strength * hush(cx, cy)
-          if (light > 0) {
-            skyCtx.globalAlpha = 0.85 * loud * Math.min(1, light * 4)
-            skyCtx.fillStyle = BODY[tint]
-            skyCtx.fillRect(Math.round((cx - CELL_W / 2 - left) * dpr), Math.round((cy - CELL_H / 2 - top) * dpr), Math.ceil(CELL_W * dpr), Math.ceil(CELL_H * dpr))
-          }
+          if (light <= 0) continue
+          let index = Math.min(RAMP.length - 1, Math.floor((light + (hash(col, row) - 0.5) * 0.14) * RAMP.length))
+          if (index < 0) continue
+          const tint = Math.min(3, Math.floor(light * 4))
+          const loud = near * strength * hush(cx, cy) * FIGURE
+          skyCtx.globalAlpha = 0.85 * loud * Math.min(1, light * 4)
+          skyCtx.fillStyle = BODY[tint]
+          skyCtx.fillRect(Math.round((cx - CELL_W / 2 - left) * dpr), Math.round((cy - CELL_H / 2 - top) * dpr), Math.ceil(CELL_W * dpr), Math.ceil(CELL_H * dpr))
           // Turning over: more at the lens's edge, where a character has only just been found
           if (energy > 0.02 && hash(col, row, tick) < energy * (0.1 + 0.5 * (1 - near))) index = Math.floor(hash(col, row, tick + 7) * RAMP.length)
-          skyCtx.globalAlpha = Math.min(1, alpha * loud)
+          skyCtx.globalAlpha = Math.min(1, (0.6 + 0.4 * light) * loud)
           skyCtx.drawImage(atlas, index * glyphW, tint * glyphH, glyphW, glyphH, Math.round((cx - left) * dpr - glyphW / 2), Math.round((cy - top) * dpr - glyphH / 2), glyphW, glyphH)
         }
       }
@@ -303,7 +291,7 @@ export function HeroReveal() {
       let showing = inside
       if (sweep && inside) sweep = null
       if (sweep) {
-        const t = (now - sweep.start) / INTRO_MS
+        const t = (now - sweep.start) / SWEEP_MS
         if (t >= 1) sweep = null
         else {
           const eased = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2
@@ -408,7 +396,6 @@ export function HeroReveal() {
       wake()
     })
     resize.observe(field)
-    const intro = window.setTimeout(() => begin((t) => [width * (0.1 + 0.8 * t), 300 - 70 * Math.sin(Math.PI * t)]), INTRO_DELAY_MS)
     // On a touch screen the hills are below the first screen, so they get their own sweep as they come up
     let hills: IntersectionObserver | null = null
     if (landImage && !fine.matches) {
@@ -432,7 +419,6 @@ export function HeroReveal() {
     return () => {
       alive = false
       cancelAnimationFrame(frame)
-      window.clearTimeout(intro)
       resize.disconnect()
       hills?.disconnect()
       landImage?.removeEventListener("load", onLand)

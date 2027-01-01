@@ -196,9 +196,10 @@ the page (`.glass-bar`), with a solid fallback; every other surface is one fill 
   bar, the tour's spotlight). All ease out; nothing bounces. `npm run check:tokens` fails on any other `duration-*`.
 - One exception: a blog cover grows to 103.5% inside its frame under the pointer, over 700ms (`motion-picture`,
   `.cover-art` in `globals.css`). Pictures only, never in the app or a money flow.
-- Nothing moves for decoration, but for three things on the landing page: the hero's lens, which uncovers Hermes in the
-  sky under the pointer; the row of protocol logos, which passes slowly and stops under the pointer; and the live
-  figures, whose digits turn through characters, never through other digits. In the app and in a money flow, motion only shows progress.
+- Nothing moves for decoration, but for four things on the landing page: the hero's panel, which slides up once on
+  load; the hero's lens, which uncovers Hermes in the sky under the pointer; the row of protocol logos, which passes
+  slowly and stops under the pointer; and the live figures, whose digits turn through characters, never through other
+  digits. In the app and in a money flow, motion only shows progress.
 - A hover changes a colour, a fill or an underline, never a weight, size or padding, so nothing beside it shifts.
 - All motion stops under `prefers-reduced-motion`, including the loading sweep.
 

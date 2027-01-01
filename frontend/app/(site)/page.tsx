@@ -148,8 +148,8 @@ function apiExampleRoute(routes: YieldRoute[]): YieldRoute | null {
   )
 }
 
-// The hero: a field inset from the screen's edges, the question in the middle, and Compare rising from behind an
-// ASCII landscape (design-system/assets/ascii). The sky is CSS; its faint characters sit behind the product and the
+// The hero: a field inset from the screen's edges, one line, one button, and the routes rising from behind an ASCII
+// landscape. The page opens on the words and an empty sky, and the routes slide up a moment later (.hero-product) (design-system/assets/ascii). The sky is CSS; its faint characters sit behind the product and the
 // land in front of it, both cut from one render so they line up at every width. Phones get a taller crop. Hidden in
 // the sky is the seated Hermes, in characters: a lens under the pointer uncovers him and lights the hills.
 function Hero({ routes }: { routes: YieldRoute[] | null }) {
@@ -163,7 +163,7 @@ function Hero({ routes }: { routes: YieldRoute[] | null }) {
             <source media="(min-width: 768px)" type="image/webp" srcSet="/art/hero-sky-1560.webp 1560w, /art/hero-sky-3120.webp 3120w" sizes="100vw" />
             <source type="image/avif" srcSet="/art/hero-sky-portrait-600.avif 600w, /art/hero-sky-portrait-1200.avif 1200w" sizes="100vw" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/art/hero-sky-portrait-600.webp" srcSet="/art/hero-sky-portrait-600.webp 600w, /art/hero-sky-portrait-1200.webp 1200w" sizes="100vw" alt="" decoding="async" className="z-0" />
+            <img src="/art/hero-sky-portrait-600.webp" srcSet="/art/hero-sky-portrait-600.webp 600w, /art/hero-sky-portrait-1200.webp 1200w" sizes="100vw" alt="" decoding="async" className="z-0 opacity-50" />
           </picture>
           <picture>
             <source media="(min-width: 768px)" type="image/avif" srcSet="/art/hero-land-1560.avif 1560w, /art/hero-land-3120.avif 3120w" sizes="100vw" />
@@ -175,36 +175,25 @@ function Hero({ routes }: { routes: YieldRoute[] | null }) {
         </div>
         <HeroReveal />
 
-        <div className="relative z-10 flex flex-col items-center px-5 pt-[104px] text-center md:pt-[136px]">
-          <p data-hero-words className="pill pill-28 m-0 gap-2 border border-hero-ivory/20 bg-hero-ivory/5 text-small font-medium text-hero-ivory-muted">
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-hero-ivory/70" />
-            Beta on Solana mainnet
-          </p>
+        <div className="relative z-10 flex flex-col items-center px-5 pt-[128px] text-center md:pt-[176px]">
           <h1
             id="hero-title"
             data-hero-words
-            className="mt-6 max-w-[900px] text-balance font-display text-display font-medium sm:text-display-lg lg:text-hero"
+            className="m-0 max-w-[900px] text-balance font-display text-display font-medium sm:text-display-lg lg:text-hero"
           >
             Your guide <span className="text-hero-ivory-muted">to Solana yield</span>
           </h1>
-          <p data-hero-words className="mt-5 max-w-[520px] text-pretty text-body text-hero-ivory-muted md:mt-6 md:text-lead">
-            Live Solana yield rates, side by side. A Safety Score on every route. The deposit built for the one you pick.
+          <p data-hero-words className="mt-5 max-w-[520px] text-balance text-body text-hero-ivory-muted md:mt-6 md:text-lead">
+            Live rates side by side, and a Safety Score on every route.
           </p>
-          <div data-hero-words className="mt-8 flex w-full max-w-[320px] flex-col gap-3 min-[480px]:w-auto min-[480px]:max-w-none min-[480px]:flex-row">
-            <Link
-              href="/app"
-              className="pill pill-40 gap-2 whitespace-nowrap bg-hero-ivory text-body font-semibold text-[#15171B] transition-colors hover:bg-white"
-            >
-              Compare routes
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
-            <Link
-              href="/docs/safety-score"
-              className="pill pill-40 whitespace-nowrap border border-hero-ivory/30 text-body font-semibold text-hero-ivory transition-colors hover:border-hero-ivory/60 hover:bg-hero-ivory/5"
-            >
-              How we score routes
-            </Link>
-          </div>
+          <Link
+            href="/app"
+            data-hero-words
+            className="pill pill-40 mt-8 gap-2 whitespace-nowrap bg-hero-ivory text-body font-semibold text-[#15171B] transition-colors hover:bg-white"
+          >
+            Compare routes
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
         </div>
 
         <div className="hero-product relative z-10 mx-auto">

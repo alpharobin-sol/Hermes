@@ -3,23 +3,20 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ArrowRight } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Wordmark } from "@/components/app/layout/wordmark"
 
-// The site's header: the lockup, a few links and one way into the app. No wallet here: the app is where you connect.
-// A bar of frosted glass that floats off the top of the page (globals.css, .glass-bar), as wide as the site's content
-// so its edges line up with every section's (site-frame). On the landing
+// The site's header: the lockup, three links and one way into the app. No wallet here: the app is where you connect.
+// Everything else (Solana activity, alerts, questions, the blog) is in the footer. At the top of a page it has no bar
+// at all, only its words; once the page moves it becomes a bar of frosted glass that floats off the top (globals.css,
+// .glass-bar), as wide as the site's content so its edges line up with every section's (site-frame). On the landing
 // page it starts over the hero's field, tinted oxblood with ivory words, and turns to parchment with ink words once
 // the bar has left the field; over the footer's field, on every page, it turns oxblood again. Everything in it
 // changes on one 150ms fade, so the logo and the links turn together.
 const LINKS = [
   { href: "/routes", label: "Routes" },
-  { href: "/intelligence", label: "Intelligence" },
   { href: "/#safety", label: "Safety Score" },
-  { href: "/#alerts", label: "Alerts" },
-  { href: "/#faq", label: "Questions" },
   { href: "/docs", label: "Docs" },
 ]
 
@@ -28,6 +25,7 @@ const LINKS = [
 export function SiteHeader({ wide = false }: { wide?: boolean }) {
   const pathname = usePathname()
   const [onField, setOnField] = useState(pathname === "/")
+  const [atTop, setAtTop] = useState(true)
   const bar = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -41,6 +39,7 @@ export function SiteHeader({ wide = false }: { wide?: boolean }) {
       frame = requestAnimationFrame(() => {
         const box = bar.current?.getBoundingClientRect()
         if (!box) return
+        setAtTop(window.scrollY < 8)
         // Over a field while the bar's middle line is inside it
         const middle = box.top + box.height / 2
         setOnField(
@@ -84,7 +83,6 @@ export function SiteHeader({ wide = false }: { wide?: boolean }) {
 
       <Link href="/app" className="glass-cta pill pill-36 relative z-10 gap-1.5 whitespace-nowrap text-body font-semibold">
         Launch app
-        <ArrowRight className="size-4" aria-hidden="true" />
       </Link>
     </>
   )
@@ -101,6 +99,7 @@ export function SiteHeader({ wide = false }: { wide?: boolean }) {
           <div
             ref={bar}
             data-tone={tone}
+            data-top={atTop || undefined}
             className="glass-bar relative mx-auto flex min-h-[52px] max-w-[1376px] flex-wrap items-center justify-between gap-x-6 gap-y-1.5 rounded-field py-1.5 pe-1.5 ps-4 min-[112.5rem]:max-w-[1536px] md:min-h-[60px] md:pe-2.5 md:ps-5"
           >
             {inner}

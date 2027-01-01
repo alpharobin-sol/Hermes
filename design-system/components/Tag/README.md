@@ -38,5 +38,5 @@ All `pill pill-20` (20px, 4px corners) with `micro` words, after the name in a r
   a live risk goes in a notice with its words.
 
 Code: `frontend/components/app/compare/route-list.tsx` (the row tags), `live-quotes.tsx` (`LiveBadge`),
-`compare/figures.tsx` (`NetText`, `dataAge`), `frontend/components/site/hero-panel.tsx`,
+`compare/figures.tsx` (`NetText`, `dataAge`), `frontend/components/site/home-compare.tsx`,
 `frontend/components/app/layout/network-pill.tsx`.

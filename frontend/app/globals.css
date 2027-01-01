@@ -365,7 +365,7 @@
   }
   /* On the hero's field: oxblood glass, ivory words. The same in both themes, like the field. */
   .glass-bar[data-tone="field"] {
-    --glass-fill: rgb(40 14 17 / 0.42);
+    --glass-fill: rgb(51 19 23 / 0.9);
     --glass-line: rgb(247 242 232 / 0.14);
     --glass-sheen: rgb(247 242 232 / 0.1);
     --glass-drop: 0 10px 24px -18px rgb(0 0 0 / 0.5);
@@ -375,6 +375,23 @@
     --glass-cta: var(--hero-ivory);
     --glass-cta-text: #15171b;
     --glass-cta-hover: #ffffff;
+  }
+  /* At the top of a page there is no bar, only its words; the glass comes once the page moves under it. Over the
+     hero the button is an outline too, so the page opens with one filled button: the hero's own. */
+  .glass-bar[data-top] {
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .glass-bar[data-top][data-tone="field"] .glass-cta {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1px rgb(247 242 232 / 0.28);
+    color: var(--hero-ivory);
+  }
+  .glass-bar[data-top][data-tone="field"] .glass-cta:hover {
+    background-color: rgb(247 242 232 / 0.1);
   }
   /* Docs: flush with the top and the screen's edges, a hairline under it instead of a frame */
   .glass-flush {
@@ -783,8 +800,8 @@
   /* The product: centred, its top --show above the crest. Its lower part fades out before the crest, so the land
      never cuts across a figure: the window sinks into the glow on the horizon and the hills rise in front of it. */
   .hero-product {
-    width: min(1120px, calc(100% - 24px));
-    margin-top: 40px;
+    width: min(960px, calc(100% - 24px));
+    margin-top: 56px;
     height: var(--show);
     margin-bottom: calc(var(--crest) + var(--land-drop));
     --fade: 120px;
@@ -794,8 +811,23 @@
   @media (width >= 48rem) {
     .hero-product {
       --fade: 170px;
-      width: min(1120px, calc(100% - 96px));
-      margin-top: 56px;
+      width: min(960px, calc(100% - 96px));
+      margin-top: 72px;
+    }
+  }
+  /* On load the screen opens on the words alone, and the product slides up from behind the land, quickly. It starts a
+     full height down, and a little more where the skyline dips, so none of it shows before it moves. */
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-product {
+      animation: hero-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) 350ms both;
+    }
+  }
+  @keyframes hero-rise {
+    from {
+      transform: translateY(calc(var(--show) + 12cqw));
+    }
+    to {
+      transform: none;
     }
   }
 
