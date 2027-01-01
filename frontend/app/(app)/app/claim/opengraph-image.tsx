@@ -1,5 +1,4 @@
-import { readFile } from "node:fs/promises"
-import { join } from "node:path"
+import { readAsset } from "@/lib/asset-file"
 import { ImageResponse } from "next/og"
 
 import { asJpeg } from "@/lib/og-jpeg"
@@ -20,11 +19,11 @@ const C = {
 }
 
 const files = Promise.all([
-  readFile(join(process.cwd(), "assets/fonts/HermesCormorant-SemiBold.ttf")),
-  readFile(join(process.cwd(), "assets/fonts/HermesInter-SemiBold.ttf")),
-  readFile(join(process.cwd(), "assets/fonts/Inter-Medium.ttf")),
-  readFile(join(process.cwd(), "assets/images/hermes-ascii-statue.jpg")),
-  readFile(join(process.cwd(), "public/brand/hermes-wordmark-dark.svg")),
+  readAsset("assets/fonts/HermesCormorant-SemiBold.ttf"),
+  readAsset("assets/fonts/HermesInter-SemiBold.ttf"),
+  readAsset("assets/fonts/Inter-Medium.ttf"),
+  readAsset("assets/images/hermes-ascii-statue.jpg"),
+  readAsset("public/brand/hermes-wordmark-dark.svg"),
 ])
 
 function Fact({ label, value, note }: { label: string; value: string; note: string }) {

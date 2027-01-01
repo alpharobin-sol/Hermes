@@ -1,5 +1,6 @@
 import { statSync } from "node:fs"
 import { join } from "node:path"
+import { readAsset } from "@/lib/asset-file"
 import type { Metadata } from "next"
 import type { CSSProperties, ReactNode } from "react"
 import Image from "next/image"
@@ -125,9 +126,18 @@ const VOICE = [
 type KitFile = { label: string; src: string; zip: string; from?: string }
 
 // Sizes are read when the page is built, from the files the kit zips (scripts/brand-kit.mjs runs first)
+// Filled from the build's list of sizes where the files can't be read from disk (on Cloudflare)
+let builtSizes: Record<string, number> = {}
+
 function size(src: string): string | null {
   try {
-    const bytes = statSync(join(process.cwd(), "public", src)).size
+    let bytes: number
+    try {
+      bytes = statSync(join(process.cwd(), "public", src)).size
+    } catch (error) {
+      if (!(src in builtSizes)) throw error
+      bytes = builtSizes[src]
+    }
     return bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1e3))} KB`
   } catch {
     return null
@@ -140,7 +150,10 @@ function hex(name: string, theme: "dark" | "light"): string {
   return typeof value === "string" ? value : value?.[theme] ?? ""
 }
 
-export default function BrandPage() {
+export default async function BrandPage() {
+  try {
+    builtSizes = JSON.parse((await readAsset("public/brand/kit/sizes.json")).toString("utf8"))
+  } catch {}
   const zipHref = `/brand/kit/${kit.name}`
   const zipSize = size(zipHref)
   const fileCount = kit.groups.reduce((sum, group) => sum + group.items.reduce((n, item) => n + item.files.length, 0), 0) + 1

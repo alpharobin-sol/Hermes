@@ -37,6 +37,9 @@
   ],
   "exclude": [
     "node_modules",
-    "backup"
+    "backup",
+    "cloudflare.config.ts",
+    "vite.config.ts",
+    ".cloudflare"
   ]
 }

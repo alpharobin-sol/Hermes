@@ -1,5 +1,4 @@
-import { readFile } from "node:fs/promises"
-import { join } from "node:path"
+import { readAsset } from "@/lib/asset-file"
 import { ImageResponse } from "next/og"
 import { notFound } from "next/navigation"
 
@@ -38,11 +37,11 @@ const C = {
 // lining figures made the default, since the renderer can't turn them on ("Project 0", never "Project o").
 // Each path is written out so the build includes just these files with the server code.
 const files = Promise.all([
-  readFile(join(process.cwd(), "assets/fonts/HermesCormorant-SemiBold.ttf")),
-  readFile(join(process.cwd(), "assets/fonts/HermesInter-SemiBold.ttf")),
-  readFile(join(process.cwd(), "assets/fonts/Inter-Medium.ttf")),
-  readFile(join(process.cwd(), "assets/images/hermes-caduceus.jpg")),
-  readFile(join(process.cwd(), "public/brand/hermes-wordmark-light.svg")),
+  readAsset("assets/fonts/HermesCormorant-SemiBold.ttf"),
+  readAsset("assets/fonts/HermesInter-SemiBold.ttf"),
+  readAsset("assets/fonts/Inter-Medium.ttf"),
+  readAsset("assets/images/hermes-caduceus.jpg"),
+  readAsset("public/brand/hermes-wordmark-light.svg"),
 ])
 
 const scoreColor = (score: number) => (score >= 80 ? C.olive : score >= 60 ? C.ochre : C.vermilion)

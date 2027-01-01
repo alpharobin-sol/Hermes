@@ -14,6 +14,7 @@ export default defineConfig({
     entrypoint,
     compatibilityDate: "2026-12-31",
     domains: ["api.hermesagg.xyz"],
+    workersDev: true,
     triggers: [triggers.scheduled({ schedule: "* * * * *" })],
     env: {
       API: bindings.durableObject({ worker: "hermes-api", exportName: "ApiContainer" }),
