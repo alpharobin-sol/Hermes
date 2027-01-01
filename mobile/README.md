@@ -7,8 +7,8 @@ route you pick. Your wallet signs it. Routed deposits never touch Hermes.
 The same Hermes as [hermesagg.xyz](https://www.hermesagg.xyz), on the same API, with CoinGecko's market data woven into
 every route. Built for the Long Tail hackathon (Superteam Earn x CoinGecko), Seeker Mobile Apps track.
 
-- Download the APK: [Hermes for Android 1.0.2](https://github.com/alpharobin-sol/hermes-android/releases/tag/hermes-android-v1.0.2)
-  ([hermes-android-1.0.2.apk](https://github.com/alpharobin-sol/hermes-android/releases/download/hermes-android-v1.0.2/hermes-android-1.0.2.apk),
+- Download the APK: [Hermes for Android 1.0.3](https://github.com/alpharobin-sol/hermes-android/releases/tag/hermes-android-v1.0.3)
+  ([hermes-android-1.0.3.apk](https://github.com/alpharobin-sol/hermes-android/releases/download/hermes-android-v1.0.3/hermes-android-1.0.3.apk),
   about 48 MB). Open it on your phone, and Android asks once to allow installs from your browser. Or find Hermes: Solana
   Yield in the Solana dApp Store on a Seeker ([hermesagg.xyz/seeker](https://www.hermesagg.xyz/seeker)).
 - Real funds: the app runs on Solana mainnet, in beta. Start small.
@@ -140,7 +140,7 @@ In the published app, 1.0.2 (13 December):
 - Alerts on the phone, by email or on Telegram, including when a staking token's pools empty (9 December).
 - The home screen widget (10 December).
 
-Built and waiting for 1.0.3, which the owner signs:
+In 1.0.3 (1 January 2027), and from then on by over-the-air updates:
 
 - Over-the-air updates: new code downloads in the background and runs on the next launch (14 December).
 - In-app events for Hermes's own records, with a switch in Settings (14 December).
@@ -185,7 +185,7 @@ built without a signature and signed with the owner's release key, which stays o
 [store/LISTING.md](store/LISTING.md#signing-key)). To check a download is Hermes's own:
 
 ```bash
-apksigner verify --print-certs hermes-android-1.0.2.apk
+apksigner verify --print-certs hermes-android-1.0.3.apk
 # Signer #1 certificate SHA-256 digest: 93452cc4728987dfd8d2879e95207233990b8c8fb8352593badd74cd448cb433
 ```
 

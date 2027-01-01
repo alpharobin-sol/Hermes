@@ -116,6 +116,11 @@ What's New for 1.0.1 (versionCode 2), for the portal's release form:
 > each route: who can mint or freeze its token, the markets it trades on, and a price check against CoinGecko before you
 > swap. An alert when a staking token's trading pools empty fast. App data is no longer copied to backups.
 
+What's New for 1.0.3 (versionCode 4, published 1 Jan 2027):
+
+> Deposit to your wallet with a QR code. The app opens on the last rates at once and refreshes them in the background,
+> and updates download at less than half the size. From this version, updates arrive without a new download.
+
 What's New for 1.0.2 (versionCode 3):
 
 > A new look in Night and Aurora, laid out like Hermes on a phone's browser. Everything the website's app has is here
