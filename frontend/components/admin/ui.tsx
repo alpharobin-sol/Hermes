@@ -120,6 +120,22 @@ export function Panel({
   )
 }
 
+// A figure the way the reference sets its money: the whole part in full strength, the decimals and any unit after it
+// muted ("$32,678" then ".90"; "87" then ".3%"; "15" then " of 15"). Anything that isn't a plain figure shows as it is.
+const FIGURE = /^([+\-−]?[^\d\s]{0,2}\d[\d,]*)([^\d,].*)$/
+
+export function Figure({ value, inverse }: { value: ReactNode; inverse?: boolean }) {
+  if (typeof value !== "string" && typeof value !== "number") return <>{value}</>
+  const m = FIGURE.exec(String(value))
+  if (!m) return <>{value}</>
+  return (
+    <>
+      {m[1]}
+      <span className={inverse ? "opacity-60" : "text-muted-foreground"}>{m[2]}</span>
+    </>
+  )
+}
+
 // Key figures as small cards side by side, the way the reference opens its page: a label, the figure, a note or a
 // meter. inset: inside another card, the figures sit on plates instead.
 const StatInset = createContext(false)
@@ -157,7 +173,9 @@ export function Stat({
         {label}
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="text-heading font-semibold">{value}</span>
+        <span className="text-heading font-semibold tabular-nums">
+          <Figure value={value} />
+        </span>
         {delta}
       </div>
       {meter && <SegmentMeter value={meter.value} of={meter.of} className="mt-3" />}
@@ -319,13 +337,22 @@ export function ErrorNote({ error }: { error: unknown }) {
   return <Notice tone="critical">{error instanceof Error ? error.message : String(error)}</Notice>
 }
 
-// A table on the card's keyline: the head on a tinted strip, rows split by hairlines. It scrolls sideways on its own
-// on a phone, never the page.
+// A table on the card's keyline, as the reference draws its history: the head in plain muted words, no band and no
+// rules between rows. A row under the pointer (or picked: data-on) fills in a plate that starts on the card's keyline,
+// so the text sits 12px inside it. Its ends round 24 and share a centre with what sits in them: a route's 24px logo 12px
+// in (12 + 12), a 28px chip or button 10px in (14 + 10), so the last cell keeps 10px on its right. A row that opens what's under it (data-detail) joins the picked row in one
+// plate. It scrolls sideways on its own on a phone, never the page.
+export const TABLE_BODY =
+  "[&>tr>td:first-child]:rounded-l-card [&>tr>td:last-child]:rounded-r-card [&>tr>td:last-child]:pr-2.5 [&>tr:hover>td]:bg-plate [&>tr[data-on=true]>td]:bg-plate [&>tr[data-detail]>td]:bg-plate [&>tr[data-on=true]:has(+tr[data-detail])>td]:rounded-b-none [&>tr[data-detail]>td]:rounded-t-none [&>tr>td]:transition-colors [&>tr>td]:duration-150"
+
+// A list drawn the same way: no rules between items, each one a rounded plate under the pointer
+export const LIST = "[&>*]:rounded-card [&>*]:px-3 [&>*]:transition-colors [&>*]:duration-150 [&>*:hover]:bg-plate"
+
 export function Table({ head, children, className, align }: { head: ReactNode[]; children: ReactNode; className?: string; align?: ("left" | "right")[] }) {
   return (
     // relative: a screen reader's label (sr-only, absolute) stays inside the scroll box instead of widening the page
     <div className={cn("relative min-w-0 overflow-x-auto", className)}>
-      <table className="w-full min-w-max border-collapse text-small">
+      <table className="w-full min-w-max border-separate border-spacing-0 text-small">
         <thead>
           <tr>
             {head.map((cell, i) => (
@@ -333,7 +360,7 @@ export function Table({ head, children, className, align }: { head: ReactNode[];
                 key={i}
                 scope="col"
                 className={cn(
-                  "label-caps whitespace-nowrap bg-plate px-3 py-2 font-semibold first:rounded-l-row last:rounded-r-row",
+                  "whitespace-nowrap px-3 pb-2 text-small font-medium text-muted-foreground",
                   align?.[i] === "right" ? "text-right" : "text-left"
                 )}
               >
@@ -342,7 +369,7 @@ export function Table({ head, children, className, align }: { head: ReactNode[];
             ))}
           </tr>
         </thead>
-        <tbody className="[&>tr:last-child>td]:border-b-0">{children}</tbody>
+        <tbody className={TABLE_BODY}>{children}</tbody>
       </table>
     </div>
   )
@@ -351,8 +378,8 @@ export function Table({ head, children, className, align }: { head: ReactNode[];
 // A route in a table: its protocol's logo, the name with the token beside it, a note under
 export function RouteName({ id, name, token, sub }: { id: string; name: string; token: string; sub?: ReactNode }) {
   return (
-    <div className="flex min-w-0 items-center gap-3">
-      <RouteLogo routeId={id} name={name} className="size-7 text-micro" />
+    <div className="flex min-w-0 items-center gap-2.5">
+      <RouteLogo routeId={id} name={name} className="size-6 text-micro" />
       <div className="min-w-0">
         <div className="font-medium">
           {name} <span className="font-normal text-muted-foreground">{token}</span>
@@ -365,7 +392,7 @@ export function RouteName({ id, name, token, sub }: { id: string; name: string; 
 
 export function Td({ children, className, colSpan }: { children?: ReactNode; className?: string; colSpan?: number }) {
   return (
-    <td colSpan={colSpan} className={cn("whitespace-nowrap border-b border-row-line px-3 py-3 align-middle", className)}>
+    <td colSpan={colSpan} className={cn("whitespace-nowrap px-3 py-2.5 align-middle", className)}>
       {children}
     </td>
   )

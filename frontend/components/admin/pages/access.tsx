@@ -54,7 +54,7 @@ export function AccessPage() {
                   <Td>{a.enrolled ? <Badge tone="good">Set up</Badge> : <Badge tone="info">On first sign-in</Badge>}</Td>
                   <Td className="text-right">
                     {owner && a.enrolled && a.email !== session?.email && (
-                      <button type="button" disabled={busy} onClick={() => void reset(a.email)} className="btn-frame pill-32 text-small">
+                      <button type="button" disabled={busy} onClick={() => void reset(a.email)} className="btn-frame pill-28 text-small">
                         Reset authenticator
                       </button>
                     )}
@@ -92,7 +92,7 @@ export function AccessPage() {
                       <span className="text-small text-muted-foreground">This session</span>
                     ) : (
                       owner && (
-                        <button type="button" disabled={busy} onClick={() => void endSession(s.id)} className="btn-frame pill-32 text-small">
+                        <button type="button" disabled={busy} onClick={() => void endSession(s.id)} className="btn-frame pill-28 text-small">
                           End
                         </button>
                       )

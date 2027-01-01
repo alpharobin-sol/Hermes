@@ -6,7 +6,7 @@ import type { AdminRoute, AuditRow, GlobalControls, Scoring, Stamped } from "@/l
 import { dateTime, pct, shortAddress } from "@/lib/admin/format"
 import { cn } from "@/lib/utils"
 import { LineChart, ViewToggle, type ChartView } from "../charts"
-import { Badge, EmptyNote, ErrorNote, Field, GUTTER, inputClass, Notice, PageHeader, Panel, RoleNote, RouteName, Segmented, Stat, StatStrip, Table, Td, Updated, useAdminAction, useAdminData, useCan } from "../ui"
+import { Badge, EmptyNote, ErrorNote, Field, GUTTER, inputClass, LIST, Notice, PageHeader, Panel, RoleNote, RouteName, Segmented, Stat, StatStrip, Table, Td, Updated, useAdminAction, useAdminData, useCan } from "../ui"
 
 const PART_KEYS = ["size", "track-record", "outflows", "exit"] as const
 const PART_LABEL = { size: "Size", "track-record": "Track record", outflows: "Outflows", exit: "Exit" } as const
@@ -78,7 +78,8 @@ export function SafetyPage() {
               <tr
                 key={r.id}
                 onClick={() => pick(r.id)}
-                className={cn("cursor-pointer transition-colors duration-150", current?.id === r.id ? "bg-secondary/70" : "hover:bg-plate")}
+                data-on={current?.id === r.id}
+                className="cursor-pointer"
               >
                 <Td>
                   <button type="button" onClick={(event) => { event.stopPropagation(); pick(r.id) }} aria-current={current?.id === r.id ? "true" : undefined} className="text-left">
@@ -166,7 +167,7 @@ function RouteSafety({ route, onChanged }: { route: AdminRoute; onChanged: () =>
           }
         >
           {safety ? (
-            <ul className="-my-3 flex flex-col divide-y divide-row-line">
+            <ul className={cn("-my-3 flex flex-col", LIST)}>
               {safety.parts.map((part) => (
                 <li key={part.key} className="py-3">
                   <div className="flex items-baseline gap-2 text-small">
@@ -283,7 +284,7 @@ function RouteSafety({ route, onChanged }: { route: AdminRoute; onChanged: () =>
         {history.data && (history.data.changes.length > 0 || history.data.audit.length > 0) && (
           <div className="mt-6 border-t border-row-line pt-5">
             <div className="mb-1 text-small font-medium">Changes</div>
-            <ul className="flex flex-col divide-y divide-row-line text-small">
+            <ul className={cn("flex flex-col text-small", LIST)}>
               {[
                 ...history.data.changes.map((c) => ({ at: c.at, text: `Score ${c.from ?? "not scored"} → ${c.to ?? "not scored"}`, who: "Hermes" })),
                 ...history.data.audit.map((a) => ({ at: a.at, text: describe(a), who: `${shortAddress(a.actor)} (${a.role ?? "–"})` })),

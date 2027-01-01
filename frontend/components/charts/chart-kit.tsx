@@ -615,19 +615,19 @@ function PinMark({ cx, cy, tone, ground, size = 4.5 }: { cx: number; cy: number;
 export function DataTable({ head, rows }: { head: [string, string]; rows: string[][] }) {
   return (
     <div className="max-h-[220px] overflow-y-auto">
-      <table className="w-full border-collapse text-small">
-        <thead className="sticky top-0">
+      <table className="w-full border-separate border-spacing-0 text-small">
+        <thead className="sticky top-0 bg-card">
           <tr>
             {head.map((h) => (
-              <th key={h} scope="col" className="label-caps bg-plate px-3 py-2 text-left first:rounded-l-row last:rounded-r-row last:text-right">
+              <th key={h} scope="col" className="px-3 pb-2 text-left text-small font-medium text-muted-foreground last:text-right">
                 {h}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody className="[&>tr>td:first-child]:rounded-l-card [&>tr>td:last-child]:rounded-r-card [&>tr:hover>td]:bg-plate">
           {rows.map((row, i) => (
-            <tr key={i} className="border-b border-row-line last:border-b-0">
+            <tr key={i}>
               {row.map((cell, j) => (
                 <td key={j} className="px-3 py-2 tabular-nums last:text-right">
                   {cell}

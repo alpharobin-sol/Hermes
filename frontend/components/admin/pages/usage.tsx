@@ -5,6 +5,7 @@ import type { UsageDay, UsageFailure, UsageTotals } from "@/lib/admin/api"
 import { compact, num, pct, shortDay, usd } from "@/lib/admin/format"
 import { byRoute, funnel, protocolLabel, valueByProtocol, valuePerDay } from "@/lib/admin/usage"
 import { cn } from "@/lib/utils"
+import { useAdminHref } from "../admin-shell"
 import { ColumnChart, RankedBars, ViewToggle, type ChartView } from "../charts"
 import { CsvButton } from "../insights-kit"
 import { EmptyNote, ErrorNote, GUTTER, PageHeader, Panel, RouteName, Segmented, Stat, StatStrip, Table, Td, useAdminData } from "../ui"
@@ -89,6 +90,7 @@ export function routeNamer(routes: UsageData["routes"]) {
 }
 
 function UsageBody({ data, days, name, protocolOf, loading }: { data: UsageData; days: number; name: (id: string) => ReactNode; protocolOf: (id: string) => string | undefined; loading: boolean }) {
+  const href = useAdminHref()
   const steps = funnel(data.days)
   const perDay = valuePerDay(data.days, days)
   const value = perDay.reduce((s, d) => s + d.value, 0)
@@ -118,7 +120,7 @@ function UsageBody({ data, days, name, protocolOf, loading }: { data: UsageData;
             empty="Nothing confirmed in this range"
           />
         </Panel>
-        <Panel title="By protocol" note={`Last ${days} days`}>
+        <Panel title="By protocol" note={`Last ${days} days`} to={href("/protocols")} toLabel="Open Protocols">
           {protocols.length ? (
             <RankedBars data={protocols.map((p) => ({ key: p.protocol, label: protocolLabel(p.protocol), sub: `${num(p.confirmed)} confirmed`, value: p.usd }))} format={(v) => usd(v, true)} />
           ) : (

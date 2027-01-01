@@ -208,7 +208,7 @@ export function StakeMapPanel() {
               const lead = g?.countries[0]
               const hhi = concentration(g?.concentration.hhi ?? null)
               return (
-                <tr key={row.id} className={cn(on && "bg-secondary")}>
+                <tr key={row.id} data-on={on}>
                   <Td>
                     <button type="button" onClick={() => pick(row.id)} aria-pressed={on} className="flex items-center gap-2 text-left font-medium hover:underline">
                       {row.id !== "solana" && <RouteLogo routeId={row.id} name={row.name} className="size-6" />}

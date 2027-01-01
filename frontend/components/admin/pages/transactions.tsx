@@ -299,7 +299,7 @@ function List({
           align={["left", "left", "left", "left", "left", "right", "right", "left", "left", "left", "left", "right"]}
         >
           {rows.map((tx) => (
-            <tr key={tx.id} className={cn(String(tx.id) === openId && "bg-plate")}>
+            <tr key={tx.id} data-on={String(tx.id) === openId}>
               <Td>
                 <button
                   type="button"

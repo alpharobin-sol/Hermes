@@ -4,6 +4,7 @@ import { useState } from "react"
 import type { WalletAction, WalletStats } from "@/lib/admin/api"
 import { compact, num, pct, shortDay } from "@/lib/admin/format"
 import { cn } from "@/lib/utils"
+import { useAdminHref } from "../admin-shell"
 import { ColumnChart, RankedBars, ViewToggle, type ChartView, type Column } from "../charts"
 import { CsvButton } from "../insights-kit"
 import { EmptyNote, ErrorNote, GUTTER, Notice, PageHeader, Panel, Segmented, Stat, StatStrip, Table, Td, useAdminData } from "../ui"
@@ -69,6 +70,7 @@ export function UsersPage() {
 }
 
 function UsersBody({ data, loading }: { data: WalletStats; loading: boolean }) {
+  const href = useAdminHref()
   const [activeView, setActiveView] = useState<ChartView>("chart")
   const [newView, setNewView] = useState<ChartView>("chart")
   const { range, allTime } = data
@@ -109,7 +111,7 @@ function UsersBody({ data, loading }: { data: WalletStats; loading: boolean }) {
             empty="No wallet in this range"
           />
         </Panel>
-        <Panel title="From wallet to deposit" note={`Last ${range.days} days, distinct wallets`}>
+        <Panel title="From wallet to deposit" to={href("/journeys")} toLabel="Open Journeys" note={`Last ${range.days} days, distinct wallets`}>
           <RankedBars
             ranked={false}
             data={[
@@ -157,7 +159,7 @@ function UsersBody({ data, loading }: { data: WalletStats; loading: boolean }) {
         </Panel>
       </div>
 
-      <Panel title="What wallets did" note={`Last ${range.days} days. Times counts each one, a wallet's first time ever counts in First`}>
+      <Panel title="What wallets did" to={href("/wallets")} toLabel="Open Wallets" note={`Last ${range.days} days. Times counts each one, a wallet's first time ever counts in First`}>
         <Table head={["Action", "Wallets", "Of active", "Times", "Per wallet", "First"]} align={["left", "right", "right", "right", "right", "right"]}>
           {range.actions.map((a) => (
             <tr key={a.action}>

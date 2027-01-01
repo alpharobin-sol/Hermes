@@ -1,15 +1,17 @@
 "use client"
 
+import { cn } from "@/lib/utils"
+
 import { useState } from "react"
 import Link from "next/link"
 import { ChevronRight } from "lucide-react"
-import { ago, compact, num, pct, shortDay, usd } from "@/lib/admin/format"
+import { ago, compact, num, pct, shortDay, usd, usdCents } from "@/lib/admin/format"
 import { attentionItems, type Overview } from "@/lib/admin/summary"
 import { funnel, protocolLabel, valueByProtocol, valuePerDay } from "@/lib/admin/usage"
 import { RouteLogo } from "@/components/route-logo"
 import { ColumnChart, RankedBars, ViewToggle, type ChartView } from "../charts"
 import { useAdminHref, useAdminSummary } from "../admin-shell"
-import { Badge, Delta, Dot, EmptyNote, ErrorNote, GUTTER, OpenLink, PageHeader, Panel, Stat, StatStrip } from "../ui"
+import { Badge, Delta, Dot, EmptyNote, ErrorNote, Figure, GUTTER, LIST, OpenLink, PageHeader, Panel, Stat, StatStrip } from "../ui"
 
 const NOTE = "What Hermes routed, and what needs you now"
 
@@ -36,7 +38,9 @@ function RoutedCard({ data, change }: { data: Overview; change: number | null })
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="text-small opacity-70">Value routed</div>
-          <div className="mt-1 text-display-sm font-semibold tabular-nums">{usd(usage.totals.volumeUsd)}</div>
+          <div className="mt-1 text-display-sm font-semibold tabular-nums">
+            <Figure value={usdCents(usage.totals.volumeUsd)} inverse />
+          </div>
           <div className="mt-1 text-small opacity-70">
             {usage.totals.since
               ? `Into protocols: deposits and Reroutes in. ${num(usage.totals.confirmed)} confirmed on chain since ${shortDay(usage.totals.since)}`
@@ -149,7 +153,7 @@ export function OverviewPage() {
       <div className={`grid grid-cols-[minmax(0,1fr)] ${GUTTER} lg:grid-cols-2 2xl:grid-cols-4`}>
         <Panel title="Needs attention" note={attention.length ? `${attention.length} ${attention.length === 1 ? "thing" : "things"}, worst first` : "Nothing right now"}>
           {attention.length ? (
-            <ul className="-my-3 divide-y divide-row-line">
+            <ul className={cn("-my-3", LIST)}>
               {attention.map((item) => (
                 <li key={item.key}>
                   <Link href={href(item.to)} className="group flex items-start gap-3 py-3 text-small">
@@ -210,7 +214,7 @@ export function OverviewPage() {
         </Panel>
 
         <Panel title="Pipeline" note="What the numbers come from" to={href("/data")} toLabel="Open Data health">
-          <dl className="-my-2.5 divide-y divide-row-line text-small">
+          <dl className={cn("-my-2.5 text-small", LIST)}>
             {health.rpc.map((probe) => (
               <div key={probe.name} className="flex items-center justify-between gap-3 py-2.5">
                 <dt className="min-w-0 truncate font-medium">{probe.name}</dt>

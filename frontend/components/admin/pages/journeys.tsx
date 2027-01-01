@@ -164,7 +164,7 @@ export function JourneysPage() {
             )}
           </Panel>
 
-          <Panel title="Latest that stopped" note="Open a wallet to see what it did before and after">
+          <Panel title="Latest that stopped" to={href("/transactions")} toLabel="Open Transactions" note="Open a wallet to see what it did before and after">
             {data.dropoff.recent.length ? (
               <Table head={["Transaction", "Wallet", "Route", "Amount", "Why", "Where"]} align={["left", "left", "left", "right", "left", "left"]}>
                 {data.dropoff.recent.map((r) => (

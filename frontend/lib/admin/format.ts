@@ -10,6 +10,12 @@ export function usd(value: number | null | undefined, compact = false): string {
   }).format(value)
 }
 
+// Dollars to the cent, for a headline figure whose cents are drawn muted
+export function usdCents(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return "–"
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
+}
+
 export function num(value: number | null | undefined, digits = 0): string {
   if (value == null || !Number.isFinite(value)) return "–"
   return new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(value)
