@@ -91,7 +91,11 @@ export default function ReceiveScreen() {
           ) : null}
           <Field style={{ gap: 8 }}>
             <LabelCaps>{`Your ${token} address on Solana`}</LabelCaps>
-            <Text selectable maxFontSizeMultiplier={1.2} style={[type.small, { fontFamily: fonts.medium, color: c.foreground }]}>
+            <Text
+              selectable
+              maxFontSizeMultiplier={1.2}
+              style={[type.small, { fontFamily: fonts.medium, color: c.foreground }]}
+            >
               {owner}
             </Text>
           </Field>
