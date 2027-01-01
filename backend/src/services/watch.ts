@@ -54,6 +54,11 @@ export const VALUE_JUMP_FACTOR = 4;
 export const VALUE_FALL_FLOOR = 0.0005;
 export const VALUE_FALL_FACTOR = 2;
 export const OUTFLOW_FLOOR = 0.1;
+// Learned lines (1 Jan 2027, the owner's ask to let each check learn its own line): once a route has its normal, a
+// quiet route's line can tighten below the floor above, never under these. A stake pool's value moves inside one
+// epoch only by deposit and withdrawal fees, so a move there is held to its own in-epoch normal.
+export const IN_EPOCH_JUMP_MIN = 0.0005;
+export const OUTFLOW_MIN = 0.05;
 export const OUTFLOW_FACTOR = 2;
 export const OUTFLOW_WINDOW_MS = 30 * MINUTE_MS;
 export const COLLATERAL_ALERT_SHARE = 0.005;
@@ -63,6 +68,27 @@ const COLLATERAL_HOLD_MS = HOUR_MS;
 const KEEP_READINGS_MS = 2 * HOUR_MS;
 const MIN_NORMAL_READINGS = 1000; // about a week of 10-minute readings before a route's own normal counts
 const WRITE_EVERY_MS = 10 * MINUTE_MS;
+const MIN_IN_EPOCH_READINGS = 500;
+
+/** The lines a route's normal sets, used by the checks and shown in the admin */
+export function watchLines(normal: Normal | null) {
+  const known = !!normal && normal.readings >= MIN_NORMAL_READINGS;
+  const jump = Math.max(VALUE_JUMP_FLOOR, known && normal!.up !== null ? VALUE_JUMP_FACTOR * Math.max(0, normal!.up) : 0);
+  const inEpochKnown = !!normal && (normal.inEpochReadings ?? 0) >= MIN_IN_EPOCH_READINGS && normal.inEpochUp != null;
+  const inEpochJump = inEpochKnown
+    ? Math.min(jump, Math.max(IN_EPOCH_JUMP_MIN, VALUE_JUMP_FACTOR * Math.max(0, normal!.inEpochUp!)))
+    : jump;
+  return {
+    jump,
+    inEpochJump,
+    inEpochLearned: inEpochKnown,
+    fall: Math.max(VALUE_FALL_FLOOR, known && normal!.down !== null ? VALUE_FALL_FACTOR * Math.abs(Math.min(0, normal!.down)) : 0),
+    outflow:
+      known && normal!.outflow !== null
+        ? Math.max(OUTFLOW_MIN, OUTFLOW_FACTOR * Math.max(0, normal!.outflow))
+        : OUTFLOW_FLOOR,
+  };
+}
 
 export interface WatchEvent {
   id: number | null; // the watch_events row, null without a database
@@ -99,6 +125,8 @@ export interface Normal {
   up: number | null; // largest rise in value between two 10-minute readings (the 99.9th percentile), 30 days
   down: number | null; // largest fall, as a negative number
   outflow: number | null; // largest fall in deposits within 30 minutes
+  inEpochUp?: number | null; // largest rise between two readings 12 hours or more into one epoch, once pools have updated
+  inEpochReadings?: number;
   readings: number;
   since: string | null;
 }
@@ -160,7 +188,8 @@ export function valueMoveFinding(subject: ValueSubject, before: Reading, after: 
   // A pool that missed epoch updates catches them up at once: allow twice each crossed epoch's staking on top
   const crossed = before.epoch !== undefined && after.epoch !== undefined ? Math.max(0, after.epoch - before.epoch) : 0;
   const perEpoch = apy !== undefined && apy > 0 ? Math.pow(1 + apy, 1 / 182.5) - 1 : 0.001;
-  const up = Math.max(VALUE_JUMP_FLOOR, known && normal!.up !== null ? VALUE_JUMP_FACTOR * Math.max(0, normal!.up) : 0) + 2 * crossed * perEpoch;
+  const learned = watchLines(normal);
+  const up = (sameEpoch ? learned.inEpochJump : learned.jump) + 2 * crossed * perEpoch;
   if (move >= up) {
     return {
       kind: 'value-jump',
@@ -178,7 +207,7 @@ export function valueMoveFinding(subject: ValueSubject, before: Reading, after: 
     };
   }
 
-  const down = Math.max(VALUE_FALL_FLOOR, known && normal!.down !== null ? VALUE_FALL_FACTOR * Math.abs(Math.min(0, normal!.down)) : 0);
+  const down = learned.fall;
   if (-move >= down) {
     return {
       kind: 'value-fall',
@@ -216,7 +245,7 @@ export function outflowFinding(config: RouteConfig, readings: Reading[], normal:
   const now = Math.max(latest.deposits, window[window.length - 2].deposits!);
   const fall = (high.deposits - now) / high.deposits;
   const known = normal && normal.readings >= MIN_NORMAL_READINGS && normal.outflow !== null;
-  const line = Math.max(OUTFLOW_FLOOR, known ? OUTFLOW_FACTOR * Math.max(0, normal!.outflow!) : 0);
+  const line = watchLines(normal).outflow;
   if (fall < line) return null;
   const minutes = span(latest.at - high.at);
   return {
@@ -366,22 +395,29 @@ async function learnNormals(): Promise<void> {
     const { rows } = await pool.query(`
       with s as (
         select route_id, taken_at, token_value, deposits,
+          (select max(e.started_at) from epoch_starts e where e.started_at <= r.taken_at) as epoch_at,
           lag(token_value) over w as prev_value,
           lag(taken_at) over w as prev_at,
           max(deposits) over (partition by route_id order by taken_at range between interval '30 minutes' preceding and current row) as high
-        from rate_snapshots
+        from rate_snapshots r
         where taken_at > now() - interval '30 days'
         window w as (partition by route_id order by taken_at)
       ), m as (
         select route_id, taken_at,
           case when prev_value > 0 and token_value > 0 and taken_at - prev_at <= interval '15 minutes' then token_value / prev_value - 1 end as move,
-          case when high > 0 and deposits is not null then (high - deposits) / high end as fall
+          case when high > 0 and deposits is not null then (high - deposits) / high end as fall,
+          -- Both readings 12 hours or more into the same epoch: every pool has counted the epoch by then, so what moves
+          -- is fees alone. Epochs run about two days.
+          case when prev_value > 0 and token_value > 0 and taken_at - prev_at <= interval '15 minutes'
+            and epoch_at is not null and prev_at >= epoch_at + interval '12 hours' then token_value / prev_value - 1 end as in_epoch
         from s
       )
       select route_id, count(*)::int as readings, min(taken_at) as since,
         percentile_cont(0.999) within group (order by move) as up,
         percentile_cont(0.001) within group (order by move) as down,
-        percentile_cont(0.999) within group (order by fall) as outflow
+        percentile_cont(0.999) within group (order by fall) as outflow,
+        percentile_cont(0.999) within group (order by in_epoch) as in_epoch_up,
+        count(in_epoch)::int as in_epoch_readings
       from m group by route_id`);
     const next = new Map<string, Normal>();
     const value = (v: unknown) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v));
@@ -390,6 +426,8 @@ async function learnNormals(): Promise<void> {
         up: value(row.up),
         down: value(row.down),
         outflow: value(row.outflow),
+        inEpochUp: value(row.in_epoch_up),
+        inEpochReadings: Number(row.in_epoch_readings ?? 0),
         readings: Number(row.readings),
         since: row.since ? new Date(row.since).toISOString() : null,
       });
@@ -600,8 +638,8 @@ export const liftedAt = (routeId: string): number => lifted.get(routeId) ?? 0;
 export interface WatchReport {
   holds: Hold[];
   events: (Omit<WatchEvent, 'firstAt' | 'lastAt' | 'clearedAt'> & { name: string; firstAt: string; lastAt: string; clearedAt: string | null })[];
-  normals: { routeId: string; name: string; normal: Normal | null; lines: { jump: number; fall: number; outflow: number } }[];
-  rules: { jumpFloor: number; jumpFactor: number; fallFloor: number; outflowFloor: number; outflowFactor: number; collateralAlert: number; collateralHold: number };
+  normals: { routeId: string; name: string; normal: Normal | null; lines: ReturnType<typeof watchLines> }[];
+  rules: { inEpochJumpMin: number; outflowMin: number; jumpFloor: number; jumpFactor: number; fallFloor: number; outflowFloor: number; outflowFactor: number; collateralAlert: number; collateralHold: number };
 }
 
 /**
@@ -634,14 +672,7 @@ export async function watchReport(): Promise<WatchReport> {
       logger.warn(`Watch events not read: ${error instanceof Error ? error.message : error}`);
     }
   }
-  const lines = (normal: Normal | null) => {
-    const known = normal && normal.readings >= MIN_NORMAL_READINGS;
-    return {
-      jump: Math.max(VALUE_JUMP_FLOOR, known && normal!.up !== null ? VALUE_JUMP_FACTOR * Math.max(0, normal!.up) : 0),
-      fall: Math.max(VALUE_FALL_FLOOR, known && normal!.down !== null ? VALUE_FALL_FACTOR * Math.abs(Math.min(0, normal!.down)) : 0),
-      outflow: Math.max(OUTFLOW_FLOOR, known && normal!.outflow !== null ? OUTFLOW_FACTOR * Math.max(0, normal!.outflow) : 0),
-    };
-  };
+  const lines = watchLines;
   return {
     holds: activeHolds(),
     events: rows.map((event) => ({
@@ -653,6 +684,8 @@ export async function watchReport(): Promise<WatchReport> {
     })),
     normals: HERMES_ROUTES.map((route) => ({ routeId: route.id, name: route.name, normal: normals.get(route.id) ?? null, lines: lines(normals.get(route.id) ?? null) })),
     rules: {
+      inEpochJumpMin: IN_EPOCH_JUMP_MIN,
+      outflowMin: OUTFLOW_MIN,
       jumpFloor: VALUE_JUMP_FLOOR,
       jumpFactor: VALUE_JUMP_FACTOR,
       fallFloor: VALUE_FALL_FLOOR,

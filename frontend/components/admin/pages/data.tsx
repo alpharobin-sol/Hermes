@@ -46,7 +46,7 @@ interface WatchReport {
     clearedAt: string | null
     clearedBy: string | null
   }[]
-  normals: { routeId: string; name: string; normal: { up: number | null; down: number | null; outflow: number | null; readings: number } | null; lines: { jump: number; fall: number; outflow: number } }[]
+  normals: { routeId: string; name: string; normal: { up: number | null; down: number | null; outflow: number | null; readings: number } | null; lines: { jump: number; inEpochJump?: number; inEpochLearned?: boolean; fall: number; outflow: number } }[]
   rules: { jumpFloor: number; jumpFactor: number; fallFloor: number; outflowFloor: number; outflowFactor: number; collateralAlert: number; collateralHold: number }
 }
 
@@ -353,7 +353,7 @@ function WatchPanel({ watch, routeCell, onChange }: { watch: WatchReport; routeC
           <summary className="cursor-pointer text-muted-foreground">
             Each route's lines ({learned} of {watch.normals.length} learned from 30 days of readings, the rest on the floors)
           </summary>
-          <Table className="mt-3" head={["Route", "Largest rise", "Largest fall", "Largest 30 min outflow", "Readings", "Jump line", "Fall line", "Outflow line"]}>
+          <Table className="mt-3" head={["Route", "Largest rise", "Largest fall", "Largest 30 min outflow", "Readings", "Jump line", "In-epoch line", "Fall line", "Outflow line"]}>
             {watch.normals.map((n) => (
               <tr key={n.routeId}>
                 <Td>{routeCell(n.routeId)}</Td>
@@ -362,6 +362,7 @@ function WatchPanel({ watch, routeCell, onChange }: { watch: WatchReport; routeC
                 <Td className="tabular-nums">{n.normal?.outflow != null ? pct(n.normal.outflow, 2) : "–"}</Td>
                 <Td className="tabular-nums text-muted-foreground">{n.normal ? num(n.normal.readings) : "–"}</Td>
                 <Td className="tabular-nums">{pct(n.lines.jump, 2)}</Td>
+                <Td className={n.lines.inEpochLearned ? "tabular-nums" : "tabular-nums text-muted-foreground"}>{pct(n.lines.inEpochJump ?? n.lines.jump, 2)}</Td>
                 <Td className="tabular-nums">{pct(n.lines.fall, 2)}</Td>
                 <Td className="tabular-nums">{pct(n.lines.outflow, 0)}</Td>
               </tr>
