@@ -34,7 +34,10 @@ export function restoreQueryCache(client: QueryClient) {
     const key = event.query.queryKey
     if (key.length !== 1 || !KEPT.includes(key[0] as (typeof KEPT)[number])) return
     try {
-      storage.set(key[0] as string, JSON.stringify({ data: event.query.state.data, updatedAt: event.query.state.dataUpdatedAt }))
+      storage.set(
+        key[0] as string,
+        JSON.stringify({ data: event.query.state.data, updatedAt: event.query.state.dataUpdatedAt }),
+      )
     } catch {
       // A full or broken store only means the next open waits on the network, as before
     }
