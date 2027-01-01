@@ -1,17 +1,17 @@
 import Decimal from 'decimal.js';
 import { PublicKey } from '@solana/web3.js';
-import { TOKEN_PROGRAM_ID, getAssociatedTokenAddressSync, unpackAccount } from '@solana/spl-token';
 import { logger } from '../utils/logger';
 import { solanaNetwork } from '../config/runtime';
 import { depositCap, depositStatus, getRoute, RouteConfig, TokenInfo, TOKENS } from '../registry/routes';
 import { connection, getRate } from './rates';
 import { DepositError } from './errors';
+import { assertFeeSol } from './fee-sol';
 import depositService, { DepositQuote, DepositTransaction } from './deposit';
-import { buildSwap, quoteSwap } from './swap';
+import { buildSwap, quoteSwap, beatOf } from './swap';
 import { solReserve } from './sol-reserve';
 import { tipSol } from './jito';
 import { BuiltExit, buildExit, quoteWithdrawal, WithdrawQuote } from './withdraw';
-import { convert, costShare as costShareOf, down, heldSale, heldTokenValue, holdsToken, swapLanded, closeEmptied, HeldSale } from './cross-token';
+import { convert, costShare as costShareOf, down, heldSale, heldTokenValue, holdsToken, swapLanded, closeEmptied, HeldSale, walletBalance } from './cross-token';
 import { swapSolReserve } from './sol-reserve';
 import { SwapQuote } from './swap';
 import {
@@ -91,6 +91,7 @@ export interface MoveQuote {
   // or the move changes token (the price of what it holds then moves the value more than any APY)
   priceImpactPct: number;
   routeLabels: string[];
+  beat?: { label: string; bps: number }; // the next best route Hermes checked and how much less it pays, in basis points
   rentBackSol: string | null; // a full Kamino exit closes the Kamino account and returns its rent
   available: string | null; // lending: what can leave the old route right now
   firstKaminoDeposit: boolean; // a deposit into Kamino Lend may pay one-time account rent, shown before step 2
@@ -196,9 +197,8 @@ function economics(valueIn: Decimal, valueOut: Decimal, fromApy: number, toApy: 
 async function quoteSwapMove(from: RouteConfig, to: RouteConfig, request: MoveRequest, user: PublicKey) {
   const input = from.receipt!;
   const output = to.receipt!;
-  const account = getAssociatedTokenAddressSync(new PublicKey(input.mint), user, true, TOKEN_PROGRAM_ID);
-  const info = await connection.getAccountInfo(account);
-  const held = info ? unpackAccount(account, info, TOKEN_PROGRAM_ID).amount : 0n;
+  const balance = await walletBalance(input.mint, user);
+  const held = balance.amount;
   const amount = request.all ? held : raw(request.amount!, input.decimals);
   if (held <= 0n) throw new DepositError(`This wallet holds no ${input.symbol}.`, 422);
   if (amount > held) throw new DepositError(`This wallet holds ${ui(held, input.decimals)} ${input.symbol}.`, 422);
@@ -215,6 +215,8 @@ async function quoteSwapMove(from: RouteConfig, to: RouteConfig, request: MoveRe
   }
   const outAmount = ui(swap.outAmount, output.decimals);
   const valueOut = new Decimal(outAmount).mul(toValue);
+  // Moving all of it empties the token account: it closes in the same transaction and its rent comes back
+  const close = closeEmptied(from, user, balance, amount);
   const quote: MoveQuote = {
     from: from.id,
     to: to.id,
@@ -237,23 +239,25 @@ async function quoteSwapMove(from: RouteConfig, to: RouteConfig, request: MoveRe
     ...economics(valueIn, valueOut, fromApy, toApy),
     priceImpactPct,
     routeLabels: swap.routeLabels,
-    rentBackSol: null,
+    beat: beatOf(swap),
+    rentBackSol: close.rentBack ? close.rentBack.toFixed() : null,
     available: null,
     firstKaminoDeposit: false,
     jitoTipSol: tipSol(swap.tipLamports),
   };
-  return { quote, swap };
+  return { quote, swap, close };
 }
 
 async function buildSwapMove(from: RouteConfig, to: RouteConfig, request: MoveRequest, user: PublicKey): Promise<MoveTransaction> {
-  const { quote, swap } = await quoteSwapMove(from, to, request, user);
+  const { quote, swap, close } = await quoteSwapMove(from, to, request, user);
   // Many programs take part in a swap, so its instructions can't be allow-listed. Hermes puts the transaction
   // together with the user paying and signing alone, simulates it, and Jupiter's swap instruction holds what lands
   // to the quote's minimum on chain.
   const built = await buildSwap(
     swap,
     connection,
-    () => `Swapping ${quote.inputToken.symbol} for ${quote.outputToken.symbol} failed in simulation. Try a smaller amount or try again shortly.`
+    () => `Swapping ${quote.inputToken.symbol} for ${quote.outputToken.symbol} failed in simulation. Try a smaller amount or try again shortly.`,
+    { after: close.after }
   );
   logger.info(`Built move swap: ${quote.inAmount} ${quote.inputToken.symbol} -> ${quote.outputToken.symbol}`);
   // The tip the transaction carries: none when the route was too large for it
@@ -538,6 +542,7 @@ async function crossQuote(from: RouteConfig, to: RouteConfig, request: MoveReque
     breakEvenDays: sameToken ? breakEvenDays : null,
     priceImpactPct: swap.priceImpactPct,
     routeLabels: [...(exit ? exit.routeLabels : []), ...swap.routeLabels],
+    beat: beatOf(swap),
     rentBackSol: exit ? exit.rentBackSol : close.rentBack ? close.rentBack.toFixed() : null,
     available: exit ? exit.available : null,
     firstKaminoDeposit: to.direct?.kind === 'kamino-lend',
@@ -696,6 +701,7 @@ async function finishCross(
         priceImpactPct: swapped.swap.priceImpactPct,
         slippageBps: swapped.swap.slippageBps,
         routeLabels: swapped.swap.routeLabels,
+        beat: beatOf(swapped.swap),
         compared: [],
         position: null,
         setupCostSol: null,
@@ -789,6 +795,7 @@ async function finishInOne(
       priceImpactPct: built.swap.priceImpactPct,
       slippageBps: built.swap.slippageBps,
       routeLabels: built.swap.routeLabels,
+      beat: beatOf(built.swap),
       compared: [],
       position: null,
       setupCostSol: rent > 0 ? new Decimal(rent).toDecimalPlaces(6, Decimal.ROUND_UP).toFixed() : null,
@@ -803,8 +810,14 @@ async function finishInOne(
 
 // ---------- Entry points ----------
 
+// The account a move opens for sure when the wallet doesn't hold one: the new route's token (mSOL, jlUSDC). A first
+// deposit into a position opens more, which its own build counts (the hold-back).
+const landsIn = (to: RouteConfig) => (holdsToken(to) && to.receipt ? [to.receipt.mint] : []);
+
 export async function quoteMove(request: MoveRequest): Promise<MoveQuote> {
   const { from, to, user } = resolve(request);
+  // The wallet pays every fee: a wallet with no SOL is told what to send before anything is built (services/fee-sol.ts)
+  await assertFeeSol(user, landsIn(to), 1, 'this reroute');
   if (from.token !== to.token) {
     const exit = holdsToken(from) ? null : await quoteWithdrawal({ routeId: from.id, amount: request.amount, all: request.all, userPublicKey: request.userPublicKey });
     return (await crossQuote(from, to, request, user, exit)).quote;
@@ -823,6 +836,7 @@ export async function quoteMove(request: MoveRequest): Promise<MoveQuote> {
  */
 export async function buildMove(request: MoveRequest): Promise<MoveTransaction> {
   const { from, to, user } = resolve(request);
+  await assertFeeSol(user, landsIn(to), 1, 'this reroute');
   if (from.token !== to.token) return buildCross(from, to, request, user);
   if (isSwap(from, to)) return buildSwapMove(from, to, request, user);
   if (heldPair(from, to) && (await heldPairWay(from, to, request, user)).swap) return buildCross(from, to, request, user);

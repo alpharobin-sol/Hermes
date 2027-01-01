@@ -7,6 +7,7 @@ import Link from "next/link"
 import { cn } from "@/lib/utils"
 import type { YieldRoute } from "@/lib/api/yield-api"
 import { formatTokenAmount, type Token } from "./tokens"
+import { radioKeys, radioTab } from "./spoken"
 import type { BalanceIssue } from "./deposit-panel"
 
 // Pay with (Engine III, capital routing, part one): deposit into a route with another token than its own, SOL into a
@@ -20,6 +21,7 @@ const JUPITER_QUOTE = "https://lite-api.jup.ag/swap/v1/quote"
 export const PAY_MINTS: Record<string, { mint: string; decimals: number }> = {
   SOL: { mint: "So11111111111111111111111111111111111111112", decimals: 9 },
   USDC: { mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", decimals: 6 },
+  JupUSD: { mint: "JuprjznTrTSp2UFa3ZBUFgwdAmtZCq4MQCwysN55USD", decimals: 6 },
 }
 const DEBOUNCE_MS = 400
 const MAX_RESET_WAIT_MS = 3000
@@ -108,11 +110,11 @@ export function PayWithPicker({ state, token, route }: { state: PayWithState; to
   const held = !!route.receipt
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex min-h-8 items-center justify-between gap-3">
+      <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
         <span id="pay-with-label" className="label-caps">
           Pay with
         </span>
-        <div role="radiogroup" aria-labelledby="pay-with-label" className="segmented pill-32">
+        <div role="radiogroup" onKeyDown={radioKeys} aria-labelledby="pay-with-label" className="segmented pill-32">
           {state.options.map((option) => {
             const own = option.symbol === token
             const active = own ? !paying : state.pay?.symbol === option.symbol
@@ -122,6 +124,7 @@ export function PayWithPicker({ state, token, route }: { state: PayWithState; to
                 type="button"
                 role="radio"
                 aria-checked={active}
+                tabIndex={radioTab(active, 0)}
                 onClick={() => state.onPay(own ? null : option.symbol)}
                 className={cn(
                   "pill text-small font-medium transition-colors",
@@ -177,7 +180,7 @@ export function PayMessages({
 }) {
   const pay = state.pay!
   return (
-    <>
+    <div role="status" className="contents">
       {balanceIssue && (
         <p className="text-small text-destructive">
           {balanceIssue === "insufficient"
@@ -190,6 +193,6 @@ export function PayMessages({
           Paying with {pay.symbol} needs about {state.reserve} SOL for fees and accounts. You have {formatTokenAmount(solShort, "SOL")} SOL.
         </p>
       )}
-    </>
+    </div>
   )
 }

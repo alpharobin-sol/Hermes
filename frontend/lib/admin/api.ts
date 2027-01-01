@@ -90,6 +90,46 @@ export async function adminFetch<T>(path: string, init: { method?: string; body?
   return json.data as T
 }
 
+// A report from the admin API (Excel or CSV), saved as a file. The session goes in the Authorization header, so a
+// plain link can't carry it: the file is fetched, then handed to the browser under the name the API gives. Answers
+// that name and the number of rows.
+export async function adminDownload(path: string, fallbackName: string): Promise<{ name: string; rows: number }> {
+  const session = readSession()
+  let res: Response
+  try {
+    res = await fetch(getFullUrl(`/api/admin${path}`), {
+      headers: session ? { Authorization: `Bearer ${session.token}` } : {},
+      cache: "no-store",
+    })
+  } catch {
+    throw new AdminApiError("The API didn't answer. It may be asleep or down.", 0)
+  }
+  if (res.status === 401 && session) writeSession(null)
+  if (!res.ok) {
+    let message = `Download failed (${res.status})`
+    try {
+      const json = (await res.json()) as { error?: string }
+      if (json?.error) message = json.error
+    } catch {
+      // Not JSON
+    }
+    throw new AdminApiError(message, res.status)
+  }
+  const named = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1]
+  const name = named && /^[\w.-]+$/.test(named) ? named : fallbackName
+  const blob = await res.blob()
+  const rows = Number(res.headers.get("X-Rows"))
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement("a")
+  a.href = url
+  a.download = name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  return { name, rows: Number.isFinite(rows) ? rows : 0 }
+}
+
 // ---------- Shapes the admin API returns ----------
 
 export type RouteStatus = "live" | "paused" | "delisted"
@@ -139,7 +179,8 @@ export interface Outliers {
   ceiling: number
 }
 
-export type Caps = { SOL: number; USDC: number; USDT: number }
+// Null: no cap
+export type Caps = { SOL: number | null; USDC: number | null; USDT: number | null }
 
 export interface GlobalControls {
   depositsPaused: boolean
@@ -218,7 +259,7 @@ export interface AdminRoute {
 
 export interface UsageDay {
   day: string
-  kind: "deposit" | "split" | "withdraw" | "move" | "move-out"
+  kind: "deposit" | "split" | "withdraw" | "move" | "move-out" | "gift" | "claim"
   routeId: string
   fromRouteId: string
   token: string
@@ -294,6 +335,62 @@ export interface AuditRow {
   after: unknown
   ip: string | null
   hash: string
+}
+
+// GET /api/admin/users: distinct wallets, from sketches that keep no wallet (backend services/wallets.ts)
+export type WalletAction = "connected" | "portfolio" | "built" | "deposited" | "withdrew" | "rerouted"
+
+export interface WalletStats {
+  on: boolean // false while the API has no ADMIN_SECRET or database
+  since: string | null // the first day counted
+  today: number
+  week: number // the last 7 days, today included
+  month: number // the last 30 days
+  stickiness: number | null // the average day's active wallets over 30 days, as a share of the month's
+  allTime: { active: number; actions: Record<WalletAction, number>; landed: number }
+  range: {
+    days: number
+    active: number
+    landed: number // wallets with a deposit, withdrawal or Reroute that landed
+    actions: { action: WalletAction; wallets: number; times: number; first: number }[]
+  }
+  days: { day: string; active: number; new: number; times: number }[]
+  weeks: { from: string; to: string; active: number; new: number; back: number | null; before: number | null }[]
+}
+
+// GET /api/admin/android: installs of Hermes for Android (backend services/android-installs.ts)
+export interface AndroidStats {
+  on: boolean // false while the API has no ADMIN_SECRET or database
+  since: string | null // the first install counted
+  installs: { total: number; today: number; range: number; active7: number; active30: number }
+  versions: { version: string; installs: number; active30: number }[]
+  days: { day: string; installs: number; phones: number }[] // phones: an estimate, every version
+  phonesToday: number
+  github: { version: string; downloads: number; publishedAt: string }[] | null // null when GitHub didn't answer
+}
+
+// GET /api/admin/android/transactions: what the app built, landed and failed (backend services/android-transactions.ts)
+export interface AndroidTransactions {
+  on: boolean
+  since: string | null // the first transaction recorded from the app
+  totals: {
+    built: number
+    signed: number
+    landed: number
+    failed: number // on chain, or never landed
+    waiting: number
+    refused: number // never built
+    stopped: number // built, stopped before the chain
+    declined: number
+    successRate: number | null
+    wallets: number
+  }
+  days: { day: string; built: number; signed: number; landed: number; failed: number }[]
+  money: { depositUsd: number; withdrawalUsd: number; rerouteUsd: number; netUsd: number }
+  allTime: { depositUsd: number; withdrawalUsd: number; netUsd: number; wallets: number }
+  tokens: { token: string; deposited: number; withdrawn: number; net: number; netUsd: number }[]
+  reasons: { at: "refused" | "sending" | "chain"; result: string; cause: string; reason: string; count: number }[]
+  routes: { routeId: string; built: number; landed: number; failed: number; refused: number; stopped: number }[]
 }
 
 // The route inflows count as value routed: a deposit, a split's part, a Reroute's deposit

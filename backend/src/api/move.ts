@@ -58,7 +58,7 @@ router.post('/build', async (req: Request, res: Response) => {
     // One swap moves it all at once. More steps: this one leaves the old route, and finish counts the one that lands.
     const usageId =
       result.steps === 1
-        ? await recordRouteBuild('move', request.to, Number(result.quote.valueOut), result.transaction, request.from)
+        ? await recordRouteBuild('move', request.to, Number(result.quote.valueOut), result.transaction, request.from, Number(result.quote.valueIn))
         : await recordRouteBuild('move-out', request.from, Number(result.quote.valueIn), result.transaction);
     return res.json({ success: true, data: { ...result, usageId } });
   } catch (error) {

@@ -11,6 +11,7 @@ import { quoteRoutes } from '../services/route-quotes';
 import { buildSplit, SPLIT_MAX_PARTS } from '../services/split';
 import { buildPayWith, finishPayWith, quotePayWith } from '../services/pay-with';
 import { getRoute, InputToken, TOKENS } from '../registry/routes';
+import { walletSolReserves } from '../services/wallet-reserve';
 
 const router = Router();
 
@@ -33,7 +34,7 @@ const quoteSchema = z.object({
   // Optional: lets lending quotes check the balance and include one-time account rent
   userPublicKey: publicKeySchema.optional(),
   // Pay with another token than the route's own: the amount stays in the route's token
-  payWith: z.enum(['SOL', 'USDC', 'USDT']).optional(),
+  payWith: z.enum(['SOL', 'USDC', 'USDT', 'JupUSD']).optional(),
 });
 
 const quotesSchema = z.object({
@@ -47,7 +48,7 @@ const buildSchema = quoteSchema.extend({
 });
 
 const finishSchema = buildSchema.extend({
-  payWith: z.enum(['SOL', 'USDC', 'USDT']),
+  payWith: z.enum(['SOL', 'USDC', 'USDT', 'JupUSD']),
   signature: z.string().min(64).max(100),
 });
 
@@ -131,6 +132,35 @@ router.post('/quotes', async (req: Request, res: Response) => {
 });
 
 /**
+ * GET /api/deposit/hold-backs/:address
+ * What a deposit into each route keeps back in SOL for this wallet, part by part: a first deposit's accounts, or none
+ * for accounts the wallet already holds. Read from the chain and Kamino's API, kept 15 seconds, never stored.
+ */
+router.get('/hold-backs/:address', async (req: Request, res: Response) => {
+  const parsed = publicKeySchema.safeParse(req.params.address);
+  if (!parsed.success) return res.status(400).json({ success: false, error: 'Invalid wallet address' });
+  try {
+    const data = await walletSolReserves(new PublicKey(parsed.data));
+    res.set('Cache-Control', 'no-store');
+    return res.json({ success: true, data });
+  } catch (error) {
+    return handleError(res, error, 'read the hold-back');
+  }
+});
+
+/**
+ * What Hermes's route choice saved on a deposit, in the route's token: the share the path it took is expected to land
+ * over the best other path it quoted, times the amount. Undefined when it compared nothing or the other path was better
+ * (a direct deposit kept on a near tie).
+ */
+export function routingSaved(quote: { outAmount: string; compared?: { outAmount: string }[] }, amount: number): number | undefined {
+  const best = Number(quote.outAmount);
+  const other = Math.max(...(quote.compared ?? []).map((c) => Number(c.outAmount)).filter(Number.isFinite));
+  if (!(best > 0) || !Number.isFinite(other) || other <= 0 || other >= best) return undefined;
+  return ((best - other) / best) * amount;
+}
+
+/**
  * POST /api/deposit/build
  * Build an unsigned deposit transaction for the user's wallet to sign and send
  */
@@ -145,7 +175,7 @@ router.post('/build', async (req: Request, res: Response) => {
       return res.json({ success: true, data: { ...result, usageId } });
     }
     const result = await depositService.buildTransaction(request, userPublicKey);
-    const usageId = await recordRouteBuild('deposit', request.routeId, Number(request.amount), result.transaction);
+    const usageId = await recordRouteBuild('deposit', request.routeId, Number(request.amount), result.transaction, undefined, undefined, routingSaved(result.quote, Number(request.amount)));
 
     return res.json({
       success: true,

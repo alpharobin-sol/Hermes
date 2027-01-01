@@ -40,12 +40,13 @@ import {
   type Platform,
   type TelegramLink,
 } from "@/lib/alerts"
+import { track } from "@/lib/analytics"
 
 // Alerts: the routes this device watches and the routes its wallet holds, and the three ways they arrive: this
-// browser's notifications, email, or Telegram through Herald. Shared by the route bells, Portfolio and Settings.
+// browser's notifications, email, or Telegram through Tala. Shared by the route bells, Portfolio and Settings.
 // Turning alerts on for the first time goes through a guide: phone, email or Telegram, then the browser's prompt and
 // the steps to allow notifications when the browser hides or blocks it, an address and the link Hermes emails it, or
-// the link that opens Herald.
+// the link that opens Tala.
 
 type GuideStep =
   | "ask" // what alerts cover, before the browser's prompt
@@ -61,7 +62,7 @@ type GuideStep =
   | "email" // type an address
   | "email-sent" // waiting for the link in the email to be opened
   | "email-on"
-  | "telegram" // open Herald in Telegram with this device's link
+  | "telegram" // open Tala in Telegram with this device's link
   | "telegram-on"
 
 interface Guide {
@@ -77,7 +78,7 @@ interface AlertsState {
   push: boolean // this browser's notifications are on
   emailOffered: boolean // Hermes can send email right now
   email: { address: string; confirmed: boolean } | null // this device's address
-  telegramOffered: boolean // Herald can send alerts right now
+  telegramOffered: boolean // Tala can send alerts right now
   telegram: boolean // a Telegram chat is linked
   watched: string[]
   held: string[]
@@ -104,6 +105,13 @@ const EMAIL_POLL_MS = 3000
 const TELEGRAM_POLL_MS = 2500
 
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id))
+
+// In-app events (lib/analytics.ts, after Accept All): a channel turned on for a route or for the wallet's positions.
+// Email counts when its link is asked for, Telegram once Tala has the chat.
+function trackAlerts(channel: "push" | "email" | "telegram", route: YieldRoute | null, positions: string[] | null) {
+  if (route) track("alerts_enabled", { channel, scope: "route", route: route.id })
+  else if (positions) track("alerts_enabled", { channel, scope: "positions" })
+}
 
 export function AlertsProvider({ children }: { children: React.ReactNode }) {
   const [support, setSupport] = useState<AlertsSupport>("unsupported")
@@ -236,6 +244,7 @@ export function AlertsProvider({ children }: { children: React.ReactNode }) {
         setWatched(saved.routes)
         setHeld(saved.held)
         setPush(true)
+        trackAlerts("push", route, positions)
         show(id, "on", route, positions)
       } catch (err) {
         subscribingFor.current = -1
@@ -314,6 +323,7 @@ export function AlertsProvider({ children }: { children: React.ReactNode }) {
           setWatched(saved.routes)
           setHeld(saved.held)
         }
+        trackAlerts("email", route, positions)
         show(id, started.confirmed ? "email-on" : "email-sent", route, positions)
       } catch (err) {
         show(id, guide.step === "email-sent" ? "email-sent" : "email", route, positions, err instanceof Error ? err.message : FALLBACK_ERROR)
@@ -375,7 +385,7 @@ export function AlertsProvider({ children }: { children: React.ReactNode }) {
     startTelegram(id, guide.route, guide.positions)
   }, [guide, show, startTelegram])
 
-  // Wait for Herald: the guide carries on once the link is opened in Telegram
+  // Wait for Tala: the guide carries on once the link is opened in Telegram
   const linkToken = guideStep === "telegram" ? telegramLink?.token : undefined
   useEffect(() => {
     if (!linkToken) return
@@ -395,6 +405,7 @@ export function AlertsProvider({ children }: { children: React.ReactNode }) {
       await saveAlerts(lists).catch(() => {})
       setWatched(lists.routes)
       setHeld(lists.held)
+      trackAlerts("telegram", guideRoute, guidePositions)
       show(id, "telegram-on", guideRoute, guidePositions)
     }
     const timer = setInterval(check, TELEGRAM_POLL_MS)
@@ -800,7 +811,7 @@ export function AlertsSettings() {
               <span className="min-w-0">
                 <span className="block text-body font-medium">Telegram</span>
                 <span className="block text-small text-muted-foreground">
-                  {telegram ? "Linked. Herald messages you there." : "Herald, the Hermes bot, messages you there."}
+                  {telegram ? "Linked. Tala messages you there." : "Tala, the Hermes bot, messages you there."}
                 </span>
               </span>
             </span>
@@ -830,7 +841,7 @@ export function AlertsSettings() {
 // The guide: a bottom sheet on phones and tablets, a dialog on desktop
 interface GuideActions {
   emailOffered: boolean // Hermes can send email right now
-  telegramOffered: boolean // Herald can send alerts right now
+  telegramOffered: boolean // Tala can send alerts right now
   address: string // this device's email address, if any
   telegramLink: TelegramLink | null
   onClose: () => void
@@ -955,7 +966,7 @@ function GuideBody({
                     <ChannelChoice icon={Mail} title="By email" text="Hermes emails a link to confirm." action="Use email" onClick={onEmail} />
                   )}
                   {telegramOffered && (
-                    <ChannelChoice icon={Send} title="On Telegram" text="Herald, the Hermes bot, messages you." action="Use Telegram" onClick={onTelegram} />
+                    <ChannelChoice icon={Send} title="On Telegram" text="Tala, the Hermes bot, messages you." action="Use Telegram" onClick={onTelegram} />
                   )}
                 </div>
                 <button type="button" onClick={onClose} className="pill w-full text-body text-muted-foreground hover:text-foreground">
@@ -1094,9 +1105,9 @@ function GuideBody({
             <p className="flex items-start gap-2.5">
               <Send className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <span>
-                Herald will message you on Telegram when {about} changes.
-                {positions && " He follows your wallet: routes join and leave as your positions do."} He sent the list to your
-                chat. Send him /stop there, or unlink in Settings, to turn it off.
+                Tala will message you on Telegram when {about} changes.
+                {positions && " Tala follows your wallet: routes join and leave as your positions do."} The list is in your
+                chat. Send /stop there, or unlink in Settings, to turn it off.
               </span>
             </p>
             <Actions primary="Done" onPrimary={onClose} />
@@ -1127,7 +1138,7 @@ function WhatAlertsCover({ route }: { route: YieldRoute | null }) {
     ? [
         "Its rate falls 20% or more in a day",
         `A top rated ${route.token} route pays a point or more above it`,
-        "Its Route score falls below 80",
+        "Its Safety Score falls below 80",
         ...(route.category === "liquid-staking" ? [`${route.receipt ?? "Its token"} trades 1% or more below its SOL value`] : []),
         "15% or more of its deposits leave in a day",
         ...(route.category === "lending" ? ["5% or less of the reserve can be withdrawn"] : []),
@@ -1222,7 +1233,7 @@ function OtherWays({
   )
 }
 
-// The link to Herald, then a wait until it's opened. Hermes checks every few seconds and when the page comes back.
+// The link to Tala, then a wait until it's opened. Hermes checks every few seconds and when the page comes back.
 function TelegramStep({ link, message, about, onRetry }: { link: TelegramLink | null; message?: string; about: string; onRetry: () => void }) {
   if (message) {
     return (
@@ -1234,8 +1245,8 @@ function TelegramStep({ link, message, about, onRetry }: { link: TelegramLink | 
   }
   return (
     <>
-      <p>Herald, the Hermes bot, will message you on Telegram when {about} changes.</p>
-      <Steps items={["Tap Open Telegram.", "In the chat with Herald, tap Start.", "Come back here. Hermes carries on by itself."]} />
+      <p>Tala, the Hermes bot, will message you on Telegram when {about} changes.</p>
+      <Steps items={["Tap Open Telegram.", "In the chat with Tala, tap Start.", "Come back here. Hermes carries on by itself."]} />
       {link ? (
         <a href={link.url} target="_blank" rel="noopener noreferrer" className="btn-primary pill-40 w-full text-body">
           <Send className="size-4" aria-hidden="true" />
@@ -1254,7 +1265,7 @@ function TelegramStep({ link, message, about, onRetry }: { link: TelegramLink | 
         </p>
       )}
       <p className="text-small text-muted-foreground">
-        Hermes keeps your Telegram chat and the routes you watch or hold. No wallet. Send /stop to Herald to end it.
+        Hermes keeps your Telegram chat and the routes you watch or hold. No wallet. Send /stop to Tala to end it.
       </p>
     </>
   )
@@ -1276,15 +1287,19 @@ function EmailForm({
   const [value, setValue] = useState(initial)
   const [sending, setSending] = useState(false)
   const valid = LOOKS_LIKE_EMAIL.test(value.trim())
+  // Said once the box is left or sent, never while typing, and gone as soon as it is fixed
+  const [checked, setChecked] = useState(false)
+  const problem = checked && !valid ? "Enter the whole address, like you@example.com." : message
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
+    setChecked(true)
     if (!valid || sending) return
     setSending(true)
     await onSend(value)
     setSending(false)
   }
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-3">
       <p>Hermes will email you when {about} changes. First it sends a link, so only you can turn these on.</p>
       <label className="flex flex-col gap-1.5">
         <span className="label-caps">Email</span>
@@ -1295,12 +1310,17 @@ function EmailForm({
           autoFocus
           value={value}
           onChange={(event) => setValue(event.target.value)}
+          onBlur={() => value.trim() && setChecked(true)}
+          aria-invalid={!!problem}
+          aria-describedby="alert-email-problem"
           placeholder="you@example.com"
-          className="h-12 rounded-row border border-input bg-background px-3.5 text-body text-foreground outline-none focus:border-teal"
+          className="h-12 rounded-row border border-input bg-background px-3.5 text-lead text-foreground outline-none focus:border-teal aria-invalid:border-destructive"
         />
       </label>
-      {message && <p className="text-small text-destructive">{message}</p>}
-      <button type="submit" disabled={!valid || sending} className="btn-primary pill-40 w-full text-body">
+      <p id="alert-email-problem" role="alert" className={cn("text-small text-destructive", !problem && "sr-only")}>
+        {problem}
+      </p>
+      <button type="submit" disabled={sending} className="btn-primary pill-48 w-full text-body">
         {sending ? (
           <>
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />

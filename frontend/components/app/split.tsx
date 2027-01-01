@@ -11,7 +11,7 @@ import { IS_DEVNET, explorerTxUrl } from "@/lib/network"
 import type { YieldRoute } from "@/lib/api/yield-api"
 import { DepositAPI, type DepositQuote } from "@/lib/api/deposit-api"
 import { incidentNote } from "@/lib/route-copy"
-import { isDeclined, sendAndWatch, sendSigned, useSlowWallet } from "@/lib/send-transaction"
+import { isDeclined, sendAndWatch, sendSigned, signAllReported, useSlowWallet } from "@/lib/send-transaction"
 import { markPortfolioChanged } from "@/lib/portfolio-changed"
 import { markStep } from "@/lib/onboarding"
 import { depositsClosed, useHermesStatus } from "@/components/status-banner"
@@ -24,10 +24,11 @@ import { useAlerts } from "./alerts"
 import { HorizonToggle, LiveBadge, estimatedReturn, formatEarned, horizonSuffix, type Horizon, type LiveQuotes } from "./live-quotes"
 import { JitoRow, Notice, Row, base64ToBytes } from "./deposit-dialog"
 import type { BalanceIssue } from "./deposit-panel"
+import { useQuoteTracking } from "./use-quote-tracking"
 
 // TOP RATED SPLIT
 // One deposit spread evenly across the two or three highest-scoring top rated routes for the token, in the app's
-// order (Route score, then APY). Each part is an ordinary deposit: Hermes builds and simulates every one, the wallet
+// order (Safety Score, then APY). Each part is an ordinary deposit: Hermes builds and simulates every one, the wallet
 // signs them all in one approval, and the app sends them one after another. Nothing passes through Hermes, and each
 // part shows in Portfolio like any deposit, with Withdraw, Reroute and alerts. While in beta the whole split stays
 // within one deposit's cap.
@@ -37,9 +38,23 @@ const SIZES: SplitSize[] = [2, 3]
 
 const DECIMALS: Record<string, number> = { SOL: 9, USDC: 6, USDT: 6 }
 
-// The routes a split can go into: top rated with an in-app deposit, in the app's default order
+// The lowest Safety Score a split takes when a token has fewer than two top rated routes
+export const SPLIT_FALLBACK_MIN = 60
+
+// The routes a split can go into, in the app's default order: top rated ones when the token has two or more, else
+// the best-scoring routes from 60 up that aren't high risk
 export function splitCandidates(routes: YieldRoute[]): YieldRoute[] {
-  return routes.filter((route) => route.deposit && isTopRated(route)).sort(compareRoutes("safety"))
+  const open = routes.filter((route) => route.deposit)
+  const top = open.filter(isTopRated)
+  if (top.length >= 2) return top.sort(compareRoutes("safety"))
+  return open
+    .filter((route) => !!route.safety && route.safety.score >= SPLIT_FALLBACK_MIN && route.risk !== "high")
+    .sort(compareRoutes("safety"))
+}
+
+// True when the split's routes are all top rated
+export function splitTopRated(routes: YieldRoute[]): boolean {
+  return routes.length > 0 && routes.every(isTopRated)
 }
 
 /**
@@ -67,7 +82,7 @@ export function splitAmounts(amount: string, parts: number, token: string): stri
 // SOL the split keeps back: each part's own hold-back, added up. The API counts it more closely (a temporary wrapped
 // SOL account is closed before the next part opens one), so what the app allows the API always takes.
 export function splitReserve(routes: YieldRoute[], fallback: number): number {
-  return Math.ceil(routes.reduce((sum, route) => sum + (route.solReserve ?? fallback), 0) * 1e4) / 1e4
+  return Math.ceil(routes.reduce((sum, route) => sum + (route.solReserveFirst ?? route.solReserve ?? fallback), 0) * 1e4) / 1e4
 }
 
 // The whole split's beta cap: one deposit's, the smallest among its routes
@@ -88,7 +103,7 @@ function splitReturn(routes: YieldRoute[], amounts: string[], live: LiveQuotes, 
 }
 
 export interface SplitState {
-  available: boolean // two or more top rated routes with deposits for this token
+  available: boolean // two or more split routes (top rated, else Safety 60 and up) with deposits for this token
   on: boolean
   onChange: (on: boolean) => void
   size: SplitSize
@@ -112,8 +127,8 @@ export function SplitToggle({ split, className }: { split: SplitState; className
       type="button"
       role="switch"
       aria-checked={split.on}
-      aria-label="Split across Top rated"
-      title="Spread the deposit evenly across the top rated routes, in one approval"
+      aria-label="Split across several routes"
+      title="Spread the deposit evenly across the best-scoring routes, in one approval"
       onClick={() => split.onChange(!split.on)}
       className={cn(
         // The switch's track sits in the round end like an icon circle: the same gap on top, bottom and side
@@ -128,13 +143,13 @@ export function SplitToggle({ split, className }: { split: SplitState; className
         aria-hidden="true"
         className={cn(
           "pill-end relative ml-0.5 w-[30px] transition-colors",
-          split.on ? "bg-foreground" : "bg-background"
+          split.on ? "bg-primary" : "bg-background"
         )}
       >
         <span
           className={cn(
             "absolute left-0.5 top-1/2 size-3 -translate-y-1/2 rounded-full transition-[translate,background-color]",
-            split.on ? "translate-x-3 bg-card" : "bg-frame"
+            split.on ? "translate-x-3 bg-primary-foreground" : "bg-frame"
           )}
         />
       </span>
@@ -176,7 +191,7 @@ export function SplitCard({ split, token, showHorizon = false }: { split: SplitS
       </div>
 
       <p className="m-0 flex items-center justify-between gap-2 px-3 pb-1 pt-2.5 text-micro text-muted-foreground">
-        <span>Top rated routes only · One approval</span>
+        <span>{splitTopRated(split.routes) ? "Top rated routes only" : `Safety ${SPLIT_FALLBACK_MIN} or more, none top rated yet`} · One approval</span>
         <Link href="/docs/split" className="inline-flex shrink-0 items-center gap-1 hover:text-foreground">
           <Info className="size-3" aria-hidden="true" />
           How it works
@@ -202,7 +217,7 @@ export function SplitCard({ split, token, showHorizon = false }: { split: SplitS
                 <span className="text-body font-semibold">{route.name}</span>
                 {/* Wraps between the score and the APY in a narrow card, never cut short */}
                 <span className="flex flex-wrap gap-x-1 text-micro text-muted-foreground">
-                  <span className="whitespace-nowrap">Route score {route.safety?.score ?? "–"} ·</span>
+                  <span className="whitespace-nowrap">Safety Score {route.safety?.score ?? "–"} ·</span>
                   <span className="whitespace-nowrap">{formatApy(route)} APY</span>
                 </span>
               </span>
@@ -261,7 +276,7 @@ export function SplitMessages({
 }) {
   const parts = split.routes.length
   return (
-    <>
+    <div role="status" className="contents">
       {balanceIssue && (
         <p className="text-small text-destructive">
           {balanceIssue === "insufficient"
@@ -279,7 +294,7 @@ export function SplitMessages({
           While in beta, a split is limited to {split.cap.toLocaleString()} {token.symbol} in all, like a single deposit.
         </p>
       )}
-    </>
+    </div>
   )
 }
 
@@ -384,11 +399,12 @@ export function SplitDialog({
   onDeposited?: () => void
 }) {
   const { connection } = useConnection()
-  const { publicKey, sendTransaction, signAllTransactions } = useWallet()
+  const { publicKey, sendTransaction, signAllTransactions, wallet: connected } = useWallet()
   const { addHeld } = useAlerts()
   // The parts as they stood when the dialog opened: what the user reviews is what gets built
   const [{ routes, amounts }] = useState(() => ({ routes: openedRoutes, amounts: openedAmounts }))
   const [status, setStatus] = useState<SplitStatus>("ready")
+  useQuoteTracking(open, "split", undefined, status)
   const [error, setError] = useState<string | null>(null)
   const [parts, setParts] = useState<PartState[]>(() => routes.map(() => ({ status: "waiting", signature: null, quote: null, note: null })))
   const inFlight = useRef<AbortController | null>(null)
@@ -442,7 +458,11 @@ export function SplitDialog({
 
       setStatus("signing")
       // One approval for every part when the wallet can sign them together. Otherwise it asks for each.
-      const signed = signAllTransactions ? await signAllTransactions(plan.flatMap((part) => part.transactions)) : null
+      // How each send goes is reported per part and route (Engine IV)
+      const reportFor = (index: number) => ({ kind: "split" as const, routeId: routes[index].id, wallet: connected?.adapter.name })
+      const signed = signAllTransactions
+        ? await signAllReported(signAllTransactions, plan.flatMap((part) => part.transactions), reportFor(plan[0].index))
+        : null
       if (controller.signal.aborted) return
       setStatus("sending")
 
@@ -460,7 +480,7 @@ export function SplitDialog({
             const raw = signed ? transaction.serialize() : undefined
             if (raw) {
               // A swap goes through Jito, anything else through the app's RPC
-              sig = await sendSigned(connection, transaction, counted)
+              sig = await sendSigned(connection, transaction, counted, reportFor(part.index))
               update(part.index, { signature: sig })
               reportUsage(counted, sig)
             }
@@ -474,6 +494,7 @@ export function SplitDialog({
               // Sent again each round until it lands or expires
               rebroadcast: raw,
               usageId: counted,
+              report: reportFor(part.index),
               onSigned: (signature) => {
                 update(part.index, { signature })
                 reportUsage(counted, signature)
@@ -532,7 +553,7 @@ export function SplitDialog({
       <DialogContent className="max-w-[452px] gap-0 rounded-card border-gilt bg-card p-1 shadow-dialog sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
           <DialogHeader className="gap-0.5 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
-            <DialogTitle className="text-heading font-semibold">Split across Top rated</DialogTitle>
+            <DialogTitle className="text-heading font-semibold">{splitTopRated(routes) ? "Split across Top rated" : "Split across the best scored"}</DialogTitle>
             <DialogDescription className="text-small text-muted-foreground">
               {routes.length} routes · even parts · one approval
             </DialogDescription>
@@ -559,7 +580,7 @@ export function SplitDialog({
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="truncate text-body font-semibold">{route.name}</span>
                         <span className="text-micro text-muted-foreground">
-                          Route score {route.safety?.score ?? "–"} · {formatApy(route)} APY
+                          Safety Score {route.safety?.score ?? "–"} · {formatApy(route)} APY
                         </span>
                       </span>
                       <span className="flex shrink-0 flex-col items-end">
@@ -594,10 +615,10 @@ export function SplitDialog({
               <Row label="Sent">One after another</Row>
               {/* Every part is signed up front and sent by Hermes, so a swap goes through Jito whatever the wallet */}
               <JitoRow tipSol={jitoTip} viaJito={Boolean(signAllTransactions)} />
-              <Row label="Hermes fee">None</Row>
+              <Row label="Hermes fee">0%</Row>
               <Row label="Network costs">Paid in SOL, for each part</Row>
             </dl>
-            <p className="-mt-2 text-micro text-muted-foreground">Route scores don&apos;t count smart contract bugs or a sudden depeg.</p>
+            <p className="-mt-2 text-micro text-muted-foreground">Safety Scores don&apos;t count smart contract bugs or a sudden depeg.</p>
 
             {/* Kept short for signing, like the single deposit: a part's recent incident only */}
             {!finished &&

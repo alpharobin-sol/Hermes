@@ -1,9 +1,11 @@
 "use client"
 
+import { useEffect } from "react"
 import { ThemeToggle } from "./ThemeToggle"
 import { AlertsSettings } from "./alerts"
 import { OnboardingSettings } from "./onboarding"
 import { ConsentSetting } from "@/components/consent/consent-banner"
+import { track } from "@/lib/analytics"
 
 // Settings: how Hermes looks, whether this device gets alerts, the Getting started checklist, and analytics.
 // Phones and tablets: one column. From 1024px two: theme, Getting started and analytics on the left, alerts (the
@@ -11,6 +13,8 @@ import { ConsentSetting } from "@/components/consent/consent-banner"
 // design audit, 6 Dec 2026: fewer outlines): each group opens with its own label, and on a laptop the alerts sit
 // on a plate of their own.
 export function SettingsPage() {
+  // In-app events (lib/analytics.ts, after Accept All): the page once per visit
+  useEffect(() => track("page_viewed", { page: "settings" }), [])
   return (
     <div className="app-frame py-6 md:py-10">
       <section className="panel mx-auto max-w-[640px] lg:max-w-[1200px]">
@@ -23,7 +27,7 @@ export function SettingsPage() {
             </div>
             <ThemeToggle />
           </div>
-          <div className="md:px-1 lg:col-start-2 lg:row-span-3 lg:row-start-2 lg:m-2 lg:mt-0 lg:self-start lg:rounded-field lg:bg-plate">
+          <div className="md:px-1 lg:col-start-2 lg:row-span-3 lg:row-start-2 lg:m-2 lg:mt-0 lg:rounded-field lg:bg-plate">
             <AlertsSettings />
           </div>
           <div className="lg:col-start-1 lg:row-start-3">

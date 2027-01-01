@@ -7,18 +7,25 @@ import { AlertCircle, AlertTriangle, ArrowDown, Check, CheckCircle2, ExternalLin
 
 import { cn } from "@/lib/utils"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { NoAnswer } from "@/lib/api/ask"
 import { DepositAPI, type DepositQuote } from "@/lib/api/deposit-api"
 import type { YieldRoute } from "@/lib/api/yield-api"
 import { formatPercent } from "@/lib/helpers/formatters"
 import { IS_DEVNET, explorerTxUrl } from "@/lib/network"
 import { HIGH_UTILIZATION, Medallion, exitTight, typeLabel, withdrawablePercent } from "./rate-board"
-import { incidentNote } from "@/lib/route-copy"
+import { incidentNote, largeShareNote, tightExitNote } from "@/lib/route-copy"
 import { RouteAlertToggle, useAlerts } from "./alerts"
-import { isDeclined, notSentText, sendAndWatch, sendSigned, sendsThroughJito, useSlowWallet } from "@/lib/send-transaction"
+import { isDeclined, jitoOn, notSentText, sendAndWatch, sendSigned, sendsThroughJito, signAllReported, useSlowWallet } from "@/lib/send-transaction"
 import { markPortfolioChanged } from "@/lib/portfolio-changed"
 import { markStep } from "@/lib/onboarding"
 import { reportUsage } from "@/lib/api/usage"
 import { QuoteStatus, ReviewTerms, STALE_DIRECT_QUOTE_MS, STALE_SWAP_QUOTE_MS, useQuoteAge, type QuoteState } from "./review-terms"
+import { MarketDataAPI, type StablePeg } from "@/lib/api/market-data-api"
+import { stableWarningText } from "./coingecko-market"
+import { PriceCheck } from "./price-check"
+import { useQuoteTracking } from "./use-quote-tracking"
+import { Spoken } from "./spoken"
+import { routerLabel } from "@/lib/router-label"
 
 type DepositStatus = "quoting" | "ready" | "signing" | "confirming" | "success" | "unconfirmed" | "error"
 
@@ -68,8 +75,12 @@ export function DepositDialog({
 
   const { addHeld } = useAlerts()
   const [status, setStatus] = useState<DepositStatus>("quoting")
+  useQuoteTracking(open, "deposit", route.id, status)
   const [quote, setQuote] = useState<DepositQuote | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // A quote Hermes never answered can be asked for again
+  const [attempt, setAttempt] = useState(0)
+  const [unanswered, setUnanswered] = useState(false)
   const [signature, setSignature] = useState<string | null>(null)
   const [progress, setProgress] = useState<{ current: number; total: number } | null>(null)
   // When the quote on screen was taken, and a counter that asks for a new one
@@ -99,12 +110,13 @@ export function DepositDialog({
       })
       .catch((err) => {
         if (err?.name === "AbortError") return
+        setUnanswered(err instanceof NoAnswer)
         setError(getErrorMessage(err))
         setStatus("error")
       })
 
     return () => controller.abort()
-  }, [open, route.id, amount, wallet, requote])
+  }, [open, route.id, amount, wallet, requote, attempt])
 
   // Closing the dialog stops following the deposit. One that lands shows in Portfolio.
   useEffect(() => {
@@ -118,6 +130,8 @@ export function DepositDialog({
     inFlight.current?.abort()
     const controller = new AbortController()
     inFlight.current = controller
+    // How each send goes is reported for this deposit and route (Engine IV)
+    const report = { kind: "deposit" as const, routeId: route.id, wallet: connected?.adapter.name }
 
     try {
       setStatus("signing")
@@ -140,7 +154,7 @@ export function DepositDialog({
         // Sign everything up front, then send through the app's own connection. That keeps multi-step
         // deposits in order and lands devnet transactions on devnet whatever network the wallet is set to.
         if (!signAllTransactions) throw new Error("Your wallet can't sign this deposit. Try Phantom, Solflare or Backpack.")
-        signed = await signAllTransactions(transactions)
+        signed = await signAllReported(signAllTransactions, transactions, report)
       }
 
       for (let i = 0; i < transactions.length; i++) {
@@ -157,6 +171,7 @@ export function DepositDialog({
             lastValidBlockHeight: built.lastValidBlockHeight,
             signal: controller.signal,
             usageId: isDeposit ? built.usageId : null,
+            report,
             onSigned: (sig) => {
               setSignature(sig)
               setStatus("confirming")
@@ -191,7 +206,7 @@ export function DepositDialog({
 
         // Sent through the app's connection, then followed on the chain like a wallet's send
         const raw = signed[i].serialize()
-        const sig = await sendSigned(connection, signed[i], isDeposit ? built.usageId : null)
+        const sig = await sendSigned(connection, signed[i], isDeposit ? built.usageId : null, report)
         setSignature(sig)
         if (isDeposit) reportUsage(built.usageId, sig)
         setStatus("confirming")
@@ -203,6 +218,8 @@ export function DepositDialog({
           lastValidBlockHeight: built.lastValidBlockHeight,
           signal: controller.signal,
           rebroadcast: raw,
+          usageId: isDeposit ? built.usageId : null,
+          report,
         })
         if (outcome.kind === "stopped") return
         if (outcome.kind !== "landed") {
@@ -235,7 +252,7 @@ export function DepositDialog({
     }
   }
 
-  const isBusy = status === "quoting" || status === "signing" || status === "confirming"
+  const sending = status === "signing" || status === "confirming"
   const quoteState: QuoteState =
     status === "quoting"
       ? { kind: "quoting" }
@@ -250,17 +267,36 @@ export function DepositDialog({
   // The path Hermes built, and the ones it quoted and passed over, so the choice can be checked
   const pickedLabel = quote
     ? quote.method === "jupiter-swap"
-      ? `Jupiter${quote.routeLabels.length > 0 ? ` via ${quote.routeLabels.join(" → ")}` : ""}`
+      ? routerLabel(quote.routeLabels)
       : quote.routeLabels.length > 0
         ? quote.routeLabels.join(" → ")
         : `${route.name}, direct`
     : ""
   const compared = quote?.compared ?? []
 
+  // Said to screen readers as it goes. Errors speak for themselves (Notice).
+  const spoken =
+    status === "quoting"
+      ? "Getting a quote."
+      : status === "ready" && quote
+        ? `You receive about ${formatTokenAmount(quote.outAmount)} ${quote.outputToken.symbol}.`
+        : status === "signing"
+          ? "Approve in your wallet."
+          : status === "confirming"
+            ? "Sent. Confirming."
+            : status === "success"
+              ? "Deposit confirmed."
+              : status === "unconfirmed"
+                ? "Sent, but not confirmed yet. Check Solscan before depositing again."
+                : ""
+  const askAgain = status === "error" && !quote && unanswered
+  const working = sending || (status === "quoting" && attempt + requote > 0)
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[452px] gap-0 rounded-card border-gilt bg-card p-1 shadow-dialog sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
+          <Spoken>{spoken ?? ""}</Spoken>
           <DialogHeader className="flex-row items-start gap-3 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
             <Medallion route={route} className="size-11 text-lead" />
             <div className="flex min-w-0 flex-col gap-0.5">
@@ -375,6 +411,13 @@ export function DepositDialog({
                   // Direct deposits mint at the protocol's rate. It can shift slightly if an epoch update runs first.
                   <Row label="Rate">{route.name} rate, no slippage</Row>
                 )}
+                {/* What lands against what leaves, at CoinGecko's prices. A lending position is no token to price */}
+                {!quote.position && (
+                  <PriceCheck
+                    from={{ mint: quote.inputToken.mint, symbol: quote.inputToken.symbol, amount: Number(quote.inAmount) }}
+                    to={{ mint: quote.outputToken.mint, symbol: quote.outputToken.symbol, amount: Number(quote.outAmount) }}
+                  />
+                )}
                 {compared.length === 0 && quote.routeLabels.length > 0 && <Row label="Route">{pickedLabel}</Row>}
               </dl>
             )}
@@ -392,7 +435,7 @@ export function DepositDialog({
               }
             />
 
-            {status !== "success" && <RouteWarnings route={route} />}
+            {status !== "success" && <RouteWarnings route={route} amount={amount} />}
 
             {IS_DEVNET && status !== "success" && (
               <Notice tone="plain">
@@ -450,8 +493,15 @@ export function DepositDialog({
             ) : (
               <button
                 type="button"
-                onClick={handleConfirm}
-                disabled={!quote || isBusy || !publicKey}
+                onClick={() => {
+                  if (working) return
+                  if (askAgain) setAttempt((n) => n + 1)
+                  else void handleConfirm()
+                }}
+                // Working on it: the button stays focused but does nothing, since turning it off would drop the keyboard out
+                // of the dialog. A failed build keeps its quote, so it can be tried again.
+                disabled={!working && ((!quote && !askAgain) || !publicKey)}
+                aria-disabled={working}
                 className="btn-primary pill-44 w-full text-body"
               >
                 {(status === "signing" || status === "confirming") && <Loader2 className="size-4 animate-spin" />}
@@ -461,7 +511,7 @@ export function DepositDialog({
                     ? progress
                       ? `Sending ${progress.current} of ${progress.total}...`
                       : "Confirming..."
-                    : status === "error" && quote
+                    : status === "error" && (quote || askAgain)
                       ? "Try again"
                       : status === "error"
                         ? "No quote to confirm"
@@ -479,10 +529,12 @@ export function DepositDialog({
 }
 
 // Only what is true of the route right now (owner's call, 6 Dec 2026: kept short for signing): a reserve nearly all
-// borrowed, little that can leave, and a recent incident. The rest of what can go wrong is on the route page and in Docs.
-export function RouteWarnings({ route }: { route: YieldRoute }) {
+// borrowed, little that can leave, a deposit that is large beside the route, and a recent incident. The rest of what can go wrong is on the route page and in Docs.
+export function RouteWarnings({ route, amount }: { route: YieldRoute; amount: number }) {
+  const large = largeShareNote(route, amount)
   return (
     <>
+      {large && <Notice tone="warning">{large}</Notice>}
       {typeof route.utilization === "number" && route.utilization >= HIGH_UTILIZATION && (
         <Notice tone="warning">
           {Math.min(100, Math.round(route.utilization * 100))}% of this {route.token} reserve is borrowed. Withdrawals may have
@@ -491,13 +543,52 @@ export function RouteWarnings({ route }: { route: YieldRoute }) {
       )}
       {withdrawablePercent(route) !== null && exitTight(route) && (
         <Notice tone="warning">
-          Only {withdrawablePercent(route)}% of this {route.token} reserve can be withdrawn right now. Withdrawals may have to
-          wait until borrowers repay or {route.name}&apos;s withdrawal limit widens.
+          {route.protocol === "perena" ? (
+            tightExitNote(route)
+          ) : (
+            <>
+              Only {withdrawablePercent(route)}% of this {route.token} reserve can be withdrawn right now. Withdrawals may have
+              to wait until borrowers repay or {route.name}&apos;s withdrawal limit widens.
+            </>
+          )}
         </Notice>
       )}
       {incidentNote(route) && <Notice tone="warning">{incidentNote(route)}</Notice>}
+      {route.watch?.events
+        .filter((event) => !event.hold)
+        .map((event) => (
+          <Notice key={event.kind} tone="warning">
+            {event.title}. Hermes is watching it.
+          </Notice>
+        ))}
+      <StableWarning route={route} />
     </>
   )
+}
+
+// A route that pays back in a stablecoin trading 0.5% or more under $1 (CoinGecko, read by the API every minute)
+let stableRead: { at: number; stables: StablePeg[] } | null = null
+
+function StableWarning({ route }: { route: YieldRoute }) {
+  const stablecoin = route.category !== "liquid-staking" && (route.token === "USDC" || route.token === "USDT" || route.token === "JupUSD")
+  const [stables, setStables] = useState<StablePeg[] | null>(() => stableRead?.stables ?? null)
+  useEffect(() => {
+    if (!stablecoin) return
+    if (stableRead && Date.now() - stableRead.at < 60_000) {
+      setStables(stableRead.stables)
+      return
+    }
+    const controller = new AbortController()
+    MarketDataAPI.stable({ signal: controller.signal })
+      .then((list) => {
+        stableRead = { at: Date.now(), stables: list.stables }
+        setStables(list.stables)
+      })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [stablecoin])
+  const text = stablecoin ? stableWarningText(stables?.find((s) => s.symbol === route.token) ?? null) : null
+  return text ? <Notice tone="warning">{text}</Notice> : null
 }
 
 /**
@@ -509,7 +600,8 @@ export function JitoRow({ tipSol, viaJito }: { tipSol: number | null | undefined
   const { wallet, signTransaction } = useWallet()
   if (!tipSol) return null
   const tip = `${tipSol.toLocaleString(undefined, { maximumSignificantDigits: 2 })} SOL`
-  return (viaJito ?? sendsThroughJito(wallet?.adapter.name, Boolean(signTransaction))) ? (
+  // While Jito keeps failing for everyone (the send plan), most swaps go the usual way: no promise of Jito then
+  return (viaJito ?? sendsThroughJito(wallet?.adapter.name, Boolean(signTransaction))) && jitoOn() ? (
     <Row label="MEV protection">Jito · {tip} tip</Row>
   ) : (
     <Row label="Jito tip">{tip}</Row>
@@ -549,7 +641,7 @@ export function Notice({ tone, children }: { tone: keyof typeof NOTICE_TONES; ch
   const Icon = tone === "success" ? CheckCircle2 : tone === "error" ? AlertCircle : AlertTriangle
   return (
     // An error stays selectable, so it can be copied into a message to the team
-    <div className={cn("flex items-start gap-2.5 rounded-row border px-3.5 py-3 text-small", NOTICE_TONES[tone], tone === "error" && "select-text")}>
+    <div role={tone === "error" ? "alert" : undefined} className={cn("flex items-start gap-2.5 rounded-row border px-3.5 py-3 text-small", NOTICE_TONES[tone], tone === "error" && "select-text")}>
       <Icon className="mt-0.5 size-4 shrink-0" />
       <span>{children}</span>
     </div>

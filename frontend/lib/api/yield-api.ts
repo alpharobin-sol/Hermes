@@ -34,7 +34,7 @@ export type RiskTier = "low" | "moderate" | "high";
 // live: passed every integration check, including a real deposit. beta: built and simulated, not yet proven with real funds.
 export type DepositStatus = "live" | "beta";
 
-// One part of the Route score, worth up to `max` points
+// One part of the Safety Score, worth up to `max` points
 export interface SafetyPart {
   key: "size" | "track-record" | "outflows" | "exit";
   label: string;
@@ -48,7 +48,7 @@ export interface SafetyPart {
 // the backing check, validator spread and incidents. Not contract risk.
 // Points taken off the parts' sum. 0 when the check found nothing to take off.
 export interface SafetyDeduction {
-  key: "validator-spread" | "incident" | "backing";
+  key: "validator-spread" | "incident" | "backing" | "watch";
   label: string;
   points: number;
   detail: string;
@@ -97,12 +97,56 @@ export interface RouteDepth {
   out: DepthPoint[]
 }
 
+// Collateral borrowers post against the reserve a lending route lends into (the API's services/collateral.ts, 12 Dec
+// 2026, after the Hylo exploit): what it is, how much, and whether it still holds the price the protocol counts it at
+export interface CollateralItem {
+  mint: string
+  symbol: string
+  depositedUsd: number // deposited where it may back loans of the route's token
+  share: number // depositedUsd over the route's reserve. Above 1 when the collateral is larger than the reserve
+  price: number | null // the market's price now, USD (Jupiter)
+  protocolPrice: number | null // the price the protocol values it at, USD, when the API can read it
+  peg: "usd" | "sol" | null // what it should hold: a dollar, or its usual price in SOL
+  flag: string | null // why Hermes flags it now, in words
+}
+
+export interface RouteCollateral {
+  items: CollateralItem[] // the largest 12 and every flagged one
+  kinds: number
+  depositedUsd: number
+  protocol: string
+  source: string
+  readAt: string
+}
+
+// What Hermes's minute watch sees on a route now (the API's services/watch.ts): a value jump or fall, deposits leaving
+// fast, or collateral off its price. depositsPaused: Hermes holds new deposits until it clears.
+export interface RouteWatch {
+  depositsPaused: boolean
+  reason: string | null
+  until: string | null
+  events: { kind: "value-jump" | "value-fall" | "fast-outflow" | "collateral"; title: string; detail: string; hold: boolean; since: string; lastSeen: string }[]
+}
+
 // A change to a route's market parameters, worded by the API
 export interface MarketChange {
   at: string;
   label: string;
   before: string;
   after: string;
+}
+
+export type SolReservePartKind = "token-account" | "protocol-accounts" | "swap-account" | "fees" | "wallet-minimum";
+export interface SolReservePart {
+  kind: SolReservePartKind;
+  sol: number;
+  opened?: boolean; // the connected wallet already holds this account, so a deposit pays nothing for it (sol 0)
+}
+
+// What a deposit into one route keeps back in SOL for one wallet, part by part
+export interface SolReserveDetail {
+  total: number;
+  parts: SolReservePart[];
 }
 
 // One route from GET /api/yields
@@ -113,6 +157,13 @@ export interface YieldRoute {
   category: "liquid-staking" | "lending";
   curator?: string | null; // a lending vault's curator, who picks the reserves it lends to
   solReserve?: number | null; // SOL a deposit needs beyond the amount (fees, accounts it opens): kept back from SOL, needed beside USDC or USDT
+  // What makes up solReserve, counted for a first deposit: the route's token account or the protocol's accounts (rent
+  // the wallet keeps), a wrapped SOL account a swap closes again, the wallet's minimum, and the network fee's ceiling
+  solReserveParts?: SolReservePart[] | null;
+  solReserveOpen?: number | null; // the same for a wallet that already holds the accounts a first deposit opens
+  // The first-deposit figure, kept when the app swaps in the connected wallet's own hold-back (a split still counts
+  // every part as a first deposit, as the API does)
+  solReserveFirst?: number | null;
   // Paid with another token (Pay with): 1, one swap into the token the route holds in the wallet; 2, a swap, then the
   // deposit. solReserve: SOL kept back when paying in SOL, or needed beside another token.
   payWith?: { steps: 1 | 2; solReserve: number | null } | null;
@@ -120,11 +171,14 @@ export interface YieldRoute {
   receipt: string | null; // token the user receives, e.g. JitoSOL
   apy: number; // decimal
   tvl: number; // USD
-  risk: RiskTier; // band of the Route score (from TVL when unscored); lending reserves 95% or more borrowed are at least moderate
+  risk: RiskTier; // band of the Safety Score (from TVL when unscored); lending reserves 95% or more borrowed are at least moderate
   safety?: SafetyScore | null; // null while any part of the score is missing
   website: string;
   source: string; // where apy and tvl come from
   apyWindow?: string | null; // how far back the APY looks when measured from past values: "the last 10 epochs", "14 days"
+  // Part of apy a vault's curator pays into the vault as a reward, a simple yearly rate, until endsAt (ISO), when what's
+  // left runs out at today's pace. Null or absent when none.
+  reward?: { apy: number; endsAt: string } | null
   updatedAt: string;
   utilization?: number | null; // lending only: share of the supply that is borrowed, 1 = all of it
   withdrawable?: number | null; // lending only: share of the supply that can be withdrawn right now
@@ -136,6 +190,8 @@ export interface YieldRoute {
   statusReason?: string | null; // why, while paused or delisted
   market?: RouteMarket | null; // deposit room, borrowers' terms, fees and the backing check. null while nothing is read
   depth?: RouteDepth | null; // liquid staking: what a swap in or out costs at six sizes, read every 30 minutes
+  collateral?: RouteCollateral | null; // lending: what borrowers post against the reserve, read every minute
+  watch?: RouteWatch | null; // what the minute watch sees on the route now. null when nothing
 }
 
 export class YieldAPI {
@@ -165,9 +221,20 @@ export class YieldAPI {
     return routes;
   }
 
+  // What a deposit into each route keeps back in SOL for this wallet: none for accounts it already holds
+  static async getHoldBacks(address: string, opts?: { signal?: AbortSignal }): Promise<Record<string, SolReserveDetail>> {
+    const res = await fetch(getFullUrl(`/api/deposit/hold-backs/${encodeURIComponent(address)}`), { cache: "no-store", signal: opts?.signal });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json?.success || typeof json.data !== "object") throw new Error(json?.error || "Hold-backs are unavailable right now");
+    return json.data as Record<string, SolReserveDetail>;
+  }
+
   // One route's APY, TVL and deposits over the last 7, 30 or 90 days, from Hermes's own readings
-  static async getHistory(id: string, days: HistoryRange, opts?: { signal?: AbortSignal }): Promise<RouteHistory> {
-    const res = await fetch(getFullUrl(`/api/yields/${encodeURIComponent(id)}/history?days=${days}`), { signal: opts?.signal });
+  static async getHistory(id: string, days: HistoryRange, opts?: { signal?: AbortSignal; revalidate?: number }): Promise<RouteHistory> {
+    const res = await fetch(getFullUrl(`/api/yields/${encodeURIComponent(id)}/history?days=${days}`), {
+      ...(opts?.revalidate != null ? { next: { revalidate: opts.revalidate } } : {}),
+      signal: opts?.signal,
+    });
     const json = await res.json().catch(() => ({}));
     // An API older than the history (a 404 for the path itself) reads the same as history being off
     if (!res.ok || !json?.success) throw new Error(res.status === 404 && json?.error !== "Unknown route" ? "Rate history is unavailable right now" : json?.error || "Rate history is unavailable right now");
@@ -199,5 +266,8 @@ export interface RouteHistory {
   days: HistoryRange;
   bin: string; // "1 hour", "6 hours" or "1 day": each point is the median of its bin
   since: string | null; // Hermes's first reading of the route
-  points: { at: string; apy: number; tvlUsd: number; deposits: number | null }[];
+  points: { at: string; apy: number; tvlUsd: number; deposits: number | null; score?: number | null }[]; // score: the lowest in its bin
+  // The minute watch's signs on the route in the same days (absent from an API older than 14 Dec 2026)
+  watch?: { at: string; until: string | null; kind: string; title: string; hold: boolean }[];
+  watchSince?: string; // the watch began recording signs then
 }

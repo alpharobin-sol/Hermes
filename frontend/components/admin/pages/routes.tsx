@@ -3,15 +3,19 @@
 import { Fragment, useEffect, useState } from "react"
 import type { AdminRoute, Caps, GlobalControls, RouteControl, RouteStatus, Stamped } from "@/lib/admin/api"
 import { num, pct } from "@/lib/admin/format"
-import { cn } from "@/lib/utils"
 import { controlsChanged } from "../admin-shell"
 import { Badge, ErrorNote, Field, GUTTER, inputClass, Notice, PageHeader, Panel, RoleNote, RouteName, Segmented, Stat, StatStrip, Switch, Table, Td, Updated, useAdminAction, useAdminData, useCan } from "../ui"
 
 const STATUS_TONE = { live: "good", paused: "warning", delisted: "critical" } as const
 const STATUS_LABEL = { live: "Live", paused: "Paused", delisted: "Delisted" } as const
+const STATUS_ICON = { live: "done", paused: "paused", delisted: "off" } as const
 
 export function statusBadge(status: RouteStatus) {
-  return <Badge tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Badge>
+  return (
+    <Badge tone={STATUS_TONE[status]} icon={STATUS_ICON[status]}>
+      {STATUS_LABEL[status]}
+    </Badge>
+  )
 }
 
 export function RoutesPage() {
@@ -42,10 +46,10 @@ export function RoutesPage() {
           <ErrorNote error={routes.error} />
           {routes.data && (
             <>
-          <Table head={["Route", "Stage", "Status", "Top rated", "Route score", "APY", "Cap", ""]}>
+          <Table head={["Route", "Stage", "Status", "Top rated", "Safety Score", "APY", "Cap", ""]}>
             {routes.data.routes.map((r) => (
               <Fragment key={r.id}>
-                <tr className={cn(open === r.id && "bg-plate")}>
+                <tr data-on={open === r.id}>
                   <Td>
                     <RouteName id={r.id} name={r.name} token={r.token} sub={`${r.receipt ? `${r.receipt} · ` : ""}${r.category === "lending" ? "Lending" : "Liquid staking"}`} />
                   </Td>
@@ -70,14 +74,14 @@ export function RoutesPage() {
                     {r.control.value.cap != null && <div className="text-micro text-muted-foreground">Own cap</div>}
                   </Td>
                   <Td className="text-right">
-                    <button type="button" onClick={() => setOpen(open === r.id ? null : r.id)} className="btn-frame pill-32 text-small" aria-expanded={open === r.id}>
+                    <button type="button" onClick={() => setOpen(open === r.id ? null : r.id)} className="btn-frame pill-28 text-small" aria-expanded={open === r.id}>
                       {open === r.id ? "Close" : "Edit"}
                     </button>
                   </Td>
                 </tr>
                 {open === r.id && (
-                  <tr>
-                    <Td colSpan={8} className="whitespace-normal bg-plate px-4">
+                  <tr data-detail>
+                    <Td colSpan={8} className="whitespace-normal px-4">
                       <RouteEditor route={r} onSaved={() => void routes.reload()} onClose={() => setOpen(null)} />
                     </Td>
                   </tr>
@@ -162,8 +166,8 @@ function RouteEditor({ route, onSaved, onClose }: { route: AdminRoute; onSaved: 
           </div>
           <Switch checked={draft.excludeTopRated} onChange={(v) => setDraft({ ...draft, excludeTopRated: v })} label="Keep out of Top rated" disabled={!operator} />
         </div>
-        <Field label={`Cap per deposit (${route.token})`} hint="Blank: the beta cap. Only lowers it.">
-          <input className={inputClass} inputMode="decimal" value={cap} placeholder="Beta cap" onChange={(event) => setCap(event.target.value.replace(/[^\d.]/g, ""))} disabled={!owner} />
+        <Field label={`Cap per deposit (${route.token})`} hint="Blank: the token's cap, if any. Only lowers it.">
+          <input className={inputClass} inputMode="decimal" value={cap} placeholder="No own cap" onChange={(event) => setCap(event.target.value.replace(/[^\d.]/g, ""))} disabled={!owner} />
         </Field>
         {(route.suspect || control.trustRate) && (
           <div className="flex items-start justify-between gap-4">
@@ -192,35 +196,41 @@ function RouteEditor({ route, onSaved, onClose }: { route: AdminRoute; onSaved: 
   )
 }
 
+const asText = (caps: Caps) => ({ SOL: String(caps.SOL ?? ""), USDC: String(caps.USDC ?? ""), USDT: String(caps.USDT ?? "") })
+const capText = (cap: number | null, token: string) => (cap === null ? `no ${token} cap` : `${num(cap)} ${token}`)
+
 function BetaCaps({ data, onSaved }: { data: Stamped<GlobalControls> & { betaCapDefaults: Caps }; onSaved: () => void }) {
   const current = data.value.betaCaps
   const defaults = data.betaCapDefaults
-  const [caps, setCaps] = useState({ SOL: String((current ?? defaults).SOL), USDC: String((current ?? defaults).USDC), USDT: String((current ?? defaults).USDT) })
+  const [caps, setCaps] = useState(() => asText(current ?? defaults))
   const { busy, error, run } = useAdminAction()
   const owner = useCan("owner")
-  const parsed = { SOL: Number(caps.SOL), USDC: Number(caps.USDC), USDT: Number(caps.USDT) }
-  const valid = Object.values(parsed).every((v) => v > 0)
+  const parse = (text: string) => (text.trim() === "" ? null : Number(text))
+  const parsed = { SOL: parse(caps.SOL), USDC: parse(caps.USDC), USDT: parse(caps.USDT) }
+  const valid = Object.values(parsed).every((v) => v === null || v > 0)
 
   async function save(next: Caps | null) {
     if (await run("/controls/caps", "PUT", { caps: next })) {
-      if (!next) setCaps({ SOL: String(defaults.SOL), USDC: String(defaults.USDC), USDT: String(defaults.USDT) })
+      if (!next) setCaps(asText(defaults))
       onSaved()
     }
   }
 
   return (
     <Panel
-      title="Beta cap per deposit"
-      note={current ? "Set here, in place of the defaults in code" : `The defaults in code: ${defaults.SOL} SOL, ${num(defaults.USDC)} USDC, ${num(defaults.USDT)} USDT`}
+      title="Cap per deposit"
+      note={current ? "Set here, in place of the defaults in code" : `The defaults in code: ${capText(defaults.SOL, "SOL")}, ${capText(defaults.USDC, "USDC")}`}
       action={<Updated at={data.updatedAt} by={data.updatedBy} />}
     >
       <div className="flex flex-wrap items-end gap-4">
-        {(["SOL", "USDC", "USDT"] as const).map((token) => (
+        {/* USDT keeps its stored cap, unshown: Hermes offers no USDT route (registry/routes.ts) */}
+        {(["SOL", "USDC"] as const).map((token) => (
           <Field key={token} label={token} className="w-36">
             <input
               className={inputClass}
               inputMode="decimal"
               value={caps[token]}
+              placeholder="No cap"
               disabled={!owner}
               onChange={(event) => setCaps({ ...caps, [token]: event.target.value.replace(/[^\d.]/g, "") })}
             />
@@ -235,7 +245,7 @@ function BetaCaps({ data, onSaved }: { data: Stamped<GlobalControls> & { betaCap
           </button>
         )}
       </div>
-      <p className="mt-3 text-small text-muted-foreground">Applies to every mainnet beta route. A route's own cap can only go lower. A split stays within one deposit's cap.</p>
+      <p className="mt-3 text-small text-muted-foreground">Blank: no cap. Applies to every mainnet beta route. A route's own cap can only go lower. A split stays within one deposit's cap.</p>
       {error && <Notice tone="critical" className="mt-3">{error}</Notice>}
       <RoleNote min="owner" />
     </Panel>

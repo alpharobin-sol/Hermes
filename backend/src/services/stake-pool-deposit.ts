@@ -10,6 +10,7 @@ import { getAssociatedTokenAddressSync, createAssociatedTokenAccountIdempotentIn
 import Decimal from 'decimal.js';
 import { logger } from '../utils/logger';
 import { depositBudgetInstructions } from './compute-budget';
+import { markIfFits, markInstruction, markOn } from './hermes-mark';
 import { DepositError } from './errors';
 
 /**
@@ -76,9 +77,10 @@ function packTransactions(
 ): VersionedTransaction[] {
   const compile = (ixs: TransactionInstruction[]) =>
     new VersionedTransaction(new TransactionMessage({ payerKey: payer, recentBlockhash, instructions: ixs }).compileToV0Message());
+  // Each transaction keeps room for Hermes's mark (services/hermes-mark.ts), so every one of them carries it
   const fits = (ixs: TransactionInstruction[]) => {
     try {
-      return compile(ixs).serialize().length <= MAX_TX_BYTES;
+      return compile(markOn() ? [...ixs, markInstruction(payer)] : ixs).serialize().length <= MAX_TX_BYTES;
     } catch {
       return false; // serialize throws once the message overruns its buffer
     }
@@ -95,7 +97,9 @@ function packTransactions(
   }
   if (current.length > 0) groups.push(current);
 
-  return groups.map(compile);
+  // Every transaction carries Hermes's mark: each group was packed with room for it. A single instruction too large to
+  // share a transaction with the mark goes alone, unmarked, as it would have anyway.
+  return groups.map((group) => markIfFits(payer, group, compile));
 }
 
 export async function quoteStakePoolDeposit(

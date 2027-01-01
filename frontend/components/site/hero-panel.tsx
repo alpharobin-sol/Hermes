@@ -92,7 +92,7 @@ function List({ shown, nets, bestIndex }: { shown: YieldRoute[]; nets: NetFigure
         <span>Route</span>
         <span className="text-right">APY</span>
         <span className="text-right">In a year</span>
-        <span>Route score</span>
+        <span>Safety Score</span>
       </div>
       <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
         {shown.map((route, index) => {
@@ -113,7 +113,7 @@ function List({ shown, nets, bestIndex }: { shown: YieldRoute[]; nets: NetFigure
                     <span className="truncate text-body font-semibold">{route.name}</span>
                     {best && (
                       <span className="hidden shrink-0 rounded-tile bg-accent px-1.5 py-0.5 text-micro font-semibold text-teal @md:inline">
-                        Best after costs
+                        Best quote
                       </span>
                     )}
                   </span>
@@ -168,7 +168,7 @@ function Review({ route, net }: { route: YieldRoute; net: NetFigure }) {
         </div>
         <dl className="m-0 flex flex-col gap-2.5 text-small">
           <div className="flex justify-between gap-4">
-            <dt className="text-muted-foreground">Route score</dt>
+            <dt className="text-muted-foreground">Safety Score</dt>
             <dd className="m-0 font-medium">
               {route.safety ? `${route.safety.score}/100 · ${level.label} risk` : "Not scored"}
             </dd>
@@ -181,7 +181,7 @@ function Review({ route, net }: { route: YieldRoute; net: NetFigure }) {
           )}
           <div className="flex justify-between gap-4">
             <dt className="text-muted-foreground">Hermes fee</dt>
-            <dd className="m-0 font-medium">None</dd>
+            <dd className="m-0 font-medium">0%</dd>
           </div>
           {age && (
             <div className="flex justify-between gap-4">

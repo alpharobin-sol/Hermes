@@ -6,13 +6,13 @@ export default function SplitDocs() {
   return (
     <>
       <DocTitle slug="split">
-        <p>Spread one deposit evenly across the top rated routes with the highest Route scores for a token.</p>
+        <p>Spread one deposit evenly across the routes with the highest Safety Scores for a token.</p>
       </DocTitle>
 
       <Section slug="split" id="how">
         <p>
           Turn on Split, the toggle beside the amount (over the deposit card on phones). Hermes spreads the amount evenly
-          across the two or three top rated routes with the highest Route scores for that token, in the order the app
+          across the two or three routes with the highest Safety Scores for that token, in the order the app
           shows them.
         </p>
         <p>
@@ -24,8 +24,8 @@ export default function SplitDocs() {
       <Section slug="split" id="good-to-know">
         <List>
           <li>Each part shows in Portfolio like any deposit, with Withdraw, Reroute and alerts for your positions.</li>
-          <li>A split needs two top rated routes for the token, so the toggle only shows where there are two.</li>
-          <li>While in beta, a whole split stays within one deposit&apos;s cap, and each part pays its own network fee.</li>
+          <li>A split uses top rated routes when the token has two or more. When it has fewer, it uses the best-scoring routes with a Safety Score of 60 or more and no high risk, and the card says so. The toggle shows where there are two such routes.</li>
+          <li>Where a route has a deposit cap, the whole split stays within it. Each part pays its own network fee.</li>
           <li>
             If a part doesn&apos;t land, its share stays in your wallet. Try it again from the same dialog, or deposit it into
             one route.

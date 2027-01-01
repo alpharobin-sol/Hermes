@@ -1,0 +1,105 @@
+import type { Metadata } from "next"
+import Link from "next/link"
+import { ArrowRight } from "lucide-react"
+
+import { ActivityAPI, ACTIVITY_WINDOWS, type ActivityWindow, type Dashboard, type StakeAnswer } from "@/lib/api/intelligence-api"
+import { PageHead } from "@/components/site/page-head"
+import { Explorer, type ExplorerInitial } from "@/components/intelligence/explorer"
+import type { Layer } from "@/components/intelligence/globe-view"
+
+// Solana activity (owner's ask, 15 Dec 2026, with a brief and four globe references): where Solana's stake runs, by the
+// country each validator's server sits in, and how the pools Hermes tracks are trading. CoinGecko supplies the market
+// data and Hermes works out the rest, each figure marked with who produced it. Read on the server every 10 minutes so a
+// crawler sees real numbers; the explorer reads again in the browser. Nothing here places a user or a wallet anywhere.
+export const revalidate = 600
+
+const TITLE = "Solana activity"
+const DESCRIPTION =
+  "Where Solana's stake runs, country by country, and how the pools Hermes tracks trade: liquidity, volume and growth across DEXs, with sources."
+
+export const metadata: Metadata = {
+  title: `${TITLE}: stake by country and market activity · Hermes`,
+  description: DESCRIPTION,
+  alternates: { canonical: "/intelligence" },
+  openGraph: { type: "website", images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Hermes, your guide to Solana yield" }], url: "/intelligence", siteName: "Hermes", title: `${TITLE} · Hermes`, description: DESCRIPTION, locale: "en_US" },
+  twitter: { card: "summary_large_image", images: ["/opengraph-image"], site: "@Hermes_agg", title: `${TITLE} · Hermes`, description: DESCRIPTION },
+}
+
+type Search = Promise<Record<string, string | string[] | undefined>>
+
+const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
+const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
+
+function initialFrom(params: Record<string, string | string[] | undefined>): ExplorerInitial {
+  const layer = one(params.layer)
+  const window = one(params.window)
+  const dex = one(params.dex)
+  const asset = one(params.asset)
+  const route = one(params.route)
+  return {
+    layer: (layer === "markets" ? "markets" : "stake") as Layer,
+    window: ACTIVITY_WINDOWS.includes(window as ActivityWindow) ? (window as ActivityWindow) : "24h",
+    dex: dex && /^[a-z0-9_-]{1,64}$/i.test(dex) ? dex : null,
+    asset: asset && BASE58.test(asset) ? asset : null,
+    route: route && /^[a-z0-9-]{1,64}$/.test(route) ? route : null,
+  }
+}
+
+export default async function IntelligencePage({ searchParams }: { searchParams: Search }) {
+  const initial = initialFrom(await searchParams)
+  // The default view is read on the server and kept 10 minutes; a filtered link is read in the browser
+  const plain = initial.window === "24h" && !initial.dex && !initial.asset
+  const [dashboard, stake] = await Promise.all([
+    plain ? ActivityAPI.dashboard({ window: "24h" }, { next: { revalidate: 600 } } as RequestInit).catch(() => null) : Promise.resolve(null),
+    !initial.route ? ActivityAPI.stake(undefined, { next: { revalidate: 900 } } as RequestInit).catch(() => null) : Promise.resolve(null),
+  ])
+
+  return (
+    <div className="pb-8">
+      <section aria-labelledby="intel-title" className="site-frame pt-10 md:pt-16">
+        <PageHead
+          id="intel-title"
+          rule={false}
+          eyebrow="Intelligence"
+          title="Solana, seen from Hermes"
+          intro="Where the network’s stake runs, country by country, and how the pools Hermes tracks are trading. Turn the globe, pick a country or a pool, and every number names where it came from."
+        >
+          <Link href="/app" className="btn-primary pill-40 gap-2 self-start whitespace-nowrap text-body lg:self-end">
+            Compare Solana yield
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+        </PageHead>
+      </section>
+
+      <div className="site-frame pt-8 md:pt-10">
+        <Explorer initial={initial} initialDashboard={dashboard as Dashboard | null} initialStake={stake as StakeAnswer | null} />
+      </div>
+
+      <section aria-labelledby="read-title" className="site-frame pb-16 pt-20 md:pb-24 md:pt-28">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
+          <h2 id="read-title" className="text-balance font-display text-display-sm font-medium">
+            What this is, and isn’t
+          </h2>
+          <ul className="m-0 flex list-none flex-col border-b border-hairline p-0 text-body text-muted-foreground [&>li]:border-t [&>li]:border-hairline [&>li]:py-4">
+            <li>
+              <span className="font-semibold text-foreground">Stake by country</span> places each validator’s stake where its server is hosted, from the
+              public network address it announces. That is the machine’s location, not who runs it, and an address can be placed in the wrong country.
+            </li>
+            <li>
+              <span className="font-semibold text-foreground">The markets globe is abstract.</span> Each ring is a DEX and each bead a pool, sized by its
+              liquidity. Nothing on it is a place, and Hermes never places a person or a wallet on a map.
+            </li>
+            <li>
+              <span className="font-semibold text-foreground">The pools are Hermes’s tracked dataset,</span> not all of Solana: the deepest and most traded
+              pools of tokens CoinGecko lists, plus the pools behind Hermes’s routes. A change shows only when enough of them have the history to back it.
+            </li>
+            <li>
+              <span className="font-semibold text-foreground">None of it is advice.</span> These are readings of the market, not a forecast. Hermes’s routes
+              and Safety Scores are in the app.
+            </li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  )
+}

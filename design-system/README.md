@@ -15,13 +15,14 @@ Light is the default theme. Dark is ink-based, never brown (December 2026 overha
 | `components/<Name>/` | One card per component: `preview.html` (open it in a browser, light and dark side by side) and `README.md`, what it is, its sizes and states, its rules and where its code lives |
 | `assets/Logos` | The logo's SVG masters, copied to `frontend/public/brand` by `npm run tokens` |
 | `assets/ascii` | Every picture, drawn in characters: the sources, the scripts that redraw them, and provenance |
+| `assets/Mascot` | Tala the mascot: renders, flat masters, states, the sheet and the rig; its images copied to `frontend/public/brand/mascot` by `npm run tokens` |
 | `assets/Art` | Notes on every other piece of art and where it's used |
 | `hermesagg.xyz/brand` | The public brand guide: logo, colour, type, shape, art, voice and every file, with a zip of them all. Its files are listed once in `frontend/lib/brand-kit.json`; `frontend/scripts/brand-kit.mjs` zips them before every build |
 
 ---
 
-Hermes compares Solana staking and lending routes before you deposit: today's APY, what each would leave after costs,
-how you get out, and a Route score from live data. The deposit is built for your own wallet to sign. The look is an
+Hermes compares Solana yield routes before you deposit: today's APY, what each would leave after costs,
+how you get out, and a Safety Score from live data. The deposit is built for your own wallet to sign. The look is an
 editorial one: parchment and ink, thin rules, real product panels, and one classical figure on a warm field at the top
 of the homepage.
 
@@ -43,7 +44,7 @@ Hermes talks like a careful analyst, never like a promoter. Plain words, short s
 | "Compare today's rates side by side" | "Earn insane yields" |
 | "What you could earn after costs" | "Maximise your returns" |
 | "Hermes routes to Jito" | "Hermes partnered with Jito" (until a deal is agreed) |
-| "Top rated: Route score 80 or more" | "The safest route" |
+| "Top rated: Safety Score 80 or more" | "The safest route" |
 | "Withdrawals may wait while the reserve is borrowed" | "Withdraw any time, no risk" |
 | "No Hermes fee today" | "Free forever" |
 | "Rates move. Nothing here is a promise" | "Guaranteed", "risk-free", "audited" |
@@ -74,6 +75,8 @@ Two grounds carry almost everything: parchment and ink. Every text pair holds 4.
   (`btn-frame`), a fill (`secondary`) or a link.
 - Semantic colours always come with a word: `success` (Confirmed, Healthy), `warning` (Careful, Stale, Exit may wait),
   `destructive` (Failed, Declined). Colour alone never says good or wrong.
+- A switch that is on is `teal-fill`. Off, its track is a quiet fill (`secondary`).
+- Charts are teal (owner's call, 15 Dec 2026): `chart-1`, one hue per chart, nothing filled under a line. Never text.
 - Notices take a surface and a line: `warning-surface` with `warning-line`, `destructive-surface` with
   `destructive-line`, `teal-surface` with `teal-line`.
 - Mark the selected route row with `accent`, a teal tint.
@@ -143,7 +146,7 @@ the page (`.glass-bar`), with a solid fallback; every other surface is one fill 
   statement, three feature cards, the wallet-free comparison, one route's score part by part, and a short FAQ. The
   footer closes it on the same field, the seated Hermes across its foot.
 - The app opens on the tool. Phones and tablets put the amount first, then the routes, then one button.
-- A route row is the protocol's logo, the name, what you hold, the APY, what it leaves after costs, the Route score and
+- A route row is the protocol's logo, the name, what you hold, the APY, what it leaves after costs, the Safety Score and
   the exit. Rates show before an amount is typed.
 
 ## Imagery
@@ -166,12 +169,23 @@ the page (`.glass-bar`), with a solid fallback; every other surface is one fill 
 - `node guide/render.mjs` (with `PLAYWRIGHT_CORE` pointing at playwright-core) prints both with the site's own fonts,
   logo files and views; the brand kit picks them up from `frontend/assets`.
 
+## Mascot
+
+- Tala is the one mascot (owner's call, 9 Dec 2026): a terracotta felt egg in Hermes's winged hat, holding one letter sealed with the Hermes wing. Tala carries news, never money, and is also the Telegram group's bot.
+- Felt renders for the landing page, X and launches. The flat master in the app, emails and anything under 120px. The small master under 48px, the avatar in round slots and profile pictures, the logo wing alone under 20px.
+- Each state has one place: wave on the welcome card, think while Match ranks, walk while something loads, cheer on the finish card, worry when status degrades, empty in an empty Portfolio, sleep in maintenance.
+- Tala's colours (terracotta, cream, gilt, vellum, wax and umber) stay the same in both themes. Never teal.
+- The one picture on Hermes that isn't drawn in characters.
+- Never in the deposit dialog or anywhere a wallet signs, never with coins or charts, never saying anything about returns, one per screen.
+- Files, palette, rules and the rig that draws a new pose: `assets/Mascot` (open `tala-sheet.html` in a browser).
+
 ## Iconography
 
 - Icons come from Lucide (`lucide-react`), outline style, 14 to 16px, in `muted-foreground` or the text colour beside
   them.
 - A warning or error always pairs its icon with words.
 - No emoji, no ornament glyphs.
+- States take a status icon of their own (`StatusIcon` in `frontend/components/ui/status-chip.tsx`, drawn on 20px): a dashed circle for not started, a half for in progress, three quarters for in review, a check in a filled circle for done, a cross for failed, a mark for an alert, two bars for paused, a dash for off, a clock for expired. An open ring for a state still open, a filled circle for one that ended. In a chip (`StatusChip`), the icon and the word sit on a 12% tint of the tone's colour (`success`, `warning`, `destructive`; `secondary` for info), a pill with the icon in its round end.
 
 ## Motion
 

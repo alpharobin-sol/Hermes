@@ -210,8 +210,59 @@ export function createJupiterClient(path: 'swap/v2' | 'lend/v1' = 'swap/v2', opt
 }
 
 /**
+ * Run one call to api.jup.ag in the key's queue (`lane` background unless a wallet waits on it), so calls made with
+ * another client (prices) share the organisation's minute with swaps instead of crowding it.
+ */
+export async function withKeyedSlot<T>(lane: JupiterLane, run: () => Promise<T>): Promise<T> {
+  await queues.swap.acquire(lane);
+  try {
+    const result = await run();
+    jupiterStats.ok += 1;
+    jupiterStats.lastOkAt = Date.now();
+    return result;
+  } catch (error) {
+    noteJupiterError(error);
+    throw error;
+  } finally {
+    queues.swap.release();
+  }
+}
+
+/**
  * Headers for one-off Jupiter calls made with another client (prices, Lend rates): the key only where `url`'s host takes it
  */
 export function jupiterHeaders(url: string): Record<string, string> | undefined {
   return keyHeaders(url);
+}
+
+// ---------- Jupiter Lend reads ----------
+
+// Jupiter Lend's API answers in well under a second, but now and then a request hangs (it timed out about once an hour
+// on 30 Dec 2026 at the old 30 seconds). So each read stops after 8 seconds and tries again, up to twice, and the
+// readers that want the same path (rates and share values want earn/tokens; borrowers and collateral want
+// borrow/vaults) share one request and its answer for 20 seconds.
+const lendHttp = axios.create({ timeout: 8000 });
+axiosRetry(lendHttp, {
+  retries: 2,
+  retryDelay: (count) => count * 1000,
+  retryCondition: (error) =>
+    axiosRetry.isNetworkOrIdempotentRequestError(error) || error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT' || error.response?.status === 429,
+  shouldResetTimeout: true,
+});
+
+const lendReads = new Map<string, { at: number; data: Promise<unknown> }>();
+const LEND_SHARE_MS = 20_000;
+
+/** GET a Jupiter Lend path (`earn/tokens`, `borrow/vaults`), shared by every reader asking within 20 seconds. */
+export function jupiterLendGet<T = unknown>(path: string): Promise<T> {
+  const base = process.env.JUPITER_LEND_API_URL || jupiterBase('lend/v1');
+  const url = `${base}/${path.replace(/^\//, '')}`;
+  const hit = lendReads.get(url);
+  if (hit && Date.now() - hit.at < LEND_SHARE_MS) return hit.data as Promise<T>;
+  const data = lendHttp.get(url, { headers: keyHeaders(url) }).then((r) => r.data);
+  lendReads.set(url, { at: Date.now(), data });
+  data.catch(() => {
+    if (lendReads.get(url)?.data === data) lendReads.delete(url);
+  });
+  return data as Promise<T>;
 }

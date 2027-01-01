@@ -48,3 +48,7 @@ public/brand/kit/*.zip
 public/brand/kit/art/
 public/brand/kit/logo/
 public/brand/kit/guide/
+.vinext/
+.cloudflare/
+/public/_files/
+/public/brand/kit/sizes.json

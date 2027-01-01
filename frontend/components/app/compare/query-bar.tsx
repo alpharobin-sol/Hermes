@@ -4,6 +4,7 @@ import type React from "react"
 import { RefreshCw } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { AmountInput } from "../amount-input"
 import { HorizonToggle, type Horizon } from "../live-quotes"
 import { QUICK_AMOUNTS } from "../deposit-panel"
 import { TokenPicker, type TokenChoice } from "../token-picker"
@@ -13,7 +14,7 @@ import { formatTokenAmount, type Token } from "../tokens"
 const EXAMPLES: Record<string, string[]> = {
   SOL: ["1", "10", "100"],
   USDC: ["100", "1000", "10000"],
-  USDT: ["100", "1000", "10000"],
+  JupUSD: ["100", "1000", "10000"],
 }
 
 // The amount box: the field with the token at its end, the wallet's balance and shares of it once a wallet is in,
@@ -71,14 +72,11 @@ export function AmountField({
         )}
       </div>
       <div className="pill-field pill-40 relative flex items-center gap-3 border border-border bg-background transition-colors has-[input:focus]:border-teal">
-        <input
+        <AmountInput
           id={id}
-          type="text"
-          inputMode="decimal"
-          autoComplete="off"
           placeholder="0.00"
           value={amount}
-          onChange={(event) => onAmount(event.target.value)}
+          onValue={onAmount}
           aria-invalid={invalid}
           className="figure min-w-0 flex-1 bg-transparent p-0 text-heading font-semibold text-foreground outline-none placeholder:font-medium"
         />

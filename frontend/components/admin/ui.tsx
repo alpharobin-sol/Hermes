@@ -1,26 +1,33 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
-import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react"
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react"
+import Link from "next/link"
+import { AlertTriangle, ArrowUpRight, CheckCircle2, Info, XCircle } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { adminFetch, AdminApiError, RANK, type Role } from "@/lib/admin/api"
 import { shortAddress } from "@/lib/admin/format"
 import { RouteLogo } from "@/components/route-logo"
+import { StatusChip, type StatusIconName } from "@/components/ui/status-chip"
 import { useAdminSession } from "./session"
 
-// The admin's building blocks. A bento of flat cards on a plate: one hairline per card, 20px inside every card so
-// titles, tables and figures share one keyline, one 16px gutter between cards, and cards in a row stretched to the
-// same height. Onest throughout, every number in tabular figures.
-// Motion stays under 300ms: hovers change colour only, at Tailwind's 150ms.
+// The admin's building blocks, after a payments dashboard the owner shared (15 Dec 2026): cards straight on the page's
+// ground, parted by a hairline, 20px inside every card so titles, tables and figures share one keyline, a round ↗ in a
+// card's corner to its page, one 16px gutter between cards, and cards in a row stretched to the same height. Onest
+// throughout, every number in tabular figures. Motion stays under 300ms: hovers change colour only, at Tailwind's 150ms.
 
 export const GUTTER = "gap-4" // the one gap between cards, across and down
 
-export function PageHeader({ title, note, children }: { title: string; note?: ReactNode; children?: ReactNode }) {
+// The page's title, large, with a muted tail ("Overview · Tuesday 15 Dec"), its note under it, and the page's own
+// controls on the right
+export function PageHeader({ title, muted, note, children }: { title: string; muted?: ReactNode; note?: ReactNode; children?: ReactNode }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div className="min-w-0">
-        <h1 className="text-display-sm font-semibold">{title}</h1>
+        <h1 className="text-balance text-display-sm font-semibold">
+          {title}
+          {muted && <span className="text-muted-foreground"> {muted}</span>}
+        </h1>
         {note && <p className="mt-1 text-body text-muted-foreground">{note}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
@@ -28,12 +35,54 @@ export function PageHeader({ title, note, children }: { title: string; note?: Re
   )
 }
 
-// A card. Title and its one-line note on the left, the card's own control on the right, then the body. flush: the
-// body runs to the card's edges (a table that scrolls).
+// A round ↗ to the page that holds the full story, in a card's corner. inverse: on a card filled in the text colour.
+export function OpenLink({ href, label, inverse, className }: { href: string; label: string; inverse?: boolean; className?: string }) {
+  return (
+    <Link
+      href={href}
+      aria-label={label}
+      title={label}
+      className={cn(
+        "grid size-9 shrink-0 place-items-center rounded-full transition-colors duration-150",
+        inverse ? "bg-background/10 text-background hover:bg-background/20" : "bg-plate text-muted-foreground hover:bg-secondary hover:text-foreground",
+        className
+      )}
+    >
+      <ArrowUpRight className="size-4" aria-hidden="true" />
+    </Link>
+  )
+}
+
+// A change on a tint of its colour: ▲ 12.8% in green, ▼ in red, flat in grey. inverse: on a card filled in the text
+// colour.
+export function Delta({ value, suffix, inverse, className }: { value: number; suffix?: ReactNode; inverse?: boolean; className?: string }) {
+  const up = value > 0.0005
+  const down = value < -0.0005
+  const text = `${up ? "▲" : down ? "▼" : "▬"} ${Math.abs(value * 100).toFixed(1)}%`
+  return (
+    <span
+      className={cn(
+        "pill pill-28 text-small font-semibold tabular-nums",
+        inverse ? "bg-background/10 text-background" : up ? "bg-success/10 text-success" : down ? "bg-destructive-surface text-destructive" : "bg-plate text-muted-foreground",
+        className
+      )}
+    >
+      <span>
+        {text}
+        {suffix && <span className={cn("font-normal", inverse ? "opacity-70" : "text-muted-foreground")}> {suffix}</span>}
+      </span>
+    </span>
+  )
+}
+
+// A card. Title and its one-line note on the left, the card's own controls and its round ↗ on the right, then the
+// body. flush: the body runs to the card's edges (a table that scrolls).
 export function Panel({
   title,
   note,
   action,
+  to,
+  toLabel,
   children,
   className,
   bodyClassName,
@@ -42,33 +91,58 @@ export function Panel({
   title?: ReactNode
   note?: ReactNode
   action?: ReactNode
+  to?: string // a page with the full story: a round ↗ in the corner
+  toLabel?: string
   children: ReactNode
   className?: string
   bodyClassName?: string
   id?: string
 }) {
+  const head = title || action || to
   return (
-    <section id={id} className={cn("flex min-w-0 flex-col rounded-card border border-hairline bg-card shadow-card", className)}>
-      {(title || action) && (
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 pt-5">
-          <div className="min-w-0 flex-[1_1_16rem]">
-            {title && <h2 className="text-body font-semibold">{title}</h2>}
-            {note && <div className="mt-0.5 text-small text-muted-foreground">{note}</div>}
+    <section id={id} className={cn("flex min-w-0 flex-col rounded-card border border-hairline bg-card dark:border-transparent", className)}>
+      {head && (
+        // The ↗ keeps the top right corner at every width; the card's own controls wrap under the title when narrow
+        <div className="flex items-start gap-3 px-5 pt-5">
+          <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-4 gap-y-2">
+            <div className="min-w-0 flex-[1_1_16rem]">
+              {title && <h2 className="text-lead font-semibold">{title}</h2>}
+              {note && <div className="mt-0.5 text-small text-muted-foreground">{note}</div>}
+            </div>
+            {action && <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{action}</div>}
           </div>
-          {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
+          {to && <OpenLink href={to} label={toLabel ?? (typeof title === "string" ? `Open ${title}` : "Open")} />}
         </div>
       )}
-      <div className={cn("min-w-0 flex-1 p-5", (title || action) && "pt-4", bodyClassName)}>{children}</div>
+      <div className={cn("min-w-0 flex-1 p-5", head && "pt-4", bodyClassName)}>{children}</div>
     </section>
   )
 }
 
-// Figures side by side in one card, split by hairlines, the way a statement prints its totals. Give it columns that
-// the figures fill exactly (span a figure to close a row), since an empty cell would show the hairline colour.
-export function StatStrip({ children, className, label }: { children: ReactNode; className?: string; label?: string }) {
+// A figure the way the reference sets its money: the whole part in full strength, the decimals and any unit after it
+// muted ("$32,678" then ".90"; "87" then ".3%"; "15" then " of 15"). Anything that isn't a plain figure shows as it is.
+const FIGURE = /^([+\-−]?[^\d\s]{0,2}\d[\d,]*)([^\d,].*)$/
+
+export function Figure({ value, inverse }: { value: ReactNode; inverse?: boolean }) {
+  if (typeof value !== "string" && typeof value !== "number") return <>{value}</>
+  const m = FIGURE.exec(String(value))
+  if (!m) return <>{value}</>
   return (
-    <section aria-label={label} className={cn("grid min-w-0 grid-cols-2 gap-px overflow-hidden rounded-card border border-hairline bg-hairline shadow-card", className)}>
-      {children}
+    <>
+      {m[1]}
+      <span className={inverse ? "opacity-60" : "text-muted-foreground"}>{m[2]}</span>
+    </>
+  )
+}
+
+// Key figures as small cards side by side, the way the reference opens its page: a label, the figure, a note or a
+// meter. inset: inside another card, the figures sit on plates instead.
+const StatInset = createContext(false)
+
+export function StatStrip({ children, className, label, inset }: { children: ReactNode; className?: string; label?: string; inset?: boolean }) {
+  return (
+    <section aria-label={label} className={cn("grid min-w-0 grid-cols-2", inset ? "gap-3" : "gap-4", className)}>
+      <StatInset.Provider value={!!inset}>{children}</StatInset.Provider>
     </section>
   )
 }
@@ -79,6 +153,7 @@ export function Stat({
   sub,
   meter,
   tone,
+  delta,
   className,
 }: {
   label: ReactNode
@@ -86,15 +161,22 @@ export function Stat({
   sub?: ReactNode
   meter?: { value: number; of: number }
   tone?: Tone
+  delta?: ReactNode // a <Delta>, beside the figure
   className?: string
 }) {
+  const inset = useContext(StatInset)
   return (
-    <div className={cn("flex min-w-0 flex-col bg-card p-5", className)}>
+    <div className={cn("flex min-w-0 flex-col", inset ? "rounded-field bg-plate p-4" : "rounded-card border border-hairline bg-card p-5 dark:border-transparent", className)}>
       <div className="flex items-center gap-1.5 text-small text-muted-foreground">
         {tone && <Dot tone={tone} />}
         {label}
       </div>
-      <div className="mt-2 text-heading font-semibold">{value}</div>
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="text-heading font-semibold tabular-nums">
+          <Figure value={value} />
+        </span>
+        {delta}
+      </div>
       {meter && <SegmentMeter value={meter.value} of={meter.of} className="mt-3" />}
       {sub && <div className="mt-1.5 text-small text-muted-foreground">{sub}</div>}
     </div>
@@ -146,20 +228,14 @@ export function Dot({ tone, className }: { tone: Tone; className?: string }) {
   return <span aria-hidden="true" className={cn("inline-block size-1.5 shrink-0 rounded-full", TONES[tone].dot, className)} />
 }
 
-// A state as a dot and a word, never colour alone. pill: the state of the whole page, in the top bar.
-export function Badge({ tone, children, className, pill }: { tone: Tone; children: ReactNode; className?: string; pill?: boolean }) {
+// A state as an icon and a word on a tint of its colour, never colour alone (StatusChip, after the owner's reference
+// of 15 Dec 2026). icon: where the thing stands, when the tone's own icon doesn't say it (a pause, a check still
+// running). pill: the state of a whole panel, a step larger.
+export function Badge({ tone, children, className, pill, icon }: { tone: Tone; children: ReactNode; className?: string; pill?: boolean; icon?: StatusIconName }) {
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap text-small",
-        pill && "h-7 rounded-full border border-hairline bg-card px-2.5 font-medium",
-        tone === "critical" && "font-medium text-destructive",
-        className
-      )}
-    >
-      <Dot tone={tone} />
+    <StatusChip tone={tone} icon={icon} size={pill ? 32 : 28} className={className}>
       {children}
-    </span>
+    </StatusChip>
   )
 }
 
@@ -173,6 +249,8 @@ export function Notice({ tone, children, className }: { tone: Tone; children: Re
   )
 }
 
+// On is teal (owner's call, 15 Dec 2026: "the buttons like toggle be actually teal when turned on"), with the umber
+// thumb Hermes puts on teal, 6.9:1 in both themes. Off stays a quiet fill.
 export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (value: boolean) => void; label: string; disabled?: boolean }) {
   return (
     <button
@@ -184,10 +262,15 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
       onClick={() => onChange(!checked)}
       className={cn(
         "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50",
-        checked ? "border-foreground bg-foreground" : "border-input bg-secondary"
+        checked ? "border-primary bg-primary" : "border-input bg-secondary"
       )}
     >
-      <span className={cn("absolute left-0.5 size-[18px] rounded-full bg-card shadow-sm transition-transform duration-150 ease-out", checked && "translate-x-5")} />
+      <span
+        className={cn(
+          "absolute left-0.5 size-[18px] rounded-full shadow-sm transition-[translate,background-color] duration-150 ease-out",
+          checked ? "translate-x-5 bg-primary-foreground" : "bg-card"
+        )}
+      />
     </button>
   )
 }
@@ -253,12 +336,22 @@ export function ErrorNote({ error }: { error: unknown }) {
   return <Notice tone="critical">{error instanceof Error ? error.message : String(error)}</Notice>
 }
 
-// A table on the card's keyline: the head on a tinted strip, rows split by hairlines. It scrolls sideways on its own
-// on a phone, never the page.
+// A table on the card's keyline, as the reference draws its history: the head in plain muted words, no band and no
+// rules between rows. A row under the pointer (or picked: data-on) fills in a plate that starts on the card's keyline,
+// so the text sits 12px inside it. Its ends round 24 and share a centre with what sits in them: a route's 24px logo 12px
+// in (12 + 12), a 28px chip or button 10px in (14 + 10), so the last cell keeps 10px on its right. A row that opens what's under it (data-detail) joins the picked row in one
+// plate. It scrolls sideways on its own on a phone, never the page.
+export const TABLE_BODY =
+  "[&>tr>td:first-child]:rounded-l-card [&>tr>td:last-child]:rounded-r-card [&>tr>td:last-child]:pr-2.5 [&>tr:hover>td]:bg-plate [&>tr[data-on=true]>td]:bg-plate [&>tr[data-detail]>td]:bg-plate [&>tr[data-on=true]:has(+tr[data-detail])>td]:rounded-b-none [&>tr[data-detail]>td]:rounded-t-none [&>tr>td]:transition-colors [&>tr>td]:duration-150"
+
+// A list drawn the same way: no rules between items, each one a rounded plate under the pointer
+export const LIST = "[&>*]:rounded-card [&>*]:px-3 [&>*]:transition-colors [&>*]:duration-150 [&>*:hover]:bg-plate"
+
 export function Table({ head, children, className, align }: { head: ReactNode[]; children: ReactNode; className?: string; align?: ("left" | "right")[] }) {
   return (
-    <div className={cn("min-w-0 overflow-x-auto", className)}>
-      <table className="w-full min-w-max border-collapse text-small">
+    // relative: a screen reader's label (sr-only, absolute) stays inside the scroll box instead of widening the page
+    <div className={cn("relative min-w-0 overflow-x-auto", className)}>
+      <table className="w-full min-w-max border-separate border-spacing-0 text-small">
         <thead>
           <tr>
             {head.map((cell, i) => (
@@ -266,7 +359,7 @@ export function Table({ head, children, className, align }: { head: ReactNode[];
                 key={i}
                 scope="col"
                 className={cn(
-                  "label-caps whitespace-nowrap bg-plate px-3 py-2 font-semibold first:rounded-l-row last:rounded-r-row",
+                  "whitespace-nowrap px-3 pb-2 text-small font-medium text-muted-foreground",
                   align?.[i] === "right" ? "text-right" : "text-left"
                 )}
               >
@@ -275,7 +368,7 @@ export function Table({ head, children, className, align }: { head: ReactNode[];
             ))}
           </tr>
         </thead>
-        <tbody className="[&>tr:last-child>td]:border-b-0">{children}</tbody>
+        <tbody className={TABLE_BODY}>{children}</tbody>
       </table>
     </div>
   )
@@ -284,8 +377,8 @@ export function Table({ head, children, className, align }: { head: ReactNode[];
 // A route in a table: its protocol's logo, the name with the token beside it, a note under
 export function RouteName({ id, name, token, sub }: { id: string; name: string; token: string; sub?: ReactNode }) {
   return (
-    <div className="flex min-w-0 items-center gap-3">
-      <RouteLogo routeId={id} name={name} className="size-7 text-micro" />
+    <div className="flex min-w-0 items-center gap-2.5">
+      <RouteLogo routeId={id} name={name} className="size-6 text-micro" />
       <div className="min-w-0">
         <div className="font-medium">
           {name} <span className="font-normal text-muted-foreground">{token}</span>
@@ -298,7 +391,7 @@ export function RouteName({ id, name, token, sub }: { id: string; name: string; 
 
 export function Td({ children, className, colSpan }: { children?: ReactNode; className?: string; colSpan?: number }) {
   return (
-    <td colSpan={colSpan} className={cn("whitespace-nowrap border-b border-row-line px-3 py-3 align-middle", className)}>
+    <td colSpan={colSpan} className={cn("whitespace-nowrap px-3 py-2.5 align-middle", className)}>
       {children}
     </td>
   )
@@ -355,16 +448,20 @@ export function useAdminData<T>(path: string | null, refreshMs?: number) {
 }
 
 /**
- * A change sent to the admin API, with its own busy and error state. Calls onDone with the answer.
+ * A change sent to the admin API, with its own busy and error state. Answers what the API sent back, true when it
+ * saved and sent nothing back, or null when it failed (the error is set). Many writes answer { success: true } alone:
+ * until 15 Dec 2026 those came back undefined, read as a failure, and the page never reloaded, so a switch looked
+ * stuck until the next minute's refresh and took several clicks.
  */
 export function useAdminAction() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const run = useCallback(async <T,>(path: string, method: string, body?: unknown): Promise<T | null> => {
+  const run = useCallback(async <T = true,>(path: string, method: string, body?: unknown): Promise<T | null> => {
     setBusy(true)
     setError(null)
     try {
-      return await adminFetch<T>(path, { method, body })
+      const answer = await adminFetch<T | undefined>(path, { method, body })
+      return answer === undefined || answer === null ? (true as T) : answer
     } catch (err) {
       setError(err instanceof AdminApiError || err instanceof Error ? err.message : String(err))
       return null

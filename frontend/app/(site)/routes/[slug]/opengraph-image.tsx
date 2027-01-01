@@ -7,14 +7,14 @@ import { OG, OgBackdrop, ogFiles } from "@/lib/og-brand"
 import { isTopRated } from "@/lib/top-rated"
 import { exitStat, routeLabel, routeSlug, typeLabel } from "@/lib/route-copy"
 
-// Each route's share image, for X, Telegram and search: its live APY, Route score and exit beside the hero's figure.
-// Drawn on the server and kept for a minute, like the page. A failed read throws, so the last good image stays.
-export const revalidate = 60
-export const alt = "A Hermes route with its live APY, Route score and exit"
+// Each route's share image, for X, Telegram and search: its live APY, Safety Score and exit beside the hero's figure.
+// Drawn on the server and kept for an hour, like the page. A failed read throws, so the last good image stays.
+export const revalidate = 3600
+export const alt = "A Hermes route with its live APY, Safety Score and exit"
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/jpeg"
 
-// Like the pages: none drawn at build time, each drawn on its first request and kept for a minute
+// Like the pages: none drawn at build time, each drawn on its first request and kept for an hour
 export async function generateStaticParams() {
   return []
 }
@@ -72,7 +72,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
             <div style={{ display: "flex", marginTop: "auto" }}>
               <Stat label="APY" value={`${(route.apy * 100).toFixed(2)}%`} note={`Live, ${route.token}`} />
               <Stat
-                label="Route score"
+                label="Safety Score"
                 value={route.safety ? `${route.safety.score}/100` : "Not scored"}
                 note={isTopRated(route) ? "Top rated" : route.safety ? "Below Top rated" : "Waiting on data"}
               />

@@ -8,8 +8,8 @@ one route a list recommends, and nothing else.
 All `pill pill-20` (20px, 4px corners) with `micro` words, after the name in a route row.
 
 - The best route: `bg-teal-surface text-teal`, semibold. One per list, saying which kind of best:
-  - "Highest APY" before an amount is typed,
-  - "Best after costs" once routes are quoted for the amount,
+  - "Best APY" before an amount is typed,
+  - "Best quote" once routes are quoted for the amount,
   - "Best match" under Help me choose.
   The same chip reads "This route" on a route page's own row in its list of routes.
 - "Paused": `bg-warning-surface text-warning`, semibold. Deposits to this route are paused.
@@ -32,9 +32,9 @@ All `pill pill-20` (20px, 4px corners) with `micro` words, after the name in a r
 ## Rules
 
 - A status is always a word. A dot or a colour never stands alone.
-- Sentence case, no trailing period: "Best after costs", not "Best After Costs".
+- Sentence case, no trailing period: "Best quote", not "Best After Costs".
 - Tags don't react to hover, and never change weight or size.
-- Never colour a tag `warning` or `destructive` to rank a route by risk: the risk lives in the Route score column, and
+- Never colour a tag `warning` or `destructive` to rank a route by risk: the risk lives in the Safety Score column, and
   a live risk goes in a notice with its words.
 
 Code: `frontend/components/app/compare/route-list.tsx` (the row tags), `live-quotes.tsx` (`LiveBadge`),

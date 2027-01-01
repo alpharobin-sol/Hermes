@@ -5,7 +5,8 @@ import { join } from "node:path"
 
 const ROOTS = ["app", "components", "lib"]
 const SKIP_DIRS = new Set(["node_modules", ".next"])
-const SKIP_FILES = /(opengraph|twitter)-image\.tsx$/
+// wallet-adapter.css is the wallet library's own stylesheet, copied only to drop its Google Fonts import: its sizes are the library's
+const SKIP_FILES = /(opengraph|twitter)-image\.tsx$|wallet-adapter\.css$/
 const RULES = [
   [/(?<![\w-])text-\[\d+(\.\d+)?(px|rem|em)\]/g, "a text size off the scale: use text-micro, -small, -body, -lead, -title, -heading, -display-sm, -display, -display-lg or -hero"],
   [/(?<![\w-])text-(xs|sm|base|lg|xl|[2-9]xl)(?![\w-])/g, "a Tailwind default size: use the Hermes scale"],

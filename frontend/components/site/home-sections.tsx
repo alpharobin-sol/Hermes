@@ -12,8 +12,8 @@ import { Medallion, formatApy } from "@/components/app/rate-board"
 import { SCORE_EXCLUDES, riskLevel } from "@/components/app/safety"
 import { NetText, projectedNet } from "@/components/app/compare/figures"
 
-// The landing page's two worked examples, from the same live routes as the comparison above them: one route's Route
-// score with the source of every part, and two routes side by side as Compare and the review show them.
+// The landing page's two worked examples, from the same live routes as the comparison above them: one route's Safety
+// Score with the source of every part, and two routes side by side as Compare and the review show them.
 
 // "14:20 UTC, 7 Dec": when the API read the route
 function readAt(iso: string): string | null {
@@ -180,7 +180,7 @@ export function ProofCompare({ pair }: { pair: [YieldRoute, YieldRoute] }) {
               )
             ) as [React.ReactNode, React.ReactNode]}
           </ProofRow>
-          <ProofRow label="Route score">
+          <ProofRow label="Safety Score">
             {[a, b].map((route, i) => {
               const level = [ca, cb][i].level
               return route.safety ? (
@@ -201,8 +201,8 @@ export function ProofCompare({ pair }: { pair: [YieldRoute, YieldRoute] }) {
             <span>{limit(b)}</span>
           </ProofRow>
           <ProofRow label="Hermes fee">
-            <span>None</span>
-            <span>None</span>
+            <span>0%</span>
+            <span>0%</span>
           </ProofRow>
           <ProofRow label="Wallet approvals">
             {[a, b].map((route) =>

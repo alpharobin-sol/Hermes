@@ -52,7 +52,7 @@ export function useNow(intervalMs = 30_000) {
   return now
 }
 
-// The Route score with its risk level in words beside the colour, never colour alone
+// The Safety Score with its risk level in words beside the colour, never colour alone
 export function ScoreFigure({ route, className }: { route: YieldRoute; className?: string }) {
   if (!route.safety) return <span className={cn("text-small text-muted-foreground", className)}>Not scored</span>
   const level = riskLevel(route)

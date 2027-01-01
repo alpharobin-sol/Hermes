@@ -1,9 +1,11 @@
 "use client"
 
+import { cn } from "@/lib/utils"
+
 import { useEffect, useState } from "react"
 import type { AdminRoute } from "@/lib/admin/api"
 import { ago, duration, num, shortDay } from "@/lib/admin/format"
-import { Badge, EmptyNote, ErrorNote, Field, GUTTER, inputClass, Notice, PageHeader, Panel, RoleNote, RouteName, Segmented, Stat, StatStrip, Switch, Table, Td, useAdminAction, useAdminData, useCan } from "../ui"
+import { Badge, EmptyNote, ErrorNote, Field, GUTTER, inputClass, LIST, Notice, PageHeader, Panel, RoleNote, RouteName, Segmented, Stat, StatStrip, Switch, Table, Td, useAdminAction, useAdminData, useCan } from "../ui"
 
 type Channel = "push" | "email" | "telegram"
 const CHANNEL_LABEL: Record<Channel, string> = { push: "Push", email: "Email", telegram: "Telegram" }
@@ -16,6 +18,11 @@ const KIND_LABEL: Record<string, string> = {
   outflow: "Outflow",
   "terms-change": "Terms changed",
   backing: "Backing check failed",
+  "liquidity-drain": "Pools emptying",
+  "value-jump": "Value jump",
+  "value-fall": "Value fall",
+  "fast-outflow": "Deposits running",
+  collateral: "Collateral off its price",
   broadcast: "Broadcast",
   test: "Test",
 }
@@ -80,7 +87,7 @@ export function AlertsPage() {
           <div className={`grid grid-cols-[minmax(0,1fr)] ${GUTTER} xl:grid-cols-2`}>
             <Panel title="Firing now" note="What the next check sends to anyone who hasn't heard it today">
               {data.firing.length ? (
-                <ul className="-my-3 divide-y divide-row-line">
+                <ul className={cn("-my-3", LIST)}>
                   {data.firing.map((f) => (
                     <li key={f.routeId} className="flex flex-wrap items-center justify-between gap-2 py-3">
                       {routeCell(f.routeId)}
@@ -155,7 +162,7 @@ function Deliveries({ deliveries, sent }: { deliveries: AlertStats["deliveries"]
   )
 
   return (
-    <Panel title="Deliveries" note="Last 30 days. Gone: the browser dropped its subscription or the chat blocked Herald, so Hermes forgot it">
+    <Panel title="Deliveries" note="Last 30 days. Gone: the browser dropped its subscription or the chat blocked Tala, so Hermes forgot it">
       <div className="mb-5 flex flex-wrap gap-2">
         {[...byKind.entries()]
           .sort((a, b) => b[1] - a[1])
@@ -211,7 +218,7 @@ function TestSend({ on }: { on: AlertStats["on"] }) {
           { value: "telegram", label: "Telegram" },
         ]}
       />
-      <Field label={channel === "email" ? "Email address" : "Telegram chat id"} className="mt-4" hint={channel === "telegram" ? "Send /start to Herald in a private chat. Your chat id is your Telegram user id." : undefined}>
+      <Field label={channel === "email" ? "Email address" : "Telegram chat id"} className="mt-4" hint={channel === "telegram" ? "Send /start to Tala in a private chat. Your chat id is your Telegram user id." : undefined}>
         <input className={inputClass} value={to} onChange={(e) => setTo(e.target.value)} placeholder={channel === "email" ? "you@example.com" : "123456789"} disabled={!operator || !ready} />
       </Field>
       {!ready && <Notice tone="warning" className="mt-3">{channel === "email" ? "Email is off: set RESEND_API_KEY on the API." : "Telegram is off: set TELEGRAM_BOT_TOKEN on the API."}</Notice>}

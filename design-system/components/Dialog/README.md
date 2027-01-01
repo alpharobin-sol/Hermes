@@ -27,7 +27,7 @@ one button.
 - The quote's age: "Live quote, 4 s ago." with Refresh; "Stale quote" in `warning` after 30s for a swap (120s for a
   direct deposit), when the button becomes "Get a new quote"; a destructive notice with "Try again" when it fails.
 - The terms (`ReviewTerms`): a `dl` under a hairline, label left in `muted-foreground`, value right in medium, a
-  `micro` note under some. Route score with what it leaves out, Exit, Limit while in beta, Hermes fee "None", Network
+  `micro` note under some. Safety Score with what it leaves out, Exit, Limit while in beta, Hermes fee "None", Network
   costs "Paid in SOL", and Wallet approvals.
 - Notices only for what is true now: a reserve nearly all borrowed, little that can leave, a first deposit's rent, an
   error. See Notice.

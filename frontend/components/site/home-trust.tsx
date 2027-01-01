@@ -26,7 +26,7 @@ export function StatsBand({ routes }: { routes: YieldRoute[] }) {
   const held = live.reduce((sum, route) => sum + (Number.isFinite(route.tvl) ? route.tvl : 0), 0)
   const stats: { value: string; label: string }[] = [
     { value: String(live.length), label: "routes compared, read live" },
-    { value: String(protocols), label: "protocols on Solana, staking and lending" },
+    { value: String(protocols), label: "protocols on Solana" },
     { value: String(topRated), label: "top rated today, scored 80 or more at low risk" },
     { value: usd(held), label: "deposited across those routes, by the protocols" },
   ]
@@ -57,7 +57,7 @@ const TRUST: { icon: React.ElementType; title: string; body: string }[] = [
   {
     icon: FileCheck2,
     title: "Checked before you sign",
-    body: "Every swap Hermes builds is simulated first, with you as the only signer, and goes out with Jito's DontFront marker so it isn't run ahead of inside a bundle.",
+    body: "Hermes simulates deposits and withdrawals before you sign. The review shows what you put in, what you get and what it costs.",
   },
   {
     icon: Code2,
@@ -150,16 +150,16 @@ export function DevelopersSection({ route }: { route: YieldRoute | null }) {
           Hermes&apos;s judgement, <span className="text-muted-foreground">in your app.</span>
         </h2>
         <p className="max-w-[440px] text-body text-muted-foreground md:text-lead">
-          A read-only public API and a TypeScript SDK: every route with its live rate, Route score part by part, backing
-          check, market terms and exit cost. One request, no key.
+          A read-only API and an MCP server for AI agents: every route with its live rate, Safety Score part by part,
+          market terms and exit cost. Free to start, with no sign-up.
         </p>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <Link href="/docs/api" className="btn-primary pill pill-40 gap-2 text-body">
             Read the API docs
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
-          <a href={`${REPO}/tree/main/sdk`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-body font-semibold hover:text-teal">
-            SDK on GitHub
+          <a href={REPO} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-body font-semibold hover:text-teal">
+            Hermes on GitHub
             <ArrowUpRight className="size-4" aria-hidden="true" />
           </a>
         </div>

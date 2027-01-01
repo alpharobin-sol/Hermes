@@ -15,7 +15,9 @@ export default function Cookies() {
         <p>Hermes sets one cookie of its own.</p>
         <Table
           head={["Cookie", "What it does", "Kept for"]}
-          rows={[["hermes_consent", "Remembers your answer to the cookie banner, so Hermes asks once.", "12 months"]]}
+          rows={[
+            ["hermes_consent", "Remembers your answer to the cookie banner, so Hermes asks once.", "12 months"],
+          ]}
         />
         <p>
           It goes only to hermesagg.xyz. The requests your browser makes to the Hermes API, to Jupiter for swap quotes and
@@ -36,10 +38,15 @@ export default function Cookies() {
             ["Your wallet's name", "The wallet you connected (for example Phantom), so it reconnects when you come back. Never your keys."],
             ["Match answers", "So the app opens on your matches."],
             ["Getting started", "Which steps are done, and whether you closed the checklist."],
-            ["Sidebar", "Whether the sidebar in Docs or the admin is folded to icons, and which of its groups are closed."],
+            ["Sidebar", "Whether the sidebar in Docs is folded to icons, and which of its groups are closed."],
+            ["Claim links", "The claim links you made, each with its key (and its question, if it has one), so you can copy one again or take it back. Hermes never receives them."],
             [
               "Alerts",
               "The routes this device watches or holds, and the codes Hermes knows your email or Telegram link by.",
+            ],
+            [
+              "Visit id (with your OK)",
+              "Only after Accept All: a random id for this visit, kept for the tab until you close it or leave it 30 minutes, so Hermes can tell one visit's steps apart. With it, a note that this tab already said your wallet connected, so a reload doesn't say it twice.",
             ],
             [
               "Alert worker",
@@ -59,17 +66,28 @@ export default function Cookies() {
 
       <Section slug="cookies" id="analytics">
         <p>
-          With your OK, Vercel Web Analytics counts visits: the page, the page that linked to it, the country and city, and the
-          browser and device type. It sets no cookies of its own and stores nothing on your device. It tells visits apart
-          by a code made from each request, dropped after 24 hours.
+          With your OK, Cloudflare Web Analytics counts visits: the page, the page that linked to it, the country, the
+          browser and device type, and how fast the page loaded. It sets no cookies and stores nothing on your device, and
+          it doesn&apos;t follow you from site to site.
         </p>
         <p>
-          Before a visit is counted, Hermes takes out of the address anything that could carry a code, such as the links in
-          alert emails. <Out href="https://vercel.com/docs/analytics/privacy-policy">Vercel&apos;s analytics privacy page</Out>{" "}
+          A page whose address could carry a code, such as the links in alert emails or a claim link, is not counted at
+          all. <Out href="https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/">Cloudflare&apos;s page on what Web Analytics collects</Out>{" "}
           says more.
         </p>
+        <p>
+          With your OK, the app also sends Hermes what you do in it, with your wallet&apos;s address once you connect: the
+          pages you open, the token, sort and route you pick, the amounts you type, the quotes you ask for. The{" "}
+          <Link href="/docs/privacy#keeps" className={LINK}>
+            Privacy policy
+          </Link>{" "}
+          lists each one and how long Hermes keeps it.
+        </p>
         <Callout>
-          <p>Deny All keeps analytics off. Nothing else on Hermes changes.</p>
+          <p>
+            Deny All keeps analytics off. Nothing else on Hermes changes: the transactions Hermes builds for you are
+            recorded either way, as the Privacy policy says.
+          </p>
         </Callout>
       </Section>
 

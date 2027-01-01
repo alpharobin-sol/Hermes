@@ -11,7 +11,7 @@ const withdrawSchema = z
     routeId: z.string().min(1),
     amount: amountSchema.optional(), // left out with all: the whole position
     all: z.boolean().optional(),
-    receive: z.enum(['SOL', 'USDC', 'USDT']).optional(), // the token to land, when not the route's own
+    receive: z.enum(['SOL', 'USDC', 'USDT', 'JupUSD']).optional(), // the token to land, when not the route's own
     userPublicKey: publicKeySchema,
   })
   .refine((body) => body.all || body.amount !== undefined, 'Enter an amount to withdraw');

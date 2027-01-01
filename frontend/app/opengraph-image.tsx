@@ -6,22 +6,22 @@ import { OG, OgBackdrop, ogFiles } from "@/lib/og-brand"
 import { isTopRated } from "@/lib/top-rated"
 
 // The site's share image, for X, Telegram and search: the headline and today's top rated routes with their live APY
-// and Route score, beside the hero's figure. Each route has its own image. Drawn on the server and kept for a minute.
+// and Safety Score, beside the hero's figure. Each route has its own image. Drawn on the server and kept for an hour.
 // If the API is down the routes are left out, like the landing page.
-export const revalidate = 60
-export const alt = "Hermes: compare Solana yield before you deposit. Today's top rated routes with their live APY and Route score"
+export const revalidate = 3600
+export const alt = "Hermes, your guide to Solana yield: today's top rated routes with their live APY and Safety Score"
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/jpeg"
 
 // What you hold: the staking token, or the token a lending route lends
 const held = (route: YieldRoute) => (route.category === "liquid-staking" && route.receipt ? route.receipt : route.token)
 
-// The app's order: Route score, then APY
+// The app's order: Safety Score, then APY
 const bySafety = (a: YieldRoute, b: YieldRoute) => (b.safety?.score ?? -1) - (a.safety?.score ?? -1) || b.apy - a.apy
 
 async function topRated(): Promise<YieldRoute[]> {
   try {
-    const routes = await YieldAPI.getRoutes(undefined, { revalidate: 60, signal: AbortSignal.timeout(10_000) })
+    const routes = await YieldAPI.getRoutes(undefined, { revalidate: 900, signal: AbortSignal.timeout(10_000) })
     return routes.filter((route) => route.deposit && isTopRated(route)).sort(bySafety).slice(0, 3)
   } catch {
     return []
@@ -51,7 +51,7 @@ export default async function Image() {
                 color: OG.ivory,
               }}
             >
-              Compare Solana yield before you deposit.
+              Your guide to Solana yield
             </div>
             {routes.length > 0 ? (
               <div style={{ display: "flex", flexDirection: "column", marginTop: "auto" }}>
@@ -70,7 +70,7 @@ export default async function Image() {
                     <div style={{ display: "flex", fontWeight: 600, fontSize: 22, color: OG.ivory }}>{held(route)}</div>
                     <div style={{ display: "flex", alignItems: "baseline" }}>
                       <div style={{ display: "flex", fontWeight: 400, fontSize: 18, color: OG.ivoryMuted, marginRight: 22 }}>
-                        {route.safety ? `Route score ${route.safety.score}` : "Not scored"}
+                        {route.safety ? `Safety Score ${route.safety.score}` : "Not scored"}
                       </div>
                       <div style={{ display: "flex", fontWeight: 600, fontSize: 22, color: OG.ivory }}>{`${(route.apy * 100).toFixed(2)}%`}</div>
                     </div>
@@ -79,7 +79,7 @@ export default async function Image() {
               </div>
             ) : (
               <div style={{ display: "flex", marginTop: "auto", fontFamily: "Onest", fontSize: 22, color: OG.ivoryMuted }}>
-                Live staking and lending rates, after costs.
+                Live rates, a Safety Score on every route.
               </div>
             )}
           </div>

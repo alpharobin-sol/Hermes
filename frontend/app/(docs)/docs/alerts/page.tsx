@@ -23,7 +23,9 @@ export default function AlertsDocs() {
       </Section>
 
       <Section slug="alerts" id="when">
-        <p>Hermes checks every 10 minutes and sends at most one alert per route and kind a day.</p>
+        <p>
+          Hermes sends at most one alert per route and kind a day. The watch, below, sends at once.
+        </p>
         <Table
           head={["Signal", "When it fires"]}
           rows={[
@@ -35,14 +37,38 @@ export default function AlertsDocs() {
             ["Below value", "A staking token sells on Jupiter for 1% or more below its SOL value in its pool."],
             ["Deposits leaving", "15% or more of a route's deposits leave in a day."],
             ["Reserve full", "5% or less of a lending reserve can be withdrawn."],
-            ["Score drop", "The Route score falls below 80."],
+            ["Score drop", "The Safety Score falls below 80."],
             [
               "Terms changed",
               "The protocol changes a route's terms: its deposit or borrow limit, what borrowers may take or where they are liquidated, a fee, the rate curve or the price feed.",
             ],
             ["Backing check failed", "Hermes's check of the chain finds less behind a token or share than holders are owed, or its value fell."],
+            [
+              "Pools emptying",
+              "A staking token's trading pools against SOL and dollars hold 35% or more less than at their high in the last day (GeckoTerminal, through the Market check).",
+            ],
           ]}
         />
+      </Section>
+
+      <Section slug="alerts" id="watch">
+        <p>
+          Hermes watches every route around the clock for signs of trouble, and alerts at once when it sees one.
+        </p>
+        <Table
+          head={["Sign", "What it means"]}
+          rows={[
+            ["Value jump", "A staking token's or vault share's value rises far more than staking ever adds."],
+            ["Value fall", "The value falls. A token loses value only when its pool loses what backs it."],
+            ["Deposits running", "A route's deposits leave far faster than they normally do."],
+            ["Collateral off its price", "Collateral behind a lending route's loans trades well off its peg, or the protocol values it above the market."],
+            ["A token it holds moved", "A staking token the route holds or lends against jumps or falls."],
+          ]}
+        />
+        <p>
+          A serious sign pauses new deposits into the route at once. Withdrawals never stop. A paused route leaves Top
+          rated and says why where its deposit button was, until the sign clears.
+        </p>
       </Section>
 
       <Section slug="alerts" id="channels">
@@ -60,7 +86,7 @@ export default function AlertsDocs() {
             ],
             [
               "Telegram",
-              "Tap Open Telegram, then Start in the chat with Herald, the Hermes bot. Send him /alerts to see what he watches and /stop to end it.",
+              "Tap Open Telegram, then Start in the chat with Tala, the Hermes bot. Send /alerts there to see what Tala watches and /stop to end it.",
             ],
           ]}
         />

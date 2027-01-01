@@ -19,7 +19,7 @@ import { BASE_TOKENS } from "@/components/app/tokens"
 // There's no live swap quote here, so a staking route's entry is taken at its rate; Compare quotes it live.
 
 const SHOWN = 5
-const DEFAULT_AMOUNT: Record<string, string> = { SOL: "10", USDC: "1000" }
+const DEFAULT_AMOUNT: Record<string, string> = { SOL: "10", USDC: "1000", JupUSD: "1000" }
 
 const bySafety = (a: YieldRoute, b: YieldRoute) => (b.safety?.score ?? -1) - (a.safety?.score ?? -1) || b.apy - a.apy
 
@@ -127,7 +127,7 @@ export function HomeCompare({ routes }: { routes: YieldRoute[] | null }) {
               key={route.id}
               route={route}
               href={`/app?token=${symbol}&route=${encodeURIComponent(route.id)}${horizon === "1y" ? "" : `&horizon=${horizon}`}`}
-              tag={index === bestIndex ? "Best after costs" : null}
+              tag={index === bestIndex ? "Best quote" : null}
               net={nets[index]}
               horizon={horizon}
               now={now}

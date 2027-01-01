@@ -160,7 +160,15 @@ export function DepositPreview({
             <AmountMessages token={token} spendable={spendable} balanceIssue={null} solShort={null} route={route} overCap={overCap} />
           </>
         ) : (
-          <AmountMessages token={token} spendable={spendable} balanceIssue={balanceIssue} solShort={solShort} route={route} overCap={overCap} />
+          <AmountMessages
+            token={token}
+            spendable={spendable}
+            balanceIssue={balanceIssue}
+            solShort={solShort}
+            route={route}
+            overCap={overCap}
+            atMax={isQuickActive("Max")}
+          />
         )}
 
         {route && !splitting && (
@@ -313,7 +321,7 @@ function PreviewFacts({
         <Fact label="Exit" note={exit?.label}>
           {exit ? <span className="figure">{exit.value}</span> : <span className="text-muted-foreground">Not read yet</span>}
         </Fact>
-        <Fact label="Hermes fee">None</Fact>
+        <Fact label="Hermes fee">0%</Fact>
         <Fact
           label="Network costs"
           note={
@@ -329,14 +337,6 @@ function PreviewFacts({
         <Fact label="Wallet approvals" note={approvals === 2 ? "The swap, then the deposit once the swap lands." : undefined}>
           {approvals}
         </Fact>
-        {route.deposit === "beta" && !IS_DEVNET && route.depositCap != null && (
-          <Fact label="Limit while in beta">
-            <span className="figure">
-              {route.depositCap.toLocaleString()} {route.token}
-            </span>{" "}
-            per deposit
-          </Fact>
-        )}
       </dl>
     </div>
   )
@@ -346,16 +346,11 @@ function PreviewFacts({
 function SplitFacts({ split }: { split: SplitState }) {
   return (
     <dl className="m-0 flex flex-col divide-y divide-row-line rounded-field border border-border bg-plate p-4">
-      <Fact label="Hermes fee">None</Fact>
+      <Fact label="Hermes fee">0%</Fact>
       <Fact label="Network costs">Paid in SOL, per part</Fact>
       <Fact label="Wallet approvals" note="Wallets that can't sign several transactions at once ask once per part.">
         1 for all {split.routes.length} parts
       </Fact>
-      {split.cap != null && !IS_DEVNET && (
-        <Fact label="Limit while in beta">
-          <span className="figure">{split.cap.toLocaleString()}</span> in all
-        </Fact>
-      )}
     </dl>
   )
 }

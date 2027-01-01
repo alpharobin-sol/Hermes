@@ -11,6 +11,7 @@ import { isTopRated } from "@/lib/top-rated"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { SlidingToggle } from "@/components/ui/sliding-toggle"
 import { HORIZONS, estimatedReturn, type Horizon } from "./live-quotes"
+import { radioKeys, radioTab } from "./spoken"
 
 // Match: three answers (how much risk, how long, how soon the money may be needed) pick the routes that fit, ranked by
 // what each leaves over that time at today's APY once the exit cost is taken off. The shorter the stay, the more a
@@ -25,12 +26,12 @@ export interface MatchPrefs {
   access: MatchAccess
 }
 
-// The risk tier's own line: moderate from a Route score of 60
+// The risk tier's own line: moderate from a Safety Score of 60
 const MODERATE_MIN_SCORE = 60
 
 export const RISKS: { value: MatchRisk; label: string; short: string; hint: string }[] = [
-  { value: "low", label: "Low", short: "Low risk", hint: "Top rated only: Route score 80 or more" },
-  { value: "moderate", label: "Moderate", short: "Up to moderate", hint: `Route score ${MODERATE_MIN_SCORE} or more` },
+  { value: "low", label: "Low", short: "Low risk", hint: "Top rated only: Safety Score 80 or more" },
+  { value: "moderate", label: "Moderate", short: "Up to moderate", hint: `Safety Score ${MODERATE_MIN_SCORE} or more` },
   { value: "any", label: "Any", short: "Any risk", hint: "Every route, scored or not" },
 ]
 
@@ -79,7 +80,7 @@ const matchValue = (route: YieldRoute, horizon: Horizon) => estimatedReturn(rout
 const scoreOf = (route: YieldRoute) => route.safety?.score ?? -1
 
 // Most left over the horizon first. A route whose exit cost hasn't loaded can't be ranked yet, so it goes last.
-// Ties go to the higher Route score.
+// Ties go to the higher Safety Score.
 export function compareMatch(horizon: Horizon) {
   return (a: YieldRoute, b: YieldRoute) => {
     const va = matchValue(a, horizon)
@@ -148,8 +149,8 @@ function Question<T extends string>({
   return (
     <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
       <legend className="label-caps mb-2 p-0 text-micro">{title}</legend>
-      <div role="radiogroup" aria-label={title} className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
-        {options.map((option) => {
+      <div role="radiogroup" onKeyDown={radioKeys} aria-label={title} className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+        {options.map((option, index) => {
           const selected = option.value === value
           return (
             <button
@@ -157,6 +158,7 @@ function Question<T extends string>({
               type="button"
               role="radio"
               aria-checked={selected}
+              tabIndex={radioTab(selected, index, !options.some((o) => o.value === value))}
               onClick={() => onChange(option.value)}
               className={cn(
                 "flex min-h-11 flex-col items-start gap-0.5 rounded-row border px-3 py-2 text-left transition-colors",

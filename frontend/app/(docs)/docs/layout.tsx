@@ -16,7 +16,9 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
       <DocsMobileNav />
       <div className="min-[60rem]:grid min-[60rem]:grid-cols-[auto_minmax(0,1fr)] min-[60rem]:gap-12 xl:grid-cols-[auto_minmax(0,1fr)_200px] xl:gap-10">
         <aside className="hidden min-[60rem]:block">
-          <div className="sticky top-[76px] h-[calc(100dvh-76px)] pb-6 pt-10">
+          {/* Under the header (76) and, before a scroll, the Seeker line over it (36): sized for both, so the fold row at
+              its foot shows on load */}
+          <div className="sticky top-[76px] h-[calc(100dvh-112px)] pb-6 pt-10">
             <DocsSidebar />
             <script dangerouslySetInnerHTML={{ __html: sidebarRestoreScript("docs", "docs-sidebar") }} />
           </div>

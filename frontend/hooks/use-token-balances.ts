@@ -6,11 +6,12 @@ import { LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js"
 import { IS_DEVNET } from "@/lib/network"
 
 // SPL mints for the tokens the yield panel offers. Devnet has Circle's test USDC but no USDT.
-const TOKEN_MINTS: Record<string, string> = IS_DEVNET
+export const TOKEN_MINTS: Record<string, string> = IS_DEVNET
   ? { USDC: "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU" }
   : {
       USDC: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
       USDT: "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+      JupUSD: "JuprjznTrTSp2UFa3ZBUFgwdAmtZCq4MQCwysN55USD",
     }
 
 const TOKEN_PROGRAM_ID = new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA")

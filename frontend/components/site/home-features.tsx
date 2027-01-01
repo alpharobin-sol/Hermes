@@ -11,7 +11,7 @@ import { riskLevel } from "@/components/app/safety"
 import { NetText, projectedNet } from "@/components/app/compare/figures"
 
 // Three things Hermes reads before you deposit, each on an oxblood card holding a piece of the product drawn from
-// today's live routes: what a deposit would leave after costs, a Route score part by part, and how you get out.
+// today's live routes: what a deposit would leave after costs, a Safety Score part by part, and how you get out.
 // The pieces are pictures of the app's own figures, so nothing in them is a control.
 
 const AMOUNT = 10
@@ -59,9 +59,9 @@ export function HomeFeatures({
       {scoreRoute?.safety && (
         <Feature
           title="A score you can check"
-          body="The Route score is four parts of 25 points from live data, with points off for a concentrated validator set or a recent hack. Each part names its source."
+          body="The Safety Score is four parts of 25 points from live data, with points off for a concentrated validator set or a recent hack. Each part names its source."
         >
-          <Fragment label={`${scoreRoute.name}, Route score ${scoreRoute.safety.score}`}>
+          <Fragment label={`${scoreRoute.name}, Safety Score ${scoreRoute.safety.score}`}>
             {scoreRoute.safety.parts.map((part) => (
               <div key={part.key} className="flex flex-col gap-1.5 border-b border-row-line py-2.5 last:border-b-0">
                 <span className="flex items-baseline justify-between gap-3">

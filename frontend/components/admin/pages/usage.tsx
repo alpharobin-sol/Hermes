@@ -5,7 +5,9 @@ import type { UsageDay, UsageFailure, UsageTotals } from "@/lib/admin/api"
 import { compact, num, pct, shortDay, usd } from "@/lib/admin/format"
 import { byRoute, funnel, protocolLabel, valueByProtocol, valuePerDay } from "@/lib/admin/usage"
 import { cn } from "@/lib/utils"
+import { useAdminHref } from "../admin-shell"
 import { ColumnChart, RankedBars, ViewToggle, type ChartView } from "../charts"
+import { CsvButton } from "../insights-kit"
 import { EmptyNote, ErrorNote, GUTTER, PageHeader, Panel, RouteName, Segmented, Stat, StatStrip, Table, Td, useAdminData } from "../ui"
 
 export interface UsageData {
@@ -15,16 +17,48 @@ export interface UsageData {
   routes: { id: string; name: string; protocol: string; token: string; category: string }[]
 }
 
+const USAGE_KIND: Record<string, string> = { deposit: "Deposit", split: "Split part", withdraw: "Withdrawal", move: "Reroute", "move-out": "Reroute, first step", gift: "Claim link made", claim: "Claim link claimed" }
+
 export function UsagePage() {
   const [range, setRange] = useState<"7" | "30" | "90">("30")
   const { data, error, loading } = useAdminData<UsageData>(`/usage?days=${range}`, 60_000)
   const days = Number(range)
   const routeById = new Map((data?.routes ?? []).map((r) => [r.id, r]))
   const name = routeNamer(data?.routes ?? [])
+  const plainName = (id: string) => {
+    const r = routeById.get(id)
+    return r ? `${r.name} ${r.token}` : id
+  }
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Usage" note="Built to confirmed, per day and route. Never per wallet">
+        {data && (
+          <CsvButton
+            name={`usage-${range}d`}
+            label="CSV"
+            head={["Date", "Type", "Route", "From route", "Token", "Built", "Signed", "Confirmed", "Failed", "Amount", "Value (USD)", "Near the cap", "Largest"]}
+            rows={() =>
+              [...data.days]
+                .sort((a, b) => a.day.localeCompare(b.day))
+                .map((d) => [
+                  d.day,
+                  USAGE_KIND[d.kind] ?? d.kind,
+                  plainName(d.routeId),
+                  d.fromRouteId ? plainName(d.fromRouteId) : "",
+                  d.token,
+                  d.built,
+                  d.signed,
+                  d.confirmed,
+                  d.failed,
+                  d.volume,
+                  d.volumeUsd.toFixed(2),
+                  d.nearCap,
+                  d.largest,
+                ])
+            }
+          />
+        )}
         <Segmented
           label="Range"
           value={range}
@@ -56,6 +90,7 @@ export function routeNamer(routes: UsageData["routes"]) {
 }
 
 function UsageBody({ data, days, name, protocolOf, loading }: { data: UsageData; days: number; name: (id: string) => ReactNode; protocolOf: (id: string) => string | undefined; loading: boolean }) {
+  const href = useAdminHref()
   const steps = funnel(data.days)
   const perDay = valuePerDay(data.days, days)
   const value = perDay.reduce((s, d) => s + d.value, 0)
@@ -85,7 +120,7 @@ function UsageBody({ data, days, name, protocolOf, loading }: { data: UsageData;
             empty="Nothing confirmed in this range"
           />
         </Panel>
-        <Panel title="By protocol" note={`Last ${days} days`}>
+        <Panel title="By protocol" note={`Last ${days} days`} to={href("/protocols")} toLabel="Open Protocols">
           {protocols.length ? (
             <RankedBars data={protocols.map((p) => ({ key: p.protocol, label: protocolLabel(p.protocol), sub: `${num(p.confirmed)} confirmed`, value: p.usd }))} format={(v) => usd(v, true)} />
           ) : (

@@ -255,7 +255,8 @@ async function run() {
       })
       const errors = []
       page.on("console", (msg) => {
-        if (msg.type() === "error") errors.push(msg.text())
+        // WebKit doesn't know the viewport's interactive-widget key and says so; it ignores it, and nothing breaks
+        if (msg.type() === "error" && !msg.text().includes('"interactive-widget" not recognized')) errors.push(msg.text())
       })
       page.on("pageerror", (err) => errors.push(err.message))
       const response = await page.goto(`${BASE}/app/review-fixtures`, { waitUntil: "networkidle", timeout: 120_000 })

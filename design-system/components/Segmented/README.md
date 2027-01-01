@@ -1,6 +1,6 @@
 # Segmented
 
-Two to four choices in a sunk track that switch what a view shows: Top rated or All routes, Route score or APY, 1M,
+Two to four choices in a sunk track that switch what a view shows: Top rated or All routes, Safety Score or APY, 1M,
 6M or 1Y, Light or Dark.
 
 - Markup: a `.segmented` track with a size class, holding one `.pill` per choice. The size class sits on the track and

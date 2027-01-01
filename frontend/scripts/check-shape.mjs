@@ -5,7 +5,8 @@ import { join } from "node:path"
 
 const ROOTS = ["app", "components", "lib"]
 const SKIP_DIRS = new Set(["node_modules", ".next"])
-const SKIP_FILES = /(opengraph|twitter)-image\.tsx$|globals\.css$/
+// wallet-adapter.css is the wallet library's own stylesheet, copied only to drop its Google Fonts import: its corners are the library's
+const SKIP_FILES = /(opengraph|twitter)-image\.tsx$|globals\.css$|wallet-adapter\.css$/
 // An arch is the one curve outside the scale: a top corner of 64px or more, like the fresco's frame
 const ARCH = /^rounded-t-\[(\d+)px\]$/
 const STEPS = "rounded-tile, -row, -field, -inset, -card, -panel or -full"

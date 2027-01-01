@@ -2,14 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useWallet } from "@solana/wallet-adapter-react"
-import { useWalletModal } from "@solana/wallet-adapter-react-ui"
+import { ConnectWalletDialog } from "./wallet-connect/CustomConnectKit"
 
-import { YieldAPI, type YieldRoute } from "@/lib/api/yield-api"
+import { YieldAPI, type SolReserveDetail, type YieldRoute } from "@/lib/api/yield-api"
 import { SOL_FEE_RESERVE, useTokenBalances } from "@/hooks/use-token-balances"
 import { useLoading } from "./layout/loading-context"
 import { useLiveQuotes, type Horizon } from "./live-quotes"
 import { cn } from "@/lib/utils"
 import { RouteDetail } from "./route-detail"
+import { boardBest } from "./rate-board"
 import { isOverCap, type BalanceIssue } from "./deposit-panel"
 import { DepositDialog } from "./deposit-dialog"
 import { PayDialog } from "./pay-dialog"
@@ -20,6 +21,7 @@ import { compareRoutes, isTopRated, type SortBy, type View } from "./safety"
 import { Onboarding } from "./onboarding"
 import { SplitDialog, splitAmounts, splitCandidates, splitCap, splitReserve, type SplitSize, type SplitState } from "./split"
 import { MatchDialog, compareMatch, fitsMatch, readMatch, saveMatch, type MatchPrefs } from "./match"
+import { track } from "@/lib/analytics"
 import { QueryBar } from "./compare/query-bar"
 import { RouteList } from "./compare/route-list"
 import { DepositPreview } from "./compare/deposit-preview"
@@ -45,7 +47,7 @@ function ratesReadAt(routes: YieldRoute[]): string | null {
 export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | null }) {
   const { balances, isConnected, refresh: refreshBalances } = useTokenBalances()
   const { publicKey } = useWallet()
-  const { setVisible: setWalletModalVisible } = useWalletModal()
+  const [walletModalVisible, setWalletModalVisible] = useState(false)
   const { setIsLoading } = useLoading()
 
   const [routes, setRoutes] = useState<YieldRoute[]>(initialRoutes ?? [])
@@ -57,7 +59,7 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
   const [amount, setAmount] = useState("")
   // Top rated is the first screen, every top rated route in it. All routes is one tap away.
   const [view, setView] = useState<View>("top-rated")
-  // Routes lead with the Route score. APY is one tap away.
+  // Routes lead with the Safety Score. APY is one tap away.
   const [sortBy, setSortBy] = useState<SortBy>("safety")
   // How long the money stays in: what the routes' figures and the best quote count over
   const [horizon, setHorizon] = useState<Horizon>("1y")
@@ -113,7 +115,8 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
       .catch((err) => {
         if (err?.name === "AbortError") return
         setRoutes([])
-        setError(err instanceof Error ? err.message : "Failed to load yields")
+        console.warn("Rates failed", err)
+        setError("Hermes didn't answer. Your funds aren't affected. Check your connection, then try again.")
       })
       .finally(() => {
         if (!controller.signal.aborted) {
@@ -150,16 +153,51 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
   const selectedToken = tokens.find((token) => token.symbol === selectedSymbol) ?? tokens[0]
 
   useEffect(() => setMatchPrefs(readMatch()), [])
+  // What a deposit keeps back in SOL for the connected wallet: no rent for accounts it already holds. Read again when the
+  // wallet or its SOL changes (after a deposit or a withdrawal). Until it loads, each route's first-deposit figure holds.
+  const holdBacks = useHoldBacks(publicKey?.toBase58() ?? null, balances.SOL)
+  const walletRoutes = useMemo(
+    () =>
+      holdBacks
+        ? routes.map((route) =>
+            holdBacks[route.id]
+              ? { ...route, solReserveFirst: route.solReserve, solReserve: holdBacks[route.id].total, solReserveParts: holdBacks[route.id].parts }
+              : route
+          )
+        : routes,
+    [routes, holdBacks]
+  )
+
   // Match shows only the routes that fit the answers, in place of the Top rated and All routes views
   const match = sortBy === "match" ? matchPrefs : null
   const forToken = useMemo(
     () =>
-      routes
+      walletRoutes
         .filter((route) => route.token === selectedToken.symbol)
         .sort(match ? compareMatch(horizon) : compareRoutes(sortBy === "apy" ? "apy" : "safety")),
-    [routes, selectedToken.symbol, sortBy, match, horizon]
+    [walletRoutes, selectedToken.symbol, sortBy, match, horizon]
   )
-  const visibleRoutes = match ? forToken.filter((route) => fitsMatch(route, match)) : view === "all" ? forToken : forToken.filter(isTopRated)
+  const numericAmount = useMemo(() => {
+    const parsed = Number.parseFloat(amount.replace(/,/g, ""))
+    return isNaN(parsed) || parsed < 0 ? 0 : parsed
+  }, [amount])
+
+  // The view's routes. Match shows the routes that fit the answers; otherwise Top rated or All routes.
+  const inView = match ? forToken.filter((route) => fitsMatch(route, match)) : view === "all" ? forToken : forToken.filter(isTopRated)
+
+  // Live quotes for the amount on every route Hermes deposits into for the token (under Match, the routes that fit),
+  // so the best quote is known even when it isn't top rated. Paused while the dialog is open.
+  const quoteIds = (match ? inView : forToken)
+    .filter((route) => route.deposit)
+    .map((route) => route.id)
+    .sort()
+  const live = useLiveQuotes(selectedToken.symbol, numericAmount, quoteIds, reviewOpen || splitReviewOpen)
+
+  // The best route always shows, the way Titan always shows its best quote (owner's call, 15 Dec 2026): the token's
+  // best APY, or its best quote once an amount is typed, joins Top rated in its sort place when it isn't top rated.
+  // Match keeps to the answers.
+  const tokenBest = match ? null : boardBest(forToken, numericAmount, live, horizon, null).best
+  const visibleRoutes = tokenBest && !inView.includes(tokenBest) ? forToken.filter((route) => route === tokenBest || inView.includes(route)) : inView
   const selectedRoute = visibleRoutes.find((route) => route.id === selectedId) ?? visibleRoutes[0] ?? null
 
   // What the address says to show: a route page's Launch app opens /app?route=jito on that route (its token, and All
@@ -224,17 +262,44 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
     if (restored) saveAmount(selectedSymbol, amount)
   }, [restored, selectedSymbol, amount])
 
-  const numericAmount = useMemo(() => {
-    const parsed = Number.parseFloat(amount.replace(/,/g, ""))
-    return isNaN(parsed) || parsed < 0 ? 0 : parsed
-  }, [amount])
-
-  // Live quotes for the amount on every route in view that Hermes deposits into. Paused while the dialog is open.
-  const quoteIds = visibleRoutes
-    .filter((route) => route.deposit)
-    .map((route) => route.id)
-    .sort()
-  const live = useLiveQuotes(selectedToken.symbol, numericAmount, quoteIds, reviewOpen || splitReviewOpen)
+  // In-app events (lib/analytics.ts, after Accept All). The page once per visit; the list each time its token or view
+  // settles (a link that opens on another token or Match moves it once, not twice); an amount once typing has settled;
+  // and the live quotes the first time they arrive for that amount, never on the 15-second refresh.
+  useEffect(() => track("page_viewed", { page: "app" }), [])
+  const listView = match ? "match" : view === "all" ? "all" : "top_rated"
+  const listedKey = useRef("")
+  useEffect(() => {
+    const key = `${selectedToken.symbol}:${listView}`
+    const timer = setTimeout(() => {
+      if (listedKey.current === key) return
+      listedKey.current = key
+      track("opportunity_list_viewed", { token: selectedToken.symbol, view: listView, sort: sortBy })
+    }, 600)
+    return () => clearTimeout(timer)
+  }, [selectedToken.symbol, listView, sortBy])
+  const [settledAmount, setSettledAmount] = useState<string | null>(null)
+  const enteredKey = useRef("")
+  useEffect(() => {
+    if (!(numericAmount > 0)) return
+    const key = `${selectedToken.symbol}:${numericAmount}`
+    const timer = setTimeout(() => {
+      setSettledAmount(key)
+      if (enteredKey.current === key) return
+      enteredKey.current = key
+      track("amount_entered", { token: selectedToken.symbol, amount: numericAmount })
+    }, 1500)
+    return () => clearTimeout(timer)
+  }, [selectedToken.symbol, numericAmount])
+  const quotedKey = useRef("")
+  useEffect(() => {
+    const key = `${selectedToken.symbol}:${numericAmount}`
+    if (settledAmount !== key || live.status !== "ready" || quotedKey.current === key) return
+    const quoted = Object.values(live.byRoute).filter((entry) => entry.quote).length
+    if (quoted === 0) return
+    quotedKey.current = key
+    const best = boardBest(visibleRoutes, numericAmount, live, horizon, match).quoted?.id
+    track("quote_received", { token: selectedToken.symbol, amount: numericAmount, best, quoted })
+  }, [settledAmount, live, selectedToken.symbol, numericAmount, visibleRoutes, horizon, match])
 
   // The split's routes and parts, and quotes for one part's amount
   const candidates = useMemo(() => splitCandidates(forToken), [forToken])
@@ -298,6 +363,9 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
           options: [selectedToken, ...tokens.filter((token) => token.symbol !== selectedToken.symbol)],
           pay: payToken,
           onPay: (symbol) => {
+            const next = symbol && symbol !== selectedToken.symbol ? symbol : null
+            if (next !== (payToken?.symbol ?? null))
+              track("strategy_selected", next ? { strategy: "pay_with", pay: next } : { strategy: "single" })
             setPaySymbol(symbol)
             setPayQuick(null)
           },
@@ -308,17 +376,20 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
         }
       : undefined
 
-  // Route score or APY. Either one ends Help me choose's ranking; the answers stay saved for next time.
+  // Safety Score or APY. Either one ends Help me choose's ranking; the answers stay saved for next time.
   const handleSort = (sort: SortBy) => {
     if (sort === "match") {
       setMatchOpen(true)
       return
     }
+    if (sort !== sortBy) track("sort_changed", { sort })
     setSortBy(sort)
   }
 
   // New answers show their best route: it becomes the pick, and a split ends
   const applyMatch = (prefs: MatchPrefs) => {
+    track("risk_preference_selected", { risk: prefs.risk, horizon: prefs.horizon, liquidity: prefs.access })
+    if (sortBy !== "match") track("sort_changed", { sort: "match" })
     saveMatch(prefs)
     setMatchPrefs(prefs)
     setHorizon(prefs.horizon)
@@ -330,6 +401,7 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
 
   // While Match sorts, the time is one of the answers, so a new horizon is saved with them
   const handleHorizon = (next: Horizon) => {
+    if (next !== horizon) track("filter_applied", { filter: "horizon", value: next })
     setHorizon(next)
     if (match) {
       const prefs = { ...match, horizon: next }
@@ -341,9 +413,15 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
   const split: SplitState = {
     available: candidates.length >= 2,
     on: splitActive,
-    onChange: setSplitOn,
+    onChange: (on: boolean) => {
+      if (on !== splitActive) track("strategy_selected", on ? { strategy: "split", parts: Math.min(splitSize, candidates.length) } : { strategy: "single" })
+      setSplitOn(on)
+    },
     size: splitSize,
-    onSize: setSplitSize,
+    onSize: (size: SplitSize) => {
+      if (size !== splitSize && splitActive) track("strategy_selected", { strategy: "split", parts: Math.min(size, candidates.length) })
+      setSplitSize(size)
+    },
     maxSize: Math.min(3, candidates.length),
     routes: splitRoutes,
     amounts: splitParts,
@@ -378,8 +456,14 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
     numericAmount > 0 &&
     (payToken ? payQuick?.pct === pct && payQuick.amount === numericAmount : numericAmount === quickAmount(pct))
 
+  const handleView = (next: View) => {
+    if (next !== view) track("filter_applied", { filter: "view", value: next === "all" ? "all" : "top_rated" })
+    setView(next)
+  }
+
   const handleToken = (symbol: string) => {
     if (symbol === selectedToken.symbol) return
+    track("asset_selected", { token: symbol })
     // An amount typed for one token means nothing for another, nor what it was paid with
     setSelectedSymbol(symbol)
     setPaySymbol(null)
@@ -392,6 +476,7 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
   // Picking a route: beside the list on a wide screen; on a phone, its own step and history entry, so Back returns to
   // the list where it was. Picking one route means a single deposit, so it ends a split.
   const handleSelect = (id: string) => {
+    if (id !== selectedRoute?.id) track("opportunity_viewed", { route: id })
     setSelectedId(id)
     setSplitOn(false)
     if (!isPhoneLayout()) {
@@ -460,8 +545,10 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
       aria-label="Compare routes"
       // One column on phones and small tablets: the query and the list, then the picked route as its own step. From
       // 1024px two columns that aren't equal: the query, the list and the picked route's numbers on the left, the
-      // deposit preview on the right, in view while the left column scrolls (sticky-column, above).
-      className="app-frame grid items-start gap-4 pb-8 pt-4 md:gap-5 md:pb-12 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6 lg:pt-8 xl:grid-cols-[minmax(0,1fr)_384px] 2xl:grid-cols-[minmax(0,1fr)_408px]"
+      // deposit preview on the right, in view while the left column scrolls (sticky-column, above). The frame spans the
+      // screen up to 1920px (owner's call, 6 Dec 2026), and from 1800px a third column takes the picked route's numbers,
+      // so the list keeps a width its rows read well at.
+      className="app-frame grid grid-cols-1 items-start gap-4 pb-8 pt-4 md:gap-5 md:pb-12 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_auto_1fr] lg:gap-6 lg:pt-8 xl:grid-cols-[minmax(0,1fr)_384px] 2xl:grid-cols-[minmax(0,1fr)_408px] min-[112.5rem]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_420px]"
     >
       <QueryBar
         tokens={tokens}
@@ -489,7 +576,7 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
         routes={visibleRoutes}
         totalForToken={forToken.length}
         view={view}
-        onView={setView}
+        onView={handleView}
         sortBy={sortBy}
         onSort={handleSort}
         match={match}
@@ -530,7 +617,7 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
         onReview={handleReview}
         onBack={backToList}
         className={cn(
-          "sticky-column lg:sticky lg:top-24 lg:col-start-2 lg:row-span-3 lg:row-start-1",
+          "sticky-column lg:sticky lg:top-24 lg:col-start-2 lg:row-span-3 lg:row-start-1 min-[112.5rem]:col-start-3",
           // A split is previewed beside the list on phones too, where it takes the place of a picked route
           phoneStep === "list" && !splitActive && "max-lg:hidden"
         )}
@@ -542,9 +629,10 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
         sameToken={forToken}
         split={splitActive ? splitRoutes : null}
         loading={loading}
-        className={cn("scroll-mt-24 lg:col-start-1 lg:row-start-3", phoneStep === "list" && "max-lg:hidden", !!error && "hidden")}
+        className={cn("scroll-mt-24 lg:col-start-1 lg:row-start-3 min-[112.5rem]:col-start-2 min-[112.5rem]:row-span-3 min-[112.5rem]:row-start-1", phoneStep === "list" && "max-lg:hidden", !!error && "hidden")}
       />
 
+      <ConnectWalletDialog open={walletModalVisible} onOpenChange={setWalletModalVisible} />
       <Onboarding route={selectedRoute} onConnect={() => setWalletModalVisible(true)} onDeposit={focusAmount} />
 
       {matchOpen && (
@@ -592,4 +680,21 @@ export function YieldPanel({ initialRoutes }: { initialRoutes?: YieldRoute[] | n
       )}
     </section>
   )
+}
+
+// The connected wallet's hold-back per route, from the API. Null without a wallet, while loading, or when the API can't
+// say: then each route's first-deposit figure holds, the larger one, so nothing is allowed that the API would refuse.
+function useHoldBacks(address: string | null, solBalance: number | undefined): Record<string, SolReserveDetail> | null {
+  const [value, setValue] = useState<{ address: string; data: Record<string, SolReserveDetail> } | null>(null)
+  useEffect(() => {
+    if (!address) return
+    const controller = new AbortController()
+    YieldAPI.getHoldBacks(address, { signal: controller.signal })
+      .then((data) => setValue({ address, data }))
+      .catch(() => {
+        if (!controller.signal.aborted) setValue(null)
+      })
+    return () => controller.abort()
+  }, [address, solBalance])
+  return value && value.address === address ? value.data : null
 }

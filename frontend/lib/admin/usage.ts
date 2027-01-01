@@ -3,7 +3,7 @@ import { lastDays, shortDay } from "./format"
 import type { Column } from "@/components/admin/charts"
 
 // The names live with the logos (lib/protocol-logos.ts), so the site and the admin say the same
-export { PROTOCOL_LABEL, protocolLabel } from "@/lib/protocol-logos"
+export { protocolName as protocolLabel } from "@/lib/protocol-logos"
 
 const inflow = (row: UsageDay) => INFLOW_KINDS.has(row.kind)
 
@@ -66,6 +66,8 @@ export function byRoute(rows: UsageDay[]): RouteUsage[] {
     entry.failed += row.failed
     if (row.kind === "withdraw") {
       entry.withdrawn += row.volume
+    } else if (row.kind === "gift" || row.kind === "claim") {
+      // A claim link moves a position between wallets: counted as transactions, never as value routed into the route
     } else {
       entry.confirmed += row.confirmed
       entry.volume += row.volume

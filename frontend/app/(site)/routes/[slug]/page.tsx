@@ -10,10 +10,14 @@ import { YieldAPI, type YieldRoute } from "@/lib/api/yield-api"
 import { isTopRated, TOP_RATED_MIN_SCORE } from "@/lib/top-rated"
 import {
   apyWindowText,
+  rewardNote,
+  rewardShort,
   exitStat,
   exitTight,
+  watchNote,
   explainRoute,
   ordinal,
+  percent,
   routeLabel,
   routeSlug,
   sourceName,
@@ -22,19 +26,25 @@ import {
   whatCanGoWrong,
 } from "@/lib/route-copy"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
-import { depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "@/components/app/market"
+import { Collateral, collateralSummary, depthSummary, MarketChanges, MarketFacts, marketFacts, marketSources, SwapDepth } from "@/components/app/market"
+import { CoinGeckoCredits, coingeckoFacts } from "@/components/app/coingecko-market"
+import { WhoHolds } from "@/components/app/who-holds"
+import { YearInRoute } from "@/components/app/year-in-route"
+import { routeMarketData } from "@/lib/api/market-data-api"
+import { MarketCheckAPI } from "@/lib/api/market-check-api"
+import { checkedSymbols, MarketCheckCredits, tokenControlFacts, venuesSummary, VenuesTable } from "@/components/app/market-check"
 import { LiveDot } from "@/components/site/live-dot"
 import { RoutesTable } from "@/components/site/routes-table"
 import { ScoreExample } from "@/components/site/home-sections"
 import { SITE_URL } from "@/lib/site"
+import { comparePath } from "@/lib/compare"
 
-// A page per route ("JitoSOL APY today"): the live rate, the Route score part by part, what can go wrong, how to
+// A page per route ("JitoSOL APY today"): the live rate, the Safety Score part by part, what can go wrong, how to
 // get in and out, and the other routes for the same token. Hermes's own data for searches no one else answers live.
-// Rendered on the server and refreshed at most once a minute. If the API is down the last good page stays up, with
+// Rendered on the server and refreshed at most every 15 minutes. If the API is down the last good page stays up, with
 // the time it was read. A route whose source fails drops out, like it does in the app.
-export const revalidate = 60
+export const revalidate = 900
 
-const percent = (apy: number) => `${(apy * 100).toFixed(2)}%`
 
 // Score first, then APY: the app's default sort
 const bySafety = (a: YieldRoute, b: YieldRoute) => (b.safety?.score ?? -1) - (a.safety?.score ?? -1) || b.apy - a.apy
@@ -43,13 +53,14 @@ const TOKEN_ICONS: Record<string, string> = {
   SOL: "/brand-logos/solanaTokenMark.svg",
   USDC: "/brand-logos/usdcLogoMark.svg",
   USDT: "/brand-logos/tetherLogoMark.svg",
+  JupUSD: "/brand-logos/jupusdLogoMark.png",
 }
 
 async function allRoutes(): Promise<YieldRoute[]> {
-  return YieldAPI.getRoutes(undefined, { revalidate: 60, signal: AbortSignal.timeout(10_000) })
+  return YieldAPI.getRoutes(undefined, { revalidate: 900, signal: AbortSignal.timeout(10_000) })
 }
 
-// No pages at build time: each renders on its first visit and is kept for a minute after. A deploy never waits on
+// No pages at build time: each renders on its first visit and is kept for 15 minutes after. A deploy never waits on
 // the API, and an API that is down during a build can't fail it.
 export async function generateStaticParams() {
   return []
@@ -113,19 +124,18 @@ function questions(route: YieldRoute): { question: string; answer: string }[] {
     route.category === "liquid-staking"
       ? "It moves as Solana's staking rewards change from one epoch to the next."
       : "It moves as borrowers borrow more or less."
-  const cap = route.depositCap ? ` In beta, up to ${route.depositCap.toLocaleString("en-US")} ${route.token} per deposit.` : ""
   return [
     {
       question: `What is the ${label} APY today?`,
-      answer: `${percent(route.apy)} as of ${readAt(route)}, from ${sourceName(route)}${route.apyWindow ? `, measured over ${route.apyWindow}` : ""}. ${moves} It is today's rate, not a promise of what you will earn.`,
+      answer: `${percent(route.apy)} as of ${readAt(route)}, from ${sourceName(route)}${route.apyWindow ? `, measured over ${route.apyWindow}` : ""}.${rewardNote(route)} ${moves} It is today's rate, not a promise of what you will earn.`,
     },
     {
-      question: `What is ${label}'s Route score?`,
+      question: `What is ${label}'s Safety Score?`,
       answer: `${scoreSentence(route)} The score does not cover smart contract bugs or a sudden depeg.`,
     },
     {
       question: `How do I deposit into ${label}?`,
-      answer: `Open it in Hermes, connect your wallet and type an amount. Hermes builds the deposit, simulates it, and your wallet signs it. The funds go straight to ${route.name}, never through Hermes.${cap}`,
+      answer: `Open it in Hermes, connect your wallet and type an amount. Hermes builds the deposit, simulates it, and your wallet signs it. The funds go straight to ${route.name}, never through Hermes.`,
     },
     {
       question: `How do I get out of ${label}?`,
@@ -139,11 +149,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params
   const { route } = await load(slug)
   const label = routeLabel(route)
-  const score = route.safety ? `, Route score ${route.safety.score}` : ""
+  const score = route.safety ? `, Safety Score ${route.safety.score}` : ""
   const title = `${label} APY Today: ${percent(route.apy)}${score} · Hermes`
+  // Under 160 characters with the longest route name, so search results show it whole
   const description = `${label} pays ${percent(route.apy)} APY today, read live. ${
-    route.safety ? `Route score ${route.safety.score}/100 from live data, part by part.` : "See how it scores as data comes in."
-  } What can go wrong, how to get out, and a deposit you sign in your own wallet.`
+    route.safety ? `Safety Score ${route.safety.score}/100.` : "Not scored yet."
+  } What can go wrong, how to exit, and a deposit you sign yourself.`
   const path = `/routes/${slug}`
   return {
     title,
@@ -185,6 +196,8 @@ export default async function RoutePage({ params }: { params: Promise<{ slug: st
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
       <Hero route={route} sameToken={sameToken} />
       <Score route={route} />
+      <OnTheMarket route={route} />
+      <MarketCheckSection route={route} />
       <Market route={route} />
       <InAndOut route={route} />
       <Compare route={route} sameToken={sameToken} />
@@ -202,10 +215,15 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
     {
       label: "APY today",
       value: <span className={cn(route.apy === best && "text-teal")}>{percent(route.apy)}</span>,
-      note: route.apy === best ? `Highest of ${sameToken.length} ${route.token} routes` : `${ordinal(rank)} of ${sameToken.length} ${route.token} routes by APY`,
+      note: (
+        <>
+          {sameToken.length === 1 ? `The only ${route.token} route` : route.apy === best ? `Highest of ${sameToken.length} ${route.token} routes` : `${ordinal(rank)} of ${sameToken.length} ${route.token} routes by APY`}
+          {route.reward && <span className="block">{rewardShort(route)}</span>}
+        </>
+      ),
     },
     {
-      label: "Route score",
+      label: "Safety Score",
       value: route.safety ? (
         <span>
           {route.safety.score}
@@ -284,6 +302,8 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
         ))}
       </dl>
 
+      <WatchNote route={route} />
+
       {exitTight(route) && (
         <p className="mt-4 flex items-start gap-2.5 rounded-row border border-warning-line bg-warning-surface px-4 py-3 text-body">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
@@ -300,9 +320,7 @@ function Hero({ route, sameToken }: { route: YieldRoute; sameToken: YieldRoute[]
           Read {readAt(route)}
         </span>
         <span>APY{apyWindowText(route)} and deposits from {sourceName(route)}</span>
-        <span>
-          {route.depositCap ? `Beta: up to ${route.depositCap.toLocaleString("en-US")} ${route.token} per deposit` : "Beta"}
-        </span>
+        <span>Beta</span>
         <span>No Hermes fee today</span>
       </p>
     </section>
@@ -329,7 +347,7 @@ function Score({ route }: { route: YieldRoute }) {
     >
       <div className="lg:sticky lg:top-28 lg:self-start">
         <SectionTitle
-          eyebrow="Route score"
+          eyebrow="Safety Score"
           title={route.safety ? `Why ${label} scores ${route.safety.score}` : `${label} isn't scored yet`}
           intro={route.safety ? `${route.safety.score} of 100 from live data. ${ratedSentence(route)}` : UNSCORED}
         />
@@ -347,10 +365,84 @@ function Score({ route }: { route: YieldRoute }) {
   )
 }
 
+// CoinGecko's market data for the route: a staking token's price against its value and its year on the market, or the
+// stablecoin a route pays in against $1. Left out when the API can't read it, so the page still renders.
+async function OnTheMarket({ route }: { route: YieldRoute }) {
+  const data = await routeMarketData(route, { revalidate: 900, signal: AbortSignal.timeout(5_000) })
+  if (!data) return null
+  const symbol = route.receipt ?? route.token
+  const facts = coingeckoFacts(data, symbol)
+  if (facts.length === 0) return null
+  const staking = route.category === "liquid-staking"
+  return (
+    <section id="on-the-market" className="site-frame grid grid-cols-1 scroll-mt-24 gap-8 pt-16 md:pt-24 lg:grid-cols-2 lg:gap-14">
+      <div>
+        <SectionTitle
+          eyebrow="On the market"
+          title={staking ? `${symbol} against its value` : `${route.token} against $1`}
+          intro={
+            staking
+              ? `What ${symbol} sells for against the SOL behind it in its pool, and how far under its value it has traded in a year.`
+              : `This route pays you back in ${route.token}, so Hermes watches what ${route.token} trades at.`
+          }
+        />
+        <p className="mt-4 text-body text-muted-foreground">
+          {staking
+            ? `Its value only rises, so a close under an earlier high is a fall under its value: the worst close is a floor on how far it fell. Hermes reads the pool value on chain and the market price from Jupiter, every minute, and warns from 0.5% under.`
+            : `Prices from Jupiter every minute. Hermes warns before a deposit when ${route.token} trades 0.5% or more under $1.`}
+        </p>
+        <CoinGeckoCredits data={data} size="small" className="mt-4 text-small text-muted-foreground" />
+      </div>
+      <MarketFacts facts={facts} className="content-start sm:grid-cols-2" />
+      {data.record?.record && <YearInRoute record={data.record.record} symbol={symbol} className="lg:col-span-2" />}
+      {data.record?.holders?.top?.length ? (
+        <WhoHolds holders={data.record.holders} symbol={symbol} className="lg:col-span-2" />
+      ) : null}
+    </section>
+  )
+}
+
+// The Market check: who controls the route's tokens (GeckoTerminal's flags and Hermes's read of each mint account) and,
+// for a staking token, where it trades and how deep (CoinGecko). Left out when the API can't read it.
+async function MarketCheckSection({ route }: { route: YieldRoute }) {
+  const check = await MarketCheckAPI.check(route.id, { revalidate: 900, signal: AbortSignal.timeout(5_000) }).catch(() => null)
+  if (!check) return null
+  const facts = tokenControlFacts(check, route.name)
+  if (facts.length === 0 && !check.venues) return null
+  const symbol = route.receipt ?? route.token
+  const staking = route.category === "liquid-staking"
+  return (
+    <section id="market-check" className="site-frame grid scroll-mt-24 gap-8 pt-16 md:pt-24 lg:grid-cols-2 lg:gap-14">
+      <div>
+        <SectionTitle
+          eyebrow="Market check"
+          title={staking ? `Who controls ${symbol}, and where it trades` : `Who controls ${checkedSymbols(check)}`}
+          intro={
+            staking
+              ? `Whether anyone can mint more ${symbol} or freeze yours, and how much selling each market takes before its price falls 2%.`
+              : `Whether anyone can mint more ${checkedSymbols(check)} or freeze yours.`
+          }
+        />
+        <p className="mt-4 text-body text-muted-foreground">
+          Hermes reads each token&apos;s mint account on chain beside GeckoTerminal&apos;s flags. Before you sign any swap, Hermes also checks what
+          you get against market prices.
+        </p>
+        {check.venues && <p className="mt-4 text-body text-muted-foreground">{venuesSummary(check.venues, symbol)}</p>}
+        {!check.venues && check.venuesNote && staking && <p className="mt-4 text-body text-muted-foreground">{check.venuesNote}</p>}
+        <MarketCheckCredits check={check} size="small" className="mt-4 text-small text-muted-foreground" />
+      </div>
+      <div className="flex min-w-0 flex-col gap-4">
+        {facts.length > 0 && <MarketFacts facts={facts} className="content-start sm:grid-cols-2" />}
+        {check.venues && <VenuesTable venues={check.venues} symbol={symbol} />}
+      </div>
+    </section>
+  )
+}
+
 // The record of changes, read on the server with the page. Null when it can't be read, so the page still renders.
 async function loadChanges(route: YieldRoute) {
   try {
-    return await YieldAPI.getChanges(route.id, { revalidate: 60, signal: AbortSignal.timeout(5_000) })
+    return await YieldAPI.getChanges(route.id, { revalidate: 900, signal: AbortSignal.timeout(5_000) })
   } catch {
     return null
   }
@@ -364,7 +456,7 @@ async function Market({ route }: { route: YieldRoute }) {
   const sources = marketSources(route)
   const lending = route.category === "lending"
   return (
-    <section id="market" className="site-frame grid scroll-mt-24 gap-8 pt-20 md:pt-28 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
+    <section id="market" className="site-frame grid grid-cols-1 scroll-mt-24 gap-8 pt-20 md:pt-28 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
       <div>
         <SectionTitle
           eyebrow="Market"
@@ -390,12 +482,37 @@ async function Market({ route }: { route: YieldRoute }) {
             <SwapDepth route={route} className="mt-3" />
           </div>
         )}
+        {route.collateral && route.collateral.items.length > 0 && (
+          <div>
+            <h3 className="text-lead font-semibold">What backs the loans</h3>
+            <p className="mt-1 text-body text-muted-foreground">{collateralSummary(route)}</p>
+            <Collateral route={route} limit={12} className="mt-3" />
+          </div>
+        )}
         <div>
           <h3 className="text-lead font-semibold">Changes to its terms</h3>
           <MarketChanges route={route} changes={record?.changes ?? null} since={record?.since ?? null} className="mt-3" />
         </div>
       </div>
     </section>
+  )
+}
+
+// What the minute watch sees on the route: a hold on new deposits, or a sign it is watching
+function WatchNote({ route }: { route: YieldRoute }) {
+  const note = watchNote(route)
+  if (!note) return null
+  const critical = note.tone === "critical"
+  return (
+    <p
+      className={cn(
+        "mt-4 flex items-start gap-2.5 rounded-row border px-4 py-3 text-body",
+        critical ? "border-destructive-line bg-destructive-surface" : "border-warning-line bg-warning-surface"
+      )}
+    >
+      <AlertTriangle className={cn("mt-0.5 size-4 shrink-0", critical ? "text-destructive" : "text-warning")} aria-hidden="true" />
+      {note.text}
+    </p>
   )
 }
 
@@ -407,7 +524,7 @@ function InAndOut({ route }: { route: YieldRoute }) {
     ["Getting out", out],
   ]
   return (
-    <section className="site-frame grid gap-12 pt-20 md:pt-28 lg:grid-cols-2 lg:gap-16">
+    <section className="site-frame grid grid-cols-1 gap-12 pt-20 md:pt-28 lg:grid-cols-2 lg:gap-16">
       <div>
         <h2 className="font-display text-display-sm font-medium">How it works</h2>
         <dl className="m-0 mt-6 flex flex-col border-b border-hairline">
@@ -423,7 +540,7 @@ function InAndOut({ route }: { route: YieldRoute }) {
         <h2 className="font-display text-display-sm font-medium">What can go wrong</h2>
         <p className="mt-6 border-t border-hairline pt-4 text-body">{whatCanGoWrong(route)}</p>
         <p className="mt-4 text-body text-muted-foreground">
-          The Route score weighs what live data can show, and alerts tell you when this route changes. Neither removes the
+          The Safety Score weighs what live data can show, and alerts tell you when this route changes. Neither removes the
           risk. Start small.
         </p>
         <Link href="/docs/risks" className="mt-4 inline-flex items-center gap-1.5 text-body font-semibold hover:text-teal">
@@ -447,8 +564,24 @@ function Compare({ route, sameToken }: { route: YieldRoute; sameToken: YieldRout
       </div>
       <RoutesTable routes={sameToken} currentId={route.id} label={`${route.token} routes`} />
       <p className="mt-3 text-small text-muted-foreground">
-        Sorted by Route score, then APY. Projected net is one token held a year at today&apos;s APY, exit cost taken off.
+        Sorted by Safety Score, then APY. Projected net is one token held a year at today&apos;s APY, exit cost taken off.
       </p>
+      {sameToken.length > 1 && (
+        <nav aria-label={`Compare ${routeLabel(route)}`} className="mt-8 border-t border-hairline pt-5">
+          <p className="label-caps m-0">Side by side</p>
+          <ul className="m-0 mt-3 flex list-none flex-wrap gap-2 p-0">
+            {sameToken
+              .filter((other) => other.id !== route.id)
+              .map((other) => (
+                <li key={other.id}>
+                  <Link href={comparePath(route, other)} prefetch={false} className="btn-soft pill-32 text-small">
+                    {routeLabel(route)} vs {routeLabel(other)}
+                  </Link>
+                </li>
+              ))}
+          </ul>
+        </nav>
+      )}
     </section>
   )
 }

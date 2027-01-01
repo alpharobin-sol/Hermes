@@ -22,7 +22,7 @@ const EXPENSIVE_GLOBAL = Number(process.env.RATE_LIMIT_EXPENSIVE_GLOBAL || 1200)
 
 // The visitor behind Cloudflare, or the socket IP otherwise. ipKeyGenerator collapses IPv6 to a /64 so a single
 // client can't walk a whole range to get a fresh limit each request.
-function clientKey(req: Request): string {
+export function clientKey(req: Request): string {
   const forwarded = req.headers['cf-connecting-ip'];
   const cfip = Array.isArray(forwarded) ? forwarded[0] : forwarded;
   return ipKeyGenerator(cfip || req.ip || 'unknown');
@@ -41,8 +41,13 @@ const base = {
   skip: (req: Request) => req.method === 'OPTIONS',
 };
 
-// Every /api endpoint, per client
-export const apiLimiter = rateLimit({ ...base, limit: PER_IP, keyGenerator: clientKey });
+// Every /api endpoint, per client. The admin dashboard has its own budget (admin/router.ts).
+export const apiLimiter = rateLimit({
+  ...base,
+  limit: PER_IP,
+  keyGenerator: clientKey,
+  skip: (req: Request) => req.method === 'OPTIONS' || req.originalUrl.startsWith('/api/admin/'),
+});
 
 // The endpoints that read the chain or call Jupiter, per client (tighter than the all-/api limit)
 export const expensivePerClientLimiter = rateLimit({ ...base, limit: EXPENSIVE_PER_IP, keyGenerator: clientKey });
@@ -57,4 +62,4 @@ export const expensiveGlobalLimiter = rateLimit({
 });
 
 // Endpoints that hit an upstream on most requests
-export const EXPENSIVE_PATHS = ['/api/deposit', '/api/names', '/api/withdraw', '/api/move', '/api/portfolio', '/api/usage'];
+export const EXPENSIVE_PATHS = ['/api/deposit', '/api/names', '/api/withdraw', '/api/claim', '/api/move', '/api/portfolio', '/api/widget', '/api/usage'];

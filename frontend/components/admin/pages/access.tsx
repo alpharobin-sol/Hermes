@@ -2,6 +2,7 @@
 
 import { ROLE_LABEL, type Role } from "@/lib/admin/api"
 import { ago, dateTime } from "@/lib/admin/format"
+import { useConfirm } from "../confirm"
 import { useAdminSession } from "../session"
 import { Badge, ErrorNote, Facts, GUTTER, Notice, PageHeader, Panel, RoleNote, Table, Td, useAdminAction, useAdminData, useCan } from "../ui"
 
@@ -18,13 +19,20 @@ export function AccessPage() {
   const { busy, error: actionError, run } = useAdminAction()
   const owner = useCan("owner")
   const { session } = useAdminSession()
+  const confirm = useConfirm()
 
   async function endSession(id: string) {
     if (await run(`/access/sessions/${id}`, "DELETE")) void reload()
   }
   async function reset(email: string) {
-    if (!window.confirm(`Reset the authenticator for ${email}? Their sessions end, and their next sign-in sets up a new code.`)) return
-    if (await run("/access/reset-code", "POST", { email })) void reload()
+    const ok = await confirm({
+      title: `Reset the authenticator for ${email}?`,
+      body: "Their sessions end, and their next sign-in sets up a new code.",
+      action: "Reset authenticator",
+      tone: "danger",
+    })
+    if (!ok) return
+    if (await run("/access/reset-code", "POST", { email })) await reload()
   }
 
   return (
@@ -46,7 +54,7 @@ export function AccessPage() {
                   <Td>{a.enrolled ? <Badge tone="good">Set up</Badge> : <Badge tone="info">On first sign-in</Badge>}</Td>
                   <Td className="text-right">
                     {owner && a.enrolled && a.email !== session?.email && (
-                      <button type="button" disabled={busy} onClick={() => void reset(a.email)} className="btn-frame pill-32 text-small">
+                      <button type="button" disabled={busy} onClick={() => void reset(a.email)} className="btn-frame pill-28 text-small">
                         Reset authenticator
                       </button>
                     )}
@@ -84,7 +92,7 @@ export function AccessPage() {
                       <span className="text-small text-muted-foreground">This session</span>
                     ) : (
                       owner && (
-                        <button type="button" disabled={busy} onClick={() => void endSession(s.id)} className="btn-frame pill-32 text-small">
+                        <button type="button" disabled={busy} onClick={() => void endSession(s.id)} className="btn-frame pill-28 text-small">
                           End
                         </button>
                       )

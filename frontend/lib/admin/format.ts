@@ -10,6 +10,12 @@ export function usd(value: number | null | undefined, compact = false): string {
   }).format(value)
 }
 
+// Dollars to the cent, for a headline figure whose cents are drawn muted
+export function usdCents(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return "–"
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
+}
+
 export function num(value: number | null | undefined, digits = 0): string {
   if (value == null || !Number.isFinite(value)) return "–"
   return new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(value)
@@ -58,6 +64,16 @@ export function dateTime(at: string | number | null | undefined): string {
   const d = new Date(at)
   if (Number.isNaN(d.getTime())) return "–"
   return d.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC"
+}
+
+// The exact moment, to the second: "18 Dec 2026, 03:41:12 UTC"
+export function exactTime(at: string | number | null | undefined): string {
+  if (at == null) return "–"
+  const d = new Date(at)
+  if (Number.isNaN(d.getTime())) return "–"
+  const date = d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
+  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "UTC" })
+  return `${date}, ${time} UTC`
 }
 
 export function shortDay(day: string): string {

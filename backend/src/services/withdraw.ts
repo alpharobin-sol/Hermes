@@ -18,20 +18,23 @@ import {
 } from '@solana/spl-token';
 import { logger } from '../utils/logger';
 import { solanaNetwork } from '../config/runtime';
-import { depositStatus, getRoute, InputToken, KAMINO_MAIN_MARKET, RouteConfig, TokenInfo, TOKENS } from '../registry/routes';
+import { depositStatus, getRoute, InputToken, KAMINO_MAIN_MARKET, pricedReceipt, RouteConfig, TokenInfo, TOKENS } from '../registry/routes';
 import { connection, getRate } from './rates';
 import { createJupiterClient } from './jupiter';
-import { buildSwap, quoteSwap } from './swap';
+import { buildSwap, quoteSwap, beatOf } from './swap';
 import { tipSol } from './jito';
 import { DepositError, SimulationError } from './errors';
 import { assertKaminoOnly, loadLookupTables } from './kamino-deposit';
 import { JUPITER_LEND_PROGRAM, tokenAmount } from './jupiter-lend-deposit';
-import { depositBudgetInstructions } from './compute-budget';
+import { budgetInstructions, depositBudgetInstructions, priorityFeeMicroLamports, unitsNeeded } from './compute-budget';
+import { compileMarked } from './hermes-mark';
 import { kaminoDeposit, kaminoVaultShares } from './portfolio';
-import { KAMINO_VAULT_COMPUTE_UNITS, KaminoVault, kaminoVaultInstructions } from './kamino-vault';
+import { compileVault, KAMINO_VAULT_COMPUTE_UNITS, KaminoVault, kaminoVaultInstructions } from './kamino-vault';
 import { expectOne, FusePart, fuseSwap, keepBack, learnFit } from './fuse';
 import { closeInstruction, Project0Deposit, project0Position, withdrawInstruction } from './project0';
-import { closeEmptied, costShare, down, heldSale, holdsToken, landed, RECEIVE_TOKENS, swapLanded } from './cross-token';
+import { closeEmptied, costShare, down, heldSale, holdsToken, landed, RECEIVE_TOKENS, swapLanded, walletBalance } from './cross-token';
+import { assertFeeSol, feeSol, lacksSol, noSolError } from './fee-sol';
+import { buildPerenaWithdraw, readPerena, USD_STAR } from './perena';
 
 /**
  * HERMES WITHDRAWALS
@@ -83,6 +86,7 @@ export interface WithdrawQuote {
   priceImpactPct: number;
   slippageBps: number;
   routeLabels: string[];
+  beat?: { label: string; bps: number }; // the next best route Hermes checked and how much less it pays, in basis points
   value: string | null; // staking tokens: what they are worth in their pool, in SOL, so the exit cost shows
   held: string; // the whole position, in inputToken
   available: string | null; // lending: what the reserve can pay out right now, in the route's token
@@ -118,6 +122,7 @@ export interface WithdrawFinish {
   minOutAmount: string;
   cost: number;
   routeLabels: string[];
+  beat?: { label: string; bps: number }; // the next best route Hermes checked and how much less it pays, in basis points
   jitoTipSol: number | null;
 }
 
@@ -161,8 +166,10 @@ async function tokenBalance(account: PublicKey): Promise<bigint> {
 
 async function quoteStaked(route: RouteConfig, request: WithdrawRequest, user: PublicKey) {
   const receipt = route.receipt!;
-  const sol = TOKENS.SOL;
-  const held = await tokenBalance(getAssociatedTokenAddressSync(new PublicKey(receipt.mint), user, true, TOKEN_PROGRAM_ID));
+  // What the token sells into: SOL for a staking token, the route's own token for PRIME
+  const sol = TOKENS[route.token];
+  const balance = await walletBalance(receipt.mint, user);
+  const held = balance.amount;
   const amount = request.all ? held : raw(request.amount!, receipt.decimals);
   if (held <= 0n) throw new DepositError(`This wallet holds no ${receipt.symbol}.`, 422);
   if (amount > held) throw new DepositError(`This wallet holds ${ui(held, receipt.decimals)} ${receipt.symbol}.`, 422);
@@ -171,12 +178,14 @@ async function quoteStaked(route: RouteConfig, request: WithdrawRequest, user: P
   const priceImpactPct = swap.priceImpactPct;
   if (priceImpactPct > MAX_EXIT_IMPACT_PCT) {
     throw new DepositError(
-      `Price impact is ${priceImpactPct.toFixed(2)}% selling ${receipt.symbol}. Try a smaller amount, or unstake at ${host(route.website)}.`,
+      `Price impact is ${priceImpactPct.toFixed(2)}% selling ${receipt.symbol}. Try a smaller amount, or ${pricedReceipt(route) ? 'redeem' : 'unstake'} at ${host(route.website)}.`,
       422
     );
   }
   const tokenValue = (await getRate(route.source))?.tokenValue;
   const inAmount = ui(amount, receipt.decimals);
+  // Selling all of it empties the token account: it closes in the same transaction and its rent comes back
+  const close = closeEmptied(route, user, balance, amount);
   const quote: WithdrawQuote = {
     routeId: route.id,
     method: 'jupiter-swap',
@@ -189,25 +198,28 @@ async function quoteStaked(route: RouteConfig, request: WithdrawRequest, user: P
     priceImpactPct,
     slippageBps: swap.slippageBps,
     routeLabels: swap.routeLabels,
+    beat: beatOf(swap),
     value: tokenValue ? new Decimal(inAmount).mul(tokenValue).toFixed(9) : null,
     held: ui(held, receipt.decimals),
     available: null,
     position: null,
-    rentBackSol: null,
+    rentBackSol: close.rentBack ? close.rentBack.toFixed() : null,
     withdrawn: null,
     cost: null,
     jitoTipSol: tipSol(swap.tipLamports),
   };
-  return { quote, swap };
+  return { quote, swap, close };
 }
 
 async function buildStaked(route: RouteConfig, request: WithdrawRequest, user: PublicKey): Promise<WithdrawTransaction> {
-  const { quote, swap } = await quoteStaked(route, request, user);
+  const { quote, swap, close } = await quoteStaked(route, request, user);
   // Many programs take part in a swap, so its instructions can't be allow-listed. Hermes puts the transaction
   // together with the user paying and signing alone, simulates it, and Jupiter's swap instruction holds the SOL
   // received to the quote's minimum on chain.
-  const built = await buildSwap(swap, connection, () => `Selling ${quote.inputToken.symbol} failed in simulation. Try a smaller amount or try again shortly.`);
-  logger.info(`Built withdrawal swap: ${quote.inAmount} ${quote.inputToken.symbol} -> SOL`);
+  const built = await buildSwap(swap, connection, () => `Selling ${quote.inputToken.symbol} failed in simulation. Try a smaller amount or try again shortly.`, {
+    after: close.after,
+  });
+  logger.info(`Built withdrawal swap: ${quote.inAmount} ${quote.inputToken.symbol} -> ${quote.outputToken.symbol}${close.after.length ? ', account closed' : ''}`);
   // The tip the transaction carries: none when the route was too large for it
   return { quote: { ...quote, jitoTipSol: tipSol(built.tipLamports) }, transaction: built.transaction, lastValidBlockHeight: built.lastValidBlockHeight };
 }
@@ -285,6 +297,8 @@ async function simulateWithdrawal(
   if (simulation.value.err) {
     const logs = simulation.value.logs ?? [];
     logger.warn(`${token.symbol} withdrawal failed simulation: ${JSON.stringify(simulation.value.err)} ${logs.slice(-4).join(' | ')}`);
+    // The wallet couldn't pay the fee: say what to send, not "try a smaller amount" (services/fee-sol.ts)
+    if (lacksSol(simulation.value.err, logs)) throw noSolError(await feeSol(user, [token.mint]), 'withdrawing');
     throw new SimulationError(describe(logs), 422);
   }
   const lamportsAfter = simulation.value.accounts?.[0]?.lamports;
@@ -374,11 +388,14 @@ async function buildKamino(route: RouteConfig, request: WithdrawRequest, user: P
     ? new Decimal(quote.held).mul(1.001).toDecimalPlaces(token.decimals, Decimal.ROUND_DOWN).toFixed()
     : quote.inAmount;
   const { instructions, lookupTables } = await kaminoWithdrawInstructions(user, reserve, token, amount);
-  const budget = await depositBudgetInstructions(connection, [new PublicKey(reserve)], KAMINO_WITHDRAW_UNITS);
-  const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
-  const transaction = new VersionedTransaction(
-    new TransactionMessage({ payerKey: user, recentBlockhash: blockhash, instructions: [...budget, ...instructions] }).compileToV0Message(lookupTables)
-  );
+  const [microLamports, { blockhash, lastValidBlockHeight }] = await Promise.all([
+    priorityFeeMicroLamports(connection, [new PublicKey(reserve)]),
+    connection.getLatestBlockhash('confirmed'),
+  ]);
+  // Kamino refreshes every reserve the account holds first, so a large account can need more than the usual limit
+  const compile = (units: number) =>
+    compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [...budgetInstructions(units, microLamports), ...instructions], lookupTables });
+  const transaction = compile(await unitsNeeded(connection, compile, KAMINO_WITHDRAW_UNITS));
   const { received, solChange } = await simulateWithdrawal(transaction, user, token, (logs) => describeKaminoWithdrawal(logs, token, amount));
   // Emptying the account closes it, which returns the rent paid on the first deposit. Shown apart from the withdrawal.
   const isSol = token.mint === TOKENS.SOL.mint;
@@ -436,9 +453,7 @@ async function buildVault(route: RouteConfig, request: WithdrawRequest, user: Pu
   );
   const budget = await depositBudgetInstructions(connection, [new PublicKey(position.vault.vault)], KAMINO_VAULT_COMPUTE_UNITS);
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
-  const transaction = new VersionedTransaction(
-    new TransactionMessage({ payerKey: user, recentBlockhash: blockhash, instructions: [...budget, ...instructions] }).compileToV0Message(lookupTables)
-  );
+  const transaction = compileVault(user, blockhash, budget, instructions, lookupTables);
   const { received } = await simulateWithdrawal(transaction, user, token, (logs) =>
     /insufficient lamports|no record of a prior credit/i.test(logs.join(' '))
       ? 'Not enough SOL for the network fee.'
@@ -450,6 +465,39 @@ async function buildVault(route: RouteConfig, request: WithdrawRequest, user: Pu
     transaction: Buffer.from(transaction.serialize()).toString('base64'),
     lastValidBlockHeight,
     part: { instructions, tables: lookupTables },
+  };
+}
+
+// Perena USD*: the shares sit in the wallet and come out through Perena's vault, at its price less its burn fee
+async function perenaPosition(user: PublicKey) {
+  const account = getAssociatedTokenAddressSync(new PublicKey(USD_STAR.mint), user, true);
+  const [info, state] = await Promise.all([connection.getAccountInfo(account), readPerena(connection)]);
+  const raw = info && info.data.length >= 72 ? info.data.readBigUInt64LE(64) : 0n;
+  return { raw, shares: new Decimal(raw.toString()).div(1e6), state };
+}
+
+async function quotePerena(route: RouteConfig, request: WithdrawRequest, user: PublicKey) {
+  const token = TOKENS[route.token];
+  const [position, available] = await Promise.all([perenaPosition(user), availableNow(route)]);
+  const perShare = new Decimal(position.state.price).mul(1 - position.state.burnFeeBps / 10_000);
+  const held = position.shares.mul(perShare).toDecimalPlaces(token.decimals, Decimal.ROUND_DOWN);
+  const amount = request.all ? held : new Decimal(request.amount!).toDecimalPlaces(token.decimals, Decimal.ROUND_DOWN);
+  checkAmount(route, amount, held, available, route.name);
+  return { quote: lendingQuote(route, amount.toFixed(), held.toFixed(), available, route.name), position, perShare };
+}
+
+async function buildPerena(route: RouteConfig, request: WithdrawRequest, user: PublicKey): Promise<BuiltExit> {
+  const { quote, position, perShare } = await quotePerena(route, request, user);
+  const shares = request.all
+    ? position.raw
+    : BigInt(Decimal.min(position.shares, new Decimal(quote.inAmount).div(perShare)).mul(1e6).floor().toFixed(0));
+  const plan = await buildPerenaWithdraw(connection, shares, user);
+  logger.info(`Built Perena USD* withdrawal: ${shares} raw USD* for ${plan.outAmount} USDC`);
+  return {
+    quote: { ...quote, outAmount: plan.outAmount, minOutAmount: plan.outAmount },
+    transaction: Buffer.from(plan.transaction.serialize()).toString('base64'),
+    lastValidBlockHeight: plan.lastValidBlockHeight,
+    part: { instructions: plan.instructions, tables: plan.tables },
   };
 }
 
@@ -478,9 +526,7 @@ async function buildProject0(route: RouteConfig, request: WithdrawRequest, user:
   ];
   const budget = await depositBudgetInstructions(connection, [new PublicKey(direct.bank)], PROJECT0_WITHDRAW_UNITS);
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
-  const transaction = new VersionedTransaction(
-    new TransactionMessage({ payerKey: user, recentBlockhash: blockhash, instructions: [...budget, ...instructions] }).compileToV0Message()
-  );
+  const transaction = compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [...budget, ...instructions] });
   const { received, solChange } = await simulateWithdrawal(transaction, user, token, (logs) => {
     const text = logs.join(' ');
     if (/insufficient lamports|no record of a prior credit/i.test(text)) return 'Not enough SOL for the network fee.';
@@ -575,9 +621,7 @@ async function buildJupiterLend(route: RouteConfig, request: WithdrawRequest, us
   const rentBack = closeReceipt ? new Decimal(ui(BigInt(receiptInfo.lamports), 9)) : new Decimal(0);
   const budget = await depositBudgetInstructions(connection, [receiptAccount], JUPITER_LEND_WITHDRAW_UNITS);
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
-  const transaction = new VersionedTransaction(
-    new TransactionMessage({ payerKey: user, recentBlockhash: blockhash, instructions: [...budget, ...setup, ...withdrawal, ...cleanup] }).compileToV0Message()
-  );
+  const transaction = compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [...budget, ...setup, ...withdrawal, ...cleanup] });
   // A wrapped SOL account the wallet already had stays open, so SOL lands in it as wrapped SOL
   const { received } = await simulateWithdrawal(
     transaction,
@@ -633,6 +677,7 @@ async function quoteHeldSwap(route: RouteConfig, request: WithdrawRequest, user:
     priceImpactPct: swap.priceImpactPct,
     slippageBps: swap.slippageBps,
     routeLabels: swap.routeLabels,
+    beat: beatOf(swap),
     value: down(value, token.decimals).toFixed(),
     held: heldAmount,
     available: null,
@@ -687,6 +732,7 @@ async function withSwap(route: RouteConfig, exit: WithdrawQuote, receive: TokenI
     priceImpactPct: swap.priceImpactPct,
     slippageBps: swap.slippageBps,
     routeLabels: swap.routeLabels,
+    beat: beatOf(swap),
     withdrawn: exit.outAmount,
     // One transaction sells all but a hair of what the withdrawal pays out; that hair stays in the wallet
     leftover: steps === 1 ? ui(withdrawn - sold, token.decimals) : null,
@@ -748,6 +794,7 @@ async function withdrawAndSwap(
       priceImpactPct: swap.priceImpactPct,
       slippageBps: swap.slippageBps,
       routeLabels: swap.routeLabels,
+      beat: beatOf(swap),
       withdrawn: exit.quote.outAmount,
       cost,
       jitoTipSol: tipSol(fused.tipLamports),
@@ -771,6 +818,7 @@ export async function finishWithdrawal(request: WithdrawRequest & { signature: s
   const { route, user, receive } = resolve(request);
   if (!receive || holdsToken(route)) throw new DepositError('This withdrawal is a single transaction. There is no second step.');
   const token = TOKENS[route.token];
+  await assertFeeSol(user, [receive.mint], 1, 'the swap');
   const { amount: received, blockTime } = await landed(
     request.signature,
     user,
@@ -800,18 +848,32 @@ export async function finishWithdrawal(request: WithdrawRequest & { signature: s
     minOutAmount: done.minOutAmount,
     cost: done.cost,
     routeLabels: done.swap.routeLabels,
+    beat: beatOf(done.swap),
     jitoTipSol: tipSol(done.built.tipLamports),
   };
 }
 
 // ---------- Entry points ----------
 
+/**
+ * The wallet pays every fee, so a withdrawal from a wallet with no SOL can't go through. Refused first, with what to
+ * send, from the least it needs: the base fee, and an account for what lands when the wallet doesn't hold one (wrapped
+ * SOL when a staking token is sold for SOL, opened and closed again). Kamino's own transaction may not open one, so
+ * only the fee counts there. A simulation that still fails for SOL says the same (simulateWithdrawal, swap.ts).
+ */
+function solFloor(route: RouteConfig, user: PublicKey, receive: TokenInfo | null) {
+  const own = route.source.kind === 'kamino' || route.source.kind === 'kamino-vault' ? [] : [TOKENS[route.token].mint];
+  const lands = receive ? (holdsToken(route) ? [receive.mint] : [...own, receive.mint]) : own;
+  return assertFeeSol(user, lands, 1, 'withdrawing');
+}
+
 async function quoteOwn(route: RouteConfig, request: WithdrawRequest, user: PublicKey): Promise<WithdrawQuote> {
-  if (route.category === 'liquid-staking') return (await quoteStaked(route, request, user)).quote;
+  if (route.category === 'liquid-staking' || pricedReceipt(route)) return (await quoteStaked(route, request, user)).quote;
   if (route.source.kind === 'kamino') return quoteKamino(route, request, user);
   if (route.source.kind === 'kamino-vault') return (await quoteVault(route, request, user)).quote;
   if (route.source.kind === 'project0') return (await quoteProject0(route, request, user)).quote;
   if (route.source.kind === 'jupiter-lend') return (await quoteJupiterLend(route, request, user)).quote;
+  if (route.source.kind === 'perena') return (await quotePerena(route, request, user)).quote;
   throw new DepositError(`Hermes can't withdraw from ${route.name} yet.`, 422);
 }
 
@@ -824,16 +886,18 @@ export async function buildExit(request: WithdrawRequest): Promise<BuiltExit> {
 const withoutPart = ({ part: _part, ...built }: BuiltExit): WithdrawTransaction => built;
 
 async function buildOwn(route: RouteConfig, request: WithdrawRequest, user: PublicKey): Promise<BuiltExit> {
-  if (route.category === 'liquid-staking') return { ...(await buildStaked(route, request, user)), part: null };
+  if (route.category === 'liquid-staking' || pricedReceipt(route)) return { ...(await buildStaked(route, request, user)), part: null };
   if (route.source.kind === 'kamino') return buildKamino(route, request, user);
   if (route.source.kind === 'kamino-vault') return buildVault(route, request, user);
   if (route.source.kind === 'project0') return buildProject0(route, request, user);
   if (route.source.kind === 'jupiter-lend') return buildJupiterLend(route, request, user);
+  if (route.source.kind === 'perena') return buildPerena(route, request, user);
   throw new DepositError(`Hermes can't withdraw from ${route.name} yet.`, 422);
 }
 
 export async function quoteWithdrawal(request: WithdrawRequest): Promise<WithdrawQuote> {
   const { route, user, receive } = resolve(request);
+  await solFloor(route, user, receive);
   if (!receive) return quoteOwn(route, request, user);
   if (holdsToken(route)) return (await quoteHeldSwap(route, request, user, receive)).quote;
   return withSwap(route, await quoteOwn(route, request, user), receive);
@@ -845,6 +909,7 @@ export async function quoteWithdrawal(request: WithdrawRequest): Promise<Withdra
  */
 export async function buildWithdrawal(request: WithdrawRequest): Promise<WithdrawTransaction> {
   const { route, user, receive } = resolve(request);
+  await solFloor(route, user, receive);
   if (!receive) return withoutPart(await buildOwn(route, request, user));
   if (holdsToken(route)) return buildHeldSwap(route, request, user, receive);
   const exit = await buildOwn(route, request, user);

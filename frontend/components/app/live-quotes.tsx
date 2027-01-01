@@ -12,7 +12,8 @@ import { DepositAPI, type DepositQuote, type RouteQuote, type ServerRouteQuote, 
 // The API quotes the direct deposits (Jito's stake pool, Marinade, Kamino Lend, Jupiter Lend) and hands back
 // the Jupiter swaps, which this browser quotes itself: Jupiter limits requests per IP, and the API's IP is shared.
 // Each route keeps whichever path gives more of the token, the way the deposit does. Quotes refresh every 15
-// seconds while the page is in view. The best one is the route that leaves the most over the chosen horizon (a month,
+// seconds while the page is in view. A swap counts at its quote less what Hermes's own swaps of that pair and size fell
+// short on average, once there are enough. The best one is the route that leaves the most over the chosen horizon (a month,
 // six months or a year) at today's APY, once the entry cost (price impact, trading under value) and the exit cost
 // (selling back to SOL at today's price) are taken off. The shorter the horizon, the more those costs weigh.
 
@@ -83,6 +84,11 @@ async function settle(server: ServerRouteQuote, inputSymbol: string, signal: Abo
       swapError = RETRY_LATER
     }
   }
+
+  // A swap counts at what it is expected to land: its quote less what Hermes's own swaps of this pair and size fell
+  // short on average, once there are enough of them (Engine IV). A direct deposit lands what it quotes.
+  const shortfall = server.swap?.shortfallBps ?? null
+  if (swap && shortfall !== null) swap = { ...swap, outAmount: String(Number(swap.outAmount) * (1 - shortfall / 10_000)) }
 
   const direct = server.quote
   let chosen = direct ?? swap
@@ -205,6 +211,20 @@ export function horizonSuffix(horizon: Horizon): string {
   return horizon === "1y" ? "/ yr" : horizon === "6m" ? "in 6 mo" : "in 1 mo"
 }
 
+const YEAR_MS = 365 * 86_400_000
+
+/**
+ * What one unit grows to over `years` at today's APY. A vault's reward (route.reward) is a fixed amount its curator
+ * pays in, so it counts only until what's left runs out at today's pace, and as a simple rate: the lending part
+ * compounds, the reward doesn't. Today's picture, not a promise.
+ */
+export function growth(route: Pick<YieldRoute, "apy" | "reward">, years: number, now = Date.now()): number {
+  const reward = route.reward
+  if (!reward) return (1 + route.apy) ** years
+  const left = Math.max(0, (Date.parse(reward.endsAt) - now) / YEAR_MS)
+  return (1 + route.apy - reward.apy) ** years + reward.apy * Math.min(years, left)
+}
+
 /**
  * What the route leaves over the horizon at today's APY: what the deposit is worth right after entry (the live
  * quote's entry cost taken off), grown at the APY, less the exit cost of selling back at today's price. Without a
@@ -215,7 +235,7 @@ export function estimatedReturn(route: YieldRoute, amount: number, quote: RouteQ
   // known, taking 0 would read optimistic (it can even flip a short horizon positive), so the figure is pending.
   if (route.category === "liquid-staking" && route.exitCost == null) return null
   const entered = quote?.value ? Number(quote.value) : amount
-  const grown = entered * (1 + route.apy) ** horizonYears(horizon)
+  const grown = entered * growth(route, horizonYears(horizon))
   // A missing exit cost (its quote still loading) counts as none, and the dialog says so
   return grown * (1 - (route.exitCost ?? 0)) - amount
 }
@@ -265,7 +285,8 @@ export function HorizonToggle({ value, onChange, compact = false }: { value: Hor
   )
 }
 
-// The pulsing dot and countdown over the quotes, like a swap app's live indicator
+// The pulsing dot and countdown over the quotes, like a swap app's live indicator. Seen, never read out: a live region
+// here spoke every second. The routes say the best quote once instead.
 export function LiveBadge({ live, className }: { live: LiveQuotes; className?: string }) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -275,7 +296,7 @@ export function LiveBadge({ live, className }: { live: LiveQuotes; className?: s
   const loading = live.status === "loading"
   const seconds = live.nextAt ? Math.max(0, Math.ceil((live.nextAt - now) / 1000)) : null
   return (
-    <span className={cn("inline-flex items-center gap-1.5 text-micro font-medium text-muted-foreground", className)} aria-live="polite">
+    <span className={cn("inline-flex items-center gap-1.5 text-micro font-medium text-muted-foreground", className)}>
       <span className="relative flex size-2" aria-hidden="true">
         {loading && <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-75 motion-reduce:hidden" />}
         <span className="relative inline-flex size-2 rounded-full bg-success" />

@@ -1,6 +1,6 @@
+import { askHermes } from "@/lib/api/ask"
 // lib/api/move-api.ts
 
-import { getFullUrl } from "./yield-api"
 import type { DepositToken, DepositTransaction } from "./deposit-api"
 
 // Moving a position into another route. For the same token: a staking token to a staking token is one swap, anything
@@ -32,6 +32,7 @@ export interface MoveQuote {
   breakEvenDays: number | null // 0: no cost to make back. null: the new route earns less, or the token changes
   priceImpactPct: number
   routeLabels: string[]
+  beat?: { label: string; bps: number } // the next best route Hermes checked, and how much less it pays
   rentBackSol: string | null // a full exit closes the account and returns its rent
   available: string | null // lending: what can leave the old route right now
   firstKaminoDeposit: boolean // step 2 into Kamino Lend may pay one-time account rent
@@ -69,17 +70,7 @@ export interface MoveParams {
   userPublicKey: string
 }
 
-async function post<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
-  const res = await fetch(getFullUrl(path), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    signal,
-  })
-  const json = await res.json().catch(() => ({}))
-  if (!res.ok || !json?.success) throw new Error(json?.error || "Move request failed")
-  return json.data as T
-}
+const post = <T,>(path: string, body: unknown, signal?: AbortSignal) => askHermes<T>(path, body, "Move request failed", signal)
 
 export const MoveAPI = {
   quote: (params: MoveParams, signal?: AbortSignal) => post<MoveQuote>("/api/move/quote", params, signal),

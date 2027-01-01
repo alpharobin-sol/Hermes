@@ -5,28 +5,33 @@ Reading it is welcome. No license is granted to copy, modify, distribute,
 sublicense, sell or run this code, in whole or in part, without written
 permission from Hermes.
 
-Hermes, the Hermes wordmark and the Hermes mark are Hermes's own and may not be
-used without permission, except as https://www.hermesagg.xyz/brand allows: to
-write about Hermes, review it or link to it, unchanged and without suggesting
-that Hermes runs, endorses or partners with anything else.
+Hermes, the Hermes wordmark, the Hermes mark and Tala, the Hermes mascot, are
+Hermes's own and may not be used without permission, except as
+https://www.hermesagg.xyz/brand allows: to write about Hermes, review it or
+link to it, unchanged and without suggesting that Hermes runs, endorses or
+partners with anything else.
 
-The SDK in sdk/ is under the MIT License (sdk/LICENSE), so other apps can use it
-to read the Hermes public API.
+Other apps may read the Hermes public API at https://api.hermesagg.xyz as
+https://www.hermesagg.xyz/docs/api describes.
 
 Third-party parts keep their own terms:
 
 - The fonts in frontend/app/fonts and frontend/assets/fonts are under the SIL
   Open Font License 1.1 (the OFL files beside them).
 - npm dependencies are under their own licenses.
-- The ASCII art (design-system/assets/ascii, frontend/public/art,
-  frontend/assets/images and the brand kit's art) is original work: sources
-  made for Hermes with Z-Image-Turbo (Apache-2.0) from text prompts alone,
-  redrawn in characters by the scripts beside them, in Onest. Provenance is in
-  design-system/assets/ascii/README.md. The email header in
-  frontend/public/brand is a reproduction of an open access work (The
-  Metropolitan Museum of Art).
+- The artworks in frontend/public/brand and frontend/assets/images are
+  reproductions of public domain or open access works, except Tala's files in
+  frontend/public/brand/mascot (copied from design-system/assets/Mascot), which
+  are Hermes's own.
+- The ASCII artworks are drawn by Hermes from images made with Z-Image-Turbo
+  (Apache License 2.0), text prompts only. Sources and scripts are in
+  design-system/assets/ascii.
 - The protocol logos in frontend/public/protocols belong to their owners. They
   appear only to name each protocol's routes (sources in the README there).
+- CoinGecko's logos in frontend/public/brand-logos/coingecko and
+  mobile/assets/images (coingecko-on-*) belong to CoinGecko. They are the files
+  from CoinGecko's Brand Kit, unchanged, and appear only to credit CoinGecko's
+  data, as its attribution guide asks.
 
 To ask for permission, reach Hermes on X (https://x.com/Hermes_agg) or in the
 Telegram group linked from https://www.hermesagg.xyz.

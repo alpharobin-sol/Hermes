@@ -7,6 +7,7 @@ import { ExternalLink, Loader2 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { NoAnswer } from "@/lib/api/ask"
 import { DepositAPI, type DepositFinish, type DepositQuote } from "@/lib/api/deposit-api"
 import type { YieldRoute } from "@/lib/api/yield-api"
 import { formatPercent } from "@/lib/helpers/formatters"
@@ -14,12 +15,16 @@ import { explorerTxUrl } from "@/lib/network"
 import { Medallion, typeLabel } from "./rate-board"
 import { JitoRow, Notice, Row, RouteWarnings, SeamArrow, base64ToBytes } from "./deposit-dialog"
 import { RouteAlertToggle, useAlerts } from "./alerts"
-import { isDeclined, notSentText, sendAndWatch, sendSigned, useSlowWallet } from "@/lib/send-transaction"
+import { isDeclined, notSentText, sendAndWatch, sendSigned, signAllReported, useSlowWallet } from "@/lib/send-transaction"
 import { markPortfolioChanged } from "@/lib/portfolio-changed"
 import { markStep } from "@/lib/onboarding"
 import { reportUsage } from "@/lib/api/usage"
 import { QuoteStatus, ReviewTerms, STALE_SWAP_QUOTE_MS, useQuoteAge, type QuoteState } from "./review-terms"
 import { ApprovalSteps, ChangeNote, LaterText, PartWay, amountText as partAmount, stepStates, type Leg, type Phase } from "./approval-steps"
+import { PriceCheck } from "./price-check"
+import { useQuoteTracking } from "./use-quote-tracking"
+import { Spoken } from "./spoken"
+import { edgeText, routerLabel } from "@/lib/router-label"
 
 // A deposit paid with another token than the route's own (Pay with). One swap when Jupiter reaches the token the route
 // holds in the wallet (staking tokens, Jupiter Lend). Into a position, the swap and the deposit share one transaction
@@ -74,8 +79,12 @@ export function PayDialog({
   const { addHeld } = useAlerts()
 
   const [status, setStatus] = useState<Status>("quoting")
+  useQuoteTracking(open, "pay", route.id, status)
   const [quote, setQuote] = useState<DepositQuote | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // A quote Hermes never answered can be asked for again
+  const [attempt, setAttempt] = useState(0)
+  const [unanswered, setUnanswered] = useState(false)
   const [signature, setSignature] = useState<string | null>(null)
   const [step1, setStep1] = useState<string | null>(null) // the swap's signature, once it is confirmed
   const [finish, setFinish] = useState<DepositFinish | null>(null)
@@ -119,16 +128,20 @@ export function PayDialog({
       })
       .catch((err) => {
         if (err?.name === "AbortError") return
+        setUnanswered(err instanceof NoAnswer)
         setError(errorText(err))
         setStatus("error")
       })
     return () => controller.abort()
-  }, [open, route.id, amount, pay, requote])
+  }, [open, route.id, amount, pay, requote, attempt])
 
   const plan = quote?.pay ?? null
   const steps = plan?.steps ?? route.payWith?.steps ?? 1
 
   // Send one built transaction through the wallet and follow it to the chain. Null when the dialog closed first.
+  // How each send goes is reported for this deposit paid in another token, and its route (Engine IV)
+  const sendReport = { kind: "pay" as const, routeId: route.id, wallet: connected?.adapter.name }
+
   const sendAndConfirm = async (encoded: string, lastValidBlockHeight: number, confirming: Status, signal: AbortSignal, usageId?: string | null) => {
     if (!publicKey) return null
     const outcome = await sendAndWatch({
@@ -139,6 +152,7 @@ export function PayDialog({
       lastValidBlockHeight,
       signal,
       usageId,
+      report: sendReport,
       onSigned: (sig) => {
         setSignature(sig)
         setStatus(confirming)
@@ -192,7 +206,7 @@ export function PayDialog({
       const encoded = built.transactions?.length ? built.transactions : [built.transaction]
       const transactions = encoded.map((tx) => VersionedTransaction.deserialize(base64ToBytes(tx)))
       // More than one transaction is signed up front and sent in order
-      const signed = transactions.length > 1 && signAllTransactions ? await signAllTransactions(transactions) : null
+      const signed = transactions.length > 1 && signAllTransactions ? await signAllReported(signAllTransactions, transactions, sendReport) : null
       for (let i = 0; i < transactions.length; i++) {
         const last = i === transactions.length - 1
         if (!signed) {
@@ -207,7 +221,7 @@ export function PayDialog({
           continue
         }
         const raw = signed[i].serialize()
-        const sig = await sendSigned(connection, signed[i], last ? built.usageId : null)
+        const sig = await sendSigned(connection, signed[i], last ? built.usageId : null, sendReport)
         setSignature(sig)
         setStatus("step2-confirming")
         if (last) reportUsage(built.usageId, sig)
@@ -219,6 +233,8 @@ export function PayDialog({
           lastValidBlockHeight: built.lastValidBlockHeight,
           signal,
           rebroadcast: raw,
+          usageId: last ? built.usageId : null,
+          report: sendReport,
         })
         if (outcome.kind === "stopped") return
         if (outcome.kind !== "landed") throw new Error("Step 2 didn't land. Nothing was deposited.")
@@ -298,7 +314,7 @@ export function PayDialog({
   const beforeSigning = !step1 && !signature && (status === "quoting" || status === "ready" || status === "error")
   const slow = useSlowWallet(status === "signing" || status === "step2-signing")
   const position = quote?.position ?? null
-  const swapLabel = plan ? `Jupiter${plan.routeLabels.length > 0 ? ` via ${plan.routeLabels.join(" → ")}` : ""}` : ""
+  const swapLabel = plan ? routerLabel(plan.routeLabels) : ""
   const cost = plan?.cost ?? null
   // The signatures as the review shows them: the quote's before a build, the build's after
   const groups = payGroups(steps, Boolean(position))
@@ -335,10 +351,31 @@ export function PayDialog({
       ? `Deposit confirmed. ${amountText(finish?.quote.inAmount ?? quote?.inAmount ?? amount)} ${route.token} went into ${position ?? route.name} and is earning yield.`
       : `Deposit confirmed. Your ${quote?.outputToken.symbol ?? route.receipt} is in your wallet and earning yield.`
 
+  // Said to screen readers as it goes. Errors speak for themselves (Notice).
+  const spoken =
+    status === "quoting"
+      ? "Getting a quote."
+      : status === "ready" && quote
+        ? `You receive about ${amountText(quote.outAmount)} ${quote.outputToken.symbol}.`
+        : status === "signing" || status === "step2-signing"
+          ? "Approve in your wallet."
+          : status === "confirming" || status === "step2-confirming"
+            ? "Sent. Confirming."
+            : status === "finishing"
+              ? "Building step 2."
+              : status === "rent-ready" || status === "step2-ready"
+                ? "Ready to sign. Opening the account has a one-time cost, shown here."
+                : status === "success"
+                  ? doneText
+                  : ""
+  const askAgain = status === "error" && !quote && unanswered
+  const working = busy || (status === "quoting" && attempt + requote > 0)
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[452px] gap-0 rounded-card border-gilt bg-card p-1 shadow-dialog sm:max-w-[452px] [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:top-5">
         <div className="plaque-inner max-h-[calc(100dvh-4rem)] overflow-y-auto">
+          <Spoken>{spoken ?? ""}</Spoken>
           <DialogHeader className="flex-row items-start gap-3 border-b border-hairline p-5 pb-3.5 pr-12 text-left">
             <Medallion route={route} className="size-11 text-lead" />
             <div className="flex min-w-0 flex-col gap-0.5">
@@ -405,6 +442,7 @@ export function PayDialog({
             {plan && (
               <dl className="m-0 flex flex-col gap-2 text-small">
                 <Row label="Swap">{swapLabel}</Row>
+                {edgeText(plan.beat) && <Row label="Next best route">{edgeText(plan.beat)}</Row>}
                 <Row label={position ? "Swap minimum" : "Minimum received"}>
                   {amountText(plan.swapMinOut)} {plan.swapTo.symbol}
                 </Row>
@@ -412,6 +450,10 @@ export function PayDialog({
                   {plan.priceImpactPct < 0.01 ? "<0.01%" : formatPercent(plan.priceImpactPct)}
                 </Row>
                 <Row label="Slippage">{formatPercent(plan.slippageBps / 100)}</Row>
+                <PriceCheck
+                  from={{ mint: plan.token.mint, symbol: plan.token.symbol, amount: Number(plan.amount) }}
+                  to={{ mint: plan.swapTo.mint, symbol: plan.swapTo.symbol, amount: Number(plan.swapOut) }}
+                />
                 <JitoRow tipSol={plan.jitoTipSol} />
                 {cost !== null && (
                   <Row label="Cost to swap" className={cn(cost > 0.005 && "text-warning")}>
@@ -454,7 +496,7 @@ export function PayDialog({
               />
             )}
 
-            {status !== "success" && <RouteWarnings route={route} />}
+            {status !== "success" && <RouteWarnings route={route} amount={amount} />}
 
             {step1 && status !== "success" && status !== "step2-error" && (
               <Notice tone="success">
@@ -542,9 +584,15 @@ export function PayDialog({
             ) : (
               <button
                 type="button"
-                onClick={() => handleConfirm()}
-                // A failed build keeps its quote, so it can be tried again. A failed quote leaves none.
-                disabled={!quote || busy || status === "quoting" || !publicKey}
+                onClick={() => {
+                  if (working) return
+                  if (askAgain) setAttempt((n) => n + 1)
+                  else void handleConfirm()
+                }}
+                // Working on it: the button stays focused but does nothing, since turning it off would drop the keyboard out
+                // of the dialog. A failed build keeps its quote, so it can be tried again.
+                disabled={!working && ((!quote && !askAgain) || status === "quoting" || !publicKey)}
+                aria-disabled={working}
                 className="btn-primary pill-44 w-full text-body"
               >
                 {busy && <Loader2 className="size-4 animate-spin" />}
@@ -562,7 +610,7 @@ export function PayDialog({
                         ? "Approve step 2 in wallet..."
                         : status === "step2-confirming"
                           ? "Confirming step 2..."
-                          : status === "error" && quote
+                          : status === "error" && (quote || askAgain)
                             ? "Try again"
                             : status === "error"
                               ? "No quote to confirm"

@@ -1,11 +1,14 @@
 import { PublicKey } from '@solana/web3.js';
 import { StakePoolLayout, ValidatorListLayout } from '@solana/spl-stake-pool';
 import { logger } from '../utils/logger';
-import { KAMINO_MAIN_MARKET, PROJECT0_GROUP, ROUTES, RouteConfig, TOKENS } from '../registry/routes';
+import { KAMINO_MAIN_MARKET, PROJECT0_GROUP, HERMES_ROUTES, RouteConfig, TOKENS } from '../registry/routes';
 import { cached, Cached } from './cache';
 import { dbReady, pool } from './db';
-import { jupiterBase, jupiterHeaders } from './jupiter';
+import { jupiterLendGet } from './jupiter';
 import { BANK_STATES, readBank, readBankConfig } from './project0';
+import { readPrime } from './hastra';
+import { readOnre } from './onre';
+import { readPerena } from './perena';
 import { connection, http } from './rates';
 
 /**
@@ -208,7 +211,7 @@ const STAKE_ACCOUNT_SIZE = 200;
 const stakePools = cached(
   'stake pool markets',
   async () => {
-    const routes = ROUTES.filter((route) => route.source.kind === 'stake-pool');
+    const routes = HERMES_ROUTES.filter((route) => route.source.kind === 'stake-pool');
     const addresses = [...new Set(routes.map((route) => (route.source.kind === 'stake-pool' ? route.source.pool : '')))];
     const [infos, epochInfo, rent] = await Promise.all([
       accounts(addresses.map((address) => new PublicKey(address))),
@@ -458,7 +461,7 @@ function readReserve(info: { owner: PublicKey; data: Buffer }, mint?: string): K
   };
 }
 
-const kaminoRoutes = () => ROUTES.filter((route) => route.source.kind === 'kamino');
+const kaminoRoutes = () => HERMES_ROUTES.filter((route) => route.source.kind === 'kamino');
 const kaminoReserveOf = (route: RouteConfig) => (route.source.kind === 'kamino' ? route.source.reserve : '');
 
 // Keyed by reserve address: each main market reserve on chain, with its vault's balance
@@ -598,10 +601,10 @@ const NO_RESERVE = '11111111111111111111111111111111';
 const kaminoVaults = cached(
   'Kamino vault markets',
   async () => {
-    const vaults = [...new Set(ROUTES.flatMap((route) => (route.source.kind === 'kamino-vault' ? [route.source.vault] : [])))];
+    const vaults = [...new Set(HERMES_ROUTES.flatMap((route) => (route.source.kind === 'kamino-vault' ? [route.source.vault] : [])))];
     const out = new Map<string, Reading>();
     for (const vault of vaults) {
-      const route = ROUTES.find((r) => r.source.kind === 'kamino-vault' && r.source.vault === vault)!;
+      const route = HERMES_ROUTES.find((r) => r.source.kind === 'kamino-vault' && r.source.vault === vault)!;
       const [{ data: info }, { data: metrics }] = await Promise.all([
         http.get(`${KAMINO_API()}/kvaults/vaults/${vault}`),
         http.get(`${KAMINO_API()}/kvaults/vaults/${vault}/metrics`),
@@ -682,7 +685,7 @@ function rateCurve(curve: { utilization: number; rate: number }[] | null): strin
 const project0 = cached(
   'Project 0 markets',
   async () => {
-    const routes = ROUTES.filter((route) => route.source.kind === 'project0');
+    const routes = HERMES_ROUTES.filter((route) => route.source.kind === 'project0');
     const banks = routes.map((route) => (route.source.kind === 'project0' ? route.source.bank : ''));
     const infos = await accounts(banks.map((bank) => new PublicKey(bank)));
     const out = new Map<string, Reading>();
@@ -735,17 +738,15 @@ const project0 = cached(
 
 // ---------- Jupiter Lend ----------
 
-const jupiterLendBase = () => process.env.JUPITER_LEND_API_URL || jupiterBase('lend/v1');
-const jupiterLendHeaders = () => jupiterHeaders(jupiterLendBase());
 
 // Keyed by token mint: what a jl token is worth, from Jupiter Lend's earn API
 const jupiterLendEarn = cached(
   'Jupiter Lend share values',
   async () => {
-    const { data } = await http.get(`${jupiterLendBase()}/earn/tokens`, { headers: jupiterLendHeaders() });
+    const data = await jupiterLendGet('earn/tokens');
     const out = new Map<string, Reading>();
     for (const token of Array.isArray(data) ? data : []) {
-      const route = ROUTES.find((r) => r.source.kind === 'jupiter-lend' && r.source.mint === token.assetAddress);
+      const route = HERMES_ROUTES.find((r) => r.source.kind === 'jupiter-lend' && r.source.mint === token.assetAddress);
       const assets = Number(token.totalAssets);
       const supply = Number(token.totalSupply);
       if (!route || !(assets > 0) || !(supply > 0)) continue;
@@ -769,10 +770,10 @@ const jupiterLendEarn = cached(
 const jupiterLendBorrowers = cached(
   'Jupiter Lend borrowers',
   async () => {
-    const { data } = await http.get(`${jupiterLendBase()}/borrow/vaults`, { headers: jupiterLendHeaders() });
+    const data = await jupiterLendGet('borrow/vaults');
     const vaults: any[] = Array.isArray(data) ? data : [];
     const out = new Map<string, Reading>();
-    for (const route of ROUTES.filter((r) => r.source.kind === 'jupiter-lend')) {
+    for (const route of HERMES_ROUTES.filter((r) => r.source.kind === 'jupiter-lend')) {
       const mint = TOKENS[route.token].mint;
       // collateralFactor and liquidationThreshold are per mille: 800 is 80%
       const terms = vaults
@@ -801,9 +802,72 @@ const jupiterLendBorrowers = cached(
   SOURCE_OPTIONS
 );
 
+// Hastra's PRIME pool: the wYLDS in its vault against what PRIME holders are owed at the stored price. Rewards are
+// minted into the vault before a new price counts them, so the vault holds at least what PRIME is worth. The price, the
+// value PRIME compounds on, only rises.
+const hastra = cached(
+  'Hastra PRIME market',
+  async (): Promise<Reading> => {
+    const state = await readPrime(connection);
+    const owed = state.supply * state.price;
+    const source = 'the PRIME pool on chain';
+    const backing: BackingReading =
+      state.backing < owed * (1 - 0.001)
+        ? {
+            status: 'short',
+            source,
+            detail: `The PRIME pool holds ${compact(state.backing)} wYLDS, less than the ${compact(owed)} wYLDS its ${compact(state.supply)} PRIME are worth at ${state.price.toFixed(4)} wYLDS each.`,
+          }
+        : {
+            status: 'ok',
+            source,
+            detail: `The PRIME pool holds ${compact(state.backing)} wYLDS, at least the ${compact(owed)} wYLDS its ${compact(state.supply)} PRIME are worth at ${state.price.toFixed(4)} wYLDS each.`,
+          };
+    backing.mark = { value: state.price, tolerance: 1e-6, subject: 'PRIME', meaning: "PRIME's price falls only when the loans behind it lose value." };
+    return { backing, terms: { source, terms: {}, params: { price: state.price, maxStalenessS: state.maxStalenessS } } };
+  },
+  SOURCE_OPTIONS
+);
+
 // ---------- Per route ----------
 
-const SOURCES: Cached<unknown>[] = [stakePools, marinade, infinity, kaminoChain, kaminoTerms, kaminoVaults, project0, jupiterLendEarn, jupiterLendBorrowers];
+// OnRe's ONyc: its collateral (reinsurance trust accounts in Bermuda) is held off chain, which Hermes can't read. What
+// the chain shows: the USDC offer is open, and ONyc's NAV, the value it compounds on, only rises.
+const onre = cached(
+  'OnRe ONyc market',
+  async (): Promise<Reading> => {
+    const state = await readOnre(connection);
+    const source = "OnRe's market stats on chain";
+    const backing: BackingReading = {
+      status: 'ok',
+      source,
+      detail: `ONyc is worth ${state.nav.toFixed(4)} USDC each by OnRe's NAV, ${compact(state.supply)} ONyc in all. Its collateral is held off chain in a Bermuda reinsurance trust, which Hermes can't check: Hermes watches that the NAV never falls.`,
+    };
+    backing.mark = { value: state.nav, tolerance: 1e-6, subject: 'ONyc', meaning: "ONyc's NAV falls only when OnRe's reinsurance takes a loss." };
+    return { backing, terms: { source, terms: {}, params: { nav: state.nav, open: state.open ? 1 : 0, feeBps: state.feeBps } } };
+  },
+  SOURCE_OPTIONS
+);
+
+// Perena's USD*: most of what backs it (delta-neutral positions on exchanges, lending, tokenized assets) is off chain,
+// which Hermes can't check. What Hermes reads: the vault's share price, which only rises, and its fees.
+const perena = cached(
+  'Perena USD* vault',
+  async (): Promise<Reading> => {
+    const state = await readPerena(connection);
+    const source = "Perena's vault on chain";
+    const backing: BackingReading = {
+      status: 'ok',
+      source,
+      detail: `USD* is worth ${state.price.toFixed(4)} USDC each by Perena's price, ${compact(state.supply)} USD* in all. The vault holds ${compact(state.cash)} USDC itself; the rest sits in positions Perena runs, much of it off chain, which Hermes can't check: Hermes watches that the price never falls.`,
+    };
+    backing.mark = { value: state.price, tolerance: 1e-6, subject: 'USD*', meaning: "USD*'s price falls only when Perena's positions take a loss." };
+    return { backing, terms: { source, terms: {}, params: { price: state.price, mintFeeBps: state.mintFeeBps, burnFeeBps: state.burnFeeBps } } };
+  },
+  SOURCE_OPTIONS
+);
+
+const SOURCES: Cached<unknown>[] = [stakePools, marinade, infinity, kaminoChain, kaminoTerms, kaminoVaults, project0, jupiterLendEarn, jupiterLendBorrowers, hastra, onre, perena];
 
 // The readings behind a route, newest of each source within a day
 function readingsFor(route: RouteConfig): (Reading | undefined)[] {
@@ -823,6 +887,12 @@ function readingsFor(route: RouteConfig): (Reading | undefined)[] {
       return [project0.peek()?.get(source.bank)];
     case 'jupiter-lend':
       return [jupiterLendEarn.peek()?.get(source.mint), jupiterLendBorrowers.peek()?.get(source.mint)];
+    case 'hastra':
+      return [hastra.peek()];
+    case 'onre':
+      return [onre.peek()];
+    case 'perena':
+      return [perena.peek()];
     default:
       return [];
   }
@@ -998,7 +1068,7 @@ function emptyTerms(): MarketTerms {
 
 async function build(): Promise<void> {
   await loadMarks();
-  for (const route of ROUTES) {
+  for (const route of HERMES_ROUTES) {
     const readings = readingsFor(route).filter((reading): reading is Reading => !!reading);
     if (readings.length === 0) {
       snapshot.delete(route.id);

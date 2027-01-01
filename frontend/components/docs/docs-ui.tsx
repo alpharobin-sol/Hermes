@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 import { docHref, docPage } from "@/lib/docs"
 
 // The parts every Docs page is made of: its title, sections with headings from lib/docs.ts, notes, tables, steps and
-// cards. Server components, so the words are in the HTML for search engines and Herald.
+// cards. Server components, so the words are in the HTML for search engines and Tala.
 
 export const LINK = "font-medium text-teal underline underline-offset-2"
 
@@ -69,10 +69,11 @@ export function Callout({ tone = "note", children }: { tone?: "note" | "warning"
 }
 
 // A table in a frame: the head in small capitals, rows split by hairlines. Wide tables scroll inside their frame.
-export function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
+// wide: a table with four long columns keeps 640px on a phone and scrolls inside its box, so no column shrinks to a word
+export function Table({ head, rows, wide }: { head: string[]; rows: ReactNode[][]; wide?: boolean }) {
   return (
     <div className="overflow-x-auto rounded-field border border-hairline">
-      <table className="w-full border-collapse text-left text-small">
+      <table className={cn("w-full border-collapse text-left text-small", wide && "min-w-[640px] sm:min-w-0")}>
         <thead className="bg-secondary/50">
           <tr>
             {head.map((cell) => (
@@ -153,7 +154,7 @@ export function DocCard({ slug }: { slug: string }) {
 
 export function CardGrid({ slugs }: { slugs: string[] }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {slugs.map((slug) => (
         <DocCard key={slug} slug={slug} />
       ))}

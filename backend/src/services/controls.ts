@@ -1,5 +1,6 @@
 import { logger } from '../utils/logger';
 import { dbReady, pool } from './db';
+import { activeHold } from './holds';
 
 /**
  * CONTROLS
@@ -73,7 +74,8 @@ export interface Outliers {
 
 export const DEFAULT_OUTLIERS: Outliers = { enabled: true, factor: 3, minJump: 0.15, ceiling: 1 };
 
-export type BetaCaps = { SOL: number; USDC: number; USDT: number };
+// Null: no cap for that token
+export type BetaCaps = { SOL: number | null; USDC: number | null; USDT: number | null; JupUSD?: number | null };
 
 export interface GlobalControls {
   depositsPaused: boolean; // no deposit, split or Reroute is built. Withdrawals stay open.
@@ -81,7 +83,7 @@ export interface GlobalControls {
   maintenance: boolean; // deposits and live quotes off, a notice across the app. Portfolio and withdrawals stay open.
   maintenanceMessage: string | null;
   banner: Banner | null;
-  betaCaps: BetaCaps | null; // null: the defaults (BETA_DEPOSIT_CAP_SOL, 10,000 USDC and USDT)
+  betaCaps: BetaCaps | null; // null: the defaults (BETA_DEPOSIT_CAPS in registry/routes.ts)
   scoring: Scoring;
   outliers: Outliers;
 }
@@ -198,6 +200,9 @@ export function depositBlock(routeId: string, routeName: string): string | null 
   if (route.status === 'paused') {
     return route.reason ? `${routeName} deposits are paused: ${route.reason}` : `${routeName} deposits are paused for now.`;
   }
+  // The minute watch saw a sign of trouble (services/watch.ts)
+  const hold = activeHold(routeId);
+  if (hold) return `${routeName} deposits are paused: ${hold.reason}. Withdrawals stay open.`;
   return null;
 }
 

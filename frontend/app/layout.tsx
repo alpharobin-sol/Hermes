@@ -1,9 +1,9 @@
 import type React from "react"
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import localFont from "next/font/local"
 import "./globals.css"
 import "./styles/wallet-adapter.css"
-import { ThemeProvider } from "@/components/theme-provider"
+import { ThemeColor, ThemeProvider } from "@/components/theme-provider"
 import { SITE_URL } from "@/lib/site"
 
 // Two families, one job each, both self-hosted (app/fonts, SIL Open Font License). Onest sets the interface, docs,
@@ -25,10 +25,20 @@ const serif = localFont({
   adjustFontFallback: "Times New Roman",
 })
 
-const TITLE = "Hermes: Compare Live Solana Staking and Lending APYs"
+const TITLE = "Hermes: Compare Live Solana Yields"
 const DESCRIPTION =
-  "Compare live Solana staking and lending rates, what you could earn after costs, and what it takes to withdraw. A route score on every route. Deposit from your own wallet."
+  "Compare live Solana yields for SOL, USDC and JupUSD: JitoSOL, mSOL, INF, Kamino and Jupiter Lend. A Safety Score on every route. Deposit from your own wallet."
 const X_HANDLE = "@Hermes_agg"
+
+// Phones: the keyboard shrinks the page on Android (as Safari already does), so a sheet with a field (a withdrawal's
+// amount, an alert's email) rises above the keyboard instead of sitting behind it. The browser's bar takes the
+// light theme's parchment, the default; ThemeColor sets the dark theme's ink when dark is picked.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  interactiveWidget: "resizes-content",
+  themeColor: "#f7f5f0",
+}
 
 // The share image (opengraph-image.tsx, twitter-image.tsx: live top rated routes) sits next to this file, and Next adds its tags.
 // Search Console codes come from the environment, so the owner can paste them into Vercel without a code change.
@@ -51,7 +61,21 @@ export const metadata: Metadata = {
     "marginfi",
     "USDC yield Solana",
     "Solana yield aggregator",
-    "route score",
+    "best Solana yield",
+    "Solana APY comparison",
+    "SOL staking rates",
+    "INF APY",
+    "jupSOL APY",
+    "hSOL APY",
+    "Solana stablecoin yield",
+    "JupUSD yield",
+    "Nysa RWA Prime",
+    "Hastra PRIME",
+    "Kamino vs Jupiter Lend",
+    "non-custodial yield",
+    "Solana yield API",
+    "Solana MCP server",
+    "Safety Score",
   ],
   openGraph: { type: "website", url: "/", siteName: "Hermes", title: TITLE, description: DESCRIPTION, locale: "en_US" },
   twitter: { card: "summary_large_image", site: X_HANDLE, creator: X_HANDLE, title: TITLE, description: DESCRIPTION },
@@ -83,7 +107,7 @@ const STRUCTURED_DATA = {
       alternateName: ["Hermes Agg", "HermesAgg"],
       url: SITE_URL,
       logo: `${SITE_URL}/brand/icon-192.png`,
-      sameAs: ["https://x.com/Hermes_agg", "https://t.me/+I2pSaIdIykgwMDQ0"],
+      sameAs: ["https://x.com/Hermes_agg", "https://t.me/+I2pSaIdIykgwMDQ0", "https://github.com/alpharobin-sol/Hermes"],
     },
     {
       "@type": "WebSite",
@@ -120,6 +144,7 @@ export default function RootLayout({
         {/* Light is the default. Dark is a choice in Settings, not taken from the system setting, so a page never
             switches under someone mid-flow. */}
         <ThemeProvider defaultTheme="light" enableSystem={false} disableTransitionOnChange>
+          <ThemeColor />
           {/* The landing page (site) and the app (app) each bring their own header, footer and the cookie banner. The
               admin (admin.hermesagg.xyz) sets no cookie and loads no analytics, so it has no banner. */}
           {children}

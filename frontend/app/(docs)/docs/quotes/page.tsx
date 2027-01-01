@@ -37,8 +37,9 @@ export default function Quotes() {
 
       <Section slug="quotes" id="best-quote">
         <p>
-          Best after costs marks the route that leaves you the most over the length you picked. Switch 1M, 6M or 1Y over the
-          routes to see another length.
+          Best quote marks the route that leaves you the most over the length you picked, out of every route for the
+          token. It always shows, even under Top rated when it isn&apos;t top rated: check its Safety Score before you pick
+          it. Switch 1M, 6M or 1Y over the routes to see another length.
         </p>
         <Callout tone="warning">
           <p>APY is today&apos;s rate. It changes, and it is not a promise of returns.</p>
@@ -47,9 +48,12 @@ export default function Quotes() {
 
       <Section slug="quotes" id="swaps">
         <p>
-          A staking token deposit, a withdrawal back to SOL and a Reroute between staking tokens are swaps. Hermes takes
-          them from Jupiter&apos;s router and puts the transaction together itself, so it can check it before your wallet
-          sees it.
+          A staking token deposit, a withdrawal back to SOL and a Reroute between staking tokens are swaps. Hermes asks
+          two routers, Jupiter and DFlow, for each swap your wallet would sign and builds whichever pays out more. Both
+          reach Solana&apos;s pools (Orca, Raydium, Meteora and the rest). Hermes puts the transaction together itself,
+          so it can check it before your wallet sees it, whichever router won. The review names it: &ldquo;Jupiter via
+          Meteora&rdquo; or &ldquo;DFlow via Manifest&rdquo;. When the other router would have paid less, the review says how
+          much: Next best route, &ldquo;DFlow, 0.02% less&rdquo;. When both pay the same, it says nothing.
         </p>
         <Table
           head={["What Hermes does", "Why"]}
@@ -57,54 +61,16 @@ export default function Quotes() {
             ["Makes your wallet the fee payer and the only signer", "No one else can approve anything in it."],
             ["Simulates it before you sign", "A swap that would fail never reaches your wallet."],
             [
-              "Sets slippage from Jupiter's live estimate, or from what its own swaps really filled at (below), never above 0.5%",
+              "Keeps slippage tight, never above 0.5%",
               "The tighter the limit, the less a trade ahead of yours can take.",
             ],
-            ["Caps the priority fee at 0.001 SOL", "So the SOL Hermes keeps back for fees is always enough."],
+            ["Caps the priority fee at 0.0002 SOL", "About ten times what its swaps pay, so the SOL kept back for fees stays small and always enough."],
           ]}
         />
         <p>
-          Swap depth, on each staking token&apos;s route page and under the picked route on a laptop, shows what a swap costs
+          Swap depth, on each staking token&apos;s route page and under the picked route (Details on a phone), shows what a swap costs
           at six sizes from 0.1 to 10,000, buying the token with SOL and selling it back, against the token&apos;s value in
-          its pool. Hermes quotes it on Jupiter every 30 minutes.
-        </p>
-        <p>
-          Jupiter also offers swaps through its own sender and other venues. On 7 December 2026, for all ten staking tokens
-          at 1 and 10 SOL each way, they gave no more than Jupiter&apos;s router, and some of them need a second signer. Hermes
-          checks again before it adds one.
-        </p>
-      </Section>
-
-      <Section slug="quotes" id="learning">
-        <p>
-          Hermes measures every swap it builds. When the transaction lands, Hermes reads what reached your wallet and
-          compares it with the quote. It counts the gap in basis points by day, pair (SOL to JitoSOL), size and the venues
-          the swap went through, and how it was sent: through Jito, Jito then the network after 20 seconds, the network, or
-          your wallet. It keeps only those counts, never your wallet or the transaction.
-        </p>
-        <p>
-          A swap the network refuses before it goes out, because its price moved past the slippage limit, counts too. Sizes
-          are under $10, $10 to $100, $100 to $1,000, $1,000 to $10,000 and over $10,000.
-        </p>
-        <Table
-          head={["What Hermes has seen", "The slippage it sets"]}
-          rows={[
-            ["Fewer than 20 landed swaps for that pair and size", "Jupiter's live estimate, never above 0.5%"],
-            [
-              "20 or more, and under 2% refused for slippage",
-              "The most that 95 in 100 of them fell short, plus 0.05%, between 0.1% and 0.5%",
-            ],
-            [
-              "Too few at that size",
-              "The same pair's larger sizes, when they have enough. A larger swap falls short at least as much",
-            ],
-            ["2% or more refused", "Jupiter's estimate again, until refusals fall"],
-          ]}
-        />
-        <p>
-          It counts the last 30 days, so a pair that changes is learned again. A limit set too loose leaves room for a
-          trade ahead of yours, and one set too tight gets swaps refused. Hermes watches both and shows its reasons as
-          plain counts, never a model it can&apos;t explain.
+          its pool, quoted on Jupiter through the day.
         </p>
       </Section>
 
@@ -132,14 +98,13 @@ export default function Quotes() {
           ]}
         />
         <p>
-          The tip is what Jito&apos;s recent bundles paid to land (the 75th percentile), at least 0.000001 SOL and at most
-          0.0001 SOL. It goes to Jito&apos;s validators, not to Hermes, and the review shows it as MEV protection before you
+          The tip is set from what Jito&apos;s recent bundles paid to land, at most 0.0001 SOL. It goes to Jito&apos;s validators, not to Hermes, and the review shows it as MEV protection before you
           sign. On 7 December 2026 it ran from about 0.000003 to 0.0001 SOL.
         </p>
         <List>
           <li>
-            If Jito hasn&apos;t landed your swap within 20 seconds, Hermes sends it the usual way too, so a slow auction
-            never costs you the swap. The marker stays in it.
+            If Jito hasn&apos;t landed your swap quickly, Hermes sends it the usual way too, so a slow auction never costs
+            you the swap. The marker stays in it.
           </li>
           <li>If Jito can&apos;t be reached, the swap goes the usual way at once.</li>
           <li>

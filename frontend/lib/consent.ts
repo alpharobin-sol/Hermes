@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 
 // The visitor's answer to the cookie banner, kept in a first-party cookie (hermes_consent), the way consent tools keep
-// it. The one optional thing the answer turns on is Vercel Web Analytics, which counts visits without cookies of its
+// it. The one optional thing the answer turns on is Cloudflare Web Analytics, which counts visits without cookies of its
 // own. The banner's other uses (your theme, wallet, Match answers, Getting started, alerts) are things you set
 // yourself, kept in this browser's storage, which the cookie rules treat like cookies.
 //
@@ -14,7 +14,8 @@ import { useEffect, useState } from "react"
 const COOKIE = "hermes_consent"
 const EVENT = "hermes:consent"
 const OPEN_EVENT = "hermes:consent-open"
-export const CONSENT_VERSION = 1
+// 2 (14 Dec 2026): Accept All also sends Hermes what you do in the app, with your wallet's address
+export const CONSENT_VERSION = 4
 const MAX_AGE_S = 365 * 24 * 60 * 60
 
 type Source = "banner" | "settings" | "gpc"

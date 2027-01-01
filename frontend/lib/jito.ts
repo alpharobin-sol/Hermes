@@ -44,6 +44,9 @@ function base64(bytes: Uint8Array): string {
  * Send a signed transaction to Jito's block engine as a bundle of one. Resolves with its signature, or throws once
  * every region refused, failed or didn't answer.
  */
+// Jito read the transaction and said no (a 4xx other than 429), as opposed to not answering
+export class JitoRefusal extends Error {}
+
 export async function sendToJito(raw: Uint8Array): Promise<string> {
   const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "sendTransaction", params: [base64(raw), { encoding: "base64" }] })
   let last: unknown = null
@@ -63,9 +66,13 @@ export async function sendToJito(raw: Uint8Array): Promise<string> {
         current = (current + tried) % ENGINES.length
         return answer.result
       }
-      last = new Error(answer?.error?.message ?? `Jito answered ${response.status}`)
+      const message = answer?.error?.message ?? `Jito answered ${response.status}`
       // A busy region hands over to the next. Anything else Jito refuses, every region refuses alike.
-      if (response.status !== 429 && response.status < 500) break
+      if (response.status !== 429 && response.status < 500) {
+        last = new JitoRefusal(message)
+        break
+      }
+      last = new Error(message)
     } catch (err) {
       last = err
     } finally {

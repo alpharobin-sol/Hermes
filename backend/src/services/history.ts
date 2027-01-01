@@ -5,7 +5,7 @@ import { dbReady, pool } from './db';
  * HERMES HISTORY
  * Hermes records every route's rate and deposits every 10 minutes in its own Postgres (DATABASE_URL, Supabase
  * in production), so history comes from Hermes's own live reads instead of an aggregator.
- * It feeds the Safety Score's outflows, INF's APY and each stake pool's value by epoch (APYs over several epochs).
+ * It feeds the Safety Score's outflows and each token's value at the end of each epoch (APYs over several epochs).
  * Without DATABASE_URL it stays off and nothing else changes.
  * Never in the quote path: rates and quotes are live reads held in memory, and history writes run in the background.
  */
@@ -103,36 +103,17 @@ export async function depositHistory(routeId: string, since: Date): Promise<Hist
   }
 }
 
-/**
- * The route's token value from the snapshot closest to `target`, no newer than `newest`. Null when there is none.
- */
-export async function tokenValueNear(routeId: string, target: Date, newest: Date): Promise<HistoryPoint | null> {
-  if (!(await dbReady())) return null;
-  try {
-    const result = await pool!.query(
-      `select taken_at, token_value from rate_snapshots
-       where route_id = $1 and token_value is not null and taken_at <= $3
-       order by abs(extract(epoch from taken_at - $2)) limit 1`,
-      [routeId, target, newest]
-    );
-    const row = result.rows[0];
-    return row ? { at: new Date(row.taken_at).getTime(), value: Number(row.token_value) } : null;
-  } catch (error) {
-    logger.warn(`Could not read token value history for ${routeId}: ${error instanceof Error ? error.message : error}`);
-    return null;
-  }
-}
-
 export interface EpochValue {
   pool: string; // stake pool address
   epoch: number;
-  value: number; // SOL per token after that epoch's update
+  value: number; // SOL per token at the end of that epoch
 }
 
 /**
- * Record stake pools' SOL per token by epoch. A value already recorded for an epoch stays.
+ * Record stake pools' SOL per token at the end of each epoch, as each pool kept it at its next update. A value already
+ * recorded for an epoch stays.
  */
-export async function recordEpochValues(rows: EpochValue[]): Promise<boolean> {
+export async function recordEpochEnds(rows: EpochValue[]): Promise<boolean> {
   if (rows.length === 0 || !(await dbReady())) return false;
   const values: unknown[] = [];
   const placeholders = rows.map((row, i) => {
@@ -141,36 +122,52 @@ export async function recordEpochValues(rows: EpochValue[]): Promise<boolean> {
   });
   try {
     await pool!.query(
-      `insert into stake_pool_epochs (pool, epoch, token_value) values ${placeholders.join(', ')} on conflict do nothing`,
+      `insert into stake_pool_epoch_ends (pool, epoch, token_value) values ${placeholders.join(', ')} on conflict do nothing`,
       values
     );
     return true;
   } catch (error) {
-    logger.warn(`Could not record stake pool epochs: ${error instanceof Error ? error.message : error}`);
+    logger.warn(`Could not record stake pool epoch ends: ${error instanceof Error ? error.message : error}`);
     return false;
   }
 }
 
+// Snapshots run every 10 minutes: the last one before an epoch ends is at most that old, unless Hermes was down
+const EPOCH_END_READING_S = 30 * 60;
+
 /**
- * Each stake pool's SOL per token for the last `epochs` epochs Hermes recorded, by pool then epoch. Null when history
- * is off or unreachable.
+ * A route's token value at the end of each epoch, by epoch: the stake pool's own record of it when Hermes kept one
+ * (`stakePool`), else Hermes's last reading before the epoch ended (`at`, when the next epoch began), no more than 30
+ * minutes before. Epochs with neither are left out. Null when history is off or unreachable.
  */
-export async function recentEpochValues(epochs: number): Promise<Map<string, Map<number, number>> | null> {
+export async function epochEndValues(
+  routeId: string,
+  stakePool: string | null,
+  ends: { epoch: number; at: Date }[]
+): Promise<Map<number, number> | null> {
+  if (ends.length === 0) return new Map();
   if (!(await dbReady())) return null;
   try {
     const result = await pool!.query(
-      `select pool, epoch, token_value from stake_pool_epochs
-       where epoch >= (select max(epoch) from stake_pool_epochs) - $1`,
-      [epochs]
+      `select b.epoch, coalesce(e.token_value, s.token_value) as value
+       from unnest($2::int[], $3::timestamptz[]) as b(epoch, ends_at)
+       left join stake_pool_epoch_ends e on e.pool = $4 and e.epoch = b.epoch
+       left join lateral (
+         select token_value from rate_snapshots
+         where route_id = $1 and token_value is not null
+           and taken_at <= b.ends_at and taken_at > b.ends_at - make_interval(secs => $5)
+         order by taken_at desc limit 1
+       ) s on true`,
+      [routeId, ends.map((end) => end.epoch), ends.map((end) => end.at), stakePool, EPOCH_END_READING_S]
     );
-    const byPool = new Map<string, Map<number, number>>();
+    const values = new Map<number, number>();
     for (const row of result.rows) {
-      if (!byPool.has(row.pool)) byPool.set(row.pool, new Map());
-      byPool.get(row.pool)!.set(Number(row.epoch), Number(row.token_value));
+      const value = Number(row.value);
+      if (row.value !== null && value > 0) values.set(Number(row.epoch), value);
     }
-    return byPool;
+    return values;
   } catch (error) {
-    logger.warn(`Could not read stake pool epochs: ${error instanceof Error ? error.message : error}`);
+    logger.warn(`Could not read epoch end values for ${routeId}: ${error instanceof Error ? error.message : error}`);
     return null;
   }
 }
@@ -217,6 +214,7 @@ export interface RoutePoint {
   apy: number; // decimal, the bin's median reading
   tvlUsd: number;
   deposits: number | null; // in the route's token
+  score: number | null; // the bin's lowest Safety Score, null while the route had none
 }
 
 export interface RouteHistory {
@@ -233,7 +231,7 @@ const HISTORY_TTL_MS = 10 * 60 * 1000; // a new snapshot lands every 10 minutes
 const historyCache = new Map<string, { at: number; value: RouteHistory }>();
 
 /**
- * A route's APY, TVL and deposits over the last 7, 30 or 90 days, for the app's chart. Public: rates only, no one's
+ * A route's APY, TVL, deposits and Safety Score over the last 7, 30 or 90 days, for the app's chart and the public API. Public: rates only, no one's
  * data. Kept 10 minutes per route and range. Null when history is off or unreachable.
  */
 export async function routeHistory(routeId: string, days: HistoryRange): Promise<RouteHistory | null> {
@@ -248,7 +246,8 @@ export async function routeHistory(routeId: string, days: HistoryRange): Promise
         `select date_bin($3::interval, taken_at, timestamptz '2020-01-01') as at,
                 percentile_cont(0.5) within group (order by apy) as apy,
                 percentile_cont(0.5) within group (order by tvl_usd) as tvl,
-                percentile_cont(0.5) within group (order by deposits) as deposits
+                percentile_cont(0.5) within group (order by deposits) as deposits,
+                min(safety_score) as score
          from rate_snapshots
          where route_id = $1 and taken_at > now() - ($2::int * interval '1 day')
          group by 1 order by 1`,
@@ -265,12 +264,80 @@ export async function routeHistory(routeId: string, days: HistoryRange): Promise
         apy: Number(row.apy),
         tvlUsd: Number(row.tvl),
         deposits: row.deposits === null ? null : Number(row.deposits),
+        score: row.score === null ? null : Number(row.score),
       })),
     };
     historyCache.set(key, { at: Date.now(), value });
     return value;
   } catch (error) {
     logger.warn(`Could not read the history of ${routeId}: ${error instanceof Error ? error.message : error}`);
+    return null;
+  }
+}
+
+// The minute watch began recording signs on 12 Dec 2026 (services/watch.ts): an empty list before then means unknown,
+// not quiet.
+export const WATCH_SINCE = '2026-12-12T00:00:00.000Z';
+
+export interface RouteWatchEvent {
+  at: string; // when the watch first saw it
+  until: string | null; // when it cleared or was lifted, null while it lasts
+  kind: string;
+  title: string; // the same words the route shows while the sign lasts
+  hold: boolean; // it paused new deposits
+}
+
+/**
+ * The watch's signs on one route over the last 7, 30 or 90 days, for the app's chart: what Hermes saw and whether it
+ * paused deposits, never the lines it uses. Exposure signs come from tokens elsewhere on Solana. Null when history is off.
+ */
+export async function routeWatchHistory(routeId: string, days: HistoryRange): Promise<RouteWatchEvent[] | null> {
+  if (!(await dbReady())) return null;
+  try {
+    const result = await pool!.query(
+      `select kind, title, hold, first_at, last_at, cleared_at from watch_events
+       where route_id = $1 and last_at > now() - ($2::int * interval '1 day') order by first_at desc limit 50`,
+      [routeId, days]
+    );
+    // A sign ends when an operator lifts it, or as the watch ends it: a day after its last reading (an hour for collateral)
+    const now = Date.now();
+    return result.rows.reverse().map((row) => {
+      const ends = new Date(row.last_at).getTime() + (row.kind === 'collateral' ? 3_600_000 : 86_400_000);
+      const until = row.cleared_at ? new Date(row.cleared_at).getTime() : ends <= now ? ends : null;
+      return {
+        at: new Date(row.first_at).toISOString(),
+        until: until == null ? null : new Date(until).toISOString(),
+        kind: String(row.kind),
+        title: String(row.title),
+        hold: !!row.hold,
+      };
+    });
+  } catch (error) {
+    logger.warn(`Could not read the watch history of ${routeId}: ${error instanceof Error ? error.message : error}`);
+    return null;
+  }
+}
+
+export const HISTORY_BINS = BINS;
+
+/**
+ * A staking token's value in its pool (SOL per token) over the last 7, 30 or 90 days, one median per bin (an hour, 6
+ * hours or a day), for a staking token's market price against its value. Null when history is off or unreachable.
+ */
+export async function tokenValueSeries(routeId: string, days: HistoryRange): Promise<{ at: number; value: number }[] | null> {
+  if (!(await dbReady())) return null;
+  try {
+    const result = await pool!.query(
+      `select date_bin($3::interval, taken_at, timestamptz '2020-01-01') as at,
+              percentile_cont(0.5) within group (order by token_value) as value
+       from rate_snapshots
+       where route_id = $1 and token_value is not null and taken_at > now() - ($2::int * interval '1 day')
+       group by 1 order by 1`,
+      [routeId, days, BINS[days]]
+    );
+    return result.rows.map((row) => ({ at: new Date(row.at).getTime(), value: Number(row.value) }));
+  } catch (error) {
+    logger.warn(`Could not read the value history of ${routeId}: ${error instanceof Error ? error.message : error}`);
     return null;
   }
 }

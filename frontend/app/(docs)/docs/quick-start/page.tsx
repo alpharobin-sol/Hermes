@@ -14,9 +14,11 @@ export default function QuickStart() {
       <Section slug="quick-start" id="steps">
         <Steps
           items={[
-            <p key="token">Pick a token: SOL or USDC.</p>,
+            <p key="token">Pick a token: SOL, USDC or JupUSD.</p>,
             <p key="route">
-              Pick a route. Top rated shows routes with a Route score of 80 or more. Switch to All routes to see the rest,
+              Pick a route. Top rated shows routes with a Safety Score of 80 or more, plus the token&apos;s best APY (or best
+              quote once you type an amount) when that route isn&apos;t top rated, with a line under the list saying so.
+              Switch to All routes to see the rest,
               or sort by{" "}
               <Link href="/docs/match" className={LINK}>
                 Match
@@ -46,7 +48,7 @@ export default function QuickStart() {
       <Section slug="quick-start" id="getting-started">
         <p>
           The first time you open the app, Getting started walks you through four steps: connect your wallet, learn the
-          Route score with a short tour of the page, make a small deposit and turn on alerts.
+          Safety Score with a short tour of the page, make a small deposit and turn on alerts.
         </p>
         <p>
           Each step shows about how long it takes on your device and ticks itself once you have done it. Close it for now

@@ -1,5 +1,4 @@
-import { readFile } from "node:fs/promises"
-import { join } from "node:path"
+import { readAsset } from "@/lib/asset-file"
 
 // What every share image shares: the seated Hermes drawn in characters (original, design-system/assets/ascii), the
 // site's fonts as static files (the image renderer can't load web fonts or variable fonts) and the parchment lockup
@@ -14,11 +13,11 @@ export const OG = {
 }
 
 export const ogFiles = Promise.all([
-  readFile(join(process.cwd(), "assets/fonts/SourceSerif4Display-500.ttf")),
-  readFile(join(process.cwd(), "assets/fonts/Onest-600.ttf")),
-  readFile(join(process.cwd(), "assets/fonts/Onest-400.ttf")),
-  readFile(join(process.cwd(), "assets/images/hermes-og.jpg")),
-  readFile(join(process.cwd(), "public/brand/hermes-wordmark-dark.svg")),
+  readAsset("assets/fonts/SourceSerif4Display-500.ttf"),
+  readAsset("assets/fonts/Onest-600.ttf"),
+  readAsset("assets/fonts/Onest-400.ttf"),
+  readAsset("assets/images/hermes-og.jpg"),
+  readAsset("public/brand/hermes-wordmark-dark.svg"),
 ]).then(([serif, onestSemi, onest, art, wordmark]) => ({
   fonts: [
     { name: "Source Serif", data: serif, weight: 500 as const, style: "normal" as const },

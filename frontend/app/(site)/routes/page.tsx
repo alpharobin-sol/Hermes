@@ -9,20 +9,21 @@ import { typeLabel } from "@/lib/route-copy"
 import { RoutesTable } from "@/components/site/routes-table"
 
 // Every route Hermes deposits into, by token, each opening its own page. Facts first: how many, how many top rated,
-// when they were read. Then Compare's own rows. Live on the server, refreshed at most once a minute. If the API is
+// when they were read. Then Compare's own rows. Live on the server, refreshed at most every 15 minutes. If the API is
 // down the page says so and shows no figures.
-export const revalidate = 60
+export const revalidate = 900
 
 export const metadata: Metadata = {
-  title: "Solana Yield Routes: Live Staking and Lending APYs · Hermes",
+  title: "Solana Yield Routes: Live APYs and Safety Scores · Hermes",
   description:
-    "Every Solana staking and lending route Hermes deposits into, for SOL and USDC, with today's APY, what it leaves after costs and a Route score from live data.",
+    "Every Solana yield route Hermes deposits into, for SOL, USDC and JupUSD, with today's APY, what it leaves after costs and a Safety Score from live data.",
   alternates: { canonical: "/routes" },
 }
 
 const TOKENS = [
   { symbol: "SOL", icon: "/brand-logos/solanaTokenMark.svg" },
   { symbol: "USDC", icon: "/brand-logos/usdcLogoMark.svg" },
+  { symbol: "JupUSD", icon: "/brand-logos/jupusdLogoMark.png" },
 ]
 
 const bySafety = (a: YieldRoute, b: YieldRoute) => (b.safety?.score ?? -1) - (a.safety?.score ?? -1) || b.apy - a.apy
@@ -36,7 +37,7 @@ function kinds(routes: YieldRoute[]): string {
 
 async function liveRoutes(): Promise<YieldRoute[] | null> {
   try {
-    const routes = await YieldAPI.getRoutes(undefined, { revalidate: 60, signal: AbortSignal.timeout(10_000) })
+    const routes = await YieldAPI.getRoutes(undefined, { revalidate: 900, signal: AbortSignal.timeout(10_000) })
     return routes.length > 0 ? routes : null
   } catch {
     return null
@@ -58,8 +59,8 @@ export default async function RoutesIndex() {
           <span className="eyebrow">Routes</span>
           <h1 className="text-balance font-display text-display font-medium md:text-display-lg">Every route, with the facts first.</h1>
           <p className="text-body text-muted-foreground md:text-lead">
-            The staking and lending routes Hermes deposits into, with today&apos;s APY, what one token would leave after a
-            year, the Route score and the exit. Open one for every part of its score and what can go wrong.
+            Every Solana yield route Hermes deposits into, with today&apos;s APY, what one token would leave after a
+            year, the Safety Score and the exit. Open one for every part of its score and what can go wrong.
           </p>
         </div>
         {routes && (
@@ -102,7 +103,7 @@ export default async function RoutesIndex() {
             </section>
           ))}
           <p className="m-0 max-w-[720px] text-small text-muted-foreground">
-            Sorted by Route score, then APY. Projected net is one token held a year at today&apos;s APY, with today&apos;s
+            Sorted by Safety Score, then APY. Projected net is one token held a year at today&apos;s APY, with today&apos;s
             exit cost taken off and no entry swap counted. The score doesn&apos;t count smart contract bugs or a sudden
             depeg.
           </p>

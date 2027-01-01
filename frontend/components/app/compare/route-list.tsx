@@ -8,15 +8,17 @@ import type { YieldRoute } from "@/lib/api/yield-api"
 import { exitStat, typeLabel, withdrawablePercent } from "@/lib/route-copy"
 import { routePaused } from "@/lib/top-rated"
 import { HORIZONS, LiveBadge, type Horizon, type LiveQuotes } from "../live-quotes"
-import { Medallion, boardBest, formatApy } from "../rate-board"
-import { SCORE_EXCLUDES_SHORT, SortToggle, ViewToggle, showAllLabel, type SortBy, type View } from "../safety"
+import { BestQuoteSpoken, Medallion, boardBest, formatApy } from "../rate-board"
+import { radioKeys, radioTab } from "../spoken"
+import { SCORE_EXCLUDES_SHORT, SortToggle, ViewToggle, isTopRated, showAllLabel, type SortBy, type View } from "../safety"
 import { MatchChip, MatchNote, type MatchPrefs } from "../match"
 import { SplitToggle, type SplitState } from "../split"
+import { isPhoneLayout } from "./compare-url"
 import { NetText, ScoreFigure, dataAge, projectedNet, useNow, type NetFigure } from "./figures"
 
 // Every route for the token in the view, as one list: no cap, no "show more". A row reads left to right the way the
 // decision runs: what the route is, what it pays today, what this deposit would leave over the horizon after costs,
-// its Route score with the risk level in words, how easily money leaves, and how old the reading is. Below 576px of
+// its Safety Score with the risk level in words, how easily money leaves, and how old the reading is. Below 576px of
 // list (phones, a narrow column) a row folds to two lines and keeps the two figures apart.
 
 export const ROUTE_GRID =
@@ -70,8 +72,11 @@ export function RouteList({
   className?: string
 }) {
   const now = useNow()
-  const { quoted, best } = boardBest(routes, amount, live, horizon, match)
-  const bestLabel = quoted ? "Best after costs" : match ? "Best match" : "Highest APY"
+  const { best } = boardBest(routes, amount, live, horizon, match)
+  const bestLabel = "Best quote"
+  // The best route shows in Top rated even when it isn't top rated (the page adds it), so say so under the list
+  const pinned = !match && view === "top-rated" && best && !isTopRated(best) ? best : null
+  const nonePicked = !routes.some((route) => route.id === selectedId)
   const hidden = totalForToken - routes.length
   const horizonLong = HORIZONS.find((h) => h.value === horizon)!.long
 
@@ -177,10 +182,13 @@ export function RouteList({
           {/* Column heads, once the list is wide enough for columns */}
           <RouteColumnHeads amount={amount} horizonLong={horizonLong} className="pe-9 md:pe-9 lg:pe-5" />
 
-          <div role="radiogroup" aria-label={`${token} routes`} data-tour="routes" className="flex flex-col">
-            {routes.map((route) => (
+          <BestQuoteSpoken token={token} amount={amount} horizon={horizon} best={best} live={live} />
+          {/* The arrows only move here: on a phone picking a route opens it, so Enter or a tap does that */}
+          <div role="radiogroup" onKeyDown={(event) => radioKeys(event, !isPhoneLayout())} aria-label={`${token} routes`} data-tour="routes" className="flex flex-col">
+            {routes.map((route, index) => (
               <RouteRow
                 key={route.id}
+                tabIndex={radioTab(route.id === selectedId, index, nonePicked)}
                 route={route}
                 tag={route === best ? bestLabel : null}
                 net={projectedNet(route, amount, live.byRoute[route.id], horizon)}
@@ -192,8 +200,9 @@ export function RouteList({
             ))}
           </div>
 
-          {hidden > 0 && (
+          {(hidden > 0 || pinned) && (
             <p className="border-t border-hairline px-4 py-3 text-small text-muted-foreground md:px-5">
+              {pinned && `${pinned.name} isn't top rated. It shows as the best quote. `}
               {match ? (
                 <>
                   {hidden} more {hidden === 1 ? "route doesn't" : "routes don't"} fit your answers.{" "}
@@ -203,7 +212,7 @@ export function RouteList({
                 </>
               ) : (
                 <>
-                  {hidden} more {hidden === 1 ? "route isn't" : "routes aren't"} top rated.{" "}
+                  {hidden > 0 && <>{hidden} more {hidden === 1 ? "route isn't" : "routes aren't"} top rated. </>}
                   <button type="button" onClick={() => onView("all")} className="font-medium text-teal underline underline-offset-2">
                     Show all routes
                   </button>
@@ -219,6 +228,7 @@ export function RouteList({
 
 function RouteRow({
   route,
+  tabIndex,
   tag,
   net,
   selected,
@@ -227,6 +237,7 @@ function RouteRow({
   onSelect,
 }: {
   route: YieldRoute
+  tabIndex: number
   tag: string | null
   net: NetFigure
   selected: boolean
@@ -239,6 +250,7 @@ function RouteRow({
       type="button"
       role="radio"
       aria-checked={selected}
+      tabIndex={tabIndex}
       onClick={onSelect}
       className={cn(
         GRID,
@@ -293,7 +305,7 @@ export function RouteCells({
             {/* Narrow: the score joins this line; wide lists give it a column */}
             <span className="@xl:hidden">
               {" · "}
-              {route.safety ? `Route score ${route.safety.score}` : "Not scored"}
+              {route.safety ? `Safety\u00a0Score\u00a0${route.safety.score}` : "Not scored"}
             </span>
           </span>
         </span>
@@ -364,7 +376,7 @@ export function RouteColumnHeads({ amount, horizonLong, className }: { amount: n
         </span>
       </span>
       <span className="flex flex-col [grid-area:score]">
-        <span className="label-caps">Route score</span>
+        <span className="label-caps">Safety Score</span>
         <span className="text-micro text-muted-foreground">{SCORE_EXCLUDES_SHORT}</span>
       </span>
       <span className="label-caps hidden [grid-area:exit] @3xl:block">Exit</span>
@@ -396,6 +408,8 @@ export function RouteLinkRow({
   return (
     <Link
       href={href}
+      // A prefetch regenerates a stale page, so a list of routes would rebuild each page it shows
+      prefetch={false}
       onClick={onOpen}
       className={cn(GRID, "relative w-full border-b border-row-line px-4 py-3.5 pe-9 text-left transition-colors duration-150 last:border-b-0 hover:bg-plate md:px-5 md:pe-10")}
     >

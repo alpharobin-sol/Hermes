@@ -10,10 +10,14 @@ import {
   VersionedTransaction,
 } from '@solana/web3.js';
 import { logger } from '../utils/logger';
+import { MAX_COMPUTE_UNITS, PRIORITY_FEE_CAP_LAMPORTS } from './compute-budget';
 import { DepositError, SimulationError } from './errors';
+import { feeSol, lacksSol, noSolError } from './fee-sol';
+import { carriesMark, markInstruction, markOn } from './hermes-mark';
 import { DONT_FRONT, mevProtection, tipInstruction, tipLamports } from './jito';
 import { createJupiterClient, JupiterLane } from './jupiter';
-import { expectSwap, inputSize, learnedSlippageBps, swapSize } from './fills';
+import { dflowBuild, dflowOut } from './dflow';
+import { expectSwap, feeLevels, inputSize, learnedSlippageBps, SwapFee, swapSize } from './fills';
 
 /**
  * SWAP ROUTER (Engine II, 7 Dec 2026)
@@ -24,10 +28,13 @@ import { expectSwap, inputSize, learnedSlippageBps, swapSize } from './fills';
  * together itself, so Hermes:
  * - makes the user the fee payer and the only signer, and checks it on the finished transaction
  * - simulates it before the wallet sees it, and sets the compute limit from that simulation
- * - caps the priority fee at 0.001 SOL (the SOL hold-back counts on that cap)
+ * - caps the priority fee at 0.0002 SOL (the SOL hold-back counts on that cap), at Jupiter's `high` level, or its
+ *   `veryHigh` level while Hermes's own swaps sent the usual way land slowly or not at all (Engine IV, fills.ts)
  * - takes Jupiter's real-time slippage estimate, never looser than 0.5% (the fixed figure Hermes used before)
  * - adds a small Jito tip carrying Jito's DontFront marker, so the browser can send it through Jito's block engine,
  *   where no one may bundle a trade in front of it (services/jito.ts)
+ *
+ * A second router, DFlow, is asked too for every swap a wallet will sign (services/dflow.ts).
  *
  * Why not `/order`, Jupiter's meta-aggregator (its router, DFlow, OKX and JupiterZ): measured on 7 Dec for all ten
  * staking tokens, in and out at 1 and 10 SOL, with JupiterZ excluded, it picked Jupiter's own router every time and
@@ -37,8 +44,10 @@ import { expectSwap, inputSize, learnedSlippageBps, swapSize } from './fills';
 
 const MAX_SLIPPAGE_BPS = 50;
 const FIXED_SLIPPAGE_BPS = 50;
-export const MAX_PRIORITY_FEE_LAMPORTS = 1_000_000; // 0.001 SOL
-export const MAX_COMPUTE_UNITS = 1_400_000;
+// 0.0002 SOL, the cap every transaction Hermes builds shares (0.001 SOL until 11 Dec 2026, when Hermes's swaps paid
+// 0.000013 to 0.000021 SOL in priority fees)
+export const MAX_PRIORITY_FEE_LAMPORTS = PRIORITY_FEE_CAP_LAMPORTS;
+export { MAX_COMPUTE_UNITS };
 // A quote with no wallet still needs a taker on /build. The system program's address stands in: nothing is built for it.
 const QUOTE_TAKER = '11111111111111111111111111111111';
 
@@ -80,7 +89,10 @@ export interface SwapQuote {
   slippageBps: number;
   priceImpactPct: number; // in percent
   routeLabels: string[];
+  // The other router's price for the same swap, when Hermes asked it: what the next best route Hermes checked would pay
+  alt: { label: string; outAmount: bigint } | null;
   tipLamports: number; // the Jito tip a build adds, 0 for a quote no wallet will sign (swap depth)
+  fee: SwapFee | null; // the fee levels it was quoted at, null for a background quote
   build: BuildResponse;
 }
 
@@ -102,14 +114,18 @@ export async function quoteSwap(
   options: { taker?: string; lane?: JupiterLane; slippage?: 'rtse' | 'fixed'; maxAccounts?: number } = {}
 ): Promise<SwapQuote> {
   const lane = options.lane ?? 'user';
+  // The fee levels from how Hermes's own swaps landed (Engine IV): Jupiter's priority fee level and Jito's tip percentile
+  const levels = lane === 'user' ? await feeLevels() : null;
+  const protect = lane === 'user' && mevProtection();
   // A swap a wallet may sign carries a Jito tip. Read now, so the quote shows the tip its build will pay.
-  const tip = lane === 'user' && mevProtection() ? tipLamports() : Promise.resolve(0);
+  const tip = protect ? tipLamports(levels?.tip) : Promise.resolve(0);
+  const fee: SwapFee | null = levels ? { cu: levels.cu, tip: protect ? levels.tip : null } : null;
   const params = {
     inputMint,
     outputMint,
     amount: amount.toString(),
     taker: options.taker ?? QUOTE_TAKER,
-    computeUnitPricePercentile: 'high',
+    computeUnitPricePercentile: levels?.cu ?? 'high',
     // A swap that shares its transaction with a deposit or a withdrawal (Engine III) asks for a route with fewer
     // accounts, so both fit in Solana's 1,232 bytes
     ...(options.maxAccounts ? { maxAccounts: options.maxAccounts } : {}),
@@ -121,6 +137,12 @@ export async function quoteSwap(
   let size = learns ? await inputSize(inputMint, amount) : null;
   let learned = size ? await learnedSlippageBps(inputMint, outputMint, size, MAX_SLIPPAGE_BPS) : null;
   const build = (slippageBps: number | 'rtse') => clients[lane].get<BuildResponse>('/build', { params: { ...params, slippageBps } });
+  // DFlow's price, asked alongside Jupiter's build (services/dflow.ts): for a swap a wallet will sign, to build the better
+  // route, and for a quote a wallet reviews, to say what the next best route would pay
+  const asksDflow = signed && !options.maxAccounts;
+  const dflowPrice = lane === 'user' && !options.maxAccounts ? dflowOut(inputMint, outputMint, amount) : Promise.resolve(null);
+  const jupiterOut = (d: BuildResponse) => BigInt(d.outAmount);
+  let alt: SwapQuote['alt'] = null;
   let { data } = await build(learned ?? (options.slippage === 'rtse' ? 'rtse' : FIXED_SLIPPAGE_BPS));
   // The estimate looser than Hermes allows: build again at the cap
   if (learned === null && options.slippage === 'rtse' && Number(data?.slippageBps) > MAX_SLIPPAGE_BPS) {
@@ -137,6 +159,18 @@ export async function quoteSwap(
       else learned = null;
     }
   }
+  // A second router (services/dflow.ts): DFlow's route at the same slippage, taken only when it pays out more and its
+  // minimum is no lower. A swap sharing its transaction (maxAccounts) stays on Jupiter, whose route sizes are measured.
+  // Its instructions are fetched only when its price beat Jupiter's, so a swap Jupiter wins waits on nothing more.
+  const dflowQuoted = await dflowPrice;
+  if (dflowQuoted !== null && dflowQuoted > 0n) alt = { label: 'DFlow', outAmount: dflowQuoted };
+  if (asksDflow && (dflowQuoted ?? 0n) > jupiterOut(data)) {
+    const other = await dflowBuild(inputMint, outputMint, amount, options.taker!, Number(data.slippageBps), levels?.cu ?? 'high', MAX_PRIORITY_FEE_LAMPORTS);
+    if (other && BigInt(other.outAmount) > jupiterOut(data) && BigInt(other.otherAmountThreshold) >= BigInt(data.otherAmountThreshold)) {
+      alt = { label: 'Jupiter', outAmount: jupiterOut(data) };
+      data = other as unknown as BuildResponse;
+    }
+  }
   const quote: SwapQuote = {
     inputMint,
     outputMint,
@@ -147,12 +181,20 @@ export async function quoteSwap(
     slippageBps: Number(data.slippageBps),
     priceImpactPct: Math.abs(Number(data.priceImpactPct)) * 100,
     routeLabels: (data.routePlan || []).map((step) => step.swapInfo?.label).filter((label): label is string => !!label),
+    alt,
     tipLamports: await tip,
+    fee,
     build: data,
   };
-  // Kept a few minutes, so what this swap really fills at can be measured once its transaction lands
+  // Kept a few minutes, so what this swap really fills at, and how it lands, can be measured once its transaction does
   if (signed) {
-    expectSwap(data.swapInstruction, quote, size ?? (await swapSize(inputMint, outputMint, quote.inAmount, quote.outAmount)), learned !== null);
+    expectSwap(
+      data.swapInstruction,
+      quote,
+      size ?? (await swapSize(inputMint, outputMint, quote.inAmount, quote.outAmount)),
+      learned !== null,
+      fee
+    );
   }
   return quote;
 }
@@ -235,7 +277,7 @@ export async function buildSwap(
   quote: SwapQuote,
   connection: Connection,
   describe: (logs: string[]) => string,
-  extra: { after?: TransactionInstruction[] } = {}
+  extra: { after?: TransactionInstruction[]; smallerRoute?: boolean } = {}
 ): Promise<BuiltSwap> {
   if (!quote.taker) throw new Error('a swap is built only from a quote with its taker');
   const user = new PublicKey(quote.taker);
@@ -254,8 +296,10 @@ export async function buildSwap(
   const inTables = new Set(Object.values(build.addressesByLookupTableAddress ?? {}).flat());
   let tip = quote.tipLamports > 0 ? await tipInstruction(user, quote.tipLamports, inTables) : null;
   const recentBlockhash = bs58.encode(Uint8Array.from(build.blockhashWithMetadata.blockhash));
-  const price = unitPrice(build.computeBudgetInstructions);
+  let price = unitPrice(build.computeBudgetInstructions);
 
+  // `mark`: Hermes's mark (services/hermes-mark.ts) in place of the tip, for a swap that goes without one
+  let mark = false;
   const assemble = (limit: number, microLamports: number) => {
     const message = new TransactionMessage({
       payerKey: user,
@@ -264,10 +308,17 @@ export async function buildSwap(
         ComputeBudgetProgram.setComputeUnitLimit({ units: limit }),
         ...(microLamports > 0 ? [ComputeBudgetProgram.setComputeUnitPrice({ microLamports })] : []),
         ...body,
-        ...(tip ? [tip] : []),
+        ...(tip ? [tip] : mark ? [markInstruction(user)] : []),
       ],
     }).compileToV0Message(tables);
     return new VersionedTransaction(message);
+  };
+  // Without the tip the swap carries Hermes's mark instead, when the mark still fits
+  const markWithoutTip = () => {
+    mark = false;
+    if (tip || !markOn() || carriesMark(body)) return;
+    mark = true;
+    if (!fits(assemble(MAX_COMPUTE_UNITS, price))) mark = false;
   };
 
   // Simulate with room to spare, then set the limit from what the swap used. The tip and its marker take about 80
@@ -279,10 +330,30 @@ export async function buildSwap(
     trial = assemble(MAX_COMPUTE_UNITS, price);
   }
   if (!fits(trial)) throw new DepositError('This swap route is too large for one transaction. Try again shortly or try a smaller amount.', 502);
-  const simulation = await connection.simulateTransaction(trial, { sigVerify: false, replaceRecentBlockhash: true });
+  markWithoutTip();
+  // Too large for the tip and for Hermes's mark, so nothing on chain would show it as Hermes's: ask Jupiter for a route
+  // with fewer accounts, and take it only when it gives the user at least as much, at least as surely
+  if (!tip && !mark && markOn() && !carriesMark(body) && !extra.smallerRoute) {
+    const smaller = await smallerRoute(quote);
+    if (smaller) return buildSwap(smaller, connection, describe, { ...extra, smallerRoute: true });
+    logger.warn(`Swap built without a mark (${quote.inputMint} -> ${quote.outputMint}): no smaller route as good`);
+  }
+  trial = assemble(MAX_COMPUTE_UNITS, price);
+  let simulation = await connection.simulateTransaction(trial, { sigVerify: false, replaceRecentBlockhash: true });
+  // A wallet short of SOL for the fee tries once more with the base fee alone: no priority fee and no Jito tip, so the
+  // swap goes the usual way, a little slower in a busy block, rather than not at all (services/fee-sol.ts)
+  if (simulation.value.err && lacksSol(simulation.value.err, simulation.value.logs) && (price > 0 || tip)) {
+    logger.warn(`Swap short of SOL for its fees (${quote.inputMint} -> ${quote.outputMint}): trying the base fee alone`);
+    price = 0;
+    tip = null;
+    markWithoutTip();
+    trial = assemble(MAX_COMPUTE_UNITS, 0);
+    simulation = await connection.simulateTransaction(trial, { sigVerify: false, replaceRecentBlockhash: true });
+  }
   if (simulation.value.err) {
     const logs = simulation.value.logs ?? [];
     logger.warn(`Swap failed simulation (${quote.inputMint} -> ${quote.outputMint}): ${JSON.stringify({ err: simulation.value.err, logs: logs.slice(-4) })}`);
+    if (lacksSol(simulation.value.err, logs)) throw noSolError(await feeSol(user, [quote.outputMint]));
     throw new SimulationError(describe(logs.concat(JSON.stringify(simulation.value.err))), 422);
   }
   const used = simulation.value.unitsConsumed ?? MAX_COMPUTE_UNITS;
@@ -306,6 +377,27 @@ export async function buildSwap(
   };
 }
 
+/**
+ * The same swap on a route with fewer accounts, so the transaction has room for its tip or Hermes's mark. Taken only when
+ * it pays out no less and its minimum is no lower: the mark never costs the user anything. Null otherwise.
+ */
+async function smallerRoute(quote: SwapQuote): Promise<SwapQuote | null> {
+  for (const maxAccounts of [40, 30, 20]) {
+    try {
+      const again = await quoteSwap(quote.inputMint, quote.outputMint, quote.inAmount, {
+        taker: quote.taker ?? undefined,
+        lane: 'user',
+        slippage: 'rtse',
+        maxAccounts,
+      });
+      if (again.outAmount >= quote.outAmount && again.minOutAmount >= quote.minOutAmount) return again;
+    } catch {
+      // no route at this size: try a smaller one
+    }
+  }
+  return null;
+}
+
 // A transaction the user signs must need the user's signature and no one else's
 export function assertUserOnlySigner(transaction: string | undefined, userPublicKey: string): void {
   if (!transaction) throw new DepositError('The swap provider is unavailable. Try again shortly.', 503);
@@ -320,4 +412,14 @@ export function assertUserOnlySigner(transaction: string | undefined, userPublic
     logger.warn(`Swap for ${userPublicKey} had unexpected signers`);
     throw new DepositError('The swap provider returned an unexpected transaction. Try again shortly.', 502);
   }
+}
+
+/**
+ * What the route Hermes took pays over the next best one it checked, for the review: the other router, and how much
+ * less it pays in basis points. Undefined when Hermes asked no other router or it paid as much.
+ */
+export function beatOf(swap: { outAmount: bigint; alt: SwapQuote['alt'] }): { label: string; bps: number } | undefined {
+  if (!swap.alt || swap.alt.outAmount <= 0n || swap.alt.outAmount >= swap.outAmount) return undefined;
+  const bps = (Number(swap.outAmount - swap.alt.outAmount) / Number(swap.outAmount)) * 10_000;
+  return bps >= 0.01 && bps < 500 ? { label: swap.alt.label, bps: Math.round(bps * 100) / 100 } : undefined;
 }

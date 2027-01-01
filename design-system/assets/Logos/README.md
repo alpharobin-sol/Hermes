@@ -17,13 +17,15 @@ as they were drawn; in December 2026 the wing was resharpened and the word moved
 The site draws the logo inline from the same paths (`frontend/components/app/layout/wordmark.tsx` and `mark.tsx`), so
 it is sharp at every size.
 
+- `hermes-app-icon.svg` (11 Dec 2026): the Android app's icon, the wing 560 tall and centred on a 1024 Night square (`#160B08`), drawn from `hermes-wing.svg`. The browser icons (`favicon.svg`, `favicon-32.png`, `icon-192.png`, `apple-icon.png`) are the same wing on the same square (owner's call, 31 Dec 2026).
+
 - `hermes-wordmark-light.svg`: teal wing, ink word. Light grounds; the default.
 - `hermes-wordmark-dark.svg`: teal wing, parchment word. Ink, the dark theme and the hero field.
 - `hermes-lockup-ink.svg`, `hermes-lockup-parchment.svg`: the lockup in one colour, for print and single-ink use.
 - `hermes-wing.svg`: the wing alone, from 24px up. `hermes-wing-ink.svg` and `hermes-wing-parchment.svg` in
   `frontend/public/brand` are the one-colour wings.
 - `hermes-wing-small.svg`: the small cut, 16 to 24px.
-- `favicon.svg`: the small cut, for browser tabs. The PNG icons (`favicon-16/32.png`, `icon-192.png`, `icon-512.png`,
+- `favicon.svg`: the wing on the dark square, for browser tabs. The PNG icons (`favicon-16/32.png`, `icon-192.png`, `icon-512.png`,
   `icon-maskable-512.png`, `apple-icon.png` at 180) sit in `frontend/public/brand`.
 
 Rules:

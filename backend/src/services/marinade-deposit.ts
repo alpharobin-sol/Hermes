@@ -1,8 +1,9 @@
-import { Connection, PublicKey, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
+import { Connection, PublicKey, VersionedTransaction } from '@solana/web3.js';
 import { getAssociatedTokenAddressSync, createAssociatedTokenAccountIdempotentInstruction } from '@solana/spl-token';
 import type { Marinade, MarinadeState } from '@marinade.finance/marinade-ts-sdk';
 import Decimal from 'decimal.js';
 import { depositBudgetInstructions } from './compute-budget';
+import { compileMarked } from './hermes-mark';
 import { DepositError } from './errors';
 
 /**
@@ -87,11 +88,11 @@ export async function buildMarinadeDeposit(connection: Connection, lamports: Dec
   ];
 
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
-  const message = new TransactionMessage({ payerKey: user, recentBlockhash: blockhash, instructions }).compileToV0Message();
+  const transaction = compileMarked({ payer: user, recentBlockhash: blockhash, instructions });
 
   return {
     outAmount: msolForLamports(lamports, state),
-    transaction: new VersionedTransaction(message),
+    transaction,
     lastValidBlockHeight,
   };
 }

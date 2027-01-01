@@ -6,9 +6,11 @@ import { AlertTriangle, Info, OctagonAlert } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { getFullUrl } from "@/lib/api/yield-api"
+import { applySendPlan } from "@/lib/send-plan"
 
 // What the admin set for everyone: a banner (an incident, news), a pause on deposits, maintenance. Read from
-// GET /api/status every minute. Withdrawals never stop, so every message says so.
+// GET /api/status every minute, with the send plan Hermes learned from how sends went (lib/send-plan.ts). Withdrawals
+// never stop, so every message says so.
 
 export interface BannerData {
   level: "info" | "warning" | "critical"
@@ -35,7 +37,10 @@ export function StatusProvider({ children }: { children: ReactNode }) {
       fetch(getFullUrl("/api/status"), { cache: "no-store" })
         .then((res) => (res.ok ? res.json() : null))
         .then((json) => {
-          if (alive && json?.success) setStatus(json.data)
+          if (!alive || !json?.success) return
+          setStatus(json.data)
+          // How to send, learned from how sends went: used by every send that follows
+          applySendPlan(json.data.sendPlan)
         })
         .catch(() => undefined) // The API down: the app already says so where rates fail
     void load()

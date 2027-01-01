@@ -32,7 +32,7 @@ export function SignIn() {
   useEffect(() => {
     if (step.kind !== "code" || !step.enroll) return setQr(null)
     // Drawn in the browser from the API's answer: the secret never goes to a QR service
-    QRCode.toDataURL(step.enroll.uri, { margin: 1, width: 220, color: { dark: "#2b140e", light: "#fcf5e6" } })
+    QRCode.toDataURL(step.enroll.uri, { margin: 1, width: 220, color: { dark: "#15171b", light: "#ffffff" } })
       .then(setQr)
       .catch(() => setQr(null))
   }, [step])
@@ -110,25 +110,27 @@ export function SignIn() {
         <Wordmark className="h-7" />
         <span className="label-caps">Admin</span>
       </div>
-      <section className="plaque arch [--arch:56px]">
-        <div className="plaque-inner">
-          <div className="border-b border-hairline px-5 pb-4 pt-8 text-center md:px-6">
+      {/* One card on the page's ground like the dashboard's, 8px of mat around the steps: the step in hand sits on a
+          plate rounded 16, the card's 24 less the mat */}
+      <section className="rounded-card border border-hairline bg-card p-2 dark:border-transparent">
+        <div>
+          <div className="px-4 pb-5 pt-6 text-center">
             <h1 className="text-heading font-semibold">Sign in to Hermes admin</h1>
             <p className="mt-1 text-small text-muted-foreground">A code sent to your email, then one from your authenticator app</p>
           </div>
 
-          <ol className="flex flex-col">
+          <ol className="flex flex-col gap-1">
             {STEPS.map((label, i) => {
               const n = i + 1
               const done = stage > n
               const active = stage === n
               return (
-                <li key={label} className={cn("border-b border-hairline px-5 py-4 last:border-b-0 md:px-6", !active && !done && "opacity-60")}>
+                <li key={label} className={cn("rounded-field px-4 py-4", active && "bg-plate", !active && !done && "opacity-60")}>
                   <div className="flex items-center gap-3">
                     <span
                       className={cn(
-                        "grid size-7 shrink-0 place-items-center rounded-full border text-title font-semibold leading-none",
-                        done ? "border-teal text-teal" : "border-gilt text-ornament"
+                        "grid size-7 shrink-0 place-items-center rounded-full border text-small font-semibold",
+                        done ? "border-teal text-teal" : "border-frame text-muted-foreground"
                       )}
                     >
                       {done ? <Check className="size-3.5" aria-hidden="true" /> : i + 1}

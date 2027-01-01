@@ -8,11 +8,15 @@ import { buildMarinadeDeposit, quoteMarinadeDeposit } from './marinade-deposit';
 import { buildKaminoDeposit, KaminoDepositPlan } from './kamino-deposit';
 import { buildJupiterLendDeposit, quoteJupiterLendDeposit } from './jupiter-lend-deposit';
 import { buildKaminoVaultDeposit, KaminoVault, KaminoVaultDepositPlan } from './kamino-vault';
+import { buildPrimeDeposit, quotePrimeDeposit } from './hastra';
+import { buildOnreDeposit, quoteOnreDeposit } from './onre';
+import { buildPerenaDeposit, quotePerenaDeposit } from './perena';
 import { buildProject0Deposit, Project0Deposit, Project0DepositPlan } from './project0';
 import { DepositError, SimulationError } from './errors';
 import { buildSwap, quoteSwap, SwapQuote } from './swap';
-import { solReserve } from './sol-reserve';
+import { walletSolReserve } from './wallet-reserve';
 import { tipSol } from './jito';
+import { expectedShortfall, swapSize } from './fills';
 import { depositRoom } from './market';
 
 /**
@@ -62,6 +66,7 @@ export interface DepositQuote {
   slippageBps: number;
   routeLabels: string[];
   compared: { method: DepositMethod; label: string; outAmount: string }[]; // other paths quoted for this deposit
+  beat?: { label: string; bps: number }; // the next best route Hermes checked and how much less it pays, in basis points
   position: string | null; // where a lending deposit is held (e.g. "Kamino Lend") when no token reaches the wallet
   setupCostSol: string | null; // one-time account rent in SOL, when known (lending quotes with a wallet)
   jitoTipSol?: number | null; // a swap's Jito tip (services/jito.ts)
@@ -133,11 +138,12 @@ export class DepositService {
   }
 
   /**
-   * A SOL deposit leaves the route's hold-back in the wallet: the fees and the accounts the deposit opens
+   * A SOL deposit leaves the route's hold-back in the wallet: the fees and the accounts the deposit opens, none for an
+   * account the wallet already holds
    */
   private async checkSolBalance(route: RouteConfig, amount: string | number, user: PublicKey): Promise<void> {
     const network = solanaNetwork();
-    const reserve = await solReserve(route);
+    const reserve = await walletSolReserve(route, user);
     if (reserve === null) throw new DepositError("Can't read the network's account rent right now. Try again shortly.", 503);
     const balance = new Decimal(await this.getConnection(network).getBalance(user)).div(1e9);
     if (new Decimal(amount).plus(reserve).gt(balance)) {
@@ -220,19 +226,41 @@ export class DepositService {
       if (result.status === 'rejected') logger.info(`Deposit path skipped for ${route.id}: ${result.reason?.message ?? result.reason}`);
     }
 
-    candidates.sort((a, b) => new Decimal(b.quote.outAmount).cmp(a.quote.outAmount));
+    // What each path is expected to land: a direct deposit what it quotes, a swap its quote less what Hermes's own
+    // swaps of this pair and size (or this path of venues) fell short on average, once there are enough (Engine IV)
+    const expected = new Map<Candidate, Decimal>();
+    for (const candidate of candidates) {
+      let out = new Decimal(candidate.quote.outAmount);
+      const swap = candidate.swap;
+      if (swap) {
+        const size = await swapSize(swap.inputMint, swap.outputMint, swap.inAmount, swap.outAmount).catch(() => 'unpriced' as const);
+        const shortfall = await expectedShortfall(swap.inputMint, swap.outputMint, size, swap.routeLabels).catch(() => null);
+        if (shortfall) out = out.mul(1 - shortfall.bps / 10_000);
+      }
+      expected.set(candidate, out);
+    }
+    const landing = (candidate: Candidate) => expected.get(candidate)!;
+    candidates.sort((a, b) => landing(b).cmp(landing(a)));
     // A direct deposit has no slippage. Keep it when a swap leads by less than DIRECT_TIE_SHARE.
     const direct = candidates.find((candidate) => candidate.quote.method === 'direct');
     if (direct && direct !== candidates[0]) {
-      const lead = new Decimal(candidates[0].quote.outAmount).minus(direct.quote.outAmount).div(candidates[0].quote.outAmount);
+      const lead = landing(candidates[0]).minus(landing(direct)).div(landing(candidates[0]));
       if (lead.lt(DIRECT_TIE_SHARE)) candidates.splice(0, 0, ...candidates.splice(candidates.indexOf(direct), 1));
     }
     const [best, ...others] = candidates;
     best.quote.compared = others.map((other) => ({
       method: other.quote.method,
-      label: other.quote.method === 'jupiter-swap' ? 'Jupiter' : other.quote.routeLabels[0],
+      label: other.quote.method === 'jupiter-swap' ? (other.quote.routeLabels[0] === 'DFlow' ? 'DFlow' : 'Jupiter') : other.quote.routeLabels[0],
       outAmount: other.quote.outAmount,
     }));
+    // The swap's other router, priced at the same moment (services/swap.ts): one more path Hermes checked
+    for (const candidate of candidates) {
+      const swap = candidate.swap;
+      if (!swap?.alt || swap.alt.outAmount <= 0n || swap.outAmount <= 0n) continue;
+      // In UI units, scaled from the swap's own quote
+      const altOut = new Decimal(candidate.quote.outAmount).mul(swap.alt.outAmount.toString()).div(swap.outAmount.toString());
+      if (altOut.lt(best.quote.outAmount)) best.quote.compared.push({ method: 'jupiter-swap', label: swap.alt.label, outAmount: altOut.toFixed() });
+    }
     return best;
   }
 
@@ -273,12 +301,18 @@ export class DepositService {
       return { quote: { ...this.positionQuote(route, network, amount), setupCostSol: plan?.setupCostSol ?? null } };
     }
 
-    if (direct.kind === 'jupiter-lend') {
+    if (direct.kind === 'jupiter-lend' || direct.kind === 'hastra' || direct.kind === 'onre' || direct.kind === 'perena') {
       const token = TOKENS[route.token];
       const receipt = route.receipt!;
       const raw = new Decimal(request.amount).mul(new Decimal(10).pow(token.decimals)).floor();
-      const shares = await quoteJupiterLendDeposit(token, raw);
-      const outAmount = shares.div(new Decimal(10).pow(receipt.decimals)).toFixed();
+      const outAmount =
+        direct.kind === 'hastra'
+          ? await quotePrimeDeposit(connection, BigInt(raw.toFixed(0)))
+          : direct.kind === 'onre'
+          ? await quoteOnreDeposit(connection, BigInt(raw.toFixed(0)))
+          : direct.kind === 'perena'
+          ? await quotePerenaDeposit(connection, BigInt(raw.toFixed(0)))
+          : (await quoteJupiterLendDeposit(token, raw)).div(new Decimal(10).pow(receipt.decimals)).toFixed();
       return {
         quote: {
           network,
@@ -489,6 +523,63 @@ export class DepositService {
       };
     }
 
+    // The PRIME builder checks the balance and the pool's price, and simulates itself
+    if (direct.kind === 'hastra') {
+      const token = TOKENS[route.token];
+      const plan = await buildPrimeDeposit(
+        this.getConnection('mainnet-beta'),
+        BigInt(new Decimal(quote.inAmount).mul(new Decimal(10).pow(token.decimals)).floor().toFixed(0)),
+        user
+      );
+      const transaction = Buffer.from(plan.transaction.serialize()).toString('base64');
+      logger.info(`Built Hastra PRIME deposit: ${quote.inAmount} USDC -> ${plan.outAmount} PRIME`);
+      return {
+        quote: { ...quote, outAmount: plan.outAmount, minOutAmount: plan.outAmount },
+        transaction,
+        transactions: [transaction],
+        lastValidBlockHeight: plan.lastValidBlockHeight,
+        prioritizationFeeLamports: 0,
+      };
+    }
+
+    // The USD* builder checks the SDK's instructions and Perena's price, and simulates itself
+    if (direct.kind === 'perena') {
+      const token = TOKENS[route.token];
+      const plan = await buildPerenaDeposit(
+        this.getConnection('mainnet-beta'),
+        BigInt(new Decimal(quote.inAmount).mul(new Decimal(10).pow(token.decimals)).floor().toFixed(0)),
+        user
+      );
+      const transaction = Buffer.from(plan.transaction.serialize()).toString('base64');
+      logger.info(`Built Perena USD* deposit: ${quote.inAmount} USDC -> ${plan.outAmount} USD*`);
+      return {
+        quote: { ...quote, outAmount: plan.outAmount, minOutAmount: plan.outAmount },
+        transaction,
+        transactions: [transaction],
+        lastValidBlockHeight: plan.lastValidBlockHeight,
+        prioritizationFeeLamports: 0,
+      };
+    }
+
+    // The ONyc builder checks the balance, the offer and OnRe's price, and simulates itself
+    if (direct.kind === 'onre') {
+      const token = TOKENS[route.token];
+      const plan = await buildOnreDeposit(
+        this.getConnection('mainnet-beta'),
+        BigInt(new Decimal(quote.inAmount).mul(new Decimal(10).pow(token.decimals)).floor().toFixed(0)),
+        user
+      );
+      const transaction = Buffer.from(plan.transaction.serialize()).toString('base64');
+      logger.info(`Built OnRe ONyc deposit: ${quote.inAmount} USDC -> ${plan.outAmount} ONyc`);
+      return {
+        quote: { ...quote, outAmount: plan.outAmount, minOutAmount: plan.outAmount },
+        transaction,
+        transactions: [transaction],
+        lastValidBlockHeight: plan.lastValidBlockHeight,
+        prioritizationFeeLamports: 0,
+      };
+    }
+
     // Jupiter Lend's builder checks the balance and simulates itself
     if (direct.kind === 'jupiter-lend') {
       const token = TOKENS[route.token];
@@ -577,6 +668,12 @@ function directLabel(route: RouteConfig): string {
       return 'Project 0 main pool';
     case 'jupiter-lend':
       return 'Jupiter Lend Earn';
+    case 'hastra':
+      return 'Hastra PRIME pool';
+    case 'onre':
+      return "OnRe's ONyc offer";
+    case 'perena':
+      return "Perena's USD* vault";
     default:
       return `${route.name} stake pool`;
   }

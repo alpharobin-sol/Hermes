@@ -14,6 +14,6 @@ export const metadata: Metadata = {
 }
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  // Charts take the shared teal (--chart-1), checked for contrast on card in both themes
+  // The chart hue is --chart-1 in globals.css: teal, the same on the site and the app
   return <AdminShell>{children}</AdminShell>
 }

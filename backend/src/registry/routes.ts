@@ -1,5 +1,6 @@
 import { SolanaNetwork } from '../config/runtime';
 import { depositBlock, globalControls, routeControl, RouteControl } from '../services/controls';
+import { activeHold } from '../services/holds';
 
 /**
  * HERMES ROUTE REGISTRY
@@ -13,7 +14,7 @@ export type Category = 'liquid-staking' | 'lending';
 // beta: deposit is built and simulated, waiting on that real deposit
 export type DepositStatus = 'live' | 'beta';
 
-export type InputToken = 'SOL' | 'USDC' | 'USDT';
+export type InputToken = 'SOL' | 'USDC' | 'USDT' | 'JupUSD';
 
 export interface TokenInfo {
   symbol: string;
@@ -25,11 +26,13 @@ export const TOKENS: Record<InputToken, TokenInfo> = {
   SOL: { symbol: 'SOL', mint: 'So11111111111111111111111111111111111111112', decimals: 9 },
   USDC: { symbol: 'USDC', mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', decimals: 6 },
   USDT: { symbol: 'USDT', mint: 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB', decimals: 6 },
+  // Jupiter's stablecoin. Read from Jupiter Lend's earn tokens on 18 Dec 2026.
+  JupUSD: { symbol: 'JupUSD', mint: 'JuprjznTrTSp2UFa3ZBUFgwdAmtZCq4MQCwysN55USD', decimals: 6 },
 };
 
 // Kamino Lend main market, and the reserve Hermes uses for each token (the largest one for that token)
 export const KAMINO_MAIN_MARKET = '7u3HeHxYDLhnCoErrtycNokbQYbWGzLs6JSDqGAv5PfF';
-const KAMINO_RESERVES: Record<InputToken, string> = {
+const KAMINO_RESERVES: Partial<Record<InputToken, string>> = {
   SOL: 'd4A2prbA2whesmvHaL88BH6Ewn5N4bTSU2Ze8P6Bc4Q',
   USDC: 'D6q6wuQSrifJKZYpR1M8R4YawnLDtDsMmWM1NbBmgJ59',
   USDT: 'H3t6qZ1JkguCNTi9uzVKqQ7dvt2cum4XiXWom6Gn5e5S',
@@ -49,6 +52,11 @@ const JUPITER_LEND: Record<InputToken, { receipt: TokenInfo; defillamaPool: stri
     receipt: { symbol: 'jlUSDT', mint: 'Cmn4v2wipYV41dkakDvCgFJpxhtaaKt11NyWV8pjSE8A', decimals: 6 },
     defillamaPool: 'a2fbc7ec-22c2-43fe-aa42-49f854aa940d',
   },
+  // Read from Jupiter Lend's earn tokens on 18 Dec 2026 (6.59% on $34.4M of JupUSD that day)
+  JupUSD: {
+    receipt: { symbol: 'jlJupUSD', mint: '7GxATsNMnaC88vdwd2t3mwrFuQwwGvmYPrUQ4D6FotXk', decimals: 6 },
+    defillamaPool: '0dbb5021-00c7-40e2-9e2b-a757f4305ebf',
+  },
 };
 
 // Kamino lending vaults: one deposit spread across several Kamino Lend reserves by a curator. The deposit mints vault
@@ -58,6 +66,14 @@ const STEAKHOUSE_USDC = {
   vault: 'HDsayqAsDWy3QvANGqh2yNraqcD8Fnjgh73Mhb3WRS5E',
   farm: '9FVjHqduhDPMVqvu3cXiEBjU6nvxvGdCCLRwd9WpVRZj',
   shares: { symbol: 'kVUSDC', mint: '7D8C5pDFxug58L9zkwK7bCiDg4kD4AygzbcZUmf5usHS', decimals: 6 },
+};
+
+// Nysa's RWA Prime: a Kamino vault Nysa curates, lending USDC to Kamino markets whose borrowers post tokenized
+// real-world assets (USDY, nOPAL, sUSDai). Read from the vault's account on 15 Dec 2026.
+const NYSA_RWA_PRIME = {
+  vault: '2Qxsj1hi95avkp7sANDmbVT5TwqRPGsutuvJasJK9xL7',
+  farm: '5DPcFdBaExLt9RmmyVqS8QhW6XZXjCYYB6t7ezpVjoBW',
+  shares: { symbol: 'kVUSDC', mint: '7rphNCChfanMF3fwTx9Jhqi2VbmCyvW63adEMsxLhfs3', decimals: 6 },
 };
 
 // Project 0 (formerly marginfi): its main group and the bank Hermes lends each token to. Hermes opens one account per
@@ -79,7 +95,10 @@ export type RateSource =
   | { kind: 'kamino'; reserve: string } // Kamino Lend main market reserve
   | { kind: 'kamino-vault'; vault: string } // Kamino lending vault
   | { kind: 'project0'; bank: string } // Project 0 bank account on chain
-  | { kind: 'jupiter-lend'; mint: string }; // Jupiter Lend earn token
+  | { kind: 'jupiter-lend'; mint: string } // Jupiter Lend earn token
+  | { kind: 'hastra' } // Hastra's PRIME pool on chain: its stored price, supply and backing
+  | { kind: 'onre' } // OnRe's market stats on chain: ONyc's NAV, APY, supply and TVL
+  | { kind: 'perena' }; // Perena's API for USD*'s price and APY, its supply on chain
 
 // A deposit straight into the protocol. LST deposits are quoted against Jupiter on mainnet.
 export type DirectDeposit =
@@ -88,7 +107,10 @@ export type DirectDeposit =
   | { kind: 'kamino-lend'; market: string; reserve: string } // supply to a Kamino Lend reserve, mainnet only
   | { kind: 'kamino-vault'; vault: string; farm: string; shares: TokenInfo } // deposit into a Kamino vault, mainnet only
   | { kind: 'project0'; group: string; bank: string; accountIndex: number } // lend to a Project 0 bank, mainnet only
-  | { kind: 'jupiter-lend' }; // supply to Jupiter Lend Earn for its jl token, mainnet only
+  | { kind: 'jupiter-lend' } // supply to Jupiter Lend Earn for its jl token, mainnet only
+  | { kind: 'hastra' } // USDC into wYLDS, staked for PRIME, in one transaction (services/hastra.ts), mainnet only
+  | { kind: 'onre' } // USDC into ONyc through OnRe's permissionless offer (services/onre.ts), mainnet only
+  | { kind: 'perena' }; // USDC into USD* and back through Perena's vault, with Perena's vault SDK (services/perena.ts), mainnet only
 
 export interface RouteConfig {
   id: string; // unique, used by the deposit API
@@ -105,6 +127,7 @@ export interface RouteConfig {
   trackedFrom?: string; // where trackedSince comes from, when not DefiLlama's first record
   curator?: string; // a vault's curator, who picks the reserves it lends to
   defillamaPool?: string; // DefiLlama pool for deposit history (Safety Score outflows), until Hermes keeps its own
+  depositAccount?: string; // The token account that holds the route's deposits: its balance history is read from the chain for outflows
   // Names in DefiLlama's hacks list for the protocol and the team that runs it. Their incidents lower the Safety Score.
   incidents: string[];
   deposit: Partial<Record<SolanaNetwork, DepositStatus>>;
@@ -261,7 +284,7 @@ export const ROUTES: RouteConfig[] = [
   },
 
   // Lending: supply a token, earn the borrow interest
-  ...(['SOL', 'USDC', 'USDT'] as InputToken[]).flatMap((token): RouteConfig[] => [
+  ...(['SOL', 'USDC', 'USDT'] as InputToken[]).map((token): RouteConfig => (
     {
       id: `kamino-${token.toLowerCase()}`,
       protocol: 'kamino',
@@ -270,12 +293,16 @@ export const ROUTES: RouteConfig[] = [
       category: 'lending',
       token,
       // The deposit is a position in the user's Kamino account, not a token in the wallet
-      direct: { kind: 'kamino-lend', market: KAMINO_MAIN_MARKET, reserve: KAMINO_RESERVES[token] },
+      direct: { kind: 'kamino-lend', market: KAMINO_MAIN_MARKET, reserve: KAMINO_RESERVES[token]! },
       website: 'https://app.kamino.finance',
-      source: { kind: 'kamino', reserve: KAMINO_RESERVES[token] },
+      source: { kind: 'kamino', reserve: KAMINO_RESERVES[token]! },
       trackedSince: '2023-10-12',
       deposit: { 'mainnet-beta': 'beta' },
-    },
+    }
+  )),
+
+  // Jupiter Lend Earn, JupUSD included (Jupiter's own stablecoin, 18 Dec 2026)
+  ...(['SOL', 'USDC', 'USDT', 'JupUSD'] as InputToken[]).map((token): RouteConfig => (
     {
       id: `jupiter-lend-${token.toLowerCase()}`,
       protocol: 'jupiter-lend',
@@ -291,8 +318,8 @@ export const ROUTES: RouteConfig[] = [
       trackedSince: '2025-08-19',
       defillamaPool: JUPITER_LEND[token].defillamaPool,
       deposit: { 'mainnet-beta': 'beta' },
-    },
-  ]),
+    }
+  )),
 
   // Project 0 (formerly marginfi): the deposit is a position in the wallet's own Project 0 account
   ...(['USDC', 'USDT'] as InputToken[]).map((token): RouteConfig => {
@@ -331,46 +358,157 @@ export const ROUTES: RouteConfig[] = [
     trackedFrom: "Kamino's vault history",
     deposit: { 'mainnet-beta': 'beta' },
   },
+  {
+    id: 'nysa-rwa-prime',
+    protocol: 'nysa',
+    incidents: ['Kamino', 'Nysa'],
+    name: 'Nysa RWA Prime',
+    category: 'lending',
+    token: 'USDC',
+    curator: 'Nysa',
+    direct: { kind: 'kamino-vault', ...NYSA_RWA_PRIME },
+    website: 'https://app.nysa.finance/earn',
+    source: { kind: 'kamino-vault', vault: NYSA_RWA_PRIME.vault },
+    // The vault opened on 15 Oct 2026. Kamino's history starts that day.
+    trackedSince: '2026-10-15',
+    trackedFrom: "Kamino's vault history",
+    deposit: { 'mainnet-beta': 'beta' },
+  },
+  // Hastra's PRIME: USDC wrapped into wYLDS and staked in the PRIME pool, which earns from home equity loans Figure
+  // makes on Provenance. PRIME sits in the wallet and rises in wYLDS as Hastra posts each new price.
+  {
+    id: 'hastra-prime',
+    protocol: 'hastra',
+    incidents: ['Hastra', 'Figure'],
+    name: 'Hastra PRIME',
+    category: 'lending',
+    token: 'USDC',
+    receipt: { symbol: 'PRIME', mint: '3b8X44fLF9ooXaUm3hhSgjpmVs6rZZ3pPoGnGahc3Uu7', decimals: 6 },
+    direct: { kind: 'hastra' },
+    website: 'https://hastra.io',
+    source: { kind: 'hastra' },
+    // The PRIME pool's first deposit, read on chain
+    trackedSince: '2025-11-26',
+    trackedFrom: 'the PRIME pool on chain',
+    depositAccount: 'FvkbfMm98jefJWrqkvXvsSZ9RFaRBae8k6c1jaYA5vY3',
+    deposit: { 'mainnet-beta': 'beta' },
+  },
+  // Perena's USD*: USDC deposited into Perena's USD* vault at its share price. Perena puts the USDC into delta-neutral
+  // positions on exchanges, lending and tokenized assets; the share price rises as they earn. USD* sits in the wallet
+  // and comes out through the vault (Jupiter's market for it is thin), so it's a position for withdrawals.
+  {
+    id: 'perena-usd-star',
+    protocol: 'perena',
+    incidents: ['Perena'],
+    name: 'Perena USD*',
+    category: 'lending',
+    token: 'USDC',
+    receipt: { symbol: 'USD*', mint: 'star9agSpjiFe3M49B3RniVU4CMBBEK3Qnaqn3RGiFM', decimals: 6 },
+    direct: { kind: 'perena' },
+    website: 'https://perena.org',
+    source: { kind: 'perena' },
+    // DefiLlama lists Perena from 31 Jan 2025
+    trackedSince: '2025-01-31',
+    trackedFrom: "DefiLlama's Perena listing",
+    deposit: { 'mainnet-beta': 'beta' },
+  },
+  // OnRe's ONyc: USDC minted into ONyc at its NAV through OnRe's permissionless offer. ONyc earns from reinsurance
+  // premiums OnRe, a reinsurer licensed in Bermuda, collects; its NAV rises daily. ONyc sits in the wallet.
+  {
+    id: 'onre-onyc',
+    protocol: 'onre',
+    incidents: ['OnRe', 'Onre'],
+    name: 'OnRe ONyc',
+    category: 'lending',
+    token: 'USDC',
+    receipt: { symbol: 'ONyc', mint: '5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5', decimals: 9 },
+    direct: { kind: 'onre' },
+    website: 'https://onre.finance',
+    source: { kind: 'onre' },
+    // ONyc launched on Solana in mid 2025 (OnRe's docs)
+    trackedSince: '2025-06-01',
+    trackedFrom: "OnRe's market stats on chain",
+    // DefiLlama's ONyc pool (same APY, 11.02% on 28 Dec 2026): deposit history for outflows until Hermes's own covers two weeks
+    defillamaPool: '7083d6a5-e3cb-4eeb-8204-f1b735e4ecbb',
+    deposit: { 'mainnet-beta': 'beta' },
+  },
 ];
+
+// Routes whose receipt is valued at the protocol's own price and sold on Jupiter to come out: PRIME and ONyc
+export function pricedReceipt(route: RouteConfig): boolean {
+  return route.source.kind === 'hastra' || route.source.kind === 'onre';
+}
+
+// Routes whose deposit leaves a token in the wallet: staking tokens, jl tokens, PRIME and ONyc. They come out by selling that
+// token, so withdrawals, Reroutes, Pay with and the hold-back treat them alike.
+export function holdsReceipt(route: RouteConfig): boolean {
+  return route.category === 'liquid-staking' || route.direct?.kind === 'jupiter-lend' || pricedReceipt(route);
+}
 
 export function getRoute(id: string): RouteConfig | undefined {
   return ROUTES.find((route) => route.id === id.toLowerCase());
 }
 
-// Tokens off the site for now (owner's call, 6 Dec 2026: "do away with USDT for now"). Their routes act as delisted:
-// off the site and the sitemap, closed to new deposits and Reroutes, while Portfolio, Withdraw and alerts still follow
-// anyone who holds one. Empty the set to bring a token back.
+// Off Hermes (owner's calls: USDT on 6 Dec 2026, "do away with USDT for now", then 12 Dec 2026, "We're not working
+// with USDT"; the six routes below on 12 Dec 2026, "We're removing Steakhouse, BlazeSOL, JPool, Binance SOL, Drift,
+// Bybit"). They act as delisted: off the site, the app, the sitemap, the public API, Tala and the admin's views, closed
+// to new deposits, Pay with and Reroutes, and left out of the background reads that only serve listed routes (the
+// watch, collateral, swap depth, the Market check). They stay in this registry only so anyone who already holds one
+// still sees it in Portfolio with Withdraw, and gets its alerts: withdrawals never stop.
 export const TOKENS_OFF_SITE: ReadonlySet<InputToken> = new Set<InputToken>(['USDT']);
-const OFF_SITE_REASON = 'USDT routes are off Hermes for now';
+export const ROUTES_OFF_SITE: ReadonlySet<string> = new Set(['binance', 'drift', 'bybit', 'jpool', 'blazestake', 'steakhouse-usdc']);
 
-// A route's control from the admin, with a token that is off the site read as delisted
-export function listingControl(route: RouteConfig): RouteControl {
-  const control = routeControl(route.id);
-  if (control.status === 'delisted' || !TOKENS_OFF_SITE.has(route.token)) return control;
-  return { ...control, status: 'delisted', reason: OFF_SITE_REASON };
+// Why a route is off Hermes, or null when it is on
+function offSiteReason(route: RouteConfig): string | null {
+  if (TOKENS_OFF_SITE.has(route.token)) return `Hermes no longer offers ${route.token} routes`;
+  if (ROUTES_OFF_SITE.has(route.id)) return `Hermes no longer offers ${route.name}`;
+  return null;
 }
 
-// Why no deposit can be built into this route right now (maintenance, a pause, delisted, its token off the site)
+export function offHermes(route: RouteConfig): boolean {
+  return offSiteReason(route) !== null;
+}
+
+// The routes Hermes offers: every list people or the admin see, and every background read that serves them
+export const HERMES_ROUTES: RouteConfig[] = ROUTES.filter((route) => !offHermes(route));
+
+// A route's control from the admin, with a route off Hermes read as delisted
+// and a hold from the minute watch (services/watch.ts) read as paused, with Hermes's reason
+export function listingControl(route: RouteConfig): RouteControl {
+  const control = routeControl(route.id);
+  const off = offSiteReason(route);
+  if (control.status !== 'delisted' && off) return { ...control, status: 'delisted', reason: off };
+  const hold = control.status === 'live' ? activeHold(route.id) : null;
+  return hold ? { ...control, status: 'paused', reason: hold.reason } : control;
+}
+
+// Why no deposit can be built into this route right now (maintenance, a pause, delisted, off Hermes)
 export function routeDepositBlock(route: RouteConfig): string | null {
   const blocked = depositBlock(route.id, route.name);
-  if (blocked || !TOKENS_OFF_SITE.has(route.token)) return blocked;
-  return `${OFF_SITE_REASON}. Withdrawals stay open.`;
+  const off = offSiteReason(route);
+  if (blocked || !off) return blocked;
+  return `${off}. Withdrawals stay open.`;
 }
 
 export function depositStatus(route: RouteConfig, network: SolanaNetwork): DepositStatus | null {
   return route.deposit[network] ?? null;
 }
 
-// Largest single deposit into a mainnet route while it is in beta, in the deposit token. The admin can change these
-// without a redeploy (Controls), and set a lower cap on one route.
-export const BETA_DEPOSIT_CAPS: Record<InputToken, number> = {
-  SOL: Number(process.env.BETA_DEPOSIT_CAP_SOL || 50),
-  USDC: 10_000,
+// Largest single deposit into a mainnet route while it is in beta, in the deposit token. Null: no Hermes cap (owner's
+// call, 28 Dec 2026, for SOL and USDC; it was 50 SOL and 10,000 USDC). What still limits a deposit: the room under the
+// protocol's own limit (deposit.ts), 1% of price impact on a swap, and the balance. The admin can set a cap again without
+// a redeploy (Controls), or one on a single route.
+export const BETA_DEPOSIT_CAPS: Record<InputToken, number | null> = {
+  SOL: null,
+  USDC: null,
   USDT: 10_000,
+  JupUSD: 10_000,
 };
 
-export function betaCap(token: InputToken): number {
-  return globalControls().betaCaps?.[token] ?? BETA_DEPOSIT_CAPS[token];
+export function betaCap(token: InputToken): number | null {
+  // A saved null means no cap, so only a token the admin never set falls back to the default
+  const saved = globalControls().betaCaps?.[token];
+  return saved === undefined ? BETA_DEPOSIT_CAPS[token] : saved;
 }
 
 export function depositCap(route: RouteConfig, network: SolanaNetwork): number | null {

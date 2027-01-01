@@ -6,6 +6,9 @@ import { DepositError } from './errors';
 import { splitSolReserve } from './sol-reserve';
 import { getYieldRoutes, isTopRated, topRatedMin } from './yields';
 
+// The lowest Safety Score a split takes when a token has fewer than two top rated routes
+const SPLIT_FALLBACK_MIN = 60;
+
 /**
  * TOP RATED SPLIT
  * One deposit spread across two or three top rated routes for the same token, each part an ordinary deposit built
@@ -50,14 +53,24 @@ export async function buildSplit(token: InputToken, parts: SplitPartRequest[], u
     return route;
   });
 
-  // Top rated right now, from the same live routes the app shows
+  // Top rated right now, from the same live routes the app shows. When the token has fewer than two top rated routes
+  // open for deposits, a split takes the best-scoring routes from 60 up that aren't high risk instead
   const live = await getYieldRoutes(token);
+  const topOpen = live.filter((row) => row.deposit && isTopRated(row)).length;
   for (const route of routes) {
     const row = live.find((candidate) => candidate.id === route.id);
     if (!row) throw new DepositError(`${route.name} has no live rate right now, so it can't be part of a split.`, 503);
-    if (!row.deposit || !isTopRated(row)) {
+    if (!row.deposit) throw new DepositError(`${route.name} isn't open for deposits right now.`, 422);
+    if (topOpen >= 2) {
+      if (!isTopRated(row)) {
+        throw new DepositError(
+          `${route.name} isn't top rated right now (a Safety Score of ${topRatedMin()} or more), so it can't be part of a split.`,
+          422
+        );
+      }
+    } else if (!row.safety || row.safety.score < SPLIT_FALLBACK_MIN || row.risk === 'high') {
       throw new DepositError(
-        `${route.name} isn't top rated right now (a Route score of ${topRatedMin()} or more), so it can't be part of a split.`,
+        `${route.name} needs a Safety Score of ${SPLIT_FALLBACK_MIN} or more and no high risk to be part of a split.`,
         422
       );
     }

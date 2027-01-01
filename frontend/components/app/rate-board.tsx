@@ -1,9 +1,12 @@
 "use client"
 
+import { useState } from "react"
+
 import type { RiskTier, YieldRoute } from "@/lib/api/yield-api"
 import { HIGH_UTILIZATION, borrowedPercent, exitTight, typeLabel, withdrawablePercent } from "@/lib/route-copy"
 import { RouteLogo } from "@/components/route-logo"
-import { bestQuoteRoute, type Horizon, type LiveQuotes } from "./live-quotes"
+import { bestQuoteRoute, estimatedReturn, formatEarned, horizonSuffix, type Horizon, type LiveQuotes } from "./live-quotes"
+import { Spoken } from "./spoken"
 import { bestApyRoute } from "./safety"
 import type { MatchPrefs } from "./match"
 
@@ -33,4 +36,15 @@ export function Medallion({ route, className }: { route: YieldRoute; className?:
 export function boardBest(routes: YieldRoute[], amount: number, live: LiveQuotes, horizon: Horizon, match: MatchPrefs | null) {
   const quoted = amount > 0 ? bestQuoteRoute(routes, amount, live, horizon) : null
   return { quoted, best: quoted ?? (match ? (routes[0] ?? null) : bestApyRoute(routes)) }
+}
+
+// The best quote, said once for each amount and time, not again at every refresh
+export function BestQuoteSpoken({ token, amount, horizon, best, live }: { token: string; amount: number; horizon: Horizon; best: YieldRoute | null; live: LiveQuotes }) {
+  const key = `${token}:${amount}:${horizon}`
+  const [said, setSaid] = useState({ key: "", text: "" })
+  const earned = best && amount > 0 && live.status === "ready" ? estimatedReturn(best, amount, live.byRoute[best.id], horizon) : null
+  if (said.key !== key && best && earned !== null && earned > 0) {
+    setSaid({ key, text: `Best quote: ${best.name}, ${formatEarned(earned, token)} ${token} ${horizonSuffix(horizon)}.` })
+  }
+  return <Spoken>{said.key === key ? said.text : ""}</Spoken>
 }

@@ -4,6 +4,7 @@ import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { XIcon } from 'lucide-react'
 
+import { useReturnFocus } from '@/lib/return-focus'
 import { cn } from '@/lib/utils'
 
 // A bottom sheet for phones, built on the same Radix dialog as the centered dialogs
@@ -12,6 +13,7 @@ const SheetTitle = DialogPrimitive.Title
 const SheetDescription = DialogPrimitive.Description
 
 function SheetContent({ className, children, ...props }: React.ComponentProps<typeof DialogPrimitive.Content>) {
+  const focus = useReturnFocus(props)
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/50" />
@@ -21,6 +23,7 @@ function SheetContent({ className, children, ...props }: React.ComponentProps<ty
           className,
         )}
         {...props}
+        {...focus}
       >
         <div aria-hidden="true" className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-frame" />
         {children}

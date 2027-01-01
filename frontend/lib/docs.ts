@@ -1,4 +1,5 @@
 import {
+  Gift,
   ArrowDownToLine,
   ArrowLeftRight,
   Bell,
@@ -6,12 +7,14 @@ import {
   Braces,
   Cookie,
   Gauge,
+  Handshake,
   Lock,
   MessageCircle,
   Receipt,
   Rocket,
   Route,
   Scale,
+  ScanSearch,
   Shuffle,
   ShieldCheck,
   SlidersHorizontal,
@@ -21,8 +24,9 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
-// Docs: one page per topic, in groups that follow a deposit: start here, compare, weigh the risk and the costs, then
-// what happens after. Laid out the way Aave's docs are. The sidebar, the "On this page" list, search,
+// Docs: one page per topic, in groups, the way Aave's, Jupiter's and Meteora's docs are laid out: get started, using
+// Hermes, positions, safety, developers, then legal. Only what users and developers need: how Hermes works inside (the
+// score's method, the watch, how swaps and sends are tuned) stays off the Docs (owner's call, 21 Dec 2026). The sidebar, the "On this page" list, search,
 // Previous and Next, the overview's cards and every page's title come from here, so a page and its section headings
 // change in one place. Each page's own file holds its words.
 
@@ -46,14 +50,14 @@ export type DocGroup = { title: string; pages: DocPage[] }
 
 export const DOC_GROUPS: DocGroup[] = [
   {
-    title: "Start here",
+    title: "Get started",
     pages: [
       {
         slug: "",
         title: "Overview",
         summary: "What Hermes is and how it works",
         description:
-          "How Hermes works: live Solana yield routes side by side, a Route score on each, and deposits you sign in your own wallet.",
+          "How Hermes works: live Solana yield routes side by side, a Safety Score on each, and deposits you sign in your own wallet.",
         icon: BookOpen,
         sections: [
           { id: "what-hermes-is", title: "What Hermes is" },
@@ -77,12 +81,12 @@ export const DOC_GROUPS: DocGroup[] = [
     ],
   },
   {
-    title: "Compare",
+    title: "Using Hermes",
     pages: [
       {
         slug: "routes",
         title: "Routes",
-        summary: "Liquid staking, lending and vaults",
+        summary: "Every kind of route and its APY",
         description:
           "The kinds of route Hermes deposits into, how each deposit is built, and the window behind every APY.",
         icon: Route,
@@ -93,7 +97,7 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "picked", title: "The route you pick" },
           { id: "route-pages", title: "Route pages" },
         ],
-        keywords: "jitosol msol staking token kamino jupiter lend project 0 marginfi steakhouse vault epoch apr chart history",
+        keywords: "jitosol msol inf jupsol hsol staking token kamino jupiter lend project 0 marginfi epoch apr chart history removed usdt",
       },
       {
         slug: "quotes",
@@ -104,17 +108,16 @@ export const DOC_GROUPS: DocGroup[] = [
         sections: [
           { id: "how", title: "How quotes work" },
           { id: "costs", title: "Entry and exit costs" },
-          { id: "best-quote", title: "Best after costs" },
+          { id: "best-quote", title: "Best quote" },
           { id: "swaps", title: "Swaps and slippage" },
-          { id: "learning", title: "Learning from every swap" },
           { id: "mev", title: "MEV protection" },
         ],
-        keywords: "price impact horizon 1m 6m 1y swap depth slippage jupiter mev sandwich jito front-running tip",
+        keywords: "price impact horizon 1m 6m 1y swap depth slippage jupiter dflow router mev sandwich jito front-running tip failed transaction wallet error",
       },
       {
         slug: "match",
-        title: "Help me choose",
-        summary: "Three questions, then the routes that fit",
+        title: "Match",
+        summary: "Routes that fit your risk and time",
         description: "Answer three questions about risk, time and access, and Hermes shows the routes that fit, ranked by what each leaves.",
         icon: SlidersHorizontal,
         sections: [
@@ -147,63 +150,29 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "signatures", title: "One signature or two" },
           { id: "examples", title: "Two examples" },
           { id: "review", title: "Before you sign" },
-          { id: "swap-route", title: "How the swap is routed" },
           { id: "good-to-know", title: "Good to know" },
         ],
         keywords: "pay with another token swap usdc sol two signatures two steps rfq market maker jupiter titan route venue",
       },
-    ],
-  },
-  {
-    title: "Risk and costs",
-    pages: [
-      {
-        slug: "safety-score",
-        title: "Route score",
-        summary: "How every route is scored",
-        description:
-          "Every route gets a score from 0 to 100 from live data: size, track record, outflows and exit, less a failed backing check, validator spread and incidents. Each route's market terms and their changes are shown beside it.",
-        icon: ShieldCheck,
-        sections: [
-          { id: "parts", title: "Four parts" },
-          { id: "deductions", title: "Deductions" },
-          { id: "market", title: "Market terms" },
-          { id: "top-rated", title: "Top rated" },
-          { id: "limits", title: "What the score leaves out" },
-        ],
-        keywords: "tvl validator hack incident depeg not scored backing solvency ltv liquidation deposit limit supply cap borrow limit withdrawal cap fee parameters changes",
-      },
-      {
-        slug: "risks",
-        title: "What can go wrong",
-        summary: "The risks behind every route",
-        description: "The risks behind Solana yield routes: a token below its value, a program bug, a fully borrowed reserve, a hack, and falling rates.",
-        icon: TriangleAlert,
-        sections: [
-          { id: "risks", title: "The risks" },
-          { id: "stay-informed", title: "Stay informed" },
-          { id: "pauses", title: "When Hermes pauses deposits" },
-        ],
-        keywords: "depeg bug hack borrowed pause paused maintenance delisted",
-      },
       {
         slug: "fees",
         title: "Fees and limits",
-        summary: "Fees, beta caps and SOL kept back",
-        description: "Hermes charges no fee today. The beta caps per deposit, one-time account rent, and the SOL each route keeps back for fees.",
+        summary: "Fees, deposit limits and SOL kept back",
+        description: "Hermes charges no fee today. What limits a deposit, one-time account rent, and the SOL each route keeps back for fees.",
         icon: Receipt,
         sections: [
           { id: "fees", title: "Fees" },
-          { id: "caps", title: "Beta caps" },
+          { id: "caps", title: "Deposit limits" },
           { id: "rent", title: "One-time rent" },
           { id: "hold-back", title: "SOL kept back" },
+          { id: "direct", title: "Against depositing directly" },
         ],
-        keywords: "cost cap limit rent network fee",
+        keywords: "cost cap limit rent network fee direct cheaper close account",
       },
     ],
   },
   {
-    title: "After you deposit",
+    title: "Your positions",
     pages: [
       {
         slug: "portfolio",
@@ -213,9 +182,12 @@ export const DOC_GROUPS: DocGroup[] = [
         icon: Wallet,
         sections: [
           { id: "what", title: "What Portfolio shows" },
+          { id: "deposit", title: "Deposit to your wallet" },
           { id: "earned", title: "How earned is counted" },
+          { id: "yield-or-price", title: "Yield or SOL's price" },
+          { id: "history", title: "History" },
         ],
-        keywords: "positions balance earnings",
+        keywords: "positions balance earnings yield price dollars history activity transactions deposit receive qr code address fund",
       },
       {
         slug: "withdrawing",
@@ -225,11 +197,12 @@ export const DOC_GROUPS: DocGroup[] = [
         icon: ArrowDownToLine,
         sections: [
           { id: "how", title: "How to withdraw" },
+          { id: "sol-for-fees", title: "Keep a little SOL" },
           { id: "by-route", title: "By route type" },
           { id: "other-token", title: "In another token" },
           { id: "elsewhere", title: "In each protocol's app" },
         ],
-        keywords: "exit max rent usdc sol swap receive",
+        keywords: "exit max rent usdc sol swap receive fee no sol network fee",
       },
       {
         slug: "rerouting",
@@ -246,42 +219,144 @@ export const DOC_GROUPS: DocGroup[] = [
         keywords: "move switch usdc sol swap",
       },
       {
+        slug: "claim-links",
+        title: "Claim links",
+        summary: "Gift a position with a link",
+        description:
+          "Send a staking token or a Jupiter Lend position to anyone with a link. They claim it into their own wallet with no SOL needed, and it keeps earning.",
+        icon: Gift,
+        sections: [
+          { id: "how", title: "How a claim link works" },
+          { id: "claiming", title: "Claiming one" },
+          { id: "question", title: "Asking a question first" },
+          { id: "safe", title: "Keeping a link safe" },
+          { id: "good-to-know", title: "Good to know" },
+        ],
+        keywords: "gift send share link claim friend airdrop present referral",
+      },
+      {
         slug: "alerts",
         title: "Alerts",
         summary: "Hear when a route changes",
-        description: "Alerts by notification, email or Telegram when a route's rate drops, a better route appears, deposits leave or its score falls.",
+        description:
+          "Alerts by notification, email or Telegram when a route's rate drops, a better route appears, deposits leave, its score falls or its value jumps.",
         icon: Bell,
         sections: [
           { id: "turn-on", title: "Turn on alerts" },
           { id: "when", title: "When Hermes alerts you" },
+          { id: "watch", title: "The watch" },
           { id: "channels", title: "How alerts reach you" },
           { id: "privacy", title: "What Hermes keeps" },
         ],
-        keywords: "notifications push email telegram herald iphone",
+        keywords: "notifications push email telegram tala iphone watch value jump fall outflow collateral pause",
       },
     ],
   },
   {
-    title: "Legal and help",
+    title: "Safety",
+    pages: [
+      {
+        slug: "safety-score",
+        title: "Safety Score",
+        summary: "What the score tells you",
+        description:
+          "Every route gets a score from 0 to 100 from live data. What a score means, what it looks at, and what it can't see.",
+        icon: ShieldCheck,
+        sections: [
+          { id: "reading", title: "Reading the score" },
+          { id: "looks-at", title: "What it looks at" },
+          { id: "market", title: "The market beside it" },
+          { id: "top-rated", title: "Top rated" },
+          { id: "limits", title: "What the score leaves out" },
+        ],
+        keywords: "tvl hack incident depeg not scored backing risk low moderate high top rated deposit limit borrow limit withdrawal cap fee collateral",
+      },
+      {
+        slug: "risks",
+        title: "What can go wrong",
+        summary: "The risks behind every route",
+        description: "The risks behind Solana yield routes: a token below its value, a program bug, a fully borrowed reserve, a hack, and falling rates.",
+        icon: TriangleAlert,
+        sections: [
+          { id: "risks", title: "The risks" },
+          { id: "stay-informed", title: "Stay informed" },
+          { id: "pauses", title: "When Hermes pauses deposits" },
+        ],
+        keywords: "depeg bug hack borrowed pause paused maintenance delisted",
+      },
+      {
+        slug: "market-check",
+        title: "Market check",
+        summary: "Fair price, who controls the token, the way out",
+        description:
+          "Before you sign, Hermes checks each swap against market prices, who can mint or freeze each token, and where a staking token trades and how deep.",
+        icon: ScanSearch,
+        sections: [
+          { id: "price-check", title: "The price check" },
+          { id: "control", title: "Who controls the token" },
+          { id: "markets", title: "Where it trades" },
+          { id: "pools", title: "When the pools empty" },
+          { id: "holders", title: "Who holds it" },
+          { id: "live-price", title: "The live market price" },
+          { id: "sources", title: "Where the data comes from" },
+        ],
+        keywords:
+          "coingecko geckoterminal price fair mint authority freeze authority markets exchanges depth liquidity drain pools live stream websocket peg holders top holders",
+      },
+    ],
+  },
+  {
+    title: "Developers",
     pages: [
       {
         slug: "api",
         title: "Public API",
         summary: "Hermes's routes and scores for your app",
         description:
-          "The Hermes public API and TypeScript SDK: every Solana yield route Hermes routes to with its live rate, Route score, market terms, backing check and exit cost. Read only.",
+          "The Hermes API and MCP server for AI agents: every Solana yield route with its live rate, Safety Score, market terms and exit cost. Read only.",
         icon: Braces,
         sections: [
           { id: "what", title: "What it gives you" },
           { id: "start", title: "Quick start" },
           { id: "endpoints", title: "Endpoints" },
           { id: "route", title: "A route, field by field" },
-          { id: "limits", title: "Limits and keys" },
+          { id: "badge", title: "Safety badge" },
+          { id: "limits", title: "Limits" },
+          { id: "keys", title: "Keys" },
+          { id: "x402", title: "Pay per call (x402)" },
+          { id: "webhooks", title: "Webhooks" },
+          { id: "mcp", title: "For AI agents (MCP)" },
           { id: "errors", title: "Errors" },
           { id: "data", title: "Using the data" },
         ],
-        keywords: "api sdk developers typescript npm openapi rest json integrate partner key rate limit agents",
+        keywords: "api developers http rest json curl fetch javascript typescript python openapi integrate partner key get api key buy paid key usdc solana pay x402 pay per call 402 payment sign up rate limit agents mint badge svg embed score history webhooks webhook signature hmac events push notify mcp model context protocol ai agent claude grok xai cursor tools",
       },
+      {
+        slug: "partner-api",
+        title: "Partner API",
+        summary: "What Hermes sent your protocol",
+        description:
+          "For protocols Hermes routes to: a read-only API of the deposits, withdrawals and Reroutes Hermes built into your protocol, verified on chain.",
+        icon: Handshake,
+        sections: [
+          { id: "what", title: "What it gives you" },
+          { id: "access", title: "Getting a key" },
+          { id: "start", title: "Quick start" },
+          { id: "endpoints", title: "Endpoints" },
+          { id: "legs", title: "In, out and how" },
+          { id: "records", title: "Transaction records" },
+          { id: "csv", title: "Reports and CSV" },
+          { id: "privacy", title: "Wallets and privacy" },
+          { id: "errors", title: "Errors and limits" },
+          { id: "definitions", title: "Definitions" },
+        ],
+        keywords: "partner protocol integration attribution volume deposits withdrawals reroute csv excel xlsx export report daily key bearer hpk wallet signature market purchase protocol program verified",
+      },
+    ],
+  },
+  {
+    title: "Legal and support",
+    pages: [
       {
         slug: "terms",
         title: "Terms of service",
@@ -291,6 +366,7 @@ export const DOC_GROUPS: DocGroup[] = [
         icon: Scale,
         sections: [
           { id: "what", title: "What Hermes is" },
+          { id: "contact", title: "Contact" },
           { id: "who", title: "Who may use Hermes" },
           { id: "beta", title: "Beta" },
           { id: "wallet", title: "Your wallet and transactions" },
@@ -301,9 +377,10 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "fair-use", title: "Fair use" },
           { id: "brand", title: "Name, logo and code" },
           { id: "liability", title: "No promises, limited liability" },
+          { id: "app-stores", title: "The Android app and app stores" },
           { id: "changes", title: "Changes and ending" },
         ],
-        keywords: "terms of service terms of use tos legal agreement liability sanctions",
+        keywords: "terms of service terms of use tos legal agreement liability sanctions eula android app solana dapp store seeker solana mobile contact email",
       },
       {
         slug: "privacy",
@@ -319,6 +396,7 @@ export const DOC_GROUPS: DocGroup[] = [
           { id: "logs", title: "Logs" },
           { id: "device", title: "On your device" },
           { id: "telegram", title: "The Telegram group" },
+          { id: "partners", title: "Protocols Hermes routes to" },
           { id: "services", title: "Services Hermes uses" },
           { id: "public", title: "The blockchain is public" },
           { id: "choices", title: "Your choices" },
@@ -344,13 +422,14 @@ export const DOC_GROUPS: DocGroup[] = [
         slug: "contact",
         title: "Contact",
         summary: "Where to find Hermes",
-        description: "Find Hermes on X and Telegram. Herald moderates the group, and no one from Hermes will ever ask for your seed phrase.",
+        description: "Find Hermes on X, Telegram or by email. Tala moderates the group, and no one from Hermes will ever ask for your seed phrase.",
         icon: MessageCircle,
         sections: [
           { id: "channels", title: "Where to find Hermes" },
-          { id: "herald", title: "Herald" },
+          { id: "security", title: "Report a security bug" },
+          { id: "tala", title: "Tala" },
         ],
-        keywords: "support telegram x twitter seed phrase scam",
+        keywords: "security bug vulnerability report disclosure support telegram tala x twitter email partnerships seed phrase scam",
       },
     ],
   },

@@ -5,7 +5,7 @@ import { ChevronDown } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { YieldRoute } from "@/lib/api/yield-api"
 import { markStep } from "@/lib/onboarding"
-import { apyWindowText, sourceName } from "@/lib/route-copy"
+import { apyWindowText, rewardNote, sourceName } from "@/lib/route-copy"
 import { RISK_LEVELS } from "./rate-board"
 
 // Match ranks the routes that fit the user's answers (match.tsx). It is "Help me choose" in the list's controls, not
@@ -13,11 +13,11 @@ import { RISK_LEVELS } from "./rate-board"
 export type SortBy = "safety" | "apy" | "match"
 
 export const SORT_OPTIONS: { value: Exclude<SortBy, "match">; label: string }[] = [
-  { value: "safety", label: "Route score" },
+  { value: "safety", label: "Safety Score" },
   { value: "apy", label: "APY" },
 ]
 
-// What the Route score leaves out, said next to the number wherever the number is the point (detail, review)
+// What the Safety Score leaves out, said next to the number wherever the number is the point (detail, review)
 export const SCORE_EXCLUDES = "Doesn't count smart contract bugs or a sudden depeg"
 export const SCORE_EXCLUDES_SHORT = "Excl. contract bugs, depegs"
 
@@ -26,6 +26,7 @@ export const SCORE_EXCLUDES_SHORT = "Excl. contract bugs, depegs"
 export type View = "top-rated" | "all"
 
 import { TOP_RATED_MIN_SCORE } from "@/lib/top-rated"
+import { track } from "@/lib/analytics"
 export { TOP_RATED_MIN_SCORE, isTopRated } from "@/lib/top-rated"
 
 // The way out of an empty Top rated view, with the count so it's clear routes exist
@@ -52,7 +53,7 @@ export function ViewToggle({ value, onChange, compact = false }: { value: View; 
           type="button"
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
-          title={option.value === "top-rated" ? `Only routes with a Route score of ${TOP_RATED_MIN_SCORE} or more and a low risk level` : undefined}
+          title={option.value === "top-rated" ? `Only routes with a Safety Score of ${TOP_RATED_MIN_SCORE} or more and a low risk level` : undefined}
           className={cn(
             "pill whitespace-nowrap text-small font-medium transition-colors",
             option.value === value
@@ -72,12 +73,12 @@ export function ViewToggle({ value, onChange, compact = false }: { value: View; 
 // Unscored routes sort last
 const scoreOf = (route: YieldRoute) => route.safety?.score ?? -1
 
-// Route score then APY, or APY alone. Match has its own order (compareMatch).
+// Safety Score then APY, or APY alone. Match has its own order (compareMatch).
 export function compareRoutes(sortBy: "safety" | "apy") {
   return (a: YieldRoute, b: YieldRoute) => (sortBy === "safety" ? scoreOf(b) - scoreOf(a) || b.apy - a.apy : b.apy - a.apy)
 }
 
-// The highest APY among the routes shown: the one "Highest APY" marks, wherever the sort puts it
+// The highest APY among the routes shown: the one "Best APY" marks, wherever the sort puts it
 export function bestApyRoute(routes: YieldRoute[]): YieldRoute | null {
   return routes.reduce<YieldRoute | null>((best, route) => (!best || route.apy > best.apy ? route : best), null)
 }
@@ -86,9 +87,9 @@ export function riskLevel(route: YieldRoute) {
   return RISK_LEVELS.find((level) => level.value === route.risk) ?? RISK_LEVELS[2]
 }
 
-// "Route score 92", or "Not scored" while part of the score's data is missing
+// "Safety Score 92", or "Not scored" while part of the score's data is missing
 export function safetyText(route: YieldRoute): string {
-  return route.safety ? `Route score ${route.safety.score}` : "Not scored"
+  return route.safety ? `Safety Score ${route.safety.score}` : "Not scored"
 }
 
 // Sort toggle for route lists. While Help me choose ranks the list, neither order is pressed.
@@ -121,12 +122,12 @@ export function SortToggle({ value, onChange, compact = false }: { value: SortBy
 // Ends with where the APY and TVL come from: the route rows and cards leave the source out
 export function SafetyBreakdown({ route, className }: { route: YieldRoute; className?: string }) {
   const level = riskLevel(route)
-  const source = ` APY${apyWindowText(route)} and TVL from ${sourceName(route)}.`
+  const source = ` APY${apyWindowText(route)} and TVL from ${sourceName(route)}.${rewardNote(route)}`
 
   if (!route.safety) {
     return (
       <p data-tour="score" className={cn("text-small text-muted-foreground", className)}>
-        Not scored right now: some of the data behind the Route score is unavailable. The risk level comes from TVL.{source}
+        Not scored right now: some of the data behind the Safety Score is unavailable. The risk level comes from TVL.{source}
       </p>
     )
   }
@@ -134,13 +135,17 @@ export function SafetyBreakdown({ route, className }: { route: YieldRoute; class
   return (
     <details
       data-tour="score"
-      // Opening Why is the Getting started checklist's Route score step
-      onToggle={(event) => event.currentTarget.open && markStep("safety")}
+      // Opening Why is the Getting started checklist's Safety Score step
+      onToggle={(event) => {
+        if (!event.currentTarget.open) return
+        markStep("safety")
+        track("protocol_detail_viewed", { route: route.id, part: "why" })
+      }}
       className={cn("group rounded-field bg-card", className)}
     >
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-2.5 [&::-webkit-details-marker]:hidden">
         <span className="flex items-baseline gap-2">
-          <span className="label-caps text-micro">Route score</span>
+          <span className="label-caps text-micro">Safety Score</span>
           <span className={cn("text-lead font-semibold", level.text)}>{route.safety.score}</span>
           <span className="whitespace-nowrap text-small text-muted-foreground">/ 100</span>
         </span>
@@ -156,11 +161,11 @@ export function SafetyBreakdown({ route, className }: { route: YieldRoute; class
   )
 }
 
-// Each part of a scored route's Route score with its points, what it measured and its source, then the deductions
+// Each part of a scored route's Safety Score with its points, what it measured and its source, then the deductions
 // and what the score doesn't cover. Inside Why on phones and the deposit panel, open beside the routes on a wide screen.
 export function SafetyParts({ route }: { route: YieldRoute }) {
   if (!route.safety) return null
-  const source = ` APY${apyWindowText(route)} and TVL from ${sourceName(route)}.`
+  const source = ` APY${apyWindowText(route)} and TVL from ${sourceName(route)}.${rewardNote(route)}`
   return (
     <>
     {route.safety.parts.map((part) => (

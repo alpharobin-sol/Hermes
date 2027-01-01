@@ -4,7 +4,6 @@ import { useEffect, useState } from "react"
 import { AlertCircle, Clock, Loader2, RotateCw } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import { IS_DEVNET } from "@/lib/network"
 import type { YieldRoute } from "@/lib/api/yield-api"
 import { exitStat } from "@/lib/route-copy"
 import { SCORE_EXCLUDES, riskLevel } from "./safety"
@@ -112,7 +111,7 @@ function Term({ label, value, note, tone }: { label: string; value: React.ReactN
   )
 }
 
-// The route's terms in the review: its score with what it leaves out, the exit, the beta limit, the fees with Hermes's
+// The route's terms in the review: its score with what it leaves out, the exit, the fees with Hermes's
 // own apart from the network's, and how many times the wallet will ask. A review that lists its signatures
 // (approval-steps.tsx) leaves `approvals` out: the list carries the count, the build's once there is one.
 export function ReviewTerms({
@@ -133,15 +132,12 @@ export function ReviewTerms({
   return (
     <dl className={cn("m-0 flex flex-col gap-2.5 border-t border-hairline pt-4 text-small", className)}>
       <Term
-        label="Route score"
+        label="Safety Score"
         value={route.safety ? `${route.safety.score}/100 · ${level.label} risk` : "Not scored right now"}
         note={`${SCORE_EXCLUDES}.`}
       />
       <Term label="Exit" value={exit?.value ?? "Not read yet"} note={exit?.label} />
-      {route.deposit === "beta" && !IS_DEVNET && route.depositCap != null && (
-        <Term label="Limit while in beta" value={`${route.depositCap.toLocaleString()} ${route.token} per deposit`} />
-      )}
-      <Term label="Hermes fee" value="None" note="No Hermes fee today. If that changes, Docs and the route will say so." />
+      <Term label="Hermes fee" value="0%" note="No Hermes fee today. If that changes, Docs and the route will say so." />
       <Term label="Network costs" value="Paid in SOL" note={networkNote ?? "Solana's fee and a priority fee, shown in your wallet before you approve."} />
       {approvals !== undefined && <Term label="Wallet approvals" value={approvals} note={approvalsNote} />}
     </dl>

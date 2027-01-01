@@ -10,13 +10,15 @@ import { Wordmark } from "@/components/app/layout/wordmark"
 
 // The site's header: the lockup, a few links and one way into the app. No wallet here: the app is where you connect.
 // A bar of frosted glass that floats off the top of the page (globals.css, .glass-bar), as wide as the site's content
-// so its edges line up with every section's (site-frame: 1280 less 32px a side). On the landing
+// so its edges line up with every section's (site-frame). On the landing
 // page it starts over the hero's field, tinted oxblood with ivory words, and turns to parchment with ink words once
 // the bar has left the field; over the footer's field, on every page, it turns oxblood again. Everything in it
 // changes on one 150ms fade, so the logo and the links turn together.
 const LINKS = [
   { href: "/routes", label: "Routes" },
-  { href: "/docs/safety-score", label: "Route score" },
+  { href: "/intelligence", label: "Intelligence" },
+  { href: "/#safety", label: "Safety Score" },
+  { href: "/#alerts", label: "Alerts" },
   { href: "/#faq", label: "Questions" },
   { href: "/docs", label: "Docs" },
 ]
@@ -99,7 +101,7 @@ export function SiteHeader({ wide = false }: { wide?: boolean }) {
           <div
             ref={bar}
             data-tone={tone}
-            className="glass-bar relative mx-auto flex min-h-[52px] max-w-[1216px] flex-wrap items-center justify-between gap-x-6 gap-y-1.5 rounded-field py-1.5 pe-1.5 ps-4 md:min-h-[60px] md:pe-2.5 md:ps-5"
+            className="glass-bar relative mx-auto flex min-h-[52px] max-w-[1376px] flex-wrap items-center justify-between gap-x-6 gap-y-1.5 rounded-field py-1.5 pe-1.5 ps-4 min-[112.5rem]:max-w-[1536px] md:min-h-[60px] md:pe-2.5 md:ps-5"
           >
             {inner}
           </div>

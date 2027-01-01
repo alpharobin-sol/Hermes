@@ -1,6 +1,6 @@
 import type React from "react"
 import Link from "next/link"
-import { ArrowRight } from "lucide-react"
+import { ArrowRight, Bell } from "lucide-react"
 
 import { YieldAPI, type YieldRoute } from "@/lib/api/yield-api"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
@@ -12,31 +12,46 @@ import { HomeFeatures } from "@/components/site/home-features"
 import { DevelopersSection, StatsBand, TrustSection } from "@/components/site/home-trust"
 import { proofRoutes, scoreExampleRoute } from "@/components/site/home-picks"
 import { RouteLogo } from "@/components/route-logo"
-import { protocolLabel } from "@/lib/protocol-logos"
-import { isTopRated, routePaused } from "@/lib/top-rated"
+import { protocolName } from "@/lib/protocol-logos"
+import { isTopRated, routePaused, TOP_RATED_MIN_SCORE } from "@/lib/top-rated"
 
 // The landing page: the question Hermes answers, a comparison that needs no wallet, one route's score with its
 // sources, two routes side by side as the review shows them, and short answers. The app itself is at /app.
-// Live data renders on the server, refreshed at most once a minute, so search engines see real numbers. If the API is
+// Live data renders on the server, refreshed at most every 15 minutes, so search engines see real numbers. If the API is
 // down, the comparison says so and the worked examples are left out rather than filled in.
-export const revalidate = 60
+export const revalidate = 900
 
 async function liveRoutes(): Promise<YieldRoute[] | null> {
   try {
-    const routes = await YieldAPI.getRoutes(undefined, { revalidate: 60, signal: AbortSignal.timeout(10_000) })
+    const routes = await YieldAPI.getRoutes(undefined, { revalidate: 900, signal: AbortSignal.timeout(10_000) })
     return routes.length > 0 ? routes : null
   } catch {
     return null
   }
 }
 
-const FACTS = ["Non-custodial", "No Hermes fee today", "Beta: real funds, capped per deposit"]
+const FACTS = ["Non-custodial", "No Hermes fee today", "Beta: real funds"]
+
+const ALERT_KINDS = [
+  { title: "Rate drop", body: "A route you watch falls 20% or more, and at least half a point, in a day." },
+  { title: "A better route", body: "A top rated route for the same token pays a point or more above it." },
+  { title: "Reserve nearly all borrowed", body: "5% or less of a lending reserve can be withdrawn right now." },
+  { title: "Score drop", body: `The route's Safety Score falls below ${TOP_RATED_MIN_SCORE}.` },
+  { title: "Depeg", body: "A staking token sells for 1% or more below its SOL value." },
+  { title: "Deposits leaving", body: "15% or more of a route's deposits leave in a day." },
+  { title: "Terms changed", body: "A deposit limit, what borrowers may take, a fee or the price feed changes." },
+  { title: "Backing check failed", body: "Less is behind a token or share than its holders are owed." },
+  { title: "Pools emptying", body: "A staking token's trading pools lose 35% or more of their liquidity in a day." },
+  { title: "Value jump or fall", body: "At once: a token's or share's value moves more than staking explains, and Hermes pauses deposits." },
+  { title: "Collateral off its price", body: "At once: collateral behind a route's loans trades well under what the protocol counts." },
+  { title: "A token it holds moved", body: "At once: a staking token a route holds or lends against is pushed up or down anywhere on Solana." },
+]
 
 const FAQS = [
   {
     question: "What is Hermes?",
     answer:
-      "A way to compare yield on Solana before you deposit. Hermes shows live staking and lending rates side by side, what each route would leave after costs, a Route score, and what it takes to withdraw. When you pick a route, it builds the deposit and you sign it in your own wallet.",
+      "Hermes is a guide to yield on Solana. It shows live rates from Solana protocols side by side, rates every route with a Safety Score, and builds the deposit for the route you pick. You sign it in your own wallet.",
   },
   {
     question: "Does Hermes hold my funds?",
@@ -46,22 +61,52 @@ const FAQS = [
   {
     question: "Do I need a wallet to compare?",
     answer:
-      "No. Rates, projected returns, Route scores and exit terms are open to anyone. A wallet is only needed to deposit, and nothing is sent until you approve it there.",
+      "No. Rates, projected returns, Safety Scores and exit terms are open to anyone. A wallet is only needed to deposit, and nothing is sent until you approve it there.",
   },
   {
-    question: "How is the Route score worked out?",
+    question: "Which routes can I use?",
     answer:
-      "Four parts from live data, 25 points each: size, track record, 30-day outflows and how easily you can exit. Up to 10 points come off when one validator holds most of a pool's stake, and up to 25 for a recent hack of the protocol or its team. Every part shows what it measured and where the number came from. The score does not cover smart contract bugs or a sudden depeg.",
+      "Five liquid staking tokens (JitoSOL, mSOL, INF, jupSOL and hSOL), Kamino Lend and Jupiter Lend for SOL and USDC, Jupiter Lend for JupUSD (Jupiter's stablecoin), and Project 0 (formerly marginfi) for USDC. Every route on Hermes deposits inside Hermes. They are in beta. Hermes sets no cap on SOL and USDC deposits; JupUSD is capped at 10,000 per deposit. A protocol's own limit still applies.",
   },
   {
     question: "What can go wrong?",
     answer:
-      "A staking token can trade below its SOL value for a while. A bug in a protocol's program could lose funds. A lending reserve can be fully borrowed, so withdrawals wait until borrowers repay. A protocol or its team can be hacked. Rates move. The Route score weighs what live data can show, but it doesn't remove the risk. Start small.",
+      "A staking token can trade below its SOL value for a while. A bug in a protocol's program could lose funds. A lending reserve can be fully borrowed, so withdrawals wait until borrowers repay. A protocol or its team can be hacked. Rates move. The Safety Score weighs what live data can show, and alerts tell you when a route changes, but neither removes the risk. Start small.",
+  },
+  {
+    question: "How is the Safety Score worked out?",
+    answer:
+      "Four parts from live data, 25 points each: size, track record, 30-day outflows and how easily you can exit. Up to 10 points come off when one validator holds most of a pool's stake, and up to 25 for a recent hack of the protocol or its team. Every part shows what it measured and where the number came from. The score does not cover smart contract bugs or a sudden depeg.",
+  },
+  {
+    question: "What does Top rated mean?",
+    answer:
+      "The view Hermes opens with: only routes that score 80 or more, and no lending reserve that is nearly all borrowed. It means fewer surprises, not no risk. Tap All routes to compare everything.",
+  },
+  {
+    question: "Can I spread a deposit across several routes?",
+    answer:
+      "Yes. Turn on Split above the routes. Hermes splits it evenly across the two or three top rated routes with the highest Safety Scores for that token. You approve once in your wallet, each part is an ordinary deposit, and each shows in Portfolio.",
+  },
+  {
+    question: "How do I withdraw?",
+    answer:
+      "Open Portfolio, tap Withdraw under a position and sign. Staking tokens swap back to SOL at the market price, and Hermes shows the exit cost first. Lending pays your token back when the reserve has room. You can also take it out in another token, USDC from a SOL route or SOL from a USDC route.",
+  },
+  {
+    question: "Can Hermes move my funds to a better route?",
+    answer:
+      "Yes, with Reroute: Hermes proposes, you sign. In Portfolio, Hermes proposes a reroute under a position when a top rated route for the same token pays at least half a point more today. Tap Reroute to see the cost, what the new route earns in a year at today's rates and how long it takes to make the cost back. A staking token to a staking token is one swap. A reroute with lending in it is two steps you sign one after the other, and if the second fails the funds wait in your wallet. A reroute can change the token too, SOL to USDC or back, in one to three steps.",
+  },
+  {
+    question: "Can Hermes alert me?",
+    answer:
+      "Yes. Tap the bell under a route, or turn on alerts for your positions in Portfolio. Hermes tells your phone or computer, your email or your Telegram when a rate falls, a better top rated route opens, a staking token trades below its value, deposits leave, a reserve is nearly all borrowed, or a score drops below 80. On iPhone, add Hermes to your Home Screen first, or use email or Telegram. Hermes stores your notification address, email address or Telegram chat and the routes you watch or hold, never your wallet.",
   },
   {
     question: "Does Hermes charge a fee?",
     answer:
-      "Not today. If that changes, Docs and the route will say so before you deposit. You pay Solana network fees, in SOL, and any fee the protocol charges. Swaps can carry price impact, which Hermes shows before you sign.",
+      "Not today. You pay Solana network fees and any fee the protocol charges. Swaps can carry price impact, which Hermes shows before you sign.",
   },
 ]
 
@@ -89,6 +134,7 @@ export default async function Landing() {
       {routes && <Features routes={routes} scoreRoute={scoreRoute} pair={pair} />}
       <CompareSection routes={routes} />
       {scoreRoute && <ScoreSection route={scoreRoute} />}
+      <AlertsSection />
       <TrustSection />
       <DevelopersSection route={routes ? apiExampleRoute(routes) : null} />
       <Questions />
@@ -96,7 +142,7 @@ export default async function Landing() {
   )
 }
 
-// The route the API lists first for SOL, top rated: Route score first, then APY
+// The route the API lists first for SOL, top rated: Safety Score first, then APY
 function apiExampleRoute(routes: YieldRoute[]): YieldRoute | null {
   return (
     routes
@@ -135,16 +181,16 @@ function Hero({ routes }: { routes: YieldRoute[] | null }) {
         <div className="relative z-10 flex flex-col items-center px-5 pt-[104px] text-center md:pt-[136px]">
           <p className="pill pill-28 m-0 gap-2 border border-hero-ivory/20 bg-hero-ivory/5 text-small font-medium text-hero-ivory-muted">
             <span aria-hidden="true" className="size-1.5 rounded-full bg-hero-ivory/70" />
-            Solana staking and lending, side by side
+            Beta on Solana mainnet
           </p>
           <h1
             id="hero-title"
             className="mt-6 max-w-[900px] text-balance font-display text-display font-medium sm:text-display-lg lg:text-hero"
           >
-            Compare Solana yield <span className="text-hero-ivory-muted">before you deposit.</span>
+            Your guide <span className="text-hero-ivory-muted">to Solana yield</span>
           </h1>
           <p className="mt-5 max-w-[520px] text-pretty text-body text-hero-ivory-muted md:mt-6 md:text-lead">
-            Live staking and lending rates, what you could earn after costs, and what it takes to withdraw.
+            Live Solana yield rates, side by side. A Safety Score on every route. The deposit built for the one you pick.
           </p>
           <div className="mt-8 flex w-full max-w-[320px] flex-col gap-3 min-[480px]:w-auto min-[480px]:max-w-none min-[480px]:flex-row">
             <Link
@@ -189,15 +235,15 @@ function RoutesTo({ routes }: { routes: YieldRoute[] }) {
       <ul className="m-0 mt-8 flex list-none flex-wrap items-center justify-center gap-x-7 gap-y-5 p-0 md:gap-x-12 md:gap-y-6">
         {protocols.map((route) => (
           <li key={route.protocol} className="flex items-center gap-2 md:gap-2.5">
-            <RouteLogo routeId={route.id} name={protocolLabel(route.protocol)} className="size-6 md:size-7" />
-            <span className="text-body font-semibold tracking-tight text-foreground md:text-lead">{protocolLabel(route.protocol)}</span>
+            <RouteLogo routeId={route.id} name={protocolName(route.protocol)} className="size-6 md:size-7" />
+            <span className="text-body font-semibold tracking-tight text-foreground md:text-lead">{protocolName(route.protocol)}</span>
           </li>
         ))}
       </ul>
       <ul className="m-0 mt-10 flex list-none flex-wrap justify-center gap-x-4 gap-y-1 p-0 text-small text-muted-foreground">
         {FACTS.map((fact, index) => (
           <li key={fact} className="flex items-center gap-4">
-            {index > 0 && <span aria-hidden="true" className="diamond" />}
+            {index > 0 && <span aria-hidden="true" className="diamond max-sm:hidden" />}
             {fact}
           </li>
         ))}
@@ -212,10 +258,9 @@ function Statement() {
   return (
     <section aria-label="What Hermes does" className="site-frame py-24 md:py-36">
       <p className="mx-auto max-w-[980px] text-balance text-center font-display text-display-sm font-medium md:text-display lg:text-display-lg">
-        Yield on Solana is spread across staking pools and lending markets, each with its own rate, costs and exit.{" "}
+        Solana yield is spread across dozens of apps, each with its own words, its own rate and its own way out.{" "}
         <span className="text-muted-foreground/70">
-          Hermes puts them side by side, with what each would leave you and how you get out, before your wallet signs
-          anything.
+          Hermes is the guide. It compares the routes, scores each one and builds the deposit you sign.
         </span>
       </p>
     </section>
@@ -255,7 +300,7 @@ function SectionHead({ eyebrow, title, follow, children, id }: { eyebrow: string
 // Three things Hermes reads before a deposit, centred like the reference's feature overview
 function Features({ routes, scoreRoute, pair }: { routes: YieldRoute[]; scoreRoute: YieldRoute | null; pair: [YieldRoute, YieldRoute] | null }) {
   return (
-    <section aria-labelledby="features-title" className="site-frame">
+    <section id="how" aria-labelledby="features-title" className="site-frame scroll-mt-24">
       <div className="mx-auto flex max-w-[760px] flex-col items-center gap-5 text-center">
         <Eyebrow center>Before you deposit</Eyebrow>
         <SectionTitle id="features-title" title="Three things decide a deposit." follow="Hermes shows each, with its source." />
@@ -291,14 +336,15 @@ function CompareSection({ routes }: { routes: YieldRoute[] | null }) {
 function ScoreSection({ route }: { route: YieldRoute }) {
   return (
     <section
+      id="safety"
       aria-labelledby="score-title"
-      className="site-frame grid gap-10 pt-24 md:pt-36 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16"
+      className="site-frame grid scroll-mt-24 gap-10 pt-24 md:pt-36 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16"
     >
       <div className="lg:sticky lg:top-28 lg:self-start">
-        <SectionHead id="score-title" eyebrow="Route score" title="Every number has a source." follow="This is one route's, part by part.">
+        <SectionHead id="score-title" eyebrow="Safety Score" title="Every number has a source." follow="This is one route's, part by part.">
           <p className="max-w-[440px] text-body text-muted-foreground md:text-lead">
-            A score from 0 to 100, built from live data: four parts worth 25 points each, with points taken off for a
-            concentrated validator set or a recent hack.
+            0 to 100, built from live data. Four parts worth 25 points each, then deductions. Top rated means{" "}
+            {TOP_RATED_MIN_SCORE} or more, and no lending reserve that is nearly all borrowed.
           </p>
           <Link href="/docs/safety-score" className="inline-flex items-center gap-1.5 text-body font-semibold hover:text-teal">
             How we score routes
@@ -307,6 +353,38 @@ function ScoreSection({ route }: { route: YieldRoute }) {
         </SectionHead>
       </div>
       <ScoreExample route={route} />
+    </section>
+  )
+}
+
+// What Hermes watches for you, one line each. The bell sits under every route in the app.
+function AlertsSection() {
+  return (
+    <section
+      id="alerts"
+      aria-labelledby="alerts-title"
+      className="site-frame grid scroll-mt-24 gap-10 pt-24 md:pt-36 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16"
+    >
+      <div className="lg:sticky lg:top-28 lg:self-start">
+        <SectionHead id="alerts-title" eyebrow="Alerts" title="Alerts," follow="not another dashboard.">
+          <p className="max-w-[440px] text-body text-muted-foreground md:text-lead">
+            Tap the bell under a route, or turn on alerts for your positions. Your phone, your inbox or your Telegram
+            hears about it when something changes. Hermes never stores your wallet.
+          </p>
+          <Link href="/app" className="btn-frame pill-40 w-fit gap-2 text-body">
+            <Bell className="size-4" aria-hidden="true" />
+            Turn on alerts
+          </Link>
+        </SectionHead>
+      </div>
+      <dl className="m-0 grid grid-cols-1 border-t border-hairline sm:grid-cols-2 sm:gap-x-10">
+        {ALERT_KINDS.map((kind) => (
+          <div key={kind.title} className="flex flex-col gap-1 border-b border-hairline py-4">
+            <dt className="text-body font-semibold">{kind.title}</dt>
+            <dd className="m-0 text-small text-muted-foreground">{kind.body}</dd>
+          </div>
+        ))}
+      </dl>
     </section>
   )
 }

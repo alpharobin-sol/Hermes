@@ -20,7 +20,7 @@ export default function Match() {
           rows={[
             [
               "How much risk?",
-              "Low shows top rated routes only (Route score 80 or more). Moderate adds routes scoring 60 or more. Any shows every route, scored or not.",
+              "Low shows top rated routes only (Safety Score 80 or more). Moderate adds routes scoring 60 or more. Any shows every route, scored or not.",
             ],
             ["How long will you leave it?", "1 month, 6 months or 1 year. The same lengths as the quotes."],
             [
@@ -45,7 +45,7 @@ export default function Match() {
           a year, the higher APY usually wins.
         </p>
         <p>
-          Best match marks the top route. Once you type an amount, Best after costs marks the route that leaves you the most for
+          Best quote marks the top route. Once you type an amount, it marks the route that leaves you the most for
           that amount, the entry cost counted too.
         </p>
         <Callout tone="warning">

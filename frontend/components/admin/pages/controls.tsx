@@ -53,7 +53,19 @@ function Emergency({ data, onSaved }: { data: Stamped<GlobalControls>; onSaved: 
     <Panel
       title="Stop deposits"
       note="Withdrawals stay open in every case, so no one is locked in"
-      action={value.maintenance ? <Badge tone="critical" pill>Maintenance on</Badge> : value.depositsPaused ? <Badge tone="critical" pill>All deposits paused</Badge> : <Badge tone="good" pill>Deposits open</Badge>}
+      action={value.maintenance ? (
+          <Badge tone="critical" icon="paused" pill>
+            Maintenance on
+          </Badge>
+        ) : value.depositsPaused ? (
+          <Badge tone="critical" icon="paused" pill>
+            All deposits paused
+          </Badge>
+        ) : (
+          <Badge tone="good" pill>
+            Deposits open
+          </Badge>
+        )}
     >
       <div className="flex flex-col divide-y divide-row-line">
         <div className="pb-5">
@@ -126,7 +138,15 @@ function BannerEditor({ data, onSaved }: { data: Stamped<GlobalControls>; onSave
   }
 
   return (
-    <Panel title="Banner" note="One line under the header on the landing page and in the app" action={current ? <Badge tone="warning" pill>Live now</Badge> : <Badge tone="info" pill>Off</Badge>}>
+    <Panel title="Banner" note="One line under the header on the landing page and in the app" action={current ? (
+          <Badge tone="warning" icon="progress" pill>
+            Live now
+          </Badge>
+        ) : (
+          <Badge tone="info" icon="off" pill>
+            Off
+          </Badge>
+        )}>
       <div className="grid gap-4">
         <div>
           <Segmented<Banner["level"]>

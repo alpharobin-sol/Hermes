@@ -7,7 +7,8 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test \"src/**/*.test.ts\""
   },
   "keywords": [
     "solana",
@@ -23,12 +24,13 @@
     "@bonfida/spl-name-service": "^4.0.1",
     "@marinade.finance/marinade-ts-sdk": "^6.1.0",
     "@onsol/tldparser": "^1.2.1",
+    "@perena/vault-sdk": "1.0.86",
     "@solana/spl-stake-pool": "^1.1.8",
     "@solana/spl-token": "^0.4.14",
     "@solana/web3.js": "^1.87.6",
     "axios": "^1.6.2",
     "axios-retry": "^4.0.0",
-    "bs58": "^5.0.0",
+    "bs58": "^6.0.0",
     "compression": "^1.7.4",
     "cors": "^2.8.5",
     "decimal.js": "^10.4.3",
@@ -40,6 +42,7 @@
     "pg": "^8.23.1",
     "web-push": "^3.6.7",
     "winston": "^3.11.0",
+    "ws": "^8.23.2",
     "zod": "^3.22.4"
   },
   "devDependencies": {
@@ -49,6 +52,7 @@
     "@types/node": "^20.10.5",
     "@types/pg": "^8.23.1",
     "@types/web-push": "^3.6.4",
+    "@types/ws": "^8.18.2",
     "tsx": "^4.7.0",
     "typescript": "^5.3.3"
   },

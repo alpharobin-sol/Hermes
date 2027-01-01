@@ -1,7 +1,7 @@
 import Decimal from 'decimal.js';
 import { PublicKey, TransactionInstruction } from '@solana/web3.js';
 import { TOKEN_PROGRAM_ID, createCloseAccountInstruction, getAssociatedTokenAddressSync, unpackAccount } from '@solana/spl-token';
-import { InputToken, RouteConfig, TokenInfo, TOKENS, TOKENS_OFF_SITE } from '../registry/routes';
+import { holdsReceipt, InputToken, RouteConfig, TokenInfo, TOKENS, TOKENS_OFF_SITE } from '../registry/routes';
 import { connection, getRate, http, tokenPrices } from './rates';
 import { DepositError } from './errors';
 import { jlTokenValue } from './jupiter-lend-deposit';
@@ -28,9 +28,9 @@ import { swapSolReserve } from './sol-reserve';
  */
 
 // The tokens a withdrawal can pay out in, and a Reroute can move between: what the app offers
-export const RECEIVE_TOKENS: InputToken[] = (['SOL', 'USDC', 'USDT'] as InputToken[]).filter((token) => !TOKENS_OFF_SITE.has(token));
+export const RECEIVE_TOKENS: InputToken[] = (['SOL', 'USDC', 'USDT', 'JupUSD'] as InputToken[]).filter((token) => !TOKENS_OFF_SITE.has(token));
 
-export const holdsToken = (route: RouteConfig): boolean => route.category === 'liquid-staking' || route.direct?.kind === 'jupiter-lend';
+export const holdsToken = (route: RouteConfig): boolean => holdsReceipt(route);
 
 export const raw = (amount: Decimal.Value, decimals: number) => BigInt(new Decimal(amount).mul(new Decimal(10).pow(decimals)).floor().toFixed(0));
 export const ui = (amount: bigint | string | number, decimals: number) => new Decimal(amount.toString()).div(new Decimal(10).pow(decimals)).toFixed();
@@ -74,8 +74,9 @@ export async function walletBalance(mint: string, user: PublicKey): Promise<{ ac
 }
 
 /**
- * A jl token sold whole leaves its account empty, so it closes and its rent comes back, the way a plain full Jupiter
- * Lend exit does. Staking tokens keep their account, as a plain exit to SOL does.
+ * A staking token or a jl token sold whole leaves its account empty, so it closes in the same transaction and its rent
+ * comes back, the way a full Kamino, Project 0 or Jupiter Lend exit does. Nothing to close by hand. (Staking tokens kept
+ * their empty account until 11 Dec 2026.)
  */
 export function closeEmptied(
   route: RouteConfig,
@@ -83,7 +84,8 @@ export function closeEmptied(
   held: Awaited<ReturnType<typeof walletBalance>>,
   sold: bigint
 ): { after: TransactionInstruction[]; rentBack: Decimal | null } {
-  if (route.direct?.kind !== 'jupiter-lend' || sold !== held.amount || !held.program || held.lamports === null) return { after: [], rentBack: null };
+  const ownAccount = holdsReceipt(route);
+  if (!ownAccount || sold !== held.amount || !held.program || held.lamports === null) return { after: [], rentBack: null };
   return {
     after: [createCloseAccountInstruction(held.account, user, user, [], held.program)],
     rentBack: new Decimal(ui(BigInt(held.lamports), 9)),

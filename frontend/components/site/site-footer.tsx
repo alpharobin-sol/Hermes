@@ -1,24 +1,31 @@
+import { MarketDataCredit } from "@/components/app/coingecko-credit"
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 
 import { SocialLinks } from "@/components/app/layout/social-links"
 import { Wordmark } from "@/components/app/layout/wordmark"
 import { CookieSettingsButton } from "@/components/consent/consent-banner"
+import { TokenAddress } from "./token-address"
 
 const COLUMNS = [
   {
     title: "Product",
     links: [
       { href: "/app", label: "Compare" },
+      { href: "/seeker", label: "Android app" },
       { href: "/routes", label: "Routes" },
+      { href: "/intelligence", label: "Solana activity" },
       { href: "/app/portfolio", label: "Portfolio" },
       { href: "/docs", label: "Docs" },
+      { href: "/docs/api", label: "API" },
+      { href: "/status", label: "Status" },
     ],
   },
   {
     title: "Learn",
     links: [
-      { href: "/docs/safety-score", label: "Route score" },
+      { href: "/reports", label: "Weekly report" },
+      { href: "/docs/safety-score", label: "Safety Score" },
       { href: "/docs/risks", label: "Risks" },
       { href: "/docs/fees", label: "Fees" },
       { href: "/docs/alerts", label: "Alerts" },
@@ -39,6 +46,7 @@ const COLUMNS = [
     links: [
       { href: "https://x.com/Hermes_agg", label: "X", external: true },
       { href: "https://t.me/+I2pSaIdIykgwMDQ0", label: "Telegram", external: true },
+      { href: "/token", label: "$HERMES token" },
       { href: "/brand", label: "Brand" },
       { href: "/docs/contact", label: "Contact" },
     ],
@@ -88,7 +96,7 @@ export function SiteFooter({ wide = false }: { wide?: boolean }) {
             <div className="flex flex-col items-start gap-5">
               <Wordmark tone="dark" className="h-[24px]" />
               <p className="max-w-[360px] text-body text-hero-ivory-muted md:text-lead">
-                Live Solana staking and lending rates side by side, with what each would leave you and how you get out.
+                Your guide to Solana yield: live rates side by side, and a Safety Score on every route.
               </p>
               <SocialLinks tone="field" className="mt-2" />
             </div>
@@ -118,11 +126,15 @@ export function SiteFooter({ wide = false }: { wide?: boolean }) {
             </nav>
           </div>
 
-          <div className="mt-14 flex flex-col gap-2 border-t border-hero-ivory/12 pt-6 text-small text-hero-ivory-muted/80 md:mt-16 md:flex-row md:items-baseline md:justify-between md:gap-8">
-            <p className="m-0 max-w-[640px]">
-              Beta: real funds on Solana mainnet, capped per deposit. Rates move, and nothing here is investment advice.
+          {/* The beta note, then $HERMES's address and where the market data comes from. Dark tokens: the field is dark in both themes */}
+          <div className="dark mt-14 flex flex-col gap-3 border-t border-hero-ivory/12 pt-6 text-small text-hero-ivory-muted/80 md:mt-16">
+            <p className="m-0">
+              © {new Date().getFullYear()} Hermes. Beta: real funds on Solana mainnet. Rates move, and nothing here is investment advice.
             </p>
-            <p className="m-0 shrink-0">© {new Date().getFullYear()} Hermes</p>
+            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-8">
+              <TokenAddress addressClassName="hover:text-hero-ivory" />
+              <MarketDataCredit />
+            </div>
           </div>
         </div>
 
