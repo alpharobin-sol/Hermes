@@ -13,7 +13,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <WalletAdapterProvider>
       <LoadingProvider>
         {/* A tool, like a swap app: a click never paints its text. Docs opt back in, fields always select. */}
-        <div className="flex min-h-screen select-none flex-col bg-background">
+        <div className="app-ground flex min-h-screen select-none flex-col">
           <AppHeader />
           {/* An incident or news from the admin, and a pause on deposits */}
           <StatusBanner />

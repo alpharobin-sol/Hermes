@@ -10,7 +10,7 @@ import { Medallion, formatApy } from "@/components/app/rate-board"
 import { riskLevel } from "@/components/app/safety"
 import { NetText, projectedNet } from "@/components/app/compare/figures"
 
-// Three things Hermes reads before you deposit, each on an oxblood card holding a piece of the product drawn from
+// Three things Hermes reads before you deposit, each on a card with a line of the dawn at its foot, holding a piece of the product drawn from
 // today's live routes: what a deposit would leave after costs, a Safety Score part by part, and how you get out.
 // The pieces are pictures of the app's own figures, so nothing in them is a control.
 
@@ -124,7 +124,7 @@ function Feature({ title, body, children }: { title: string; body: string; child
   )
 }
 
-// A piece of the app on the card: a parchment panel set low and right, cut off by the card's edge like a crop of a
+// A piece of the app on the card: a panel set low and right, cut off by the card's edge like a crop of a
 // larger screen
 function Fragment({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (

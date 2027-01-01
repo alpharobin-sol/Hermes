@@ -14,7 +14,7 @@ SRC="$HERE/sources/hermes-seated-553836.webp"
 python3 "$HERE/figure.py" "$SRC" "$OUT/figure.png" --width 2880 --font 18 --ground 0.62
 python3 "$HERE/figure.py" "$SRC" "$OUT/figure-portrait.png" --crop 600,0,1560,1152 --width 1200 --font 22 --ground 0.62
 # The footer: cut below the lap, with more of the backdrop above so the sky runs up behind the footer's words. Its
-# top row is #331317, the footer's colour. Wide: the figure starts 44.3% down; phones: 39.7% down.
+# top row is #0b0c0d, the footer's colour. Wide: the figure starts 44.3% down; phones: 39.7% down.
 python3 "$HERE/figure.py" "$SRC" "$OUT/footer.png" --crop 0,0,2048,940 --pad-top 620 --width 2880 --font 18 --ground 0.62
 python3 "$HERE/figure.py" "$SRC" "$OUT/footer-portrait.png" --crop 600,0,1560,940 --pad-top 500 --width 1200 --font 22 --ground 0.62
 # The hero's statues: the figure alone, transparent around it, its own ground kept under the characters
@@ -39,11 +39,14 @@ const out = process.env.OUT
     await base.clone().avif({ quality: 60, effort: 6 }).toFile(`public/art/hermes-statue-${w}.avif`)
     await base.clone().webp({ quality: 82, alphaQuality: 90, effort: 6 }).toFile(`public/art/hermes-statue-${w}.webp`)
   }
-  // The same figure as light alone, 128 wide, for the hero's lens (components/site/hero-reveal.tsx)
+  // The same figure as light alone, 128 wide, for the lens in the hero (components/site/hero-reveal.tsx)
   await sharp(`${out}/map.png`).webp({ lossless: true, effort: 6 }).toFile("public/art/hermes-statue-map.webp")
   // Share images: 1200 x 630 from the top of the frame, the head kept in
   await sharp(`${out}/figure.png`).resize({ width: 1200 }).extract({ left: 0, top: 0, width: 1200, height: 630 })
     .jpeg({ quality: 86, mozjpeg: true }).toFile("assets/images/hermes-og.jpg")
+  // The figure from the same picture, for the claim link and share cards
+  await sharp(`${out}/figure.png`).resize({ width: 1200 }).extract({ left: 372, top: 0, width: 660, height: 630 })
+    .jpeg({ quality: 86, mozjpeg: true }).toFile("assets/images/hermes-ascii-statue.jpg")
   // Brand kit
   await sharp(`${out}/figure.png`).resize({ width: 2048 }).jpeg({ quality: 88, mozjpeg: true }).toFile("assets/images/kit/hermes-figure.jpg")
   await sharp(`${out}/figure-portrait.png`).resize({ width: 1000 }).jpeg({ quality: 88, mozjpeg: true }).toFile("assets/images/kit/hermes-figure-portrait.jpg")
@@ -54,4 +57,4 @@ const out = process.env.OUT
 })()
 '
 rm -rf "$OUT"
-echo "Wrote public/art/hermes-{footer,figure-portrait,statue}*, assets/images/hermes-og.jpg and assets/images/kit/*"
+echo "Wrote public/art/hermes-{footer,figure-portrait,statue}*, assets/images/hermes-{og,ascii-statue}.jpg and assets/images/kit/*"

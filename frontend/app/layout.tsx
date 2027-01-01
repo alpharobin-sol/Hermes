@@ -32,12 +32,12 @@ const X_HANDLE = "@Hermes_agg"
 
 // Phones: the keyboard shrinks the page on Android (as Safari already does), so a sheet with a field (a withdrawal's
 // amount, an alert's email) rises above the keyboard instead of sitting behind it. The browser's bar takes
-// oxblood, the default theme's ground; ThemeColor sets parchment when light is showing.
+// night, the default theme's ground; ThemeColor sets paper when light is showing.
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   interactiveWidget: "resizes-content",
-  themeColor: "#331317",
+  themeColor: "#0b0c0d",
 }
 
 // The share image (opengraph-image.tsx, twitter-image.tsx: live top rated routes) sits next to this file, and Next adds its tags.
@@ -141,7 +141,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className={`${onest.variable} ${serif.variable} font-sans`}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }} />
-        {/* Dark, Hermes's oxblood, is the default. Light and Auto (the device's own setting) are choices in the footer and
+        {/* Dark, Hermes's night, is the default. Light and Auto (the device's own setting) are choices in the footer and
             in Settings. */}
         <ThemeProvider defaultTheme="dark" enableSystem disableTransitionOnChange>
           <ThemeColor />

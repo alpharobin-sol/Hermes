@@ -10,10 +10,9 @@ import { Wordmark } from "@/components/app/layout/wordmark"
 // The site's header: the lockup, three links and one way into the app. No wallet here: the app is where you connect.
 // Everything else (Solana activity, alerts, questions, the blog) is in the footer. At the top of a page it has no bar
 // at all, only its words; once the page moves it becomes a bar of frosted glass that floats off the top (globals.css,
-// .glass-bar), as wide as the site's content so its edges line up with every section's (site-frame). On the landing
-// page it starts over the hero's field, tinted oxblood with ivory words, and turns to parchment with ink words once
-// the bar has left the field; over the footer's field, on every page, it turns oxblood again. Everything in it
-// changes on one 150ms fade, so the logo and the links turn together.
+// .glass-bar), as wide as the site's content so its edges line up with every section's (site-frame). It follows the theme,
+// over the landing page's hero too; only over the footer, which is dark in both themes, does it turn dark. Everything in
+// it changes on one 150ms fade, so the logo and the links turn together.
 const LINKS = [
   { href: "/routes", label: "Routes" },
   { href: "/#safety", label: "Safety Score" },
@@ -24,15 +23,14 @@ const LINKS = [
 // sticky offsets in app/(docs)/docs/layout.tsx stay 64 and 76px).
 export function SiteHeader({ wide = false }: { wide?: boolean }) {
   const pathname = usePathname()
-  const [onField, setOnField] = useState(pathname === "/")
+  const [tone, setTone] = useState<"page" | "hero" | "field">(pathname === "/" ? "hero" : "page")
   const [atTop, setAtTop] = useState(true)
   const bar = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    // The oxblood fields the bar can pass over: the hero on the landing page, and the footer on every page
-    const fields = [document.getElementById("hero-field"), document.querySelector<HTMLElement>(".footer-field")].filter(
-      (field): field is HTMLElement => field !== null
-    )
+    // Where the bar is: over the hero (its button is an outline there, at the top), over the footer, or on the page
+    const hero = document.getElementById("hero-field")
+    const footer = document.querySelector<HTMLElement>(".footer-field")
     let frame = 0
     const update = () => {
       cancelAnimationFrame(frame)
@@ -42,12 +40,11 @@ export function SiteHeader({ wide = false }: { wide?: boolean }) {
         setAtTop(window.scrollY < 8)
         // Over a field while the bar's middle line is inside it
         const middle = box.top + box.height / 2
-        setOnField(
-          fields.some((field) => {
-            const area = field.getBoundingClientRect()
-            return area.top < middle && area.bottom > middle
-          })
-        )
+        const over = (field: HTMLElement | null) => {
+          const area = field?.getBoundingClientRect()
+          return area !== undefined && area.top < middle && area.bottom > middle
+        }
+        setTone(over(hero) ? "hero" : over(footer) ? "field" : "page")
       })
     }
     update()
@@ -60,12 +57,10 @@ export function SiteHeader({ wide = false }: { wide?: boolean }) {
     }
   }, [pathname])
 
-  const tone = onField ? "field" : "page"
-
   const inner = (
     <>
       <Link href="/" aria-label="Hermes home" className="glass-link relative z-10 flex items-center rounded-row">
-        <Wordmark className="h-[21px] md:h-[23px]" tone={onField ? "dark" : undefined} />
+        <Wordmark className="h-[21px] md:h-[23px]" tone={tone === "field" ? "dark" : undefined} />
       </Link>
 
       {/* Centred on the bar, not between the logo and the button, so the links sit on the page's axis */}

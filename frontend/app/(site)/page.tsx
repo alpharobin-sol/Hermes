@@ -149,13 +149,14 @@ function apiExampleRoute(routes: YieldRoute[]): YieldRoute | null {
 }
 
 // The hero: a field inset from the screen's edges, one line, one button, and the routes rising from behind an ASCII
-// landscape. The page opens on the words and an empty sky, and the routes slide up a moment later (.hero-product) (design-system/assets/ascii). The sky is CSS; its faint characters sit behind the product and the
-// land in front of it, both cut from one render so they line up at every width. Phones get a taller crop. Hidden in
+// landscape (design-system/assets/ascii). The page opens on the words and an empty sky, and the routes slide up a moment
+// later (.hero-product). It follows the theme: night to a gold dawn, or day with the same gold low on the horizon. The
+// sky is CSS; its faint characters sit behind the product and the land in front of it, both cut from one render so they line up at every width. Phones get a taller crop. Hidden in
 // the sky is the seated Hermes, in characters: a lens under the pointer uncovers him and lights the hills.
 function Hero({ routes }: { routes: YieldRoute[] | null }) {
   return (
     <section id="hero" aria-labelledby="hero-title" className="hero-inset">
-      <div id="hero-field" className="hero-field text-hero-ivory">
+      <div id="hero-field" className="hero-field text-foreground">
         <div aria-hidden="true" className="hero-sky" />
         <div aria-hidden="true" className="hero-scene">
           <picture>
@@ -163,15 +164,10 @@ function Hero({ routes }: { routes: YieldRoute[] | null }) {
             <source media="(min-width: 768px)" type="image/webp" srcSet="/art/hero-sky-1560.webp 1560w, /art/hero-sky-3120.webp 3120w" sizes="100vw" />
             <source type="image/avif" srcSet="/art/hero-sky-portrait-600.avif 600w, /art/hero-sky-portrait-1200.avif 1200w" sizes="100vw" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/art/hero-sky-portrait-600.webp" srcSet="/art/hero-sky-portrait-600.webp 600w, /art/hero-sky-portrait-1200.webp 1200w" sizes="100vw" alt="" decoding="async" className="z-0 opacity-50" />
+            <img src="/art/hero-sky-portrait-600.webp" srcSet="/art/hero-sky-portrait-600.webp 600w, /art/hero-sky-portrait-1200.webp 1200w" sizes="100vw" alt="" decoding="async" className="hero-sky-type z-0 opacity-50" />
           </picture>
-          <picture>
-            <source media="(min-width: 768px)" type="image/avif" srcSet="/art/hero-land-1560.avif 1560w, /art/hero-land-3120.avif 3120w" sizes="100vw" />
-            <source media="(min-width: 768px)" type="image/webp" srcSet="/art/hero-land-1560.webp 1560w, /art/hero-land-3120.webp 3120w" sizes="100vw" />
-            <source type="image/avif" srcSet="/art/hero-land-portrait-600.avif 600w, /art/hero-land-portrait-1200.avif 1200w" sizes="100vw" />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/art/hero-land-portrait-600.webp" srcSet="/art/hero-land-portrait-600.webp 600w, /art/hero-land-portrait-1200.webp 1200w" sizes="100vw" alt="" fetchPriority="high" decoding="async" data-hero-land className="z-20" />
-          </picture>
+          <HeroLand name="hero-land" className="hidden dark:block" />
+          <HeroLand name="hero-land-day" className="block dark:hidden" />
         </div>
         <HeroReveal />
 
@@ -181,15 +177,15 @@ function Hero({ routes }: { routes: YieldRoute[] | null }) {
             data-hero-words
             className="m-0 max-w-[900px] text-balance font-display text-display font-medium sm:text-display-lg lg:text-hero"
           >
-            Your guide <span className="text-hero-ivory-muted">to Solana yield</span>
+            Your guide <span className="text-muted-foreground">to Solana yield</span>
           </h1>
-          <p data-hero-words className="mt-5 max-w-[520px] text-balance text-body text-hero-ivory-muted md:mt-6 md:text-lead">
+          <p data-hero-words className="mt-5 max-w-[520px] text-balance text-body text-muted-foreground md:mt-6 md:text-lead">
             Live rates side by side, and a Safety Score on every route.
           </p>
           <Link
             href="/app"
             data-hero-words
-            className="pill pill-40 mt-8 gap-2 whitespace-nowrap bg-hero-ivory text-body font-semibold text-[#15171B] transition-colors hover:bg-white"
+            className="btn-primary pill pill-40 mt-8 gap-2 whitespace-nowrap text-body font-semibold"
           >
             Compare routes
             <ArrowRight className="size-4" aria-hidden="true" />
@@ -201,6 +197,24 @@ function Hero({ routes }: { routes: YieldRoute[] | null }) {
         </div>
       </div>
     </section>
+  )
+}
+
+// The hills, one drawing for each theme. Lazy, because a browser never fetches a lazy picture that isn't shown, so only
+// the theme's own is downloaded; it is on the first screen, so it starts at once all the same.
+function HeroLand({ name, className }: { name: string; className: string }) {
+  const set = (wide: boolean, type: "avif" | "webp") =>
+    wide
+      ? `/art/${name}-1560.${type} 1560w, /art/${name}-3120.${type} 3120w`
+      : `/art/${name}-portrait-600.${type} 600w, /art/${name}-portrait-1200.${type} 1200w`
+  return (
+    <picture className={className}>
+      <source media="(min-width: 768px)" type="image/avif" srcSet={set(true, "avif")} sizes="100vw" />
+      <source media="(min-width: 768px)" type="image/webp" srcSet={set(true, "webp")} sizes="100vw" />
+      <source type="image/avif" srcSet={set(false, "avif")} sizes="100vw" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`/art/${name}-portrait-600.webp`} srcSet={set(false, "webp")} sizes="100vw" alt="" loading="lazy" decoding="async" data-hero-land className="z-20" />
+    </picture>
   )
 }
 
@@ -222,7 +236,7 @@ function Statement() {
 function Eyebrow({ children, center = false }: { children: React.ReactNode; center?: boolean }) {
   return (
     <span className={`eyebrow flex items-center gap-2.5 ${center ? "justify-center" : ""}`}>
-      <span aria-hidden="true" className="size-1.5 bg-ornament" />
+      <span aria-hidden="true" className="size-1.5 bg-hero-gold" />
       {children}
     </span>
   )

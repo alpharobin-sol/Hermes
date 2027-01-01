@@ -22,7 +22,7 @@ The logo
 - The lockup is the teal wing and the word Hermes. Each comes as an SVG, sharp at any size, and a large PNG.
 - Use the files as they are. Never redraw, recolour, stretch, rotate, outline or add an effect (glow, gradient, gold,
   shadow) to the wing or the word.
-- Light grounds take the lockup with the ink word; dark grounds and the oxblood field take the parchment word.
+- Light grounds take the lockup with the ink word; dark grounds and the hero field take the paper word.
   One-colour lockups are for places that can only print one colour.
 - Clear space on every side: the height of the word's capital H. Smallest lockup: 96px wide on screen, 20mm in print.
 - Below 24px use the wing alone; from 16 to 24px use the small cut, which keeps the gaps between the feathers open.
@@ -40,9 +40,11 @@ Tala, the mascot
 - One Tala at a time.
 
 Colour
-- Parchment #F7F5F0 (ground) and ink #15171B (text and the main button) carry almost everything.
-- Oxblood #471418 and terracotta #B64C32 are the hero field and editorial accents, never buttons or data.
-- Teal #1AB5B7 is the wing, selection and live dots. Teal text is #0A6668 on light grounds.
+- Night #0B0C0D and paper #FFFFFF carry almost everything: night is the dark ground and, on light, the text and the
+  main button. Everything between them is a neutral grey.
+- Gold #EDBE66 is the morning sky of Guido Reni's Aurora (1614). It stays in the art: never a button, data or text. On
+  gold, use the one-colour ink lockup: the teal wing doesn't read there.
+- Teal #1AB5B7 is the wing, selection and live dots. Teal text is #086264 on light grounds.
 - Green, amber and red mean good, careful and wrong, and always come with words. Colour alone never carries meaning.
 - tokens/hermes-tokens.json holds every colour in light and dark, the type scale, the corners, the shadows and the
   motion. tokens/hermes-tokens.css holds the same as CSS custom properties.

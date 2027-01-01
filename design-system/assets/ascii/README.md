@@ -2,7 +2,7 @@
 
 Every picture on the site is drawn in characters. A source picture is made for Hermes, then a script redraws it as
 coloured ASCII: each cell is one Onest character, centred in its cell and chosen by how much light falls there, over a
-darker copy of the picture in the field's palette (oxblood, terracotta, apricot, ivory). From a distance it reads as
+darker copy of the picture in its palette (night, gold or paper). From a distance it reads as
 the picture; up close it is type.
 
 - `land.py`: a landscape. Finds the skyline, draws the land and leaves the sky to CSS.
@@ -41,7 +41,7 @@ One source, cut four ways by `render-figure.sh`:
   hero. Its lens (`frontend/components/site/hero-reveal.tsx`) draws the characters itself, in the browser, so they can
   turn over under the pointer.
 - `hermes-footer-*` (2880 × 2194, and 1200 × 1800 for phones): the site footer, cut below the lap, with more of the
-  backdrop above so its sky runs up behind the footer's words. Its top row is #331317, the footer's colour, and the
+  backdrop above so its sky runs up behind the footer's words. Its top row is #0b0c0d, the footer's colour, and the
   figure starts 44.3% down (39.7% on phones); `.footer-field` in `frontend/app/globals.css` leaves room for it from
   those numbers.
 - `frontend/assets/images/hermes-og.jpg` (1200 × 630): the share images for the site and every route page.
@@ -63,7 +63,7 @@ a text prompt alone: no reference image, no artist's name, no photo of anyone's 
   apricot and peach by a low sun from the left, with fine grass texture and soft shadows in the folds. No trees, no
   buildings, no people, no text. Calm, minimal, high detail."
 - `sources/hermes-seated-553836.webp` (2048 × 1152, seed 553836): a seated marble Hermes with a winged petasos and a
-  caduceus on an oxblood field, for the share images and the brand kit. Prompt: "Editorial museum photograph of a
+  caduceus, redrawn on the night field, for the share images and the brand kit. Prompt: "Editorial museum photograph of a
   classical marble statue of the Greek god Hermes as an athletic young man with a muscular male chest, seated on a
   rock, wearing a round petasos hat with two small feathered wings on its sides, a cloak draped across his lap and
   over one shoulder, winged sandals on his feet. His left arm reaches forward with an open palm; his right hand rests
@@ -129,10 +129,10 @@ the site's AVIF and WebP to `frontend/public/art/views` and the kit's JPEGs to `
 - Scenes: `temple` (a Greek temple front), `column` (one column, for margins), `sun` (a sun going down behind layered
   hills) and `hills` are drawn in code with Pillow, from shapes and gradients, so they are Hermes's own outright.
   `bust` is the seated Hermes's head and shoulders, cut from `sources/hermes-seated-553836.webp` by colour.
-- Palettes: `oxblood` (the hero field), `ink` (dark grounds, the subject in warm greys to ivory) and `parchment` (light
-  grounds, the subject in ink, densest where it is darkest, with a floor so a lit edge keeps a few marks).
+- Palettes: `night` (dark grounds: white marble, a gold edge where the sun lands), `gold` (the sky of Reni's Aurora, the
+  subject in ink) and `paper` (light grounds, the subject in ink, densest where it is darkest, with a floor so a lit edge keeps a few marks).
 - In use: the Docs overview's banner and the not-found and error pages' column (`frontend/components/site/view-art.tsx`
-  swaps parchment and oxblood with the theme), and the brand page's Imagery section.
+  swaps paper and night with the theme), and the brand page's Imagery section.
 
   bash design-system/assets/ascii/render-views.sh
 
@@ -140,7 +140,7 @@ the site's AVIF and WebP to `frontend/public/art/views` and the kit's JPEGs to `
 
 `render-covers.sh` draws the catalogue at 16:9: the eight sources above, cut from their red field by colour (`CUTS` in
 `views.py`), with the sun and the temple, each on the ground it wears on the blog, and the seated Hermes as he is. It
-writes WebP to `frontend/public/art/covers` and an oxblood JPEG of each to `frontend/assets/images/covers` for the share
+writes WebP to `frontend/public/art/covers` and a night JPEG of each to `frontend/assets/images/covers` for the share
 images. A subject has one meaning (the brand page's Imagery section lists them): pick the one a post is about, and keep
 two neighbours on `/blog` on different grounds. For a new subject, make a source the same way, add it to `sources/`,
 here, to `CUTS`, to the script and to `CoverName` in `frontend/lib/posts.ts`.

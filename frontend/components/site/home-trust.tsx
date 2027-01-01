@@ -32,11 +32,11 @@ const TRUST: { icon: React.ElementType; title: string; body: string }[] = [
   },
 ]
 
-// How Hermes treats funds, on an ink field with the seated Hermes faint behind it
+// How Hermes treats funds, on a quiet field a step off the page, with the seated Hermes faint behind it
 export function TrustSection() {
   return (
     <section aria-labelledby="trust-title" className="trust-inset pt-24 md:pt-36">
-      <div className="trust-field text-hero-ivory">
+      <div className="trust-field text-foreground">
         <div aria-hidden="true" className="trust-art">
           <picture>
             <source type="image/avif" srcSet="/art/hermes-statue-520.avif 520w, /art/hermes-statue-1040.avif 1040w" sizes="(min-width: 1024px) 520px, 70vw" />
@@ -53,28 +53,28 @@ export function TrustSection() {
         </div>
         <div className="site-frame relative z-10 grid gap-12 py-16 md:py-24 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-20">
           <div className="flex flex-col gap-5">
-            <span className="eyebrow flex items-center gap-2.5 text-hero-ivory-muted">
-              <span aria-hidden="true" className="size-1.5 bg-[#B64C32]" />
+            <span className="eyebrow flex items-center gap-2.5 text-muted-foreground">
+              <span aria-hidden="true" className="size-1.5 bg-hero-gold" />
               Your funds
             </span>
             <h2 id="trust-title" className="text-balance font-display text-display-sm font-medium md:text-display">
-              You sign everything. <span className="text-hero-ivory-muted/70">Hermes holds nothing.</span>
+              You sign everything. <span className="text-muted-foreground">Hermes holds nothing.</span>
             </h2>
-            <p className="max-w-[420px] text-body text-hero-ivory-muted md:text-lead">
+            <p className="max-w-[420px] text-body text-muted-foreground md:text-lead">
               Hermes compares and builds. Your wallet decides. Funds move between your wallet and the protocol, and
               nowhere else.
             </p>
-            <Link href="/docs/risks" className="inline-flex items-center gap-1.5 text-body font-semibold text-hero-ivory hover:text-white">
+            <Link href="/docs/risks" className="inline-flex items-center gap-1.5 text-body font-semibold text-foreground hover:text-teal">
               What can go wrong
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </div>
-          <ul className="m-0 grid list-none gap-px self-start overflow-hidden rounded-card border border-hero-ivory/12 bg-hero-ivory/12 p-0 sm:grid-cols-2">
+          <ul className="m-0 grid list-none gap-px self-start overflow-hidden rounded-card border border-border bg-border p-0 sm:grid-cols-2">
             {TRUST.map(({ icon: Icon, title, body }) => (
               <li key={title} className="flex flex-col gap-3 bg-(--trust-tile) p-6 md:p-7">
-                <Icon className="size-5 text-hero-ivory-muted" strokeWidth={1.75} aria-hidden="true" />
-                <h3 className="text-body font-semibold text-hero-ivory">{title}</h3>
-                <p className="m-0 text-small leading-relaxed text-hero-ivory-muted">{body}</p>
+                <Icon className="size-5 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
+                <h3 className="text-body font-semibold text-foreground">{title}</h3>
+                <p className="m-0 text-small leading-relaxed text-muted-foreground">{body}</p>
               </li>
             ))}
           </ul>
@@ -109,7 +109,7 @@ export function DevelopersSection({ route }: { route: YieldRoute | null }) {
     <section aria-labelledby="developers-title" className="site-frame grid gap-10 pt-24 md:pt-36 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-center lg:gap-16">
       <div className="flex flex-col gap-5">
         <span className="eyebrow flex items-center gap-2.5">
-          <span aria-hidden="true" className="size-1.5 bg-ornament" />
+          <span aria-hidden="true" className="size-1.5 bg-hero-gold" />
           Developers
         </span>
         <h2 id="developers-title" className="text-balance font-display text-display-sm font-medium md:text-display">

@@ -2,7 +2,7 @@
 
 The figure is found by colour (marble is far less saturated than the field behind it), then every cell is drawn as
 one Onest character: dense and light on the figure, chosen by how much light falls there; sparse and faint on the
-field, which is redrawn as the Hermes field (oxblood overhead, terracotta low on the left).
+field, which is redrawn as the Hermes field (night, #0b0c0d).
 
   python3 figure.py SOURCE OUT.jpg --width 2880 --font 24
   python3 figure.py SOURCE OUT.png --width 1200 --font 16 --alpha   (the figure alone, transparent around it)
@@ -12,19 +12,21 @@ import argparse
 import random
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 # Onest SemiBold characters, by how much of their cell they fill, leaving out the ones wider than a cell
 RAMP = " .-:*~+=xo0#8"
 
-# Light on the marble, dark to bright: shadowed terracotta to ivory
+# Light on the marble, dark to bright: grey stone to white. No brown in it: the one colour is the dawn's gold, which
+# catches the edge that faces it (RIM).
 MARBLE = [
-    (0.00, (70, 26, 24)),
-    (0.30, (150, 70, 50)),
-    (0.55, (214, 140, 104)),
-    (0.80, (240, 196, 164)),
-    (1.00, (252, 236, 220)),
+    (0.00, (30, 32, 35)),
+    (0.30, (86, 88, 91)),
+    (0.55, (158, 157, 153)),
+    (0.80, (222, 219, 211)),
+    (1.00, (255, 253, 247)),
 ]
+RIM = (255, 196, 92)
 
 
 def ramp(stops, t):
@@ -36,13 +38,19 @@ def ramp(stops, t):
     return stops[-1][1]
 
 
+def warm(c, k):
+    """A colour of the marble turned towards the dawn by k, 0 to 1."""
+    k = max(0.0, min(1.0, k * 1.5))
+    return tuple(round(a + (b - a) * k) for a, b in zip(c, RIM))
+
+
 def field(x, y, w, h):
-    """The Hermes field at a point: #331317 overhead, warming to terracotta low on the left."""
-    top, mid, warm = (51, 19, 23), (74, 26, 27), (150, 60, 40)
+    """The Hermes field at a point: night, #0b0c0d, a step lighter low on the left."""
+    top, mid, low = (11, 12, 13), (13, 14, 16), (30, 34, 36)
     t = y / h
     base = tuple(round(a + (b - a) * t) for a, b in zip(top, mid))
     glow = max(0.0, 1 - (((x / w) / 0.55) ** 2 + ((1 - t) / 0.6) ** 2) ** 0.5)
-    return tuple(round(b + (c - b) * glow * 0.85) for b, c in zip(base, warm))
+    return tuple(round(b + (c - b) * glow * 0.85) for b, c in zip(base, low))
 
 
 def main():
@@ -89,6 +97,10 @@ def main():
             mp[x, y] = 255 if (s < 160 and v > 60) else 0
     mask = mask.filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.MinFilter(7))
     gray = work.convert("L")
+    # Where the dawn catches the figure: a soft band just inside each edge that faces left
+    reach = 11
+    shifted = ImageChops.offset(mask, reach, reach // 3)
+    rim = ImageChops.subtract(mask, shifted).filter(ImageFilter.GaussianBlur(4))
 
     fs = args.font
     cw, ch = fs * 0.6, fs * args.line
@@ -96,6 +108,7 @@ def main():
     ox = (W - cols * cw) / 2
     cell_l = gray.resize((cols, rows), Image.BOX).load()
     cell_m = mask.resize((cols, rows), Image.BOX).load()
+    cell_r = rim.resize((cols, rows), Image.BOX).load()
 
     # Light on the figure, stretched across its own range
     vals = sorted(v for v, m in zip(gray.getdata(), mask.getdata()) if m > 128)
@@ -117,14 +130,15 @@ def main():
     step = 4
     small = Image.new("RGB", (W // step + 1, H // step + 1))
     sp = small.load()
-    gl, ml = gray.load(), mask.load()
+    gl, ml, rl = gray.load(), mask.load(), rim.load()
     for y in range(small.height):
         for x in range(small.width):
             sx = min(work.width - 1, int(x * step * work.width / W))
             sy = min(work.height - 1, int(y * step * work.height / H))
             f = field(x * step, y * step, W, H)
             m = ml[sx, sy] / 255
-            marble = tuple(round(c * args.ground) for c in ramp(MARBLE, light(gl[sx, sy])))
+            lit = light(gl[sx, sy])
+            marble = tuple(round(c * args.ground) for c in warm(ramp(MARBLE, lit), rl[sx, sy] / 255 * lit))
             sp[x, y] = tuple(round(a * (1 - m) + b * m) for a, b in zip(f, marble))
     ground = small.resize((W, H), Image.BILINEAR).filter(ImageFilter.GaussianBlur(cw * 0.45))
 
@@ -144,15 +158,16 @@ def main():
                 glyph = RAMP[int(g * len(RAMP))]
                 if glyph == " ":
                     continue
-                fill = tuple(min(255, round(v * args.glyph + 12)) for v in ramp(MARBLE, t))
+                lit = warm(ramp(MARBLE, t), cell_r[c, min(r, rows - 1)] / 255 * (0.35 + 0.65 * t))
+                fill = tuple(min(255, round(v * args.glyph + 8)) for v in lit)
                 draw.text((x + cw / 2, y + ch / 2), glyph, font=font, fill=fill + (255,), anchor="mm")
             elif not args.alpha:
                 # the field: a few faint characters, thicker low on the left where the light is
                 f = field(x, y, W, H)
-                warmth = (sum(f) - 93) / 300
+                warmth = (sum(f) - 36) / 200
                 if rnd.random() > 0.05 + 0.35 * max(0.0, warmth):
                     continue
-                draw.text((x + cw / 2, y + ch / 2), rnd.choice(".:.:'+-."), font=font, anchor="mm", fill=(255, 226, 200, round(255 * (0.08 + 0.2 * max(0.0, warmth)))))
+                draw.text((x + cw / 2, y + ch / 2), rnd.choice(".:.:'+-."), font=font, anchor="mm", fill=(226, 228, 232, round(255 * (0.08 + 0.2 * max(0.0, warmth)))))
     if args.alpha:
         # The figure's own ground, cut to its silhouette, under its characters; nothing around it
         body = mask.resize((W, H), Image.BILINEAR).filter(ImageFilter.GaussianBlur(cw * 0.6))

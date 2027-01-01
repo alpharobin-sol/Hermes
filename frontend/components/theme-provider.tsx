@@ -15,9 +15,9 @@ export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
   )
 }
 
-// The phone browser's bar in the page's own fill: oxblood by default (the viewport in app/layout.tsx), parchment when
+// The phone browser's bar in the page's own fill: night by default (the viewport in app/layout.tsx), paper when
 // light is showing, so the bar never shows a band of the other theme
-const BAR = { dark: '#331317', light: '#f7f5f0' } as const
+const BAR = { dark: '#0b0c0d', light: '#ffffff' } as const
 
 export function ThemeColor() {
   const { resolvedTheme } = useTheme()

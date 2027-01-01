@@ -11,16 +11,16 @@ OUT="$(mktemp -d)"
 
 # name scene palette width height font
 VIEWS=(
-  "temple-oxblood temple oxblood 2400 1000 16"
-  "temple-ink temple ink 2400 1000 16"
-  "temple-parchment temple parchment 2400 1000 16"
-  "sun-oxblood sun oxblood 2400 1000 16"
-  "sun-ink sun ink 2400 1000 16"
-  "bust-oxblood bust oxblood 1200 1200 13"
-  "bust-ink bust ink 1200 1200 13"
-  "column-oxblood column oxblood 800 1600 14"
-  "column-ink column ink 800 1600 14"
-  "column-parchment column parchment 800 1600 14"
+  "temple-night temple night 2400 1000 16"
+  "temple-gold temple gold 2400 1000 16"
+  "temple-paper temple paper 2400 1000 16"
+  "sun-night sun night 2400 1000 16"
+  "sun-gold sun gold 2400 1000 16"
+  "bust-night bust night 1200 1200 13"
+  "bust-gold bust gold 1200 1200 13"
+  "column-night column night 800 1600 14"
+  "column-gold column gold 800 1600 14"
+  "column-paper column paper 800 1600 14"
 )
 for v in "${VIEWS[@]}"; do
   set -- $v

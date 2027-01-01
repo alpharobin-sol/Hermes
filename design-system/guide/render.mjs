@@ -18,9 +18,9 @@ const sharp = require("sharp")
 
 // The cards: ground, eyebrow, headline (a "|" greys what follows) and one line under it. No figures on a card.
 const CARDS = [
-  { v: "oxblood", tag: "A new look", title: "Hermes has a new look.", sub: "The same judgement on Solana yield, drawn cleaner." },
-  { v: "ink", tag: "Compare", title: "Compare before|you deposit.", sub: "Every Solana route, scored and costed before you sign." },
-  { v: "parchment", tag: "Your funds", title: "You sign.|Hermes holds nothing.", sub: "Your wallet approves every step, and funds go straight to the protocol." },
+  { v: "night", tag: "A new look", title: "Hermes has a new look.", sub: "The same judgement on Solana yield, drawn cleaner." },
+  { v: "gold", tag: "Compare", title: "Compare before|you deposit.", sub: "Every Solana route, scored and costed before you sign." },
+  { v: "paper", tag: "Your funds", title: "You sign.|Hermes holds nothing.", sub: "Your wallet approves every step, and funds go straight to the protocol." },
 ]
 
 const SOCIAL = join(FRONTEND, "assets", "images", "kit", "social")

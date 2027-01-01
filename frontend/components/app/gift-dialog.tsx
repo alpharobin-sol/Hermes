@@ -255,14 +255,14 @@ export function GiftDialog({
                   onClick={() => setSponsor((on) => !on)}
                   className={cn(
                     "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 disabled:opacity-50",
-                    sponsor ? "border-primary bg-primary" : "border-input bg-secondary"
+                    sponsor ? "border-transparent bg-teal-fill" : "border-transparent bg-muted-foreground/70 dark:bg-muted-foreground/50"
                   )}
                 >
                   <span
                     aria-hidden
                     className={cn(
                       "absolute left-0.5 size-[18px] rounded-full transition-[translate,background-color] duration-150 ease-out",
-                      sponsor ? "translate-x-5 bg-primary-foreground" : "bg-card"
+                      sponsor ? "translate-x-5 bg-hero-night" : "bg-white"
                     )}
                   />
                 </button>

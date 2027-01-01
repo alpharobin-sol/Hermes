@@ -924,13 +924,13 @@ function Shell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey)
   }, [])
 
-  if (!ready) return <div className="min-h-screen bg-background" />
+  if (!ready) return <div className="app-ground min-h-screen" />
   if (!session) return <SignIn />
 
   return (
     <SummaryProvider>
       <ConfirmProvider>
-        <div className="min-h-screen bg-background">
+        <div className="app-ground min-h-screen">
           <TopBar onMenu={() => setMenu(true)} onSearch={() => setSearch(true)} />
           {/* The rail is the logo's column: 56px, the page 24px beside it, so the section pills line up with the page */}
           <div className="mx-auto flex max-w-[1680px] gap-6 px-4 pb-12 md:px-6">

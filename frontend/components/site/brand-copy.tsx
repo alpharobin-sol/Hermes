@@ -26,16 +26,16 @@ function useCopy() {
   return { copied, copy }
 }
 
-// The brand page's colours in light (the default) or dark, each swatch copying its hex on a click, the way Aave's do.
+// The brand page's colours in dark (the default) or light, each swatch copying its hex on a click, the way Aave's do.
 // Without themes (Tala's colours are the same in both), the switch is left out.
 export function BrandColors({ swatches, themed = true }: { swatches: Swatch[]; themed?: boolean }) {
-  const [theme, setTheme] = useState<Theme>("light")
+  const [theme, setTheme] = useState<Theme>("dark")
   const { copied, copy } = useCopy()
   return (
     <div>
       {themed && (
         <div role="group" aria-label="Theme" className="segmented pill-32">
-          {(["light", "dark"] as const).map((id) => (
+          {(["dark", "light"] as const).map((id) => (
             <button
               key={id}
               type="button"

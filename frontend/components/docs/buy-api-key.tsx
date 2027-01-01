@@ -121,7 +121,7 @@ export function BuyApiKey({ api }: { api: string }) {
     if (step.name !== "pay") return
     let live = true
     import("qrcode")
-      .then((QRCode) => QRCode.toString(step.order.url, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#1a120b", light: "#ffffff" } }))
+      .then((QRCode) => QRCode.toString(step.order.url, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#0c0d0e", light: "#ffffff" } }))
       .then((svg) => live && setQr(svg))
       .catch(() => live && setQr(null))
     return () => {

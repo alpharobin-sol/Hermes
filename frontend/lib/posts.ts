@@ -2,17 +2,17 @@
 // in components/blog/posts/<slug>.tsx (and in BODIES there), and a cover from the catalogue (design-system/assets/ascii).
 
 export type CoverName =
-  | "ship-oxblood"
-  | "sandal-ink"
-  | "sun-oxblood"
-  | "columns-parchment"
-  | "scales-oxblood"
-  | "olive-parchment"
-  | "owl-ink"
-  | "coins-ink"
-  | "amphorae-oxblood"
-  | "temple-parchment"
-  | "hermes-oxblood"
+  | "ship-night"
+  | "sandal-gold"
+  | "sun-night"
+  | "columns-paper"
+  | "scales-night"
+  | "olive-paper"
+  | "owl-gold"
+  | "coins-gold"
+  | "amphorae-night"
+  | "temple-paper"
+  | "hermes-night"
 
 export interface WrittenPost {
   slug: string
@@ -44,7 +44,7 @@ export const POSTS: WrittenPost[] = [
     kind: "Research",
     date: "2027-01-01",
     minutes: 4,
-    cover: "ship-oxblood",
+    cover: "ship-night",
     lede: "A lending rate that jumps looks like good news. In our readings it mostly came with people leaving: on 14 days a USDC route lost 5% or more of its deposits, and on 12 of them its rate rose. The spikes lasted one to three days. Staking tokens showed no such link.",
     facts: PAPER_FACTS,
     sections: [
@@ -64,7 +64,7 @@ export const POSTS: WrittenPost[] = [
     kind: "Research",
     date: "2027-01-01",
     minutes: 4,
-    cover: "sandal-ink",
+    cover: "sandal-gold",
     lede: "We took ten weeks of real rates and followed the highest one, moving every time the lead changed. Among staking tokens it earned 1.01%, against 1.00% for holding INF and never moving. At 0.05% a move it earned 0.76%. Among USDC markets it earned less than staying put, even when moving was free.",
     facts: PAPER_FACTS.map((fact) => (fact.label === "Routes" ? { ...fact, value: "8" } : fact)),
     sections: [
@@ -83,7 +83,7 @@ export const POSTS: WrittenPost[] = [
     kind: "Research",
     date: "2027-01-01",
     minutes: 3,
-    cover: "sun-oxblood",
+    cover: "sun-night",
     lede: "You deposit at today's rate and earn tomorrow's. We checked how far apart the two were on ten routes. A week on, 98% of staking rates were within half a point of where they started, against 51% of lending rates. Over 30 days it was 97% and 46%.",
     facts: PAPER_FACTS,
     sections: [
@@ -102,7 +102,7 @@ export const POSTS: WrittenPost[] = [
     kind: "Article",
     date: "2027-01-01",
     minutes: 3,
-    cover: "columns-parchment",
+    cover: "columns-paper",
     lede: "No route is free of risk, and a good rate doesn't pay you back for a risk you didn't know about. These are the six to know, what each looks like when it happens, and what you can do before it does.",
     sections: [
       { id: "price", title: "The token trades under its value" },
@@ -121,7 +121,7 @@ export const POSTS: WrittenPost[] = [
     kind: "Article",
     date: "2027-01-01",
     minutes: 3,
-    cover: "scales-oxblood",
+    cover: "scales-night",
     lede: "Sort any list of yields by APY and the top one looks like the answer. Often it is a question: why is someone paying this much today? Four checks tell you whether you're looking at a good rate or a warning.",
     sections: [
       { id: "why", title: "Why a rate gets high" },
@@ -137,7 +137,7 @@ export const POSTS: WrittenPost[] = [
     kind: "Article",
     date: "2027-01-01",
     minutes: 3,
-    cover: "olive-parchment",
+    cover: "olive-paper",
     lede: "You swap 10 SOL for a staking token and a year later the number in your wallet hasn't moved. It still worked. Here is where the yield went, and how you get it back.",
     sections: [
       { id: "share", title: "A share of a pool" },
@@ -154,7 +154,7 @@ export const POSTS: WrittenPost[] = [
     kind: "Article",
     date: "2027-01-01",
     minutes: 3,
-    cover: "owl-ink",
+    cover: "owl-gold",
     lede: "Every route on Hermes has a Safety Score from 0 to 100. It asks what a careful person would ask before depositing, using live data. It never means no risk, and it helps to know where it stops.",
     sections: [
       { id: "asks", title: "What it asks" },
@@ -170,7 +170,7 @@ export const POSTS: WrittenPost[] = [
     kind: "Article",
     date: "2027-01-01",
     minutes: 3,
-    cover: "coins-ink",
+    cover: "coins-gold",
     lede: "APY is the first number everyone looks at and the easiest to misread. It says what you would earn in a year if nothing changed. Something always does.",
     sections: [
       { id: "pace", title: "It is a pace" },
@@ -186,7 +186,7 @@ export const POSTS: WrittenPost[] = [
     kind: "Article",
     date: "2027-01-01",
     minutes: 3,
-    cover: "amphorae-oxblood",
+    cover: "amphorae-night",
     lede: "Every rate on Hermes is paid by someone. Knowing who tells you more than the number does: how steady it will be, what can stop it, and what you stand to lose.",
     sections: [
       { id: "staking", title: "The network pays" },

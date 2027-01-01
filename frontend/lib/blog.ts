@@ -175,7 +175,7 @@ export const ANNOUNCEMENTS: PostCard[] = [
     kind: "Announcement",
     date: MAINNET_DATE,
     dateLabel: dateLabel(MAINNET_DATE),
-    cover: { type: "art", name: "temple-parchment" },
+    cover: { type: "art", name: "temple-paper" },
   },
   {
     href: "/seeker",
@@ -184,7 +184,7 @@ export const ANNOUNCEMENTS: PostCard[] = [
     kind: "Announcement",
     date: "2026-12-14",
     dateLabel: dateLabel("2026-12-14"),
-    cover: { type: "art", name: "hermes-oxblood" },
+    cover: { type: "art", name: "hermes-night" },
   },
 ]
 

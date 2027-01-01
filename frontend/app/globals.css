@@ -4,127 +4,127 @@
 @custom-variant dark (&:is(.dark *));
 
 /* ============================================= */
-/* LIGHT: a choice. Parchment ground, ink text, white product panels with thin dividers. */
+/* LIGHT: a choice. White ground, ink text, neutral greys in clear steps. Hierarchy comes from value, not hue.         */
 /* Teal is the one product accent: selection and live data. Warnings and errors have their own colours and always a  */
 /* text label. Every text pair below passes 4.5:1 on background, card, secondary, accent and plate. */
-/* Oxblood and terracotta belong to the hero field (--hero-*), not to controls. */
+/* The dawn's gold belongs to the art (--hero-gold), not to controls. */
 /* ============================================= */
 :root {
-  --background: #f7f5f0; /* parchment */
-  --foreground: #15171b; /* ink */
+  --background: #ffffff; /* white */
+  --foreground: #0c0d0e; /* ink */
 
   --card: #ffffff;
-  --card-foreground: #15171b;
+  --card-foreground: #0c0d0e;
   --popover: #ffffff;
-  --popover-foreground: #15171b;
+  --popover-foreground: #0c0d0e;
 
-  --primary: #15171b; /* ink: the primary action on light surfaces */
-  --primary-foreground: #f7f5f0;
+  --primary: #0c0d0e; /* ink: the primary action on light surfaces */
+  --primary-foreground: #ffffff;
 
-  --secondary: #eeebe4; /* fills: chips, the selected segment, secondary buttons */
-  --secondary-foreground: #15171b;
+  --secondary: #f0f1f3; /* fills: chips, the selected segment, secondary buttons */
+  --secondary-foreground: #0c0d0e;
 
-  --muted: #f1eee8;
-  --muted-foreground: #5a5e66; /* labels, sources. 5.5:1 or more on every ground */
+  --muted: #f5f5f7;
+  --muted-foreground: #5b5f66; /* labels, sources. 5.5:1 or more on every ground */
 
-  --accent: #e7f2f1; /* the selected route: a teal tint */
-  --accent-foreground: #15171b;
+  --accent: #e7f5f5; /* the selected route: a teal tint */
+  --accent-foreground: #0c0d0e;
 
-  --teal: #0a6668; /* teal text: live data, links, the best figure. 5.7:1 or more */
+  --teal: #086264; /* teal text: live data, links, the best figure. 5.7:1 or more */
   --teal-fill: #1ab5b7; /* Hermes teal: selection bars, live dots, chart lines. Never text */
-  --ornament: #471418; /* oxblood: editorial labels on parchment */
+  --ornament: #5b5f66; /* quiet labels and icons on a page of words */
 
-  --success: #2b6539;
-  --warning: #865000;
-  --destructive: #ae2a1f;
-  --warning-surface: #faf0db;
-  --warning-line: #e6c68a;
-  --destructive-surface: #fbeae7;
-  --destructive-line: #ebb3ab;
-  --teal-surface: #e5f1f0;
-  --teal-line: #9ccfcd;
+  --success: #1f6b3b;
+  --warning: #7f4e05;
+  --destructive: #a82a1f;
+  --warning-surface: #fdf3dc;
+  --warning-line: #edd08c;
+  --destructive-surface: #fdeeec;
+  --destructive-line: #f0bcb5;
+  --teal-surface: #e4f4f4;
+  --teal-line: #9bd0d1;
 
-  --gilt: #cdc8bd; /* a strong hairline: control outlines */
-  --frame: #d8d4ca;
-  --hairline: #e5e1d9;
-  --row-line: #ece8e1;
-  --plate: #f3f1ec; /* an inset surface inside a card */
-  --beta-dot: #c27a1a;
-  --placeholder: #6e727a;
+  --gilt: #cbced3; /* a strong hairline: control outlines */
+  --frame: #d8dade;
+  --hairline: #e8e9ec;
+  --row-line: #eeeff1;
+  --plate: #f6f7f8; /* an inset surface inside a card */
+  --beta-dot: #d08a1c;
+  --placeholder: #676b72;
 
-  --border: #e2ded6;
-  --input: #cdc8bd;
-  --ring: #0a6668;
+  --border: #e3e5e8;
+  --input: #cbced3;
+  --ring: #086264;
 
-  /* The hero field and its type: original art on a deep oxblood to terracotta field */
-  --hero-oxblood: #471418;
-  --hero-terracotta: #b64c32;
-  --hero-ivory: #f7f2e8;
-  --hero-ivory-muted: #e8d6c8;
+  /* Fields that stay dark in both themes (the footer, the share images), their words, and the dawn's gold */
+  --hero-night: #0b0c0d;
+  --hero-gold: #edbe66;
+  --hero-white: #f5f5f4;
+  --hero-white-muted: #b4b7bc;
 
-  --card-shadow: 0 1px 2px rgb(21 23 27 / 0.04);
+  --card-shadow: 0 1px 2px rgb(12 13 14 / 0.04);
   --chart-1: #0d9294;
 }
 
 /* ============================================= */
-/* DARK: the default. Hermes's oxblood, the same #331317 as the hero and the footer, so the page and its fields are   */
-/* one ground. Ivory words, warm fills a step lighter, teal for live data. Every text pair passes 4.5:1. Set by        */
-/* next-themes; the footer and Settings switch it (Light, Dark, Auto).                                                 */
+/* DARK: the default, and its own design rather than the light one turned over. Near-black ground, surfaces in even    */
+/* steps above it (card, popover, secondary), white words, a white main button, teal for live data. No tint in any     */
+/* surface. Every text pair passes 4.5:1. Set by next-themes; the footer and Settings switch it (Light, Dark, Auto).    */
 /* ============================================= */
 .dark {
-  --background: #331317;
-  --foreground: #f7f2e8;
+  --background: #0b0c0d;
+  --foreground: #f5f5f4;
 
-  --card: #411b1f;
-  --card-foreground: #f7f2e8;
-  --popover: #4a2125;
-  --popover-foreground: #f7f2e8;
+  --card: #131416;
+  --card-foreground: #f5f5f4;
+  --popover: #191a1d;
+  --popover-foreground: #f5f5f4;
 
-  --primary: #f7f2e8;
-  --primary-foreground: #15171b;
+  --primary: #f5f5f4;
+  --primary-foreground: #0b0c0d;
 
-  --secondary: #56292d;
-  --secondary-foreground: #f7f2e8;
+  --secondary: #222428;
+  --secondary-foreground: #f5f5f4;
 
-  --muted: #4a2226;
-  --muted-foreground: #d9beb3;
+  --muted: #1a1b1e;
+  --muted-foreground: #a4a7ac;
 
-  --accent: #57302f;
-  --accent-foreground: #f7f2e8;
+  --accent: #122527;
+  --accent-foreground: #f5f5f4;
 
-  --teal: #74dcdd;
+  --teal: #5fd6d8;
   --teal-fill: #1ab5b7;
-  --ornament: #f0ab90;
+  --ornament: #a4a7ac;
 
-  --success: #a6dcb1;
-  --warning: #f0c272;
-  --destructive: #ffb3a6;
-  --warning-surface: #523011;
-  --warning-line: #96662a;
-  --destructive-surface: #611f1b;
-  --destructive-line: #b0503f;
-  --teal-surface: #1f3b3d;
-  --teal-line: #3a7476;
+  --success: #8fd3a5;
+  --warning: #f0b95c;
+  --destructive: #ff9d92;
+  --warning-surface: #29200f;
+  --warning-line: #6b5220;
+  --destructive-surface: #301715;
+  --destructive-line: #7d3a33;
+  --teal-surface: #0f2627;
+  --teal-line: #235a5c;
 
-  --gilt: #7f514d;
-  --frame: #663b3b;
-  --hairline: #552d2f;
-  --row-line: #4e272a;
-  --plate: #391619;
-  --beta-dot: #f0c272;
-  --placeholder: #c0a096;
+  --gilt: #3f4247;
+  --frame: #2f3236;
+  --hairline: #222427;
+  --row-line: #1d1f22;
+  --plate: #0f1011;
+  --beta-dot: #f0b95c;
+  --placeholder: #8d9096;
 
-  --border: #5c3435;
-  --input: #7f514d;
-  --ring: #74dcdd;
-  --card-shadow: inset 0 1px 0 rgb(247 242 232 / 0.04);
+  --border: #27292d;
+  --input: #3f4247;
+  --ring: #5fd6d8;
+  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03);
   --chart-1: #1ab5b7;
 
-  /* The hero field is the same art in both themes */
-  --hero-oxblood: #471418;
-  --hero-terracotta: #b64c32;
-  --hero-ivory: #f7f2e8;
-  --hero-ivory-muted: #e8d6c8;
+  /* The same in both themes */
+  --hero-night: #0b0c0d;
+  --hero-gold: #edbe66;
+  --hero-white: #f5f5f4;
+  --hero-white-muted: #b4b7bc;
 }
 
 /* Not inline, so the steps stay CSS variables that plain CSS can read (the wallet modal's title uses one) */
@@ -179,11 +179,11 @@
   --radius-panel: 1.25rem; /* 20px: wide panels that hold cards */
 
   /* Elevation: little of it. Lines part layers; shadows only for what floats. */
-  --shadow-plaque: 0 30px 60px -40px rgb(21 23 27 / 0.45);
-  --shadow-raised: 0 10px 24px -18px rgb(21 23 27 / 0.45);
-  --shadow-menu: 0 12px 32px rgb(15 17 20 / 0.16);
-  --shadow-dialog: 0 24px 64px rgb(15 17 20 / 0.32);
-  --shadow-sheet: 0 -12px 40px rgb(15 17 20 / 0.24);
+  --shadow-plaque: 0 30px 60px -40px rgb(12 13 14 / 0.45);
+  --shadow-raised: 0 10px 24px -18px rgb(12 13 14 / 0.45);
+  --shadow-menu: 0 12px 32px rgb(8 9 10 / 0.16);
+  --shadow-dialog: 0 24px 64px rgb(8 9 10 / 0.32);
+  --shadow-sheet: 0 -12px 40px rgb(8 9 10 / 0.24);
 }
 
 @theme inline {
@@ -228,10 +228,10 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-hero-oxblood: var(--hero-oxblood);
-  --color-hero-terracotta: var(--hero-terracotta);
-  --color-hero-ivory: var(--hero-ivory);
-  --color-hero-ivory-muted: var(--hero-ivory-muted);
+  --color-hero-night: var(--hero-night);
+  --color-hero-gold: var(--hero-gold);
+  --color-hero-white: var(--hero-white);
+  --color-hero-white-muted: var(--hero-white-muted);
 }
 
 @layer base {
@@ -302,6 +302,16 @@
 }
 
 @layer components {
+  /* The app's ground. By day a pale grey, so its white cards stand off it without a shadow; by night the page's own
+     near-black, with the cards a step above. The site's pages stay white: they are read, not operated. */
+  .app-ground {
+    background-color: var(--background);
+  }
+  :root:not(.dark) .app-ground,
+  :root:not(.dark):has(.app-ground) {
+    --background: #f4f5f6; /* on the root too, for the dialogs, which open outside the app's own element */
+  }
+
   /* The app's frame (owner's ask, 6 Dec 2026): the whole screen less a gutter, up to 1920px. The header, every app
      page, Docs and the app's footer share it, so the logo sits at the left edge and the wallet at the right. */
   .app-frame {
@@ -333,16 +343,16 @@
      and words change together on one 150ms fade (data-tone: page or field). Without backdrop-filter, or when someone
      asks for less transparency, it is solid. Never in the app, a dialog, or anything that connects a wallet or signs. */
   .glass-bar {
-    --glass-fill: rgb(247 245 240 / 0.74);
-    --glass-line: rgb(21 23 27 / 0.09);
+    --glass-fill: rgb(255 255 255 / 0.8);
+    --glass-line: rgb(12 13 14 / 0.08);
     --glass-sheen: rgb(255 255 255 / 0.75);
-    --glass-drop: 0 10px 24px -18px rgb(21 23 27 / 0.45); /* shadow-raised */
+    --glass-drop: 0 10px 24px -18px rgb(12 13 14 / 0.35); /* shadow-raised */
     --glass-text: var(--muted-foreground);
     --glass-text-on: var(--foreground);
-    --glass-hover: rgb(21 23 27 / 0.06);
+    --glass-hover: rgb(12 13 14 / 0.05);
     --glass-cta: var(--primary);
     --glass-cta-text: var(--primary-foreground);
-    --glass-cta-hover: rgb(21 23 27 / 0.86);
+    --glass-cta-hover: rgb(12 13 14 / 0.84);
     background-color: var(--glass-fill);
     border: 1px solid var(--glass-line);
     box-shadow:
@@ -356,24 +366,24 @@
       box-shadow 150ms ease-out;
   }
   .dark .glass-bar {
-    --glass-fill: rgb(51 19 23 / 0.74);
-    --glass-line: rgb(247 242 232 / 0.12);
-    --glass-sheen: rgb(247 242 232 / 0.08);
+    --glass-fill: rgb(17 18 20 / 0.76);
+    --glass-line: rgb(255 255 255 / 0.12);
+    --glass-sheen: rgb(255 255 255 / 0.08);
     --glass-drop: 0 10px 24px -18px rgb(0 0 0 / 0.6);
-    --glass-hover: rgb(247 242 232 / 0.08);
+    --glass-hover: rgb(255 255 255 / 0.08);
     --glass-cta-hover: #ffffff;
   }
-  /* On the hero's field: oxblood glass, ivory words. The same in both themes, like the field. */
+  /* Over the footer, which is dark in both themes: dark glass, white words */
   .glass-bar[data-tone="field"] {
-    --glass-fill: rgb(51 19 23 / 0.9);
-    --glass-line: rgb(247 242 232 / 0.14);
-    --glass-sheen: rgb(247 242 232 / 0.1);
+    --glass-fill: rgb(17 18 20 / 0.86);
+    --glass-line: rgb(255 255 255 / 0.14);
+    --glass-sheen: rgb(255 255 255 / 0.1);
     --glass-drop: 0 10px 24px -18px rgb(0 0 0 / 0.5);
-    --glass-text: var(--hero-ivory-muted);
-    --glass-text-on: var(--hero-ivory);
-    --glass-hover: rgb(247 242 232 / 0.1);
-    --glass-cta: var(--hero-ivory);
-    --glass-cta-text: #15171b;
+    --glass-text: var(--hero-white-muted);
+    --glass-text-on: var(--hero-white);
+    --glass-hover: rgb(255 255 255 / 0.1);
+    --glass-cta: var(--hero-white);
+    --glass-cta-text: #0b0c0d;
     --glass-cta-hover: #ffffff;
   }
   /* At the top of a page there is no bar, only its words; the glass comes once the page moves under it. Over the
@@ -385,13 +395,13 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-  .glass-bar[data-top][data-tone="field"] .glass-cta {
+  .glass-bar[data-top][data-tone="hero"] .glass-cta {
     background-color: transparent;
-    box-shadow: inset 0 0 0 1px rgb(247 242 232 / 0.28);
-    color: var(--hero-ivory);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 24%, transparent);
+    color: var(--foreground);
   }
-  .glass-bar[data-top][data-tone="field"] .glass-cta:hover {
-    background-color: rgb(247 242 232 / 0.1);
+  .glass-bar[data-top][data-tone="hero"] .glass-cta:hover {
+    background-color: color-mix(in srgb, var(--foreground) 8%, transparent);
   }
   /* Docs: flush with the top and the screen's edges, a hairline under it instead of a frame */
   .glass-flush {
@@ -427,7 +437,7 @@
       --glass-fill: var(--background);
     }
     .glass-bar[data-tone="field"] {
-      --glass-fill: #331317;
+      --glass-fill: #0b0c0d;
     }
   }
   @media (prefers-reduced-transparency: reduce) {
@@ -438,7 +448,7 @@
       backdrop-filter: none;
     }
     .glass-bar[data-tone="field"] {
-      --glass-fill: #331317;
+      --glass-fill: #0b0c0d;
     }
   }
   @media (forced-colors: active) {
@@ -505,7 +515,30 @@
     overflow: hidden;
     container-type: inline-size;
     border-radius: var(--radius-card);
-    background-color: #331317;
+    /* The sky, overhead to horizon. Day by default; the dark theme's night is under .dark below */
+    --sky-0: #eef0f2;
+    --sky-1: #f3f4f5;
+    --sky-2: #f7f3e8;
+    --sky-3: #f8e9c4;
+    --sky-4: #f4d48c;
+    --sky-5: #f0c66d;
+    --sky-glow: rgb(255 250 236 / 0.85);
+    --haze: 250 232 190;
+    --haze-strength: 1;
+    background-color: var(--sky-0);
+  }
+  /* Night to dawn. The middle passes through slate, never through brown: gold laid on black goes brown, so the two
+     meet by way of a grey */
+  .dark .hero-field {
+    --sky-0: #0b0c0d;
+    --sky-1: #121517;
+    --sky-2: #23292c;
+    --sky-3: #575b5a;
+    --sky-4: #e6b661;
+    --sky-5: #f6d690;
+    --sky-glow: rgb(255 236 190 / 0.6);
+    --haze: 214 196 156;
+    --haze-strength: 0.35;
   }
   @media (width >= 48rem) {
     .hero-field {
@@ -530,24 +563,29 @@
     }
   }
 
-  /* The sky: oxblood overhead, warming to a terracotta glow on the horizon, brightest on the left where the light
-     comes from. Measured from the same bottom edge as the scene, so the glow always sits on the crest. */
+  /* The sky: night or day overhead, a gold dawn on the horizon, brightest on the left where the light comes from.
+     Measured from the same bottom edge as the scene, so the glow always sits on the crest. */
   .hero-sky {
     position: absolute;
     inset-inline: 0;
     top: 0;
     bottom: var(--land-drop);
     background:
-      radial-gradient(42cqw 18cqw at 12% calc(100% - var(--crest)), rgb(242 156 104 / 0.5), transparent 72%),
+      radial-gradient(42cqw 16cqw at 12% calc(100% - var(--crest)), var(--sky-glow), transparent 72%),
       linear-gradient(
         to top,
-        #e48d5b 0,
-        #da7b4c var(--crest),
-        #ad4a2e calc(var(--crest) + 130px),
-        #712c23 calc(var(--crest) + 310px),
-        #47191b calc(var(--crest) + 500px),
-        #331317 calc(var(--crest) + 700px)
+        var(--sky-5) 0,
+        var(--sky-4) var(--crest),
+        var(--sky-3) calc(var(--crest) + 130px),
+        var(--sky-2) calc(var(--crest) + 270px),
+        var(--sky-1) calc(var(--crest) + 440px),
+        var(--sky-0) calc(var(--crest) + 640px)
       );
+  }
+  /* The sky's characters are drawn pale, for the night; by day the same picture turns to ink */
+  :root:not(.dark) .hero-sky-type {
+    filter: brightness(0);
+    opacity: 0.4;
   }
 
   /* The lens that uncovers the hero's hidden characters (components/site/hero-reveal.tsx): two canvases its size that
@@ -640,7 +678,7 @@
     display: block;
     height: 72px;
     overflow: hidden;
-    color: var(--ornament);
+    color: var(--muted-foreground);
     font-size: var(--text-micro);
     font-weight: 600;
     line-height: 12px;
@@ -666,11 +704,12 @@
     flex: 1 1 0;
     min-width: 0;
     border-radius: 2px;
-    background-color: var(--ornament);
-    opacity: 0.24;
+    background-color: var(--muted-foreground);
+    opacity: 0.28;
     transition: opacity 200ms;
   }
   .score-bar-top {
+    background-color: var(--teal-fill);
     opacity: 1;
   }
   .group:hover .score-bar:not(.score-bar-top) {
@@ -694,7 +733,7 @@
 
   /* The site's footer (components/site/site-footer.tsx): the hero's other end, the same field inset from the
      screen's edges, with the seated Hermes across its foot. The art carries its own sky above the figure, starting at
-     #331317, the field's colour, and fades in from the top, so the words sit on its sky with no edge anywhere.
+     #0b0c0d, the field's colour, and fades in from the top, so the words sit on its sky with no edge anywhere.
      It is pinned to the bottom; the field leaves room under the words for the figure itself, which starts 44.3% down
      the wide art (2880 x 2194) and 39.7% down the phones' (2:3), so: 55.7% of 76.18cqw, and 60.3% of 150cqw.
      The numbers come from design-system/assets/ascii/render-figure.sh; redraw it, recheck them. */
@@ -713,7 +752,7 @@
     overflow: hidden;
     padding-bottom: calc(90.5cqw + 20px);
     border-radius: var(--radius-card);
-    background-color: #331317;
+    background-color: var(--hero-night);
   }
   @media (width >= 48rem) {
     .footer-field {
@@ -721,7 +760,7 @@
       border-radius: var(--radius-panel);
     }
   }
-  /* On the oxblood page the field has no edge at its top, so its words line up with the page's own left edge */
+  /* On the dark page the field has no edge at its top, so its words line up with the page's own left edge */
   .dark .footer-words {
     margin-inline: -6px;
   }
@@ -753,8 +792,8 @@
     height: 100%;
   }
 
-  /* A feature on the landing page: an oxblood card with the sky's faint characters, and a piece of the app rising
-     from its bottom edge, the hero's motif at a small size */
+  /* A feature on the landing page: a neutral card with the sky's faint characters, and a piece of the app rising from
+     its bottom edge, the hero's motif at a small size, over a line of the same dawn */
   .feature-card {
     position: relative;
     isolation: isolate;
@@ -765,9 +804,11 @@
     padding: 28px 24px 0;
     overflow: hidden;
     border-radius: var(--radius-panel);
-    background:
-      radial-gradient(120% 80% at 50% 108%, rgb(228 141 91 / 0.62), rgb(173 74 46 / 0.3) 48%, transparent 85%),
-      linear-gradient(180deg, #2a0f12 0%, #3d161a 100%);
+    background: linear-gradient(to top, #f4d48c 0, #f8e9c4 56px, #f3f4f5 190px, #f1f2f4 100%);
+  }
+  .dark .feature-card {
+    background: linear-gradient(to top, #e6b661 0, #77756c 50px, #2a3033 130px, #16181a 230px, #121315 100%);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
   }
   .feature-card::before {
     content: "";
@@ -785,8 +826,9 @@
       padding: 32px 28px 0;
     }
   }
-  .dark .feature-card {
-    box-shadow: inset 0 0 0 1px rgb(247 242 232 / 0.08);
+  :root:not(.dark) .feature-card::before {
+    filter: brightness(0);
+    opacity: 0.35;
   }
   .feature-fragment {
     border: 1px solid var(--border);
@@ -794,7 +836,7 @@
     border-radius: var(--radius-card) var(--radius-card) 0 0;
     background-color: var(--card);
     color: var(--foreground);
-    box-shadow: 0 24px 64px rgb(15 17 20 / 0.32); /* shadow-dialog */
+    box-shadow: 0 18px 48px rgb(8 9 10 / 0.12);
   }
 
   /* The product: centred, its top --show above the crest. Its lower part fades out before the crest, so the land
@@ -815,6 +857,11 @@
       margin-top: 72px;
     }
   }
+  /* By night a long fade from the black window to the gold behind it would pass through brown, so it is short: the
+     window stands clear and goes down behind the hills */
+  .dark .hero-product {
+    --fade: 72px;
+  }
   /* On load the screen opens on the words alone, and the product slides up from behind the land, quickly. It starts a
      full height down, and a little more where the skyline dips, so none of it shows before it moves. */
   @media (prefers-reduced-motion: no-preference) {
@@ -831,15 +878,25 @@
     }
   }
 
-  /* The window's frame: a thin ivory bezel, the way a screen sits in its glass. No blur: glass is the header's alone. */
+  /* The window's frame: a thin bezel, the way a screen sits in its glass. No blur: glass is the header's alone. */
   .hero-bezel {
     padding: 6px;
     border-radius: calc(var(--radius-panel) + 6px);
-    background-color: rgb(247 242 232 / 0.06);
-    box-shadow: inset 0 0 0 1px rgb(247 242 232 / 0.14);
+    background-color: rgb(255 255 255 / 0.5);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.8),
+      0 0 0 1px rgb(12 13 14 / 0.06),
+      0 24px 60px -24px rgb(12 13 14 / 0.18);
+  }
+  .dark .hero-bezel {
+    background-color: rgb(255 255 255 / 0.05);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
   }
   .hero-window {
     border-radius: var(--radius-panel);
+    box-shadow: 0 0 0 1px rgb(12 13 14 / 0.06);
+  }
+  .dark .hero-window {
     box-shadow:
       0 0 0 1px rgb(0 0 0 / 0.5),
       inset 0 1px 0 rgb(255 255 255 / 0.06);
@@ -857,14 +914,14 @@
     background: linear-gradient(
       to top,
       transparent 0,
-      rgb(228 141 91 / 0.4) 24%,
-      rgb(222 128 82 / 0.22) 52%,
+      rgb(var(--haze) / calc(0.34 * var(--haze-strength))) 24%,
+      rgb(var(--haze) / calc(0.14 * var(--haze-strength))) 52%,
       transparent 100%
     );
   }
 
   /* The landing page's trust field (components/site/home-trust.tsx): inset like the hero, the seated Hermes faint on the
-     right. Ink on light; on the oxblood page, a deeper oxblood. A hairline keeps it apart from the page. */
+     right. A step off the page in each theme: a pale grey by day, the card's grey by night. */
   .trust-inset {
     padding-inline: 6px;
   }
@@ -878,13 +935,12 @@
     isolation: isolate;
     overflow: hidden;
     border-radius: var(--radius-card);
-    --trust-tile: #17191d;
-    background-color: #15171b;
-    box-shadow: inset 0 0 0 1px rgb(247 242 232 / 0.08);
+    --trust-tile: #ffffff;
+    background-color: #f4f5f6;
   }
   .dark .trust-field {
-    --trust-tile: #2b0f13;
-    background-color: #260d10;
+    --trust-tile: #191a1d;
+    background-color: #131416;
   }
   @media (width >= 48rem) {
     .trust-field {
@@ -901,6 +957,10 @@
     pointer-events: none;
     -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 96%);
     mask-image: linear-gradient(to bottom, #000 40%, transparent 96%);
+  }
+  /* The marble is drawn pale, for a dark ground; by day it turns to ink */
+  :root:not(.dark) .trust-art {
+    filter: grayscale(1) invert(1);
   }
   .trust-art img {
     display: block;
@@ -1085,7 +1145,7 @@
     border-top-right-radius: var(--radius-card);
   }
 
-  /* A label over a section: short capitals in Onest, oxblood on parchment */
+  /* A label over a section: short capitals in Onest, in the quiet grey */
   .eyebrow {
     @apply font-sans text-micro font-semibold uppercase tracking-caps text-ornament;
     font-feature-settings: "case";
@@ -1110,11 +1170,11 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    box-shadow: inset 0 0 0 1px rgb(21 23 27 / 0.1);
+    box-shadow: inset 0 0 0 1px rgb(12 13 14 / 0.1);
     pointer-events: none;
   }
   .dark .route-logo::after {
-    box-shadow: inset 0 0 0 1px rgb(247 242 232 / 0.14);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
   }
 
   /* Controls. A size class (.pill-20 to .pill-52) sets the height, the padding and an icon's size; never h-* or px-*
@@ -1210,7 +1270,7 @@
     gap: max(var(--pill-g), var(--pill-px, 16px) - (1lh - 1cap) / 2);
   }
 
-  /* The primary action: ink on light, ivory on oxblood */
+  /* The primary action: black on light, white on night */
   .btn-primary {
     @apply bg-primary font-sans font-semibold text-primary-foreground transition-[background-color,opacity] hover:bg-primary/90 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:opacity-45;
   }
@@ -1237,7 +1297,7 @@
   }
   .segmented > .pill[aria-pressed="true"],
   .segmented > .pill[aria-checked="true"] {
-    box-shadow: 0 1px 1px rgb(21 23 27 / 0.06), 0 0 0 1px var(--border);
+    box-shadow: 0 1px 1px rgb(12 13 14 / 0.06), 0 0 0 1px var(--border);
   }
 
   /* A sliding toggle's moving segment (components/ui/sliding-toggle.tsx): a copy of the labels on the selected fill,

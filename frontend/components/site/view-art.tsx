@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils"
 
 // One of the Hermes views (public/art/views, drawn in characters by design-system/assets/ascii/views.py) in the
-// palette that suits the theme: parchment on light, oxblood on dark. A picture only, never behind numbers, never in a
+// palette that suits the theme: paper on light, night on dark. A picture only, never behind numbers, never in a
 // dialog that connects a wallet or signs.
 export function ViewArt({
   scene,
@@ -21,8 +21,8 @@ export function ViewArt({
     `/art/views/${scene}-${palette}-${half}.${type} ${half}w, /art/views/${scene}-${palette}-${width}.${type} ${width}w`
   return (
     <div aria-hidden="true" className={cn("pointer-events-none select-none", className)}>
-      {(["parchment", "oxblood"] as const).map((palette) => (
-        <picture key={palette} className={palette === "oxblood" ? "hidden dark:block" : "block dark:hidden"}>
+      {(["paper", "night"] as const).map((palette) => (
+        <picture key={palette} className={palette === "night" ? "hidden dark:block" : "block dark:hidden"}>
           <source type="image/avif" srcSet={set(palette, "avif")} sizes={sizes} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img

@@ -15,16 +15,26 @@ const RADIUS = 250
 const CELL_W = 5.7
 const CELL_H = 9.5
 const SWEEP_MS = 3400
-// How bright the figure gets, out of 1
-const FIGURE = 0.62
+// How strong the figure gets in each theme, out of 1: by day it is pale on pale, so it needs more
+const FIGURE = { night: 0.62, day: 0.9 }
 
 // Onest SemiBold, by how much of a cell each one fills: the same characters as the pictures (design-system/assets/ascii)
 const RAMP = ".-:*~+=xo0#8"
-// Light on the marble, dark to bright
-const TINTS = ["#a8533c", "#d68c68", "#f0c4a4", "#fcecdc"]
-
-// The marble under the characters, a darker copy of the same light, so the figure has a body and isn't loose type
-const BODY = ["#3f1a1a", "#5c2b22", "#7a4735", "#8a6450"]
+// Each theme's own drawing, every list dark to bright. figure: the characters on the marble. body: the marble under them,
+// so the figure is solid and isn't loose type. land: the characters over the hills. By night light is drawn with bright,
+// dense characters; by day it is an engraving, so the shade carries the ink and the light is left bare.
+const LOOK = {
+  night: {
+    figure: ["#64676c", "#a3a4a5", "#dad8d2", "#fffdf7"],
+    body: ["#1a1c1f", "#2b2d31", "#45474b", "#626468"],
+    land: ["#5d5c58", "#c99748", "#f2cb7c", "#fff2cf"],
+  },
+  day: {
+    figure: ["#33363b", "#5f646b", "#8d929a", "#adb2b9"],
+    body: ["#b3b8bf", "#cdd1d6", "#e6e8ea", "#ffffff"],
+    land: ["#4a4f56", "#6a6f76", "#8f7236", "#b07c1e"],
+  },
+}
 
 // The land's own grid, as render-hero.sh draws it: cells as a share of the picture's width
 const LAND_WIDE = { cell: 14.4 / 3120, row: 24 / 3120, offset: 4.8 / 3120 }
@@ -65,7 +75,12 @@ export function HeroReveal() {
     const landCtx = land?.getContext("2d")
     if (!sky || !land || !field || !skyCtx || !landCtx) return
     if (window.matchMedia("(forced-colors: active)").matches) return
-    const landImage = field.querySelector<HTMLImageElement>("[data-hero-land]")
+    // One drawing of the hills for each theme; only the theme's own is shown
+    const lands = Array.from(field.querySelectorAll<HTMLImageElement>("[data-hero-land]"))
+    const shown = () => lands.find((img) => img.getClientRects().length > 0) ?? null
+    let landImage = shown()
+    const isDay = () => !document.documentElement.classList.contains("dark")
+    let day = isDay()
     const words = Array.from(field.querySelectorAll<HTMLElement>("[data-hero-words]"))
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)")
     const still = window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -129,13 +144,15 @@ export function HeroReveal() {
     const cellH = Math.ceil(CELL_H * 1.7 * dpr)
     const paintAtlas = () => {
       atlas.width = cellW * RAMP.length
-      atlas.height = cellH * TINTS.length
+      const look = LOOK[day ? "day" : "night"]
+      const tints = [...look.figure, ...look.land]
+      atlas.height = cellH * tints.length
       const ctx = atlas.getContext("2d")
       if (!ctx) return
       ctx.font = `600 ${CELL_H * 1.02 * dpr}px ${getComputedStyle(field).fontFamily}`
       ctx.textAlign = "center"
       ctx.textBaseline = "middle"
-      TINTS.forEach((tint, row) => {
+      tints.forEach((tint, row) => {
         ctx.fillStyle = tint
         for (let i = 0; i < RAMP.length; i++) ctx.fillText(RAMP[i], (i + 0.5) * cellW, (row + 0.5) * cellH)
       })
@@ -213,6 +230,7 @@ export function HeroReveal() {
       skyCtx.clearRect(0, 0, sky.width, sky.height)
       const glyphW = cellW
       const glyphH = cellH
+      const body = LOOK[day ? "day" : "night"].body
       const firstCol = Math.floor(left / CELL_W)
       const firstRow = Math.floor(top / CELL_H)
       for (let row = firstRow; row <= firstRow + size / CELL_H + 1; row++) {
@@ -223,12 +241,12 @@ export function HeroReveal() {
           if (near < 0.02) continue
           const light = marbleAt(cx, cy)
           if (light <= 0) continue
-          let index = Math.min(RAMP.length - 1, Math.floor((light + (hash(col, row) - 0.5) * 0.14) * RAMP.length))
+          let index = Math.min(RAMP.length - 1, Math.floor(((day ? 1 - 0.8 * light : light) + (hash(col, row) - 0.5) * 0.14) * RAMP.length))
           if (index < 0) continue
           const tint = Math.min(3, Math.floor(light * 4))
-          const loud = near * strength * hush(cx, cy) * FIGURE
+          const loud = near * strength * hush(cx, cy) * FIGURE[day ? "day" : "night"]
           skyCtx.globalAlpha = 0.85 * loud * Math.min(1, light * 4)
-          skyCtx.fillStyle = BODY[tint]
+          skyCtx.fillStyle = body[tint]
           skyCtx.fillRect(Math.round((cx - CELL_W / 2 - left) * dpr), Math.round((cy - CELL_H / 2 - top) * dpr), Math.ceil(CELL_W * dpr), Math.ceil(CELL_H * dpr))
           // Turning over: more at the lens's edge, where a character has only just been found
           if (energy > 0.02 && hash(col, row, tick) < energy * (0.1 + 0.5 * (1 - near))) index = Math.floor(hash(col, row, tick + 7) * RAMP.length)
@@ -270,15 +288,15 @@ export function HeroReveal() {
           const r = ground.data[i]
           const g = ground.data[i + 1]
           const b = ground.data[i + 2]
-          const light = Math.min(1, (r + g + b) / 470)
+          const light = day ? Math.max(0, Math.min(1, (r + g + b - 560) / 170)) : Math.min(1, (r + g + b) / 470)
           // The picture's own character goes under its ground colour before the new one is set
           landCtx.globalAlpha = Math.min(1, near * 1.6)
-          landCtx.fillStyle = `rgb(${(r * 0.92) | 0} ${(g * 0.84) | 0} ${(b * 0.84) | 0})`
+          landCtx.fillStyle = day ? `rgb(${r} ${g} ${b})` : `rgb(${(r * 0.9) | 0} ${(g * 0.9) | 0} ${(b * 0.9) | 0})`
           landCtx.fillRect(gx, gy, cw + 0.3, ch + 0.3)
           const turning = energy > 0.02 && hash(col, row, tick) < energy * (0.1 + 0.5 * (1 - near))
-          const pick = turning ? hash(col, row, tick + 7) : 0.27 + 0.74 * light + (hash(col, row) - 0.5) * 0.24
+          const pick = turning ? hash(col, row, tick + 7) : 0.27 + 0.74 * (day ? 1 - 0.6 * light : light) + (hash(col, row) - 0.5) * 0.24
           const index = Math.max(0, Math.min(RAMP.length - 1, Math.floor(pick * RAMP.length)))
-          const tint = Math.min(3, 1 + Math.floor(light * 3.8))
+          const tint = 4 + (day ? Math.min(3, Math.floor(light * 4)) : Math.min(3, 1 + Math.floor(light * 3.8)))
           landCtx.globalAlpha = Math.min(1, near * (0.72 + 0.5 * light))
           landCtx.drawImage(atlas, index * cellW, tint * cellH, cellW, cellH, gx + cw / 2 - dw / 2, gy + ch / 2 - dh / 2, dw, dh)
         }
@@ -388,7 +406,17 @@ export function HeroReveal() {
       readGround()
     }
     if (landImage?.complete) onLand()
-    landImage?.addEventListener("load", onLand)
+    for (const img of lands) img.addEventListener("load", onLand)
+    // The theme switch is in the footer, so the hero can change under a page that is already open
+    const themes = new MutationObserver(() => {
+      if (isDay() === day) return
+      day = isDay()
+      landImage = shown()
+      paintAtlas()
+      onLand()
+      wake()
+    })
+    themes.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
 
     const resize = new ResizeObserver(() => {
       measure()
@@ -421,7 +449,8 @@ export function HeroReveal() {
       cancelAnimationFrame(frame)
       resize.disconnect()
       hills?.disconnect()
-      landImage?.removeEventListener("load", onLand)
+      themes.disconnect()
+      for (const img of lands) img.removeEventListener("load", onLand)
       field.removeEventListener("pointermove", move)
       field.removeEventListener("pointerleave", leave)
       window.removeEventListener("scroll", scroll)

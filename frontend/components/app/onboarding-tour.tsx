@@ -164,12 +164,12 @@ export function Tour({ label, stops: initialStops, onFinish, onSkip }: TourProps
   return createPortal(
     <div className="fixed inset-0 z-[70]">
       {/* The page stays dimmed and out of reach while the tour runs. The light's shadow does the dimming. */}
-      <div className={cn("absolute inset-0", !spot && "bg-[rgba(22,11,8,0.62)]")} />
+      <div className={cn("absolute inset-0", !spot && "bg-[rgba(8,9,10,0.62)]")} />
       {spot && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute rounded-card ring-2 ring-[var(--frame)] transition-[top,left,width,height] duration-250 ease-out motion-reduce:transition-none"
-          style={{ ...spot, boxShadow: "0 0 0 9999px rgba(22, 11, 8, 0.62), 0 0 0 6px rgba(242, 197, 133, 0.18)" }}
+          style={{ ...spot, boxShadow: "0 0 0 9999px rgba(8, 9, 10, 0.62), 0 0 0 6px rgba(255, 255, 255, 0.14)" }}
         />
       )}
 

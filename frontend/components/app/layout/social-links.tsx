@@ -20,9 +20,9 @@ export function XGlyph({ className }: { className?: string }) {
   )
 }
 
-// On the oxblood field of the site's footer
+// On the night field of the site's footer
 const SOCIAL_LINK_FIELD =
-  "grid size-10 place-items-center rounded-full bg-hero-ivory/8 text-hero-ivory-muted transition-colors hover:bg-hero-ivory/15 hover:text-hero-ivory"
+  "grid size-10 place-items-center rounded-full bg-hero-white/8 text-hero-white-muted transition-colors hover:bg-hero-white/15 hover:text-hero-white"
 
 // Hermes on Telegram and X. The app's footer and the site's footer both show them.
 export function SocialLinks({ className, tone }: { className?: string; tone?: "field" }) {

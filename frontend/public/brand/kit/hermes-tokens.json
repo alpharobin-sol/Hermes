@@ -16,32 +16,32 @@
    {
     "name": "background",
     "value": {
-     "light": "#f7f5f0",
-     "dark": "#331317"
+     "light": "#ffffff",
+     "dark": "#0b0c0d"
     },
-    "usage": "Page ground. Light: parchment. Dark, the default: oxblood, the same as the hero and the footer."
+    "usage": "Page ground. Light: white. Dark, the default: near-black, the same as the footer. The app in light uses a pale grey (#f4f5f6) so its white cards stand off it."
    },
    {
     "name": "foreground",
     "value": {
-     "light": "#15171b",
-     "dark": "#f7f2e8"
+     "light": "#0c0d0e",
+     "dark": "#f5f5f4"
     },
-    "usage": "Body text, headlines and figures. Ink on parchment (16.9:1); ivory on oxblood (15.1:1)."
+    "usage": "Body text, headlines and figures. 19.5:1 in light, 17.9:1 in dark."
    },
    {
     "name": "card",
     "value": {
      "light": "#ffffff",
-     "dark": "#411b1f"
+     "dark": "#131416"
     },
-    "usage": "Product panels, dialogs and the route list: white on parchment, a lifted oxblood in the dark."
+    "usage": "Product panels, dialogs and the route list: white in light, a step above the ground in dark."
    },
    {
     "name": "card-foreground",
     "value": {
-     "light": "#15171b",
-     "dark": "#f7f2e8"
+     "light": "#0c0d0e",
+     "dark": "#f5f5f4"
     },
     "usage": "Text on card."
    },
@@ -49,89 +49,89 @@
     "name": "popover",
     "value": {
      "light": "#ffffff",
-     "dark": "#4a2125"
+     "dark": "#191a1d"
     },
     "usage": "Menus, the token picker and tooltips."
    },
    {
     "name": "popover-foreground",
     "value": {
-     "light": "#15171b",
-     "dark": "#f7f2e8"
+     "light": "#0c0d0e",
+     "dark": "#f5f5f4"
     },
     "usage": "Text on popover."
    },
    {
     "name": "primary",
     "value": {
-     "light": "#15171b",
-     "dark": "#f7f2e8"
+     "light": "#0c0d0e",
+     "dark": "#f5f5f4"
     },
-    "usage": "The primary action: an ink button on light grounds, an ivory one on oxblood. One per view."
+    "usage": "The primary action: a black button in light, a white one in dark. One per view."
    },
    {
     "name": "primary-foreground",
     "value": {
-     "light": "#f7f5f0",
-     "dark": "#15171b"
+     "light": "#ffffff",
+     "dark": "#0b0c0d"
     },
     "usage": "Text on primary."
    },
    {
     "name": "secondary",
     "value": {
-     "light": "#eeebe4",
-     "dark": "#56292d"
+     "light": "#f0f1f3",
+     "dark": "#222428"
     },
     "usage": "Quiet fills: chips, the selected segment, secondary buttons."
    },
    {
     "name": "secondary-foreground",
     "value": {
-     "light": "#15171b",
-     "dark": "#f7f2e8"
+     "light": "#0c0d0e",
+     "dark": "#f5f5f4"
     },
     "usage": "Text on secondary."
    },
    {
     "name": "muted",
     "value": {
-     "light": "#f1eee8",
-     "dark": "#4a2226"
+     "light": "#f5f5f7",
+     "dark": "#1a1b1e"
     },
     "usage": "Quiet surfaces: skeletons, the unselected track."
    },
    {
     "name": "muted-foreground",
     "value": {
-     "light": "#5a5e66",
-     "dark": "#d9beb3"
+     "light": "#5b5f66",
+     "dark": "#a4a7ac"
     },
-    "usage": "Labels, sources, units, data age. 5.5:1 or more on every ground."
+    "usage": "Labels, sources, units, data age. 5.7:1 or more on every ground."
    },
    {
     "name": "accent",
     "value": {
-     "light": "#e7f2f1",
-     "dark": "#57302f"
+     "light": "#e7f5f5",
+     "dark": "#122527"
     },
-    "usage": "The selected route's row: a teal tint on light, a warm lift beside its teal bar on oxblood."
+    "usage": "The selected route's row: a teal tint, beside its teal bar."
    },
    {
     "name": "accent-foreground",
     "value": {
-     "light": "#15171b",
-     "dark": "#f7f2e8"
+     "light": "#0c0d0e",
+     "dark": "#f5f5f4"
     },
     "usage": "Text on accent."
    },
    {
     "name": "teal",
     "value": {
-     "light": "#0a6668",
-     "dark": "#74dcdd"
+     "light": "#086264",
+     "dark": "#5fd6d8"
     },
-    "usage": "Teal as text: live data, links, the best figure in a column. 5.7:1 or more on every ground."
+    "usage": "Teal as text: live data, links, the best figure in a column. 6.3:1 or more on every ground."
    },
    {
     "name": "teal-fill",
@@ -141,80 +141,80 @@
    {
     "name": "ornament",
     "value": {
-     "light": "#471418",
-     "dark": "#f0ab90"
+     "light": "#5b5f66",
+     "dark": "#a4a7ac"
     },
-    "usage": "Editorial labels (eyebrows): oxblood on parchment, a light terracotta on oxblood."
+    "usage": "Quiet labels and icons on a page of words (eyebrows, an accordion's plus). Neutral, like every surface."
    },
    {
     "name": "success",
     "value": {
-     "light": "#2b6539",
-     "dark": "#a6dcb1"
+     "light": "#1f6b3b",
+     "dark": "#8fd3a5"
     },
     "usage": "Confirmed and healthy states, always with a word (Confirmed, Healthy)."
    },
    {
     "name": "warning",
     "value": {
-     "light": "#865000",
-     "dark": "#f0c272"
+     "light": "#7f4e05",
+     "dark": "#f0b95c"
     },
     "usage": "Stale quotes, high impact, exit queues, always with a word."
    },
    {
     "name": "destructive",
     "value": {
-     "light": "#ae2a1f",
-     "dark": "#ffb3a6"
+     "light": "#a82a1f",
+     "dark": "#ff9d92"
     },
     "usage": "Errors, failed simulations, declined signatures, always with a word."
    },
    {
     "name": "warning-surface",
     "value": {
-     "light": "#faf0db",
-     "dark": "#523011"
+     "light": "#fdf3dc",
+     "dark": "#29200f"
     },
     "usage": "A warning notice's fill."
    },
    {
     "name": "warning-line",
     "value": {
-     "light": "#e6c68a",
-     "dark": "#96662a"
+     "light": "#edd08c",
+     "dark": "#6b5220"
     },
     "usage": "A warning notice's edge."
    },
    {
     "name": "destructive-surface",
     "value": {
-     "light": "#fbeae7",
-     "dark": "#611f1b"
+     "light": "#fdeeec",
+     "dark": "#301715"
     },
     "usage": "An error notice's fill."
    },
    {
     "name": "destructive-line",
     "value": {
-     "light": "#ebb3ab",
-     "dark": "#b0503f"
+     "light": "#f0bcb5",
+     "dark": "#7d3a33"
     },
     "usage": "An error notice's edge."
    },
    {
     "name": "teal-surface",
     "value": {
-     "light": "#e5f1f0",
-     "dark": "#1f3b3d"
+     "light": "#e4f4f4",
+     "dark": "#0f2627"
     },
     "usage": "A live or selected notice's fill."
    },
    {
     "name": "teal-line",
     "value": {
-     "light": "#9ccfcd",
-     "dark": "#3a7476"
+     "light": "#9bd0d1",
+     "dark": "#235a5c"
     },
     "usage": "A live or selected notice's edge."
    },
@@ -224,107 +224,107 @@
      "light": "#0d9294",
      "dark": "#1ab5b7"
     },
-    "usage": "A chart's one hue: lines, bars and meters, on the site, the admin and the Android app (owner's call, 15 Dec 2026). 3.8:1 on card in light, 5.9:1 in dark. Marks only, never text."
+    "usage": "A chart's one hue: lines, bars and meters, on the site, the admin and the Android app (owner's call, 15 Dec 2026). 3.8:1 on card in light, 7.3:1 in dark. Marks only, never text."
    },
    {
     "name": "gilt",
     "value": {
-     "light": "#cdc8bd",
-     "dark": "#7f514d"
+     "light": "#cbced3",
+     "dark": "#3f4247"
     },
     "usage": "A strong hairline: control outlines and the frame button."
    },
    {
     "name": "frame",
     "value": {
-     "light": "#d8d4ca",
-     "dark": "#663b3b"
+     "light": "#d8dade",
+     "dark": "#2f3236"
     },
     "usage": "A card's outer edge where it sits on another surface."
    },
    {
     "name": "hairline",
     "value": {
-     "light": "#e5e1d9",
-     "dark": "#552d2f"
+     "light": "#e8e9ec",
+     "dark": "#222427"
     },
     "usage": "Thin dividers between sections."
    },
    {
     "name": "row-line",
     "value": {
-     "light": "#ece8e1",
-     "dark": "#4e272a"
+     "light": "#eeeff1",
+     "dark": "#1d1f22"
     },
     "usage": "The divider between rows in a list or table."
    },
    {
     "name": "plate",
     "value": {
-     "light": "#f3f1ec",
-     "dark": "#391619"
+     "light": "#f6f7f8",
+     "dark": "#0f1011"
     },
     "usage": "An inset surface inside a card: a quote box, the amount field."
    },
    {
     "name": "beta-dot",
     "value": {
-     "light": "#c27a1a",
-     "dark": "#f0c272"
+     "light": "#d08a1c",
+     "dark": "#f0b95c"
     },
     "usage": "The mainnet beta dot beside the network."
    },
    {
     "name": "placeholder",
     "value": {
-     "light": "#6e727a",
-     "dark": "#c0a096"
+     "light": "#676b72",
+     "dark": "#8d9096"
     },
     "usage": "Placeholder text in inputs."
    },
    {
     "name": "border",
     "value": {
-     "light": "#e2ded6",
-     "dark": "#5c3435"
+     "light": "#e3e5e8",
+     "dark": "#27292d"
     },
     "usage": "Default borders."
    },
    {
     "name": "input",
     "value": {
-     "light": "#cdc8bd",
-     "dark": "#7f514d"
+     "light": "#cbced3",
+     "dark": "#3f4247"
     },
     "usage": "Input outlines."
    },
    {
     "name": "ring",
     "value": {
-     "light": "#0a6668",
-     "dark": "#74dcdd"
+     "light": "#086264",
+     "dark": "#5fd6d8"
     },
     "usage": "Focus rings: teal, 2px, offset from the control."
    },
    {
-    "name": "hero-oxblood",
-    "value": "#471418",
-    "usage": "The hero field's deep end. Same in both themes."
+    "name": "hero-night",
+    "value": "#0b0c0d",
+    "usage": "The fields that stay dark in both themes: the footer, the share images."
    },
    {
-    "name": "hero-terracotta",
-    "value": "#b64c32",
-    "usage": "The hero field's light end, where the figure is lit. Same in both themes."
+    "name": "hero-gold",
+    "value": "#edbe66",
+    "usage": "The dawn's gold: the hero's horizon, a ground for art, a small square before a label. Never a button, never text."
    },
    {
-    "name": "hero-ivory",
-    "value": "#f7f2e8",
-    "usage": "Headline type on the hero field: 13.6:1 on oxblood."
+    "name": "hero-white",
+    "value": "#f5f5f4",
+    "usage": "Words on a dark field: 17.9:1."
    },
    {
-    "name": "hero-ivory-muted",
-    "value": "#e8d6c8",
-    "usage": "The hero's second line and labels on the field."
+    "name": "hero-white-muted",
+    "value": "#b4b7bc",
+    "usage": "The second line and labels on a dark field: 9.7:1."
    }
   ]
  },
@@ -563,34 +563,34 @@
    {
     "name": "shadow-card",
     "value": {
-     "light": "0 1px 2px rgb(21 23 27 / 0.04)",
-     "dark": "inset 0 1px 0 rgb(247 242 232 / 0.04)"
+     "light": "0 1px 2px rgb(12 13 14 / 0.04)",
+     "dark": "inset 0 1px 0 rgb(255 255 255 / 0.03)"
     },
-    "usage": "A card's own edge: a hairline lift on parchment, a faint top light on oxblood."
+    "usage": "A card's own edge: a hairline lift on light, a faint top light on night."
    },
    {
     "name": "shadow-plaque",
-    "value": "0 30px 60px -40px rgb(21 23 27 / 0.45)",
+    "value": "0 30px 60px -40px rgb(12 13 14 / 0.45)",
     "usage": "Under the product reveal on the homepage, once."
    },
    {
     "name": "shadow-raised",
-    "value": "0 10px 24px -18px rgb(21 23 27 / 0.45)",
+    "value": "0 10px 24px -18px rgb(12 13 14 / 0.45)",
     "usage": "A small card lifted off a panel."
    },
    {
     "name": "shadow-menu",
-    "value": "0 12px 32px rgb(15 17 20 / 0.16)",
+    "value": "0 12px 32px rgb(8 9 10 / 0.16)",
     "usage": "Floating panels: menus, the cookie banner."
    },
    {
     "name": "shadow-dialog",
-    "value": "0 24px 64px rgb(15 17 20 / 0.32)",
+    "value": "0 24px 64px rgb(8 9 10 / 0.32)",
     "usage": "Dialogs: review, deposit, withdraw, search."
    },
    {
     "name": "shadow-sheet",
-    "value": "0 -12px 40px rgb(15 17 20 / 0.24)",
+    "value": "0 -12px 40px rgb(8 9 10 / 0.24)",
     "usage": "A bottom sheet on phones, cast upward."
    }
   ]

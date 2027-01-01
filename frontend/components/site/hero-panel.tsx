@@ -11,7 +11,7 @@ import { Medallion, formatApy } from "@/components/app/rate-board"
 import { LiveDot } from "./live-dot"
 
 // The product in the hero, cut to what the headline promises: today's top rated SOL routes, what each pays and its
-// Safety Score, in the dark theme. A picture built from live data, so nothing in it is a control: its lower part fades
+// Safety Score. A picture built from live data, so nothing in it is a control: its lower part fades
 // into the horizon behind the land, and a button you can't see should never take focus. The working comparison, with
 // amounts and what you'd keep after costs, is a section further down.
 // On load it rises from below the screen (globals.css, .hero-product), so the page opens on the headline alone.
@@ -25,7 +25,7 @@ export function HeroPanel({ routes, className }: { routes: YieldRoute[] | null; 
     .slice(0, SHOWN)
 
   return (
-    <figure aria-label="Today's top rated SOL routes on Hermes" className={cn("dark hero-bezel m-0", className)}>
+    <figure aria-label="Today's top rated SOL routes on Hermes" className={cn("hero-bezel m-0", className)}>
       <div className="hero-window overflow-hidden bg-background px-5 text-foreground md:px-8">
         <div className="flex h-16 items-center justify-between gap-4 md:h-20">
           <span className="flex min-w-0 items-center gap-3 text-lead font-semibold md:text-title">

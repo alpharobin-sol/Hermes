@@ -45,7 +45,7 @@
         },
         {
           "label": "Lockup on dark grounds",
-          "note": "Teal wing, parchment word · SVG, and a PNG 2400 × 452",
+          "note": "Teal wing, paper word · SVG, and a PNG 2400 × 452",
           "files": [
             {
               "label": "SVG",
@@ -84,7 +84,7 @@
           ]
         },
         {
-          "label": "One colour, parchment",
+          "label": "One colour, paper",
           "note": "For dark single-colour places · SVG, and a PNG 2400 × 452",
           "files": [
             {
@@ -189,7 +189,7 @@
       "items": [
         {
           "label": "Profile photo",
-          "note": "1024 × 1024 · the wing on ink · X, Telegram, email",
+          "note": "1024 × 1024 · the wing on night · X, Telegram, email",
           "files": [
             {
               "label": "PNG",
@@ -200,7 +200,7 @@
         },
         {
           "label": "X header",
-          "note": "1500 × 500 · the figure in characters on the oxblood field",
+          "note": "1500 × 500 · the figure in characters on the night field",
           "files": [
             {
               "label": "JPEG",
@@ -212,25 +212,25 @@
         },
         {
           "label": "Announcement cards",
-          "note": "1600 × 900 · one headline and a view, on oxblood, ink or parchment",
+          "note": "1600 × 900 · one headline and a view, on night, gold or paper",
           "files": [
             {
-              "label": "Oxblood",
-              "src": "/brand/kit/art/social/hermes-announce-oxblood.jpg",
-              "from": "assets/images/kit/social/hermes-announce-oxblood.jpg",
-              "zip": "social/hermes-announce-oxblood.jpg"
+              "label": "Night",
+              "src": "/brand/kit/art/social/hermes-announce-night.jpg",
+              "from": "assets/images/kit/social/hermes-announce-night.jpg",
+              "zip": "social/hermes-announce-night.jpg"
             },
             {
-              "label": "Ink",
-              "src": "/brand/kit/art/social/hermes-announce-ink.jpg",
-              "from": "assets/images/kit/social/hermes-announce-ink.jpg",
-              "zip": "social/hermes-announce-ink.jpg"
+              "label": "Gold",
+              "src": "/brand/kit/art/social/hermes-announce-gold.jpg",
+              "from": "assets/images/kit/social/hermes-announce-gold.jpg",
+              "zip": "social/hermes-announce-gold.jpg"
             },
             {
-              "label": "Parchment",
-              "src": "/brand/kit/art/social/hermes-announce-parchment.jpg",
-              "from": "assets/images/kit/social/hermes-announce-parchment.jpg",
-              "zip": "social/hermes-announce-parchment.jpg"
+              "label": "Paper",
+              "src": "/brand/kit/art/social/hermes-announce-paper.jpg",
+              "from": "assets/images/kit/social/hermes-announce-paper.jpg",
+              "zip": "social/hermes-announce-paper.jpg"
             }
           ]
         }
@@ -284,85 +284,85 @@
       "items": [
         {
           "label": "The temple",
-          "note": "For Docs, the whitepaper and covers · oxblood, ink and parchment · JPEG 2400 × 1000",
+          "note": "For Docs, the whitepaper and covers · night, gold and paper · JPEG 2400 × 1000",
           "files": [
             {
-              "label": "Oxblood",
-              "src": "/brand/kit/art/views/hermes-temple-oxblood.jpg",
-              "zip": "art/views/hermes-temple-oxblood.jpg",
-              "from": "assets/images/kit/views/hermes-temple-oxblood.jpg"
+              "label": "Night",
+              "src": "/brand/kit/art/views/hermes-temple-night.jpg",
+              "zip": "art/views/hermes-temple-night.jpg",
+              "from": "assets/images/kit/views/hermes-temple-night.jpg"
             },
             {
-              "label": "Ink",
-              "src": "/brand/kit/art/views/hermes-temple-ink.jpg",
-              "zip": "art/views/hermes-temple-ink.jpg",
-              "from": "assets/images/kit/views/hermes-temple-ink.jpg"
+              "label": "Gold",
+              "src": "/brand/kit/art/views/hermes-temple-gold.jpg",
+              "zip": "art/views/hermes-temple-gold.jpg",
+              "from": "assets/images/kit/views/hermes-temple-gold.jpg"
             },
             {
-              "label": "Parchment",
-              "src": "/brand/kit/art/views/hermes-temple-parchment.jpg",
-              "zip": "art/views/hermes-temple-parchment.jpg",
-              "from": "assets/images/kit/views/hermes-temple-parchment.jpg"
+              "label": "Paper",
+              "src": "/brand/kit/art/views/hermes-temple-paper.jpg",
+              "zip": "art/views/hermes-temple-paper.jpg",
+              "from": "assets/images/kit/views/hermes-temple-paper.jpg"
             }
           ]
         },
         {
           "label": "Sun over the hills",
-          "note": "For section breaks and announcements · oxblood and ink · JPEG 2400 × 1000",
+          "note": "For section breaks and announcements · night and gold · JPEG 2400 × 1000",
           "files": [
             {
-              "label": "Oxblood",
-              "src": "/brand/kit/art/views/hermes-sun-oxblood.jpg",
-              "zip": "art/views/hermes-sun-oxblood.jpg",
-              "from": "assets/images/kit/views/hermes-sun-oxblood.jpg"
+              "label": "Night",
+              "src": "/brand/kit/art/views/hermes-sun-night.jpg",
+              "zip": "art/views/hermes-sun-night.jpg",
+              "from": "assets/images/kit/views/hermes-sun-night.jpg"
             },
             {
-              "label": "Ink",
-              "src": "/brand/kit/art/views/hermes-sun-ink.jpg",
-              "zip": "art/views/hermes-sun-ink.jpg",
-              "from": "assets/images/kit/views/hermes-sun-ink.jpg"
+              "label": "Gold",
+              "src": "/brand/kit/art/views/hermes-sun-gold.jpg",
+              "zip": "art/views/hermes-sun-gold.jpg",
+              "from": "assets/images/kit/views/hermes-sun-gold.jpg"
             }
           ]
         },
         {
           "label": "The bust",
-          "note": "The seated Hermes's head and shoulders · oxblood and ink · JPEG 1200 × 1200",
+          "note": "The seated Hermes's head and shoulders · night and gold · JPEG 1200 × 1200",
           "files": [
             {
-              "label": "Oxblood",
-              "src": "/brand/kit/art/views/hermes-bust-oxblood.jpg",
-              "zip": "art/views/hermes-bust-oxblood.jpg",
-              "from": "assets/images/kit/views/hermes-bust-oxblood.jpg"
+              "label": "Night",
+              "src": "/brand/kit/art/views/hermes-bust-night.jpg",
+              "zip": "art/views/hermes-bust-night.jpg",
+              "from": "assets/images/kit/views/hermes-bust-night.jpg"
             },
             {
-              "label": "Ink",
-              "src": "/brand/kit/art/views/hermes-bust-ink.jpg",
-              "zip": "art/views/hermes-bust-ink.jpg",
-              "from": "assets/images/kit/views/hermes-bust-ink.jpg"
+              "label": "Gold",
+              "src": "/brand/kit/art/views/hermes-bust-gold.jpg",
+              "zip": "art/views/hermes-bust-gold.jpg",
+              "from": "assets/images/kit/views/hermes-bust-gold.jpg"
             }
           ]
         },
         {
           "label": "The column",
-          "note": "A tall ornament for margins and side panels · oxblood, ink and parchment · JPEG 800 × 1600",
+          "note": "A tall ornament for margins and side panels · night, gold and paper · JPEG 800 × 1600",
           "files": [
             {
-              "label": "Oxblood",
-              "src": "/brand/kit/art/views/hermes-column-oxblood.jpg",
-              "zip": "art/views/hermes-column-oxblood.jpg",
-              "from": "assets/images/kit/views/hermes-column-oxblood.jpg"
+              "label": "Night",
+              "src": "/brand/kit/art/views/hermes-column-night.jpg",
+              "zip": "art/views/hermes-column-night.jpg",
+              "from": "assets/images/kit/views/hermes-column-night.jpg"
             },
             {
-              "label": "Ink",
-              "src": "/brand/kit/art/views/hermes-column-ink.jpg",
-              "zip": "art/views/hermes-column-ink.jpg",
-              "from": "assets/images/kit/views/hermes-column-ink.jpg"
+              "label": "Gold",
+              "src": "/brand/kit/art/views/hermes-column-gold.jpg",
+              "zip": "art/views/hermes-column-gold.jpg",
+              "from": "assets/images/kit/views/hermes-column-gold.jpg"
             },
             {
-              "label": "Parchment",
-              "src": "/brand/kit/art/views/hermes-column-parchment.jpg",
-              "zip": "art/views/hermes-column-parchment.jpg",
-              "from": "assets/images/kit/views/hermes-column-parchment.jpg"
+              "label": "Paper",
+              "src": "/brand/kit/art/views/hermes-column-paper.jpg",
+              "zip": "art/views/hermes-column-paper.jpg",
+              "from": "assets/images/kit/views/hermes-column-paper.jpg"
             }
           ]
         }

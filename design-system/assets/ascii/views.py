@@ -3,12 +3,12 @@
 Each scene is drawn here in code (a temple front, a single column, a sun going down behind hills, layered hills) or cut from the seated Hermes (sources/hermes-seated-553836.webp, a bust from its head and
 shoulders). Then every cell becomes one Onest SemiBold character, chosen by the light there, in one of three palettes:
 
-  oxblood    the hero field and the dark theme: oxblood overhead, terracotta low on the left, marble lit in apricot and ivory
-  ink        an ink ground, the subject in warm greys to ivory
-  parchment  the light theme: parchment ground, the subject in ink, densest where it is darkest
+  night  the dark theme: near-black, white marble, and a line of the dawn's gold on each edge that faces it
+  gold   the dawn: a bright gold ground, the subject in ink, densest where it is darkest
+  paper  the light theme: near-white, the subject in ink, densest where it is darkest
 
   python3 views.py temple OUT.png --palette ink --width 2400 --height 800 --font 16
-  python3 views.py bust OUT.png --palette parchment --width 1200 --height 1200 --font 14
+  python3 views.py bust OUT.png --palette paper --width 1200 --height 1200 --font 14
 
 Needs Pillow only. The fonts are the repo's own (frontend/assets/fonts, SIL OFL 1.1).
 """
@@ -24,35 +24,45 @@ ROOT = Path(__file__).resolve().parents[3]
 RAMP = " .-:*~+=xo0#8"
 
 PALETTES = {
-    "oxblood": {
-        "top": (51, 19, 23),
-        "low": (74, 26, 27),
-        "glow": (150, 60, 40),
-        "glyph": [(0.00, (70, 26, 24)), (0.30, (150, 70, 50)), (0.55, (214, 140, 104)), (0.80, (240, 196, 164)), (1.00, (252, 236, 220))],
+    "night": {
+        "top": (11, 12, 13),
+        "low": (16, 18, 20),
+        "glow": (34, 39, 42),
+        "glyph": [(0.00, (34, 36, 39)), (0.30, (92, 94, 97)), (0.55, (162, 161, 157)), (0.80, (224, 221, 213)), (1.00, (255, 253, 247))],
         "ground": 0.55,
-        "dust": (255, 226, 200),
+        "dust": (214, 218, 224),
         "invert": False,
     },
-    "ink": {
-        "top": (21, 23, 27),
-        "low": (26, 28, 33),
-        "glow": (44, 42, 44),
-        "glyph": [(0.00, (38, 40, 46)), (0.35, (86, 84, 84)), (0.65, (166, 158, 146)), (0.85, (214, 206, 192)), (1.00, (244, 238, 226))],
-        "ground": 0.42,
-        "dust": (232, 224, 210),
-        "invert": False,
-    },
-    "parchment": {
-        "top": (247, 245, 240),
-        "low": (244, 241, 234),
-        "glow": (238, 228, 214),
-        # by darkness: pale stone to ink, through a warm oxblood middle
-        "glyph": [(0.00, (214, 206, 192)), (0.35, (172, 146, 126)), (0.60, (124, 70, 58)), (0.82, (64, 34, 32)), (1.00, (21, 23, 27))],
+    "gold": {
+        "top": (236, 188, 98),
+        "low": (241, 200, 116),
+        "glow": (252, 228, 166),
+        "glyph": [(0.00, (202, 148, 58)), (0.28, (150, 108, 42)), (0.52, (86, 66, 36)), (0.78, (38, 34, 28)), (1.00, (14, 15, 16))],
         "ground": 0.0,
-        "dust": (120, 90, 80),
+        "dust": (120, 86, 30),
+        "invert": True,
+    },
+    "paper": {
+        "top": (250, 250, 251),
+        "low": (243, 244, 246),
+        "glow": (238, 240, 242),
+        # by darkness: pale stone to ink, all in grey
+        "glyph": [(0.00, (208, 211, 216)), (0.35, (158, 162, 169)), (0.60, (98, 102, 109)), (0.82, (46, 49, 54)), (1.00, (12, 13, 14))],
+        "ground": 0.0,
+        "dust": (120, 126, 134),
         "invert": True,
     },
 }
+
+
+# The dawn, on night views: the gold that catches the edges facing left, and the sun itself
+RIM = (255, 196, 92)
+DAWN = [(0.00, (26, 29, 32)), (0.35, (70, 72, 72)), (0.58, (150, 132, 96)), (0.78, (240, 190, 98)), (1.00, (255, 236, 186))]
+
+
+def warm(c, k):
+    """A colour turned towards the dawn by k, 0 to 1."""
+    return mix(c, RIM, max(0.0, min(1.0, k * 1.5)))
 
 
 def ramp(stops, t):
@@ -296,17 +306,27 @@ def render(scene, out, palette, W, H, fs, seed=11, dither=0.06, dust=1.0, alpha=
     work_w = min(W, 1400)
     work_h = round(work_w * H / W)
     light, mask = SCENES[scene](work_w, work_h)
+    night = palette == "night"
+    # Where the dawn catches the subject: a soft band just inside each edge that faces left. The sun and the hills
+    # are the dawn themselves, so they take its colours by how bright they are.
+    dawn = night and scene in ("sun", "hills")
+    tones = DAWN if dawn else p["glyph"]
+    reach = max(3, round(work_w * 0.0075))
+    rim = ImageChops.subtract(mask, ImageChops.offset(mask, reach, reach // 3)).filter(ImageFilter.GaussianBlur(reach * 0.4))
+    if not night or dawn:
+        rim = Image.new("L", mask.size, 0)
     cw, ch = fs * 0.6, fs
     cols, rows = int(W // cw), int(H // ch) + 1
     ox = (W - cols * cw) / 2
     cell_l = light.resize((cols, rows), Image.BOX).load()
     cell_m = mask.resize((cols, rows), Image.BOX).load()
+    cell_r = rim.resize((cols, rows), Image.BOX).load()
 
-    # the ground: the palette's field, and under the subject a darker copy of its light (none on parchment)
+    # the ground: the palette's field, and under the subject a darker copy of its light (none on paper)
     step = 4
     small = Image.new("RGB", (W // step + 1, H // step + 1))
     sp = small.load()
-    ll, ml = light.load(), mask.load()
+    ll, ml, rl = light.load(), mask.load(), rim.load()
     for y in range(small.height):
         for x in range(small.width):
             sx = min(work_w - 1, int(x * step * work_w / W))
@@ -317,7 +337,7 @@ def render(scene, out, palette, W, H, fs, seed=11, dither=0.06, dust=1.0, alpha=
             if p["invert"]:
                 under = mix(f, ramp(p["glyph"], (1 - t) * 0.5), 0.22)
             else:
-                under = tuple(round(c * p["ground"]) for c in ramp(p["glyph"], t))
+                under = tuple(round(c * p["ground"]) for c in warm(ramp(tones, t), rl[sx, sy] / 255 * t))
             sp[x, y] = mix(f, under, mm)
     ground = small.resize((W, H), Image.BILINEAR).filter(ImageFilter.GaussianBlur(cw * 0.45))
 
@@ -332,13 +352,15 @@ def render(scene, out, palette, W, H, fs, seed=11, dither=0.06, dust=1.0, alpha=
             mm = cell_m[c, min(r, rows - 1)] / 255
             if mm > 0.45:
                 t = cell_l[c, min(r, rows - 1)] / 255
-                # on parchment the lit side still carries a few marks, so a form keeps its edge
+                # on paper the lit side still carries a few marks, so a form keeps its edge
                 density = 0.2 + 0.8 * (1 - t) if p["invert"] else t
                 g = max(0.0, min(0.999, density + (rnd.random() - 0.5) * 2 * dither))
                 glyph = RAMP[int(g * len(RAMP))]
                 if glyph == " ":
                     continue
-                fill = ramp(p["glyph"], density)
+                fill = ramp(tones, density)
+                if night:
+                    fill = warm(fill, cell_r[c, min(r, rows - 1)] / 255 * (0.35 + 0.65 * t))
                 draw.text((x + cw / 2, y + ch / 2), glyph, font=font, fill=fill + (255,), anchor="mm")
             elif not alpha and dust > 0:
                 warmth = max(0.0, 1 - (((x / W) / 0.6) ** 2 + ((1 - y / H) / 0.65) ** 2) ** 0.5)
@@ -360,7 +382,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("scene", choices=sorted(SCENES))
     ap.add_argument("out")
-    ap.add_argument("--palette", choices=sorted(PALETTES), default="oxblood")
+    ap.add_argument("--palette", choices=sorted(PALETTES), default="night")
     ap.add_argument("--width", type=int, default=2400)
     ap.add_argument("--height", type=int, default=800)
     ap.add_argument("--font", type=float, default=16)

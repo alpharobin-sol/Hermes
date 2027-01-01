@@ -1,14 +1,14 @@
 import { readAsset } from "@/lib/asset-file"
 
 // What every share image shares: the seated Hermes drawn in characters (original, design-system/assets/ascii), the
-// site's fonts as static files (the image renderer can't load web fonts or variable fonts) and the parchment lockup
+// site's fonts as static files (the image renderer can't load web fonts or variable fonts) and the paper lockup
 // for the field.
 // Each path is written out so the build includes just these files with the server code.
 export const OG = {
-  field: "#331317",
-  ivory: "#F7F2E8",
-  ivoryMuted: "#E8D6C8",
-  rule: "rgba(247, 242, 232, 0.18)",
+  field: "#0B0C0D",
+  ivory: "#F5F5F4",
+  ivoryMuted: "#B4B7BC",
+  rule: "rgba(245, 245, 244, 0.18)",
   teal: "#5ED0D2",
 }
 
@@ -34,7 +34,7 @@ export function OgBackdrop({ art, cover }: { art: string; cover?: boolean }) {
   return (
     <div style={{ position: "absolute", top: 0, left: 0, width: 1200, height: 630, display: "flex" }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={art} width={cover ? 1120 : 1200} height={630} alt="" style={{ position: "absolute", top: 0, left: cover ? 352 : 170 }} />
+      <img src={art} width={cover ? 1120 : 1200} height={630} alt="" style={{ position: "absolute", top: 0, left: cover ? 410 : 170 }} />
       <div
         style={{
           position: "absolute",
@@ -43,8 +43,8 @@ export function OgBackdrop({ art, cover }: { art: string; cover?: boolean }) {
           width: 1200,
           height: 630,
           background: cover
-            ? `linear-gradient(90deg, ${OG.field} 0%, ${OG.field} 34%, rgba(51, 19, 23, 0.7) 52%, rgba(51, 19, 23, 0) 66%)`
-            : `linear-gradient(90deg, ${OG.field} 0%, ${OG.field} 40%, rgba(51, 19, 23, 0.6) 56%, rgba(51, 19, 23, 0) 70%)`,
+            ? `linear-gradient(90deg, ${OG.field} 0%, ${OG.field} 42%, rgba(11, 12, 13, 0.75) 54%, rgba(11, 12, 13, 0) 68%)`
+            : `linear-gradient(90deg, ${OG.field} 0%, ${OG.field} 40%, rgba(11, 12, 13, 0.6) 56%, rgba(11, 12, 13, 0) 70%)`,
         }}
       />
     </div>

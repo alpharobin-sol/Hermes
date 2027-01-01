@@ -5,8 +5,8 @@ How Hermes speaks and looks: its words, colours, type, shapes, motion and art. E
 `npm run tokens` in `frontend`. `npm run check:tokens` (also in CI) fails when `tokens.json`, `tokens.css` and
 `globals.css` disagree, on a shadow that isn't a token and on a transition off the motion tokens.
 
-Dark is the default theme: oxblood, the same ground as the hero and the footer (1 January 2027). Light, on parchment, is a choice
-in the footer and in Settings, with Auto for the device's own. Pages print in light.
+Dark is the default theme, called night. Light, called paper, is a choice in the footer and in Settings, with Auto for
+the device's own. Each is drawn for itself: its own greys, its own hero sky and hills, its own art (1 January 2027). Pages print in light.
 
 | Path | What |
 | --- | --- |
@@ -24,8 +24,8 @@ in the footer and in Settings, with Auto for the device's own. Pages print in li
 
 Hermes compares Solana yield routes before you deposit: today's APY, what each would leave after costs,
 how you get out, and a Safety Score from live data. The deposit is built for your own wallet to sign. The look is an
-editorial one: parchment and ink, thin rules, real product panels, and one classical figure on a warm field at the top
-of the homepage.
+editorial one: neutral surfaces, thin rules, real product panels, and classical art in characters with a gold dawn
+behind it.
 
 ## Voice and words
 
@@ -59,33 +59,37 @@ Real copy to match:
 
 ## Colour
 
-Two grounds carry almost everything: oxblood (dark, the default) and parchment (light). Every text pair holds 4.5:1 in both themes.
+Surfaces and text are neutral in both themes, so the rates are what stands out. Colour does two jobs: the logo's teal
+marks what is live or picked, and gold, the morning sky of Guido Reni's Aurora (1614), the painting Hermes began with,
+stays in the art. No tinted surfaces, and never one warm dark on another: an all-brown dark theme was tried and dropped on
+1 January 2027 (design lead's call). Every text pair holds 4.5:1 in both themes.
 
 | Colour | Hex | Role |
 | --- | --- | --- |
-| Parchment | #F7F5F0 | The light ground |
-| Ink | #15171B | Text, figures and the primary action on light grounds |
-| Deep oxblood | #331317 | The dark theme's ground, the same as the hero and the footer |
-| Oxblood | #471418 | The hero field and editorial labels (`ornament`). Never a button or data |
-| Terracotta | #B64C32 | The light in the hero field. Accents only, never text on parchment |
+| Night | #0B0C0D | The dark theme's ground, and the footer in both themes. On light grounds it is the ink: text, figures and the primary action |
+| Paper | #FFFFFF | The light ground. The app sits on #F4F5F6 so its white cards read |
+| Gold | #EDBE66 | The dawn in the art (`hero-gold`) and a ground for covers. Never a surface, a button, data or text. The one-colour ink lockup goes on it, not the teal wing |
+| Grey | #5B5F66 | Second text on light (`muted-foreground`, and `ornament` for editorial labels); #A4A7AC on night |
 | Teal | #1AB5B7 | The logo's colour (`teal-fill`): the wing, selection bars, live dots, chart lines. Never text |
-| Teal text | #0A6668 | `teal`: links, live figures and the best number in a list. 5.7:1 or more on every ground |
+| Teal text | #086264 | `teal`: links, live figures and the best number in a list. 5.7:1 or more on every ground |
 
-- Set the page on `background`. Put product panels, dialogs and the route list on `card` (white on parchment).
+- Set the page on `background`. Put product panels, dialogs and the route list on `card` (white on paper).
 - Set text in `foreground`; labels, sources, units and read times in `muted-foreground`.
-- The primary action is ink (`primary`) on light and ivory on oxblood. One per view. Everything else is a frame
+- The primary action is black (`primary`) on light and white on night. One per view. Everything else is a frame
   (`btn-frame`), a fill (`secondary`) or a link.
 - Semantic colours always come with a word: `success` (Confirmed, Healthy), `warning` (Careful, Stale, Exit may wait),
   `destructive` (Failed, Declined). Colour alone never says good or wrong.
-- A switch that is on is `teal-fill`. Off, its track is a quiet fill (`secondary`).
+- A switch that is on is `teal-fill` with a night thumb. Off, its track is a mid grey with a white thumb, so it shows on
+  any surface.
 - Charts are teal (owner's call, 15 Dec 2026): `chart-1`, one hue per chart, nothing filled under a line. Never text.
 - Notices take a surface and a line: `warning-surface` with `warning-line`, `destructive-surface` with
   `destructive-line`, `teal-surface` with `teal-line`.
 - Mark the selected route row with `accent`, a teal tint.
-- Lines: `hairline` between sections, `row-line` between rows, `border` for cards, `gilt` for control outlines. Despite
-  the token's old name, `gilt` is a neutral grey-beige: there is no gold in the system.
-- The hero field has its own fixed colours, the same in both themes: `hero-oxblood`, `hero-terracotta`, `hero-ivory`
-  for its headline (13.6:1) and `hero-ivory-muted` for its second line.
+- Lines: `hairline` between sections, `row-line` between rows, `border` for cards, `gilt` for control outlines. `gilt`
+  is a line, never a fill or text.
+- The hero follows the theme: night to a gold dawn, or a silver day with the same gold low on the horizon
+  (`--sky-0` to `--sky-5` in `globals.css`). The footer is night in both, and its words use the fixed `hero-white`
+  (17.9:1) and `hero-white-muted`.
 
 ## Type
 
@@ -153,8 +157,8 @@ the page (`.glass-bar`), with a solid fallback; every other surface is one fill 
 
 ## Imagery
 
-- Every picture is ASCII: a source made for Hermes, redrawn as Onest characters in the field's palette (oxblood,
-  terracotta, apricot, ivory). From a distance it reads as the picture; up close it is type. Sources, scripts and
+- Every picture is ASCII: a source made for Hermes, redrawn as Onest characters in one of three palettes (night,
+  gold, paper). From a distance it reads as the picture; up close it is type. Sources, scripts and
   provenance in `assets/ascii`.
 - Two subjects so far: rolling hills at dusk (the hero) and a seated marble Hermes with a caduceus (hidden in
   the hero's sky, the footer, the share images, the brand kit).
@@ -166,7 +170,7 @@ the page (`.glass-bar`), with a solid fallback; every other surface is one fill 
 ## Guidelines and announcement cards
 
 - `guide/guide.html` is the brand guidelines, 17 pages at 16:9, printed to `frontend/assets/kit/hermes-brand-guidelines.pdf`.
-- `guide/social.html` is the announcement card, 1600 x 900, in oxblood, ink or parchment: a lockup, an eyebrow, one
+- `guide/social.html` is the announcement card, 1600 x 900, in night, gold or paper: a lockup, an eyebrow, one
   headline and one line under it, with a view fading in from the right. No figures on a card.
 - `node guide/render.mjs` (with `PLAYWRIGHT_CORE` pointing at playwright-core) prints both with the site's own fonts,
   logo files and views; the brand kit picks them up from `frontend/assets`.

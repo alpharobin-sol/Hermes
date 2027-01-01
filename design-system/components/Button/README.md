@@ -8,7 +8,7 @@ icon inside it. Never `h-*` or `px-*` on a button: `npm run check:shape` refuses
 
 | Class | Rest | Hover | Disabled |
 | --- | --- | --- | --- |
-| `.btn-primary` | `primary` fill (ink by day, parchment at night), `primary-foreground` label, semibold | `primary` at 90% | 45% opacity, not-allowed cursor |
+| `.btn-primary` | `primary` fill (black by day, white at night), `primary-foreground` label, semibold | `primary` at 90% | 45% opacity, not-allowed cursor |
 | `.btn-frame` | a 1px `gilt` line, no fill, `foreground` label | line at `foreground` 40%, `secondary` fill | 50% opacity |
 | `.btn-soft` | `secondary` fill, no line | `hairline` fill | 50% opacity |
 | `.pill` | the shape alone, for chips, tabs and toggles that carry their own colours | | |

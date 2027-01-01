@@ -4,7 +4,7 @@ A route's round mark: its protocol's own logo, the way swap and yield apps show 
 protocol; it isn't a partnership. Hermes routes to it.
 
 - `.route-logo`: the logo file clipped to a circle on `secondary`, with a 1px ring drawn over its edge (ink at 10% by
-  day, parchment at 12% at night) so a black or a white tile still reads on either ground.
+  day, paper at 12% at night) so a black or a white tile still reads on either ground.
 - Each file is a 256px square: the protocol's official mark on its brand colour, from its own site or brand kit,
   vector where one exists. Files and sources: `frontend/public/protocols` and its README. Route ids map to files in
   `frontend/lib/protocol-logos.ts`, the longest matching prefix winning.

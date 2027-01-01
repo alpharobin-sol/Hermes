@@ -15,14 +15,29 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 # Onest SemiBold characters, by how much of their cell they fill, leaving out the ones wider than a cell
 RAMP = " .-:*~+=xo0#8"
 
-# Light on the land, dark to bright: shadowed oxblood folds to apricot slopes
-LAND = [
-    (0.00, (38, 13, 15)),
-    (0.30, (84, 28, 26)),
-    (0.55, (150, 60, 40)),
-    (0.78, (214, 122, 78)),
-    (1.00, (248, 198, 150)),
-]
+# Light on the land, dark to bright, for each theme. Night: black folds, and the gold of the dawn only where it lands,
+# so the shade stays grey rather than brown. Day: pale stone folds to slopes in morning light, with the characters set
+# darker than their ground, like an engraving.
+LANDS = {
+    "night": [
+        (0.00, (9, 10, 11)),
+        (0.30, (25, 28, 31)),
+        (0.55, (72, 73, 71)),
+        (0.78, (206, 163, 88)),
+        (1.00, (255, 231, 176)),
+    ],
+    "day": [
+        (0.00, (216, 219, 223)),
+        (0.30, (231, 233, 235)),
+        (0.55, (246, 243, 234)),
+        (0.78, (251, 231, 180)),
+        (1.00, (255, 244, 212)),
+    ],
+}
+
+
+# By day the characters are ink on the plaster: graphite in the shade, a deep gold where the sun lands
+INK = [(0.00, (116, 122, 130)), (0.35, (146, 151, 158)), (0.60, (176, 158, 116)), (0.80, (196, 152, 66)), (1.00, (214, 172, 88))]
 
 
 def ramp(stops, t):
@@ -76,10 +91,13 @@ def main():
     ap.add_argument("--dither", type=float, default=0.07)
     ap.add_argument("--gamma", type=float, default=0.9)
     ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--theme", choices=LANDS, default="night")
     ap.add_argument("--fontfile", default=str(Path(__file__).resolve().parents[3] / "frontend/assets/fonts/Onest-600.ttf"))
     ap.add_argument("--preview", default=None, help="also write a flattened preview over a sky gradient")
     ap.add_argument("--sky-out", default=None, help="also write the sky's faint characters, for behind the panel")
     args = ap.parse_args()
+    land = LANDS[args.theme]
+    day = args.theme == "day"
 
     src = Image.open(args.source).convert("RGB")
     if args.crop:
@@ -115,7 +133,7 @@ def main():
 
     # The ground: the land in its colours, darkened and a touch soft
     colour = Image.new("RGB", gray.size)
-    colour.putdata([ramp(LAND, light(v)) for v in gray.getdata()])
+    colour.putdata([ramp(land, light(v)) for v in gray.getdata()])
     fs = args.font
     cw, ch = fs * 0.6, fs * args.line
     ground = colour.resize((W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(args.blur * cw))
@@ -141,8 +159,12 @@ def main():
             glyph = RAMP[int(g * len(RAMP))]
             if glyph == " ":
                 continue
-            base = ramp(LAND, t)
-            fill = tuple(min(255, round(v * args.glyph + 14)) for v in base)
+            base = ramp(land, t)
+            # Night sets its characters brighter than the ground, day sets them in ink, deepest in the shade
+            if day:
+                fill = ramp(INK, t)
+            else:
+                fill = tuple(min(255, round(v * args.glyph + 14)) for v in base)
             draw.text((ox + (c + 0.5) * cw, y + ch / 2), glyph, font=font, fill=fill + (255,), anchor="mm")
     # One smooth silhouette cuts both the ground and the characters, so the crest is a clean line like a hill's,
     # and the characters read as the hill's texture
@@ -165,7 +187,7 @@ def main():
                     continue
                 glyph = srnd.choice(".:.:'+-.")
                 alpha = round(255 * (0.07 + 0.22 * near ** 1.4))
-                sd.text((ox + (c + 0.5) * cw, y + ch / 2), glyph, font=font, fill=(255, 226, 200, alpha), anchor="mm")
+                sd.text((ox + (c + 0.5) * cw, y + ch / 2), glyph, font=font, fill=(255, 240, 210, alpha), anchor="mm")
         sky_layer.save(args.sky_out)
 
     canvas.save(args.out)
@@ -173,7 +195,7 @@ def main():
 
     if args.preview:
         bg = Image.new("RGB", (W, H))
-        top, mid, low = (51, 19, 23), (120, 44, 34), (226, 128, 84)
+        top, mid, low = (11, 12, 13), (62, 66, 62), (226, 173, 88)
         bd = ImageDraw.Draw(bg)
         for y in range(H):
             t = y / H

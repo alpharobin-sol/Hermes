@@ -12,8 +12,8 @@ book (`text-micro` to `text-hero`), and `npm run check:type` fails on anything o
 - Body: Onest 400 at `body` (15px), `lead` (17px) for an intro under a page title. Second lines, sources and notes at
   `small` (13px) in `muted-foreground`.
 - `.eyebrow`: a short label over a headline. Onest 600 at `micro` (11px), capitals spaced 0.06em, in `ornament`
-  (oxblood by day, a pale terracotta at night). On the hero and footer field it takes `text-hero-ivory-muted`. A 6px
-  square can lead it in `ornament`, or terracotta on the field. Page titles take one ("Routes", "Brand guide"),
+  (grey in both themes). On the footer it takes `text-hero-white-muted`. A 6px
+  square can lead it in `ornament`, or gold on the field. Page titles take one ("Routes", "Brand guide"),
   sections on the homepage and footer take one with the square ("Your funds", "Developers", "Before you deposit").
 - `.label-caps`: the same capitals in `muted-foreground`. Column heads, field labels, the caption on a feature card
   ("Held for", "Top rated APY").

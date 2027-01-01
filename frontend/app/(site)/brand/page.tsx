@@ -50,7 +50,7 @@ const TALA_COLOURS = [
   { name: "vellum", label: "Vellum", hex: "#fbf2de", role: "The letter" },
   { name: "wax", label: "Wax", hex: "#e3a23b", role: "The seal" },
   { name: "wax-press", label: "Wax press", hex: "#b97a22", role: "The wing pressed into the seal" },
-  { name: "umber", label: "Umber", hex: "#2b140e", role: "Every line and the eyes" },
+  { name: "night", label: "Night", hex: "#2b140e", role: "Every line and the eyes" },
 ]
 
 // Each state has one place in Hermes, and waits until that place is built
@@ -71,9 +71,9 @@ const TALA_RENDERS: ViewArt[] = [
   { name: "tala-render-delivering", width: 1344, height: 756, caption: "Delivering. Announcements and alerts.", alt: "Tala holding out the sealed letter" },
 ]
 
-const INK = "#15171B"
-const PARCHMENT = "#F7F5F0"
-const FIELD = "#331317"
+const INK = "#0B0C0D"
+const PARCHMENT = "#FFFFFF"
+const FIELD = "#0b0c0d"
 
 // The wing at the sizes it's drawn for: the small cut up to 24px, the master above
 const LADDER = [
@@ -86,12 +86,12 @@ const LADDER = [
 
 // The colours that carry the brand, in the order they're used most
 const CORE = [
-  { label: "Parchment", hex: "#F7F5F0", role: "The ground. Pages, the light theme.", on: INK },
-  { label: "Ink", hex: "#15171B", role: "Text, figures and the main button on light grounds.", on: PARCHMENT },
-  { label: "Oxblood", hex: "#471418", role: "The hero field and, a step deeper at #331317, the dark theme. Never a button or data.", on: PARCHMENT },
-  { label: "Terracotta", hex: "#B64C32", role: "The light in the hero field. Accents only, never text on parchment.", on: PARCHMENT },
+  { label: "Night", hex: "#0B0C0D", role: "The dark theme and the footer. On light grounds, the ink: text and the main button.", on: PARCHMENT },
+  { label: "Paper", hex: "#FFFFFF", role: "The light theme's ground. On night, the words and the main button are a soft white.", on: INK },
+  { label: "Gold", hex: "#EDBE66", role: "The dawn in the art, and the small square by a label. Never a button, a number or a word.", on: INK },
+  { label: "Grey", hex: "#5B5F66", role: "Second text on light grounds: labels, sources, read times. On night it is #A4A7AC.", on: PARCHMENT },
   { label: "Teal", hex: "#1AB5B7", role: "The wing, selection bars and live dots. Never text.", on: INK },
-  { label: "Teal text", hex: "#0A6668", role: "Links, live figures and the best number in a list.", on: PARCHMENT },
+  { label: "Teal text", hex: "#086264", role: "Links, live figures and the best number in a list.", on: PARCHMENT },
 ]
 
 // The full set, light and dark, from the tokens
@@ -167,7 +167,7 @@ const RETOUCH = [
   "A small cut opens the gaps between the feathers so the wing stays three strokes at 16 to 24 pixels.",
   "The word is set in Onest Bold, the typeface the product uses, outlined from the font and tracked a touch tighter.",
   "Bold, because its strokes match the old word's weight against the wing: the lockup keeps its balance.",
-  "Ink and parchment replace pure black and white, so the logo sits in the palette instead of on top of it.",
+  "The word is a soft ink or a soft white, never pure black or white, so it sits easily on either ground.",
 ]
 
 type KitFile = { label: string; src: string; zip: string }
@@ -211,26 +211,26 @@ function contrast(a: string, b: string): number {
 // The views in the kit, as the site serves them (public/art/views, from design-system/assets/ascii/render-views.sh)
 type ViewArt = { name: string; width: number; height: number; caption: string; alt: string }
 const VIEWS_WIDE: ViewArt[] = [
-  { name: "temple-oxblood", width: 2400, height: 1000, caption: "The temple, oxblood", alt: "A Greek temple front drawn in characters on the oxblood field" },
-  { name: "temple-ink", width: 2400, height: 1000, caption: "The temple, ink", alt: "A Greek temple front drawn in ivory characters on ink" },
-  { name: "temple-parchment", width: 2400, height: 1000, caption: "The temple, parchment", alt: "A Greek temple front drawn in ink characters on parchment" },
+  { name: "temple-night", width: 2400, height: 1000, caption: "The temple, night", alt: "A Greek temple front drawn in characters on night" },
+  { name: "temple-gold", width: 2400, height: 1000, caption: "The temple, gold", alt: "A Greek temple front drawn in ink characters on gold" },
+  { name: "temple-paper", width: 2400, height: 1000, caption: "The temple, paper", alt: "A Greek temple front drawn in ink characters on paper" },
 ]
 const VIEWS_ROW: ViewArt[] = [
-  { name: "sun-oxblood", width: 2400, height: 1000, caption: "Sun over the hills", alt: "A sun going down behind layered hills, drawn in characters" },
-  { name: "bust-ink", width: 1200, height: 1200, caption: "The bust", alt: "The head and shoulders of a marble Hermes, drawn in ivory characters on ink" },
-  { name: "column-parchment", width: 800, height: 1600, caption: "The column", alt: "A single column drawn in ink characters on parchment" },
+  { name: "sun-night", width: 2400, height: 1000, caption: "Sun over the hills", alt: "A sun going down behind layered hills, drawn in characters" },
+  { name: "bust-gold", width: 1200, height: 1200, caption: "The bust", alt: "The head and shoulders of a marble Hermes, drawn in ink characters on gold" },
+  { name: "column-paper", width: 800, height: 1600, caption: "The column", alt: "A single column drawn in ink characters on paper" },
 ]
 
 // The catalogue of covers the blog wears (public/art/covers, from design-system/assets/ascii/render-covers.sh)
 const COVERS: { name: string; caption: string; alt: string }[] = [
-  { name: "ship-oxblood", caption: "Ship: money on the move", alt: "A Greek ship under sail, drawn in characters on oxblood" },
-  { name: "sandal-ink", caption: "Winged sandal: speed", alt: "Hermes's feet in winged sandals, drawn in ivory characters on ink" },
-  { name: "scales-oxblood", caption: "Scales: weighing two things", alt: "A balance scale, drawn in characters on oxblood" },
-  { name: "owl-ink", caption: "Owl: judgement", alt: "The owl of Athena, drawn in ivory characters on ink" },
-  { name: "olive-parchment", caption: "Olive tree: slow growth", alt: "An old olive tree, drawn in ink characters on parchment" },
-  { name: "amphorae-oxblood", caption: "Amphorae: what is stored", alt: "Three Greek jars, drawn in characters on oxblood" },
-  { name: "coins-ink", caption: "Drachmas: rates and returns", alt: "Stacks of Greek coins, drawn in ivory characters on ink" },
-  { name: "columns-parchment", caption: "Broken columns: risk", alt: "A row of columns, some broken, drawn in ink characters on parchment" },
+  { name: "ship-night", caption: "Ship: money on the move", alt: "A Greek ship under sail, drawn in characters on night" },
+  { name: "sandal-gold", caption: "Winged sandal: speed", alt: "Hermes's feet in winged sandals, drawn in ink characters on gold" },
+  { name: "scales-night", caption: "Scales: weighing two things", alt: "A balance scale, drawn in characters on night" },
+  { name: "owl-gold", caption: "Owl: judgement", alt: "The owl of Athena, drawn in ink characters on gold" },
+  { name: "olive-paper", caption: "Olive tree: slow growth", alt: "An old olive tree, drawn in ink characters on paper" },
+  { name: "amphorae-night", caption: "Amphorae: what is stored", alt: "Three Greek jars, drawn in characters on night" },
+  { name: "coins-gold", caption: "Drachmas: rates and returns", alt: "Stacks of Greek coins, drawn in ink characters on gold" },
+  { name: "columns-paper", caption: "Broken columns: risk", alt: "A row of columns, some broken, drawn in ink characters on paper" },
 ]
 
 function View({ name, width, height, caption, alt }: ViewArt) {
@@ -305,8 +305,8 @@ export default async function BrandPage() {
 
       <Section id="logo" eyebrow="Logo" title="Teal wing, ink word.">
         <p className="max-w-[640px] text-body text-muted-foreground md:text-lead">
-          A wing in three feathers beside the word Hermes. Light grounds take the ink word, dark grounds and the oxblood field
-          the parchment word. The wing stays teal on all three.
+          A wing in three feathers beside the word Hermes. Light grounds take the ink word, dark grounds and the night field
+          the paper word. The wing stays teal on all three.
         </p>
         <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-2">
           <LogoTile label="Lockup on light grounds" note="The default" ground={PARCHMENT} files={filesOf("Lockup on light grounds")}>
@@ -410,10 +410,11 @@ export default async function BrandPage() {
         </ul>
       </Section>
 
-      <Section id="colour" eyebrow="Colour" title="Oxblood, parchment and ink.">
+      <Section id="colour" eyebrow="Colour" title="Night, paper and gold.">
         <p className="max-w-[640px] text-body text-muted-foreground md:text-lead">
-          Hermes opens on oxblood, and parchment is the light choice. The main button is ivory on oxblood and ink on
-          parchment. Teal marks what&apos;s live or picked. Green, amber and red always come with words: colour alone
+          Surfaces are neutral in both themes, so the rates stand out. Hermes opens on night, and paper is the light
+          choice; each has its own greys and its own hero. The main button is white on night and black on paper. Gold is the
+          morning sky of Guido Reni&apos;s Aurora (1614), the painting Hermes began with, and it stays in the art. Teal marks what&apos;s live or picked. Green, amber and red always come with words: colour alone
           never says good or wrong.
         </p>
         <ul className="m-0 mt-8 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
@@ -426,7 +427,7 @@ export default async function BrandPage() {
               <div className="flex flex-col gap-1 p-4">
                 <span className="text-small text-foreground">{colour.role}</span>
                 <span className="text-micro text-muted-foreground">
-                  {contrast(colour.hex, PARCHMENT).toFixed(1)}:1 on parchment · {contrast(colour.hex, INK).toFixed(1)}:1 on ink
+                  {contrast(colour.hex, PARCHMENT).toFixed(1)}:1 on paper · {contrast(colour.hex, INK).toFixed(1)}:1 on night
                 </span>
               </div>
             </li>
@@ -434,7 +435,7 @@ export default async function BrandPage() {
         </ul>
         <h3 className="mt-14 text-title font-semibold">Every colour, both themes</h3>
         <p className="mt-2 max-w-[640px] text-body text-muted-foreground">
-          Dark is oxblood and comes first. Light is parchment. Click a colour to copy it.
+          Dark is night and comes first. Light is paper. Click a colour to copy it.
         </p>
         <div className="mt-6">
           <BrandColors swatches={swatches} />
@@ -518,14 +519,14 @@ export default async function BrandPage() {
       <Section id="imagery" eyebrow="Imagery" title="Everything drawn in characters.">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-16">
           <figure className="m-0 self-start overflow-hidden rounded-card border border-border">
-            <Image src="/brand/kit/art/hermes-figure.jpg" alt="A marble Hermes in a winged cap, drawn in coloured characters on an oxblood field" width={2048} height={1152} sizes="(min-width: 1024px) 720px, 100vw" className="h-auto w-full" />
+            <Image src="/brand/kit/art/hermes-figure.jpg" alt="A marble Hermes in a winged cap, drawn in coloured characters on night" width={2048} height={1152} sizes="(min-width: 1024px) 720px, 100vw" className="h-auto w-full" />
           </figure>
           <div className="flex flex-col gap-4">
             <p className="text-body text-muted-foreground md:text-lead">
               Every picture is ASCII: a source made for Hermes, redrawn as coloured Onest characters over a darker
               copy of itself. From a distance it reads as the picture; up close it is type. The hills and this seated
               Hermes carry the homepage; the views below carry Docs, the app, the whitepaper and posts, in three
-              palettes: oxblood for the field, ink for dark grounds, parchment for light ones.
+              palettes: night for dark grounds, gold for the morning sky, paper for light grounds.
             </p>
             <ul className="m-0 flex list-none flex-col border-b border-hairline p-0">
               {[

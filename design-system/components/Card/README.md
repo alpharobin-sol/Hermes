@@ -17,7 +17,7 @@ separated by space, a hairline or an inset fill, never by another box.
 
 ## Plate
 
-- An inset surface inside a card: `rounded-field` (12px) on `plate` (#F3F1EC, #13161A at night), usually
+- An inset surface inside a card: `rounded-field` (12px) on `plate` (#F6F7F8, #13161A at night), usually
   `px-4 py-3`. A figure that leads the card, a summary, a channel row in Alerts.
 - Also the fill for table heads, stat strips (`border-y border-hairline bg-plate`) and a row's hover.
 

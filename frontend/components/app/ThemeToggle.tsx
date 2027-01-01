@@ -11,7 +11,7 @@ const THEMES = [
   { value: "system", label: "Auto" },
 ]
 
-// Light, Dark (Hermes's oxblood, the default) or Auto, which follows the device. In the site's footer and in Settings.
+// Light, Dark (Hermes's night, the default) or Auto, which follows the device. In the site's footer and in Settings.
 export function ThemeToggle({ className }: { className?: string }) {
   const { theme: picked, setTheme } = useTheme()
   // The stored theme is only known in the browser, so render no selection until mounted

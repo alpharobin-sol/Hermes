@@ -249,8 +249,8 @@ export function Notice({ tone, children, className }: { tone: Tone; children: Re
   )
 }
 
-// On is teal (owner's call, 15 Dec 2026: "the buttons like toggle be actually teal when turned on"), with the umber
-// thumb Hermes puts on teal, 6.9:1 in both themes. Off stays a quiet fill.
+// On is teal (owner's call, 15 Dec 2026: "the buttons like toggle be actually teal when turned on"), with the night
+// thumb Hermes puts on teal, 7.8:1 in both themes. Off is a mid grey with a white thumb, so it shows on any surface.
 export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (value: boolean) => void; label: string; disabled?: boolean }) {
   return (
     <button
@@ -262,13 +262,13 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
       onClick={() => onChange(!checked)}
       className={cn(
         "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50",
-        checked ? "border-primary bg-primary" : "border-input bg-secondary"
+        checked ? "border-transparent bg-teal-fill" : "border-transparent bg-muted-foreground/70 dark:bg-muted-foreground/50"
       )}
     >
       <span
         className={cn(
           "absolute left-0.5 size-[18px] rounded-full shadow-sm transition-[translate,background-color] duration-150 ease-out",
-          checked ? "translate-x-5 bg-primary-foreground" : "bg-card"
+          checked ? "translate-x-5 bg-hero-night" : "bg-white"
         )}
       />
     </button>
