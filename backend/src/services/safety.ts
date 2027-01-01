@@ -1,3 +1,4 @@
+import { solHourlyUsd } from "./sol-history";
 import { supplySeries } from "./supply-history";
 import { PublicKey } from "@solana/web3.js";
 import { StakePoolLayout, ValidatorListLayout } from "@solana/spl-stake-pool";
@@ -140,9 +141,12 @@ interface Outflow {
 }
 
 // SOL price every 3 hours over the window, to count USD deposits in SOL
+// CoinGecko's hourly prices first (services/sol-history.ts, which Hermes reads anyway), DefiLlama's only when it fails
 const solPrices = cached(
   "SOL price history",
   async () => {
+    const byHour = await solHourlyUsd().catch(() => null);
+    if (byHour && byHour.length > 0) return byHour;
     const start = Math.floor((Date.now() - OUTFLOW_WINDOW_MS - DAY_MS) / 1000);
     const response = await http.get(
       "https://coins.llama.fi/chart/coingecko:solana",
@@ -178,6 +182,7 @@ function priceAt(
 
 // A daily series needs at least two weeks of the window to say anything about it. Sources can have gaps.
 const MIN_POINTS = 14;
+const SHORT_HISTORY_DAYS = 7;
 
 async function defillamaOutflow(route: RouteConfig): Promise<Outflow> {
   const pool =
@@ -283,13 +288,13 @@ async function kaminoVaultOutflow(vault: string): Promise<Outflow> {
 
 // Hermes's own history, once it covers at least two weeks of the window. Deposits are recorded in the route's
 // token, so price moves don't count.
-async function hermesOutflow(route: RouteConfig): Promise<Outflow | null> {
+async function hermesOutflow(route: RouteConfig, minDays = MIN_POINTS): Promise<Outflow | null> {
   const since = Date.now() - OUTFLOW_WINDOW_MS;
   const points = await depositHistory(route.id, new Date(since));
   if (
     !points ||
     points.length === 0 ||
-    Date.now() - points[0].at < MIN_POINTS * DAY_MS
+    Date.now() - points[0].at < minDays * DAY_MS
   )
     return null;
   const days = new Set(points.map((point) => Math.floor(point.at / DAY_MS)))
@@ -368,7 +373,11 @@ function outflows(route: RouteConfig): Cached<Outflow> | undefined {
                       "no deposit history until Hermes's own covers two weeks",
                     ),
                   )
-              : () => defillamaOutflow(route);
+              : // Hermes's own readings from a week, before DefiLlama's daily series (1 Jan 2027: the owner's ask to
+                // lean on Hermes's own on-chain reads, not DefiLlama's)
+                async () =>
+                  (await hermesOutflow(route, SHORT_HISTORY_DAYS)) ??
+                  defillamaOutflow(route);
     const account = route.depositAccount;
     const fetcher = async () =>
       (await hermesOutflow(route)) ??
