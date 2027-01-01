@@ -10,6 +10,7 @@ import { DOC_GROUPS, DOC_PAGES, LEGACY_ANCHORS, docForPath, docHref } from "@/li
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { TelegramGlyph, XGlyph } from "@/components/app/layout/social-links"
 import { Mark } from "@/components/app/layout/mark"
+import { SectionToc } from "@/components/site/section-toc"
 import {
   Sidebar,
   SidebarDrawer,
@@ -195,62 +196,7 @@ export function DocsMobileNav() {
 export function DocsToc() {
   const current = docForPath(usePathname())
   const sections = useMemo(() => current?.sections ?? [], [current])
-  const [active, setActive] = useState<string | null>(null)
-
-  useEffect(() => {
-    setActive(sections[0]?.id ?? null)
-    if (!sections.length) return
-    // The section being read is the last one whose top has passed a line a third of the way down the screen
-    const pick = () => {
-      const line = window.innerHeight / 3
-      let id = sections[0].id
-      for (const section of sections) {
-        const el = document.getElementById(section.id)
-        if (el && el.getBoundingClientRect().top <= line) id = section.id
-      }
-      // At the very bottom the last section is the one in view, however short it is
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) id = sections[sections.length - 1].id
-      setActive(id)
-    }
-    let frame = 0
-    const onScroll = () => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(pick)
-    }
-    pick()
-    window.addEventListener("scroll", onScroll, { passive: true })
-    window.addEventListener("resize", onScroll)
-    return () => {
-      cancelAnimationFrame(frame)
-      window.removeEventListener("scroll", onScroll)
-      window.removeEventListener("resize", onScroll)
-    }
-  }, [sections])
-
-  if (!sections.length) return null
-  return (
-    <nav aria-label="On this page">
-      <p className="label-caps mb-3">On this page</p>
-      <ul className="m-0 flex list-none flex-col p-0">
-        {sections.map((section) => (
-          <li key={section.id}>
-            <a
-              href={`#${section.id}`}
-              aria-current={active === section.id ? "location" : undefined}
-              className={cn(
-                "block border-l py-1.5 pl-3 text-small",
-                active === section.id
-                  ? "border-teal text-teal"
-                  : "border-hairline text-muted-foreground hover:border-frame hover:text-foreground"
-              )}
-            >
-              {section.title}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  )
+  return <SectionToc sections={sections} />
 }
 
 // Previous and Next, in the order of the sidebar

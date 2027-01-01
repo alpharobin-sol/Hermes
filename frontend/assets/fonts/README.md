@@ -8,6 +8,8 @@ Open Font License 1.1 (the `OFL-*.txt` files), with no Reserved Font Name.
   in `app/fonts`. The headline in each share image.
 - `Onest-400.ttf` and `Onest-600.ttf`: Onest instanced at weights 400 and 600 from the variable font in `app/fonts`.
   Labels, rates and scores.
+- `Onest-digits-600.woff2`: the ten digits of `Onest-600.ttf` with their tabular figures, put inside each weekly
+  post's cover (`app/(site)/blog/cover`).
 
 The lockup's word is Onest Bold (weight 700, instanced from the same variable font) outlined into the logo's paths,
 under the same `OFL-Onest.txt` (see /brand).

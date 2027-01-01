@@ -1,8 +1,6 @@
 import { getFullUrl, YieldAPI, type YieldRoute } from "@/lib/api/yield-api"
 import { routeLabel } from "@/lib/route-copy"
 
-const percent = (n: number) => `${(n * 100).toFixed(2)}%`
-
 // The weekly Solana yield report, worked out from Hermes's own rate history: one reading a day per route (each the
 // median of its day), Monday to Sunday UTC. Nothing is typed in. The API saves each finished week once and keeps it
 // for good (GET /api/reports, backend/src/services/weekly-reports.ts), so a week stays after the history's 90 days;
@@ -114,21 +112,7 @@ export async function loadWeeks(): Promise<Week[]> {
   return [...byStart.values()].sort((a, b) => b.start.localeCompare(a.start))
 }
 
-export function weekLabel(week: Week): string {
-  const f = (s: string, year: boolean) =>
-    new Date(`${s}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" })
-  return `${f(week.start, false)} to ${f(week.end, true)}`
-}
-
 // Top rated for the week: a median score of 80 or more
 export const TOP_WEEK = 80
 
-// The week in one line: the highest APY among routes that scored 80 or more all week, per token
-export function headline(week: Week): string {
-  const parts = ["SOL", "USDC"].flatMap((token) => {
-    const top = week.rows.filter((r) => r.route.token === token && r.score !== null && r.score >= TOP_WEEK).sort((a, b) => b.apy - a.apy)[0]
-    return top ? [`${token}: ${routeLabel(top.route as YieldRoute)} ${percent(top.apy)}`] : []
-  })
-  return parts.length > 0 ? `Best APY with a Safety Score of ${TOP_WEEK}+ · ${parts.join(" · ")}` : `No route held a Safety Score of ${TOP_WEEK}+ that week`
-}
-
+export const routeName = (row: WeekRow) => routeLabel(row.route as YieldRoute)

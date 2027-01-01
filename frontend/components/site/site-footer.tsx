@@ -24,7 +24,7 @@ const COLUMNS = [
   {
     title: "Learn",
     links: [
-      { href: "/reports", label: "Weekly report" },
+      { href: "/blog", label: "Blog" },
       { href: "/docs/safety-score", label: "Safety Score" },
       { href: "/docs/risks", label: "Risks" },
       { href: "/docs/fees", label: "Fees" },

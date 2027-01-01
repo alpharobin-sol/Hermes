@@ -41,6 +41,9 @@ const nextConfig = {
       { source: '/app/docs/:path*', missing: ADMIN_HOST, destination: '/docs/:path*', permanent: true },
       // The private beta's code page came off at launch (14 Dec 2026): a saved link to it opens the app.
       { source: '/access', missing: ADMIN_HOST, destination: '/app', permanent: false },
+      // The weekly report became the blog (1 Jan 2027): each week's report is a post there
+      { source: '/reports', missing: ADMIN_HOST, destination: '/blog', permanent: true },
+      { source: '/reports/:week(\\d{4}-\\d{2}-\\d{2})', missing: ADMIN_HOST, destination: '/blog/solana-yield-:week', permanent: true },
       // Docs pages on how Hermes works inside came off on 21 Dec 2026 (owner's call): old links land nearby.
       { source: '/docs/checks', missing: ADMIN_HOST, destination: '/docs/safety-score', permanent: true },
       { source: '/docs/intelligence', missing: ADMIN_HOST, destination: '/intelligence', permanent: true },

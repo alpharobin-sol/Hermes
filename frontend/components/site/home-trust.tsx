@@ -62,7 +62,7 @@ const TRUST: { icon: React.ElementType; title: string; body: string }[] = [
   {
     icon: Code2,
     title: "Public code",
-    body: "The app, the API and the scoring are open on GitHub, so anyone can read how a route is scored and what a transaction does.",
+    body: "The app and the API are open on GitHub, so anyone can read the code and see what a transaction does.",
   },
 ]
 
