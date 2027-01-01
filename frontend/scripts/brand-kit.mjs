@@ -142,4 +142,8 @@ for (const group of kit.groups) {
 const out = join(PUBLIC, "brand", "kit", kit.name)
 mkdirSync(dirname(out), { recursive: true })
 writeFileSync(out, zip(entries))
+// Every kit file's size, for the brand page where it runs without a disk (on Cloudflare)
+const sizes = { [`/brand/kit/${kit.name}`]: statSync(out).size }
+for (const group of kit.groups) for (const item of group.items) for (const file of item.files) sizes[file.src] = statSync(join(PUBLIC, file.src)).size
+writeFileSync(join(PUBLIC, "brand", "kit", "sizes.json"), JSON.stringify(sizes))
 console.log(`Brand kit: ${entries.length} files, ${(statSync(out).size / 1e6).toFixed(1)} MB`)

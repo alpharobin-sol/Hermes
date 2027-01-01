@@ -1,5 +1,4 @@
-import { readFile } from "node:fs/promises"
-import { join } from "node:path"
+import { readAsset } from "@/lib/asset-file"
 import { ImageResponse } from "next/og"
 
 import { asJpeg } from "@/lib/og-jpeg"
@@ -27,11 +26,11 @@ const C = {
 
 // Each path written out so the build includes just these files with the server code
 const files = Promise.all([
-  readFile(join(process.cwd(), "assets/fonts/HermesCormorant-SemiBold.ttf")),
-  readFile(join(process.cwd(), "assets/fonts/HermesInter-SemiBold.ttf")),
-  readFile(join(process.cwd(), "assets/fonts/Inter-Medium.ttf")),
-  readFile(join(process.cwd(), "public/brand/mascot/tala-render-delivering-square.jpg")),
-  readFile(join(process.cwd(), "public/brand/hermes-wordmark-dark.svg")),
+  readAsset("assets/fonts/HermesCormorant-SemiBold.ttf"),
+  readAsset("assets/fonts/HermesInter-SemiBold.ttf"),
+  readAsset("assets/fonts/Inter-Medium.ttf"),
+  readAsset("public/brand/mascot/tala-render-delivering-square.jpg"),
+  readAsset("public/brand/hermes-wordmark-dark.svg"),
 ])
 
 function Diamond({ color = C.gold, size = 9 }: { color?: string; size?: number }) {

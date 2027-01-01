@@ -8,7 +8,7 @@ import { getFullUrl } from "./api/yield-api"
  *
  * What a visitor does in the app that tells Hermes how people choose a route: the token, the sort, the route they
  * open, the amount they type, the quotes they ask for, the dialogs they leave. Sent only after Accept All (the same
- * answer that turns on Vercel Analytics), with the connected wallet's address once there is one. Never a balance, a
+ * answer that turns on Cloudflare Web Analytics), with the connected wallet's address once there is one. Never a balance, a
  * signature, a key or anything typed but an amount. Transactions themselves are recorded by the API when it builds them
  * (a service record for every wallet), so none of this is needed for a deposit to work: tracking never throws, never
  * waits and never holds up a click.

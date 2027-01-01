@@ -23,7 +23,7 @@ export function SiteShell({ wide = false, children }: { wide?: boolean; children
         <main className="flex-1">{children}</main>
         <SiteFooter wide={wide} />
       </div>
-      {/* Vercel Web Analytics, only once the visitor accepts on the banner or in Settings */}
+      {/* Cloudflare Web Analytics, only once the visitor accepts on the banner or in Settings */}
       <ConsentAnalytics />
     </StatusProvider>
   )
