@@ -166,6 +166,6 @@ APK is built, never from a build older than it.
 The trust root is the site's deploy: the manifest names each file's SHA-256, and the app refuses a file that doesn't
 match. Updates are not code-signed: that needs a certificate inside the APK and its key kept outside the repo.
 
-Releases: [1.0.0](https://github.com/alpharobin-sol/Hermes/releases/tag/hermes-android-v1.0.0) (9 Dec 2026),
-[1.0.1](https://github.com/alpharobin-sol/Hermes/releases/tag/hermes-android-v1.0.1) (once the owner signs and publishes
+Releases: [1.0.0](https://github.com/alpharobin-sol/hermes-android/releases/tag/hermes-android-v1.0.0) (9 Dec 2026),
+[1.0.1](https://github.com/alpharobin-sol/hermes-android/releases/tag/hermes-android-v1.0.1) (once the owner signs and publishes
 it).

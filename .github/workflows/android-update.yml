@@ -1,7 +1,7 @@
 # Publish an over-the-air update for Hermes for Android (owner's ask, 27 Dec 2026: a one-click way to ship one).
 # Actions tab → "Publish Android update" → Run workflow. It runs mobile/scripts/publish-update.mjs on main: builds the
 # update, refuses if the native fingerprint differs from the APK's (mobile/store/runtimes.json), uploads the files to
-# the version's GitHub pre-release, checks each against its hash, then opens a PR with frontend/lib/android-updates.json.
+# the version's pre-release in alpharobin-sol/hermes-android, checks each against its hash, then opens a PR with frontend/lib/android-updates.json.
 # Nothing reaches phones until that PR merges and the site deploys.
 name: Publish Android update
 
@@ -46,9 +46,15 @@ jobs:
       - name: Publish
         working-directory: mobile
         env:
-          GH_TOKEN: ${{ github.token }}
+          # The files go to alpharobin-sol/hermes-android, which this run's own token can't write to: a fine-grained
+          # token with Contents read and write on that repository alone, saved as this secret
+          GH_TOKEN: ${{ secrets.HERMES_ANDROID_TOKEN }}
           MODE: ${{ inputs.mode }}
         run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Save a token that can write to alpharobin-sol/hermes-android as the HERMES_ANDROID_TOKEN secret (Settings, Secrets and variables, Actions)."
+            exit 1
+          fi
           case "$MODE" in
             dry-run) node scripts/publish-update.mjs --dry-run ;;
             rollback) node scripts/publish-update.mjs --rollback ;;
