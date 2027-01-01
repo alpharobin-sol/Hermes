@@ -6,7 +6,7 @@ export const metadata = docMetadata("privacy")
 
 // The date this policy last changed. If Hermes starts collecting anything new, change this page first, and bump
 // CONSENT_VERSION in lib/consent.ts when it touches the cookie banner's answer.
-const UPDATED = "30 December 2026"
+const UPDATED = "1 January 2027"
 
 export default function Privacy() {
   return (
@@ -236,15 +236,15 @@ export default function Privacy() {
       <Section slug="privacy" id="logs">
         <p>
           The API logs each request&apos;s method and path, with wallet addresses and codes taken out, and no IP address.
-          When a request fails, the log can name the wallet it was for, so the fault can be fixed. Render, which runs the
-          API, keeps these logs for 7 days. Vercel, which serves the site, keeps its own request logs under its policy.
+          When a request fails, the log can name the wallet it was for, so the fault can be fixed. Cloudflare, which runs the
+          API and serves the site, keeps its own request logs under its policy.
         </p>
       </Section>
 
       <Section slug="privacy" id="device">
         <p>
           Hermes keeps your settings in your browser: the theme, your wallet&apos;s name, Match answers, Getting started,
-          how the sidebar is folded and alerts. With your OK, Vercel
+          how the sidebar is folded and alerts. With your OK, Cloudflare
           Web Analytics counts visits, and the app sends Hermes what you do in it (above), with a random id for the visit
           kept in your browser until you close the tab. The{" "}
           <Link href="/docs/cookies" className={LINK}>
@@ -342,9 +342,9 @@ export default function Privacy() {
         <Table
           head={["Service", "What it does for Hermes"]}
           rows={[
-            ["Vercel", "Serves the site, counts visits with your OK, and tells the Android app when an update is out"],
+            ["Cloudflare", "Runs the API, serves the site and counts visits with your OK"],
+            ["Vercel", "Tells the Android app when an update is out"],
             ["GitHub", "Holds the files of the Android app's updates, which the app downloads"],
-            ["Render", "Runs the API"],
             ["Supabase", "Holds the database, in the United States (Oregon)"],
             ["Resend", "Sends alert emails: your address and the email"],
             [
@@ -423,7 +423,7 @@ export default function Privacy() {
             ["Stop one channel", "Use the link in any alert email, or send /stop to Tala."],
             [
               "Stop analytics",
-              "Turn Analytics off in Settings or in Cookie settings at the foot of any page. It stops Vercel's counts and stops the app sending Hermes what you do in it. In the Android app, turn Analytics off in its Settings. Transactions Hermes builds for you are still recorded.",
+              "Turn Analytics off in Settings or in Cookie settings at the foot of any page. It stops Cloudflare's visit counts from the next page and stops the app sending Hermes what you do in it. In the Android app, turn Analytics off in its Settings. Transactions Hermes builds for you are still recorded.",
             ],
             ["Clear this device", "Clear this site's data in your browser."],
             [
@@ -452,7 +452,7 @@ export default function Privacy() {
           <Link href="/docs/terms" className={LINK}>
             Terms of service
           </Link>{" "}
-          cover using Hermes. <Out href="https://vercel.com/docs/analytics/privacy-policy">Vercel&apos;s analytics privacy page</Out>{" "}
+          cover using Hermes. <Out href="https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/">Cloudflare&apos;s page on what Web Analytics collects</Out>{" "}
           says more about visit counts.
         </p>
       </Section>

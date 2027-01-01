@@ -66,13 +66,13 @@ export default function Cookies() {
 
       <Section slug="cookies" id="analytics">
         <p>
-          With your OK, Vercel Web Analytics counts visits: the page, the page that linked to it, the country and city, and the
-          browser and device type. It sets no cookies of its own and stores nothing on your device. It tells visits apart
-          by a code made from each request, dropped after 24 hours.
+          With your OK, Cloudflare Web Analytics counts visits: the page, the page that linked to it, the country, the
+          browser and device type, and how fast the page loaded. It sets no cookies and stores nothing on your device, and
+          it doesn&apos;t follow you from site to site.
         </p>
         <p>
-          Before a visit is counted, Hermes takes out of the address anything that could carry a code, such as the links in
-          alert emails. <Out href="https://vercel.com/docs/analytics/privacy-policy">Vercel&apos;s analytics privacy page</Out>{" "}
+          A page whose address could carry a code, such as the links in alert emails or a claim link, is not counted at
+          all. <Out href="https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/">Cloudflare&apos;s page on what Web Analytics collects</Out>{" "}
           says more.
         </p>
         <p>

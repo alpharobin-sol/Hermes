@@ -14,7 +14,7 @@ export default function AppGroupLayout({ children }: { children: React.ReactNode
       <AlertsProvider>
         <AppLayout>{children}</AppLayout>
       </AlertsProvider>
-      {/* Vercel Web Analytics, only once the visitor accepts on the banner or in Settings */}
+      {/* Cloudflare Web Analytics, only once the visitor accepts on the banner or in Settings */}
       <ConsentAnalytics />
     </StatusProvider>
   )

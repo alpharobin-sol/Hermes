@@ -1,31 +1,26 @@
 "use client"
 
 import { useEffect } from "react"
-import { Analytics, type BeforeSendEvent } from "@vercel/analytics/next"
 
 import { noteFirstTouch, sendFirstTouch } from "@/lib/analytics"
 
-import { readConsent, useConsent } from "@/lib/consent"
+import { useConsent } from "@/lib/consent"
 
-// Query keys worth counting. Everything else is dropped before a page view leaves the browser, so links that carry
-// a token (Settings' email confirm and unsubscribe links) never reach Vercel, nor anything after a #.
+// Cloudflare Web Analytics' site token, public by design: it is in every counted page.
+const TOKEN = process.env.NEXT_PUBLIC_CF_ANALYTICS_TOKEN
+const BEACON = "https://static.cloudflareinsights.com/beacon.min.js"
+
+// Query keys worth counting. A page whose address carries any other key, or anything after a # (a claim link's key),
+// is not counted at all, so links that carry a token (Settings' email confirm and unsubscribe links) never reach Cloudflare.
 const KEPT = new Set(["route", "sort", "token", "ref", "utm_source", "utm_medium", "utm_campaign"])
 
-function clean(event: BeforeSendEvent): BeforeSendEvent | null {
-  // A visitor who turns counting off in Settings stops it at once, even with the script already loaded
-  if (!readConsent()?.analytics) return null
-  try {
-    const url = new URL(event.url)
-    // A claim link's key sits after the #: never sent anywhere (the claim page clears it too)
-    url.hash = ""
-    for (const key of [...url.searchParams.keys()]) if (!KEPT.has(key)) url.searchParams.delete(key)
-    return { ...event, url: url.toString() }
-  } catch {
-    return null
-  }
+function safeToCount(): boolean {
+  if (window.location.hash) return false
+  for (const key of new URLSearchParams(window.location.search).keys()) if (!KEPT.has(key)) return false
+  return true
 }
 
-// Vercel Web Analytics loads only once the visitor accepts
+// Loads only once the visitor accepts. Turning it off stops counting from the next page load.
 export function ConsentAnalytics() {
   const consent = useConsent()
   // The visit's first page, noted in memory on load and sent once analytics is allowed (lib/analytics.ts)
@@ -33,6 +28,14 @@ export function ConsentAnalytics() {
   useEffect(() => {
     if (consent?.analytics) sendFirstTouch()
   }, [consent?.analytics])
-  if (!consent?.analytics) return null
-  return <Analytics beforeSend={clean} />
+  useEffect(() => {
+    if (!consent?.analytics || !TOKEN || !safeToCount()) return
+    if (document.querySelector(`script[src="${BEACON}"]`)) return
+    const script = document.createElement("script")
+    script.defer = true
+    script.src = BEACON
+    script.setAttribute("data-cf-beacon", JSON.stringify({ token: TOKEN, spa: true }))
+    document.body.appendChild(script)
+  }, [consent?.analytics])
+  return null
 }
