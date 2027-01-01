@@ -524,7 +524,7 @@ function Keys({ data, reload, callsOf }: { data: ApiData; reload: () => Promise<
                     <span className="text-small text-muted-foreground">Remove on Render</span>
                   ) : (
                     owner && (
-                      <button type="button" disabled={busy} onClick={() => void revoke(row.key!)} className="btn-frame pill-32 text-small">
+                      <button type="button" disabled={busy} onClick={() => void revoke(row.key!)} className="btn-frame pill-28 text-small">
                         Revoke
                       </button>
                     )
@@ -617,7 +617,7 @@ function Webhooks({ data, reload, names }: { data: ApiData; reload: () => Promis
               </Td>
               <Td className="text-right">
                 {owner && (
-                  <button type="button" disabled={busy} onClick={() => void remove(hook)} className="btn-frame pill-32 text-small">
+                  <button type="button" disabled={busy} onClick={() => void remove(hook)} className="btn-frame pill-28 text-small">
                     Delete
                   </button>
                 )}

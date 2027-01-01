@@ -1,10 +1,12 @@
 "use client"
 
+import { cn } from "@/lib/utils"
+
 import { useEffect, useState, type ReactNode } from "react"
 import type { GlobalControls, JupiterStats, Outliers, RpcProbe, SourceHealth, Stamped, Suspect, UsageDay, UsageFailure } from "@/lib/admin/api"
 import { ago, duration, num, pct } from "@/lib/admin/format"
 import { CAUSE_LABEL, RESULT_LABEL } from "@/lib/admin/sends"
-import { Badge, EmptyNote, ErrorNote, Field, GUTTER, inputClass, Notice, PageHeader, Panel, RoleNote, RouteName, Segmented, Stat, StatStrip, Switch, Table, Td, Updated, useAdminAction, useAdminData, useCan } from "../ui"
+import { Badge, EmptyNote, ErrorNote, Field, GUTTER, inputClass, LIST, Notice, PageHeader, Panel, RoleNote, RouteName, Segmented, Stat, StatStrip, Switch, Table, Td, Updated, useAdminAction, useAdminData, useCan } from "../ui"
 import { PipelineHealth } from "../pipeline-health"
 import { MarketData } from "../market-data"
 
@@ -148,7 +150,7 @@ export function DataPage() {
 
           <div className={`grid grid-cols-[minmax(0,1fr)] ${GUTTER} xl:grid-cols-2`}>
             <Panel title="Providers" note="Only the host shows: the URLs carry API keys">
-              <ul className="-my-3 divide-y divide-row-line text-small">
+              <ul className={cn("-my-3 text-small", LIST)}>
                 {data.rpc.map((probe) => (
                   <li key={probe.name} className="flex items-center gap-4 py-3">
                     <div className="min-w-0 flex-1">
@@ -290,7 +292,7 @@ function WatchPanel({ watch, routeCell, onChange }: { watch: WatchReport; routeC
       <div className="flex flex-col gap-5">
         <ErrorNote error={error} />
         {watch.holds.length ? (
-          <ul className="-my-3 divide-y divide-row-line text-small">
+          <ul className={cn("-my-3 text-small", LIST)}>
             {watch.holds.map((hold) => (
               <li key={hold.routeId} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
                 <div className="min-w-0 flex-1">{routeCell(hold.routeId, hold.reason)}</div>
@@ -321,9 +323,10 @@ function WatchPanel({ watch, routeCell, onChange }: { watch: WatchReport; routeC
                     {event.title}
                   </div>
                 </Td>
-                <Td className="tabular-nums">{pct(event.measured, 2)}</Td>
-                <Td className="tabular-nums text-muted-foreground">{event.normal != null ? pct(event.normal, 3) : "–"}</Td>
-                <Td className="tabular-nums text-muted-foreground">{pct(event.threshold, 2)}</Td>
+                {/* A program sign measures slots since the last deploy, not a share: it has no normal or line */}
+                <Td className="tabular-nums">{event.kind === "program" ? (event.measured ? `${num(event.measured)} slots on` : "New authority") : pct(event.measured, 2)}</Td>
+                <Td className="tabular-nums text-muted-foreground">{event.kind !== "program" && event.normal != null ? pct(event.normal, 3) : "–"}</Td>
+                <Td className="tabular-nums text-muted-foreground">{event.kind === "program" ? "–" : pct(event.threshold, 2)}</Td>
                 <Td>{ago(event.firstAt)}</Td>
                 <Td>
                   {event.clearedAt ? (
@@ -639,7 +642,7 @@ function SendOutcomesBody({ outcomes, routeCell }: { outcomes: SendOutcomes; rou
           </div>
           <div className="text-small font-medium">Where they stopped</div>
           {outcomes.reasons.length ? (
-            <ul className="mb-5 divide-y divide-row-line text-small">
+            <ul className={cn("mb-5 text-small", LIST)}>
               {outcomes.reasons.map((r) => (
                 <li key={`${r.result}|${r.cause}|${r.reason}`} className="flex items-start justify-between gap-4 py-3">
                   <div className="min-w-0">
@@ -658,7 +661,7 @@ function SendOutcomesBody({ outcomes, routeCell }: { outcomes: SendOutcomes; rou
           <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
             <div className="min-w-0">
               <div className="text-small font-medium">By wallet app and screen</div>
-              <ul className="mb-5 divide-y divide-row-line text-small">
+              <ul className={cn("mb-5 text-small", LIST)}>
                 {outcomes.wallets.map((w) => (
                   <li key={`${w.wallet}|${w.device}`} className="flex items-start justify-between gap-4 py-3">
                     <div className="min-w-0">
@@ -688,7 +691,7 @@ function SendOutcomesBody({ outcomes, routeCell }: { outcomes: SendOutcomes; rou
             {outcomes.routes.length > 0 && (
               <div className="min-w-0">
                 <div className="text-small font-medium">Routes with failed sends</div>
-                <ul className="divide-y divide-row-line text-small">
+                <ul className={cn("text-small", LIST)}>
                   {outcomes.routes.map((r) => (
                     <li key={`${r.kind}|${r.routeId}`} className="flex items-center justify-between gap-4 py-3">
                       <div className="min-w-0">{routeCell(r.routeId, KIND_LABEL[r.kind] ?? r.kind)}</div>

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 import { ago, dateTime, num, pct, solscanAccount } from "@/lib/admin/format"
 import { protocolName } from "@/lib/protocol-logos"
 import { RouteLogo } from "@/components/route-logo"
-import { Badge, Dot, EmptyNote, ErrorNote, Notice, PageHeader, Panel, RoleNote, RouteName, Stat, StatStrip, Table, Td, toneText, useAdminAction, useAdminData, useCan, type Tone } from "../ui"
+import { Badge, Dot, EmptyNote, ErrorNote, LIST, Notice, PageHeader, Panel, RoleNote, RouteName, Stat, StatStrip, Table, Td, toneText, useAdminAction, useAdminData, useCan, type Tone } from "../ui"
 import { StatusIcon, type StatusIconName } from "@/components/ui/status-chip"
 import { StakeMapPanel } from "../stake-map"
 
@@ -204,7 +204,7 @@ export function IntelligencePage() {
       {data && (
         <Panel title="Failing or watching now" note="Every check that isn't OK, worst first">
           {problems.length ? (
-            <ul className="-my-3 divide-y divide-row-line text-small">
+            <ul className={cn("-my-3 text-small", LIST)}>
               {problems.map(({ route, check }) => (
                 <li key={`${route.id}-${check.key}`} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:gap-4">
                   <div className="min-w-0 sm:w-64 sm:shrink-0">
@@ -298,7 +298,7 @@ function ProtocolsPanel({ protocols, checks }: { protocols: ProtocolIntel[]; che
               const byKey = new Map(r.checks.map((c) => [c.key, c]))
               return (
                 <Fragment key={r.id}>
-                  <tr>
+                  <tr data-on={expanded}>
                     <Td>
                       <button
                         type="button"
@@ -323,7 +323,7 @@ function ProtocolsPanel({ protocols, checks }: { protocols: ProtocolIntel[]; che
                     })}
                   </tr>
                   {expanded && (
-                    <tr>
+                    <tr data-detail>
                       <Td colSpan={checks.length + 2}>
                         <dl className="grid max-w-[1100px] grid-cols-1 gap-x-8 gap-y-3 whitespace-normal py-1 md:grid-cols-2">
                           {r.checks.map((c) => (

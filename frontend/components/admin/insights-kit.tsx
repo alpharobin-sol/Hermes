@@ -110,8 +110,9 @@ export function useRouteBook() {
 }
 
 /**
- * The filter row: range (or two dates), token, protocol and whether internal and test wallets count. The note says
- * days are UTC.
+ * The filter row: range (or two dates), token, protocol and whether internal and test wallets count, as pills on the
+ * page's ground the way the reference sets its date range by the title, with no card around them. The note says days
+ * are UTC.
  */
 export function FilterBar({
   filters,
@@ -131,8 +132,8 @@ export function FilterBar({
   extra?: ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-3 rounded-card border border-hairline bg-card px-4 py-3 shadow-card sm:px-5">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-2.5">
         <Segmented
           label="Range"
           size="sm"
@@ -191,14 +192,12 @@ export function FilterBar({
         )}
         {extra}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        {showInclude ? (
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {showInclude && (
           <label className="flex items-center gap-2.5 text-small text-muted-foreground">
             <Switch checked={filters.include === "all"} onChange={(on) => set({ include: on ? "all" : null })} label="Count internal and test wallets" />
             Count internal and test wallets
           </label>
-        ) : (
-          <span />
         )}
         <span className="text-micro text-muted-foreground">Days run on UTC</span>
       </div>
@@ -225,7 +224,7 @@ export function Select({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={cn(inputClass, "h-8 w-auto min-w-[8.5rem] cursor-pointer appearance-none rounded-full py-0 pl-3 pr-8 text-small font-medium")}
+        className="h-8 w-auto min-w-[8.5rem] cursor-pointer appearance-none rounded-full border border-hairline bg-card py-0 pl-3 pr-8 text-small font-medium text-foreground outline-none transition-colors duration-150 hover:bg-secondary focus-visible:border-ink dark:border-transparent dark:bg-secondary dark:hover:bg-plate"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>

@@ -7,7 +7,7 @@ import { CAUSE_LABEL, RESULT_LABEL } from "@/lib/admin/sends"
 import { cn } from "@/lib/utils"
 import { ColumnChart, ViewToggle, type ChartView } from "../charts"
 import { CsvButton, RouteLabel, useRouteBook } from "../insights-kit"
-import { EmptyNote, ErrorNote, GUTTER, Notice, Panel, Segmented, Stat, StatStrip, Table, Td, useAdminData } from "../ui"
+import { EmptyNote, ErrorNote, GUTTER, LIST, Notice, Panel, Segmented, Stat, StatStrip, Table, Td, useAdminData } from "../ui"
 
 // The Android app's transactions (backend services/android-transactions.ts): what it built, what landed, what failed,
 // where and why, and the money in and out.
@@ -127,7 +127,7 @@ export function AppTransactions({ range }: { range: "7" | "30" | "90" }) {
         </Panel>
         <Panel title="Why they failed" note="Never built, stopped while sending, or failed on chain">
           {data.reasons.length ? (
-            <ul className="divide-y divide-row-line text-small">
+            <ul className={cn("text-small", LIST)}>
               {data.reasons.map((r) => (
                 <li key={`${r.at}|${r.result}|${r.cause}|${r.reason}`} className="flex items-start justify-between gap-4 py-3">
                   <div className="min-w-0">
@@ -144,7 +144,7 @@ export function AppTransactions({ range }: { range: "7" | "30" | "90" }) {
         </Panel>
         <Panel title="Routes that fail most">
           {data.routes.length ? (
-            <ul className="divide-y divide-row-line text-small">
+            <ul className={cn("text-small", LIST)}>
               {data.routes.map((r) => (
                 <li key={r.routeId} className="flex items-center justify-between gap-4 py-3">
                   {r.routeId === "claim-link" || r.routeId.startsWith("token-") ? (

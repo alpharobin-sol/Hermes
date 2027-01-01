@@ -624,7 +624,7 @@ function Keys({ partner, defaultPerMinute, onChange }: { partner: Partner; defau
                   </Badge>
                 ) : (
                   owner && (
-                    <button type="button" disabled={busy} onClick={() => void revoke(key)} className="btn-frame pill-32 text-small">
+                    <button type="button" disabled={busy} onClick={() => void revoke(key)} className="btn-frame pill-28 text-small">
                       Revoke
                     </button>
                   )

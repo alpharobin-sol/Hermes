@@ -3,7 +3,6 @@
 import { Fragment, useEffect, useState } from "react"
 import type { AdminRoute, Caps, GlobalControls, RouteControl, RouteStatus, Stamped } from "@/lib/admin/api"
 import { num, pct } from "@/lib/admin/format"
-import { cn } from "@/lib/utils"
 import { controlsChanged } from "../admin-shell"
 import { Badge, ErrorNote, Field, GUTTER, inputClass, Notice, PageHeader, Panel, RoleNote, RouteName, Segmented, Stat, StatStrip, Switch, Table, Td, Updated, useAdminAction, useAdminData, useCan } from "../ui"
 
@@ -50,7 +49,7 @@ export function RoutesPage() {
           <Table head={["Route", "Stage", "Status", "Top rated", "Safety", "APY", "Cap", ""]}>
             {routes.data.routes.map((r) => (
               <Fragment key={r.id}>
-                <tr className={cn(open === r.id && "bg-plate")}>
+                <tr data-on={open === r.id}>
                   <Td>
                     <RouteName id={r.id} name={r.name} token={r.token} sub={`${r.receipt ? `${r.receipt} · ` : ""}${r.category === "lending" ? "Lending" : "Liquid staking"}`} />
                   </Td>
@@ -75,14 +74,14 @@ export function RoutesPage() {
                     {r.control.value.cap != null && <div className="text-micro text-muted-foreground">Own cap</div>}
                   </Td>
                   <Td className="text-right">
-                    <button type="button" onClick={() => setOpen(open === r.id ? null : r.id)} className="btn-frame pill-32 text-small" aria-expanded={open === r.id}>
+                    <button type="button" onClick={() => setOpen(open === r.id ? null : r.id)} className="btn-frame pill-28 text-small" aria-expanded={open === r.id}>
                       {open === r.id ? "Close" : "Edit"}
                     </button>
                   </Td>
                 </tr>
                 {open === r.id && (
-                  <tr>
-                    <Td colSpan={8} className="whitespace-normal bg-plate px-4">
+                  <tr data-detail>
+                    <Td colSpan={8} className="whitespace-normal px-4">
                       <RouteEditor route={r} onSaved={() => void routes.reload()} onClose={() => setOpen(null)} />
                     </Td>
                   </tr>

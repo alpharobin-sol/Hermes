@@ -133,7 +133,7 @@ export function ColumnChart({
                     y={height - 6}
                     textAnchor="middle"
                     className={cn("text-micro", i === focus && peak > 0 ? "fill-foreground font-semibold" : "fill-muted-foreground")}
-                    opacity={i !== focus && Math.abs(i - focus) * band < 44 && peak > 0 ? 0 : 1}
+                    opacity={i !== focus && Math.abs(i - focus) * band < 44 ? 0 : 1}
                   >
                     {d.label}
                   </text>

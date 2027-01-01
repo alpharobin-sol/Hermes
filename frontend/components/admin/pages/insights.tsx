@@ -151,7 +151,7 @@ function SummaryBody({ data, loading, book }: { data: InsightsSummary; loading: 
 
       <div className={`grid grid-cols-[minmax(0,1fr)] ${GUTTER} xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]`}>
         <SeriesPanel title="Transactions per day" note="Landed against failed or never landed" days={data.days} series={OUTCOME_SERIES} />
-        <Panel title="Activity by kind" note="In-app events, from visitors who chose Accept All, and each transaction's stages">
+        <Panel title="Activity by kind" to={href("/activity")} toLabel="Open Activity" note="In-app events, from visitors who chose Accept All, and each transaction's stages">
           {categories.length ? (
             <RankedBars
               data={categories.map((c) => ({
@@ -169,7 +169,7 @@ function SummaryBody({ data, loading, book }: { data: InsightsSummary; loading: 
       </div>
 
       <div className={`grid grid-cols-[minmax(0,1fr)] ${GUTTER} xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]`}>
-        <Panel title="Protocols" note="By verified volume, then by what landed">
+        <Panel title="Protocols" to={href("/protocols")} toLabel="Open Protocols" note="By verified volume, then by what landed">
           {protocols.length ? (
             <RankedBars
               ranked={false}
@@ -219,11 +219,8 @@ function SummaryBody({ data, loading, book }: { data: InsightsSummary; loading: 
         <Panel
           title="Latest activity"
           note="The newest events in the range"
-          action={
-            <Link href={href("/activity")} className="text-small font-medium underline-offset-4 hover:underline">
-              All activity
-            </Link>
-          }
+          to={href("/activity")}
+          toLabel="All activity"
         >
           {data.recentEvents.length ? (
             <Table head={["When", "Wallet", "What", "Route"]}>
@@ -250,11 +247,8 @@ function SummaryBody({ data, loading, book }: { data: InsightsSummary; loading: 
         <Panel
           title="Latest transactions"
           note="The newest builds in the range"
-          action={
-            <Link href={href("/transactions")} className="text-small font-medium underline-offset-4 hover:underline">
-              All transactions
-            </Link>
-          }
+          to={href("/transactions")}
+          toLabel="All transactions"
         >
           {data.recentTransactions.length ? (
             <Table head={["When", "Wallet", "Kind", "Route", "Asked", "Status", "Signature"]} align={["left", "left", "left", "left", "right", "left", "left"]}>

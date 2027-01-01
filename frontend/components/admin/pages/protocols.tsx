@@ -58,7 +58,7 @@ export function ProtocolsPage() {
                   align={["left", "right", "right", "right", "right", "right", "right", "right", "right", "right", "right"]}
                 >
                   {data.protocols.map((p) => (
-                    <tr key={p.protocol} className={cn(filters.protocol === p.protocol && "bg-plate")}>
+                    <tr key={p.protocol} data-on={filters.protocol === p.protocol}>
                       <Td>
                         <button
                           type="button"

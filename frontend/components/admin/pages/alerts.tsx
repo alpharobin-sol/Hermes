@@ -1,9 +1,11 @@
 "use client"
 
+import { cn } from "@/lib/utils"
+
 import { useEffect, useState } from "react"
 import type { AdminRoute } from "@/lib/admin/api"
 import { ago, duration, num, shortDay } from "@/lib/admin/format"
-import { Badge, EmptyNote, ErrorNote, Field, GUTTER, inputClass, Notice, PageHeader, Panel, RoleNote, RouteName, Segmented, Stat, StatStrip, Switch, Table, Td, useAdminAction, useAdminData, useCan } from "../ui"
+import { Badge, EmptyNote, ErrorNote, Field, GUTTER, inputClass, LIST, Notice, PageHeader, Panel, RoleNote, RouteName, Segmented, Stat, StatStrip, Switch, Table, Td, useAdminAction, useAdminData, useCan } from "../ui"
 
 type Channel = "push" | "email" | "telegram"
 const CHANNEL_LABEL: Record<Channel, string> = { push: "Push", email: "Email", telegram: "Telegram" }
@@ -85,7 +87,7 @@ export function AlertsPage() {
           <div className={`grid grid-cols-[minmax(0,1fr)] ${GUTTER} xl:grid-cols-2`}>
             <Panel title="Firing now" note="What the next check sends to anyone who hasn't heard it today">
               {data.firing.length ? (
-                <ul className="-my-3 divide-y divide-row-line">
+                <ul className={cn("-my-3", LIST)}>
                   {data.firing.map((f) => (
                     <li key={f.routeId} className="flex flex-wrap items-center justify-between gap-2 py-3">
                       {routeCell(f.routeId)}
