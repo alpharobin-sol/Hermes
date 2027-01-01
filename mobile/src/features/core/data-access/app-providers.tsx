@@ -7,10 +7,12 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 
 import { cluster } from '@/features/hermes/solana'
 import { ThemeProvider } from '@/features/hermes/theme'
+import { restoreQueryCache } from './query-cache'
 
 // What the wallet shows when it asks you to connect or sign: the name, the site, and its icon (relative to the site)
 const identity: AppIdentity = { name: 'Hermes', uri: 'https://www.hermesagg.xyz', icon: 'brand/icon-192.png' }
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } })
+restoreQueryCache(queryClient)
 
 export function AppProviders({ children }: { children: ReactNode }) {
   return (

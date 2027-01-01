@@ -128,8 +128,12 @@ export function GET(request: Request): Response {
   if (!manifest || manifest.runtimeVersion !== runtime) return nothing()
   if (current && current.toLowerCase() === manifest.id.toLowerCase()) return nothing()
 
+  // Each file comes through hermesagg.xyz, gzipped where that helps (../assets/[key]/route.ts): GitHub sends them as they are
+  const through = (asset: Asset): Asset => ({ ...asset, url: `${url.origin}/android/assets/${asset.key}` })
+  const served = { ...manifest, launchAsset: through(manifest.launchAsset), assets: manifest.assets.map(through) }
+
   return multipart([
-    { name: "manifest", body: JSON.stringify(manifest) },
+    { name: "manifest", body: JSON.stringify(served) },
     { name: "extensions", body: JSON.stringify({ assetRequestHeaders: {} }) },
   ])
 }
