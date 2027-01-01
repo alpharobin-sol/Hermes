@@ -1,0 +1,451 @@
+"use client"
+
+import { useEffect, useRef } from "react"
+
+// The hero's hidden picture, shown the way Gloam's hero shows its banknotes: nothing at rest, and where the pointer
+// goes a soft lens uncovers it. Under the sky are characters, with the seated Hermes drawn in them on either side of
+// the headline; over the hills the same lens lights the land and its characters turn over as it passes. It sweeps
+// across once on load, and once over the hills on a touch screen, so people without a pointer see it too.
+// Two canvases the size of the lens travel with it: one behind the product panel, one in front of the land. They draw
+// only while something moves. A picture only: nothing in it can be focused or clicked.
+// Reduced motion keeps the lens under the pointer and drops the sweep, the easing and the turning characters.
+
+const RADIUS = 250
+const CELL_W = 5.7
+const CELL_H = 9.5
+const INTRO_DELAY_MS = 700
+const INTRO_MS = 3400
+
+// Onest SemiBold, by how much of a cell each one fills: the same characters as the pictures (design-system/assets/ascii)
+const RAMP = ".-:*~+=xo0#8"
+// Light on the marble, dark to bright
+const TINTS = ["#a8533c", "#d68c68", "#f0c4a4", "#fcecdc"]
+
+// The marble under the characters, a darker copy of the same light, so the figure has a body and isn't loose type
+const BODY = ["#3f1a1a", "#5c2b22", "#7a4735", "#8a6450"]
+
+// The land's own grid, as render-hero.sh draws it: cells as a share of the picture's width
+const LAND_WIDE = { cell: 14.4 / 3120, row: 24 / 3120, offset: 4.8 / 3120 }
+const LAND_TALL = { cell: 18 / 1200, row: 30 / 1200, offset: 6 / 1200 }
+
+// A steady random number for a cell, 0 to 1, so the picture never reshuffles between frames
+function hash(x: number, y: number, z = 0): number {
+  let h = (x * 374761393 + y * 668265263 + z * 974634777) | 0
+  h = Math.imul(h ^ (h >>> 13), 1274126177)
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
+}
+
+interface Statue {
+  left: number
+  top: number
+  width: number
+  height: number
+  flip: boolean
+  strength: number
+}
+
+interface Box {
+  left: number
+  top: number
+  right: number
+  bottom: number
+}
+
+export function HeroReveal() {
+  const skyRef = useRef<HTMLCanvasElement>(null)
+  const landRef = useRef<HTMLCanvasElement>(null)
+
+  useEffect(() => {
+    const sky = skyRef.current
+    const land = landRef.current
+    const field = sky?.closest<HTMLElement>(".hero-field")
+    const skyCtx = sky?.getContext("2d")
+    const landCtx = land?.getContext("2d")
+    if (!sky || !land || !field || !skyCtx || !landCtx) return
+    if (window.matchMedia("(forced-colors: active)").matches) return
+    const landImage = field.querySelector<HTMLImageElement>("[data-hero-land]")
+    const words = Array.from(field.querySelectorAll<HTMLElement>("[data-hero-words]"))
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)")
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const size = RADIUS * 2
+
+    for (const canvas of [sky, land]) {
+      canvas.width = size * dpr
+      canvas.height = size * dpr
+      canvas.style.width = `${size}px`
+      canvas.style.height = `${size}px`
+    }
+
+    let alive = true
+    let frame = 0
+    let width = 0
+    let statues: Statue[] = []
+    let quiet: Box[] = []
+    let landBox: Box | null = null
+    let clientX = 0
+    let clientY = 0
+    let x = 0
+    let y = 0
+    let targetX = 0
+    let targetY = 0
+    let strength = 0
+    let energy = 0
+    let inside = false
+    let placed = false
+    let sweep: { start: number; path: (t: number) => [number, number] } | null = null
+
+    // Where the statues, the words and the land sit in the field
+    const measure = () => {
+      const box = field.getBoundingClientRect()
+      width = box.width
+      const rel = (el: Element | null): Box | null => {
+        if (!el) return null
+        const r = el.getBoundingClientRect()
+        return { left: r.left - box.left, top: r.top - box.top, right: r.right - box.left, bottom: r.bottom - box.top }
+      }
+      quiet = words.map(rel).filter((b) => b !== null)
+      landBox = rel(landImage)
+      const tall = (w: number) => (w * 142) / 128
+      if (width >= 1000) {
+        const w = Math.max(320, Math.min(500, width * 0.33))
+        const edge = Math.max(-44, width / 2 - 790)
+        statues = [
+          { left: edge, top: 52, width: w, height: tall(w), flip: true, strength: 1 },
+          { left: width - edge - w, top: 52, width: w, height: tall(w), flip: false, strength: 1 },
+        ]
+      } else {
+        const w = Math.min(560, width * 1.02)
+        statues = [{ left: (width - w) / 2, top: 48, width: w, height: tall(w), flip: false, strength: 0.9 }]
+      }
+    }
+
+    // The characters, drawn once in each tint and copied from there
+    const atlas = document.createElement("canvas")
+    const cellW = Math.ceil(CELL_W * 2 * dpr)
+    const cellH = Math.ceil(CELL_H * 1.7 * dpr)
+    const paintAtlas = () => {
+      atlas.width = cellW * RAMP.length
+      atlas.height = cellH * TINTS.length
+      const ctx = atlas.getContext("2d")
+      if (!ctx) return
+      ctx.font = `600 ${CELL_H * 1.02 * dpr}px ${getComputedStyle(field).fontFamily}`
+      ctx.textAlign = "center"
+      ctx.textBaseline = "middle"
+      TINTS.forEach((tint, row) => {
+        ctx.fillStyle = tint
+        for (let i = 0; i < RAMP.length; i++) ctx.fillText(RAMP[i], (i + 0.5) * cellW, (row + 0.5) * cellH)
+      })
+    }
+
+    // The statue's light, 128 by 142: grey is light, alpha is the figure
+    let marble: ImageData | null = null
+    const map = new Image()
+    map.decoding = "async"
+    map.onload = () => {
+      const c = document.createElement("canvas")
+      c.width = map.naturalWidth
+      c.height = map.naturalHeight
+      const ctx = c.getContext("2d", { willReadFrequently: true })
+      if (!ctx || !alive) return
+      ctx.drawImage(map, 0, 0)
+      marble = ctx.getImageData(0, 0, c.width, c.height)
+      wake()
+    }
+
+    // The land's colour, one pixel to a cell, to paint a cell's ground before its character turns
+    let ground: { data: Uint8ClampedArray; cols: number; rows: number } | null = null
+    const landGrid = () => (landBox && landBox.bottom - landBox.top > (landBox.right - landBox.left) * 1.1 ? LAND_TALL : LAND_WIDE)
+    const readGround = () => {
+      ground = null
+      if (!landImage?.complete || !landImage.naturalWidth) return
+      const grid = landGrid()
+      const cols = Math.floor(1 / grid.cell)
+      const rows = Math.ceil(landImage.naturalHeight / landImage.naturalWidth / grid.row)
+      const c = document.createElement("canvas")
+      c.width = cols
+      c.height = rows
+      const ctx = c.getContext("2d", { willReadFrequently: true })
+      if (!ctx) return
+      ctx.imageSmoothingQuality = "high"
+      ctx.drawImage(landImage, 0, 0, cols, rows)
+      ground = { data: ctx.getImageData(0, 0, cols, rows).data, cols, rows }
+    }
+
+    const falloff = (d: number) => {
+      const t = Math.min(1, (1 - d / RADIUS) * 1.4)
+      return t <= 0 ? 0 : t * t * (3 - 2 * t)
+    }
+
+    const marbleAt = (px: number, py: number): number => {
+      if (!marble) return 0
+      let best = 0
+      for (const s of statues) {
+        const u = (px - s.left) / s.width
+        const v = (py - s.top) / s.height
+        if (u < 0 || u >= 1 || v < 0 || v >= 1) continue
+        const mx = Math.floor((s.flip ? 1 - u : u) * (marble.width - 1))
+        const i = (Math.floor(v * marble.height) * marble.width + mx) * 4
+        if (marble.data[i + 3] < 120) continue
+        // The figure sinks into the field towards its feet
+        const foot = v < 0.62 ? 1 : Math.max(0, 1 - (v - 0.62) / 0.34)
+        best = Math.max(best, (0.12 + 0.88 * (marble.data[i] / 255)) * foot * s.strength)
+      }
+      return best
+    }
+
+    // How loud a character may be: quieter behind the headline and the buttons, so the words always win
+    const hush = (px: number, py: number): number => {
+      let room = 1
+      for (const q of quiet) {
+        const dx = Math.max(q.left - px, 0, px - q.right)
+        const dy = Math.max(q.top - py, 0, py - q.bottom)
+        room = Math.min(room, Math.hypot(dx, dy) / 48)
+      }
+      return 0.14 + 0.86 * room
+    }
+
+    const drawSky = (left: number, top: number, tick: number) => {
+      skyCtx.setTransform(1, 0, 0, 1, 0, 0)
+      skyCtx.clearRect(0, 0, sky.width, sky.height)
+      const glyphW = cellW
+      const glyphH = cellH
+      const firstCol = Math.floor(left / CELL_W)
+      const firstRow = Math.floor(top / CELL_H)
+      for (let row = firstRow; row <= firstRow + size / CELL_H + 1; row++) {
+        const cy = (row + 0.5) * CELL_H
+        for (let col = firstCol; col <= firstCol + size / CELL_W + 1; col++) {
+          const cx = (col + 0.5) * CELL_W
+          const near = falloff(Math.hypot(cx - x, cy - y))
+          if (near < 0.02) continue
+          const light = marbleAt(cx, cy)
+          const seed = hash(col, row)
+          let index: number
+          let tint: number
+          let alpha: number
+          if (light > 0) {
+            index = Math.min(RAMP.length - 1, Math.floor((light + (seed - 0.5) * 0.14) * RAMP.length))
+            if (index < 0) continue
+            tint = Math.min(3, Math.floor(light * 4))
+            alpha = 0.6 + 0.4 * light
+          } else {
+            // The sky: characters gather and thin out in slow drifts
+            const drift = 0.5 + 0.5 * Math.sin(col * 0.061 + row * 0.093) * Math.cos(col * 0.027 - row * 0.071)
+            if (seed > 0.2 + 0.5 * drift) continue
+            index = Math.floor(hash(col, row, 1) * (3 + 6 * drift))
+            tint = 1
+            alpha = 0.16 + 0.24 * drift
+          }
+          const loud = near * strength * hush(cx, cy)
+          if (light > 0) {
+            skyCtx.globalAlpha = 0.85 * loud * Math.min(1, light * 4)
+            skyCtx.fillStyle = BODY[tint]
+            skyCtx.fillRect(Math.round((cx - CELL_W / 2 - left) * dpr), Math.round((cy - CELL_H / 2 - top) * dpr), Math.ceil(CELL_W * dpr), Math.ceil(CELL_H * dpr))
+          }
+          // Turning over: more at the lens's edge, where a character has only just been found
+          if (energy > 0.02 && hash(col, row, tick) < energy * (0.1 + 0.5 * (1 - near))) index = Math.floor(hash(col, row, tick + 7) * RAMP.length)
+          skyCtx.globalAlpha = Math.min(1, alpha * loud)
+          skyCtx.drawImage(atlas, index * glyphW, tint * glyphH, glyphW, glyphH, Math.round((cx - left) * dpr - glyphW / 2), Math.round((cy - top) * dpr - glyphH / 2), glyphW, glyphH)
+        }
+      }
+      skyCtx.globalAlpha = 1
+    }
+
+    // The land keeps its colours; inside the lens its characters are set again, brighter, on the same grid as the picture
+    const drawLand = (left: number, top: number, tick: number) => {
+      landCtx.setTransform(1, 0, 0, 1, 0, 0)
+      landCtx.clearRect(0, 0, land.width, land.height)
+      if (!landBox || !ground) return
+      const w = landBox.right - landBox.left
+      const h = landBox.bottom - landBox.top
+      // The picture is clear above its skyline, halfway down
+      if (top + size < landBox.top + h * 0.42) return
+      landCtx.setTransform(dpr, 0, 0, dpr, (landBox.left - left) * dpr, (landBox.top - top) * dpr)
+      const grid = landGrid()
+      const cw = grid.cell * w
+      const ch = grid.row * w
+      const ox = grid.offset * w
+      const col0 = Math.max(0, Math.floor((left - landBox.left - ox) / cw))
+      const row0 = Math.max(0, Math.floor((top - landBox.top) / ch))
+      const col1 = Math.min(ground.cols - 1, Math.ceil((left + size - landBox.left - ox) / cw))
+      const row1 = Math.min(ground.rows - 1, Math.ceil((top + size - landBox.top) / ch))
+      const dw = ((cellW / dpr) * ch) / CELL_H
+      const dh = ((cellH / dpr) * ch) / CELL_H
+      for (let row = row0; row <= row1; row++) {
+        const gy = row * ch
+        for (let col = col0; col <= col1; col++) {
+          const gx = ox + col * cw
+          const near = falloff(Math.hypot(landBox.left + gx + cw / 2 - x, landBox.top + gy + ch / 2 - y)) * strength
+          if (near < 0.02) continue
+          const i = (row * ground.cols + col) * 4
+          if (ground.data[i + 3] < 250) continue
+          const r = ground.data[i]
+          const g = ground.data[i + 1]
+          const b = ground.data[i + 2]
+          const light = Math.min(1, (r + g + b) / 470)
+          // The picture's own character goes under its ground colour before the new one is set
+          landCtx.globalAlpha = Math.min(1, near * 1.6)
+          landCtx.fillStyle = `rgb(${(r * 0.92) | 0} ${(g * 0.84) | 0} ${(b * 0.84) | 0})`
+          landCtx.fillRect(gx, gy, cw + 0.3, ch + 0.3)
+          const turning = energy > 0.02 && hash(col, row, tick) < energy * (0.1 + 0.5 * (1 - near))
+          const pick = turning ? hash(col, row, tick + 7) : 0.27 + 0.74 * light + (hash(col, row) - 0.5) * 0.24
+          const index = Math.max(0, Math.min(RAMP.length - 1, Math.floor(pick * RAMP.length)))
+          const tint = Math.min(3, 1 + Math.floor(light * 3.8))
+          landCtx.globalAlpha = Math.min(1, near * (0.72 + 0.5 * light))
+          landCtx.drawImage(atlas, index * cellW, tint * cellH, cellW, cellH, gx + cw / 2 - dw / 2, gy + ch / 2 - dh / 2, dw, dh)
+        }
+      }
+      landCtx.globalAlpha = 1
+    }
+
+    const step = (now: number) => {
+      frame = 0
+      let showing = inside
+      if (sweep && inside) sweep = null
+      if (sweep) {
+        const t = (now - sweep.start) / INTRO_MS
+        if (t >= 1) sweep = null
+        else {
+          const eased = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2
+          ;[targetX, targetY] = sweep.path(eased)
+          if (!placed) {
+            x = targetX
+            y = targetY
+            placed = true
+          }
+          showing = t < 0.82
+        }
+      }
+      const ease = still.matches ? 1 : 0.14
+      const dx = (targetX - x) * ease
+      const dy = (targetY - y) * ease
+      x += dx
+      y += dy
+      const wanted = showing ? 1 : 0
+      strength += (wanted - strength) * (still.matches ? 1 : 0.1)
+      const speed = still.matches ? 0 : Math.min(1, Math.hypot(dx, dy) / 9)
+      energy = speed > energy ? speed : energy * 0.95
+
+      const left = Math.round(x - RADIUS)
+      const top = Math.round(y - RADIUS)
+      const place = `translate3d(${left}px, ${top}px, 0)`
+      sky.style.transform = place
+      land.style.transform = place
+      const tick = Math.floor(now / 70)
+      if (strength > 0.01) {
+        drawSky(left, top, tick)
+        drawLand(left, top, tick)
+      } else {
+        skyCtx.clearRect(0, 0, sky.width, sky.height)
+        landCtx.clearRect(0, 0, land.width, land.height)
+        if (!showing) placed = false
+      }
+      const moving = Math.abs(targetX - x) + Math.abs(targetY - y) > 0.3
+      if (sweep || moving || Math.abs(wanted - strength) > 0.01 || energy > 0.02) wake()
+    }
+    const wake = () => {
+      if (!frame && alive) frame = requestAnimationFrame(step)
+    }
+
+    const aim = () => {
+      const box = field.getBoundingClientRect()
+      targetX = clientX - box.left
+      targetY = clientY - box.top
+    }
+    const move = (event: PointerEvent) => {
+      if (event.pointerType === "touch" || !fine.matches) return
+      clientX = event.clientX
+      clientY = event.clientY
+      aim()
+      if (!inside) {
+        inside = true
+        // The lens opens where the pointer comes in, rather than sliding over from where it last closed
+        if (!placed) {
+          x = targetX
+          y = targetY
+          placed = true
+        }
+      }
+      wake()
+    }
+    const leave = () => {
+      inside = false
+      wake()
+    }
+    // The page moves under a still pointer
+    const scroll = () => {
+      if (!inside) return
+      aim()
+      wake()
+    }
+
+    const begin = (path: (t: number) => [number, number]) => {
+      if (inside || still.matches || !alive) return
+      measure()
+      placed = false
+      sweep = { start: performance.now(), path }
+      wake()
+    }
+
+    measure()
+    paintAtlas()
+    map.src = "/art/hermes-statue-map.webp"
+    document.fonts.ready.then(() => {
+      if (!alive) return
+      paintAtlas()
+      measure()
+    })
+    const onLand = () => {
+      measure()
+      readGround()
+    }
+    if (landImage?.complete) onLand()
+    landImage?.addEventListener("load", onLand)
+
+    const resize = new ResizeObserver(() => {
+      measure()
+      readGround()
+      wake()
+    })
+    resize.observe(field)
+    const intro = window.setTimeout(() => begin((t) => [width * (0.1 + 0.8 * t), 300 - 70 * Math.sin(Math.PI * t)]), INTRO_DELAY_MS)
+    // On a touch screen the hills are below the first screen, so they get their own sweep as they come up
+    let hills: IntersectionObserver | null = null
+    if (landImage && !fine.matches) {
+      hills = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return
+          hills?.disconnect()
+          begin((t) => {
+            const b = landBox
+            return b ? [width * (0.05 + 0.9 * t), b.top + (b.bottom - b.top) * 0.62] : [width * t, 0]
+          })
+        },
+        { threshold: 0.6 },
+      )
+      hills.observe(landImage)
+    }
+
+    field.addEventListener("pointermove", move, { passive: true })
+    field.addEventListener("pointerleave", leave)
+    window.addEventListener("scroll", scroll, { passive: true })
+    return () => {
+      alive = false
+      cancelAnimationFrame(frame)
+      window.clearTimeout(intro)
+      resize.disconnect()
+      hills?.disconnect()
+      landImage?.removeEventListener("load", onLand)
+      field.removeEventListener("pointermove", move)
+      field.removeEventListener("pointerleave", leave)
+      window.removeEventListener("scroll", scroll)
+    }
+  }, [])
+
+  return (
+    <>
+      <canvas ref={skyRef} aria-hidden="true" className="hero-lens z-0" />
+      <canvas ref={landRef} aria-hidden="true" className="hero-lens z-20" />
+    </>
+  )
+}

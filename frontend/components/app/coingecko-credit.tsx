@@ -32,13 +32,14 @@ export function noteMarketSource(url: string | undefined): void {
   if (url) lastSourceUrl = url
 }
 
-// The market data's credit is one line in the footers and Docs (owner's call, 29 Dec 2026: no "powered by" on the
-// screens). Kept so callers stay as they are; it draws nothing.
+// The market data's credit is one line in Docs (no "powered by" on the screens, 29 Dec 2026; out of the footer too,
+// 1 Jan 2027). CoinGecko's free data asks to be credited, so the line in Docs stays. This is kept so callers stay as
+// they are; it draws nothing.
 export function DataPoweredBy(_props: { url?: string; size?: keyof typeof LOGO_HEIGHT; className?: string }) {
   return null
 }
 
-/** The one line, for the footers and Docs: CoinGecko's attribution guide allows "Data provided by CoinGecko" */
+/** The one line, for Docs: CoinGecko's attribution guide allows "Data provided by CoinGecko" */
 export function MarketDataCredit({ className }: { className?: string }) {
   return (
     <span className={className}>

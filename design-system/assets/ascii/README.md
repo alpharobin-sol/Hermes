@@ -36,8 +36,10 @@ turns sharply darker), smoothed, and used as one silhouette for the land and its
 
 One source, cut four ways by `render-figure.sh`:
 
-- `hermes-statue-*` (1040 wide, transparent): the hero's two faint statues on wide screens, the left one flipped in
-  CSS. A light follows the pointer and shows them at full strength (`frontend/components/site/hero-statues.tsx`).
+- `hermes-statue-*` (1040 wide, transparent): the figure alone, behind "You sign everything" on the landing page.
+- `hermes-statue-map.webp` (128 × 142, grey is light, alpha is the figure): the same figure as light alone, for the
+  hero. Its lens (`frontend/components/site/hero-reveal.tsx`) draws the characters itself, in the browser, so they can
+  turn over under the pointer.
 - `hermes-footer-*` (2880 × 2194, and 1200 × 1800 for phones): the site footer, cut below the lap, with more of the
   backdrop above so its sky runs up behind the footer's words. Its top row is #331317, the footer's colour, and the
   figure starts 44.3% down (39.7% on phones); `.footer-field` in `frontend/app/globals.css` leaves room for it from

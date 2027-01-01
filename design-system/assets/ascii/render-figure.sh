@@ -18,7 +18,7 @@ python3 "$HERE/figure.py" "$SRC" "$OUT/figure-portrait.png" --crop 600,0,1560,11
 python3 "$HERE/figure.py" "$SRC" "$OUT/footer.png" --crop 0,0,2048,940 --pad-top 620 --width 2880 --font 18 --ground 0.62
 python3 "$HERE/figure.py" "$SRC" "$OUT/footer-portrait.png" --crop 600,0,1560,940 --pad-top 500 --width 1200 --font 22 --ground 0.62
 # The hero's statues: the figure alone, transparent around it, its own ground kept under the characters
-python3 "$HERE/figure.py" "$SRC" "$OUT/statue.png" --crop 560,0,1600,1152 --width 1040 --font 14 --ground 0.55 --alpha
+python3 "$HERE/figure.py" "$SRC" "$OUT/statue.png" --crop 560,0,1600,1152 --width 1040 --font 14 --ground 0.55 --alpha --map "$OUT/map.png"
 # The hills, flattened over their sky, for the brand kit
 python3 "$HERE/land.py" "$HERE/sources/hills-610018.webp" "$OUT/hills-land.png" --sky-out "$OUT/hills-sky.png" \
   --preview "$OUT/hills.png" --width 4096 --font 24 --ground 0.8 --gamma 0.8 --glyph 1.18 --blur 2.0
@@ -39,6 +39,8 @@ const out = process.env.OUT
     await base.clone().avif({ quality: 60, effort: 6 }).toFile(`public/art/hermes-statue-${w}.avif`)
     await base.clone().webp({ quality: 82, alphaQuality: 90, effort: 6 }).toFile(`public/art/hermes-statue-${w}.webp`)
   }
+  // The same figure as light alone, 128 wide, for the hero's lens (components/site/hero-reveal.tsx)
+  await sharp(`${out}/map.png`).webp({ lossless: true, effort: 6 }).toFile("public/art/hermes-statue-map.webp")
   // Share images: 1200 x 630 from the top of the frame, the head kept in
   await sharp(`${out}/figure.png`).resize({ width: 1200 }).extract({ left: 0, top: 0, width: 1200, height: 630 })
     .jpeg({ quality: 86, mozjpeg: true }).toFile("assets/images/hermes-og.jpg")

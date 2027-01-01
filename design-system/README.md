@@ -156,8 +156,8 @@ the page (`.glass-bar`), with a solid fallback; every other surface is one fill 
 - Every picture is ASCII: a source made for Hermes, redrawn as Onest characters in the field's palette (oxblood,
   terracotta, apricot, ivory). From a distance it reads as the picture; up close it is type. Sources, scripts and
   provenance in `assets/ascii`.
-- Two subjects so far: rolling hills at dusk (the hero) and a seated marble Hermes with a caduceus (the hero's faint
-  statues, the footer, the share images, the brand kit).
+- Two subjects so far: rolling hills at dusk (the hero) and a seated marble Hermes with a caduceus (hidden in
+  the hero's sky, the footer, the share images, the brand kit).
 - Never behind numbers, and never in a dialog where someone connects a wallet or signs.
 - A new picture goes through the same scripts before it ships. No photographs, stock, coins or gold.
 - Emails still use a Roman marble of Hermes (`email-hermes.jpg`, The Metropolitan Museum of Art, open access); see
@@ -196,8 +196,9 @@ the page (`.glass-bar`), with a solid fallback; every other surface is one fill 
   bar, the tour's spotlight). All ease out; nothing bounces. `npm run check:tokens` fails on any other `duration-*`.
 - One exception: a blog cover grows to 103.5% inside its frame under the pointer, over 700ms (`motion-picture`,
   `.cover-art` in `globals.css`). Pictures only, never in the app or a money flow.
-- Nothing moves for decoration: no marquee, no scroll reveal, no idle loop. In a money flow, motion only shows
-  progress.
+- Nothing moves for decoration, but for three things on the landing page: the hero's lens, which uncovers Hermes in the
+  sky under the pointer; the row of protocol logos, which passes slowly and stops under the pointer; and the live
+  figures, whose digits turn through characters, never through other digits. In the app and in a money flow, motion only shows progress.
 - A hover changes a colour, a fill or an underline, never a weight, size or padding, so nothing beside it shifts.
 - All motion stops under `prefers-reduced-motion`, including the loading sweep.
 

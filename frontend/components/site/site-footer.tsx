@@ -1,4 +1,3 @@
-import { MarketDataCredit } from "@/components/app/coingecko-credit"
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 
@@ -134,10 +133,7 @@ export function SiteFooter({ wide = false }: { wide?: boolean }) {
                 <p className="m-0">
                   © {new Date().getFullYear()} Hermes. Beta: real funds on Solana mainnet. Rates move, and nothing here is investment advice.
                 </p>
-                <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:gap-x-8">
-                  <TokenAddress addressClassName="hover:text-hero-ivory" />
-                  <MarketDataCredit />
-                </div>
+                <TokenAddress addressClassName="hover:text-hero-ivory" />
               </div>
               <ThemeToggle className="shrink-0 self-start lg:self-auto" />
             </div>

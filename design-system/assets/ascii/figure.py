@@ -58,6 +58,7 @@ def main():
     ap.add_argument("--dither", type=float, default=0.06)
     ap.add_argument("--seed", type=int, default=11)
     ap.add_argument("--alpha", action="store_true", help="only the figure, transparent around it")
+    ap.add_argument("--map", default=None, help="also write the figure's light as a small picture: grey is light, alpha is the figure")
     ap.add_argument("--mirror", action="store_true", help="flip the source left to right")
     ap.add_argument("--pad-top", type=int, default=0, help="source pixels of the backdrop to add above, for more sky")
     ap.add_argument("--fontfile", default=str(Path(__file__).resolve().parents[3] / "frontend/assets/fonts/Onest-600.ttf"))
@@ -102,6 +103,13 @@ def main():
 
     def light(v):
         return max(0.0, min(1.0, (v - lo) / max(1, hi - lo))) ** 0.85
+
+    if args.map:
+        # For the hero's lens, which draws its own characters: the light on the figure and where the figure is
+        size = (128, round(128 * work.height / work.width))
+        lit = Image.new("L", work.size)
+        lit.putdata([round(light(v) * 255) for v in gray.getdata()])
+        Image.merge("LA", (lit.resize(size, Image.BOX), mask.resize(size, Image.BOX))).save(args.map)
 
     # The ground: the field everywhere, and under the figure a darker copy of the marble, softened
     ground = Image.new("RGB", (W, H))

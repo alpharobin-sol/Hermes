@@ -480,7 +480,7 @@ export default async function BrandPage() {
         </ul>
       </Section>
 
-      <Section id="shape" eyebrow="Shape and motion" title="Thin rules, quiet corners, nothing that moves for show.">
+      <Section id="shape" eyebrow="Shape and motion" title="Thin rules, quiet corners, motion with a reason.">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16">
           <div>
             <h3 className="text-title font-semibold">Corners</h3>
@@ -649,7 +649,7 @@ export default async function BrandPage() {
             lines={[
               "Use the files as they are. Scale them, never redraw them.",
               "One Tala per screen, facing what it points to: a route, a number, an alert.",
-              "Keep motion under 300ms, and only while something is live.",
+              "Keep motion in the app under 300ms, and only while something is live.",
             ]}
           />
           <Rules

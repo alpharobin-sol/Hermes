@@ -3,45 +3,11 @@ import Link from "next/link"
 import { ArrowRight, ArrowUpRight, Code2, FileCheck2, KeyRound, Route } from "lucide-react"
 
 import type { YieldRoute } from "@/lib/api/yield-api"
-import { isTopRated, routePaused } from "@/lib/top-rated"
 
-// Three landing sections that say what Hermes is as a company would: how much it covers, in live numbers; how it
-// treats your funds; and how other apps can use its judgement. Every figure comes from the live routes or the code;
-// none is Hermes's own deposits, and none is rounded up.
+// Two landing sections that say what Hermes is as a company would: how it treats your funds, and how other apps can use
+// its judgement. Every figure comes from the live routes or the code.
 
 const REPO = "https://github.com/alpharobin-sol/Hermes"
-
-function usd(value: number): string {
-  if (value >= 1e9) return `$${(value / 1e9).toFixed(1)}B`
-  if (value >= 1e6) return `$${Math.round(value / 1e6)}M`
-  return `$${Math.round(value).toLocaleString("en-US")}`
-}
-
-// Under the protocols' logos: how many routes and protocols, and what sits in them. "In the routes compared" is the
-// protocols' deposits, read live, never Hermes's.
-export function StatsBand({ routes }: { routes: YieldRoute[] }) {
-  const live = routes.filter((route) => route.status !== "delisted")
-  const protocols = new Set(live.map((route) => route.protocol)).size
-  const topRated = live.filter((route) => isTopRated(route) && !routePaused(route)).length
-  const held = live.reduce((sum, route) => sum + (Number.isFinite(route.tvl) ? route.tvl : 0), 0)
-  const stats: { value: string; label: string }[] = [
-    { value: String(live.length), label: "routes compared, read live" },
-    { value: String(protocols), label: "protocols on Solana" },
-    { value: String(topRated), label: "top rated today, scored 80 or more at low risk" },
-    { value: usd(held), label: "deposited across those routes, by the protocols" },
-  ]
-  return (
-    <dl className="m-0 mt-12 grid grid-cols-2 gap-px overflow-hidden rounded-card border border-border bg-border md:mt-16 lg:grid-cols-4">
-      {stats.map((stat) => (
-        <div key={stat.label} className="flex flex-col gap-2 bg-background px-5 py-6 md:px-6 md:py-7">
-          <dt className="sr-only">{stat.label}</dt>
-          <dd className="figure m-0 text-display-sm font-semibold tracking-tight md:text-display">{stat.value}</dd>
-          <dd className="m-0 max-w-[220px] text-small text-muted-foreground">{stat.label}</dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
 
 const TRUST: { icon: React.ElementType; title: string; body: string }[] = [
   {
