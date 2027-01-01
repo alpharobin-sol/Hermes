@@ -110,6 +110,7 @@
   --motion-hover: 150ms;
   --motion-fade: 200ms;
   --motion-travel: 250ms;
+  --motion-picture: 700ms;
   --ease: cubic-bezier(0, 0, 0.2, 1);
   --font-display: "Source Serif 4 Display", "Source Serif 4", Georgia, serif;
   --font-sans: Onest, ui-sans-serif, system-ui, sans-serif;

@@ -221,6 +221,18 @@ const VIEWS_ROW: ViewArt[] = [
   { name: "column-parchment", width: 800, height: 1600, caption: "The column", alt: "A single column drawn in ink characters on parchment" },
 ]
 
+// The catalogue of covers the blog wears (public/art/covers, from design-system/assets/ascii/render-covers.sh)
+const COVERS: { name: string; caption: string; alt: string }[] = [
+  { name: "ship-oxblood", caption: "Ship: money on the move", alt: "A Greek ship under sail, drawn in characters on oxblood" },
+  { name: "sandal-ink", caption: "Winged sandal: speed", alt: "Hermes's feet in winged sandals, drawn in ivory characters on ink" },
+  { name: "scales-oxblood", caption: "Scales: weighing two things", alt: "A balance scale, drawn in characters on oxblood" },
+  { name: "owl-ink", caption: "Owl: judgement", alt: "The owl of Athena, drawn in ivory characters on ink" },
+  { name: "olive-parchment", caption: "Olive tree: slow growth", alt: "An old olive tree, drawn in ink characters on parchment" },
+  { name: "amphorae-oxblood", caption: "Amphorae: what is stored", alt: "Three Greek jars, drawn in characters on oxblood" },
+  { name: "coins-ink", caption: "Drachmas: rates and returns", alt: "Stacks of Greek coins, drawn in ivory characters on ink" },
+  { name: "columns-parchment", caption: "Broken columns: risk", alt: "A row of columns, some broken, drawn in ink characters on parchment" },
+]
+
 function View({ name, width, height, caption, alt }: ViewArt) {
   return (
     <figure className="m-0 flex flex-col gap-2">
@@ -504,7 +516,7 @@ export default async function BrandPage() {
 
       <Section id="imagery" eyebrow="Imagery" title="Everything drawn in characters.">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-16">
-          <figure className="m-0 overflow-hidden rounded-card border border-border">
+          <figure className="m-0 self-start overflow-hidden rounded-card border border-border">
             <Image src="/brand/kit/art/hermes-figure.jpg" alt="A marble Hermes in a winged cap, drawn in coloured characters on an oxblood field" width={2048} height={1152} sizes="(min-width: 1024px) 720px, 100vw" className="h-auto w-full" />
           </figure>
           <div className="flex flex-col gap-4">
@@ -528,7 +540,8 @@ export default async function BrandPage() {
             </ul>
             <p className="text-small text-muted-foreground">
               The hills and the seated Hermes were made with Z-Image-Turbo (Apache-2.0) from a text prompt alone, no
-              reference image, on 7 December 2026; the bust is cut from the seated Hermes. The temple, the sun and the
+              reference image, on 7 December 2026, and the catalogue&apos;s eight the same way on 1 January 2027; the bust is
+              cut from the seated Hermes. The temple, the sun and the
               column are drawn in code. Prompts, seeds and the renderers are in design-system/assets/ascii.
             </p>
           </div>
@@ -543,6 +556,22 @@ export default async function BrandPage() {
             {VIEWS_ROW.map((view) => (
               <View key={view.name} {...view} />
             ))}
+          </div>
+          <div className="mt-8">
+            <h3 className="text-title font-semibold">The catalogue</h3>
+            <p className="mt-2 max-w-[68ch] text-body text-muted-foreground">
+              Eight subjects from the same world, each with one meaning. A post takes the one that says what it is about.
+            </p>
+            <ul className="m-0 mt-6 grid list-none grid-cols-2 gap-x-4 gap-y-6 p-0 lg:grid-cols-4">
+              {COVERS.map((cover) => (
+                <li key={cover.name}>
+                  <div className="overflow-hidden rounded-card border border-border">
+                    <Image src={`/art/covers/${cover.name}.webp`} alt={cover.alt} width={1920} height={1080} sizes="(min-width: 1024px) 25vw, 50vw" className="h-auto w-full" />
+                  </div>
+                  <p className="mt-2 text-small text-muted-foreground">{cover.caption}</p>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </Section>

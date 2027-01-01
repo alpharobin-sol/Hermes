@@ -1,0 +1,669 @@
+date,route_id,route,token,kind,apy_percent,deposits,safety_score_low
+2026-10-23,jito,JitoSOL,SOL,staking,4.769,10420574,99
+2026-10-23,marinade,mSOL,SOL,staking,5.542,2241941,92
+2026-10-23,jupiter,jupSOL,SOL,staking,5.5,5242274,86
+2026-10-23,helius,hSOL,SOL,staking,4.938,964196,76
+2026-10-23,sanctum-infinity,INF,SOL,staking,5.378,1929986,82
+2026-10-23,kamino-sol,Kamino Lend SOL,SOL,lending,4.092,2446349,85
+2026-10-23,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.83,212720,61
+2026-10-23,kamino-usdc,Kamino Lend USDC,USDC,lending,4.6,132527563,58
+2026-10-23,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,7.28,473119578,67
+2026-10-24,jito,JitoSOL,SOL,staking,4.823,10420609,98
+2026-10-24,marinade,mSOL,SOL,staking,4.743,2241941,92
+2026-10-24,jupiter,jupSOL,SOL,staking,5.497,5242252,75
+2026-10-24,helius,hSOL,SOL,staking,4.934,964218,66
+2026-10-24,sanctum-infinity,INF,SOL,staking,5.379,1930063,82
+2026-10-24,kamino-sol,Kamino Lend SOL,SOL,lending,5.359,2397644,79
+2026-10-24,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.83,213226,61
+2026-10-24,kamino-usdc,Kamino Lend USDC,USDC,lending,4.374,131883386,57
+2026-10-24,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.97,494436094,67
+2026-10-25,jito,JitoSOL,SOL,staking,4.788,10422552,99
+2026-10-25,marinade,mSOL,SOL,staking,5.046,2239024,92
+2026-10-25,jupiter,jupSOL,SOL,staking,5.173,5240122,76
+2026-10-25,helius,hSOL,SOL,staking,4.896,964316,66
+2026-10-25,sanctum-infinity,INF,SOL,staking,3.637,1929262,82
+2026-10-25,kamino-sol,Kamino Lend SOL,SOL,lending,5.226,2402367,81
+2026-10-25,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.84,213941,61
+2026-10-25,kamino-usdc,Kamino Lend USDC,USDC,lending,4.367,131811253,57
+2026-10-25,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.56,496470855,66
+2026-10-25,project0-usdc,Project 0 USDC,USDC,lending,9.894,7833186,
+2026-10-26,jito,JitoSOL,SOL,staking,4.786,10423259,99
+2026-10-26,marinade,mSOL,SOL,staking,5.046,2248909,92
+2026-10-26,jupiter,jupSOL,SOL,staking,5.076,5238941,75
+2026-10-26,helius,hSOL,SOL,staking,4.789,964437,66
+2026-10-26,sanctum-infinity,INF,SOL,staking,4.387,1924489,82
+2026-10-26,kamino-sol,Kamino Lend SOL,SOL,lending,5.201,2403108,81
+2026-10-26,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.884,214073,61
+2026-10-26,kamino-usdc,Kamino Lend USDC,USDC,lending,4.409,131466142,57
+2026-10-26,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,5.538,486223639,66
+2026-10-26,project0-usdc,Project 0 USDC,USDC,lending,8.735,7948322,
+2026-10-27,jito,JitoSOL,SOL,staking,4.737,10410659,99
+2026-10-27,marinade,mSOL,SOL,staking,5.035,2246840,92
+2026-10-27,jupiter,jupSOL,SOL,staking,5.082,5238007,75
+2026-10-27,helius,hSOL,SOL,staking,4.884,964519,41
+2026-10-27,sanctum-infinity,INF,SOL,staking,4.648,1924635,82
+2026-10-27,kamino-sol,Kamino Lend SOL,SOL,lending,5.0,2408529,81
+2026-10-27,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.863,213627,61
+2026-10-27,kamino-usdc,Kamino Lend USDC,USDC,lending,4.322,132701002,57
+2026-10-27,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,5.222,490833268,68
+2026-10-27,project0-usdc,Project 0 USDC,USDC,lending,9.667,7869945,
+2026-10-28,jito,JitoSOL,SOL,staking,4.861,10412585,99
+2026-10-28,marinade,mSOL,SOL,staking,5.002,2256939,67
+2026-10-28,jupiter,jupSOL,SOL,staking,5.109,5237156,76
+2026-10-28,helius,hSOL,SOL,staking,4.879,964885,66
+2026-10-28,sanctum-infinity,INF,SOL,staking,4.781,1926431,57
+2026-10-28,kamino-sol,Kamino Lend SOL,SOL,lending,4.957,2408990,76
+2026-10-28,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.78,213752,61
+2026-10-28,kamino-usdc,Kamino Lend USDC,USDC,lending,4.336,133271719,81
+2026-10-28,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,5.169,491370436,71
+2026-10-28,project0-usdc,Project 0 USDC,USDC,lending,9.419,7902530,
+2026-10-29,jito,JitoSOL,SOL,staking,4.897,10415374,99
+2026-10-29,marinade,mSOL,SOL,staking,4.999,2257251,67
+2026-10-29,jupiter,jupSOL,SOL,staking,5.099,5219612,75
+2026-10-29,helius,hSOL,SOL,staking,5.095,963183,66
+2026-10-29,sanctum-infinity,INF,SOL,staking,4.958,1929398,57
+2026-10-29,kamino-sol,Kamino Lend SOL,SOL,lending,4.748,2411717,76
+2026-10-29,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.759,213921,61
+2026-10-29,kamino-usdc,Kamino Lend USDC,USDC,lending,4.408,133018575,57
+2026-10-29,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,6.141,479008931,44
+2026-10-29,project0-usdc,Project 0 USDC,USDC,lending,8.863,7942222,
+2026-10-30,jito,JitoSOL,SOL,staking,4.944,10363589,99
+2026-10-30,marinade,mSOL,SOL,staking,5.066,2257243,67
+2026-10-30,jupiter,jupSOL,SOL,staking,5.121,5150253,50
+2026-10-30,helius,hSOL,SOL,staking,5.067,963213,66
+2026-10-30,sanctum-infinity,INF,SOL,staking,5.056,1929349,57
+2026-10-30,kamino-sol,Kamino Lend SOL,SOL,lending,6.925,2352710,77
+2026-10-30,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,4.123,209136,61
+2026-10-30,kamino-usdc,Kamino Lend USDC,USDC,lending,20.307,118074564,55
+2026-10-30,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,14.993,419661940,42
+2026-10-30,project0-usdc,Project 0 USDC,USDC,lending,14.152,7683366,
+2026-10-31,jito,JitoSOL,SOL,staking,4.757,10343644,99
+2026-10-31,marinade,mSOL,SOL,staking,5.055,2258696,67
+2026-10-31,jupiter,jupSOL,SOL,staking,5.116,5118485,75
+2026-10-31,helius,hSOL,SOL,staking,5.028,963348,41
+2026-10-31,sanctum-infinity,INF,SOL,staking,5.037,1928031,57
+2026-10-31,kamino-sol,Kamino Lend SOL,SOL,lending,3.719,2442007,84
+2026-10-31,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,4.133,209587,62
+2026-10-31,kamino-usdc,Kamino Lend USDC,USDC,lending,3.941,135280580,82
+2026-10-31,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,7.026,443038493,62
+2026-10-31,project0-usdc,Project 0 USDC,USDC,lending,13.67,7647688,
+2026-11-01,jito,JitoSOL,SOL,staking,4.85,10317106,99
+2026-11-01,marinade,mSOL,SOL,staking,5.091,2257507,92
+2026-11-01,jupiter,jupSOL,SOL,staking,5.058,5077203,75
+2026-11-01,helius,hSOL,SOL,staking,5.016,963328,66
+2026-11-01,sanctum-infinity,INF,SOL,staking,5.078,1927300,57
+2026-11-01,kamino-sol,Kamino Lend SOL,SOL,lending,3.707,2442094,86
+2026-11-01,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.977,210114,62
+2026-11-01,kamino-usdc,Kamino Lend USDC,USDC,lending,4.061,134523022,83
+2026-11-01,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,6.972,442327815,62
+2026-11-01,project0-usdc,Project 0 USDC,USDC,lending,11.322,7670529,
+2026-11-02,jito,JitoSOL,SOL,staking,4.727,10312310,99
+2026-11-02,marinade,mSOL,SOL,staking,5.13,2256618,91
+2026-11-02,jupiter,jupSOL,SOL,staking,5.109,5075479,75
+2026-11-02,helius,hSOL,SOL,staking,5.005,963529,66
+2026-11-02,sanctum-infinity,INF,SOL,staking,5.063,1927178,82
+2026-11-02,kamino-sol,Kamino Lend SOL,SOL,lending,3.751,2435836,85
+2026-11-02,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.894,227376,62
+2026-11-02,kamino-usdc,Kamino Lend USDC,USDC,lending,4.093,134348425,82
+2026-11-02,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,6.162,448638950,62
+2026-11-02,project0-usdc,Project 0 USDC,USDC,lending,8.01,7900181,
+2026-11-03,jito,JitoSOL,SOL,staking,4.917,10306895,99
+2026-11-03,marinade,mSOL,SOL,staking,5.123,2256940,91
+2026-11-03,jupiter,jupSOL,SOL,staking,5.055,5056196,75
+2026-11-03,helius,hSOL,SOL,staking,5.013,963535,66
+2026-11-03,sanctum-infinity,INF,SOL,staking,5.203,1924451,57
+2026-11-03,kamino-sol,Kamino Lend SOL,SOL,lending,4.136,2419305,84
+2026-11-03,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.821,242273,62
+2026-11-03,kamino-usdc,Kamino Lend USDC,USDC,lending,2.928,161817835,84
+2026-11-03,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,5.406,470092799,68
+2026-11-03,project0-usdc,Project 0 USDC,USDC,lending,8.613,7702608,
+2026-11-04,jito,JitoSOL,SOL,staking,4.786,10309500,98
+2026-11-04,marinade,mSOL,SOL,staking,5.123,2257263,91
+2026-11-04,jupiter,jupSOL,SOL,staking,4.996,5065527,75
+2026-11-04,helius,hSOL,SOL,staking,5.184,962995,66
+2026-11-04,sanctum-infinity,INF,SOL,staking,5.303,1908398,56
+2026-11-04,kamino-sol,Kamino Lend SOL,SOL,lending,3.774,2438165,86
+2026-11-04,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.78,238412,62
+2026-11-04,kamino-usdc,Kamino Lend USDC,USDC,lending,3.09,161414357,84
+2026-11-04,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,5.538,467953377,66
+2026-11-04,project0-usdc,Project 0 USDC,USDC,lending,11.964,7602578,
+2026-11-05,jito,JitoSOL,SOL,staking,4.891,10354480,98
+2026-11-05,marinade,mSOL,SOL,staking,5.032,2257268,91
+2026-11-05,jupiter,jupSOL,SOL,staking,5.013,5068343,75
+2026-11-05,helius,hSOL,SOL,staking,5.207,962995,41
+2026-11-05,sanctum-infinity,INF,SOL,staking,5.437,1891266,57
+2026-11-05,kamino-sol,Kamino Lend SOL,SOL,lending,3.678,2460977,83
+2026-11-05,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.697,236825,62
+2026-11-05,kamino-usdc,Kamino Lend USDC,USDC,lending,3.332,160600982,84
+2026-11-05,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,6.014,465539765,64
+2026-11-05,project0-usdc,Project 0 USDC,USDC,lending,9.699,7688546,
+2026-11-06,jito,JitoSOL,SOL,staking,4.904,10265730,99
+2026-11-06,marinade,mSOL,SOL,staking,5.038,2257711,91
+2026-11-06,jupiter,jupSOL,SOL,staking,5.025,5068873,75
+2026-11-06,helius,hSOL,SOL,staking,5.206,962920,66
+2026-11-06,sanctum-infinity,INF,SOL,staking,5.474,1884630,81
+2026-11-06,kamino-sol,Kamino Lend SOL,SOL,lending,4.406,2407038,84
+2026-11-06,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.738,237919,62
+2026-11-06,kamino-usdc,Kamino Lend USDC,USDC,lending,3.58,152191740,78
+2026-11-06,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,5.19,473302102,65
+2026-11-06,project0-usdc,Project 0 USDC,USDC,lending,10.007,7664162,
+2026-11-07,jito,JitoSOL,SOL,staking,4.919,10268750,98
+2026-11-07,marinade,mSOL,SOL,staking,5.114,2258026,91
+2026-11-07,jupiter,jupSOL,SOL,staking,5.071,5100656,75
+2026-11-07,helius,hSOL,SOL,staking,5.206,965258,66
+2026-11-07,sanctum-infinity,INF,SOL,staking,5.476,1884418,81
+2026-11-07,kamino-sol,Kamino Lend SOL,SOL,lending,4.223,2413153,84
+2026-11-07,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.759,267041,63
+2026-11-07,kamino-usdc,Kamino Lend USDC,USDC,lending,3.869,147659843,78
+2026-11-07,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.928,477989194,70
+2026-11-07,project0-usdc,Project 0 USDC,USDC,lending,10.468,7606366,
+2026-11-08,jito,JitoSOL,SOL,staking,4.943,10194004,98
+2026-11-08,marinade,mSOL,SOL,staking,5.011,2258383,91
+2026-11-08,jupiter,jupSOL,SOL,staking,5.026,5100046,50
+2026-11-08,helius,hSOL,SOL,staking,5.21,964303,65
+2026-11-08,sanctum-infinity,INF,SOL,staking,5.46,1883597,81
+2026-11-08,kamino-sol,Kamino Lend SOL,SOL,lending,4.138,2415969,83
+2026-11-08,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.759,266412,63
+2026-11-08,kamino-usdc,Kamino Lend USDC,USDC,lending,3.891,146801218,78
+2026-11-08,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.728,480718412,70
+2026-11-08,project0-usdc,Project 0 USDC,USDC,lending,8.172,7665631,56
+2026-11-09,jito,JitoSOL,SOL,staking,4.947,10198172,98
+2026-11-09,marinade,mSOL,SOL,staking,5.105,2258778,91
+2026-11-09,jupiter,jupSOL,SOL,staking,5.097,5100816,74
+2026-11-09,helius,hSOL,SOL,staking,5.113,964164,65
+2026-11-09,sanctum-infinity,INF,SOL,staking,5.468,1882985,65
+2026-11-09,kamino-sol,Kamino Lend SOL,SOL,lending,4.398,2404265,82
+2026-11-09,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.769,274203,63
+2026-11-09,kamino-usdc,Kamino Lend USDC,USDC,lending,3.912,145864116,77
+2026-11-09,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.786,478664619,70
+2026-11-09,project0-usdc,Project 0 USDC,USDC,lending,8.06,7639802,56
+2026-11-10,jito,JitoSOL,SOL,staking,4.746,10230383,98
+2026-11-10,marinade,mSOL,SOL,staking,5.09,2259109,91
+2026-11-10,jupiter,jupSOL,SOL,staking,5.097,5109892,74
+2026-11-10,helius,hSOL,SOL,staking,5.126,964185,65
+2026-11-10,sanctum-infinity,INF,SOL,staking,5.469,1877510,81
+2026-11-10,kamino-sol,Kamino Lend SOL,SOL,lending,4.265,2409770,83
+2026-11-10,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.728,276458,62
+2026-11-10,kamino-usdc,Kamino Lend USDC,USDC,lending,3.976,144671124,55
+2026-11-10,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.76,476759279,70
+2026-11-10,project0-usdc,Project 0 USDC,USDC,lending,9.79,7483727,52
+2026-11-11,jito,JitoSOL,SOL,staking,4.63,10235866,98
+2026-11-11,marinade,mSOL,SOL,staking,5.07,2259415,91
+2026-11-11,jupiter,jupSOL,SOL,staking,5.066,5113461,74
+2026-11-11,helius,hSOL,SOL,staking,5.121,968685,65
+2026-11-11,sanctum-infinity,INF,SOL,staking,5.519,1875881,56
+2026-11-11,kamino-sol,Kamino Lend SOL,SOL,lending,4.197,2412565,83
+2026-11-11,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.832,280639,63
+2026-11-11,kamino-usdc,Kamino Lend USDC,USDC,lending,3.932,144589274,73
+2026-11-11,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.561,476211310,70
+2026-11-11,project0-usdc,Project 0 USDC,USDC,lending,9.956,7478837,52
+2026-11-12,jito,JitoSOL,SOL,staking,4.923,10227959,98
+2026-11-12,marinade,mSOL,SOL,staking,5.103,2259760,91
+2026-11-12,jupiter,jupSOL,SOL,staking,5.058,5114574,74
+2026-11-12,helius,hSOL,SOL,staking,5.109,966053,65
+2026-11-12,sanctum-infinity,INF,SOL,staking,5.561,1876973,81
+2026-11-12,kamino-sol,Kamino Lend SOL,SOL,lending,4.292,2408871,82
+2026-11-12,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.956,280770,62
+2026-11-12,kamino-usdc,Kamino Lend USDC,USDC,lending,3.87,144549352,73
+2026-11-12,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.77,473126502,70
+2026-11-12,project0-usdc,Project 0 USDC,USDC,lending,9.782,7530789,54
+2026-11-13,jito,JitoSOL,SOL,staking,4.663,10210530,98
+2026-11-13,marinade,mSOL,SOL,staking,5.107,2260336,91
+2026-11-13,jupiter,jupSOL,SOL,staking,5.065,5117968,74
+2026-11-13,helius,hSOL,SOL,staking,5.1,970089,65
+2026-11-13,sanctum-infinity,INF,SOL,staking,5.557,1874308,81
+2026-11-13,kamino-sol,Kamino Lend SOL,SOL,lending,4.653,2394896,80
+2026-11-13,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.884,284754,62
+2026-11-13,kamino-usdc,Kamino Lend USDC,USDC,lending,3.815,177289330,75
+2026-11-13,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.279,480416991,70
+2026-11-13,project0-usdc,Project 0 USDC,USDC,lending,7.652,7629855,57
+2026-11-14,jito,JitoSOL,SOL,staking,4.863,10195930,97
+2026-11-14,marinade,mSOL,SOL,staking,5.107,2261425,65
+2026-11-14,jupiter,jupSOL,SOL,staking,5.091,5123497,73
+2026-11-14,helius,hSOL,SOL,staking,5.046,1091447,65
+2026-11-14,sanctum-infinity,INF,SOL,staking,5.535,1877639,56
+2026-11-14,kamino-sol,Kamino Lend SOL,SOL,lending,3.767,2438154,82
+2026-11-14,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.852,280817,62
+2026-11-14,kamino-usdc,Kamino Lend USDC,USDC,lending,3.702,177980199,75
+2026-11-14,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,3.967,492174480,70
+2026-11-14,project0-usdc,Project 0 USDC,USDC,lending,6.791,7643285,56
+2026-11-15,jito,JitoSOL,SOL,staking,4.908,10138988,97
+2026-11-15,marinade,mSOL,SOL,staking,5.214,2262138,65
+2026-11-15,jupiter,jupSOL,SOL,staking,5.151,5179064,73
+2026-11-15,helius,hSOL,SOL,staking,4.866,1081302,65
+2026-11-15,sanctum-infinity,INF,SOL,staking,5.503,1877884,56
+2026-11-15,kamino-sol,Kamino Lend SOL,SOL,lending,4.475,2404171,80
+2026-11-15,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.821,281656,62
+2026-11-15,kamino-usdc,Kamino Lend USDC,USDC,lending,3.458,178458393,75
+2026-11-15,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,3.842,480577436,70
+2026-11-15,project0-usdc,Project 0 USDC,USDC,lending,7.104,7086393,58
+2026-11-16,jito,JitoSOL,SOL,staking,4.915,10133694,97
+2026-11-16,marinade,mSOL,SOL,staking,5.224,2261452,65
+2026-11-16,jupiter,jupSOL,SOL,staking,5.21,5161583,73
+2026-11-16,helius,hSOL,SOL,staking,4.872,1082952,65
+2026-11-16,sanctum-infinity,INF,SOL,staking,5.385,1877862,56
+2026-11-16,kamino-sol,Kamino Lend SOL,SOL,lending,3.754,2442091,84
+2026-11-16,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.78,281958,62
+2026-11-16,kamino-usdc,Kamino Lend USDC,USDC,lending,3.478,178420501,75
+2026-11-16,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.488,454840334,70
+2026-11-16,project0-usdc,Project 0 USDC,USDC,lending,7.348,7052966,58
+2026-11-17,jito,JitoSOL,SOL,staking,4.875,10131780,97
+2026-11-17,marinade,mSOL,SOL,staking,5.241,2207078,90
+2026-11-17,jupiter,jupSOL,SOL,staking,5.214,5155530,74
+2026-11-17,helius,hSOL,SOL,staking,4.869,1017223,65
+2026-11-17,sanctum-infinity,INF,SOL,staking,5.452,1878854,56
+2026-11-17,kamino-sol,Kamino Lend SOL,SOL,lending,3.735,2446052,85
+2026-11-17,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.728,283812,62
+2026-11-17,kamino-usdc,Kamino Lend USDC,USDC,lending,3.465,178876084,75
+2026-11-17,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.206,464854863,70
+2026-11-17,project0-usdc,Project 0 USDC,USDC,lending,7.33,7054040,58
+2026-11-18,jito,JitoSOL,SOL,staking,4.808,10130650,97
+2026-11-18,marinade,mSOL,SOL,staking,5.241,2207324,65
+2026-11-18,jupiter,jupSOL,SOL,staking,5.203,5111680,74
+2026-11-18,helius,hSOL,SOL,staking,4.854,1017236,65
+2026-11-18,sanctum-infinity,INF,SOL,staking,5.484,1880410,56
+2026-11-18,kamino-sol,Kamino Lend SOL,SOL,lending,3.718,2450721,85
+2026-11-18,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.655,284558,62
+2026-11-18,kamino-usdc,Kamino Lend USDC,USDC,lending,3.301,183402428,75
+2026-11-18,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.928,456223258,70
+2026-11-18,project0-usdc,Project 0 USDC,USDC,lending,7.236,7063336,58
+2026-11-19,jito,JitoSOL,SOL,staking,5.115,10058269,96
+2026-11-19,marinade,mSOL,SOL,staking,5.103,2207637,90
+2026-11-19,jupiter,jupSOL,SOL,staking,5.235,5109598,74
+2026-11-19,helius,hSOL,SOL,staking,4.86,1011422,65
+2026-11-19,sanctum-infinity,INF,SOL,staking,5.494,1880342,81
+2026-11-19,kamino-sol,Kamino Lend SOL,SOL,lending,3.682,2458084,85
+2026-11-19,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.666,282669,62
+2026-11-19,kamino-usdc,Kamino Lend USDC,USDC,lending,3.533,184122122,75
+2026-11-19,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,5.127,453961686,69
+2026-11-19,project0-usdc,Project 0 USDC,USDC,lending,7.594,6987806,46
+2026-11-20,jito,JitoSOL,SOL,staking,5.123,10060001,96
+2026-11-20,marinade,mSOL,SOL,staking,5.282,2208210,90
+2026-11-20,jupiter,jupSOL,SOL,staking,5.25,5109505,73
+2026-11-20,helius,hSOL,SOL,staking,4.949,1012007,64
+2026-11-20,sanctum-infinity,INF,SOL,staking,5.455,1880122,81
+2026-11-20,kamino-sol,Kamino Lend SOL,SOL,lending,3.574,2483551,84
+2026-11-20,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.666,285323,62
+2026-11-20,kamino-usdc,Kamino Lend USDC,USDC,lending,3.597,181649169,75
+2026-11-20,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.091,474629179,70
+2026-11-20,project0-usdc,Project 0 USDC,USDC,lending,9.542,6784231,47
+2026-11-21,jito,JitoSOL,SOL,staking,4.97,10077321,96
+2026-11-21,marinade,mSOL,SOL,staking,5.156,2209009,89
+2026-11-21,jupiter,jupSOL,SOL,staking,5.251,5160016,73
+2026-11-21,helius,hSOL,SOL,staking,4.962,1021957,64
+2026-11-21,sanctum-infinity,INF,SOL,staking,5.464,1870007,81
+2026-11-21,kamino-sol,Kamino Lend SOL,SOL,lending,3.535,2491294,84
+2026-11-21,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.624,286434,61
+2026-11-21,kamino-usdc,Kamino Lend USDC,USDC,lending,3.221,181279037,75
+2026-11-21,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.133,466005235,70
+2026-11-21,project0-usdc,Project 0 USDC,USDC,lending,7.136,6768028,55
+2026-11-22,jito,JitoSOL,SOL,staking,4.892,10081876,96
+2026-11-22,marinade,mSOL,SOL,staking,5.219,2210836,90
+2026-11-22,jupiter,jupSOL,SOL,staking,5.255,5149601,73
+2026-11-22,helius,hSOL,SOL,staking,4.956,1026670,64
+2026-11-22,sanctum-infinity,INF,SOL,staking,5.403,1870748,81
+2026-11-22,kamino-sol,Kamino Lend SOL,SOL,lending,3.595,2475243,84
+2026-11-22,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.603,286851,62
+2026-11-22,kamino-usdc,Kamino Lend USDC,USDC,lending,3.219,181278953,75
+2026-11-22,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.123,466698864,70
+2026-11-22,project0-usdc,Project 0 USDC,USDC,lending,6.459,6891381,57
+2026-11-23,jito,JitoSOL,SOL,staking,4.908,10078434,96
+2026-11-23,marinade,mSOL,SOL,staking,5.262,2211144,90
+2026-11-23,jupiter,jupSOL,SOL,staking,5.258,5193497,73
+2026-11-23,helius,hSOL,SOL,staking,4.955,992303,65
+2026-11-23,sanctum-infinity,INF,SOL,staking,5.393,1867142,81
+2026-11-23,kamino-sol,Kamino Lend SOL,SOL,lending,3.582,2480429,84
+2026-11-23,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.738,286716,62
+2026-11-23,kamino-usdc,Kamino Lend USDC,USDC,lending,3.222,181361365,75
+2026-11-23,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.133,466599733,70
+2026-11-23,project0-usdc,Project 0 USDC,USDC,lending,6.682,6907482,56
+2026-11-24,jito,JitoSOL,SOL,staking,4.873,10085193,96
+2026-11-24,marinade,mSOL,SOL,staking,5.1,2211462,90
+2026-11-24,jupiter,jupSOL,SOL,staking,5.264,5197844,73
+2026-11-24,helius,hSOL,SOL,staking,4.954,991240,64
+2026-11-24,sanctum-infinity,INF,SOL,staking,5.374,1865501,81
+2026-11-24,kamino-sol,Kamino Lend SOL,SOL,lending,3.407,2523713,85
+2026-11-24,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.707,287357,62
+2026-11-24,kamino-usdc,Kamino Lend USDC,USDC,lending,4.131,162832192,75
+2026-11-24,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.498,460529732,70
+2026-11-24,project0-usdc,Project 0 USDC,USDC,lending,6.904,6915767,56
+2026-11-25,jito,JitoSOL,SOL,staking,5.016,10088909,96
+2026-11-25,marinade,mSOL,SOL,staking,5.135,2211253,90
+2026-11-25,jupiter,jupSOL,SOL,staking,5.259,5255314,73
+2026-11-25,helius,hSOL,SOL,staking,5.025,990553,36
+2026-11-25,sanctum-infinity,INF,SOL,staking,5.333,1866259,56
+2026-11-25,kamino-sol,Kamino Lend SOL,SOL,lending,3.397,2525773,85
+2026-11-25,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.738,284636,61
+2026-11-25,kamino-usdc,Kamino Lend USDC,USDC,lending,4.172,163165435,75
+2026-11-25,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.519,456608723,70
+2026-11-25,project0-usdc,Project 0 USDC,USDC,lending,6.653,6980310,58
+2026-11-26,jito,JitoSOL,SOL,staking,4.731,10077853,96
+2026-11-26,marinade,mSOL,SOL,staking,5.142,2211563,90
+2026-11-26,jupiter,jupSOL,SOL,staking,5.269,5253860,74
+2026-11-26,helius,hSOL,SOL,staking,5.045,578223,37
+2026-11-26,sanctum-infinity,INF,SOL,staking,5.324,1870262,81
+2026-11-26,kamino-sol,Kamino Lend SOL,SOL,lending,3.448,2514613,86
+2026-11-26,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.717,286225,62
+2026-11-26,kamino-usdc,Kamino Lend USDC,USDC,lending,4.151,163132038,75
+2026-11-26,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.456,457550076,70
+2026-11-26,project0-usdc,Project 0 USDC,USDC,lending,5.544,6888765,64
+2026-11-27,jito,JitoSOL,SOL,staking,4.74,10084850,96
+2026-11-27,marinade,mSOL,SOL,staking,5.185,2211913,90
+2026-11-27,jupiter,jupSOL,SOL,staking,5.264,5257806,74
+2026-11-27,helius,hSOL,SOL,staking,5.06,586520,37
+2026-11-27,sanctum-infinity,INF,SOL,staking,5.274,1870398,81
+2026-11-27,kamino-sol,Kamino Lend SOL,SOL,lending,3.483,2507731,86
+2026-11-27,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.645,306758,62
+2026-11-27,kamino-usdc,Kamino Lend USDC,USDC,lending,4.09,164004235,75
+2026-11-27,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.812,456177760,74
+2026-11-27,project0-usdc,Project 0 USDC,USDC,lending,5.725,6909603,57
+2026-11-28,jito,JitoSOL,SOL,staking,4.851,10079701,96
+2026-11-28,marinade,mSOL,SOL,staking,5.188,2212228,90
+2026-11-28,jupiter,jupSOL,SOL,staking,5.281,5269729,74
+2026-11-28,helius,hSOL,SOL,staking,5.091,585600,37
+2026-11-28,sanctum-infinity,INF,SOL,staking,5.187,1869865,56
+2026-11-28,kamino-sol,Kamino Lend SOL,SOL,lending,3.51,2508101,86
+2026-11-28,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.697,306724,62
+2026-11-28,kamino-usdc,Kamino Lend USDC,USDC,lending,4.096,163912652,75
+2026-11-28,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.352,460432362,74
+2026-11-28,project0-usdc,Project 0 USDC,USDC,lending,6.126,6853342,61
+2026-11-29,jito,JitoSOL,SOL,staking,4.951,10083979,95
+2026-11-29,marinade,mSOL,SOL,staking,5.229,2212644,67
+2026-11-29,jupiter,jupSOL,SOL,staking,5.276,5299558,74
+2026-11-29,helius,hSOL,SOL,staking,5.116,585314,37
+2026-11-29,sanctum-infinity,INF,SOL,staking,5.191,1870085,56
+2026-11-29,kamino-sol,Kamino Lend SOL,SOL,lending,3.405,2535882,86
+2026-11-29,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.697,305642,62
+2026-11-29,kamino-usdc,Kamino Lend USDC,USDC,lending,4.157,164241036,75
+2026-11-29,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.289,458772445,79
+2026-11-29,project0-usdc,Project 0 USDC,USDC,lending,6.096,6851981,62
+2026-11-30,jito,JitoSOL,SOL,staking,4.949,10098866,95
+2026-11-30,marinade,mSOL,SOL,staking,5.242,2214075,90
+2026-11-30,jupiter,jupSOL,SOL,staking,5.268,5300477,74
+2026-11-30,helius,hSOL,SOL,staking,5.109,585629,37
+2026-11-30,sanctum-infinity,INF,SOL,staking,5.178,1868503,81
+2026-11-30,kamino-sol,Kamino Lend SOL,SOL,lending,3.407,2535553,86
+2026-11-30,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.697,305621,62
+2026-11-30,kamino-usdc,Kamino Lend USDC,USDC,lending,4.17,164002006,75
+2026-11-30,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.802,458938409,79
+2026-11-30,project0-usdc,Project 0 USDC,USDC,lending,6.091,6852658,62
+2026-12-04,jito,JitoSOL,SOL,staking,4.871,10073862,93
+2026-12-04,marinade,mSOL,SOL,staking,5.113,2176446,89
+2026-12-04,jupiter,jupSOL,SOL,staking,5.211,4825932,72
+2026-12-04,helius,hSOL,SOL,staking,5.056,537133,36
+2026-12-04,sanctum-infinity,INF,SOL,staking,5.482,1840196,80
+2026-12-04,kamino-sol,Kamino Lend SOL,SOL,lending,3.053,2647749,85
+2026-12-04,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.521,289671,61
+2026-12-04,kamino-usdc,Kamino Lend USDC,USDC,lending,3.779,170073607,75
+2026-12-04,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,3.8,455100184,79
+2026-12-04,project0-usdc,Project 0 USDC,USDC,lending,6.573,6770688,61
+2026-12-05,jito,JitoSOL,SOL,staking,5.385,10054705,93
+2026-12-05,marinade,mSOL,SOL,staking,5.129,2197545,63
+2026-12-05,jupiter,jupSOL,SOL,staking,5.23,4684386,70
+2026-12-05,helius,hSOL,SOL,staking,5.092,534604,35
+2026-12-05,sanctum-infinity,INF,SOL,staking,5.597,1838172,55
+2026-12-05,kamino-sol,Kamino Lend SOL,SOL,lending,3.111,2626081,84
+2026-12-05,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,4.383,291707,61
+2026-12-05,kamino-usdc,Kamino Lend USDC,USDC,lending,3.313,156033561,76
+2026-12-05,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,3.396,441679042,77
+2026-12-05,project0-usdc,Project 0 USDC,USDC,lending,3.938,6546975,69
+2026-12-06,jito,JitoSOL,SOL,staking,4.77,10026457,93
+2026-12-06,marinade,mSOL,SOL,staking,5.128,2197233,64
+2026-12-06,jupiter,jupSOL,SOL,staking,5.301,4704183,70
+2026-12-06,helius,hSOL,SOL,staking,5.117,532457,35
+2026-12-06,sanctum-infinity,INF,SOL,staking,5.752,1828887,55
+2026-12-06,kamino-sol,Kamino Lend SOL,SOL,lending,3.207,2582860,84
+2026-12-06,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,4.216,312731,61
+2026-12-06,kamino-usdc,Kamino Lend USDC,USDC,lending,3.001,159042827,79
+2026-12-06,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,3.365,433274288,76
+2026-12-06,project0-usdc,Project 0 USDC,USDC,lending,3.517,6581215,69
+2026-12-07,jito,JitoSOL,SOL,staking,5.252,10028301,93
+2026-12-07,marinade,mSOL,SOL,staking,5.148,2195826,89
+2026-12-07,jupiter,jupSOL,SOL,staking,5.31,4719751,70
+2026-12-07,helius,hSOL,SOL,staking,5.131,535091,35
+2026-12-07,sanctum-infinity,INF,SOL,staking,5.768,1826428,80
+2026-12-07,kamino-sol,Kamino Lend SOL,SOL,lending,3.193,2586894,60
+2026-12-07,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,4.039,313301,61
+2026-12-07,kamino-usdc,Kamino Lend USDC,USDC,lending,3.0,160034410,80
+2026-12-07,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,3.51,433080150,76
+2026-12-07,project0-usdc,Project 0 USDC,USDC,lending,3.925,6421928,68
+2026-12-08,jito,JitoSOL,SOL,staking,4.989,10031689,93
+2026-12-08,marinade,mSOL,SOL,staking,5.181,2194480,89
+2026-12-08,jupiter,jupSOL,SOL,staking,5.316,4735268,70
+2026-12-08,helius,hSOL,SOL,staking,5.131,535168,35
+2026-12-08,sanctum-infinity,INF,SOL,staking,5.794,1823103,80
+2026-12-08,kamino-sol,Kamino Lend SOL,SOL,lending,3.351,2539415,60
+2026-12-08,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,4.029,314558,61
+2026-12-08,kamino-usdc,Kamino Lend USDC,USDC,lending,3.013,160146802,80
+2026-12-08,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,3.521,436726095,76
+2026-12-08,project0-usdc,Project 0 USDC,USDC,lending,3.972,6405505,68
+2026-12-09,jito,JitoSOL,SOL,staking,5.198,10005654,93
+2026-12-09,marinade,mSOL,SOL,staking,5.2,2194798,64
+2026-12-09,jupiter,jupSOL,SOL,staking,5.333,4741915,70
+2026-12-09,helius,hSOL,SOL,staking,5.128,535248,35
+2026-12-09,sanctum-infinity,INF,SOL,staking,5.799,1817642,55
+2026-12-09,kamino-sol,Kamino Lend SOL,SOL,lending,3.254,2566140,60
+2026-12-09,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,4.008,314821,61
+2026-12-09,kamino-usdc,Kamino Lend USDC,USDC,lending,2.661,159392211,52
+2026-12-09,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,3.386,445224810,77
+2026-12-09,project0-usdc,Project 0 USDC,USDC,lending,4.141,6362073,61
+2026-12-10,jito,JitoSOL,SOL,staking,5.347,10036397,93
+2026-12-10,marinade,mSOL,SOL,staking,5.226,2194901,89
+2026-12-10,jupiter,jupSOL,SOL,staking,5.332,4785824,70
+2026-12-10,helius,hSOL,SOL,staking,5.117,535329,35
+2026-12-10,sanctum-infinity,INF,SOL,staking,5.766,1816674,80
+2026-12-10,kamino-sol,Kamino Lend SOL,SOL,lending,2.986,2671432,60
+2026-12-10,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.998,314935,61
+2026-12-10,kamino-usdc,Kamino Lend USDC,USDC,lending,1.67,147509488,32
+2026-12-10,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,3.324,449856854,77
+2026-12-10,project0-usdc,Project 0 USDC,USDC,lending,5.207,6435084,48
+2026-12-11,jito,JitoSOL,SOL,staking,5.003,10039843,93
+2026-12-11,marinade,mSOL,SOL,staking,5.203,2193499,87
+2026-12-11,jupiter,jupSOL,SOL,staking,5.318,4788315,59
+2026-12-11,helius,hSOL,SOL,staking,5.135,535406,36
+2026-12-11,sanctum-infinity,INF,SOL,staking,5.88,1809807,55
+2026-12-11,kamino-sol,Kamino Lend SOL,SOL,lending,2.91,2704541,85
+2026-12-11,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.946,314885,61
+2026-12-11,kamino-usdc,Kamino Lend USDC,USDC,lending,9.922,89859173,38
+2026-12-11,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,3.283,452443123,77
+2026-12-11,project0-usdc,Project 0 USDC,USDC,lending,5.224,6483304,46
+2026-12-12,jito,JitoSOL,SOL,staking,4.982,9996805,93
+2026-12-12,marinade,mSOL,SOL,staking,5.195,2193816,89
+2026-12-12,jupiter,jupSOL,SOL,staking,5.325,4789244,71
+2026-12-12,helius,hSOL,SOL,staking,5.15,533379,36
+2026-12-12,sanctum-infinity,INF,SOL,staking,5.95,1810156,80
+2026-12-12,kamino-sol,Kamino Lend SOL,SOL,lending,2.926,2697079,85
+2026-12-12,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.904,321755,61
+2026-12-12,kamino-usdc,Kamino Lend USDC,USDC,lending,8.635,89841899,42
+2026-12-12,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,3.221,452283388,77
+2026-12-12,project0-usdc,Project 0 USDC,USDC,lending,5.19,6450912,64
+2026-12-13,jito,JitoSOL,SOL,staking,5.075,10000856,93
+2026-12-13,marinade,mSOL,SOL,staking,5.216,2194233,89
+2026-12-13,jupiter,jupSOL,SOL,staking,5.31,4789692,71
+2026-12-13,helius,hSOL,SOL,staking,5.142,532609,36
+2026-12-13,sanctum-infinity,INF,SOL,staking,5.715,1810402,55
+2026-12-13,kamino-sol,Kamino Lend SOL,SOL,lending,2.928,2696598,85
+2026-12-13,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.915,322967,61
+2026-12-13,kamino-usdc,Kamino Lend USDC,USDC,lending,8.376,89961102,42
+2026-12-13,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,3.097,451102228,77
+2026-12-13,project0-usdc,Project 0 USDC,USDC,lending,5.089,6453001,64
+2026-12-14,jito,JitoSOL,SOL,staking,4.988,10006493,93
+2026-12-14,marinade,mSOL,SOL,staking,5.204,2194610,89
+2026-12-14,jupiter,jupSOL,SOL,staking,5.296,4786730,71
+2026-12-14,helius,hSOL,SOL,staking,5.113,526963,11
+2026-12-14,sanctum-infinity,INF,SOL,staking,5.675,1812248,55
+2026-12-14,kamino-sol,Kamino Lend SOL,SOL,lending,2.933,2695507,60
+2026-12-14,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.915,320682,61
+2026-12-14,kamino-usdc,Kamino Lend USDC,USDC,lending,4.186,87838360,32
+2026-12-14,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,3.128,449897656,77
+2026-12-14,project0-usdc,Project 0 USDC,USDC,lending,5.456,6356870,59
+2026-12-15,jito,JitoSOL,SOL,staking,4.871,10009040,93
+2026-12-15,marinade,mSOL,SOL,staking,5.209,2193833,63
+2026-12-15,jupiter,jupSOL,SOL,staking,5.306,4796266,71
+2026-12-15,helius,hSOL,SOL,staking,5.16,500981,35
+2026-12-15,sanctum-infinity,INF,SOL,staking,5.406,1810985,54
+2026-12-15,kamino-sol,Kamino Lend SOL,SOL,lending,2.922,2703766,60
+2026-12-15,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.904,319528,61
+2026-12-15,kamino-usdc,Kamino Lend USDC,USDC,lending,4.371,85390724,32
+2026-12-15,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,3.138,446619197,78
+2026-12-15,project0-usdc,Project 0 USDC,USDC,lending,5.89,6302328,65
+2026-12-16,jito,JitoSOL,SOL,staking,4.805,10000981,93
+2026-12-16,marinade,mSOL,SOL,staking,5.219,2191180,87
+2026-12-16,jupiter,jupSOL,SOL,staking,5.277,4814702,71
+2026-12-16,helius,hSOL,SOL,staking,5.149,495833,35
+2026-12-16,sanctum-infinity,INF,SOL,staking,5.392,1807498,79
+2026-12-16,kamino-sol,Kamino Lend SOL,SOL,lending,3.065,2643962,60
+2026-12-16,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.707,320518,61
+2026-12-16,kamino-usdc,Kamino Lend USDC,USDC,lending,4.52,85129824,27
+2026-12-16,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,3.241,436433592,77
+2026-12-16,project0-usdc,Project 0 USDC,USDC,lending,4.964,6398898,71
+2026-12-17,jito,JitoSOL,SOL,staking,5.031,9965085,93
+2026-12-17,marinade,mSOL,SOL,staking,5.228,2190697,32
+2026-12-17,jupiter,jupSOL,SOL,staking,5.269,4822579,71
+2026-12-17,helius,hSOL,SOL,staking,5.153,486802,35
+2026-12-17,sanctum-infinity,INF,SOL,staking,5.451,1801424,54
+2026-12-17,kamino-sol,Kamino Lend SOL,SOL,lending,2.928,2699152,60
+2026-12-17,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,4.154,326669,61
+2026-12-17,kamino-usdc,Kamino Lend USDC,USDC,lending,4.671,85740162,24
+2026-12-17,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,3.076,439990013,75
+2026-12-17,project0-usdc,Project 0 USDC,USDC,lending,4.129,6394987,68
+2026-12-18,jito,JitoSOL,SOL,staking,5.074,9706481,69
+2026-12-18,marinade,mSOL,SOL,staking,5.181,2186148,56
+2026-12-18,jupiter,jupSOL,SOL,staking,5.274,4832068,71
+2026-12-18,helius,hSOL,SOL,staking,5.137,486877,35
+2026-12-18,sanctum-infinity,INF,SOL,staking,5.472,1791659,54
+2026-12-18,kamino-sol,Kamino Lend SOL,SOL,lending,3.097,2642139,60
+2026-12-18,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.915,327757,61
+2026-12-18,kamino-usdc,Kamino Lend USDC,USDC,lending,4.69,85953501,40
+2026-12-18,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,3.49,410700598,75
+2026-12-18,project0-usdc,Project 0 USDC,USDC,lending,5.181,6086087,43
+2026-12-19,jito,JitoSOL,SOL,staking,5.074,9714404,94
+2026-12-19,marinade,mSOL,SOL,staking,5.179,2186182,82
+2026-12-19,jupiter,jupSOL,SOL,staking,5.274,4859801,71
+2026-12-19,helius,hSOL,SOL,staking,5.137,486848,36
+2026-12-19,sanctum-infinity,INF,SOL,staking,5.472,1791237,80
+2026-12-19,kamino-sol,Kamino Lend SOL,SOL,lending,3.42,2540357,60
+2026-12-19,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.355,328637,37
+2026-12-19,kamino-usdc,Kamino Lend USDC,USDC,lending,7.434,74110908,0
+2026-12-19,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,3.645,400450418,73
+2026-12-19,project0-usdc,Project 0 USDC,USDC,lending,5.614,6080606,39
+2026-12-20,jito,JitoSOL,SOL,staking,5.205,9717340,93
+2026-12-20,marinade,mSOL,SOL,staking,5.148,2192332,83
+2026-12-20,jupiter,jupSOL,SOL,staking,5.261,4861092,71
+2026-12-20,helius,hSOL,SOL,staking,5.125,485848,36
+2026-12-20,sanctum-infinity,INF,SOL,staking,5.422,1791028,80
+2026-12-20,kamino-sol,Kamino Lend SOL,SOL,lending,3.451,2538640,85
+2026-12-20,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.355,329401,62
+2026-12-20,kamino-usdc,Kamino Lend USDC,USDC,lending,4.744,75083094,42
+2026-12-20,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,3.78,400505683,73
+2026-12-20,project0-usdc,Project 0 USDC,USDC,lending,5.97,6075238,40
+2026-12-21,jito,JitoSOL,SOL,staking,4.937,9751661,93
+2026-12-21,marinade,mSOL,SOL,staking,5.126,2058553,57
+2026-12-21,jupiter,jupSOL,SOL,staking,5.232,4835759,71
+2026-12-21,helius,hSOL,SOL,staking,5.117,485800,36
+2026-12-21,sanctum-infinity,INF,SOL,staking,5.381,1763595,55
+2026-12-21,kamino-sol,Kamino Lend SOL,SOL,lending,3.472,2535542,85
+2026-12-21,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.345,329598,61
+2026-12-21,kamino-usdc,Kamino Lend USDC,USDC,lending,4.739,75172427,21
+2026-12-21,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,3.769,400308829,69
+2026-12-21,project0-usdc,Project 0 USDC,USDC,lending,5.825,6088974,65
+2026-12-22,jito,JitoSOL,SOL,staking,4.871,9822740,93
+2026-12-22,marinade,mSOL,SOL,staking,5.209,2058553,81
+2026-12-22,jupiter,jupSOL,SOL,staking,5.206,4822165,71
+2026-12-22,helius,hSOL,SOL,staking,5.116,487021,35
+2026-12-22,sanctum-infinity,INF,SOL,staking,5.498,1759631,79
+2026-12-22,kamino-sol,Kamino Lend SOL,SOL,lending,3.828,2542573,60
+2026-12-22,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.603,329682,37
+2026-12-22,kamino-usdc,Kamino Lend USDC,USDC,lending,4.745,75252924,17
+2026-12-22,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.269,377232713,69
+2026-12-22,project0-usdc,Project 0 USDC,USDC,lending,5.496,6098729,38
+2026-12-23,jito,JitoSOL,SOL,staking,4.836,9825996,93
+2026-12-23,marinade,mSOL,SOL,staking,5.202,2057380,81
+2026-12-23,jupiter,jupSOL,SOL,staking,5.192,4823741,71
+2026-12-23,helius,hSOL,SOL,staking,5.12,487768,36
+2026-12-23,sanctum-infinity,INF,SOL,staking,5.427,1758290,80
+2026-12-23,kamino-sol,Kamino Lend SOL,SOL,lending,3.784,2548403,60
+2026-12-23,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.593,328801,37
+2026-12-23,kamino-usdc,Kamino Lend USDC,USDC,lending,4.631,75236768,18
+2026-12-23,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.227,380281260,69
+2026-12-23,project0-usdc,Project 0 USDC,USDC,lending,6.457,6101633,37
+2026-12-24,jito,JitoSOL,SOL,staking,4.934,9778864,93
+2026-12-24,marinade,mSOL,SOL,staking,5.176,1974054,81
+2026-12-24,jupiter,jupSOL,SOL,staking,5.188,4826295,71
+2026-12-24,helius,hSOL,SOL,staking,5.111,491015,36
+2026-12-24,sanctum-infinity,INF,SOL,staking,5.298,1758319,80
+2026-12-24,kamino-sol,Kamino Lend SOL,SOL,lending,3.67,2574251,85
+2026-12-24,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.614,324636,61
+2026-12-24,kamino-usdc,Kamino Lend USDC,USDC,lending,4.45,75254332,25
+2026-12-24,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.248,379790762,67
+2026-12-24,project0-usdc,Project 0 USDC,USDC,lending,6.663,6106274,61
+2026-12-25,jito,JitoSOL,SOL,staking,5.018,9763126,93
+2026-12-25,marinade,mSOL,SOL,staking,5.149,2164764,82
+2026-12-25,jupiter,jupSOL,SOL,staking,5.191,4830187,71
+2026-12-25,helius,hSOL,SOL,staking,5.094,481377,36
+2026-12-25,sanctum-infinity,INF,SOL,staking,5.317,1758578,80
+2026-12-25,kamino-sol,Kamino Lend SOL,SOL,lending,3.667,2575410,85
+2026-12-25,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.655,318089,62
+2026-12-25,kamino-usdc,Kamino Lend USDC,USDC,lending,3.929,73933840,31
+2026-12-25,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.938,368124892,67
+2026-12-25,project0-usdc,Project 0 USDC,USDC,lending,6.527,6123467,38
+2026-12-26,jito,JitoSOL,SOL,staking,5.012,9754812,93
+2026-12-26,marinade,mSOL,SOL,staking,5.1,2166624,82
+2026-12-26,jupiter,jupSOL,SOL,staking,5.165,4837454,71
+2026-12-26,helius,hSOL,SOL,staking,5.091,481445,46
+2026-12-26,sanctum-infinity,INF,SOL,staking,5.318,1758840,80
+2026-12-26,kamino-sol,Kamino Lend SOL,SOL,lending,3.654,2578954,85
+2026-12-26,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.634,318465,61
+2026-12-26,kamino-usdc,Kamino Lend USDC,USDC,lending,3.995,73231431,56
+2026-12-26,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.31,379027227,68
+2026-12-26,project0-usdc,Project 0 USDC,USDC,lending,6.978,6070995,36
+2026-12-27,jito,JitoSOL,SOL,staking,4.851,9756507,93
+2026-12-27,marinade,mSOL,SOL,staking,5.034,2058604,82
+2026-12-27,jupiter,jupSOL,SOL,staking,5.158,4860842,71
+2026-12-27,helius,hSOL,SOL,staking,5.078,481342,54
+2026-12-27,sanctum-infinity,INF,SOL,staking,5.29,1759980,80
+2026-12-27,kamino-sol,Kamino Lend SOL,SOL,lending,3.657,2578414,85
+2026-12-27,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.624,320169,61
+2026-12-27,kamino-usdc,Kamino Lend USDC,USDC,lending,4.004,73122957,31
+2026-12-27,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.389,379499934,68
+2026-12-27,project0-usdc,Project 0 USDC,USDC,lending,6.816,6090165,61
+2026-12-28,jito,JitoSOL,SOL,staking,5.048,9759954,93
+2026-12-28,marinade,mSOL,SOL,staking,5.02,2058896,81
+2026-12-28,jupiter,jupSOL,SOL,staking,5.144,4900336,71
+2026-12-28,helius,hSOL,SOL,staking,5.055,481010,29
+2026-12-28,sanctum-infinity,INF,SOL,staking,5.216,1760707,55
+2026-12-28,kamino-sol,Kamino Lend SOL,SOL,lending,3.426,2638226,85
+2026-12-28,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.583,320263,61
+2026-12-28,kamino-usdc,Kamino Lend USDC,USDC,lending,4.184,71285421,31
+2026-12-28,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.415,378923108,69
+2026-12-28,project0-usdc,Project 0 USDC,USDC,lending,6.213,6176062,63
+2026-12-29,jito,JitoSOL,SOL,staking,4.848,9763204,93
+2026-12-29,marinade,mSOL,SOL,staking,5.006,2059235,58
+2026-12-29,jupiter,jupSOL,SOL,staking,5.11,4874178,71
+2026-12-29,helius,hSOL,SOL,staking,5.041,473089,53
+2026-12-29,sanctum-infinity,INF,SOL,staking,5.254,1747978,55
+2026-12-29,kamino-sol,Kamino Lend SOL,SOL,lending,3.428,2638289,85
+2026-12-29,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.345,320701,62
+2026-12-29,kamino-usdc,Kamino Lend USDC,USDC,lending,4.362,69967820,54
+2026-12-29,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.144,389225019,70
+2026-12-29,project0-usdc,Project 0 USDC,USDC,lending,6.026,6177440,43
+2026-12-30,jito,JitoSOL,SOL,staking,4.92,9729816,68
+2026-12-30,marinade,mSOL,SOL,staking,5.056,2087325,58
+2026-12-30,jupiter,jupSOL,SOL,staking,5.098,4802520,71
+2026-12-30,helius,hSOL,SOL,staking,5.041,472832,53
+2026-12-30,sanctum-infinity,INF,SOL,staking,5.292,1748093,55
+2026-12-30,kamino-sol,Kamino Lend SOL,SOL,lending,3.415,2586143,85
+2026-12-30,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.21,320477,62
+2026-12-30,kamino-usdc,Kamino Lend USDC,USDC,lending,4.294,70808917,28
+2026-12-30,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,4.144,387677181,70
+2026-12-30,project0-usdc,Project 0 USDC,USDC,lending,11.218,5744554,44
+2026-12-31,jito,JitoSOL,SOL,staking,4.92,9714246,93
+2026-12-31,marinade,mSOL,SOL,staking,5.081,2087357,58
+2026-12-31,jupiter,jupSOL,SOL,staking,5.098,4801986,73
+2026-12-31,helius,hSOL,SOL,staking,5.041,472830,59
+2026-12-31,sanctum-infinity,INF,SOL,staking,5.292,1732559,55
+2026-12-31,kamino-sol,Kamino Lend SOL,SOL,lending,3.374,2584920,60
+2026-12-31,jupiter-lend-sol,Jupiter Lend SOL,SOL,lending,3.314,319335,62
+2026-12-31,kamino-usdc,Kamino Lend USDC,USDC,lending,4.465,69643329,27
+2026-12-31,jupiter-lend-usdc,Jupiter Lend USDC,USDC,lending,6.513,253941141,16
+2026-12-31,project0-usdc,Project 0 USDC,USDC,lending,9.472,5793305,26

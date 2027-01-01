@@ -67,7 +67,7 @@ export function ConsentBanner() {
         if (event.key === "Escape" && reopened) close()
       }}
       className={cn(
-        "plaque fixed inset-x-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-40 shadow-menu outline-none",
+        "plaque fixed inset-x-4 print:hidden bottom-[max(16px,env(safe-area-inset-bottom))] z-40 shadow-menu outline-none",
         "sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-[360px]",
         "motion-safe:animate-[rise_400ms_ease-out_both]"
       )}

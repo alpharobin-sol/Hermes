@@ -1547,6 +1547,16 @@
     white-space: nowrap;
   }
 
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .cover-art {
+      transition: transform .7s cubic-bezier(.22, 1, .36, 1);
+    }
+
+    .cover-link:hover .cover-art, .cover-link:focus-visible .cover-art {
+      transform: scale(1.035);
+    }
+  }
+
   @keyframes chart-ping {
     from {
       opacity: .7;

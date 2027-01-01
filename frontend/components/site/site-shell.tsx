@@ -14,7 +14,8 @@ export function SiteShell({ wide = false, children }: { wide?: boolean; children
     <StatusProvider>
       {/* Asked once per device. First in the page, so the keyboard reaches it before the page itself. */}
       <ConsentBanner />
-      <div className="flex min-h-screen flex-col bg-background">
+      {/* Printed, a page is its own words alone */}
+      <div className="flex min-h-screen flex-col bg-background print:block print:bg-white print:[&>:not(main)]:hidden">
         {/* Hermes for Android: coming to Seeker, then live with its dApp Store link */}
         <SeekerBanner wide={wide} />
         <SiteHeader wide={wide} />

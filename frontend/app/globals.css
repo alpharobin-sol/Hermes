@@ -1173,6 +1173,18 @@
     white-space: nowrap;
   }
 
+  /* A blog cover grows a little inside its frame while the pointer is on its card, slowly (--motion-picture). A picture
+     is the one thing that moves past 300ms: nobody waits on it. Still for reduced motion, and on touch. */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .cover-art {
+      transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .cover-link:hover .cover-art,
+    .cover-link:focus-visible .cover-art {
+      transform: scale(1.035);
+    }
+  }
+
   /* Charts: the latest reading rings once when a chart draws (250ms, the motion rule: nothing loops unless it is live),
      and a line draws in from the left in 250ms when its range or metric changes */
   @keyframes chart-ping {

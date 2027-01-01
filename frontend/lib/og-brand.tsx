@@ -29,12 +29,12 @@ export const ogFiles = Promise.all([
 }))
 
 // The art across the card, moved right so the figure clears the words, and darkened on the left so the words sit on a
-// flat field
-export function OgBackdrop({ art }: { art: string }) {
+// flat field. cover: a catalogue cover, 16:9 with its subject in the middle, so it moves further.
+export function OgBackdrop({ art, cover }: { art: string; cover?: boolean }) {
   return (
     <div style={{ position: "absolute", top: 0, left: 0, width: 1200, height: 630, display: "flex" }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={art} width={1200} height={630} alt="" style={{ position: "absolute", top: 0, left: 170 }} />
+      <img src={art} width={cover ? 1120 : 1200} height={630} alt="" style={{ position: "absolute", top: 0, left: cover ? 352 : 170 }} />
       <div
         style={{
           position: "absolute",
@@ -42,7 +42,9 @@ export function OgBackdrop({ art }: { art: string }) {
           left: 0,
           width: 1200,
           height: 630,
-          background: `linear-gradient(90deg, ${OG.field} 0%, ${OG.field} 40%, rgba(51, 19, 23, 0.6) 56%, rgba(51, 19, 23, 0) 70%)`,
+          background: cover
+            ? `linear-gradient(90deg, ${OG.field} 0%, ${OG.field} 34%, rgba(51, 19, 23, 0.7) 52%, rgba(51, 19, 23, 0) 66%)`
+            : `linear-gradient(90deg, ${OG.field} 0%, ${OG.field} 40%, rgba(51, 19, 23, 0.6) 56%, rgba(51, 19, 23, 0) 70%)`,
         }}
       />
     </div>

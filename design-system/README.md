@@ -192,6 +192,8 @@ the page (`.glass-bar`), with a solid fallback; every other surface is one fill 
 - Every transition runs under 300ms, on three tokens: `motion-hover` 150ms for hovers and colour changes,
   `motion-fade` 200ms for a fade or a dialog opening, `motion-travel` 250ms for something that travels (a progress
   bar, the tour's spotlight). All ease out; nothing bounces. `npm run check:tokens` fails on any other `duration-*`.
+- One exception: a blog cover grows to 103.5% inside its frame under the pointer, over 700ms (`motion-picture`,
+  `.cover-art` in `globals.css`). Pictures only, never in the app or a money flow.
 - Nothing moves for decoration: no marquee, no scroll reveal, no idle loop. In a money flow, motion only shows
   progress.
 - A hover changes a colour, a fill or an underline, never a weight, size or padding, so nothing beside it shifts.

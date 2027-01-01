@@ -1,14 +1,16 @@
 import { TOP_WEEK, loadWeeks, routeName, type Week, type WeekRow } from "@/lib/reports"
 import { MAINNET_AT } from "@/lib/mainnet"
+import { POSTS, type CoverName } from "@/lib/posts"
 import { percent } from "@/lib/route-copy"
 
-// The blog (/blog): every finished week's yield report as a post, and the announcements that have a page of their own.
-// A week's words come from its numbers (lib/reports.ts), so nothing in a report is typed in.
+// The blog (/blog): the written articles and research (lib/posts.ts), the announcements that have a page of their own,
+// and every finished week's yield report as a post. A week's words come from its numbers (lib/reports.ts), so nothing
+// in a report is typed in.
 
-export type PostKind = "Weekly report" | "Announcement"
+export type PostKind = "Article" | "Research" | "Announcement" | "Weekly report"
 
-// A week's own rates drawn in digits (app/(site)/blog/cover), or one of the brand's views (public/art/views)
-export type PostCover = { type: "week"; start: string } | { type: "view"; name: string; width: number; height: number; position?: string }
+// A week's own rates drawn in digits (app/(site)/blog/cover), or a cover from the catalogue (public/art/covers)
+export type PostCover = { type: "week"; start: string } | { type: "art"; name: CoverName }
 
 export interface PostCard {
   href: string
@@ -173,7 +175,7 @@ export const ANNOUNCEMENTS: PostCard[] = [
     kind: "Announcement",
     date: MAINNET_DATE,
     dateLabel: dateLabel(MAINNET_DATE),
-    cover: { type: "view", name: "temple-oxblood", width: 2400, height: 1000 },
+    cover: { type: "art", name: "temple-parchment" },
   },
   {
     href: "/seeker",
@@ -182,15 +184,27 @@ export const ANNOUNCEMENTS: PostCard[] = [
     kind: "Announcement",
     date: "2026-12-14",
     dateLabel: dateLabel("2026-12-14"),
-    cover: { type: "view", name: "bust-ink", width: 1200, height: 1200, position: "50% 22%" },
+    cover: { type: "art", name: "hermes-oxblood" },
   },
 ]
+
+// The written posts as cards
+export const ARTICLES: PostCard[] = POSTS.map((post) => ({
+  href: `/blog/${post.slug}`,
+  title: post.title,
+  summary: post.summary,
+  kind: post.kind,
+  date: post.date,
+  dateLabel: dateLabel(post.date),
+  minutes: post.minutes,
+  cover: { type: "art", name: post.cover },
+}))
 
 export const loadWeekPosts = async (): Promise<WeekPost[]> => (await loadWeeks()).map(weekPost)
 
 export const newestFirst = (posts: PostCard[]) => [...posts].sort((a, b) => b.date.localeCompare(a.date))
 
-// What to read after a post: the weeks on either side of it first, then the newest of the rest
+// What to read after a post: the ones next to it, then the newest of the rest
 export function nextPosts(all: PostCard[], href: string, limit: number): PostCard[] {
   const posts = newestFirst(all)
   const i = posts.findIndex((p) => p.href === href)

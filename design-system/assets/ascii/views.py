@@ -242,7 +242,49 @@ def bust(w, h):
     return light, mask
 
 
-SCENES = {"temple": temple, "column": column, "sun": sun, "bust": bust,
+# The catalogue: marble subjects on a red field, each cut from its source by colour. The field is pure red, so whatever
+# carries green is the subject. Each: the file, how much green against red counts, and how dark it may be.
+CUTS = {
+    "amphorae": ("amphorae-710003.webp", 0.31, 26),
+    "coins": ("coins-710007.webp", 0.52, 14),
+    "columns": ("columns-710008.webp", 0.42, 44),
+    "olive": ("olive-710006.webp", 0.46, 34),
+    "owl": ("owl-710001.webp", 0.34, 22),
+    "sandal": ("sandal-710004.webp", 0.42, 44),
+    "scales": ("scales-710002.webp", 0.40, 34),
+    "ship": ("ship-710005.webp", 0.36, 34),
+}
+
+
+def cut(name):
+    """A scene made from one of the catalogue's sources, covering the frame from the middle."""
+    file, green, dark = CUTS[name]
+
+    def scene(w, h):
+        src = Image.open(Path(__file__).parent / "sources" / file).convert("RGB")
+        k = max(w / src.width, h / src.height)
+        src = src.resize((round(src.width * k), round(src.height * k)), Image.LANCZOS)
+        x, y = (src.width - w) // 2, (src.height - h) // 2
+        src = src.crop((x, y, x + w, y + h))
+        r, g, _ = src.split()
+        rp, gp = r.load(), g.load()
+        mask = Image.new("L", (w, h), 0)
+        mp = mask.load()
+        for yy in range(h):
+            for xx in range(w):
+                if gp[xx, yy] > dark and gp[xx, yy] > rp[xx, yy] * green:
+                    mp[xx, yy] = 255
+        mask = mask.filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.MinFilter(7))
+        gray = src.convert("L")
+        vals = sorted(v for v, mm in zip(gray.getdata(), mask.getdata()) if mm > 128)
+        lo, hi = vals[int(len(vals) * 0.02)], vals[int(len(vals) * 0.99)]
+        light = gray.point(lambda v: round(255 * max(0.0, min(1.0, (v - lo) / max(1, hi - lo))) ** 0.9))
+        return light, mask
+
+    return scene
+
+
+SCENES = {"temple": temple, "column": column, "sun": sun, "bust": bust, **{name: cut(name) for name in CUTS},
           "hills": lambda w, h: hills(w, h, [(0.42, 0.14, 0.62), (0.56, 0.16, 0.5), (0.72, 0.14, 0.4)], seed=5)}
 
 

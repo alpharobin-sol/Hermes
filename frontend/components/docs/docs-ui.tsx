@@ -72,7 +72,7 @@ export function Callout({ tone = "note", children }: { tone?: "note" | "warning"
 // wide: a table with four long columns keeps 640px on a phone and scrolls inside its box, so no column shrinks to a word
 export function Table({ head, rows, wide }: { head: string[]; rows: ReactNode[][]; wide?: boolean }) {
   return (
-    <div className="overflow-x-auto rounded-field border border-hairline">
+    <div className="overflow-x-auto rounded-field border border-hairline print:break-inside-avoid">
       <table className={cn("w-full border-collapse text-left text-small", wide && "min-w-[640px] sm:min-w-0")}>
         <thead className="bg-secondary/50">
           <tr>

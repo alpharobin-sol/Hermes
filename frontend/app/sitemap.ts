@@ -4,13 +4,13 @@ import { YieldAPI } from "@/lib/api/yield-api"
 import { routePath } from "@/lib/route-copy"
 import { DOC_PAGES, docHref } from "@/lib/docs"
 import { comparePairs, comparePath } from "@/lib/compare"
-import { loadWeekPosts } from "@/lib/blog"
+import { ARTICLES, loadWeekPosts } from "@/lib/blog"
 
 // The landing page, the routes, the brand page, the status page, the mainnet countdown, Solana activity, the Android app, the blog and the docs. Portfolio and Settings are about one wallet or device, so they stay out.
 // Each live route has its own page. If the API is down, the sitemap lists the fixed pages alone.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const routes = await YieldAPI.getRoutes(undefined, { revalidate: 3600, signal: AbortSignal.timeout(10_000) }).catch(() => [])
-  const posts = await loadWeekPosts().catch(() => [])
+  const posts = [...ARTICLES, ...(await loadWeekPosts().catch(() => []))]
   // Rates change every minute, so the pages count as changed at every deploy
   return [
     { url: `${SITE_URL}/`, lastModified: new Date(), changeFrequency: "hourly", priority: 1 },

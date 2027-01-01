@@ -70,6 +70,43 @@ a text prompt alone: no reference image, no artist's name, no photo of anyone's 
   edge. Seamless gradient backdrop from very dark oxblood red at the top to a luminous orange-red glow at the lower
   left, the left half empty. Subtle film grain, high detail, no text, no frame."
 
+The catalogue's eight (1536 × 864, 1 January 2027), for the blog's covers. Each prompt opens "Editorial museum
+photograph of" and ends "Seamless plain backdrop of very dark oxblood red. Subtle film grain, high detail, no text, no
+frame." (the coins add "no letters"):
+
+- `sources/owl-710001.webp` (seed 710001): "an ancient Greek marble owl of Athena, a small stone owl standing upright
+  facing the viewer with large round carved eyes, standing on a simple round marble plinth. Warm peach sandstone toned
+  marble, soft golden light from the left, strong clear shadows. The owl is large in the centre of the wide frame,
+  filling most of its height."
+- `sources/scales-710002.webp` (seed 710002): "an ancient Greek marble balance scale, a tall central post with a
+  horizontal beam and two shallow round pans hanging level on chains, one pan holding a small pile of ancient coins
+  and the other a single smooth stone. All carved from warm peach sandstone toned marble, soft golden light from the
+  left, strong clear shadows. Large and centred in the wide frame, filling most of its height."
+- `sources/amphorae-710003.webp` (seed 710003): "three ancient Greek amphora jars standing side by side, the middle
+  one tallest, with two curved handles each and a carved meander band around the shoulder. Warm peach sandstone toned
+  marble, soft golden light from the left, strong clear shadows. Large and centred in the wide frame, filling most of
+  its height."
+- `sources/sandal-710004.webp` (seed 710004): "a marble foot of the Greek god Hermes wearing a winged sandal, seen
+  from the side, mid stride, a large feathered wing spreading from the ankle, leather straps carved in stone. A broken
+  fragment of a statue cut off below the knee. Warm peach sandstone toned marble, soft golden light from the left,
+  strong clear shadows. Large and centred in the wide frame."
+- `sources/ship-710005.webp` (seed 710005): "a carved marble model of an ancient Greek trireme ship seen from the
+  side, a tall square sail full of wind, a long row of oars, a curved stern and a ram at the bow. Warm peach sandstone
+  toned marble, soft golden light from the left, strong clear shadows. Large and centred, filling most of the wide
+  frame."
+- `sources/olive-710006.webp` (seed 710006): "a carved marble sculpture of an old olive tree, a thick twisted trunk
+  and a wide round crown of small carved leaves and olives, growing from a simple stone base. All carved from warm
+  peach sandstone toned marble, soft golden light from the left, strong clear shadows. Large and centred in the wide
+  frame, filling most of its height."
+- `sources/coins-710007.webp` (seed 710007): "ancient Greek coins, five uneven stacks of thick round drachma coins
+  rising in height from left to right, and one large coin standing upright in front showing the relief profile of a
+  god with a winged helmet. Pale warm peach stone colour, soft golden light from the left, strong clear shadows. Large
+  and centred, filling most of the wide frame."
+- `sources/columns-710008.webp` (seed 710008): "a ruined row of ancient Greek fluted marble columns, one standing
+  whole, one broken off halfway with a jagged top, and the fallen drums and a cracked Ionic capital lying on the
+  ground beside them. Warm peach sandstone toned marble, soft golden light from the left, strong clear shadows. Large,
+  filling most of the wide frame."
+
 ## The font
 
 The characters are Onest SemiBold, the interface's own family, from `frontend/assets/fonts/Onest-600.ttf` (SIL Open
@@ -96,3 +133,14 @@ the site's AVIF and WebP to `frontend/public/art/views` and the kit's JPEGs to `
   swaps parchment and ink with the theme), and the brand page's Imagery section.
 
   bash design-system/assets/ascii/render-views.sh
+
+## Covers
+
+`render-covers.sh` draws the catalogue at 16:9: the eight sources above, cut from their red field by colour (`CUTS` in
+`views.py`), with the sun and the temple, each on the ground it wears on the blog, and the seated Hermes as he is. It
+writes WebP to `frontend/public/art/covers` and an oxblood JPEG of each to `frontend/assets/images/covers` for the share
+images. A subject has one meaning (the brand page's Imagery section lists them): pick the one a post is about, and keep
+two neighbours on `/blog` on different grounds. For a new subject, make a source the same way, add it to `sources/`,
+here, to `CUTS`, to the script and to `CoverName` in `frontend/lib/posts.ts`.
+
+  bash design-system/assets/ascii/render-covers.sh
