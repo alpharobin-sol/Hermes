@@ -15,6 +15,8 @@ export default defineConfig({
   worker: defineWorker({
     ...responseStore.applicationWorker,
     name: "hermes-site",
+    domains: ["www.hermesagg.xyz", "hermesagg.xyz", "admin.hermesagg.xyz"],
+    workersDev: true,
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-12-31",
     assets: {
