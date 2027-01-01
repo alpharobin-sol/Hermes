@@ -24,7 +24,7 @@ the device's own. Each is drawn for itself: its own greys, its own hero sky and 
 
 Hermes compares Solana yield routes before you deposit: today's APY, what each would leave after costs,
 how you get out, and a Safety Score from live data. The deposit is built for your own wallet to sign. The look is an
-editorial one: neutral surfaces, thin rules, real product panels, and classical art in characters with a gold dawn
+editorial one: umber or white, thin rules, real product panels, and classical art in characters under a gold dawn
 behind it.
 
 ## Voice and words
@@ -59,27 +59,28 @@ Real copy to match:
 
 ## Colour
 
-Surfaces and text are neutral in both themes, so the rates are what stands out. Colour does two jobs: the logo's teal
-marks what is live or picked, and gold, the morning sky of Guido Reni's Aurora (1614), the painting Hermes began with,
-stays in the art. No tinted surfaces, and never one warm dark on another: an all-brown dark theme was tried and dropped on
-1 January 2027 (design lead's call). Every text pair holds 4.5:1 in both themes.
+Hermes wears the colours of Guido Reni's Aurora (1614), the fresco it began with (design lead's call, 1 January 2027).
+Dark, the default, is the painting's umber. Light is white. Dark is never one flat brown on another: as in the painting,
+each step turns from red towards yellow as it brightens, so surfaces rise in small even steps and the light on them is
+gold. Two accents carry the rest: gold is the light (a panel's top edge, the glow over a page, the art, small labels) and
+the logo's teal is the action (the main button, what is live, what is picked). Every text pair holds 4.5:1 in both themes.
 
 | Colour | Hex | Role |
 | --- | --- | --- |
-| Night | #0B0C0D | The dark theme's ground, and the footer in both themes. On light grounds it is the ink: text, figures and the primary action |
-| Paper | #FFFFFF | The light ground. The app sits on #F4F5F6 so its white cards read |
-| Gold | #EDBE66 | The dawn in the art (`hero-gold`) and a ground for covers. Never a surface, a button, data or text. The one-colour ink lockup goes on it, not the teal wing |
-| Grey | #5B5F66 | Second text on light (`muted-foreground`, and `ornament` for editorial labels); #A4A7AC on night |
-| Teal | #1AB5B7 | The logo's colour (`teal-fill`): the wing, selection bars, live dots, chart lines. Never text |
-| Teal text | #086264 | `teal`: links, live figures and the best number in a list. 5.7:1 or more on every ground |
+| Umber | #160B08 | The dark theme's ground, and the footer in both themes. Cards rise to #231610, menus to #2C1D15, fills to #37261B |
+| White | #FFFFFF | The light theme's ground. The app sits on #FAF7F2 so its white cards read. Words are a deep umber, #23110B |
+| Parchment | #F7E6C4 | Words on umber (`foreground` in dark, `hero-white`); #CDB799 for second text |
+| Gold | #F3C57A | The Aurora's sky (`hero-gold`): the art, the light on a dark panel, a ground for covers. As a label it is `ornament`. Never a button or a number. The one-colour ink lockup goes on it, not the teal wing |
+| Teal | #1AB5B7 | The logo's colour (`teal-fill`, `primary`): the wing, the main button, selection bars, live dots, chart lines. Never text |
+| Teal text | #086264 | `teal`: links, live figures and the best number in a list; #4FD6D7 on umber. 6.2:1 or more on every ground |
 
-- Set the page on `background`. Put product panels, dialogs and the route list on `card` (white on paper).
+- Set the page on `background`. Put product panels, dialogs and the route list on `card` (white on white, with a hairline; a lit step above the umber in dark).
 - Set text in `foreground`; labels, sources, units and read times in `muted-foreground`.
-- The primary action is black (`primary`) on light and white on night. One per view. Everything else is a frame
+- The primary action is teal (`primary`) with umber words, in both themes. One per view. Everything else is a frame
   (`btn-frame`), a fill (`secondary`) or a link.
 - Semantic colours always come with a word: `success` (Confirmed, Healthy), `warning` (Careful, Stale, Exit may wait),
   `destructive` (Failed, Declined). Colour alone never says good or wrong.
-- A switch that is on is `teal-fill` with a night thumb. Off, its track is a mid grey with a white thumb, so it shows on
+- A switch that is on is `teal-fill` with an umber thumb. Off, its track is a mid sand with a white thumb, so it shows on
   any surface.
 - Charts are teal (owner's call, 15 Dec 2026): `chart-1`, one hue per chart, nothing filled under a line. Never text.
 - Notices take a surface and a line: `warning-surface` with `warning-line`, `destructive-surface` with
@@ -87,9 +88,11 @@ stays in the art. No tinted surfaces, and never one warm dark on another: an all
 - Mark the selected route row with `accent`, a teal tint.
 - Lines: `hairline` between sections, `row-line` between rows, `border` for cards, `gilt` for control outlines. `gilt`
   is a line, never a fill or text.
-- The hero follows the theme: night to a gold dawn, or a silver day with the same gold low on the horizon
-  (`--sky-0` to `--sky-5` in `globals.css`). The footer is night in both, and its words use the fixed `hero-white`
-  (17.9:1) and `hero-white-muted`.
+- A dark `.panel` is lit from above: its edge runs from gold to `frame`, over a faint gold wash at its head. The app's
+  ground has one low gold light overhead (`.app-ground`). Nothing else in the app glows.
+- The hero follows the theme: umber to a gold dawn, or white with the same gold low on the horizon
+  (`--sky-0` to `--sky-5` in `globals.css`). The footer is umber in both, and its words use the fixed `hero-white`
+  (15.7:1) and `hero-white-muted`.
 
 ## Type
 

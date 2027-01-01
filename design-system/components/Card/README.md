@@ -5,8 +5,9 @@ separated by space, a hairline or an inset fill, never by another box.
 
 ## Panel
 
-- `.panel`: `card` fill (white by day, #171A1E at night), a 1px `border` line, `rounded-card` (16px) and
-  `shadow-card` (a 1px drop by day, a faint top light at night). No padding of its own.
+- `.panel`: `card` fill (white in light, #231610 in dark), a 1px `border` line
+  (in dark it runs from gold at the top to `frame`, over a faint gold wash at the head), `rounded-card` (16px) and
+  `shadow-card` (a 1px drop in light, a faint gold top light in dark). No padding of its own.
 - A head: `border-b border-hairline px-4 py-4` (`md:px-5`), the title in `title` (20px) Onest semibold, a note or a
   control on the right.
 - A body: `p-4` to `p-5` with a 16 to 20px gap in the app; `p-5` to `p-6` in Portfolio and Settings.
@@ -17,7 +18,7 @@ separated by space, a hairline or an inset fill, never by another box.
 
 ## Plate
 
-- An inset surface inside a card: `rounded-field` (12px) on `plate` (#F6F7F8, #13161A at night), usually
+- An inset surface inside a card: `rounded-field` (12px) on `plate` (#FAF7F2, #1B0F0B in dark), usually
   `px-4 py-3`. A figure that leads the card, a summary, a channel row in Alerts.
 - Also the fill for table heads, stat strips (`border-y border-hairline bg-plate`) and a row's hover.
 

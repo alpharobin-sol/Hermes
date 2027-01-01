@@ -51,7 +51,7 @@ function FlatMapInner({
   if (layer === "stake") {
     return (
       <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 m-auto h-full w-full" role="img" aria-label="Map of Solana's stake by country">
-        <path d={sphere} fill="#13171b" stroke="rgba(26,181,183,0.25)" />
+        <path d={sphere} fill="#22140d" stroke="rgba(26,181,183,0.25)" />
         {shapes.map(({ country, d }) => {
           const s = stake.get(country.id) ?? 0
           const isOn = selected?.kind === "country" && selected.code === country.id
@@ -59,8 +59,8 @@ function FlatMapInner({
             <path
               key={country.id + country.properties.n}
               d={d}
-              fill={isOn ? "rgba(200,255,252,0.95)" : s > 0 ? shade(Math.sqrt(s / top)) : "rgba(62,69,77,0.8)"}
-              stroke={isOn ? "#e8fffd" : "rgba(8,9,10,0.9)"}
+              fill={isOn ? "rgba(200,255,252,0.95)" : s > 0 ? shade(Math.sqrt(s / top)) : "rgba(112,80,54,0.75)"}
+              stroke={isOn ? "#e8fffd" : "rgba(22,11,8,0.9)"}
               strokeWidth={0.5}
               onPointerEnter={() => onHover({ kind: "country", code: country.id })}
               onPointerLeave={() => onHover(null)}

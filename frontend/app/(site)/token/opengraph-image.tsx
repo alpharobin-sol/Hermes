@@ -35,7 +35,7 @@ export default async function Image() {
                 display: "flex",
                 flexDirection: "column",
                 alignSelf: "flex-start",
-                background: "rgba(19, 20, 22, 0.86)",
+                background: "rgba(35, 22, 16, 0.88)",
                 border: `1px solid ${OG.rule}`,
                 borderRadius: 16,
                 padding: "16px 22px",

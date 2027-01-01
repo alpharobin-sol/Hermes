@@ -37,7 +37,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   interactiveWidget: "resizes-content",
-  themeColor: "#0b0c0d",
+  themeColor: "#160b08",
 }
 
 // The share image (opengraph-image.tsx, twitter-image.tsx: live top rated routes) sits next to this file, and Next adds its tags.

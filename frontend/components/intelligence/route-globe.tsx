@@ -103,7 +103,7 @@ export function RouteGlobe({ routeId, routeName }: { routeId: string; routeName:
         )}
       </div>
 
-      <div className="dark mt-4 overflow-hidden rounded-field bg-[#08090a] text-foreground">
+      <div className="dark mt-4 overflow-hidden rounded-field bg-[#120906] text-foreground">
         <GlobeCanvas
           className="h-[300px] @lg:h-[340px] @2xl:h-[380px]"
           label={showStake ? `A globe of ${routeName}'s stake by country` : `An abstract globe of the pools Hermes tracks for ${symbol}`}

@@ -41,7 +41,7 @@ One source, cut four ways by `render-figure.sh`:
   hero. Its lens (`frontend/components/site/hero-reveal.tsx`) draws the characters itself, in the browser, so they can
   turn over under the pointer.
 - `hermes-footer-*` (2880 × 2194, and 1200 × 1800 for phones): the site footer, cut below the lap, with more of the
-  backdrop above so its sky runs up behind the footer's words. Its top row is #0b0c0d, the footer's colour, and the
+  backdrop above so its sky runs up behind the footer's words. Its top row is #160b08, the footer's colour, and the
   figure starts 44.3% down (39.7% on phones); `.footer-field` in `frontend/app/globals.css` leaves room for it from
   those numbers.
 - `frontend/assets/images/hermes-og.jpg` (1200 × 630): the share images for the site and every route page.
@@ -129,8 +129,8 @@ the site's AVIF and WebP to `frontend/public/art/views` and the kit's JPEGs to `
 - Scenes: `temple` (a Greek temple front), `column` (one column, for margins), `sun` (a sun going down behind layered
   hills) and `hills` are drawn in code with Pillow, from shapes and gradients, so they are Hermes's own outright.
   `bust` is the seated Hermes's head and shoulders, cut from `sources/hermes-seated-553836.webp` by colour.
-- Palettes: `night` (dark grounds: white marble, a gold edge where the sun lands), `gold` (the sky of Reni's Aurora, the
-  subject in ink) and `paper` (light grounds, the subject in ink, densest where it is darkest, with a floor so a lit edge keeps a few marks).
+- Palettes: `night` (umber grounds: cream marble, a gold edge where the sun lands), `gold` (the sky of Reni's Aurora, the
+  subject in umber) and `paper` (white grounds, the subject in umber, densest where it is darkest, with a floor so a lit edge keeps a few marks).
 - In use: the Docs overview's banner and the not-found and error pages' column (`frontend/components/site/view-art.tsx`
   swaps paper and night with the theme), and the brand page's Imagery section.
 

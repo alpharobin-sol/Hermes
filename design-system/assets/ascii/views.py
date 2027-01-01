@@ -3,9 +3,9 @@
 Each scene is drawn here in code (a temple front, a single column, a sun going down behind hills, layered hills) or cut from the seated Hermes (sources/hermes-seated-553836.webp, a bust from its head and
 shoulders). Then every cell becomes one Onest SemiBold character, chosen by the light there, in one of three palettes:
 
-  night  the dark theme: near-black, white marble, and a line of the dawn's gold on each edge that faces it
-  gold   the dawn: a bright gold ground, the subject in ink, densest where it is darkest
-  paper  the light theme: near-white, the subject in ink, densest where it is darkest
+  night  the dark theme: umber, cream marble, and a line of the dawn's gold on each edge that faces it
+  gold   the dawn: a bright gold ground, the subject in umber, densest where it is darkest
+  paper  the light theme: white, the subject in umber, densest where it is darkest
 
   python3 views.py temple OUT.png --palette ink --width 2400 --height 800 --font 16
   python3 views.py bust OUT.png --palette paper --width 1200 --height 1200 --font 14
@@ -25,31 +25,31 @@ RAMP = " .-:*~+=xo0#8"
 
 PALETTES = {
     "night": {
-        "top": (11, 12, 13),
-        "low": (16, 18, 20),
-        "glow": (34, 39, 42),
-        "glyph": [(0.00, (34, 36, 39)), (0.30, (92, 94, 97)), (0.55, (162, 161, 157)), (0.80, (224, 221, 213)), (1.00, (255, 253, 247))],
+        "top": (22, 11, 8),
+        "low": (30, 16, 10),
+        "glow": (88, 46, 18),
+        "glyph": [(0.00, (50, 27, 15)), (0.30, (124, 82, 48)), (0.55, (196, 153, 105)), (0.80, (242, 215, 166)), (1.00, (255, 244, 217))],
         "ground": 0.55,
-        "dust": (214, 218, 224),
+        "dust": (243, 197, 122),
         "invert": False,
     },
     "gold": {
-        "top": (236, 188, 98),
-        "low": (241, 200, 116),
-        "glow": (252, 228, 166),
-        "glyph": [(0.00, (202, 148, 58)), (0.28, (150, 108, 42)), (0.52, (86, 66, 36)), (0.78, (38, 34, 28)), (1.00, (14, 15, 16))],
+        "top": (241, 186, 100),
+        "low": (246, 204, 128),
+        "glow": (254, 233, 180),
+        "glyph": [(0.00, (208, 146, 62)), (0.28, (164, 104, 42)), (0.52, (110, 62, 28)), (0.78, (62, 30, 17)), (1.00, (30, 14, 9))],
         "ground": 0.0,
-        "dust": (120, 86, 30),
+        "dust": (138, 84, 30),
         "invert": True,
     },
     "paper": {
-        "top": (250, 250, 251),
-        "low": (243, 244, 246),
-        "glow": (238, 240, 242),
+        "top": (255, 253, 249),
+        "low": (250, 244, 234),
+        "glow": (252, 236, 204),
         # by darkness: pale stone to ink, all in grey
-        "glyph": [(0.00, (208, 211, 216)), (0.35, (158, 162, 169)), (0.60, (98, 102, 109)), (0.82, (46, 49, 54)), (1.00, (12, 13, 14))],
+        "glyph": [(0.00, (224, 208, 184)), (0.35, (188, 156, 120)), (0.60, (134, 94, 64)), (0.82, (76, 43, 28)), (1.00, (35, 17, 11))],
         "ground": 0.0,
-        "dust": (120, 126, 134),
+        "dust": (150, 118, 86),
         "invert": True,
     },
 }
@@ -57,7 +57,7 @@ PALETTES = {
 
 # The dawn, on night views: the gold that catches the edges facing left, and the sun itself
 RIM = (255, 196, 92)
-DAWN = [(0.00, (26, 29, 32)), (0.35, (70, 72, 72)), (0.58, (150, 132, 96)), (0.78, (240, 190, 98)), (1.00, (255, 236, 186))]
+DAWN = [(0.00, (48, 25, 13)), (0.35, (116, 66, 27)), (0.58, (200, 132, 58)), (0.78, (246, 194, 108)), (1.00, (255, 238, 194))]
 
 
 def warm(c, k):

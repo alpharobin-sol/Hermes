@@ -71,9 +71,10 @@ const TALA_RENDERS: ViewArt[] = [
   { name: "tala-render-delivering", width: 1344, height: 756, caption: "Delivering. Announcements and alerts.", alt: "Tala holding out the sealed letter" },
 ]
 
-const INK = "#0B0C0D"
-const PARCHMENT = "#FFFFFF"
-const FIELD = "#0b0c0d"
+const INK = "#23110B"
+const PARCHMENT = "#F7E6C4"
+const WHITE = "#FFFFFF"
+const FIELD = "#160b08"
 
 // The wing at the sizes it's drawn for: the small cut up to 24px, the master above
 const LADDER = [
@@ -86,12 +87,12 @@ const LADDER = [
 
 // The colours that carry the brand, in the order they're used most
 const CORE = [
-  { label: "Night", hex: "#0B0C0D", role: "The dark theme and the footer. On light grounds, the ink: text and the main button.", on: PARCHMENT },
-  { label: "Paper", hex: "#FFFFFF", role: "The light theme's ground. On night, the words and the main button are a soft white.", on: INK },
-  { label: "Gold", hex: "#EDBE66", role: "The dawn in the art, and the small square by a label. Never a button, a number or a word.", on: INK },
-  { label: "Grey", hex: "#5B5F66", role: "Second text on light grounds: labels, sources, read times. On night it is #A4A7AC.", on: PARCHMENT },
-  { label: "Teal", hex: "#1AB5B7", role: "The wing, selection bars and live dots. Never text.", on: INK },
-  { label: "Teal text", hex: "#086264", role: "Links, live figures and the best number in a list.", on: PARCHMENT },
+  { label: "Umber", hex: "#160B08", role: "The dark theme and the footer: the shadows in Guido Reni's Aurora.", on: PARCHMENT },
+  { label: "Parchment", hex: "#F7E6C4", role: "Words on umber.", on: INK },
+  { label: "Gold", hex: "#F3C57A", role: "The painting's sky. The light on umber: panel edges, the art, small labels. Never a button or a number.", on: INK },
+  { label: "Teal", hex: "#1AB5B7", role: "The wing, the main button, selection and live dots. Never text.", on: INK },
+  { label: "White", hex: "#FFFFFF", role: "The light theme's ground. Its words are a deep umber, #23110B.", on: INK },
+  { label: "Teal text", hex: "#086264", role: "Links, live figures and the best number in a list. On umber it is #4FD6D7.", on: WHITE },
 ]
 
 // The full set, light and dark, from the tokens
@@ -305,20 +306,20 @@ export default async function BrandPage() {
 
       <Section id="logo" eyebrow="Logo" title="Teal wing, ink word.">
         <p className="max-w-[640px] text-body text-muted-foreground md:text-lead">
-          A wing in three feathers beside the word Hermes. Light grounds take the ink word, dark grounds and the night field
-          the paper word. The wing stays teal on all three.
+          A wing in three feathers beside the word Hermes. Light grounds take the ink word, dark grounds and the hero field
+          the pale word. The wing stays teal on all three.
         </p>
         <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <LogoTile label="Lockup on light grounds" note="The default" ground={PARCHMENT} files={filesOf("Lockup on light grounds")}>
+          <LogoTile label="Lockup on light grounds" note="White and other light grounds" ground={WHITE} files={filesOf("Lockup on light grounds")}>
             <Wordmark className="h-10" tone="light" />
           </LogoTile>
-          <LogoTile label="Lockup on dark grounds" note="Ink and other dark grounds" ground={INK} files={filesOf("Lockup on dark grounds")}>
+          <LogoTile label="Lockup on dark grounds" note="Umber and other dark grounds" ground={INK} files={filesOf("Lockup on dark grounds")}>
             <Wordmark className="h-10" tone="dark" />
           </LogoTile>
           <LogoTile label="On the hero field" note="And the dark theme. The same dark lockup" ground={FIELD} files={filesOf("Lockup on dark grounds")}>
             <Wordmark className="h-10" tone="dark" />
           </LogoTile>
-          <LogoTile label="Android app icon" note="Hermes for Android and the dApp Store" ground={PARCHMENT} files={filesOf("Android app icon")}>
+          <LogoTile label="Android app icon" note="Hermes for Android and the dApp Store" ground={WHITE} files={filesOf("Android app icon")}>
             <Image src="/brand/hermes-app-icon.svg" alt="The Hermes app icon: the teal wing on a dark square" width={1024} height={1024} unoptimized className="size-24 rounded-card" />
           </LogoTile>
         </div>
@@ -410,12 +411,11 @@ export default async function BrandPage() {
         </ul>
       </Section>
 
-      <Section id="colour" eyebrow="Colour" title="Night, paper and gold.">
+      <Section id="colour" eyebrow="Colour" title="Umber, gold and white.">
         <p className="max-w-[640px] text-body text-muted-foreground md:text-lead">
-          Surfaces are neutral in both themes, so the rates stand out. Hermes opens on night, and paper is the light
-          choice; each has its own greys and its own hero. The main button is white on night and black on paper. Gold is the
-          morning sky of Guido Reni&apos;s Aurora (1614), the painting Hermes began with, and it stays in the art. Teal marks what&apos;s live or picked. Green, amber and red always come with words: colour alone
-          never says good or wrong.
+          The palette is Guido Reni&apos;s Aurora (1614), the fresco Hermes began with. Dark, the default, is its umber,
+          lit with the gold of its sky. Light is white. Teal is the wing, the main button and whatever is live. Green,
+          amber and red always come with words.
         </p>
         <ul className="m-0 mt-8 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
           {CORE.map((colour) => (
@@ -427,7 +427,7 @@ export default async function BrandPage() {
               <div className="flex flex-col gap-1 p-4">
                 <span className="text-small text-foreground">{colour.role}</span>
                 <span className="text-micro text-muted-foreground">
-                  {contrast(colour.hex, PARCHMENT).toFixed(1)}:1 on paper · {contrast(colour.hex, INK).toFixed(1)}:1 on night
+                  {contrast(colour.hex, "#FFFFFF").toFixed(1)}:1 on white · {contrast(colour.hex, FIELD).toFixed(1)}:1 on umber
                 </span>
               </div>
             </li>
@@ -435,7 +435,7 @@ export default async function BrandPage() {
         </ul>
         <h3 className="mt-14 text-title font-semibold">Every colour, both themes</h3>
         <p className="mt-2 max-w-[640px] text-body text-muted-foreground">
-          Dark is night and comes first. Light is paper. Click a colour to copy it.
+          Dark comes first. Click a colour to copy it.
         </p>
         <div className="mt-6">
           <BrandColors swatches={swatches} />
@@ -604,13 +604,13 @@ export default async function BrandPage() {
         </div>
 
         <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-3">
-          <LogoTile label="Flat master" note="Apps and emails, 48px and up" ground={PARCHMENT} files={filesOf("Flat master")}>
+          <LogoTile label="Flat master" note="Apps and emails, 48px and up" ground={WHITE} files={filesOf("Flat master")}>
             <TalaImage file="tala-master.svg" alt="Tala, flat" className="h-28" />
           </LogoTile>
-          <LogoTile label="Avatar" note="Round slots and profile pictures" ground={PARCHMENT} files={filesOf("Avatar")}>
+          <LogoTile label="Avatar" note="Round slots and profile pictures" ground={WHITE} files={filesOf("Avatar")}>
             <TalaImage file="tala-avatar.svg" alt="Tala's avatar: the hat and face in a gilt ring" className="h-28" />
           </LogoTile>
-          <LogoTile label="Small master" note="Under 48px: thicker lines, no shading" ground={PARCHMENT} files={filesOf("Small master")}>
+          <LogoTile label="Small master" note="Under 48px: thicker lines, no shading" ground={WHITE} files={filesOf("Small master")}>
             <span className="flex items-end gap-4">
               <TalaImage file="tala-small.svg" alt="Tala, small, at 40px" className="h-10" />
               <TalaImage file="tala-small.svg" alt="Tala, small, at 24px" className="h-6" />

@@ -49,8 +49,8 @@ const HOME = { lat: 30, lng: 12, altitude: 2.3 }
 const homeFor = (width: number) => ({ ...HOME, altitude: width < 520 ? 2.9 : HOME.altitude })
 
 // The ground the globe is painted on, and its land: the colours the see-through shapes used to blend to
-const OCEAN = [19, 23, 27] as const
-const LAND = [62, 69, 77] as const
+const OCEAN = [32, 19, 12] as const
+const LAND = [98, 70, 47] as const
 const BORDER = "rgba(26,181,183,0.2)"
 
 const mix = (t: number, alpha = 1) => {
@@ -163,7 +163,7 @@ function GlobeViewInner(props: GlobeViewProps) {
         // The globe's own material (a Phong material): deep night, a faint teal glow from within
         const material = instance.globeMaterial() as any
         material.color?.set?.(`rgb(${OCEAN.join(",")})`)
-        material.emissive?.set?.("#0c0e10")
+        material.emissive?.set?.("#140a06")
         material.shininess = 6
         instance.renderer().setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPower ? 1.5 : 2))
         const controls = instance.controls()

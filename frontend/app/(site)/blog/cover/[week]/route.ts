@@ -22,9 +22,9 @@ const STEPS = 2
 
 // The grounds follow each other week by week, so neighbours in the grid differ
 const GROUNDS = [
-  { ground: "#0B0C0D", faint: 0.13, ink: "#F5F5F4", teal: "#5ED0D2" },
-  { ground: "#EDBE66", faint: 0.2, ink: "#3A2A08", teal: "#0B0C0D" },
-  { ground: "#F0F1F3", faint: 0.16, ink: "#0B0C0D", teal: "#0B7F81" },
+  { ground: "#160B08", faint: 0.15, ink: "#F7E6C4", teal: "#4FD6D7" },
+  { ground: "#F3C57A", faint: 0.2, ink: "#5A2F12", teal: "#1E0E09" },
+  { ground: "#FAF3E6", faint: 0.18, ink: "#3A1F14", teal: "#0B7F81" },
 ]
 
 type Ink = "faint" | "body" | "top" | "step"

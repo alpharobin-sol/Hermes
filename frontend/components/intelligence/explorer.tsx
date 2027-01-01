@@ -108,14 +108,14 @@ function Rank({ rank }: { rank: number }) {
 // A still field of stars behind the globe, drawn in CSS so it costs nothing and never moves
 const STARS = {
   backgroundImage: [
-    "radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,0.55), transparent)",
-    "radial-gradient(1px 1px at 78% 12%, rgba(255,255,255,0.45), transparent)",
-    "radial-gradient(1px 1px at 34% 72%, rgba(255,255,255,0.4), transparent)",
-    "radial-gradient(1px 1px at 88% 64%, rgba(255,255,255,0.5), transparent)",
-    "radial-gradient(1px 1px at 56% 38%, rgba(255,255,255,0.3), transparent)",
+    "radial-gradient(1px 1px at 12% 18%, rgba(255,236,204,0.55), transparent)",
+    "radial-gradient(1px 1px at 78% 12%, rgba(255,236,204,0.45), transparent)",
+    "radial-gradient(1px 1px at 34% 72%, rgba(255,236,204,0.4), transparent)",
+    "radial-gradient(1px 1px at 88% 64%, rgba(255,236,204,0.5), transparent)",
+    "radial-gradient(1px 1px at 56% 38%, rgba(255,236,204,0.3), transparent)",
     "radial-gradient(1.5px 1.5px at 22% 48%, rgba(190,240,238,0.5), transparent)",
-    "radial-gradient(1px 1px at 66% 86%, rgba(255,255,255,0.35), transparent)",
-    "radial-gradient(1px 1px at 8% 82%, rgba(255,255,255,0.3), transparent)",
+    "radial-gradient(1px 1px at 66% 86%, rgba(255,236,204,0.35), transparent)",
+    "radial-gradient(1px 1px at 8% 82%, rgba(255,236,204,0.3), transparent)",
     "radial-gradient(ellipse 60% 50% at 50% 50%, rgba(26,181,183,0.10), transparent 70%)",
   ].join(","),
   backgroundSize: "320px 320px, 280px 280px, 360px 360px, 300px 300px, 240px 240px, 420px 420px, 380px 380px, 260px 260px, 100% 100%",
@@ -273,7 +273,7 @@ export function Explorer({ initial, initialDashboard, initialStake }: { initial:
   return (
     <div className="flex flex-col gap-10 md:gap-14">
       {/* ---------- The stage ---------- */}
-      <section aria-label="Globe" className="dark overflow-hidden rounded-panel bg-[#08090a] text-foreground">
+      <section aria-label="Globe" className="dark overflow-hidden rounded-panel bg-[#120906] text-foreground">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 sm:px-6 sm:pt-5">
           <Segmented
             label="Layer"

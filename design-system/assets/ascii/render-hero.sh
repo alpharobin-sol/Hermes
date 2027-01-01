@@ -8,8 +8,8 @@ FRONTEND="$HERE/../../../frontend"
 OUT="$(mktemp -d)"
 LOOK=(--ground 0.8 --gamma 0.8 --glyph 1.18 --blur 2.0)
 
-# Each theme has its own land: night (black folds under a gold dawn) and day (white plaster, ink characters, the same gold).
-# The sky's characters are one picture; the site turns it to ink by day.
+# Each theme has its own land: night (umber folds under a gold dawn) and day (white plaster, umber characters, the same gold).
+# The sky's characters are one picture; the site turns it to umber by day.
 DAY=(--theme day --ground 1.0 --gamma 0.8 --blur 2.0)
 
 # Wide screens: the whole frame, 216 columns of 12px characters at 1560px

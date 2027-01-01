@@ -40,11 +40,11 @@ Tala, the mascot
 - One Tala at a time.
 
 Colour
-- Night #0B0C0D and paper #FFFFFF carry almost everything: night is the dark ground and, on light, the text and the
-  main button. Everything between them is a neutral grey.
-- Gold #EDBE66 is the morning sky of Guido Reni's Aurora (1614). It stays in the art: never a button, data or text. On
+- The colours are those of Guido Reni's Aurora (1614), the fresco Hermes began with. Umber #160B08 is the dark ground,
+  with parchment #F7E6C4 for words. White #FFFFFF is the light ground, with a deep umber #23110B for words.
+- Gold #F3C57A is the painting's sky: the art, the light on a dark panel, small labels. Never a button or a number. On
   gold, use the one-colour ink lockup: the teal wing doesn't read there.
-- Teal #1AB5B7 is the wing, selection and live dots. Teal text is #086264 on light grounds.
+- Teal #1AB5B7 is the wing, the main button, selection and live dots. Teal text is #086264 on white, #4FD6D7 on umber.
 - Green, amber and red mean good, careful and wrong, and always come with words. Colour alone never carries meaning.
 - tokens/hermes-tokens.json holds every colour in light and dark, the type scale, the corners, the shadows and the
   motion. tokens/hermes-tokens.css holds the same as CSS custom properties.

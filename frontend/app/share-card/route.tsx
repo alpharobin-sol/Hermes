@@ -195,7 +195,7 @@ async function draw(body: unknown, attachment: string | null) {
               top: 0,
               width: 90,
               height: 630,
-              background: `linear-gradient(90deg, ${OG.field}, rgba(11, 12, 13, 0))`,
+              background: `linear-gradient(90deg, ${OG.field}, rgba(22, 11, 8, 0))`,
             }}
           />
           <div style={{ position: "relative", display: "flex", flexDirection: "column", padding: "56px 0 0 64px", width: 680, height: "100%" }}>

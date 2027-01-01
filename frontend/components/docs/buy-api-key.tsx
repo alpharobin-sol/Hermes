@@ -121,7 +121,7 @@ export function BuyApiKey({ api }: { api: string }) {
     if (step.name !== "pay") return
     let live = true
     import("qrcode")
-      .then((QRCode) => QRCode.toString(step.order.url, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#0c0d0e", light: "#ffffff" } }))
+      .then((QRCode) => QRCode.toString(step.order.url, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#23110b", light: "#ffffff" } }))
       .then((svg) => live && setQr(svg))
       .catch(() => live && setQr(null))
     return () => {
@@ -338,7 +338,7 @@ export function BuyApiKey({ api }: { api: string }) {
                 <span className="block size-full [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: qr }} />
               ) : (
                 <span className="flex size-full items-center justify-center">
-                  <Loader2 className="size-5 animate-spin text-[#15171b]" aria-hidden />
+                  <Loader2 className="size-5 animate-spin text-[#23110b]" aria-hidden />
                 </span>
               )}
             </div>

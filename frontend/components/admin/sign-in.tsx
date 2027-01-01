@@ -32,7 +32,7 @@ export function SignIn() {
   useEffect(() => {
     if (step.kind !== "code" || !step.enroll) return setQr(null)
     // Drawn in the browser from the API's answer: the secret never goes to a QR service
-    QRCode.toDataURL(step.enroll.uri, { margin: 1, width: 220, color: { dark: "#0b0c0d", light: "#ffffff" } })
+    QRCode.toDataURL(step.enroll.uri, { margin: 1, width: 220, color: { dark: "#160b08", light: "#ffffff" } })
       .then(setQr)
       .catch(() => setQr(null))
   }, [step])

@@ -25,14 +25,14 @@ const RAMP = ".-:*~+=xo0#8"
 // dense characters; by day it is an engraving, so the shade carries the ink and the light is left bare.
 const LOOK = {
   night: {
-    figure: ["#64676c", "#a3a4a5", "#dad8d2", "#fffdf7"],
-    body: ["#1a1c1f", "#2b2d31", "#45474b", "#626468"],
-    land: ["#5d5c58", "#c99748", "#f2cb7c", "#fff2cf"],
+    figure: ["#8a5f38", "#c2955f", "#eed3a0", "#fff5dc"],
+    body: ["#2b170d", "#4a2a16", "#6f4524", "#936338"],
+    land: ["#8a5426", "#d4913f", "#f7cd80", "#fff3d2"],
   },
   day: {
-    figure: ["#33363b", "#5f646b", "#8d929a", "#adb2b9"],
-    body: ["#b3b8bf", "#cdd1d6", "#e6e8ea", "#ffffff"],
-    land: ["#4a4f56", "#6a6f76", "#8f7236", "#b07c1e"],
+    figure: ["#4a2a1c", "#7d573f", "#a98a6d", "#c9b296"],
+    body: ["#dcc8ac", "#ebdcc4", "#f7eedd", "#ffffff"],
+    land: ["#6b4a36", "#8a6446", "#9c6a22", "#b3761a"],
   },
 }
 

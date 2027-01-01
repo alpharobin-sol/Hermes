@@ -166,7 +166,7 @@ export function ShareCardDialog({ positions, open, onOpenChange }: { positions: 
               </div>
             </div>
 
-            <div className="relative aspect-[1200/630] w-full overflow-hidden rounded-field bg-[#0b0c0d]">
+            <div className="relative aspect-[1200/630] w-full overflow-hidden rounded-field bg-[#160b08]">
               {image && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={image.url} alt="Your Hermes share card" className={cn("size-full select-auto object-cover transition-opacity duration-200 [-webkit-touch-callout:default]", loading && "opacity-60")} />

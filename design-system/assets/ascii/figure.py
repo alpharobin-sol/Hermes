@@ -2,7 +2,7 @@
 
 The figure is found by colour (marble is far less saturated than the field behind it), then every cell is drawn as
 one Onest character: dense and light on the figure, chosen by how much light falls there; sparse and faint on the
-field, which is redrawn as the Hermes field (night, #0b0c0d).
+field, which is redrawn as the Hermes field (umber night, #160b08).
 
   python3 figure.py SOURCE OUT.jpg --width 2880 --font 24
   python3 figure.py SOURCE OUT.png --width 1200 --font 16 --alpha   (the figure alone, transparent around it)
@@ -17,14 +17,14 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 # Onest SemiBold characters, by how much of their cell they fill, leaving out the ones wider than a cell
 RAMP = " .-:*~+=xo0#8"
 
-# Light on the marble, dark to bright: grey stone to white. No brown in it: the one colour is the dawn's gold, which
-# catches the edge that faces it (RIM).
+# Light on the marble, dark to bright: umber shade, then gold, then cream, as the figures are lit in Reni's Aurora. The
+# dawn's gold also catches the edge that faces it (RIM).
 MARBLE = [
-    (0.00, (30, 32, 35)),
-    (0.30, (86, 88, 91)),
-    (0.55, (158, 157, 153)),
-    (0.80, (222, 219, 211)),
-    (1.00, (255, 253, 247)),
+    (0.00, (46, 25, 14)),
+    (0.30, (120, 79, 47)),
+    (0.55, (192, 150, 103)),
+    (0.80, (240, 213, 164)),
+    (1.00, (255, 244, 217)),
 ]
 RIM = (255, 196, 92)
 
@@ -45,8 +45,8 @@ def warm(c, k):
 
 
 def field(x, y, w, h):
-    """The Hermes field at a point: night, #0b0c0d, a step lighter low on the left."""
-    top, mid, low = (11, 12, 13), (13, 14, 16), (30, 34, 36)
+    """The Hermes field at a point: umber night, #160b08, with a little of the dawn low on the left."""
+    top, mid, low = (22, 11, 8), (27, 14, 9), (74, 39, 16)
     t = y / h
     base = tuple(round(a + (b - a) * t) for a, b in zip(top, mid))
     glow = max(0.0, 1 - (((x / w) / 0.55) ** 2 + ((1 - t) / 0.6) ** 2) ** 0.5)

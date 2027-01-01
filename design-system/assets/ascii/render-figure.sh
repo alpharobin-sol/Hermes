@@ -14,7 +14,7 @@ SRC="$HERE/sources/hermes-seated-553836.webp"
 python3 "$HERE/figure.py" "$SRC" "$OUT/figure.png" --width 2880 --font 18 --ground 0.62
 python3 "$HERE/figure.py" "$SRC" "$OUT/figure-portrait.png" --crop 600,0,1560,1152 --width 1200 --font 22 --ground 0.62
 # The footer: cut below the lap, with more of the backdrop above so the sky runs up behind the footer's words. Its
-# top row is #0b0c0d, the footer's colour. Wide: the figure starts 44.3% down; phones: 39.7% down.
+# top row is #160b08, the footer's colour. Wide: the figure starts 44.3% down; phones: 39.7% down.
 python3 "$HERE/figure.py" "$SRC" "$OUT/footer.png" --crop 0,0,2048,940 --pad-top 620 --width 2880 --font 18 --ground 0.62
 python3 "$HERE/figure.py" "$SRC" "$OUT/footer-portrait.png" --crop 600,0,1560,940 --pad-top 500 --width 1200 --font 22 --ground 0.62
 # The hero's statues: the figure alone, transparent around it, its own ground kept under the characters

@@ -5,11 +5,11 @@ import { readAsset } from "@/lib/asset-file"
 // for the field.
 // Each path is written out so the build includes just these files with the server code.
 export const OG = {
-  field: "#0B0C0D",
-  ivory: "#F5F5F4",
-  ivoryMuted: "#B4B7BC",
-  rule: "rgba(245, 245, 244, 0.18)",
-  teal: "#5ED0D2",
+  field: "#160B08",
+  ivory: "#F7E6C4",
+  ivoryMuted: "#CDB799",
+  rule: "rgba(247, 230, 196, 0.2)",
+  teal: "#4FD6D7",
 }
 
 export const ogFiles = Promise.all([
@@ -43,8 +43,8 @@ export function OgBackdrop({ art, cover }: { art: string; cover?: boolean }) {
           width: 1200,
           height: 630,
           background: cover
-            ? `linear-gradient(90deg, ${OG.field} 0%, ${OG.field} 42%, rgba(11, 12, 13, 0.75) 54%, rgba(11, 12, 13, 0) 68%)`
-            : `linear-gradient(90deg, ${OG.field} 0%, ${OG.field} 40%, rgba(11, 12, 13, 0.6) 56%, rgba(11, 12, 13, 0) 70%)`,
+            ? `linear-gradient(90deg, ${OG.field} 0%, ${OG.field} 42%, rgba(22, 11, 8, 0.75) 54%, rgba(22, 11, 8, 0) 68%)`
+            : `linear-gradient(90deg, ${OG.field} 0%, ${OG.field} 40%, rgba(22, 11, 8, 0.6) 56%, rgba(22, 11, 8, 0) 70%)`,
         }}
       />
     </div>

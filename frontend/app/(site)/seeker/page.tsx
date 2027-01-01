@@ -84,7 +84,7 @@ export default async function SeekerPage() {
     type: "svg",
     margin: 2,
     errorCorrectionLevel: "M",
-    color: { dark: "#0b0c0d", light: "#ffffff" },
+    color: { dark: "#160b08", light: "#ffffff" },
   })
   return (
     <div>

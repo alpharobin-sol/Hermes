@@ -15,29 +15,30 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 # Onest SemiBold characters, by how much of their cell they fill, leaving out the ones wider than a cell
 RAMP = " .-:*~+=xo0#8"
 
-# Light on the land, dark to bright, for each theme. Night: black folds, and the gold of the dawn only where it lands,
-# so the shade stays grey rather than brown. Day: pale stone folds to slopes in morning light, with the characters set
-# darker than their ground, like an engraving.
+# Light on the land, dark to bright, for each theme, in the colours of Reni's Aurora. Night: umber folds, then sienna,
+# apricot and gold where the dawn lands; each step turns from red towards yellow as it brightens, so it glows rather
+# than going flat brown. Day: pale stone in morning light, with the characters set darker than their ground, like an
+# engraving.
 LANDS = {
     "night": [
-        (0.00, (9, 10, 11)),
-        (0.30, (25, 28, 31)),
-        (0.55, (72, 73, 71)),
-        (0.78, (206, 163, 88)),
-        (1.00, (255, 231, 176)),
+        (0.00, (17, 8, 6)),
+        (0.30, (43, 23, 12)),
+        (0.55, (120, 68, 26)),
+        (0.78, (232, 166, 80)),
+        (1.00, (255, 234, 184)),
     ],
     "day": [
-        (0.00, (216, 219, 223)),
-        (0.30, (231, 233, 235)),
-        (0.55, (246, 243, 234)),
-        (0.78, (251, 231, 180)),
-        (1.00, (255, 244, 212)),
+        (0.00, (239, 229, 212)),
+        (0.30, (246, 239, 225)),
+        (0.55, (251, 243, 226)),
+        (0.78, (253, 231, 180)),
+        (1.00, (255, 245, 214)),
     ],
 }
 
 
-# By day the characters are ink on the plaster: graphite in the shade, a deep gold where the sun lands
-INK = [(0.00, (116, 122, 130)), (0.35, (146, 151, 158)), (0.60, (176, 158, 116)), (0.80, (196, 152, 66)), (1.00, (214, 172, 88))]
+# By day the characters are ink on the plaster: umber in the shade, gold where the sun lands
+INK = [(0.00, (146, 117, 92)), (0.35, (172, 142, 112)), (0.60, (190, 150, 98)), (0.80, (200, 144, 58)), (1.00, (216, 170, 88))]
 
 
 def ramp(stops, t):
@@ -195,11 +196,11 @@ def main():
 
     if args.preview:
         bg = Image.new("RGB", (W, H))
-        top, mid, low = (11, 12, 13), (62, 66, 62), (226, 173, 88)
+        top, mid, low = (22, 11, 8), (110, 62, 20), (242, 189, 104)
         bd = ImageDraw.Draw(bg)
         for y in range(H):
             t = y / H
-            c = ramp([(0, top), (0.4, mid), (0.62, low), (1, low)], t)
+            c = ramp([(0, top), (0.42, mid), (0.62, low), (1, low)], t)
             bd.line([(0, y), (W, y)], fill=c)
         if args.sky_out:
             sl = Image.open(args.sky_out)

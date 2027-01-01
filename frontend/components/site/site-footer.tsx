@@ -79,7 +79,7 @@ export function SiteFooter({ wide = false }: { wide?: boolean }) {
               <div className="flex flex-col gap-3 min-[480px]:flex-row">
                 <Link
                   href="/app"
-                  className="pill pill-40 gap-2 whitespace-nowrap bg-hero-white text-body font-semibold text-hero-night transition-colors hover:bg-white"
+                  className="btn-primary pill-40 gap-2 whitespace-nowrap text-body"
                 >
                   Launch app
                   <ArrowRight className="size-4" aria-hidden="true" />
