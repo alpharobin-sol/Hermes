@@ -29,6 +29,11 @@ export async function solDailyUsd(): Promise<PricePoint[] | null> {
   return (await daily.get()) ?? daily.peek() ?? null;
 }
 
+/** SOL's hourly prices over the last 90 days, oldest first. Null when CoinGecko hasn't answered. */
+export async function solHourlyUsd(): Promise<PricePoint[] | null> {
+  return (await hourly.get()) ?? hourly.peek() ?? null;
+}
+
 // The point nearest `at`, if one falls within `within`
 export function nearest(points: PricePoint[], at: number, within: number): PricePoint | null {
   if (!points.length) return null;

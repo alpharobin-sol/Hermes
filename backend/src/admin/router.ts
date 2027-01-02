@@ -57,6 +57,7 @@ import { fitsLearned } from '../services/fuse';
 import { liftHold, openWatchEvents, subjectName, watchReport, watchState } from '../services/watch';
 import { activeHolds } from '../services/holds';
 import { intelReport } from '../services/intel';
+import { intelModelReport, trainModel } from '../services/intel-model';
 import { alertStats, broadcast, broadcastReach, testSend } from './alerts-admin';
 import { buildBurn, burnHistory, burnStatus, creatorFees } from './burn';
 import { burnRequestState, createBurnRequest } from './burn-pay';
@@ -634,6 +635,43 @@ router.get('/intelligence', requireAdmin('viewer'), async (_req, res) => {
     return res.json({ success: true, data: await intelReport() });
   } catch (error) {
     return fail(res, error);
+  }
+});
+
+// Hermes's mark (services/hermes-mark.ts): of what Hermes built and what landed in 30 days, how much carries it, by kind
+router.get('/intelligence/marks', requireAdmin('viewer'), async (_req, res) => {
+  try {
+    if (!pool) return res.json({ success: true, data: { kinds: [] } });
+    const { rows } = await pool.query(
+      `select kind,
+              count(*)::int as built,
+              count(*) filter (where onchain_mark is null)::int as built_unmarked,
+              count(*) filter (where landed_mark is not null)::int as landed,
+              count(*) filter (where landed_mark = 'none')::int as landed_unmarked
+       from transactions where created_at > now() - interval '30 days' group by kind order by built desc`
+    );
+    return res.json({ success: true, data: { kinds: rows } });
+  } catch (error) {
+    return fail(res, error);
+  }
+});
+
+// The trouble model (services/intel-model.ts): its weights, its record and the second voices
+router.get('/intelligence/model', requireAdmin('viewer'), async (_req, res) => {
+  try {
+    return res.json({ success: true, data: await intelModelReport() });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error instanceof Error ? error.message : 'Model report failed' });
+  }
+});
+
+// Train now instead of at the day's turn
+router.post('/intelligence/model/train', requireAdmin('operator'), async (_req, res) => {
+  try {
+    await trainModel(true);
+    return res.json({ success: true, data: await intelModelReport() });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error instanceof Error ? error.message : 'Training failed' });
   }
 });
 

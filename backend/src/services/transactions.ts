@@ -7,6 +7,7 @@ import { solanaNetwork } from '../config/runtime';
 import { noteHealth, recordServerEvent, TxFamily, TxStage, walletId } from './events';
 import { usdPriceAt } from './usd-price';
 import { insertLegs, LegPlan, maintainLegs, rejectLegs, settleLegs } from './legs';
+import { markOfKeys } from './hermes-mark';
 
 /**
  * ADMIN INTELLIGENCE: TRANSACTIONS
@@ -318,6 +319,10 @@ async function settleRow(row: Row, signature: string, tx: VersionedTransactionRe
   }
   if (mismatch) noteHealth('tx_amount_mismatch', row.kind);
   noteHealth(failed ? 'tx_failed' : 'tx_confirmed', row.kind);
+  // The mark as it landed, from the transaction's own accounts: a landing without one is counted beside unmarked builds
+  const landedMark = markOfKeys(tx.transaction.message.staticAccountKeys);
+  await pool!.query(`update transactions set landed_mark = $2 where id = $1`, [row.id, landedMark ?? 'none']);
+  if (!landedMark) noteHealth('tx_landed_unmarked', row.kind);
   stage(row, status, failed ? {} : { verified });
 }
 

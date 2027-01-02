@@ -75,3 +75,20 @@ test('markOf names the mark a built transaction carries', () => {
   assert.equal(markOf(compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [tip] })), 'swap');
   assert.equal(markOf(compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [filler(32)] })), null);
 });
+
+test('firstMarked takes a leaner version that carries the mark over a fuller one that fits only without it', async () => {
+  const { firstMarked, markOf: of, compileMarked: cm } = await import('./hermes-mark');
+  const { Keypair, SystemProgram, TransactionInstruction } = await import('@solana/web3.js');
+  const payer = Keypair.generate().publicKey;
+  const recentBlockhash = Keypair.generate().publicKey.toBase58();
+  const wide = (n: number) =>
+    new TransactionInstruction({ programId: SystemProgram.programId, keys: Array.from({ length: n }, () => ({ pubkey: Keypair.generate().publicKey, isSigner: false, isWritable: false })), data: Buffer.alloc(0) });
+  // The fuller version fits without the mark and not with it; the leaner one has room for it
+  let heavy = 1;
+  while (of(cm({ payer, recentBlockhash, instructions: [wide(heavy)] })) !== null || heavy < 2) heavy++;
+  const chosen = firstMarked([
+    () => cm({ payer, recentBlockhash, instructions: [wide(heavy)] }),
+    () => cm({ payer, recentBlockhash, instructions: [wide(heavy - 5)] }),
+  ]);
+  assert.equal(of(chosen), 'hermes');
+});

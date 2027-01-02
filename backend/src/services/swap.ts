@@ -13,7 +13,7 @@ import { logger } from '../utils/logger';
 import { MAX_COMPUTE_UNITS, PRIORITY_FEE_CAP_LAMPORTS } from './compute-budget';
 import { DepositError, SimulationError } from './errors';
 import { feeSol, lacksSol, noSolError } from './fee-sol';
-import { carriesMark, markInstruction, markOn } from './hermes-mark';
+import { carriesMark, leanMarked, markInstruction, markOn } from './hermes-mark';
 import { DONT_FRONT, mevProtection, tipInstruction, tipLamports } from './jito';
 import { createJupiterClient, JupiterLane } from './jupiter';
 import { dflowBuild, dflowOut } from './dflow';
@@ -298,27 +298,38 @@ export async function buildSwap(
   const recentBlockhash = bs58.encode(Uint8Array.from(build.blockhashWithMetadata.blockhash));
   let price = unitPrice(build.computeBudgetInstructions);
 
-  // `mark`: Hermes's mark (services/hermes-mark.ts) in place of the tip, for a swap that goes without one
-  let mark = false;
+  // `mark`: Hermes's mark (services/hermes-mark.ts) in place of the tip, for a swap that goes without one: its own
+  // instruction, or the lean mark (33 bytes, on the compute limit) when only that fits
+  let mark: false | 'full' | 'lean' = false;
   const assemble = (limit: number, microLamports: number) => {
+    const budget = [
+      ComputeBudgetProgram.setComputeUnitLimit({ units: limit }),
+      ...(microLamports > 0 ? [ComputeBudgetProgram.setComputeUnitPrice({ microLamports })] : []),
+    ];
+    const head = mark === 'lean' ? leanMarked(user, budget) ?? budget : budget;
     const message = new TransactionMessage({
       payerKey: user,
       recentBlockhash,
-      instructions: [
-        ComputeBudgetProgram.setComputeUnitLimit({ units: limit }),
-        ...(microLamports > 0 ? [ComputeBudgetProgram.setComputeUnitPrice({ microLamports })] : []),
-        ...body,
-        ...(tip ? [tip] : mark ? [markInstruction(user)] : []),
-      ],
+      instructions: [...head, ...body, ...(tip ? [tip] : mark === 'full' ? [markInstruction(user)] : [])],
     }).compileToV0Message(tables);
     return new VersionedTransaction(message);
   };
-  // Without the tip the swap carries Hermes's mark instead, when the mark still fits
+  // Without the tip the swap carries Hermes's mark instead: its own instruction when it fits, else the lean mark
   const markWithoutTip = () => {
     mark = false;
     if (tip || !markOn() || carriesMark(body)) return;
-    mark = true;
-    if (!fits(assemble(MAX_COMPUTE_UNITS, price))) mark = false;
+    for (const kind of ['full', 'lean'] as const) {
+      mark = kind;
+      if (fits(assemble(MAX_COMPUTE_UNITS, price))) return;
+    }
+    // Last, the lean mark without the priority fee's instruction (12 bytes): the swap pays the base fee, a little
+    // slower in a busy block, and fills the same
+    if (price > 0 && fits(assemble(MAX_COMPUTE_UNITS, 0))) {
+      logger.info(`Swap marked without its priority fee (${quote.inputMint} -> ${quote.outputMint}): only then the mark fits`);
+      price = 0;
+      return;
+    }
+    mark = false;
   };
 
   // Simulate with room to spare, then set the limit from what the swap used. The tip and its marker take about 80

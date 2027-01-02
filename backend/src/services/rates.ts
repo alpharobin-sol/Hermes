@@ -685,3 +685,14 @@ export async function getRate(source: RateSource): Promise<Rate | undefined> {
 export async function refreshRates(): Promise<void> {
   await Promise.all([stakePoolRates, infinityRates, marinadeRates, kaminoRates, kaminoVaultRates, project0Rates, jupiterLendRates, hastraRates, onreRates, perenaRates].map((source) => source.get()));
 }
+
+/**
+ * DefiLlama's reading of one pool, by its pool id: a second voice beside Hermes's own source (services/intel-model.ts,
+ * 2 Jan 2027). Undefined when DefiLlama hasn't answered or doesn't list the pool.
+ */
+export async function defillamaPoolRate(poolId: string): Promise<Rate | undefined> {
+  const rates = (await defillamaRates.get()) ?? undefined;
+  if (!rates) return undefined;
+  for (const rate of rates.values()) if (rate.defillamaPool === poolId) return rate;
+  return undefined;
+}
