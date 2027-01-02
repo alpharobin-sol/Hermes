@@ -1,5 +1,6 @@
 import {
   AddressLookupTableAccount,
+  ComputeBudgetProgram,
   PACKET_DATA_SIZE,
   PublicKey,
   SystemProgram,
@@ -55,6 +56,25 @@ export function fitsPacket(transaction: VersionedTransaction): boolean {
 }
 
 /**
+ * THE LEAN MARK (2 Jan 2027, the owner: every transaction carries the mark, whatever its size). When the mark's own
+ * instruction (50 to 82 bytes) doesn't fit, the mark rides as one more read-only account on an instruction already in
+ * the transaction, for 33 bytes: a System transfer (the System program reads only the accounts it needs), else the
+ * compute limit (the runtime reads only its data). The mark still sits among the transaction's own accounts, where
+ * anyone counting Hermes's transactions looks. Each caller simulates what it builds, so a program that minded the
+ * extra account would fail there, before anyone signs.
+ */
+export function leanMarked(user: PublicKey, instructions: TransactionInstruction[]): TransactionInstruction[] | null {
+  const isTransfer = (ix: TransactionInstruction) =>
+    ix.programId.equals(SystemProgram.programId) && ix.data.length >= 4 && ix.data.readUInt32LE(0) === 2 && ix.keys[0]?.pubkey.equals(user);
+  const isLimit = (ix: TransactionInstruction) => ix.programId.equals(ComputeBudgetProgram.programId) && ix.data[0] === 2;
+  const at = instructions.findIndex(isTransfer) >= 0 ? instructions.findIndex(isTransfer) : instructions.findIndex(isLimit);
+  if (at < 0) return null;
+  return instructions.map((ix, i) =>
+    i === at ? new TransactionInstruction({ programId: ix.programId, data: ix.data, keys: [...ix.keys, { pubkey: HERMES_MARK, isSigner: false, isWritable: false }] }) : ix
+  );
+}
+
+/**
  * The instructions with the mark at the end when the compiled transaction still fits; as they are otherwise. `compile`
  * puts the transaction together from a list of instructions.
  */
@@ -66,6 +86,11 @@ export function markIfFits(
   if (markOn() && !carriesMark(instructions)) {
     const marked = compile([...instructions, markInstruction(user)]);
     if (fitsPacket(marked)) return marked;
+    const lean = leanMarked(user, instructions);
+    if (lean) {
+      const leaner = compile(lean);
+      if (fitsPacket(leaner)) return leaner;
+    }
     logger.warn('Built without Hermes\'s mark: the transaction is too large with it');
   }
   return compile(instructions);
