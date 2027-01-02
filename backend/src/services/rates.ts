@@ -559,7 +559,6 @@ const jupiterLendRates = rateSource('Jupiter Lend', async () => {
 const hastraRates = rateSource('Hastra on chain', async () => {
   const state = await readPrime(connection);
   const deposits = state.supply * state.price;
-  void recordSupply('perena-usd-star', state.supply);
   let apy: number | undefined;
   let source: string | undefined;
   let apyWindow: string | undefined;
@@ -614,17 +613,21 @@ const onreRates = rateSource('OnRe on chain', async () => {
   ]);
 });
 
-// Keyed "perena". USD*'s price and APY (7 days) from Perena's API, its supply from the mint on chain, so deposits are
+// Keyed "perena". All on chain: USD*'s price from the vault, its APY from that price against the older one the vault
+// keeps (7 to 14 days back; Perena's own APY, named, only when there is none), its supply from the mint, so deposits are
 // supply × price. Withdrawable: the USDC the vault holds itself, the part that can leave at once (33K USDC, 0.44% of
 // deposits, on 30 Dec 2026: Perena's SDK routes no more than that through its Kamino and Marginfi positions that day).
 const perenaRates = rateSource('Perena', async () => {
   const state = await readPerena(connection);
+  void recordSupply('perena-usd-star', state.supply);
   const deposits = state.supply * state.price;
   return new Map([
     [
       'perena',
       {
         apy: state.apy / 100,
+        apyWindow: state.apyDays ? `${Math.round(state.apyDays)} days` : undefined,
+        source: state.apyDays ? undefined : 'Perena',
         tvl: deposits,
         deposits,
         tokenValue: state.price,
@@ -646,7 +649,7 @@ export const SOURCE_LABELS: Record<RateSource['kind'], string> = {
   'jupiter-lend': 'Jupiter Lend',
   hastra: 'On-chain',
   onre: 'On-chain',
-  perena: 'Perena',
+  perena: 'On-chain',
 };
 
 /**
