@@ -153,7 +153,7 @@ the page (`.glass-bar`), with a solid fallback; every other surface is one fill 
 - The site is a reading surface: one column of text up to about 680px, with product panels at full frame width.
 - The homepage opens on the hero field (Compare rising from behind ASCII hills), then the protocols it compares, one
   statement, three feature cards, the wallet-free comparison, one route's score part by part, and a short FAQ. The
-  footer closes it on the same field, the Aurora fresco in characters across its foot.
+  footer closes it on the same field, the seated Hermes in characters across its foot.
 - The app opens on the tool. Phones and tablets put the amount first, then the routes, then one button.
 - A route row is the protocol's logo, the name, what you hold, the APY, what it leaves after costs, the Safety Score and
   the exit. Rates show before an amount is typed.
@@ -163,9 +163,8 @@ the page (`.glass-bar`), with a solid fallback; every other surface is one fill 
 - Every picture is ASCII: a source made for Hermes, redrawn as Onest characters in one of three palettes (night,
   gold, paper). From a distance it reads as the picture; up close it is type. Sources, scripts and
   provenance in `assets/ascii`.
-- Three subjects: Guido Reni's Aurora (1614, public domain; the footer and the top of the site's inner pages), rolling
-  hills at dusk (the hero) and a seated marble Hermes with a caduceus (hidden in the hero's sky, the share images, the
-  brand kit).
+- Three subjects: Guido Reni's Aurora (1614, public domain; the top of the site's inner pages), rolling hills at
+  dusk (the hero) and a seated marble Hermes with a caduceus (the hero, the footer, the share images, the brand kit).
 - Never behind numbers, and never in a dialog where someone connects a wallet or signs.
 - A new picture goes through the same scripts before it ships. No photographs, stock, coins or gold.
 - Emails still use a Roman marble of Hermes (`email-hermes.jpg`, The Metropolitan Museum of Art, open access); see

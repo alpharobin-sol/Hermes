@@ -2,21 +2,28 @@
 
 import { useEffect, useRef } from "react"
 
-// The hero's hidden picture, shown the way Gloam's hero shows its banknotes: nothing at rest, and where the pointer
-// goes a soft lens uncovers it. In the sky is the seated Hermes, drawn in characters on either side of the headline and
-// kept low, an engraving rather than a picture; over the hills the same lens lights the land and its characters turn
-// over as it passes. Nothing plays by itself on load, when the product is rising; on a touch screen it passes once over
-// the hills as they come up, so people without a pointer see it too.
-// Two canvases the size of the lens travel with it: one behind the product panel, one in front of the land. They draw
-// only while something moves. A picture only: nothing in it can be focused or clicked.
+// The hero's picture, in characters: the seated Hermes, always there and kept low, an engraving rather than a picture.
+// On a wide screen he sits on either side of the headline; on a narrow one he sits above it and sinks away behind it.
+// Where the pointer goes a soft lens lights him, the way Gloam's hero shows its banknotes; over the hills the same lens
+// lights the land and its characters turn over as it passes. On a touch screen it passes once over the hills as they
+// come up, so people without a pointer see it too.
+// The statue at rest is one or two still canvases, drawn again only when the size or the theme changes. Two more, the
+// size of the lens, travel with it: one behind the product panel, one in front of the land. They draw only while
+// something moves. A picture only: nothing in it can be focused or clicked.
 // Reduced motion keeps the lens under the pointer and drops the sweep, the easing and the turning characters.
 
 const RADIUS = 250
+// A character's place in the atlas, which the land is set from
 const CELL_W = 5.7
 const CELL_H = 9.5
+// And on the statue: the same characters set small, about one to each pixel of his map, so he has a face
+const FIG_W = 3.24
+const FIG_H = 5.4
 const SWEEP_MS = 3400
 // How strong the figure gets in each theme, out of 1: by day it is pale on pale, so it needs more
 const FIGURE = { night: 0.62, day: 0.9 }
+// And how much of it is there without the lens
+const REST = { night: 0.46, day: 0.74 }
 
 // Onest SemiBold, by how much of a cell each one fills: the same characters as the pictures (design-system/assets/ascii)
 const RAMP = ".-:*~+=xo0#8"
@@ -53,7 +60,6 @@ interface Statue {
   width: number
   height: number
   flip: boolean
-  strength: number
 }
 
 interface Box {
@@ -66,6 +72,8 @@ interface Box {
 export function HeroReveal() {
   const skyRef = useRef<HTMLCanvasElement>(null)
   const landRef = useRef<HTMLCanvasElement>(null)
+  const leftRef = useRef<HTMLCanvasElement>(null)
+  const rightRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
     const sky = skyRef.current
@@ -94,6 +102,7 @@ export function HeroReveal() {
       canvas.style.height = `${size}px`
     }
 
+    const figures = [leftRef.current, rightRef.current].filter((c) => c !== null)
     let alive = true
     let frame = 0
     let width = 0
@@ -129,12 +138,14 @@ export function HeroReveal() {
         const w = Math.max(270, Math.min(430, width * 0.265))
         const edge = Math.max(-26, width / 2 - 760)
         statues = [
-          { left: edge, top: 76, width: w, height: tall(w), flip: true, strength: 1 },
-          { left: width - edge - w, top: 76, width: w, height: tall(w), flip: false, strength: 1 },
+          { left: edge, top: 76, width: w, height: tall(w), flip: true },
+          { left: width - edge - w, top: 76, width: w, height: tall(w), flip: false },
         ]
       } else {
-        const w = Math.min(560, width * 1.02)
-        statues = [{ left: (width - w) / 2, top: 48, width: w, height: tall(w), flip: false, strength: 0.9 }]
+        // Above the headline, which starts where his lap is
+        const w = Math.min(400, width * 0.86)
+        const top = Math.max(40, (quiet[0]?.top ?? 300) - tall(w) * 0.66)
+        statues = [{ left: (width - w) / 2, top, width: w, height: tall(w), flip: false }]
       }
     }
 
@@ -170,6 +181,7 @@ export function HeroReveal() {
       if (!ctx || !alive) return
       ctx.drawImage(map, 0, 0)
       marble = ctx.getImageData(0, 0, c.width, c.height)
+      drawRest()
       wake()
     }
 
@@ -197,6 +209,9 @@ export function HeroReveal() {
       return t <= 0 ? 0 : t * t * (3 - 2 * t)
     }
 
+    // The light on the figure at a point, 0 where there is none, and how much of him is left there: he sinks into the
+    // field towards his feet
+    let sunk = 0
     const marbleAt = (px: number, py: number): number => {
       if (!marble) return 0
       let best = 0
@@ -207,9 +222,9 @@ export function HeroReveal() {
         const mx = Math.floor((s.flip ? 1 - u : u) * (marble.width - 1))
         const i = (Math.floor(v * marble.height) * marble.width + mx) * 4
         if (marble.data[i + 3] < 120) continue
-        // The figure sinks into the field towards its feet
-        const foot = v < 0.62 ? 1 : Math.max(0, 1 - (v - 0.62) / 0.34)
-        best = Math.max(best, (0.12 + 0.88 * (marble.data[i] / 255)) * foot * s.strength)
+        const foot = v < 0.56 ? 0 : Math.min(1, (v - 0.56) / 0.38)
+        sunk = foot * foot * (3 - 2 * foot)
+        best = 0.12 + 0.88 * (marble.data[i] / 255)
       }
       return best
     }
@@ -225,33 +240,74 @@ export function HeroReveal() {
       return 0.06 + 0.94 * room
     }
 
+    // One cell of the figure: the marble under it, then its character. loud: how much of it shows, 0 to 1
+    const drawCell = (ctx: CanvasRenderingContext2D, px: number, py: number, light: number, index: number, loud: number) => {
+      const tint = Math.min(3, Math.floor(light * 4))
+      const w = (cellW * FIG_H) / CELL_H
+      const h = (cellH * FIG_H) / CELL_H
+      const shown = loud * (1 - sunk)
+      ctx.globalAlpha = 0.85 * shown * Math.min(1, light * 4)
+      ctx.fillStyle = LOOK[day ? "day" : "night"].body[tint]
+      ctx.fillRect((px - FIG_W / 2) * dpr, (py - FIG_H / 2) * dpr, FIG_W * dpr, FIG_H * dpr)
+      ctx.globalAlpha = Math.min(1, (0.6 + 0.4 * light) * shown)
+      ctx.drawImage(atlas, index * cellW, tint * cellH, cellW, cellH, px * dpr - w / 2, py * dpr - h / 2, w, h)
+    }
+    const glyphFor = (light: number, col: number, row: number) =>
+      Math.min(RAMP.length - 1, Math.floor(((day ? 1 - 0.8 * light : light) + (hash(col, row) - 0.5) * 0.14) * RAMP.length))
+
+    // The statue at rest, on the lens's own grid, so the light falls on the same characters
+    const drawRest = () => {
+      if (!marble) return
+      const rest = REST[day ? "day" : "night"]
+      figures.forEach((canvas, n) => {
+        const s = statues[n]
+        canvas.hidden = !s
+        if (!s) return
+        const col0 = Math.floor(s.left / FIG_W)
+        const row0 = Math.floor(s.top / FIG_H)
+        const left = Math.round(col0 * FIG_W)
+        const top = Math.round(row0 * FIG_H)
+        const w = Math.ceil(s.width + FIG_W * 2)
+        const h = Math.ceil(s.height + FIG_H * 2)
+        canvas.width = w * dpr
+        canvas.height = h * dpr
+        canvas.style.width = `${w}px`
+        canvas.style.height = `${h}px`
+        canvas.style.left = `${left}px`
+        canvas.style.top = `${top}px`
+        const ctx = canvas.getContext("2d")
+        if (!ctx) return
+        for (let row = row0; row <= row0 + h / FIG_H; row++) {
+          const cy = (row + 0.5) * FIG_H
+          for (let col = col0; col <= col0 + w / FIG_W; col++) {
+            const cx = (col + 0.5) * FIG_W
+            const light = marbleAt(cx, cy)
+            const index = light > 0 ? glyphFor(light, col, row) : -1
+            if (index >= 0) drawCell(ctx, cx - left, cy - top, light, index, rest * hush(cx, cy))
+          }
+        }
+        canvas.dataset.drawn = ""
+      })
+    }
+
     const drawSky = (left: number, top: number, tick: number) => {
       skyCtx.setTransform(1, 0, 0, 1, 0, 0)
       skyCtx.clearRect(0, 0, sky.width, sky.height)
-      const glyphW = cellW
-      const glyphH = cellH
-      const body = LOOK[day ? "day" : "night"].body
-      const firstCol = Math.floor(left / CELL_W)
-      const firstRow = Math.floor(top / CELL_H)
-      for (let row = firstRow; row <= firstRow + size / CELL_H + 1; row++) {
-        const cy = (row + 0.5) * CELL_H
-        for (let col = firstCol; col <= firstCol + size / CELL_W + 1; col++) {
-          const cx = (col + 0.5) * CELL_W
+      const firstCol = Math.floor(left / FIG_W)
+      const firstRow = Math.floor(top / FIG_H)
+      for (let row = firstRow; row <= firstRow + size / FIG_H + 1; row++) {
+        const cy = (row + 0.5) * FIG_H
+        for (let col = firstCol; col <= firstCol + size / FIG_W + 1; col++) {
+          const cx = (col + 0.5) * FIG_W
           const near = falloff(Math.hypot(cx - x, cy - y))
           if (near < 0.02) continue
           const light = marbleAt(cx, cy)
           if (light <= 0) continue
-          let index = Math.min(RAMP.length - 1, Math.floor(((day ? 1 - 0.8 * light : light) + (hash(col, row) - 0.5) * 0.14) * RAMP.length))
+          let index = glyphFor(light, col, row)
           if (index < 0) continue
-          const tint = Math.min(3, Math.floor(light * 4))
-          const loud = near * strength * hush(cx, cy) * FIGURE[day ? "day" : "night"]
-          skyCtx.globalAlpha = 0.85 * loud * Math.min(1, light * 4)
-          skyCtx.fillStyle = body[tint]
-          skyCtx.fillRect(Math.round((cx - CELL_W / 2 - left) * dpr), Math.round((cy - CELL_H / 2 - top) * dpr), Math.ceil(CELL_W * dpr), Math.ceil(CELL_H * dpr))
           // Turning over: more at the lens's edge, where a character has only just been found
           if (energy > 0.02 && hash(col, row, tick) < energy * (0.1 + 0.5 * (1 - near))) index = Math.floor(hash(col, row, tick + 7) * RAMP.length)
-          skyCtx.globalAlpha = Math.min(1, (0.6 + 0.4 * light) * loud)
-          skyCtx.drawImage(atlas, index * glyphW, tint * glyphH, glyphW, glyphH, Math.round((cx - left) * dpr - glyphW / 2), Math.round((cy - top) * dpr - glyphH / 2), glyphW, glyphH)
+          drawCell(skyCtx, cx - left, cy - top, light, index, near * strength * hush(cx, cy) * FIGURE[day ? "day" : "night"])
         }
       }
       skyCtx.globalAlpha = 1
@@ -400,6 +456,7 @@ export function HeroReveal() {
       if (!alive) return
       paintAtlas()
       measure()
+      drawRest()
     })
     const onLand = () => {
       measure()
@@ -414,6 +471,7 @@ export function HeroReveal() {
       landImage = shown()
       paintAtlas()
       onLand()
+      drawRest()
       wake()
     })
     themes.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
@@ -421,6 +479,7 @@ export function HeroReveal() {
     const resize = new ResizeObserver(() => {
       measure()
       readGround()
+      drawRest()
       wake()
     })
     resize.observe(field)
@@ -459,6 +518,8 @@ export function HeroReveal() {
 
   return (
     <>
+      <canvas ref={leftRef} hidden aria-hidden="true" className="hero-figure" />
+      <canvas ref={rightRef} hidden aria-hidden="true" className="hero-figure" />
       <canvas ref={skyRef} aria-hidden="true" className="hero-lens z-0" />
       <canvas ref={landRef} aria-hidden="true" className="hero-lens z-20" />
     </>

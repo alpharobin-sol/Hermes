@@ -118,8 +118,9 @@ function apiExampleRoute(routes: YieldRoute[]): YieldRoute | null {
 // The hero: a field inset from the screen's edges, one line, one button, and the routes rising from behind an ASCII
 // landscape (design-system/assets/ascii). The page opens on the words and an empty sky, and the routes slide up a moment
 // later (.hero-product). It follows the theme: night to a gold dawn, or day with the same gold low on the horizon. The
-// sky is CSS; its faint characters sit behind the product and the land in front of it, both cut from one render so they line up at every width. Phones get a taller crop. Hidden in
-// the sky is the seated Hermes, in characters: a lens under the pointer uncovers him and lights the hills.
+// sky is CSS; its faint characters sit behind the product and the land in front of it, both cut from one render so they
+// line up at every width. Phones get a taller crop. In the sky is the seated Hermes, in characters: on either side of
+// the headline, or above it under 1024px, where the words leave him room. A lens under the pointer lights him and the hills.
 function Hero({ routes }: { routes: YieldRoute[] | null }) {
   return (
     <section id="hero" aria-labelledby="hero-title" className="hero-inset">
@@ -138,7 +139,7 @@ function Hero({ routes }: { routes: YieldRoute[] | null }) {
         </div>
         <HeroReveal />
 
-        <div className="relative z-10 flex flex-col items-center px-5 pt-[128px] text-center md:pt-[176px]">
+        <div className="relative z-10 flex flex-col items-center px-5 pt-[288px] text-center md:pt-[320px] lg:pt-[176px]">
           <h1
             id="hero-title"
             data-hero-words

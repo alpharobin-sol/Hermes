@@ -5,7 +5,6 @@ import { SocialLinks } from "@/components/app/layout/social-links"
 import { Wordmark } from "@/components/app/layout/wordmark"
 import { ThemeToggle } from "@/components/app/ThemeToggle"
 import { CookieSettingsButton } from "@/components/consent/consent-banner"
-import { AuroraFrieze } from "./aurora-frieze"
 import { TokenAddress } from "./token-address"
 
 const COLUMNS = [
@@ -55,8 +54,8 @@ const COLUMNS = [
 ]
 
 // The site's footer, the hero's other end: a night field inset from the screen's edges, holding the one thing to do
-// next, the lockup and four short columns, the beta line, and the Aurora fresco in characters across its foot, the painting
-// Hermes's colours come from (aurora-frieze.tsx). The app keeps its own footer.
+// next, the lockup and four short columns, the beta line, and the seated Hermes in characters across its foot. The app
+// keeps its own footer.
 // wide: the app's frame, as on Docs
 export function SiteFooter({ wide = false }: { wide?: boolean }) {
   const frame = wide ? "app-frame" : "site-frame"
@@ -140,7 +139,23 @@ export function SiteFooter({ wide = false }: { wide?: boolean }) {
           </div>
         </div>
 
-        <AuroraFrieze />
+        <div aria-hidden="true" className="footer-art">
+          <picture>
+            <source media="(min-width: 768px)" type="image/avif" srcSet="/art/hermes-footer-1440.avif 1440w, /art/hermes-footer-2880.avif 2880w" sizes="100vw" />
+            <source media="(min-width: 768px)" type="image/webp" srcSet="/art/hermes-footer-1440.webp 1440w, /art/hermes-footer-2880.webp 2880w" sizes="100vw" />
+            <source type="image/avif" srcSet="/art/hermes-footer-portrait-600.avif 600w, /art/hermes-footer-portrait-1200.avif 1200w" sizes="100vw" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/art/hermes-footer-portrait-600.webp"
+              srcSet="/art/hermes-footer-portrait-600.webp 600w, /art/hermes-footer-portrait-1200.webp 1200w"
+              sizes="100vw"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+            />
+          </picture>
+        </div>
       </div>
     </footer>
   )

@@ -39,13 +39,10 @@ turns sharply darker), smoothed, and used as one silhouette for the land and its
 Guido Reni's Aurora (1614, public domain), the fresco Hermes's colours come from, with the Hermes disc where Apollo had his
 head. The disc is drawn whole over the characters, so the logo stays sharp.
 
-- `aurora-frieze-*` (1440 and 2880 wide, 3 to 1) and `aurora-frieze-portrait-*` (600 and 1200, 3 to 2, for phones): across
-  the site footer's foot. `aurora-painting-*` is the same frame without characters: a lens under the pointer shows it
-  (`frontend/components/site/aurora-frieze.tsx`).
 - `aurora-{apollo,hours,dance}-*` (1000 and 2000 wide, 1.9 to 1): the top of the site's inner pages
   (`frontend/components/site/page-field.tsx`). The site's stylesheet fades each one out under the header and toward the
-  words, and keeps the disc whole from its place in the picture: change a crop and the numbers in `.aurora` and
-  `.page-field` change with it.
+  words, and keeps the disc whole from its place in the picture: change a crop and the numbers in `.page-field`
+  change with it.
 - `frontend/assets/images/kit/hermes-aurora.jpg` (2880 wide): the brand kit and the brand page.
 
 ```bash
@@ -56,9 +53,11 @@ bash design-system/assets/ascii/render-fresco.sh
 
 One source, cut by `render-figure.sh`:
 
+- `hermes-footer-*` (1440 and 2880 wide) and `hermes-footer-portrait-*` (600 and 1200, for phones): across the site
+  footer's foot. The top row of each is the footer's own colour, so the picture has no edge.
 - `hermes-statue-map.webp` (128 × 142, grey is light, alpha is the figure): the figure as light alone, for the
-  hero. Its lens (`frontend/components/site/hero-reveal.tsx`) draws the characters itself, in the browser, so they can
-  turn over under the pointer.
+  hero (`frontend/components/site/hero-reveal.tsx`), which draws the characters itself, in the browser, so they follow
+  the theme and can turn over under the pointer.
 - `frontend/assets/images/hermes-og.jpg` (1200 × 630): the share images for the site and every route page.
 - The brand kit (`frontend/assets/images/kit`): the whole frame, a portrait crop, the X header, and the hills.
 

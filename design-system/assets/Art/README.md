@@ -4,12 +4,12 @@ Every picture is ASCII: Guido Reni's Aurora, or an original source made for Herm
 (provenance, prompts and seeds in `../ascii/README.md`). No stock photos, mascots or paid assets.
 
 - The Aurora (`../ascii/sources/aurora-reni-1614.jpg`): Guido Reni's fresco (1614, public domain), Hermes's first hero and
-  X banner and the source of its colours. In characters: the site footer and the top of the site's inner pages
+  X banner and the source of its colours. In characters: the top of the site's inner pages
   (`frontend/public/art/aurora-*`), and `hermes-aurora.jpg` in the brand kit.
 - The hills (`../ascii/sources/hills-610018.webp`): the homepage hero, `frontend/public/art/hero-{land,sky}-*`, and
   `hermes-hills.jpg` in the brand kit.
-- The seated Hermes (`../ascii/sources/hermes-seated-553836.webp`): the figure hidden in the hero's sky
-  (`frontend/public/art/hermes-statue-map.webp`), the share images
+- The seated Hermes (`../ascii/sources/hermes-seated-553836.webp`): the figure in the hero's sky
+  (`frontend/public/art/hermes-statue-map.webp`), the site footer (`hermes-footer-*`), the share images
   (`frontend/assets/images/hermes-og.jpg`) and the brand kit (`hermes-figure.jpg`, `hermes-figure-portrait.jpg`,
   `hermes-x-header.jpg`).
 - `frontend/public/brand/email-avatar.png` (1024 × 1024): the wing on ink. The profile photo and the sender avatar for

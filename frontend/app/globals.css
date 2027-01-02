@@ -601,8 +601,25 @@
     opacity: 0.4;
   }
 
-  /* The lens that uncovers the hero's hidden characters (components/site/hero-reveal.tsx): two canvases its size that
-     travel with it, one behind the product and one over the land */
+  /* The statue in the hero (components/site/hero-reveal.tsx): still, and there from the start */
+  .hero-figure {
+    position: absolute;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 700ms;
+  }
+  .hero-figure[data-drawn] {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-figure {
+      transition: none;
+    }
+  }
+
+  /* The lens that lights the hero's characters (components/site/hero-reveal.tsx): two canvases its size that travel with
+     it, one behind the product and one over the land */
   .hero-lens {
     position: absolute;
     top: 0;
@@ -613,7 +630,8 @@
     will-change: transform;
   }
   @media (forced-colors: active) {
-    .hero-lens {
+    .hero-lens,
+    .hero-figure {
       display: none;
     }
   }
@@ -745,8 +763,8 @@
   }
 
   /* The site's footer (components/site/site-footer.tsx): the hero's other end, the same field inset from the
-     screen's edges, with the fresco across its foot (components/site/aurora-frieze.tsx). The field is night and the
-     painting comes up out of it, so the words sit on the dark with no edge anywhere; the disc is never faded. */
+     screen's edges, with the seated Hermes across its foot, in characters. The field is night in both themes and the
+     picture's top row is the same colour, so the words sit on the dark with no edge anywhere. */
   .footer-inset {
     container-type: inline-size;
     padding: 0 6px 6px;
@@ -760,11 +778,13 @@
     position: relative;
     isolation: isolate;
     overflow: hidden;
+    padding-bottom: calc(90.5cqw + 20px);
     border-radius: var(--radius-card);
     background-color: var(--hero-night);
   }
   @media (width >= 48rem) {
     .footer-field {
+      padding-bottom: calc(42.4cqw + 32px);
       border-radius: var(--radius-panel);
     }
   }
@@ -780,44 +800,27 @@
     }
   }
 
-  /* The Aurora frieze. --disc: an ellipse in shares of the picture, the disc's place in the render (its centre at 555,63
-     and its radius 61 in the 1485 x 495 of the source that is drawn; the phones' crop starts 150 in and is 742 wide). */
-  .aurora {
-    --disc: radial-gradient(ellipse 8.4% 12.6% at 54.6% 12.75%, #000 98%, transparent);
-    --lens-x: 50%;
-    --lens-y: 50%;
-    position: relative;
-    margin-top: 40px;
-    aspect-ratio: 3 / 2;
+  .footer-art {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 0;
+    aspect-ratio: 2 / 3;
+    pointer-events: none;
     -webkit-user-select: none;
     user-select: none;
-    touch-action: pan-y;
-    -webkit-mask-image: var(--disc), linear-gradient(to bottom, transparent 0, rgb(0 0 0 / 0.5) 22%, #000 46%);
-    mask-image: var(--disc), linear-gradient(to bottom, transparent 0, rgb(0 0 0 / 0.5) 22%, #000 46%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 24%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 24%);
   }
   @media (width >= 48rem) {
-    .aurora {
-      --disc: radial-gradient(ellipse 4.2% 12.6% at 37.4% 12.75%, #000 98%, transparent);
-      margin-top: 24px;
-      aspect-ratio: 3 / 1;
+    .footer-art {
+      aspect-ratio: 2880 / 2194;
     }
   }
-  .aurora img {
-    position: absolute;
-    inset: 0;
+  .footer-art img {
     display: block;
     width: 100%;
     height: 100%;
-    pointer-events: none;
-  }
-  .aurora .aurora-lens {
-    opacity: 0;
-    -webkit-mask-image: radial-gradient(circle clamp(90px, 13cqw, 210px) at var(--lens-x) var(--lens-y), #000 62%, transparent);
-    mask-image: radial-gradient(circle clamp(90px, 13cqw, 210px) at var(--lens-x) var(--lens-y), #000 62%, transparent);
-    transition: opacity 200ms;
-  }
-  .aurora[data-lens="on"] .aurora-lens {
-    opacity: 1;
   }
 
   /* The top of an inner page (components/site/page-field.tsx): the dawn from the left, where the words are, to the right,
