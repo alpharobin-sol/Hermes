@@ -208,7 +208,7 @@ export async function recordSupply(
   await save(
     routeId,
     [{ day: new Date().toISOString().slice(0, 10), supply }],
-    "reading",
+    "mint",
   ).catch(() => undefined);
 }
 
@@ -218,7 +218,7 @@ export async function supplySeries(
 ): Promise<{ day: string; supply: number }[] | null> {
   if (!(await dbReady())) return null;
   const result = await pool!.query(
-    `select day::text as day, supply from supply_history where route_id = $1 and day >= (now() - interval '30 days')::date
+    `select day::text as day, supply from supply_history where route_id = $1 and day >= (now() - interval '30 days')::date and source <> 'reading'
      order by day`,
     [routeId],
   );
@@ -230,14 +230,39 @@ export async function supplySeries(
 
 const running = new Set<string>();
 
-/** Rebuilds the month once when fewer than 14 days of it are kept. Runs in the background, one at a time per route. */
+/**
+ * How many days back a rebuild must go to fill every finished day missing from the last 29, 0 when none is missing
+ */
+export function daysToRebuild(kept: string[], now = Date.now()): number {
+  const have = new Set(kept);
+  const today = Math.floor(now / DAY_MS) * DAY_MS;
+  for (let age = 29; age >= 1; age -= 1)
+    if (!have.has(new Date(today - age * DAY_MS).toISOString().slice(0, 10)))
+      return age;
+  return 0;
+}
+
+/** Rebuilds from the chain the finished days missing from the month. Runs in the background, one at a time per route. */
 export async function backfillSupply(source: SupplySource): Promise<void> {
   if (running.has(source.routeId) || !(await dbReady())) return;
+  // Every row marked "reading" (30 Dec 2026 to this fix) holds Hastra PRIME's supply, saved under USD* by mistake.
+  // Readings are marked "mint" since, so this takes out only those, and the days they stood on are rebuilt below.
+  const wrong = await pool!
+    .query(
+      `delete from supply_history where route_id = $1 and source = 'reading'`,
+      [source.routeId],
+    )
+    .catch(() => null);
+  if (wrong?.rowCount)
+    logger.info(
+      `Supply history for ${source.routeId}: ${wrong.rowCount} wrong days removed`,
+    );
   const kept = await supplySeries(source.routeId);
-  if (kept && kept.filter((row) => row.supply > 0).length >= 14) return;
+  const window = daysToRebuild((kept ?? []).map((row) => row.day));
+  if (window === 0) return;
   running.add(source.routeId);
   try {
-    const rows = await rebuildSupply(source);
+    const rows = await rebuildSupply(source, window);
     // The rebuilt closes, without overwriting a day an hourly reading already kept
     const have = new Set((kept ?? []).map((row) => row.day));
     await save(

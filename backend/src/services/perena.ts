@@ -46,8 +46,9 @@ function vaultClient(connection: Connection): VaultClient {
 }
 
 export interface PerenaState {
-  price: number; // USDC per USD*, from the vault's accounting (Perena's API if the vault can't be read)
-  apy: number; // Perena's 7-day APY, in percent
+  price: number; // USDC per USD*, from the vault's own accounting on chain
+  apy: number; // in percent, from the vault's share price on chain
+  apyDays: number | null; // how far back it looks. null: Perena's own 7-day APY, when the vault has no older price
   supply: number; // USD* in existence
   burnFeeBps: number;
   mintFeeBps: number;
@@ -56,30 +57,59 @@ export interface PerenaState {
 
 let last: { at: number; state: PerenaState } | null = null;
 
-/** USD*'s price and APY from Perena's API, its supply from the chain and its fees from the vault account. */
+const DAY_S = 24 * 60 * 60;
+
+/**
+ * The APY the vault's share price earned since an older price the vault keeps on chain (its anchors, set a week apart),
+ * compounded over a year, in percent. Null when neither is at least a week old.
+ */
+export function apyFromAnchors(
+  price: number,
+  nowS: number,
+  anchors: { price: number; at: number }[]
+): { apy: number; days: number } | null {
+  const anchor = anchors
+    .filter((a) => a.price > 0.5 && a.price < 10 && nowS - a.at >= 7 * DAY_S && nowS - a.at <= 30 * DAY_S)
+    .sort((a, b) => b.at - a.at)[0];
+  if (!anchor) return null;
+  const days = (nowS - anchor.at) / DAY_S;
+  return { apy: (Math.pow(price / anchor.price, 365 / days) - 1) * 100, days };
+}
+
+/**
+ * USD*'s price, APY, supply and fees, all read on chain from Perena's vault and its mint. A failed read throws: Perena's
+ * API never stands in for the price, since it can sit a unit off the vault's and read as a fall that never happened.
+ */
 export async function readPerena(connection: Connection): Promise<PerenaState> {
   if (last && Date.now() - last.at < 30_000) return last.state;
   const cashAccount = getAssociatedTokenAddressSync(new PublicKey(USDC_MINT), PERENA_VAULT, true);
-  const [price, apy, supply, vault, cash] = await Promise.all([
-    axios.get(`${PERENA_API}/api/usdstar/price`, { timeout: 10_000 }),
-    axios.get(`${PERENA_API}/api/usdstar/apy`, { timeout: 10_000 }),
+  const [mint, vault, cash] = await Promise.all([
     connection.getAccountInfo(new PublicKey(USD_STAR.mint)),
     vaultClient(connection).account.fetchVault(address(PERENA_VAULT.toBase58())),
     connection.getAccountInfo(cashAccount),
   ]);
-  // The vault's own accounting: the share price it mints and burns at, in USDC with 6 decimals. Perena's API rounds
-  // or lags it by a unit at times, so the chain comes first and the API only stands in when the vault can't be read.
-  const chainPrice = Number((vault as any)?.accounting?.mintSharePrice?.toString?.() ?? NaN) / 1e6;
-  const p = chainPrice > 0.5 && chainPrice < 10 ? chainPrice : Number(price.data?.price);
-  const a = Number(apy.data?.apy);
-  if (!(p > 0.5 && p < 10)) throw new Error(`unexpected USD* price ${price.data?.price}`);
-  if (!Number.isFinite(a)) throw new Error(`unexpected USD* APY ${apy.data?.apy}`);
+  // The share price it mints and burns at, in USDC with 6 decimals
+  const price = Number((vault as any)?.accounting?.mintSharePrice?.toString?.() ?? NaN) / 1e6;
+  if (!(price > 0.5 && price < 10)) throw new Error(`unexpected USD* price ${price}`);
+  // a mint's supply is the u64 at byte 36 (PublicNode refuses getTokenSupply without a token)
+  const supply = mint ? Number(mint.data.readBigUInt64LE(36)) / 10 ** USD_STAR.decimals : 0;
+  if (!(supply > 0)) throw new Error("USD*'s mint couldn't be read");
+
+  const kept = (vault as any)?.config?.apy?.maxApyAnchor;
+  const anchor = (p: unknown, at: unknown) => ({ price: Number(String(p ?? NaN)) / 1e6, at: Number(String(at ?? NaN)) });
+  const measured = apyFromAnchors(price, Date.now() / 1000, [
+    anchor(kept?.sharePrice, kept?.timestamp),
+    anchor(kept?.previousSharePrice, kept?.previousTimestamp),
+  ]);
+  const apy = measured?.apy ?? Number((await axios.get(`${PERENA_API}/api/usdstar/apy`, { timeout: 10_000 })).data?.apy);
+  if (!Number.isFinite(apy)) throw new Error(`unexpected USD* APY ${apy}`);
+
   const fees = (vault as any)?.config?.fees ?? {};
   const state: PerenaState = {
-    price: p,
-    apy: a,
-    // a mint's supply is the u64 at byte 36 (PublicNode refuses getTokenSupply without a token)
-    supply: supply?.data ? Number(supply.data.readBigUInt64LE(36)) / 10 ** USD_STAR.decimals : 0,
+    price,
+    apy,
+    apyDays: measured?.days ?? null,
+    supply,
     burnFeeBps: Number(fees.burnFeeBps ?? 0),
     mintFeeBps: Number(fees.mintFeeBps ?? 0),
     cash: cash && cash.data.length >= 72 ? Number(cash.data.readBigUInt64LE(64)) / 1e6 : 0,
