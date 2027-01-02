@@ -107,7 +107,7 @@ function SummaryBody({ data, loading, book }: { data: InsightsSummary; loading: 
       <CountsNote history={data.history} />
 
       <StatStrip label="Wallets" className="md:grid-cols-3 xl:grid-cols-6">
-        <Stat label="Wallets seen" value={num(w.total)} sub="Since Hermes began keeping them" />
+        <Stat label="Wallets seen" value={num(w.total)} sub={w.source === "all" ? "Since counting began, as on Users" : "In Hermes's records"} />
         <Stat label="Active today" value={num(w.daw)} sub="UTC day" />
         <Stat label="Last 7 days" value={num(w.waw)} sub="Active wallets" />
         <Stat label="Last 30 days" value={num(w.maw)} sub="Active wallets" />
