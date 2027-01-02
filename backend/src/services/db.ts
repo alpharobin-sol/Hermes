@@ -560,6 +560,23 @@ const SCHEMA = `
   );
   alter table watch_events add column if not exists in_epoch boolean;
   create index if not exists watch_events_route on watch_events (route_id, last_at desc);
+  -- Second voices (services/intel-model.ts, 2 Jan 2027): what other sources say beside Hermes's own reading, hourly
+  create table if not exists source_readings (
+    route_id text not null,
+    taken_at timestamptz not null,
+    metric text not null,
+    source text not null,
+    ours double precision not null,
+    theirs double precision not null
+  );
+  create index if not exists source_readings_route on source_readings (route_id, taken_at desc);
+  delete from source_readings where taken_at < now() - interval '180 days';
+  -- The trouble model's daily fits (services/intel-model.ts): each one kept, so the admin shows it improving
+  create table if not exists intel_models (
+    trained_at timestamptz primary key,
+    model jsonb not null
+  );
+  delete from intel_models where trained_at < now() - interval '365 days';
   delete from watch_events where first_at < now() - interval '90 days';
 
   -- Admin intelligence (14 Dec 2026, owner's call: keep addresses, with consent; services/events.ts and

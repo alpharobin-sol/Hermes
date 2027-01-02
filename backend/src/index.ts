@@ -1,3 +1,4 @@
+import { runIntelModel } from './services/intel-model';
 import { sendAdminAlert, sendOpenHolds } from './services/admin-alerts';
 import { runAdminDigest } from './services/admin-digest';
 import { saveWeeklyReports } from './services/weekly-reports';
@@ -88,6 +89,9 @@ function main() {
   const supplyBackfill = () => void backfillSupply(PERENA_SUPPLY).catch(() => undefined);
   setTimeout(supplyBackfill, 60_000);
   setInterval(supplyBackfill, 6 * 60 * 60_000);
+  // The trouble model (services/intel-model.ts): second voices every hour, a fit once a day. Shadow mode.
+  setTimeout(() => void runIntelModel(), 5 * 60_000);
+  setInterval(() => void runIntelModel(), 60 * 60_000);
   // Phone alerts for watched routes and the public API's webhooks. Both checks run every 10 minutes and need
   // DATABASE_URL. Usage builds no one reported go after two hours, the public API's call counts are written, and the
   // uptime record is marked.

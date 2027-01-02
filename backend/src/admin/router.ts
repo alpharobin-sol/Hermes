@@ -57,6 +57,7 @@ import { fitsLearned } from '../services/fuse';
 import { liftHold, openWatchEvents, subjectName, watchReport, watchState } from '../services/watch';
 import { activeHolds } from '../services/holds';
 import { intelReport } from '../services/intel';
+import { intelModelReport, trainModel } from '../services/intel-model';
 import { alertStats, broadcast, broadcastReach, testSend } from './alerts-admin';
 import { buildBurn, burnHistory, burnStatus, creatorFees } from './burn';
 import { burnRequestState, createBurnRequest } from './burn-pay';
@@ -634,6 +635,25 @@ router.get('/intelligence', requireAdmin('viewer'), async (_req, res) => {
     return res.json({ success: true, data: await intelReport() });
   } catch (error) {
     return fail(res, error);
+  }
+});
+
+// The trouble model (services/intel-model.ts): its weights, its record and the second voices
+router.get('/intelligence/model', requireAdmin('viewer'), async (_req, res) => {
+  try {
+    return res.json({ success: true, data: await intelModelReport() });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error instanceof Error ? error.message : 'Model report failed' });
+  }
+});
+
+// Train now instead of at the day's turn
+router.post('/intelligence/model/train', requireAdmin('operator'), async (_req, res) => {
+  try {
+    await trainModel(true);
+    return res.json({ success: true, data: await intelModelReport() });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error instanceof Error ? error.message : 'Training failed' });
   }
 });
 
