@@ -93,6 +93,9 @@ pub fn handle_initialize(ctx: Context<Initialize>, args: InitializeArgs) -> Resu
     vault.last_nav_timestamp = Clock::get()?.unix_timestamp;
     vault.strategies = [Strategy::default(); MAX_STRATEGIES];
     vault.pending = PendingChange::default();
-    vault.reserved = [0u8; 128];
+    vault.withdrawal_fee_bps = 0;
+    vault.fee_wallet = Pubkey::default();
+    vault.fees_owed = 0;
+    vault.reserved = [0u8; 86];
     Ok(())
 }

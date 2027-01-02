@@ -15,9 +15,19 @@ pub struct Deposited {
 pub struct Withdrawn {
     pub vault: Pubkey,
     pub user: Pubkey,
+    /// What the user received, the fee taken off.
     pub assets: u64,
+    /// What the vault kept for Hermes.
+    pub fee: u64,
     pub shares: u64,
     pub total_assets: u64,
+}
+
+#[event]
+pub struct FeesCollected {
+    pub vault: Pubkey,
+    pub wallet: Pubkey,
+    pub amount: u64,
 }
 
 #[event]

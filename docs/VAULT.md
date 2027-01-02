@@ -11,7 +11,7 @@ Code: [`vault/`](../vault). An Anchor 1.2 program, `hermes-vault`, with tests on
 - One vault per asset. The first is USDC.
 - You deposit USDC and get vault shares, an SPL token in your wallet. Shares grow in value as the vault earns.
 - You withdraw by burning shares. You get your part of everything the vault holds, at today's value.
-- No fee. The vault takes nothing on deposits, withdrawals or earnings.
+- A fee on each withdrawal, at most 0.5% (The withdrawal fee, below). The vault takes nothing on deposits or earnings.
 - Withdrawals never stop. No role can pause them. They wait only when the money is lent out and the protocol has none free, the same as lending there yourself.
 
 ## Where it can lend
@@ -27,7 +27,7 @@ A new strategy goes in only through an admin proposal that waits out the timeloc
 
 | Role | Who | Can | Can't |
 | --- | --- | --- | --- |
-| Admin | A multisig | Propose changes: a new strategy, a higher cap, new roles, the timelock, a write-off. Each proposal also carries a post-quantum signature and waits at least a day. Unpause deposits, enable a strategy, accept a loss, remove an empty strategy | Move funds. Skip the timelock. Stop withdrawals |
+| Admin | A multisig | Propose changes: a new strategy, a higher cap, new roles, the timelock, a write-off, the withdrawal fee and its wallet. Each proposal also carries a post-quantum signature and waits at least a day. Unpause deposits, enable a strategy, accept a loss, remove an empty strategy | Move funds. Skip the timelock. Stop withdrawals |
 | Allocator | A Hermes key | Move funds from idle into an enabled strategy within its cap, and back | Take funds out of the vault. Add a strategy. Raise a cap |
 | Guardian | A Hermes key | Pause deposits, lower caps, disable a strategy, pull funds back to idle, cancel a pending proposal | Add risk. Raise anything. Stop withdrawals |
 
@@ -46,6 +46,17 @@ Two bounds protect holders from a bad reading.
 
 - Withdrawals are priced at the live value or at the most the vault could have earned since the last deposit or withdrawal (100% a year, plus two base units per strategy), whichever is lower. A value that jumps, by a bug or a manipulated reserve, can't pay a withdrawal more than its share.
 - Deposits are priced at the live value, so a jump can only cost the depositor. If the value fell more than 1% since the last reading, deposits stop until the admin accepts the loss. Accepting can only lower the recorded value.
+
+## The withdrawal fee
+
+Owner's call, 2 Jan 2027: a fee on each withdrawal. Deposits and earnings pay nothing.
+
+- The rate is in basis points, from 0 to 50 (0.5%). The program refuses more, so a higher rate needs a new program. It starts at 0.
+- Only an admin proposal sets the rate and the fee wallet (`WithdrawalFee`), with its post-quantum signature. It waits out the timelock, so you see a new rate at least a day before it applies and can withdraw at the old one. The guardian can cancel it.
+- The fee is worked out on what your shares are worth and rounded down. Your minimum (`min_assets`) counts what you receive, the fee taken off.
+- The fee stays in the vault's idle account as fees owed. It belongs to no share, so it never moves the share price for anyone who stays or deposits next.
+- `collect_fees` sends the fees owed to the fee wallet's USDC account. Anyone can call it. A withdrawal never touches that account, so a fee account that is closed or frozen (USDC's issuer can freeze any account) stops collecting, never a withdrawal.
+- Each withdrawal's event carries what you received and the fee, and each collection its amount.
 
 ## When a strategy breaks
 
@@ -96,6 +107,8 @@ The guardian and allocator sign with Ed25519 only. The guardian can only reduce 
 | A stolen guardian key | It can only pause deposits, lower caps and cancel. The admin undoes it |
 | A stolen admin multisig | Every change also needs the post-quantum signature and waits at least a day. The guardian can cancel it meanwhile |
 | A quantum attacker | The post-quantum signature on every admin change. Wallets, the multisig and the upgrade authority stay exposed, as everywhere on Solana |
+| A raised fee | The program caps it at 0.5%. A new rate waits at least a day, so holders can leave at the old one |
+| A frozen or closed fee account | Withdrawals don't touch it. Only collecting waits |
 | A donation to move the price | Idle is counted by the vault, not by the token account |
 | Rounding down the next depositor | One virtual unit on both sides of the price |
 | A stale or manipulated reserve | Values must be from this slot. Withdrawals are capped at the most the vault could have earned |
@@ -111,13 +124,13 @@ On LiteSVM, with Kamino Lend's mainnet program and its main-market USDC reserve.
 
 | | Compute units |
 | --- | --- |
-| Deposit into Kamino | 54,431 |
-| Withdraw, redeeming from Kamino | 49,226 |
-| Allocate into an adapter | 24,627 |
-| Withdraw, pulling from an adapter | 37,554 |
-| Admin proposal with its post-quantum signature | 255,661 |
+| Allocate into Kamino | 54,907 |
+| Withdraw, redeeming from Kamino | 49,864 |
+| Allocate into an adapter | 25,084 |
+| Withdraw, pulling from an adapter | 38,195 |
+| Admin proposal with its post-quantum signature | 256,159 |
 
-The program is 478 KB.
+The program is 492 KB.
 
 ## Build and test
 
@@ -136,6 +149,7 @@ The Kamino tests skip when the fixtures are missing. `tests/fixtures` is not com
 
 - An outside security review of the program and of every adapter.
 - Caps: a low deposit cap and per-strategy caps to start, raised by proposal.
+- The owner picks the withdrawal fee's rate and the fee wallet, set by proposal before deposits open.
 - The owner creates the program keypair and the admin multisig, and holds the post-quantum seed offline.
 - A signing tool for the admin: it signs each proposal with the post-quantum seed and hands the multisig the transaction.
 - A verified build, so anyone can check the deployed program against this code.

@@ -481,3 +481,70 @@ fn a_strategy_that_breaks_is_written_off_and_withdrawals_go_on() {
     env.remove_strategy(&admin, 0).unwrap();
     assert_eq!(env.vault_state().strategies[0].kind, STRATEGY_NONE);
 }
+
+#[test]
+fn a_withdrawal_fee_is_capped_announced_and_collected() {
+    let mut env = Env::new();
+    let admin = env.admin.insecure_clone();
+    let hermes = Keypair::new();
+    let fee_account = env.asset_account(&hermes.pubkey());
+    let idle = env.idle;
+    let alice = env.user(1_000 * USDC);
+    let bob = env.user(1_000 * USDC);
+    let carol = env.user(100 * USDC);
+    env.deposit(&alice, 1_000 * USDC).unwrap();
+    env.deposit(&bob, 1_000 * USDC).unwrap();
+
+    // Over 0.5%, or with no wallet, is refused
+    let too_high = Change::WithdrawalFee { bps: MAX_WITHDRAWAL_FEE_BPS + 1, wallet: hermes.pubkey() };
+    assert_vault_error(&env.propose(too_high), VaultError::FeeTooHigh);
+    let no_wallet = Change::WithdrawalFee { bps: 10, wallet: Pubkey::default() };
+    assert_vault_error(&env.propose(no_wallet), VaultError::InvalidChange);
+
+    // 0.1%, waiting out the timelock: a withdrawal before then pays nothing
+    env.propose(Change::WithdrawalFee { bps: 10, wallet: hermes.pubkey() }).unwrap();
+    env.withdraw(&alice, 100 * USDC, None).unwrap();
+    assert_eq!(env.balance(&alice.asset_account), 100 * USDC);
+    assert_eq!(env.vault_state().fees_owed, 0);
+    env.advance(DAY);
+    env.execute(&admin).unwrap();
+    let v = env.vault_state();
+    assert_eq!((v.withdrawal_fee_bps, v.fee_wallet), (10, hermes.pubkey()));
+
+    // The minimum counts what the user receives: 900 USDC less 0.9
+    let ix = env.withdraw_ix(&alice, 900 * USDC, 900 * USDC, None);
+    assert_vault_error(&env.send(&[ix], &alice.key.insecure_clone(), &[]), VaultError::SlippageAssets);
+    let ix = env.withdraw_ix(&alice, 900 * USDC, 899_100_000, None);
+    env.send(&[ix], &alice.key.insecure_clone(), &[]).unwrap();
+    assert_eq!(env.balance(&alice.asset_account), 999_100_000);
+    let v = env.vault_state();
+    assert_eq!(v.fees_owed, 900_000);
+    assert_eq!(v.idle_assets, 1_000 * USDC);
+    assert_eq!(env.balance(&idle), 1_000 * USDC + 900_000);
+
+    // Fees owed belong to no share: the next depositor and the holders who stay get the same price as before
+    env.deposit(&carol, 100 * USDC).unwrap();
+    assert_eq!(env.balance(&carol.share_account), 100 * USDC);
+    env.withdraw(&bob, 1_000 * USDC, None).unwrap();
+    assert_eq!(env.balance(&bob.asset_account), 999 * USDC);
+    assert_eq!(env.vault_state().fees_owed, 1_900_000);
+
+    // Only the fee wallet's account can receive them, and anyone can send them there
+    assert_vault_error(&env.collect_fees(alice.asset_account, &carol.key.insecure_clone()), VaultError::TokenAccountMismatch);
+    // Anchor refuses the idle account passed twice (2040, a duplicate mutable account)
+    assert_eq!(error_code(&env.collect_fees(idle, &carol.key.insecure_clone())), Some(2040));
+    env.collect_fees(fee_account, &carol.key.insecure_clone()).unwrap();
+    assert_eq!(env.balance(&fee_account), 1_900_000);
+    assert_eq!(env.vault_state().fees_owed, 0);
+    assert_eq!(env.balance(&idle), 100 * USDC);
+    assert_vault_error(&env.collect_fees(fee_account, &carol.key.insecure_clone()), VaultError::NoFeesOwed);
+
+    // A frozen fee account (USDC's issuer can freeze any account) stops collecting, never a withdrawal
+    let mut frozen = env.svm.get_account(&fee_account).unwrap();
+    frozen.data[108] = 2;
+    env.svm.set_account(fee_account, frozen).unwrap();
+    env.withdraw(&carol, 100 * USDC, None).unwrap();
+    assert_eq!(env.balance(&carol.asset_account), 99_900_000);
+    assert!(env.collect_fees(fee_account, &carol.key.insecure_clone()).is_err());
+    assert_eq!(env.vault_state().fees_owed, 100_000);
+}

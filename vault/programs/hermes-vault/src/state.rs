@@ -4,7 +4,8 @@ use crate::constants::*;
 use crate::error::VaultError;
 
 /// One vault per asset. The vault account is also the authority of its idle token account, its share mint and every
-/// position it holds in a Kamino reserve, so nothing else can move the vault's funds. It charges no fee.
+/// position it holds in a Kamino reserve, so nothing else can move the vault's funds. It keeps a fee on each
+/// withdrawal, set by a timelocked admin change, and pays it out to Hermes's fee wallet with `collect_fees`.
 #[account]
 #[derive(InitSpace)]
 pub struct Vault {
@@ -45,7 +46,15 @@ pub struct Vault {
     pub last_nav_timestamp: i64,
     pub strategies: [Strategy; MAX_STRATEGIES],
     pub pending: PendingChange,
-    pub reserved: [u8; 128],
+    /// The share of each withdrawal the vault keeps for Hermes, in basis points. Set only by an executed
+    /// `Change::WithdrawalFee`, never above `MAX_WITHDRAWAL_FEE_BPS`. 0 until then.
+    pub withdrawal_fee_bps: u16,
+    /// Where the withdrawal fees go: `collect_fees` pays them to this wallet's token account for the asset.
+    pub fee_wallet: Pubkey,
+    /// Fees taken and not yet collected. They stay in the idle account but belong to no share, so they're outside
+    /// `idle_assets` and the vault's value. A withdrawal never needs the fee wallet's account.
+    pub fees_owed: u64,
+    pub reserved: [u8; 86],
 }
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Default, InitSpace, PartialEq, Eq, Debug)]
@@ -126,6 +135,11 @@ pub enum Change {
         receipt_mint: Pubkey,
         position: Pubkey,
         cap: u64,
+    },
+    /// Sets the withdrawal fee and the wallet it goes to. Added last so earlier variants keep their Borsh index.
+    WithdrawalFee {
+        bps: u16,
+        wallet: Pubkey,
     },
 }
 

@@ -88,4 +88,8 @@ pub enum VaultError {
     AdapterShortfall,
     #[msg("The strategy was written off and can't take funds again")]
     StrategyWrittenOff,
+    #[msg("The withdrawal fee can't be above 0.5%")]
+    FeeTooHigh,
+    #[msg("No withdrawal fees are waiting to be collected")]
+    NoFeesOwed,
 }

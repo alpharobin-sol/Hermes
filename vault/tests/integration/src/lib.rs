@@ -210,6 +210,13 @@ impl Env {
         User { key, asset_account, share_account }
     }
 
+    /// An empty token account for the vault's asset, owned by `owner`.
+    pub fn asset_account(&mut self, owner: &Pubkey) -> Pubkey {
+        let address = Pubkey::new_unique();
+        self.set_account(address, TOKEN_PROGRAM, token_account_data(&self.mint, owner, 0));
+        address
+    }
+
     // Instruction builders.
 
     pub fn initialize_ix(&self, payer: &Pubkey, deposit_cap: u64, timelock_seconds: i64) -> Instruction {
@@ -318,6 +325,19 @@ impl Env {
         let mut ixs = self.refresh_ixs();
         ixs.push(self.withdraw_ix(user, shares, 0, pull_from));
         self.send(&ixs, &user.key, &[])
+    }
+
+    /// Pays the fees owed to `fee_account`. Anyone can send it.
+    pub fn collect_fees(&mut self, fee_account: Pubkey, payer: &Keypair) -> TxResult {
+        let accounts = hermes_vault::accounts::CollectFees {
+            vault: self.vault,
+            idle: self.idle,
+            fee_account,
+            token_program: TOKEN_PROGRAM,
+        }
+        .to_account_metas(None);
+        let ix = Instruction { program_id: VAULT_PROGRAM, accounts, data: hermes_vault::instruction::CollectFees {}.data() };
+        self.send(&[ix], payer, &[])
     }
 
     /// The accounts an adapter strategy's calls need: the program, the adapter authority, the position, the inbox,

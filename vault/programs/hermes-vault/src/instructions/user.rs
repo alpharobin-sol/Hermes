@@ -3,7 +3,7 @@ use anchor_spl::token::{self, Burn, Mint, MintTo, Token, TokenAccount, Transfer}
 
 use crate::constants::*;
 use crate::error::VaultError;
-use crate::events::{Deposited, Withdrawn};
+use crate::events::{Deposited, FeesCollected, Withdrawn};
 use crate::state::Vault;
 use crate::{math, nav, ops};
 
@@ -108,7 +108,8 @@ pub struct Withdraw<'info> {
     pub token_program: Program<'info, Token>,
 }
 
-/// Burns `shares` and pays what they're worth from idle. Never paused. When idle is short, `pull_from` names the
+/// Burns `shares` and pays what they're worth from idle, less the withdrawal fee, which stays in idle as `fees_owed`.
+/// `min_assets` is checked against what the user receives. Never paused. When idle is short, `pull_from` names the
 /// strategy to take the rest from. Remaining accounts: one value account per funded strategy in slot order, then,
 /// with `pull_from`, that strategy's accounts (Kamino Lend's ten, or the adapter's).
 pub fn handle_withdraw<'info>(
@@ -125,8 +126,10 @@ pub fn handle_withdraw<'info>(
     let baseline = reading.baseline(&ctx.accounts.vault, clock.unix_timestamp)?;
     let assets = math::assets_for_shares(shares, total, ctx.accounts.share_mint.supply, ctx.accounts.vault.virtual_offset)
         .ok_or(VaultError::MathOverflow)?;
-    require!(assets > 0, VaultError::ZeroAmount);
-    require!(assets >= min_assets, VaultError::SlippageAssets);
+    let fee = math::withdrawal_fee(assets, ctx.accounts.vault.withdrawal_fee_bps).ok_or(VaultError::MathOverflow)?;
+    let paid = assets - fee;
+    require!(paid > 0, VaultError::ZeroAmount);
+    require!(paid >= min_assets, VaultError::SlippageAssets);
 
     if assets > ctx.accounts.vault.idle_assets {
         let index = pull_from.ok_or(VaultError::InsufficientIdle)?;
@@ -174,19 +177,68 @@ pub fn handle_withdraw<'info>(
             },
             &[seeds],
         ),
-        assets,
+        paid,
     )?;
 
+    // The whole value of the shares leaves `idle_assets`; the fee part stays in the idle account as fees owed.
     let vault = &mut ctx.accounts.vault;
     vault.idle_assets = vault.idle_assets.checked_sub(assets).ok_or(VaultError::InsufficientIdle)?;
+    vault.fees_owed = vault.fees_owed.checked_add(fee).ok_or(VaultError::MathOverflow)?;
     vault.last_total_assets = baseline.saturating_sub(assets);
     vault.last_nav_timestamp = clock.unix_timestamp;
     emit!(Withdrawn {
         vault: vault_key,
         user: ctx.accounts.user.key(),
-        assets,
+        assets: paid,
+        fee,
         shares,
         total_assets: total.saturating_sub(assets),
     });
+    Ok(())
+}
+
+#[derive(Accounts)]
+pub struct CollectFees<'info> {
+    #[account(
+        mut,
+        seeds = [VAULT_SEED, vault.asset_mint.as_ref()],
+        bump = vault.bump,
+        has_one = idle,
+    )]
+    pub vault: Box<Account<'info, Vault>>,
+    #[account(mut)]
+    pub idle: Box<Account<'info, TokenAccount>>,
+    #[account(
+        mut,
+        constraint = fee_account.mint == vault.asset_mint @ VaultError::TokenAccountMismatch,
+        constraint = fee_account.owner == vault.fee_wallet @ VaultError::TokenAccountMismatch,
+    )]
+    pub fee_account: Box<Account<'info, TokenAccount>>,
+    pub token_program: Program<'info, Token>,
+}
+
+/// Pays the fees owed to the fee wallet's token account. Anyone may call it: the destination is fixed by the vault.
+/// Withdrawals never wait on it, so a fee account that is closed or frozen can't stop them.
+pub fn handle_collect_fees(ctx: Context<CollectFees>) -> Result<()> {
+    let amount = ctx.accounts.vault.fees_owed;
+    require!(amount > 0, VaultError::NoFeesOwed);
+    let asset_mint = ctx.accounts.vault.asset_mint;
+    let bump = [ctx.accounts.vault.bump];
+    let seeds: &[&[u8]] = &[VAULT_SEED, asset_mint.as_ref(), &bump];
+    token::transfer(
+        CpiContext::new_with_signer(
+            ctx.accounts.token_program.key(),
+            Transfer {
+                from: ctx.accounts.idle.to_account_info(),
+                to: ctx.accounts.fee_account.to_account_info(),
+                authority: ctx.accounts.vault.to_account_info(),
+            },
+            &[seeds],
+        ),
+        amount,
+    )?;
+    let vault = &mut ctx.accounts.vault;
+    vault.fees_owed = 0;
+    emit!(FeesCollected { vault: vault.key(), wallet: vault.fee_wallet, amount });
     Ok(())
 }

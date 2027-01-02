@@ -42,6 +42,11 @@ pub fn assets_for_shares(shares: u64, total_assets: u64, total_shares: u64, virt
 
 /// The highest value the vault may be taken at: its last reading plus the most it could have earned since, at
 /// `MAX_YIELD_APR_BPS`, plus rounding slack.
+/// The fee kept from a withdrawal worth `assets`, rounded down so it's never above the rate.
+pub fn withdrawal_fee(assets: u64, fee_bps: u16) -> Option<u64> {
+    u64::try_from(mul_div_floor(assets as u128, fee_bps as u128, BPS as u128)?).ok()
+}
+
 pub fn nav_upper_bound(last_total: u64, elapsed_seconds: i64, strategies_read: usize) -> Option<u64> {
     let elapsed = elapsed_seconds.max(0) as u128;
     let growth = mul_div_floor(
@@ -112,6 +117,14 @@ mod tests {
         assert_eq!(nav_upper_bound(1_000_000_000, SECONDS_PER_YEAR as i64, 0), Some(2_000_000_000));
         // Negative elapsed (clock skew) adds nothing
         assert_eq!(nav_upper_bound(1_000_000_000, -5, 0), Some(1_000_000_000));
+    }
+
+    #[test]
+    fn withdrawal_fee_rounds_down() {
+        assert_eq!(withdrawal_fee(1_000_000_000, 10), Some(1_000_000));
+        assert_eq!(withdrawal_fee(999, 10), Some(0));
+        assert_eq!(withdrawal_fee(u64::MAX, MAX_WITHDRAWAL_FEE_BPS), Some(u64::MAX / 200));
+        assert_eq!(withdrawal_fee(1_000_000, 0), Some(0));
     }
 
     #[test]

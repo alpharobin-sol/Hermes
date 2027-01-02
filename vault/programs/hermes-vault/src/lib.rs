@@ -1,7 +1,8 @@
 //! Hermes vault: holds one asset, lends it to allowlisted strategies and pays it back on demand.
 //!
 //! - Users deposit the asset for shares and withdraw at any time. Shares are priced from idle funds plus each
-//!   strategy's live value, read in the same transaction. The vault charges no fee.
+//!   strategy's live value, read in the same transaction. The vault keeps a fee on each withdrawal, set by a
+//!   timelocked admin change and never above 0.5%, and `collect_fees` pays it to Hermes's fee wallet.
 //! - The allocator moves funds between idle and the strategies, within each strategy's cap.
 //! - The admin (a multisig) adds strategies and raises caps through proposals that wait out a timelock. Every proposal
 //!   also carries a hash-based (Winternitz) signature that the program checks itself.
@@ -48,6 +49,10 @@ pub mod hermes_vault {
         pull_from: Option<u8>,
     ) -> Result<()> {
         instructions::user::handle_withdraw(ctx, shares, min_assets, pull_from)
+    }
+
+    pub fn collect_fees(ctx: Context<CollectFees>) -> Result<()> {
+        instructions::user::handle_collect_fees(ctx)
     }
 
     pub fn allocate<'info>(ctx: Context<'info, Allocate<'info>>, index: u8, amount: u64) -> Result<()> {

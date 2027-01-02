@@ -46,6 +46,11 @@ fn validate(vault: &Vault, change: &Change) -> Result<()> {
             require!(cap > vault.deposit_cap, VaultError::InvalidChange);
             Ok(())
         }
+        Change::WithdrawalFee { bps, wallet } => {
+            require!(bps <= MAX_WITHDRAWAL_FEE_BPS, VaultError::FeeTooHigh);
+            require!(wallet != Pubkey::default(), VaultError::InvalidChange);
+            Ok(())
+        }
         Change::RaiseStrategyCap { index, cap } => {
             require!(cap > vault.strategy(index)?.cap, VaultError::InvalidChange);
             Ok(())
@@ -141,6 +146,10 @@ pub fn handle_execute_change(ctx: Context<AdminOnly>) -> Result<()> {
             s.enabled = false;
         }
         Change::RaiseStrategyCap { index, cap } => vault.strategy_mut(index)?.cap = cap,
+        Change::WithdrawalFee { bps, wallet } => {
+            vault.withdrawal_fee_bps = bps;
+            vault.fee_wallet = wallet;
+        }
         Change::None | Change::AddStrategy { .. } => return err!(VaultError::InvalidChange),
     }
     emit!(ChangeExecuted { vault: vault.key(), change });

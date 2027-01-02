@@ -31,6 +31,10 @@ pub const SECONDS_PER_YEAR: u64 = 31_536_000;
 /// never stopped by it.
 pub const MAX_NAV_DROP_BPS: u64 = 100;
 
+/// The highest withdrawal fee a change can set: 0.5%. Whatever the admin wants above it needs a new program.
+#[constant]
+pub const MAX_WITHDRAWAL_FEE_BPS: u16 = 50;
+
 /// Rounding slack, in the asset's base units, for each strategy read when bounding the vault's value.
 pub const NAV_SLACK_PER_STRATEGY: u64 = 2;
 
