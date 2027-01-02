@@ -151,17 +151,15 @@ export async function fuse(
     );
 
   // Sized with a price set, so the final transaction (same instructions, new numbers of the same size) fits too.
-  // Whether the chain fits is decided without the mark, so the mark never adds a signature.
-  if (!fits(assemble(MAX_COMPUTE_UNITS, Math.max(1, microLamports)))) return null;
+  // Whether the chain fits is decided with its mark (2 Jan 2027, the owner: everything Hermes builds carries it): a
+  // chain that fits only without the mark goes in steps, each step carrying its own.
+  mark = !tip && markOn() && !carriesMark(instructions);
+  if (!fits(assemble(MAX_COMPUTE_UNITS, Math.max(1, microLamports)))) {
+    if (mark) logger.info('One-signature chain fits only without Hermes\'s mark: built in steps');
+    return null;
+  }
   if (!opts.simulate) {
     return { transaction: '', lastValidBlockHeight, prioritizationFeeLamports: 0, tipLamports, rentLamports: 0n };
-  }
-  if (!tip && markOn() && !carriesMark(instructions)) {
-    mark = true;
-    if (!fits(assemble(MAX_COMPUTE_UNITS, Math.max(1, microLamports)))) {
-      mark = false;
-      logger.warn('One-signature chain built without Hermes\'s mark: it fits only without it');
-    }
   }
   // The simulation runs at Solana's most compute, priced within the fee cap, so it never asks the wallet for more than a
   // real fee could be. Its fee is what the simulation takes off the wallet's SOL.

@@ -660,6 +660,9 @@ const SCHEMA = `
   );
   -- Which of Hermes's on-chain marks the built transaction carries (services/hermes-mark.ts): swap, hermes or none
   alter table transactions add column if not exists onchain_mark text;
+  -- The mark the landed transaction carries, read from the chain (2 Jan 2027): a wallet that rewrites a transaction
+  -- could drop it, so what landed is checked, not only what Hermes built
+  alter table transactions add column if not exists landed_mark text;
   -- What Hermes's route choice saved on this deposit, in its token and dollars when it was built: what the path it took
   -- was expected to land over the best other path it quoted (services/deposit.ts), never a guess about other apps
   alter table transactions add column if not exists saved_amount numeric;

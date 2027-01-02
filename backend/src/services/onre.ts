@@ -11,7 +11,7 @@ import { ASSOCIATED_TOKEN_PROGRAM_ID, TOKEN_PROGRAM_ID, getAssociatedTokenAddres
 import { logger } from '../utils/logger';
 import { TOKENS, TokenInfo } from '../registry/routes';
 import { depositBudgetInstructions } from './compute-budget';
-import { compileMarked, fitsPacket } from './hermes-mark';
+import { compileMarked, firstMarked, fitsPacket } from './hermes-mark';
 import { DepositError, SimulationError } from './errors';
 import { tokenAmount } from './jupiter-lend-deposit';
 
@@ -174,15 +174,16 @@ export async function buildOnreDeposit(connection: Connection, usdcRaw: bigint, 
 
   const budget = await depositBudgetInstructions(connection, [onyc, ONRE_OFFER], ONRE_COMPUTE_UNITS);
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
-  let transaction = compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [...budget, onreDepositInstruction(usdcRaw, user)] });
-  if (!fitsPacket(transaction)) {
-    // Without a priority fee: the compute limit alone
-    transaction = compileMarked({
-      payer: user,
-      recentBlockhash: blockhash,
-      instructions: [ComputeBudgetProgram.setComputeUnitLimit({ units: ONRE_COMPUTE_UNITS }), onreDepositInstruction(usdcRaw, user)],
-    });
-  }
+  // Without a priority fee (the compute limit alone) when only then it fits, or only then it carries Hermes's mark
+  const transaction = firstMarked([
+    () => compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [...budget, onreDepositInstruction(usdcRaw, user)] }),
+    () =>
+      compileMarked({
+        payer: user,
+        recentBlockhash: blockhash,
+        instructions: [ComputeBudgetProgram.setComputeUnitLimit({ units: ONRE_COMPUTE_UNITS }), onreDepositInstruction(usdcRaw, user)],
+      }),
+  ]);
   if (!fitsPacket(transaction)) throw new DepositError('This deposit is too large to send. Contact Hermes.', 500);
 
   // Simulate: exactly the deposit leaves, and no less ONyc lands than OnRe's price gives (the instruction has no minimum)

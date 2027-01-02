@@ -11,6 +11,7 @@ import { Badge, Dot, EmptyNote, ErrorNote, LIST, Notice, PageHeader, Panel, Role
 import { StatusIcon, type StatusIconName } from "@/components/ui/status-chip"
 import { StakeMapPanel } from "../stake-map"
 import { ModelPanel } from "../model-panel"
+import { MarksPanel } from "../marks-panel"
 
 // The intelligence report (GET /api/admin/intelligence, the API's services/intel.ts): every check Hermes runs around
 // the clock, where each protocol stands on it, and a report for every sign the watch raised in 30 days. Added after
@@ -224,6 +225,7 @@ export function IntelligencePage() {
         </Panel>
       )}
 
+      {data && <MarksPanel />}
       {data && <ModelPanel />}
       {data && <StakeMapPanel />}
       {data && <ProtocolsPanel protocols={data.protocols} checks={checks} />}

@@ -72,14 +72,37 @@ export function markIfFits(
 }
 
 /**
+ * Of several ways to put one transaction together (with a priority fee, with the compute limit alone, bare), the first
+ * that fits and carries a mark; failing that, the first that fits; failing that, the last. So a fallback that only
+ * drops a fee never leaves the mark out when a leaner version has room for it (2 Jan 2027: compileVault took the
+ * unmarked version with its budget before trying a bare one that fit the mark).
+ */
+export function firstMarked(variants: (() => VersionedTransaction)[]): VersionedTransaction {
+  let fitting: VersionedTransaction | null = null;
+  let last: VersionedTransaction | null = null;
+  for (const build of variants) {
+    const transaction = build();
+    last = transaction;
+    if (!fitsPacket(transaction)) continue;
+    if (markOf(transaction) || !markOn()) return transaction;
+    fitting ??= transaction;
+  }
+  return fitting ?? last!;
+}
+
+/** Which mark an account list carries: the DontFront account, Hermes's mark, or none */
+export function markOfKeys(keys: PublicKey[]): 'swap' | 'hermes' | null {
+  if (keys.some((key) => key.equals(DONT_FRONT))) return 'swap';
+  if (keys.some((key) => key.equals(HERMES_MARK))) return 'hermes';
+  return null;
+}
+
+/**
  * Which mark a built transaction carries: 'swap' for the DontFront account on a swap's tip, 'hermes' for Hermes's mark,
  * null for none. Both ride as instruction accounts, so they sit among the transaction's own (static) accounts.
  */
 export function markOf(transaction: VersionedTransaction): 'swap' | 'hermes' | null {
-  const keys = transaction.message.staticAccountKeys;
-  if (keys.some((key) => key.equals(DONT_FRONT))) return 'swap';
-  if (keys.some((key) => key.equals(HERMES_MARK))) return 'hermes';
-  return null;
+  return markOfKeys(transaction.message.staticAccountKeys);
 }
 
 /** A version 0 transaction for `payer`, marked when it fits */

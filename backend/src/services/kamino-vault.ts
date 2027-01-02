@@ -13,7 +13,7 @@ import { ASSOCIATED_TOKEN_PROGRAM_ID, TOKEN_PROGRAM_ID, getAssociatedTokenAddres
 import { logger } from '../utils/logger';
 import { DirectDeposit, TokenInfo, TOKENS } from '../registry/routes';
 import { depositBudgetInstructions } from './compute-budget';
-import { compileMarked, fitsPacket } from './hermes-mark';
+import { compileMarked, firstMarked, fitsPacket } from './hermes-mark';
 import { DepositError, SimulationError } from './errors';
 import { loadLookupTables } from './kamino-deposit';
 import { tokenAmount } from './jupiter-lend-deposit';
@@ -135,10 +135,12 @@ export function compileVault(
   instructions: TransactionInstruction[],
   lookupTables: AddressLookupTableAccount[]
 ): VersionedTransaction {
-  const withBudget = compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [...budget, ...instructions], lookupTables });
-  if (fitsPacket(withBudget)) return withBudget;
-  const bare = compileMarked({ payer: user, recentBlockhash: blockhash, instructions, lookupTables });
-  if (fitsPacket(bare)) return bare;
+  // The budget goes before the mark: without it, when only then the mark fits
+  const transaction = firstMarked([
+    () => compileMarked({ payer: user, recentBlockhash: blockhash, instructions: [...budget, ...instructions], lookupTables }),
+    () => compileMarked({ payer: user, recentBlockhash: blockhash, instructions, lookupTables }),
+  ]);
+  if (fitsPacket(transaction)) return transaction;
   throw new DepositError('This transaction is too large for Solana. Try a part of the amount first.', 422);
 }
 
